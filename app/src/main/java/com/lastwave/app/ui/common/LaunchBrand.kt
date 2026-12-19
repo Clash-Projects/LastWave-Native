@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -43,7 +42,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -56,6 +57,7 @@ import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
 import androidx.core.splashscreen.SplashScreenViewProvider
 import com.lastwave.app.R
+import com.lastwave.app.data.local.AppIcon
 import kotlinx.coroutines.delay
 
 @Stable
@@ -123,6 +125,7 @@ private fun flightFraction(progress: Float) =
 @Composable
 internal fun LaunchBrandHost(
     splash: SplashScreenViewProvider?,
+    appIcon: AppIcon,
     hasHeader: Boolean,
     content: @Composable () -> Unit,
 ) {
@@ -131,11 +134,14 @@ internal fun LaunchBrandHost(
     val progress = remember { Animatable(0f) }
     val background = MaterialTheme.colorScheme.background
     val splashBackground = colorResource(R.color.splash_background)
-    val iconBackground = colorResource(R.color.ic_launcher_background)
-    val iconForeground = colorResource(R.color.splash_logo_foreground)
+    val iconBackground = colorResource(appIcon.backgroundRes)
+    val iconForeground = colorResource(appIcon.foregroundRes)
     val headerForeground = MaterialTheme.colorScheme.onSurface
-    val glyph = painterResource(R.drawable.ic_launcher_logo)
+    val glyph = painterResource(appIcon.logoRes)
     val glyphLayer = rememberGraphicsLayer()
+    val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
+    val splashIconSize = dimensionResource(androidx.core.splashscreen.R.dimen.splashscreen_icon_size_no_background)
+    val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() * viewportScale / 2f }
     val home by rememberUpdatedState(hasHeader)
     var landOnHeader by remember { mutableStateOf(false) }
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
@@ -150,7 +156,6 @@ internal fun LaunchBrandHost(
                 val location = IntArray(2)
                 icon.getLocationInWindow(location)
                 // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
-                val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
                 val width = icon.width * viewportScale * icon.scaleX
                 val height = icon.height * viewportScale * icon.scaleY
                 val center = Offset(
@@ -213,6 +218,13 @@ internal fun LaunchBrandHost(
                                 bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
                                 bounds.size / 2f,
                             )
+                            // Warm starts may have no system splash view to measure.
+                            if (initialBounds == null) {
+                                initialBounds = Rect(
+                                    bounds.center - Offset(initialGlyphSize / 2f, initialGlyphSize / 2f),
+                                    Size(initialGlyphSize, initialGlyphSize),
+                                )
+                            }
                         },
                     ) {
                         Box(
@@ -227,12 +239,10 @@ internal fun LaunchBrandHost(
                                 }
                                 alpha = 1f - morphFraction(progress.value)
                             }.drawBehind {
-                                // Same 23..85 square and 20-unit corners as the splash vector.
-                                drawRoundRect(
+                                // Match the circle in the system splash during the handoff.
+                                drawCircle(
                                     iconBackground,
-                                    topLeft = Offset(size.width * 23f / 108f, size.height * 23f / 108f),
-                                    size = Size(size.width * 62f / 108f, size.height * 62f / 108f),
-                                    cornerRadius = CornerRadius(size.width * 20f / 108f, size.height * 20f / 108f),
+                                    radius = size.minDimension * 31f / 108f,
                                 )
                             },
                         )

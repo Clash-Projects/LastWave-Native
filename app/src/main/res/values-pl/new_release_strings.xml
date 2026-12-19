@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Nowe wydania muzyki</string>
+    <string name="release_notifications_description">Świeża muzyka z twojej muzyki na YouTube</string>
+    <string name="release_notifications_title">Nowa muzyka została wyłączona</string>
+</resources>

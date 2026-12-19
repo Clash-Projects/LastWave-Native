@@ -1,9 +1,6 @@
 package com.lastwave.app.ui.artist
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -60,6 +57,7 @@ import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lastwave.app.data.canvas.CanvasSource
+import com.lastwave.app.ui.common.AnimatedTopBarSurface
 import com.lastwave.app.ui.common.EdgeToEdgeDialogWindow
 import com.lastwave.app.ui.player.CanvasArtworkPlayer
 import com.lastwave.app.ui.player.CanvasContentMode
@@ -691,6 +689,7 @@ fun ArtistDetailScreen(
                                             viewModel.playAll(startIndex = fullIndex)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
+                                        queueTrack = { track },
                                         leading = {
                                             Box(
                                                 modifier = Modifier
@@ -905,21 +904,10 @@ fun ArtistDetailScreen(
             }
         }
 
-        val topBarBg by animateColorAsState(
-            targetValue = if (showScrolledHeader) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f) else Color.Transparent,
-            animationSpec = tween(260),
-            label = "topBarBg",
-        )
-        val topBarElevation by animateDpAsState(
-            targetValue = if (showScrolledHeader) 6.dp else 0.dp,
-            animationSpec = tween(260),
-            label = "topBarElevation",
-        )
-
-        Surface(
-            color = topBarBg,
-            tonalElevation = topBarElevation,
-            shadowElevation = topBarElevation,
+        AnimatedTopBarSurface(
+            color = if (showScrolledHeader) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f) else Color.Transparent,
+            elevation = if (showScrolledHeader) 6.dp else 0.dp,
+            durationMillis = 260,
             modifier = Modifier
                 .fillMaxWidth()
                 .zIndex(10f)
@@ -1276,129 +1264,6 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     )
 }
 
-@Composable
-private fun ArtistAlbumCard(
-    item: ArtistAlbumItem,
-    onClick: () -> Unit,
-    artist: String = "",
-) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.width(150.dp),
-    ) {
-        Column(Modifier.padding(10.dp)) {
-            Box(
-                modifier = Modifier
-                    .size(130.dp)
-                    .clip(RoundedCornerShape(16.dp)),
-            ) {
-                ArtworkImage(
-                    name = item.title,
-                    artist = com.lastwave.app.util.ArtistHelper.primaryArtist(artist),
-                    embeddedUrl = item.artworkUrl,
-                    fallbackIcon = Icons.Rounded.Album,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (!item.year.isNullOrBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = Color.Black.copy(alpha = 0.65f),
-                        modifier = Modifier
-                            .align(Alignment.BottomStart)
-                            .padding(6.dp),
-                    ) {
-                        Text(
-                            text = item.year,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = when (item.type) {
-                    "Single" -> stringResource(R.string.art_type_single)
-                    "EP" -> stringResource(R.string.art_type_ep)
-                    else -> stringResource(R.string.art_type_album)
-                },
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SimilarArtistCard(
-    artist: ArtistSummaryItem,
-    onClick: () -> Unit,
-) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.width(130.dp),
-    ) {
-        Column(
-            modifier = Modifier.padding(10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(CircleShape),
-            ) {
-                if (!artist.artworkUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = artist.artworkUrl,
-                        contentDescription = com.lastwave.app.util.ArtistHelper.primaryArtist(artist.name),
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                } else {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        }
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                text = com.lastwave.app.util.ArtistHelper.primaryArtist(artist.name),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
 @dagger.hilt.android.lifecycle.HiltViewModel
 class ArtistDetailGenreBridge @javax.inject.Inject constructor(
     val genreExplorer: GenreExplorer,
@@ -1418,4 +1283,3 @@ private fun com.lastwave.app.data.canvas.CanvasArtwork.motionUrlFor(containerAsp
     }
     return candidates.firstOrNull { !it.isNullOrBlank() }
 }
-

@@ -47,8 +47,6 @@ fun TvApp() {
     val artists: ArtistAlbumNavBridge = hiltViewModel()
     val genres: GenreExplorerNavBridge = hiltViewModel()
     val genre by genres.pendingGenre.collectAsStateWithLifecycle()
-    val mixes: MixLauncherNavBridge = hiltViewModel()
-    val seed by mixes.mixLauncher.pendingSeed.collectAsStateWithLifecycle()
     val navigate: (String) -> Unit = { target -> nav.navigate(target) { launchSingleTop = true } }
 
     LaunchedEffect(pendingRoute, route) {
@@ -70,7 +68,6 @@ fun TvApp() {
         if (playbackNotice != null) { delay(4_000); playbackNotice = null }
     }
     LaunchedEffect(genre) { if (genre != null) navigate(Screen.Genres.route) }
-    LaunchedEffect(seed) { if (seed != null) navigate(Screen.Create.route) }
 
     val type = MaterialTheme.typography
     val tvType = remember(type) {

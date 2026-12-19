@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"통계 탭에 사용할 데이터 소스를 선택합니다."</string>
+    <string name="set_video_crop_sub" formatted="false">"뮤직비디오를 플레이어에 맞게 자르고, 아트워크 아래에 부드러운 블러를 적용합니다"</string>
+    <string name="ui_follows_player_1_s">"현재 재생 중 따라가기 • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"전체 화면 뮤직비디오"</string>
+    <string name="ui_importing_listening_history" formatted="false">"감상 기록 가져오는 중"</string>
+    <string name="listenbrainz_local_history" formatted="false">"이 기기의 ListenBrainz 기록"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"가사 배경"</string>
+    <string name="ui_resume_import" formatted="false">"가져오기 재개"</string>
+    <string name="stats_history_sub" formatted="false">"오프라인 로컬 통계를 위해 전체 감상 기록을 저장합니다. 원래 날짜는 유지되며, 다시 동기화하면 중복 항목은 건너뜁니다."</string>
+    <string name="set_stats_provider" formatted="false">"통계 제공자"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"기록을 로컬로 동기화"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"이 이미지를 읽을 수 없습니다"</string>
+    <string name="set_display_and_offline">"화면 표시 &amp; 오프라인"</string>
+    <string name="set_bg_and_colors">"배경 &amp; 색상"</string>
+    <string name="player_value_selected">"%1$s 선택됨"</string>
+    <string name="set_library_sub">"%1$s곡 다운로드됨 • 가져오기, 홈 레이아웃"</string>
+    <string name="player_value_already_added">"%1$s • 이미 추가됨"</string>
+    <string name="player_value_checking_contents">"%1$s • 콘텐츠 확인 중..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"가수별 좌우 정렬"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"가운데 정렬 가사"</string>
+    <string name="set_centered_on_screen" formatted="false">"화면 가운데 정렬"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"다운로드할 때마다 음질 선택"</string>
+    <string name="dsd_mode_hint" formatted="false">"1비트 DSD 오디오를 재생 기기로 스트리밍할 방식을 선택하세요:"</string>
+    <string name="usb_volume_hint" formatted="false">"USB 단독 재생 중 볼륨을 제어할 방식을 선택하세요:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"클래식 하단 현재 재생 카드"</string>
+    <string name="set_collaboration_and_social" formatted="false">"협업 &amp; 소셜"</string>
+    <string name="set_collapse_app_icons" formatted="false">"앱 아이콘 접기"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"접기 전환 시간"</string>
+    <string name="set_controls_and_layout" formatted="false">"컨트롤 &amp; 레이아웃"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD 출력 모드"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"32-bit Float PCM으로 데시메이션"</string>
+    <string name="usb_direct_sub" formatted="false">"USB DAC로 비트 퍼펙트 직접 스트리밍"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"전체 화면 가사 종료"</string>
+    <string name="set_expand_app_icons" formatted="false">"앱 아이콘 펼치기"</string>
+    <string name="set_expand_transition_duration" formatted="false">"펼치기 전환 시간"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"플로팅 버튼 모드 활성화됨 • 카드 숨김"</string>
+    <string name="set_home_and_organization" formatted="false">"홈 &amp; 정리"</string>
+    <string name="search_local_match" formatted="false">"로컬 일치 항목"</string>
+    <string name="player_lyrics" formatted="false">"가사"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"줄 단위 싱크 가사"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"가사 &amp; 싱크"</string>
+    <string name="player_lyrics_size_value_percent">"가사 크기: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"플레이어 최소화"</string>
+    <string name="set_monet_color_presets" formatted="false">"Monet 색상 프리셋"</string>
+    <string name="set_monet_color" formatted="false">"Monet 다이나믹 컬러"</string>
+    <string name="set_mono" formatted="false">"모노"</string>
+    <string name="common_player_heading" formatted="false">"지금 재생 중"</string>
+    <string name="set_bg_style" formatted="false">"지금 재생 중 배경"</string>
+    <string name="set_output_and_loudness" formatted="false">"출력 &amp; 음량"</string>
+    <string name="player_playing_queue" formatted="false">"재생 대기열"</string>
+    <string name="set_sync_status">"재생목록이 계정에 미러링됩니다 • %1$s 동기화됨"</string>
+    <string name="set_karaoke_sub" formatted="false">"실시간 음절 싱크 &amp; 노래방 하이라이트"</string>
+    <string name="player_repeat_all" formatted="false">"전체 반복"</string>
+    <string name="player_repeat_off" formatted="false">"반복 끄기"</string>
+    <string name="player_repeat_one" formatted="false">"한 곡 반복"</string>
+    <string name="player_shuffle_off" formatted="false">"셔플 끄기"</string>
+    <string name="player_shuffle_on" formatted="false">"셔플 켜기"</string>
+    <string name="search_top_album" formatted="false">"인기 앨범"</string>
+    <string name="search_top_artist" formatted="false">"인기 아티스트"</string>
+    <string name="search_top_playlist" formatted="false">"인기 재생목록"</string>
+    <string name="search_top_podcast" formatted="false">"인기 팟캐스트"</string>
+    <string name="search_top_song" formatted="false">"인기 곡"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC 볼륨 모드"</string>
+    <string name="search_user" formatted="false">"사용자"</string>
+    <string name="set_about_sub">"v%1$s • 언어, 커뮤니티, 소스 코드"</string>
+    <string name="set_player_design">재생 버튼 스타일</string>
+    <string name="profile_picture_change">프로필 사진 변경</string>
+    <string name="player_minimize_video_to_16_9">동영상을 16:9로 최소화</string>
+    <string name="set_accent_color_label">강조 색상</string>
+    <string name="set_color_sub">%1$s · 프리셋 및 사용자 지정 색상</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Last.fm 스크로블을 ListenBrainz로 가져오기</string>
+    <string name="local_duration_hours_min">%1$s시간 %2$s분</string>
+    <string name="local_duration_min">%1$s분</string>
+    <string name="pl_artist_album_track_count">"앨범 %1$s개 • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • 부드러운 동기화에 최적화"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • 무손실 &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s 다음 재생 대기열에 추가됨"</string>
+    <string name="common_value_songs">"%1$s곡"</string>
+    <string name="common_value_tracks">"%1$s트랙"</string>
+    <string name="common_1_song" formatted="false">"1곡"</string>
+    <string name="common_1_track" formatted="false">"1트랙"</string>
+    <string name="set_active_custom_dj_blend_value_s">"활성 • 사용자 지정 DJ 블렌드(%1$s초)"</string>
+    <string name="set_automix_auto" formatted="false">"활성 • 악구 맞춤 전환(자동)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"연결 상태에 맞게 조절 • 최대 Wi-Fi 음질까지"</string>
+    <string name="player_add" formatted="false">"추가"</string>
+    <string name="mod_add_server_sub" formatted="false">"다른 동시 스트리밍 애드온 서버 추가"</string>
+    <string name="player_add_another_copy" formatted="false">"사본 하나 더 추가"</string>
+    <string name="set_add_key" formatted="false">"키 추가"</string>
+    <string name="set_add_streaming_addon" formatted="false">"스트리밍 애드온 추가"</string>
+    <string name="player_add_to_value">"%1$s에 추가"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"YouTube 좋아요 목록에 추가"</string>
+    <string name="auth_api_key_hint" formatted="false">"먼저 아래에 API 키를 추가한 다음 연결하세요."</string>
+    <string name="pl_added_value_tracks">"%1$s트랙 추가됨"</string>
+    <string name="player_alignment" formatted="false">"정렬"</string>
+    <string name="player_already_liked" formatted="false">"이미 좋아요 표시함"</string>
+    <string name="haptics_native_sub" formatted="false">"오디오 HAL과 연동된 Android 12+ 하드웨어 HapticGenerator"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android 기본 햅틱"</string>
+    <string name="profile_settings_sub" formatted="false">"앱 환경설정 및 오디오 옵션"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"브라우저에서 승인하세요. 언제든 연결을 해제할 수 있으며 통계는 로컬에서 계속 작동합니다."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal 및 커뮤니티 아트워크보다 Spotify에서 먼저 가져오기"</string>
+    <string name="player_audio_controls" formatted="false">"오디오 제어"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"비슷한 곡 자동 재생"</string>
+    <string name="player_back_to_player" formatted="false">"플레이어로 돌아가기"</string>
+    <string name="haptics_medium_sub" formatted="false">"표준 리듬에 맞춘 균형 잡힌 65% 펄스"</string>
+    <string name="haptics_balanced_sub" formatted="false">"일상적인 감상을 위한 균형 잡힌 진동입니다."</string>
+    <string name="player_bass_0db_punch" formatted="false">"저음: 0dB 펀치!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"저음: 0dB 유니티"</string>
+    <string name="player_bass_18db_cut" formatted="false">"저음: -18dB 컷"</string>
+    <string name="player_bass_18db_duck" formatted="false">"저음: -18dB 더킹"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"저음 &amp; 비트"</string>
+    <string name="player_bass_ducked" formatted="false">"저음: 더킹됨"</string>
+    <string name="set_automix_sub" formatted="false">"곡이 허용할 때는 비트 매칭 믹스, 그렇지 않을 때는 깔끔한 페이드 적용"</string>
+    <string name="set_button_player" formatted="false">"버튼형 지금 재생 중"</string>
+    <string name="dl_cd_quality" formatted="false">"CD 무손실 (16-bit / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"모바일 데이터 스트리밍 음질"</string>
+    <string name="player_center" formatted="false">"가운데"</string>
+    <string name="set_change" formatted="false">"변경"</string>
+    <string name="player_checking" formatted="false">"확인 중"</string>
+    <string name="set_checking_github_releases" formatted="false">"GitHub 릴리스 확인 중..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"다른 동영상 선택"</string>
+    <string name="player_choose_a_video" formatted="false">"동영상 선택"</string>
+    <string name="pl_choose" formatted="false">"재생목록을 하나 이상 선택하세요"</string>
+    <string name="set_quality_hint" formatted="false">"이 연결에 선호하는 음질을 선택하세요"</string>
+    <string name="player_choose_video" formatted="false">"동영상 선택"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegram의 @clashprojects"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects 지원"</string>
+    <string name="player_close_video" formatted="false">"동영상 닫기"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"동영상 닫고 앨범 아트 표시"</string>
+    <string name="profile_community_and_discussions" formatted="false">"커뮤니티 &amp; 토론"</string>
+    <string name="set_connect_an_account_first" formatted="false">"먼저 계정을 연결하세요"</string>
+    <string name="set_account" formatted="false">"Spotify 계정 연결"</string>
+    <string name="mod_connect_sub" formatted="false">"개인 또는 사용자 정의 애드온 서버 URL에 연결"</string>
+    <string name="profile_connect_with_us" formatted="false">"우리와 연결"</string>
+    <string name="set_connected" formatted="false">"연결됨"</string>
+    <string name="set_connected_sp_dc" formatted="false">"연결됨(sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Last.fm에 연결하는 중…"</string>
+    <string name="player_no_related" formatted="false">"관련 트랙을 찾을 수 없습니다."</string>
+    <string name="player_cue_value_ms">"큐: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"큐: 비트 1"</string>
+    <string name="set_current_version_value">"현재 버전: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"데이터 세이버(96kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"깊은 베이스 &amp; 드럼 히트 · 40~130Hz"</string>
+    <string name="pl_device_audio" formatted="false">"장치 오디오"</string>
+    <string name="set_disabled" formatted="false">"장애인"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Spotify를 연결 해제하시겠습니까?"</string>
+    <string name="player_dismiss_error" formatted="false">"오류 무시"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos(공간 몰입형 오디오)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"다시 표시하지 않음"</string>
+    <string name="common_downloads" formatted="false">"다운로드"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"에코 프리즈 테일"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"스트리밍 애드온 편집"</string>
+    <string name="set_enabled" formatted="false">"활성화됨"</string>
+    <string name="player_engine_routing" formatted="false">"엔진 라우팅"</string>
+    <string name="set_engine_routing" formatted="false">"엔진 라우팅"</string>
+    <string name="mod_service_url_hint" formatted="false">"개인 애드온 서비스의 URL을 입력하세요(예: http://10.0.2.2:8787/a/&lt;token&gt;/ 또는 사용자 정의 호스트):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"전체 화면 종료"</string>
+    <string name="set_canvas_sub" formatted="false">"백그라운드에서 Spotify의 반복되는 시각적 비디오를 가져오고 재생합니다."</string>
+    <string name="player_find_the_right_video" formatted="false">"적합한 동영상 찾기"</string>
+    <string name="player_finding_related">"%1$s와 비슷한 노래를 찾는 중…"</string>
+    <string name="player_focus_mode" formatted="false">"초점 모드"</string>
+    <string name="player_free" formatted="false">"무료"</string>
+    <string name="haptics_strong_sub" formatted="false">"중저음 저하를 위한 풀 100% kick &amp; 과도 현상"</string>
+    <string name="player_full_hd" formatted="false">"풀 HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"전 범위의 탭과 리드미컬한 질감"</string>
+    <string name="haptics_strong_pulses" formatted="false">"베이스 드롭을 위한 최대 강도의 펄스."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"전체 화면 가사"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"더 나은 추천 받기"</string>
+    <string name="set_community_support_sub" formatted="false">"실시간 지원을 받고, 버그를 보고하고, 새 릴리스를 발견하고, 개발자 커뮤니티와 직접 소통하세요."</string>
+    <string name="set_haptic_mode" formatted="false">"햅틱 모드"</string>
+    <string name="haptics_usb_paused" formatted="false">"Bit-Perfect USB DAC 바이패스가 활성화된 동안 햅틱이 정지됩니다."</string>
+    <string name="set_hardware" formatted="false">"하드웨어"</string>
+    <string name="haptics_auto_sub" formatted="false">"노래 전체를 위한 하드웨어 HapticGenerator; 필터링된 모드용 DSP"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"하드웨어 사용 불가 · DSP 사용"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res(24비트/192kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res(24비트/96kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res 오디오"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res 오디오(최대)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res 무손실"</string>
+    <string name="set_hide" formatted="false">"숨기기"</string>
+    <string name="player_high_definition" formatted="false">"고화질"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP 애드온"</string>
+    <string name="set_token" formatted="false">"sp_dc 토큰 가져오기"</string>
+    <string name="set_import_sub" formatted="false">"Spotify 재생 목록과 좋아요 노래를 이 앱의 라이브러리로 가져옵니다."</string>
+    <string name="player_in_app_volume" formatted="false">"인앱 볼륨"</string>
+    <string name="set_jam_session_info">"세션 중: #%1$s • %2$s 함께 듣기"</string>
+    <string name="player_pitch_sub" formatted="false">"독립적인 템포 및 피치 스트레치"</string>
+    <string name="set_india" formatted="false">"인도"</string>
+    <string name="player_intensity" formatted="false">"강도"</string>
+    <string name="profile_join_support" formatted="false">"지원에 참여하세요"</string>
+    <string name="set_sync_library_sub" formatted="false">"YT Music 라이브러리를 LastWave와 동기화 상태로 유지하세요"</string>
+    <string name="player_kick_cue_value_ms">"킥 큐 +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm는 서명된 세션을 통한 스크롤만 허용하며, 브라우저 없이 이를 얻을 수 있는 유일한 방법은 비밀번호를 사용하는 것입니다. HTTPS를 통해 Last.fm로 직접 한 번 전송되며 저장되지 않습니다."</string>
+    <string name="set_sync_retry" formatted="false">"마지막 패스 실패 — 자동으로 다시 시도합니다."</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"리드 보컬 프레이징 · 300~3,200Hz"</string>
+    <string name="player_likely_match" formatted="false">" • 일치할 가능성이 높음"</string>
+    <string name="player_linked" formatted="false">"연결됨"</string>
+    <string name="jam_listen_together" formatted="false">"함께 들어보세요"</string>
+    <string name="common_listening_stats" formatted="false">"청취 통계"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"YouTube Music에 로그인하거나 무료 계정을 만들어 개인화된 노래와 대기열을 받으세요."</string>
+    <string name="set_data_saver_sub" formatted="false">"모바일 데이터 사용을 줄이기 위한 낮은 비트 전송률 오디오"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz 개방"</string>
+    <string name="player_lyrics_options" formatted="false">"가사 옵션"</string>
+    <string name="common_lyrics_style" formatted="false">"가사 스타일"</string>
+    <string name="profile_material_you_apps" formatted="false">"머티리얼 당신 앱"</string>
+    <string name="profile_material_you_channel" formatted="false">"자료 당신 채널"</string>
+    <string name="player_minimize_to_player" formatted="false">"지금 재생 중으로 최소화"</string>
+    <string name="set_more_from_us" formatted="false">"우리에게서 더 많은 것"</string>
+    <string name="common_music_haptics" formatted="false">"음악 햅틱"</string>
+    <string name="haptics_native_filters" formatted="false">"노래 전체에 대한 네이티브입니다. 필터용 DSP"</string>
+    <string name="profile_browser_hint" formatted="false">"링크를 열 수 있는 브라우저가 없습니다."</string>
+    <string name="profile_no_browser" formatted="false">"브라우저나 텔레그램 앱을 사용할 수 없습니다."</string>
+    <string name="video_no_match_hint" formatted="false">"일치하는 가능성이 있는 항목이 없습니다. 위에 정확한 YouTube 링크를 붙여넣으세요."</string>
+    <string name="pl_create_hint" formatted="false">"아직 재생목록이 없습니다. 아래에서 첫 번째 재생목록을 만들어보세요."</string>
+    <string name="profile_ok_thanks" formatted="false">"알았어, 고마워"</string>
+    <string name="set_local_stats_sub" formatted="false">"선택사항 • 연결이 끊어지면 통계에서 로컬 청취를 사용합니다."</string>
+    <string name="player_origin" formatted="false">"원산지"</string>
+    <string name="set_token_sub" formatted="false">"여기에 로그인하는 대신 브라우저에서 세션 쿠키를 붙여넣으세요."</string>
+    <string name="video_link_hint" formatted="false">"YouTube 링크 또는 11자 동영상 ID를 붙여넣으세요."</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"배터리 절약 모드에서 일시중지"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"배터리 절약 모드에서 일시중지"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"일시중지됨(USB DAC 단독 활성)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Bit-Perfect가 활성화된 동안 일시 중지됨"</string>
+    <string name="haptics_paused" formatted="false">"Bit-Perfect USB DAC 바이패스가 활성화된 동안 일시 중지됨"</string>
+    <string name="haptics_sub" formatted="false">"햅틱 모터를 통한 물리적 리듬 동기화"</string>
+    <string name="set_haptics_sub" formatted="false">"휴대폰의 햅틱 모터를 통한 물리적 리듬 동기화"</string>
+    <string name="set_haptics_active" formatted="false">"휴대폰의 촉각 모터를 통한 신체 리듬 동기화(활성)"</string>
+    <string name="video_pick_hint">"%1$s에 대한 올바른 업로드를 선택하세요. 이 노래에 대한 선택 사항이 저장되었습니다."</string>
+    <string name="player_pitch" formatted="false">"피치"</string>
+    <string name="player_play_music" formatted="false">"음악 재생"</string>
+    <string name="player_playback_speed" formatted="false">"재생 속도"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"재생 시작"</string>
+    <string name="set_playback_and_ui" formatted="false">"&amp; UI 재생"</string>
+    <string name="pl_playlist_saved" formatted="false">"재생목록이 저장되었습니다!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"정밀 DSP 액티브"</string>
+    <string name="set_haptics_dsp" formatted="false">"Precision Media3 DSP 엔진 활성화"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precision Media3 과도 분석기(모든 장치에서 일관됨)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Spotify 캔버스를 선호하세요"</string>
+    <string name="haptics_battery_sub" formatted="false">"Android 절전 모드가 활성화되면 배터리를 보존합니다."</string>
+    <string name="player_quad_hd_2k" formatted="false">"쿼드 HD 2K"</string>
+    <string name="player_queue_mix_count">"대기열이 %1$s 노래 믹스로 전환되었습니다."</string>
+    <string name="common_quick_actions" formatted="false">"빠른 작업"</string>
+    <string name="set_rejected_value">"거부됨: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"YouTube에서 좋아요 표시 삭제"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"속도와 피치 재설정"</string>
+    <string name="set_restore_backup" formatted="false">"백업을 복원하시겠습니까?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"다운로드한 앨범 검색..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"다운로드한 아티스트 검색..."</string>
+    <string name="search_search_for_value">"\"%1$s\"를 검색하세요"</string>
+    <string name="pl_search_playlists" formatted="false">"재생목록 검색..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"노래, 아티스트, 앨범 검색..."</string>
+    <string name="player_searching_youtube_for_value">"YouTube에서 %1$s 검색 중…"</string>
+    <string name="set_download_format_sub" formatted="false">"오프라인 오디오 해상도 &amp; 비트 심도 선택"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"선택한 재생목록은 연중무휴 24시간 귀하의 계정에 반영됩니다."</string>
+    <string name="set_services_and_add_ons" formatted="false">"서비스 &amp; 애드온"</string>
+    <string name="set_session_token" formatted="false">"세션 토큰"</string>
+    <string name="set_account_sub" formatted="false">"공식 Spotify 캔버스 비디오 루프 &amp; 라이브러리 동기화를 활성화하려면 로그인하세요."</string>
+    <string name="set_crossfade_time">"트랙 간 원활한 전환 • %1$s 초"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"공간 몰입형 오디오 • 마스터 오디오"</string>
+    <string name="player_speed_and_pitch" formatted="false">"속도 &amp; 피치"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify 계정"</string>
+    <string name="set_canvas" formatted="false">"Spotify 캔버스(반복되는 배경 비디오)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"표준(320kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"표준 정의"</string>
+    <string name="set_standard_quality" formatted="false">"표준 품질"</string>
+    <string name="player_standby_deck_empty" formatted="false">"대기 데크가 비어 있음"</string>
+    <string name="common_statistics" formatted="false">"통계"</string>
+    <string name="set_radio_off_sub" formatted="false">"대기열이 끝나면 중지합니다. 아무것도 자동으로 추가되지 않습니다"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"TV나 스피커로 스트리밍"</string>
+    <string name="set_streaming_addons" formatted="false">"스트리밍 애드온"</string>
+    <string name="set_haptics_light_sub" formatted="false">"편안한 청취를 위한 미묘한 35% pulse"</string>
+    <string name="haptics_light_pulses" formatted="false">"편안한 청취를 위한 미묘한 펄스."</string>
+    <string name="haptics_battery_hint" formatted="false">"전력을 절약하기 위해 햅틱을 일시 중단합니다."</string>
+    <string name="player_sync_offset" formatted="false">"동기화 오프셋"</string>
+    <string name="set_sync_playlist_json" formatted="false">"재생목록 JSON을 동기화하시겠습니까?"</string>
+    <string name="set_sync_playlist_progress">"%1$s/%2$s 동기화 중 • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"시스템 &amp;"</string>
+    <string name="player_tail_55_freeze" formatted="false">"꼬리: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"꼬리: 건조"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"YT Music 로그인으로 이동"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"개인 또는 커뮤니티 애드온 서비스에서 직접 요청을 받습니다. 최상의 오디오 스트림을 위해 여러 개의 활성화된 애드온이 동시에 쿼리됩니다."</string>
+    <string name="set_tap_to_download_value">"%1$s를 다운로드하려면 탭하세요."</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"새 버전을 다운로드하려면 탭하세요."</string>
+    <string name="set_tap_to_manage_session" formatted="false">"세션을 관리하려면 탭하세요."</string>
+    <string name="player_tap_to_retry" formatted="false">"다시 시도하려면 탭하세요."</string>
+    <string name="profile_telegram_support" formatted="false">"전보 지원"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; 피치 링크됨"</string>
+    <string name="player_text_size" formatted="false">"텍스트 크기"</string>
+    <string name="pl_merge_confirm">"이렇게 하면 로컬 JSON 파일의 %1$s 재생 목록이 병합되고 자동 동기화가 다시 연결됩니다."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"그러면 Spotify 세션이 제거되고 로그아웃됩니다. Spotify 캔버스 루프 및 동기화된 재생 목록은 다시 연결할 때까지 비활성화됩니다."</string>
+    <string name="set_backup_replace_confirmation">"그러면 현재 데이터가 %1$s 재생 목록 및 백업 파일의 모든 설정으로 대체됩니다."</string>
+    <string name="player_track_count_unavailable" formatted="false">"트랙 수를 확인할 수 없음"</string>
+    <string name="set_transition_duration" formatted="false">"전환 기간"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"울트라 HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"이 하드웨어에서는 사용할 수 없습니다(DSP로 대체)."</string>
+    <string name="pl_unknown_album" formatted="false">"알 수 없는 앨범"</string>
+    <string name="pl_unknown_artist" formatted="false">"알 수 없는 아티스트"</string>
+    <string name="set_unreachable_value">"연결할 수 없음: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"최대 24비트/192kHz • 무손실 FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"최대 24비트/192kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"최대 320kbps • MP3/AAC"</string>
+    <string name="set_update_available" formatted="false">"업데이트 가능!"</string>
+    <string name="set_update_available_value_v_value">"업데이트 가능(%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"업데이트 준비(%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"이 링크를 사용하세요"</string>
+    <string name="set_version_value">"버전 %1$s"</string>
+    <string name="update_install_ready">"버전 %1$s를 설치할 준비가 되었습니다."</string>
+    <string name="set_vibration_intensity" formatted="false">"진동 강도"</string>
+    <string name="player_video" formatted="false">"비디오"</string>
+    <string name="player_video_id_value">"비디오 ID: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"동영상 검색 실패"</string>
+    <string name="player_vocals_only" formatted="false">"보컬만"</string>
+    <string name="player_audio_sub" formatted="false">"볼륨, 원활한 전환 &amp; 속도"</string>
+    <string name="auth_browser_wait" formatted="false">"브라우저에서 승인을 기다리는 중…"</string>
+    <string name="set_radio_on_sub" formatted="false">"대기열이 끝나면 비슷한 노래를 계속 재생합니다."</string>
+    <string name="player_whole_song" formatted="false">"전곡"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi 스트리밍 품질"</string>
+    <string name="set_import" formatted="false">"귀하의 Spotify 재생 목록"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"최고의 아티스트, &amp; 요약 추적"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music 계정"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music는 있는 그대로 다운로드됩니다(업그레이드하지 않음). Dolby Atmos는 선택한 경우에만 다운로드됩니다. 그렇지 않으면 다운로드되지 않습니다. Atmos는 Hi-Res → CD → 320kbps → YouTube로 대체됩니다. Hi-Res는 더 낮은 계층으로 내려간 다음 YouTube가 마지막입니다."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music는 있는 그대로 엄격하게 재생됩니다(업그레이드하지 않음). Dolby Atmos는 선택한 경우에만 재생됩니다. 그렇지 않으면 재생되지 않습니다. Atmos는 Hi-Res → CD → 320kbps → YouTube로 대체됩니다. Hi-Res는 무손실 계층으로 내려간 다음 YouTube가 마지막입니다."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube 동영상 링크 또는 ID"</string>
+    <string name="pl_value_folders">"%1$s 폴더"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s 노래 • %2$s 아티스트 • %3$s"</string>
+    <string name="set_20s">"20대"</string>
+    <string name="set_30s">"30대"</string>
+    <string name="addon_active_connected">활성 및 연결됨</string>
+    <string name="addon_active_connected_info">활성 및 연결됨 • %1$s</string>
+    <string name="lyrics_contribute">가사 제공</string>
+    <string name="lyrics_contribute_on">앱이 찾은 동기화된 가사와 노래 코드를 LastWave 가사와 공유하세요</string>
+    <string name="lyrics_contribute_off">공유된 내용이 없습니다.</string>
+    <string name="jiosaavn_enabled_sub">사용 설정됨 • 기본 JioSaavn 대체</string>
+    <string name="jiosaavn_disabled_sub">비활성화됨 • JioSaavn이 사용되지 않습니다.</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">통계 새로 고침</string>
+    <string name="stats_loading">청취 기록 읽기</string>
+    <string name="stats_retry">다시 시도하세요</string>
+    <string name="stats_plays">연극</string>
+    <string name="stats_recorded_time">녹화시간</string>
+    <string name="stats_active_days">활동적인 날</string>
+    <string name="stats_syncing">ListenBrainz 기록 동기화 중</string>
+    <string name="stats_import_title">ListenBrainz -&gt; 로컬 데이터</string>
+    <string name="stats_import_hint">ListenBrainz 청취를 로컬 통계로 직접 가져오세요.</string>
+    <string name="stats_empty">다음번에 들으면 이야기가 시작됩니다</string>
+    <string name="stats_empty_local">LastWave에서 음악을 재생하거나 설정 -&gt; Scrobblers -&gt; ListenBrainz에서 ListenBrainz 기록을 저장하세요.</string>
+    <string name="stats_empty_remote">이 범위에는 날짜가 지정된 청취가 없습니다. All Time을 시도하거나 다른 소스를 선택하세요.</string>
+    <string name="stats_timeline">청취 타임라인</string>
+    <string name="stats_bar_hint">막대를 탭하여 값을 확인하세요.</string>
+    <string name="stats_sessions_title">세션 통찰력</string>
+    <string name="stats_sessions">세션</string>
+    <string name="stats_avg_session">평균 세션</string>
+    <string name="stats_longest">가장 긴</string>
+    <string name="stats_best_day">최고의 날</string>
+    <string name="stats_rotation">회전 초점</string>
+    <string name="stats_on_repeat">반복 중</string>
+    <string name="stats_provider">통계 제공업체 선택</string>
+    <string name="stats_top_share">상위 3위 점유율</string>
+    <string name="stats_records">개인 기록</string>
+    <string name="stats_best_week">최고의 주</string>
+    <string name="stats_best_month">가장 좋은 달</string>
+    <string name="stats_longest_streak">최장 연속 행진</string>
+    <string name="stats_weekly_rhythm">주간리듬</string>
+    <string name="stats_weekday_avg">평일 평균</string>
+    <string name="stats_weekend_avg">주말 평균</string>
+    <string name="stats_month_compare">이번 달과 지난 달</string>
+    <string name="stats_this_month">이번 달</string>
+    <string name="stats_last_month">지난달</string>
+    <string name="stats_hourly_rhythm">시간별 리듬</string>
+    <string name="stats_hourly_hint">녹음된 모든 세션에 대한 시간별 청취 빈도입니다.</string>
+    <string name="stats_heatmap">지난 12주</string>
+    <string name="stats_heatmap_hint">지난 3개월 동안의 일일 청취 활동입니다.</string>
+    <string name="stats_less">덜</string>
+    <string name="stats_more">더보기</string>
+    <string name="stats_consistency">리듬 &amp; 일관성</string>
+    <string name="stats_consistency_hint">수면 추적기에서 영감을 받은 흐름 분석</string>
+    <string name="stats_score">점수</string>
+    <string name="stats_avg_session_title">평균 세션</string>
+    <string name="stats_streak">연속</string>
+    <string name="stats_active_days_title">활동일수</string>
+    <string name="stats_stages">듣기 단계</string>
+    <string name="stats_stages_hint">깊은 집중 vs. 일상의 흐름 vs. 발견</string>
+    <string name="stats_session_rate">%1$d(%2$s/일)</string>
+    <string name="stats_rotation_count">%1$d 트랙 · %2$s 평균 재생</string>
+    <string name="stats_top_track">톱 트랙(%1$d%%)</string>
+    <string name="stats_no_songs">이 범위에는 노래 순위가 없습니다.</string>
+    <string name="stats_no_artists">이 범위에는 아티스트 순위가 없습니다.</string>
+    <string name="stats_no_albums">이 범위에는 앨범 순위가 없습니다.</string>
+    <string name="stats_no_genres">이 범위에는 장르 순위가 없습니다.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">기분 &amp; 장르</string>
+    <string name="moods_open_all">모든 분위기와 장르를 찾아보세요</string>
+    <string name="moods_load_failed">이 페이지를 로드할 수 없습니다. 다시 시도해 보세요.</string>
+    <string name="moods_empty">지금은 아무것도 없습니다. 나중에 다시 시도하세요.</string>
+    <string name="moods_retry">재시도</string>
+    <string name="moods_loading">분위기와 장르 로딩</string>
+</resources>

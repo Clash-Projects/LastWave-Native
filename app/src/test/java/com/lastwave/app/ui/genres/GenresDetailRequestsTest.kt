@@ -2,10 +2,8 @@ package com.lastwave.app.ui.genres
 
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
-import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenresRepository
-import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.playback.MusicPlayer
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -52,8 +50,6 @@ class GenresDetailRequestsTest {
 
     private fun viewModel() = GenresViewModel(
         repository,
-        mockk<GenerateRepository>(relaxed = true),
-        mockk<PlaylistRepository>(relaxed = true),
         GenreExplorer(),
         mockk<MusicPlayer>(relaxed = true),
     ).also { viewModels += it }
@@ -127,22 +123,8 @@ class GenresDetailRequestsTest {
         runCurrent()
         coVerify(exactly = 1) { repository.fetchGenreTracks("rock", 2) }
         assertThat(vm.uiState.value.detailPage).isEqualTo(3)
-    }
-
-    @Test
-    fun popularSortUsesPlayCountsAndCanBeRestoredAfterAlphabeticalSort() = runTest(dispatcher) {
-        val top = GeneratedTrack("Zulu", "Artist", playcount = 500)
-        val middle = GeneratedTrack("Beta", "Artist", playcount = 50)
-        val last = GeneratedTrack("Alpha", "Artist", playcount = 5)
-        coEvery { repository.fetchGenreTracks("rock", 1) } returns listOf(last, top, middle)
-        val vm = viewModel()
-        vm.openDetail("rock")
-        runCurrent()
-        assertThat(vm.uiState.value.detailTracks).containsExactly(top, middle, last).inOrder()
-        vm.setDetailSort(GenreDetailSort.AZ)
-        assertThat(vm.uiState.value.detailTracks).containsExactly(last, middle, top).inOrder()
-        vm.setDetailSort(GenreDetailSort.POPULAR)
-        assertThat(vm.uiState.value.detailTracks).containsExactly(top, middle, last).inOrder()
+        // Page 2 only repeated page 1, so paging stops.
+        assertThat(vm.uiState.value.detailHasMore).isFalse()
     }
 
     @Test
@@ -160,5 +142,17 @@ class GenresDetailRequestsTest {
         runCurrent()
         assertThat(vm.uiState.value.detailTracks).containsExactly(alpha, beta, zulu).inOrder()
         assertThat(vm.uiState.value.detailSort).isEqualTo(GenreDetailSort.AZ)
+    }
+
+    @Test
+    fun popularSortKeepsRepositoryOrderAcrossSortChanges() = runTest(dispatcher) {
+        val provider = listOf(GeneratedTrack("Zulu", "Artist"), GeneratedTrack("Alpha", "Artist"))
+        coEvery { repository.fetchGenreTracks("rock", 1) } returns provider
+        val vm = viewModel()
+        vm.openDetail("rock")
+        runCurrent()
+        vm.setDetailSort(GenreDetailSort.AZ)
+        vm.setDetailSort(GenreDetailSort.POPULAR)
+        assertThat(vm.uiState.value.detailTracks).containsExactlyElementsIn(provider).inOrder()
     }
 }

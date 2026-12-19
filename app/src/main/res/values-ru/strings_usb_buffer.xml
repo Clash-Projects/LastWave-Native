@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB-буфер</string>
+    <string name="set_usb_buffer_ms">%1$d мс</string>
+    <string name="set_usb_buffer_reset">Сброс по умолчанию</string>
+    <string name="set_usb_buffer_description">Управляет количеством очередей аудио LastWave для Эксклюзивного вывода USB. Больший буфер может помочь предотвратить выбросы, но пауза и поиск может работать медленнее. По умолчанию %1$d мс.</string>
+</resources>

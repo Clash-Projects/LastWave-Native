@@ -39,7 +39,7 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
             val manager = context.getSystemService(Context.MEDIA_PROJECTION_SERVICE) as? MediaProjectionManager
             runCatching { projection.launch(checkNotNull(manager).createScreenCaptureIntent()) }
                 .onFailure { notice = "Internal audio capture is unavailable on this TV." }
-        } else viewModel.start()
+        } else viewModel.start(context = context)
     }
     val microphone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) startCapture() else viewModel.onPermissionDenied()
@@ -64,8 +64,10 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
         }
         when (val current = state) {
             is RecognitionState.Found -> {
-                item { TvTrackRow(current.song.title, current.song.artist, current.song.coverUrl, { viewModel.searchFor(current.song) }) }
-                item { TvButton("Search for this song", { viewModel.searchFor(current.song) }) }
+                if (current.isResolving) item { TvMessage("Opening song…") }
+                if (current.error != null) item { TvMessage("This song could not be opened. Check your connection and try again.") }
+                item { TvTrackRow(current.song.title, current.song.artist, current.song.coverUrl, { viewModel.playSong(current.song) }) }
+                item { TvButton("Play this song", { viewModel.playSong(current.song) }) }
             }
             is RecognitionState.Failed -> item { TvMessage("Recognition: ${current.error.name.lowercase().replace('_', ' ')}. Try again or use Search.") }
             else -> Unit

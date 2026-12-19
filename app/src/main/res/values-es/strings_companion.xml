@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Combina las listas de reproducción, las canciones gustadas y el historial de escucha con tu PC. Las pistas que existen en cualquiera de los dispositivos pueden ser añadidas durante una sincronización.</string>
+    <string name="companion_library_sync">Sincronizar biblioteca</string>
+    <string name="companion_library_syncing">Sincronizando biblioteca…</string>
+    <string name="companion_library_done">Bibliotecas sincronizadas.</string>
+    <string name="companion_library_disabled">Habilita la sincronización de la biblioteca en la configuración remota de escritorio de tu PC.</string>
+    <string name="companion_library_too_large">La biblioteca es demasiado grande para esta sincronización.</string>
+    <string name="companion_library_failed">No se pudo sincronizar la biblioteca. Inténtalo de nuevo cuando ambas aplicaciones estén conectadas.</string>
+    <string name="companion_title">Remoto de escritorio</string>
+    <string name="companion_settings_subtitle">Controla el escritorio de LastWave en tu red local</string>
+    <string name="companion_back">Atrás</string>
+    <string name="companion_connected">Conectado a %1$s</string>
+    <string name="companion_connecting">Conectando a %1$s</string>
+    <string name="companion_forget">Olvidar escritorio</string>
+    <string name="companion_pair_instructions">En su ordenador, abra la configuración de LastWave → Integraciones → Remoto de escritorio y muestre el código QR de emparejamiento.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Escanear el código QR mostrado en LastWave Desktop</string>
+    <string name="companion_manual_pair">Introduzca el código manualmente</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Emparejar</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Introduzca el código completo de emparejamiento que se muestra en su ordenador.</string>
+    <string name="companion_expired_code">Este código no es válido o ha caducado. Crea uno nuevo en tu ordenador.</string>
+    <string name="companion_pairing_revoked">El escritorio revocó este emparejamiento. Crea un nuevo código de emparejamiento para volver a conectar.</string>
+    <string name="companion_desktop_unreachable">No se pudo acceder al escritorio de LastWave. Asegúrese de que está abierto y ambos dispositivos están en la misma red.</string>
+    <string name="companion_certificate_changed">La identidad del escritorio no coincide con el emparejamiento. Compruebe la dirección y emparejar de nuevo desde su propio ordenador.</string>
+    <string name="companion_selection_changed">Esta selección ha cambiado en el ordenador. Inténtalo de nuevo desde la cola de actualización o búsqueda.</string>
+    <string name="companion_up_next">Más adelante</string>
+    <string name="companion_queue_empty">La cola de escritorio está vacía.</string>
+    <string name="companion_add_tracks">Añadir pistas</string>
+    <string name="companion_search_label">Buscar pistas en el escritorio</string>
+    <string name="companion_search">Buscar</string>
+    <string name="companion_search_empty">No se encontraron pistas.</string>
+    <string name="companion_queue_add">Añadir</string>
+    <string name="companion_seek">Posición de reproducción</string>
+    <string name="companion_volume">Volumen de escritorio</string>
+    <string name="companion_no_track">Nada reproduciendo en el escritorio</string>
+    <string name="companion_buffering">Bombardeando…</string>
+    <string name="companion_previous">Pista anterior</string>
+    <string name="companion_next">Siguiente pista</string>
+    <string name="companion_play">Jugar</string>
+    <string name="companion_pause">Pausa</string>
+</resources>

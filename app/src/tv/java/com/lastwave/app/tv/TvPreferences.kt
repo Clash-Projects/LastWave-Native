@@ -18,8 +18,6 @@ internal fun tvPreferences(misc: MiscSettings, vm: SettingsViewModel): List<TvPr
     TvPreference("Cellular Streaming Quality", misc.cellularStreamingQuality.toString()) { vm.setCellularStreamingQuality(nextEnum(misc.cellularStreamingQuality, listOf(0, 28, 27, 6, 5, -1, 4))) },
     TvPreference("Download Quality", misc.downloadQuality.toString()) { vm.setDownloadQuality(nextEnum(misc.downloadQuality, listOf(-2, 28, 27, 7, 6, 5, -1, 4))) },
     TvPreference("Studio Master Clarity", enabled(misc.isStudioMasterClarityEnabled)) { vm.setStudioMasterClarity(!misc.isStudioMasterClarityEnabled) },
-    TvPreference("Bit Perfect Enabled", enabled(misc.isBitPerfectEnabled)) { vm.setBitPerfectEnabled(!misc.isBitPerfectEnabled) },
-    TvPreference("Dsd Output Mode", misc.dsdOutputMode.name) { vm.setDsdOutputMode(nextEnum(misc.dsdOutputMode, DsdOutputMode.entries)) },
     TvPreference("System Effects Mode", enabled(misc.systemEffectsMode)) { vm.setSystemEffectsMode(!misc.systemEffectsMode) },
     TvPreference("Music Video Enabled", enabled(misc.musicVideoEnabled)) { vm.setMusicVideoEnabled(!misc.musicVideoEnabled) },
     TvPreference("Show Auto Eq In Volume Panel", enabled(misc.showAutoEqInVolumePanel)) { vm.setShowAutoEqInVolumePanel(!misc.showAutoEqInVolumePanel) },

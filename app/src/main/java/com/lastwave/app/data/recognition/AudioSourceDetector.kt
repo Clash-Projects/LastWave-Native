@@ -9,10 +9,7 @@ object AudioSourceDetector {
 
     /**
      * Determines whether recognition should use internal playback audio capture instead of
-     * the device microphone based on currently active audio output routing.
-     *
-     * Returns true when any connected wired headset/headphones or Bluetooth audio output
-     * device is active, and false when routing solely through the built-in speaker/earpiece.
+     * the device microphone when headphones or a Bluetooth output are connected.
      */
     fun shouldUseInternalPlaybackCapture(context: Context): Boolean {
         val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return false
@@ -34,11 +31,9 @@ object AudioSourceDetector {
                 AudioDeviceInfo.TYPE_BLUETOOTH_SCO,
                 AudioDeviceInfo.TYPE_HEARING_AID -> true
                 else -> {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && device.type == AudioDeviceInfo.TYPE_BLE_HEADSET) {
-                        true
-                    } else {
-                        false
-                    }
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        (device.type == AudioDeviceInfo.TYPE_BLE_HEADSET || device.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)) ||
+                        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && device.type == AudioDeviceInfo.TYPE_BLE_BROADCAST)
                 }
             }
         }

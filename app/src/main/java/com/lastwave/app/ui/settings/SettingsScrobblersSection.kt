@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -195,19 +196,21 @@ private fun ListenBrainzLocalHistory(
     account: ScrobblerAccount,
     viewModel: ListenBrainzImportViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("ListenBrainz history on this device", style = MaterialTheme.typography.titleSmall)
+        Text(textContext.getString(R.string.listenbrainz_local_history), style = MaterialTheme.typography.titleSmall)
         Text(
-            "Save your complete listening history for offline Local statistics. Original dates are preserved; syncing again skips duplicates.",
+            textContext.getString(R.string.stats_history_sub),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (state.running) {
-            ExpressiveLoadingIndicator(message = state.message ?: "Importing listening history")
+            ExpressiveLoadingIndicator(message = state.message ?: textContext.getString(R.string.ui_importing_listening_history))
         } else {
             Button(onClick = { viewModel.start(account) }, shape = ExpressivePillShape) {
-                Text(if (state.message?.startsWith("Import paused") == true) "Resume import" else "Sync history to Local")
+                Text(if (state.message?.startsWith("Import paused") == true) textContext.getString(R.string.ui_resume_import) else textContext.getString(R.string.ui_sync_history_to_local))
             }
         }
         state.message?.takeIf { !state.running }?.let {

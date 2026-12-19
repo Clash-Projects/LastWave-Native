@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Wiedergabelisten, Lieder und Hörverlauf mit Ihrem PC verbinden. Tracks, die auf jedem Gerät existieren, können während einer Synchronisation wieder hinzugefügt werden.</string>
+    <string name="companion_library_sync">Sync-Bibliothek</string>
+    <string name="companion_library_syncing">Synchronisiere Bibliothek…</string>
+    <string name="companion_library_done">Bibliotheken synchronisiert.</string>
+    <string name="companion_library_disabled">Bibliotheks-Synchronisation in den Desktop-Remote-Einstellungen auf Ihrem PC aktivieren.</string>
+    <string name="companion_library_too_large">Die Bibliothek ist zu groß für diese Synchronisation.</string>
+    <string name="companion_library_failed">Die Bibliothek konnte nicht synchronisiert werden. Versuchen Sie es erneut, wenn beide Apps verbunden sind.</string>
+    <string name="companion_title">Desktop-Remote</string>
+    <string name="companion_settings_subtitle">LastWave Desktop in Ihrem lokalen Netzwerk steuern</string>
+    <string name="companion_back">Zurück</string>
+    <string name="companion_connected">Verbunden mit %1$s</string>
+    <string name="companion_connecting">Verbinde mit %1$s</string>
+    <string name="companion_forget">Desktop vergessen</string>
+    <string name="companion_pair_instructions">Öffnen Sie auf Ihrem Computer Lastwave-Einstellungen → Integrationen → Desktop-Fernbedienung und zeigen Sie den QR-Code an.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Scannen Sie den auf LastWave Desktop angezeigten QR-Code</string>
+    <string name="companion_manual_pair">Code manuell eingeben</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Paar</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Geben Sie den gesamten Paarungscode ein, der auf Ihrem Desktop angezeigt wird.</string>
+    <string name="companion_expired_code">Dieser Code ist ungültig oder abgelaufen. Erstellen Sie einen neuen auf Ihrer Arbeitsfläche.</string>
+    <string name="companion_pairing_revoked">Der Desktop hat dieses Paar aufgehoben. Erstellen Sie einen neuen Paarungscode zum erneuten Verbinden.</string>
+    <string name="companion_desktop_unreachable">LastWave Desktop konnte nicht erreicht werden. Stellen Sie sicher, dass es geöffnet ist und beide Geräte im selben Netzwerk sind.</string>
+    <string name="companion_certificate_changed">Die Desktop-Identität stimmt nicht mit dem Paar überein. Überprüfen Sie die Adresse und das Paar von Ihrem eigenen Desktop.</string>
+    <string name="companion_selection_changed">Diese Auswahl hat sich auf dem Desktop geändert. Versuchen Sie es erneut aus der aktualisierten Warteschlange oder der Suche.</string>
+    <string name="companion_up_next">Weiter oben</string>
+    <string name="companion_queue_empty">Die Desktop-Warteschlange ist leer.</string>
+    <string name="companion_add_tracks">Titel hinzufügen</string>
+    <string name="companion_search_label">Suche Tracks auf dem Desktop</string>
+    <string name="companion_search">Suchen</string>
+    <string name="companion_search_empty">Keine Tracks gefunden.</string>
+    <string name="companion_queue_add">Neu</string>
+    <string name="companion_seek">Wiedergabeposition</string>
+    <string name="companion_volume">Desktop-Lautstärke</string>
+    <string name="companion_no_track">Nichts auf dem Desktop abgespielt</string>
+    <string name="companion_buffering">Pufferung…</string>
+    <string name="companion_previous">Vorheriger Titel</string>
+    <string name="companion_next">Nächster Titel</string>
+    <string name="companion_play">Abspielen</string>
+    <string name="companion_pause">Pause</string>
+</resources>

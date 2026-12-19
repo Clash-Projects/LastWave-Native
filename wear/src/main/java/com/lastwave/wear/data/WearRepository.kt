@@ -20,11 +20,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+private const val MAX_PERSISTED_TRACK_PLAYLISTS = 40
+
 class WearRepository(private val context: Context) : WearPayloadReceiver {
     private val artworkUris = android.util.LruCache<String, String>(MAX_CACHED_ARTWORK)
     private val json = Json { ignoreUnknownKeys = true }
     private val snapshotPrefs = context.getSharedPreferences("wear_playback_snapshot", Context.MODE_PRIVATE)
     private val outputPrefs = context.getSharedPreferences("wear_playback_output", Context.MODE_PRIVATE)
+    private val libraryPrefs = context.getSharedPreferences("wear_library_cache", Context.MODE_PRIVATE)
     private val _phonePlaybackState = MutableStateFlow(loadPersistedState("phone_state_json"))
     private val _watchPlaybackState = MutableStateFlow(loadPersistedState("watch_state_json"))
     private val _isOutputOnWatch = MutableStateFlow(outputPrefs.getBoolean("watch", false))
@@ -36,16 +39,24 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     private val _watchQueue = MutableStateFlow(WearQueuePayload(timestamp = 0L))
     private val _activeQueue = MutableStateFlow(selectedQueue())
     val activeQueue = _activeQueue.asStateFlow()
-    private val _syncedPlaylists = MutableStateFlow<List<WearPlaylistItem>>(emptyList())
+    private val _syncedPlaylists = MutableStateFlow(loadPersistedPlaylists())
     val syncedPlaylists = _syncedPlaylists.asStateFlow()
-    private val _playlistTracks = MutableStateFlow<Map<String, List<WearTrackItem>>>(emptyMap())
+    private val _playlistTracks = MutableStateFlow(loadPersistedPlaylistTracks())
     val playlistTracks = _playlistTracks.asStateFlow()
-    private val _playlistTotalCounts = MutableStateFlow<Map<String, Int>>(emptyMap())
+    private val _playlistTotalCounts = MutableStateFlow(loadPersistedPlaylistTotals())
     val playlistTotalCounts = _playlistTotalCounts.asStateFlow()
     private val _lyricsCache = MutableStateFlow<Map<String, WearLyricsPayload>>(emptyMap())
     val lyricsCache = _lyricsCache.asStateFlow()
     private val _isPhoneConnected = MutableStateFlow(false)
     val isPhoneConnected = _isPhoneConnected.asStateFlow()
+    private val _syncError = MutableStateFlow<String?>(null)
+    val syncError = _syncError.asStateFlow()
+    private val _isSyncingPlaylists = MutableStateFlow(false)
+    val isSyncingPlaylists = _isSyncingPlaylists.asStateFlow()
+    private val _loadingPlaylistIds = MutableStateFlow<Set<String>>(emptySet())
+    val loadingPlaylistIds = _loadingPlaylistIds.asStateFlow()
+    private val _playbackError = MutableStateFlow<String?>(null)
+    val playbackError = _playbackError.asStateFlow()
 
     @Synchronized
     override fun updatePhonePlaybackState(state: WearPlaybackState) {
@@ -99,9 +110,13 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
         val selected = playlists.take(100)
         val unchanged = unchangedPlaylistIds(_syncedPlaylists.value, selected)
-        _syncedPlaylists.value = selected.map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
+        val mapped = selected.map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
+        _syncedPlaylists.value = mapped
         _playlistTracks.update { it.filterKeys(unchanged::contains) }
         _playlistTotalCounts.update { it.filterKeys(unchanged::contains) }
+        _isSyncingPlaylists.value = false
+        _syncError.value = null
+        persistLibraryCache()
     }
 
     @Synchronized
@@ -112,6 +127,9 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
             current + (page.playlistId to merged)
         }
         _playlistTotalCounts.update { it + (page.playlistId to page.totalCount) }
+        _loadingPlaylistIds.update { it - page.playlistId }
+        _syncError.value = null
+        persistLibraryCache()
     }
 
     fun updatePlaylistTracks(playlistId: String, tracks: List<WearTrackItem>) {
@@ -154,6 +172,28 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
 
     fun setPhoneConnected(connected: Boolean) {
         _isPhoneConnected.value = connected
+        if (!connected) {
+            _isSyncingPlaylists.value = false
+            _loadingPlaylistIds.value = emptySet()
+        }
+    }
+
+    fun setSyncError(message: String?) {
+        _syncError.value = message
+    }
+
+    fun setSyncingPlaylists(syncing: Boolean) {
+        _isSyncingPlaylists.value = syncing
+        if (syncing) _syncError.value = null
+    }
+
+    fun setPlaylistLoading(playlistId: String, loading: Boolean) {
+        _loadingPlaylistIds.update { if (loading) it + playlistId else it - playlistId }
+        if (loading) _syncError.value = null
+    }
+
+    fun setPlaybackError(message: String?) {
+        _playbackError.value = message
     }
 
     fun getLatestSnapshot(): WearPlaybackState = _activePlaybackState.value
@@ -180,6 +220,34 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
             ?: (if (key == "phone_state_json") snapshotPrefs.getString("latest_state_json", null) else null)
             ?: return WearPlaybackState()
         return runCatching { json.decodeFromString<WearPlaybackState>(raw) }.getOrDefault(WearPlaybackState())
+    }
+
+    private fun persistLibraryCache() {
+        val playlistsJson = runCatching { json.encodeToString(_syncedPlaylists.value) }.getOrNull()
+        val tracksToPersist = _playlistTracks.value.entries.take(MAX_PERSISTED_TRACK_PLAYLISTS)
+            .associate { it.key to it.value }
+        val tracksJson = runCatching { json.encodeToString(tracksToPersist) }.getOrNull()
+        val totalsJson = runCatching { json.encodeToString(_playlistTotalCounts.value) }.getOrNull()
+        libraryPrefs.edit().apply {
+            if (playlistsJson != null) putString("playlists_json", playlistsJson)
+            if (tracksJson != null) putString("tracks_json", tracksJson)
+            if (totalsJson != null) putString("totals_json", totalsJson)
+        }.apply()
+    }
+
+    private fun loadPersistedPlaylists(): List<WearPlaylistItem> {
+        val raw = libraryPrefs.getString("playlists_json", null) ?: return emptyList()
+        return runCatching { json.decodeFromString<List<WearPlaylistItem>>(raw) }.getOrDefault(emptyList())
+    }
+
+    private fun loadPersistedPlaylistTracks(): Map<String, List<WearTrackItem>> {
+        val raw = libraryPrefs.getString("tracks_json", null) ?: return emptyMap()
+        return runCatching { json.decodeFromString<Map<String, List<WearTrackItem>>>(raw) }.getOrDefault(emptyMap())
+    }
+
+    private fun loadPersistedPlaylistTotals(): Map<String, Int> {
+        val raw = libraryPrefs.getString("totals_json", null) ?: return emptyMap()
+        return runCatching { json.decodeFromString<Map<String, Int>>(raw) }.getOrDefault(emptyMap())
     }
 
     private fun requestWearSurfaceUpdates() {

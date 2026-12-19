@@ -59,11 +59,11 @@ internal object WidgetTheme {
             }
             else -> return NONE
         }
-        if (key == cacheKey) return cacheValue
+        if (key == cacheKey && cacheValue.art?.isRecycled != true) return cacheValue
 
         val raw = memory ?: runCatching { BitmapFactory.decodeFile(artPath) }.getOrNull()
-        if (raw == null) return NONE
-        val source = if (raw.config == Bitmap.Config.HARDWARE) {
+        if (raw == null || raw.isRecycled) return NONE
+        val source = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && raw.config == Bitmap.Config.HARDWARE) {
             raw.copy(Bitmap.Config.ARGB_8888, false) ?: return NONE
         } else raw
         val sourceIsTemp = source !== memory
@@ -72,7 +72,7 @@ internal object WidgetTheme {
             val colors = extractColors(scaled)
             val rounded = roundedCorners(scaled, 0.22f)
             if (scaled !== source && scaled !== rounded) scaled.recycle()
-            Themed(rounded, colors)
+            if (rounded == null) NONE else Themed(rounded, colors)
         }.getOrDefault(NONE)
         if (sourceIsTemp && source !== value.art) runCatching { source.recycle() }
         cacheKey = key
@@ -93,14 +93,16 @@ internal object WidgetTheme {
     }
 
     private fun extractColors(art: Bitmap): Colors? {
+        if (art.isRecycled || art.width <= 0 || art.height <= 0) return null
         // Software copy: hardware bitmaps (Coil) cannot be sampled by Palette.
-        val small = Bitmap.createScaledBitmap(
-            if (art.config == Bitmap.Config.HARDWARE) art.copy(Bitmap.Config.ARGB_8888, false) ?: return null else art,
-            PALETTE_PX, PALETTE_PX, true,
-        )
+        val soft = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && art.config == Bitmap.Config.HARDWARE) {
+            art.copy(Bitmap.Config.ARGB_8888, false) ?: return null
+        } else art
+        val small = Bitmap.createScaledBitmap(soft, PALETTE_PX, PALETTE_PX, true)
         // Same coverage-based pick as the app theme (no filters: greys must count).
         val palette = Palette.from(small).clearFilters().maximumColorCount(16).generate()
-        small.recycle()
+        if (small !== soft && small !== art) small.recycle()
+        if (soft !== art) soft.recycle()
         val seed = pickArtworkAccent(palette.swatches.map { it.rgb to it.population })?.seed ?: return null
 
         // Monochromatic: every role is a tone of the cover's one hue. A deep
@@ -154,10 +156,11 @@ internal object WidgetTheme {
         }
     }
 
-    private fun roundedCorners(src: Bitmap, radiusFraction: Float): Bitmap {
+    private fun roundedCorners(src: Bitmap, radiusFraction: Float): Bitmap? {
+        if (src.isRecycled) return null
         val w = src.width
         val h = src.height
-        if (w <= 0 || h <= 0) return src
+        if (w <= 0 || h <= 0) return null
         // Centre-crop to a square first: rounding a wide thumbnail and letting
         // the view crop it cut the rounded corners off.
         val side = minOf(w, h)
@@ -167,8 +170,13 @@ internal object WidgetTheme {
         val radius = side * radiusFraction
         canvas.drawRoundRect(RectF(0f, 0f, side.toFloat(), side.toFloat()), radius, radius, paint)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        val drawable = if (src.config == Bitmap.Config.HARDWARE) {
-            src.copy(Bitmap.Config.ARGB_8888, false) ?: return src
+        val drawable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            src.config == Bitmap.Config.HARDWARE
+        ) {
+            src.copy(Bitmap.Config.ARGB_8888, false) ?: run {
+                out.recycle()
+                return null
+            }
         } else src
         canvas.drawBitmap(drawable, (side - w) / 2f, (side - h) / 2f, paint)
         if (drawable !== src) drawable.recycle()

@@ -1,6 +1,9 @@
 package com.lastwave.app.ui.common
 
 import androidx.activity.BackEventCompat
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.OnBackPressedDispatcherOwner
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
@@ -11,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +29,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -145,4 +150,48 @@ fun PredictiveBackScreen(
             content()
         }
     }
+}
+
+/**
+ * Suppresses back handlers inside [content] while [suppressed] is true by routing them
+ * to a disconnected [OnBackPressedDispatcher] that is never attached to the window.
+ *
+ * Background destinations in NavHost attach their callbacks to each NavBackStackEntry
+ * lifecycle, while overlays above NavHost attach to the Activity lifecycle. On
+ * ON_STOP then ON_START, the Activity re-adds overlay callbacks before NavHost re-adds
+ * the active NavBackStackEntry callback, inverting LIFO order so Back pops the screen
+ * behind the overlay. Activity recreation with the overlay restored open, and navigation
+ * during an overlay close animation, trigger the same inversion. This also isolates
+ * NavHost's own internal BackHandler, which cannot be disabled by a screen-level flag.
+ *
+ * Uses a single CompositionLocalProvider call site so toggling [suppressed] never
+ * tears down or recreates [content]. When [suppressed] flips back to false, [content]
+ * receives the real owner again and its DisposableEffects re-register in composition
+ * order (outer before inner).
+ */
+@Composable
+fun BackDispatchGate(
+    suppressed: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val realOwner = LocalOnBackPressedDispatcherOwner.current
+    if (realOwner == null) {
+        content()
+        return
+    }
+    val suppressedOwner = remember(realOwner) {
+        createSuppressedBackDispatcherOwner(realOwner.lifecycle)
+    }
+    val activeOwner = if (suppressed) suppressedOwner else realOwner
+    CompositionLocalProvider(
+        LocalOnBackPressedDispatcherOwner provides activeOwner,
+        content = content,
+    )
+}
+
+internal fun createSuppressedBackDispatcherOwner(
+    lifecycle: Lifecycle,
+): OnBackPressedDispatcherOwner = object : OnBackPressedDispatcherOwner {
+    override val lifecycle: Lifecycle = lifecycle
+    override val onBackPressedDispatcher: OnBackPressedDispatcher = OnBackPressedDispatcher()
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Tue LastWavea</string>
+    <string name="support_eyebrow">Pidätkö LastWavesta?</string>
+    <string name="support_headline">Tue LastWaven kehitystä!</string>
+    <string name="support_body">LastWave pysyy ikuisesti vapaana. Tähti tai mikä tahansa lahjoitus auttaa pitämään musiikin virtauksessa. Kiitos tästä.</string>
+    <string name="support_donate">Lahjoita</string>
+    <string name="support_star">Täytä repo</string>
+    <string name="support_opt_out">Älä näytä uudelleen</string>
+    <string name="support_close">Sulje tukikortti</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Sulje saatavilla %1$d sekunnissa</item>
+        <item quantity="other">Sulje saatavilla %1$d sekunnissa</item>
+    </plurals>
+    <string name="support_expand_short">Katso tarkemmin</string>
+    <string name="support_donate_title">Pidä aallot tulossa</string>
+    <string name="support_donate_body">Valitse tapa tukea LastWavea. Jokainen pieni osa tarkoittaa paljon.</string>
+    <string name="support_back">Takaisin tukivalintoihin</string>
+    <string name="support_coffee">Osta minulle kahvi</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">USDT vain. Valitse vastaava verkko ennen lähettämistä.</string>
+    <string name="support_usdt_network">KÄYTÖSSÄ · %1$s</string>
+    <string name="support_copy_address">Kopioi %1$s osoite</string>
+    <string name="support_copied">Kopioitu</string>
+</resources>

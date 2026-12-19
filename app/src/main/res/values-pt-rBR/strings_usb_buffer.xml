@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Buffer USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Redefinir ao padrão</string>
+    <string name="set_usb_buffer_description">Controla a quantidade de filas de áudio do LastWave para a saída exclusiva USB. Um buffer maior pode ajudar a prevenir dropouts, mas pausa e procura pode responder mais lentamente. O padrão é %1$d ms.</string>
+</resources>

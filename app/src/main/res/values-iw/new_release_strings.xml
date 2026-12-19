@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">הוצאות מוזיקה חדשות</string>
+    <string name="release_notifications_description">מוזיקה חדשה מפיד ההוצאות החדשות שלך ב-YouTube Music</string>
+    <string name="release_notifications_title">יצאה מוזיקה חדשה</string>
+</resources>

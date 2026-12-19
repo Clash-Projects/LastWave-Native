@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">بافر USB</string>
+    <string name="set_usb_buffer_ms">%1$d میلی‌ثانیه</string>
+    <string name="set_usb_buffer_reset">به حالت پیش فرض بازنشانی کنید</string>
+    <string name="set_usb_buffer_description">میزان صف های صوتی LastWave برای خروجی انحصاری USB را کنترل می کند. یک بافر بزرگتر می تواند به جلوگیری از ترک تحصیل کمک کند، اما مکث و جستجو ممکن است کندتر پاسخ دهند. پیش فرض %1$d ms است.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Рівень USB-буфера</string>
+    <string name="set_usb_buffer_ms">%1$d мс</string>
+    <string name="set_usb_buffer_reset">Відновити типові</string>
+    <string name="set_usb_buffer_description">Регулює кількість аудіо-шлуночкових черг для USB ексклюзивного виходу. Більший буфер може допомогти запобігти припиненню даних, але пауза і шукати може відповідати повільніше. За замовчуванням %1$d ms.</string>
+</resources>

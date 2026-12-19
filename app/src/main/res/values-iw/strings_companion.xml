@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">מיזוג רשימות השמעה, שירים שאהבתי והיסטוריית האזנה עם המחשב האישי שלך. ניתן להוסיף חזרה רצועות שקיימות בכל אחד מהמכשירים במהלך הסנכרון.</string>
+    <string name="companion_library_sync">סנכרון ספריית</string>
+    <string name="companion_library_syncing">מסנכרן את הספרייה...</string>
+    <string name="companion_library_done">ספריות מסונכרנות.</string>
+    <string name="companion_library_disabled">אפשר סנכרון ספרייה בהגדרות שלט שולחן העבודה במחשב שלך.</string>
+    <string name="companion_library_too_large">הספרייה גדולה מדי לסנכרון זה.</string>
+    <string name="companion_library_failed">לא ניתן היה לסנכרן את הספרייה. נסה שוב כאשר שתי האפליקציות מחוברות.</string>
+    <string name="companion_title">שלט שולחני</string>
+    <string name="companion_settings_subtitle">שליטה ב-LastWave Desktop ברשת המקומית שלך</string>
+    <string name="companion_back">חזרה</string>
+    <string name="companion_connected">מחובר ל-%1$s</string>
+    <string name="companion_connecting">מתחבר ל-%1$s</string>
+    <string name="companion_forget">תשכח משולחן העבודה</string>
+    <string name="companion_pair_instructions">במחשב שלך, פתח את הגדרות LastWave ← אינטגרציות ← שלט שולחני והצג את קוד ה-QR ההתאמה. חבר את שני המכשירים לאותה רשת.</string>
+    <string name="companion_scan">סרוק קוד QR</string>
+    <string name="companion_scan_prompt">סרוק את קוד ה-QR המוצג ב-LastWave Desktop</string>
+    <string name="companion_manual_pair">הזן את הקוד באופן ידני</string>
+    <string name="companion_code">קוד זיווג</string>
+    <string name="companion_pair">זוג</string>
+    <string name="companion_pairing">התאמה...</string>
+    <string name="companion_invalid_code">הזן את כל קוד ההתאמה המוצג על שולחן העבודה שלך.</string>
+    <string name="companion_expired_code">קוד זה אינו חוקי או שפג תוקפו. צור אחד חדש על שולחן העבודה שלך.</string>
+    <string name="companion_pairing_revoked">שולחן העבודה ביטל את ההתאמה הזו. צור קוד התאמה חדש כדי להתחבר מחדש.</string>
+    <string name="companion_desktop_unreachable">לא ניתן להגיע ל-LastWave Desktop. ודא שהוא פתוח וששני המכשירים נמצאים באותה רשת.</string>
+    <string name="companion_certificate_changed">זהות שולחן העבודה אינה תואמת את ההתאמה. בדוק את הכתובת והתאם שוב משולחן העבודה שלך.</string>
+    <string name="companion_selection_changed">בחירה זו השתנתה בשולחן העבודה. נסה שוב מהתור המעודכן או החיפוש.</string>
+    <string name="companion_up_next">למעלה הבא</string>
+    <string name="companion_queue_empty">התור בשולחן העבודה ריק.</string>
+    <string name="companion_add_tracks">הוסף רצועות</string>
+    <string name="companion_search_label">חפש רצועות בשולחן העבודה</string>
+    <string name="companion_search">חפש</string>
+    <string name="companion_search_empty">לא נמצאו רצועות.</string>
+    <string name="companion_queue_add">הוסף</string>
+    <string name="companion_seek">עמדת השמעה</string>
+    <string name="companion_volume">נפח שולחן העבודה</string>
+    <string name="companion_no_track">שום דבר לא משחק על שולחן העבודה</string>
+    <string name="companion_buffering">מאגר…</string>
+    <string name="companion_previous">רצועה קודמת</string>
+    <string name="companion_next">הרצועה הבאה</string>
+    <string name="companion_play">שחק</string>
+    <string name="companion_pause">השהה</string>
+</resources>

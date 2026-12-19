@@ -121,7 +121,10 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         // If previous track reached threshold before transition but wasn't submitted yet, submit now
         val prev = pendingPreviousTrack
-        if (prev != null && !submissionAttempted && accumulatedMs >= QUALIFIED_LISTEN_MS) {
+        // Use the duration the player resolved for the window, not the one the
+        // track was queued with: online tracks leave that unset.
+        val prevDurationMs = windowDurationMs.takeIf { it > 0L } ?: prev?.durationMs
+        if (prev != null && !submissionAttempted && accumulatedMs >= qualifiedListenMs(prevDurationMs)) {
             val (prevTitle, prevArtist) = cleanTrackMetadata(prev.title, prev.artist)
             val prevStartedAt = pendingPreviousStartedAt
             scope.launch(Dispatchers.IO) {
@@ -145,6 +148,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
         nowPlayingAnnouncedKey = ""
         scrobbleRepository.resetNowPlaying()
         accumulatedMs = 0
+        windowDurationMs = 0
         lastPositionMs = 0
         retryCount = 0
         startedAtEpochSec = System.currentTimeMillis() / 1000
@@ -250,11 +254,13 @@ internal fun MusicPlaybackService.startDetector() {
                     announceNowPlaying(state)
                 }
                 accumulatedMs += listeningProgressIncrement(lastPositionMs, state.positionMs)
+                if (state.durationMs > 0L) windowDurationMs = state.durationMs
                 lastPositionMs = state.positionMs
 
                 if (submissionAttempted) continue
 
-                if (accumulatedMs < QUALIFIED_LISTEN_MS) continue
+                val listenGateMs = qualifiedListenMs(state.durationMs.takeIf { it > 0L } ?: track.durationMs ?: windowDurationMs)
+                if (accumulatedMs < listenGateMs) continue
 
                 submissionAttempted = true
                 val submittedStartedAt = startedAtEpochSec
@@ -293,6 +299,7 @@ internal fun MusicPlaybackService.startDetector() {
 
 internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         val track = state.current
+        prepareColorOsLyrics(state)
         // Transport-control target is cheap and must stay fresh every emission.
         val active = ActiveMediaSessionHolder.controller
         val otherAppIsPlaying = active?.packageName != packageName &&
@@ -309,7 +316,9 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         // speed, so the system extrapolates between publishes; only actual
         // changes (track, duration, play/buffer state, artwork, or a seek
         // while paused) need to cross the binder.
+        val errorMessage = state.error?.takeIf { it.isNotBlank() }
         val playbackState = when {
+            errorMessage != null -> PlaybackStateCompat.STATE_ERROR
             state.isBuffering -> PlaybackStateCompat.STATE_BUFFERING
             state.isPlaying -> PlaybackStateCompat.STATE_PLAYING
             track != null -> PlaybackStateCompat.STATE_PAUSED
@@ -352,7 +361,12 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
             append(isLiked).append('|')
             append(inCar).append('|')
             append(carLyricsOn).append('|')
-            append(carSubtitle)
+            append(carSubtitle).append('|')
+            append(state.queue.hashCode()).append('|')
+            append(state.currentIndex).append('|')
+            append(state.speed).append('|')
+            append(state.pitch).append('|')
+            append(state.error)
             if (!state.isPlaying) append("|pos=").append(state.positionMs)
         }
         if (signature == systemStateSignature) return
@@ -380,6 +394,11 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                             putString(MediaMetadataCompat.METADATA_KEY_ART_URI, artUri)
                         }
                     }
+                    .apply {
+                        if (ColorOsLyrics.isSupportedDevice()) {
+                            putString(ColorOsLyrics.KEY, colorLyrics.payload(track, packageName))
+                        }
+                    }
                     .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs)
                     .putRating(MediaMetadataCompat.METADATA_KEY_RATING, RatingCompat.newHeartRating(isLiked))
                     .putLong(OriginOsMusicCard.KEY_SUPPORT_EVENT, OriginOsMusicCard.SUPPORTED_EVENTS)
@@ -394,26 +413,7 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                         }
                     }
                     .apply {
-                        // Media3 / SimpMusic style: one bitmap in DISPLAY_ICON and
-                        // ALBUM_ART, capped at the platform's own metadata artwork
-                        // limit so MediaSession never rescales (or recycles) it.
-                        val rawArt = artworkBitmap?.takeIf { !it.isRecycled }
-                        val limit = sessionArtworkLimitPx
-                        val art = if (rawArt != null && (rawArt.width > limit || rawArt.height > limit)) {
-                            // Car lyrics republish this every line: scale each cover once.
-                            sessionArtScaled?.takeIf { sessionArtSource === rawArt && !it.isRecycled } ?: run {
-                                val scale = limit.toFloat() / maxOf(rawArt.width, rawArt.height)
-                                Bitmap.createScaledBitmap(
-                                    rawArt,
-                                    (rawArt.width * scale).toInt().coerceAtLeast(1),
-                                    (rawArt.height * scale).toInt().coerceAtLeast(1),
-                                    true,
-                                ).also {
-                                    sessionArtSource = rawArt
-                                    sessionArtScaled = it
-                                }
-                            }
-                        } else rawArt
+                        val art = sessionArtwork()
                         if (art != null) {
                             putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, art)
                             putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, art)
@@ -448,10 +448,11 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                                 if (carLyricsOn) R.drawable.ic_auto_lyrics else R.drawable.ic_auto_lyrics_off,
                             ).build(),
                         )
+                        errorMessage?.let { setErrorMessage(PlaybackStateCompat.ERROR_CODE_APP_ERROR, it) }
                     }
                     .setActiveQueueItemId(state.currentIndex.toLong())
                     .setBufferedPosition(state.bufferedPositionMs)
-                    .setState(playbackState, state.positionMs, if (state.isPlaying) state.speed else 0f)
+                    .setState(playbackState, state.positionMs, if (state.isPlaying && errorMessage == null) state.speed else 0f)
                     .build(),
             )
             session.setShuffleMode(
@@ -465,6 +466,7 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                     else -> PlaybackStateCompat.REPEAT_MODE_NONE
                 },
             )
+            MediaControlDiagnostics.event("session-published owner=$notificationOwnerId token=${MediaControlDiagnostics.tokenId(platformSessionToken)} state=$playbackState item=${state.currentIndex} pos=${state.positionMs}")
         }.onFailure { error ->
             // Binder IPC into a broken OEM media stack must not kill the
             // state collector that also drives notifications and widget.
@@ -516,7 +518,7 @@ internal fun MusicPlaybackService.updateMediaSessionVolumeRouting(isCasting: Boo
     }
 
 internal fun MusicPlaybackService.publishSessionQueue(session: MediaSessionCompat, state: MusicPlayerState) {
-        val signature = state.queue.joinToString(separator = "|") {
+        val signature = "${state.currentIndex}|${state.sourceLabel}|" + state.queue.joinToString(separator = "|") {
             "${it.videoId.orEmpty()}:${it.title}:${it.artist}"
         }
         if (signature == sessionQueueSignature) return
@@ -542,6 +544,33 @@ internal fun MusicPlaybackService.publishSessionQueue(session: MediaSessionCompa
             android.util.Log.w("MusicPlaybackService", "Media session queue publish failed", error)
         }
     }
+
+
+internal fun MusicPlaybackService.sessionArtwork(): Bitmap? {
+    val source = artworkBitmap?.takeUnless { it.isRecycled } ?: return null
+    return runCatching {
+        val master = sessionArtScaled?.takeIf { sessionArtSource === source && !it.isRecycled }
+            ?: run {
+                val limit = sessionArtworkLimitPx
+                val scale = minOf(1f, limit.toFloat() / maxOf(source.width, source.height))
+                val scaled = Bitmap.createScaledBitmap(
+                    source,
+                    (source.width * scale).toInt().coerceAtLeast(1),
+                    (source.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+                val config = scaled.config?.takeUnless {
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && it == Bitmap.Config.HARDWARE
+                } ?: Bitmap.Config.ARGB_8888
+                scaled.copy(config, false)?.also {
+                    sessionArtSource = source
+                    sessionArtScaled = it
+                }
+            }
+        // System/OEM metadata may recycle its bitmap; never hand it the cached master.
+        master?.copy(master.config ?: Bitmap.Config.ARGB_8888, false)
+    }.getOrNull()
+}
 
 internal suspend fun MusicPlaybackService.loadWavePlaylistShortcuts(): List<WavePlaylistShortcut> =
         withContext(Dispatchers.IO) {
@@ -594,6 +623,10 @@ internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
             val expectedAdvanceMs = (elapsedMs * previous.speed.coerceAtLeast(0f)).toLong()
             val actualAdvanceMs = state.positionMs - previous.positionMs
             if (abs(actualAdvanceMs - expectedAdvanceMs) >= WAVE_SEEK_DISCONTINUITY_MS) {
+                if (ColorOsLyrics.isSupportedDevice()) {
+                    systemStateSignature = ""
+                    publishSystemState(state)
+                }
                 publishWaveWidget(state, force = true)
             }
         }

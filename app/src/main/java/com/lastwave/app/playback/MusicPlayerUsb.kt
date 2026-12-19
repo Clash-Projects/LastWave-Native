@@ -23,7 +23,6 @@ package com.lastwave.app.playback
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -111,7 +110,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -177,7 +175,7 @@ import kotlin.random.Random
      * No peripheral / already granted / toggle off = silent no-op.
      */
 internal fun MusicPlayer.maybeRequestUsbPermission() {
-        if (!bitPerfectEnabled || !usbExclusivePrefEnabled) return
+        if (isTvAudioOnly || !bitPerfectEnabled || !usbExclusivePrefEnabled) return
         val dac = usbDacMonitor.state.value.dac ?: run {
             usbPermissionPromptedKey = null
             return
@@ -208,12 +206,45 @@ internal fun MusicPlayer.applyDacRoutingFor(resolved: ResolvedStream) {
 }
 
 internal fun MusicPlayer.exclusiveUsbWanted(streamCodec: String? = null): Boolean {
-        if (isCasting) return false
+        if (isTvAudioOnly || isCasting) return false
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
-        if (!bitPerfectEnabled || !usbExclusivePrefEnabled) return false
+        if (!bitPerfectEnabled || !usbExclusivePrefEnabled || usbReleasedWhilePaused) return false
         val dac = usbDacMonitor.state.value.dac
         return dac?.hasUsbPeripheral == true && dac.usbPermissionGranted
     }
+
+private const val USB_PAUSE_RELEASE_DELAY_MS = 5_000L
+private const val USB_TEARDOWN_WAIT_MS = 2_500L
+
+/**
+ * A paused player kept the DAC claimed over usbdevfs, so every other app got
+ * silence until the DAC was replugged (#884). Hand it back to Android after a
+ * short pause (at once on audio-focus loss); playing again re-claims it through
+ * the normal route switch, so a quick pause/resume never pays the reopen cost.
+ */
+internal fun MusicPlayer.syncUsbHoldWithPlayback(p: Player, focusLost: Boolean = false) {
+    fun idle() = !p.playWhenReady || p.playbackState == Player.STATE_ENDED
+    if (!idle()) {
+        usbPauseReleaseJob?.cancel()
+        usbPauseReleaseJob = null
+        if (usbReleasedWhilePaused) {
+            usbReleasedWhilePaused = false
+            applyDacRoutingFor(currentSourceRateHz())
+            updateSignalPath()
+        }
+        return
+    }
+    if (usbReleasedWhilePaused || !exclusiveUsbOutput.isActive()) return
+    if (!focusLost && usbPauseReleaseJob?.isActive == true) return
+    usbPauseReleaseJob?.cancel()
+    usbPauseReleaseJob = applicationScope.launch(Dispatchers.Main.immediate) {
+        if (!focusLost) delay(USB_PAUSE_RELEASE_DELAY_MS)
+        if (usbReleasedWhilePaused || !idle()) return@launch
+        usbReleasedWhilePaused = true
+        applyDacRoutingFor(currentSourceRateHz())
+        updateSignalPath()
+    }
+}
 
     /** Consecutive 1 Hz ticks with an implausible clock on an unconfirmed DAC. */
     internal var exclusiveBadDriftTicks = 0
@@ -246,14 +277,13 @@ internal fun MusicPlayer.checkExclusiveHealth(driftPpm: Double?) {
 
     /**
      * Fork: direct output without usbdevfs (direct AudioTrack, then AAudio
-     * MMAP). Bit-Perfect must be on (it is what turns the DSP off). Every route,
-     * Bluetooth and USB included: on a USB DAC the sink tries usbdevfs
-     * exclusive FIRST and only falls back to this when it does not engage
-     * (permission not granted yet, driver refused, â€¦).
+     * MMAP). Independent of Bit-Perfect Mode so speaker/jack/BT users don't
+     * need USB Bit-Perfect on. On a USB DAC, usbdevfs and Android 14+ Bit-Perfect
+     * Mixer both take priority when enabled; internal direct acts as fallback.
      */
 internal fun MusicPlayer.internalDirectWanted(): Boolean {
-        if (isCasting) return false
-        if (!bitPerfectEnabled || !internalDirectPrefEnabled) return false
+        if (isTvAudioOnly || isCasting) return false
+        if (!internalDirectPrefEnabled) return false
         return !isSpatialAudioCodec(_state.value.audioCodec)
     }
 
@@ -268,14 +298,7 @@ internal fun MusicPlayer.recomputeUsbExclusivePref() {
         usbExclusivePrefEnabled = bitPerfectEnabled && usbExclusiveRawPref
     }
 
-    private val isAtmosDecoderAvailable: Boolean by lazy {
-        val platform = FfmpegCompat.hasPlatformAtmosDecoder()
-        val ffmpeg = FfmpegCompat.supportsMime(MimeTypes.AUDIO_E_AC3)
-        android.util.Log.i("MusicPlayer", "[ATMOS] decoder availability platform=$platform ffmpeg=$ffmpeg")
-        platform || ffmpeg
-    }
-
-fun MusicPlayer.isSpatialAudioSupportedOnDevice(): Boolean = isAtmosDecoderAvailable
+fun MusicPlayer.isSpatialAudioSupportedOnDevice(): Boolean = FfmpegCompat.isAtmosCapable()
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.S_V2)
 internal object SpatializerHelper {
@@ -305,11 +328,14 @@ internal object SpatializerHelper {
 internal fun MusicPlayer.setupSpatializerListener() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
             val am = audioManager ?: return
-            runCatching {
-                SpatializerHelper.registerListener(appContext, am) {
-                    updateSignalPath()
-                    if (isSpatialAudioCodec(_state.value.audioCodec)) {
-                        applyDacRoutingFor(48000)
+            // Spatializer lookup and registration are binder calls; the callback still runs on the main executor.
+            applicationScope.launch(Dispatchers.Default) {
+                runCatching {
+                    SpatializerHelper.registerListener(appContext, am) {
+                        updateSignalPath()
+                        if (isSpatialAudioCodec(_state.value.audioCodec)) {
+                            applyDacRoutingFor(48000)
+                        }
                     }
                 }
             }
@@ -325,17 +351,28 @@ internal fun MusicPlayer.setupSpatializerListener() {
      * LastWave resampler runs when the route accepts the source format.
      */
 internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: String? = null) {
+        if (isTvAudioOnly) return
         val isSpatial = isSpatialAudioCodec(streamCodec) || isSpatialAudioCodec(_state.value.audioCodec)
         val effectiveRateHz = if (isSpatial) 48000 else sourceRateHz
         val dac = usbDacMonitor.state.value.dac
         val exclusiveWanted = exclusiveUsbWanted(streamCodec)
         val wasExclusive = exclusiveUsbOutput.isActive()
-        exclusiveUsbOutput.setWanted(exclusiveWanted)
+        exclusiveUsbOutput.setWanted(
+            exclusiveWanted,
+            onClosed = if (wasExclusive && !exclusiveWanted) {
+                {
+                    usbDacMonitor.refresh()
+                    onMain {
+                        applyDacRoutingFor(currentSourceRateHz())
+                        updateSignalPath()
+                    }
+                }
+            } else {
+                null
+            },
+        )
         val internalWanted = !isSpatial && internalDirectWanted()
         internalDirectOutput.setWanted(internalWanted)
-        if (wasExclusive && !exclusiveWanted) {
-            usbDacMonitor.refresh()
-        }
         // Both decks share the endpoint; only the playing one may hold it.
         val liveSink = activePlayer?.let { playerToSink[it] }
         audioSinks.forEach { sink ->
@@ -357,7 +394,11 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         // native rate (or no DAC / not exclusive): today's behavior.
         // The signal path stays honest automatically â€” the resampler check
         // fails, so a converted track can never report gold.
-        val usbRates = exclusiveUsbOutput.supportedHardwareRatesHz()
+        val usbRates = if (exclusiveWanted && dac != null) {
+            exclusiveUsbOutput.supportedHardwareRatesHz()
+        } else {
+            emptyList()
+        }
         val platformRates = dac?.sampleRatesHz.orEmpty()
         exclusiveUsbOutput.setPlatformSupportedRatesHz(platformRates)
         // Android AudioDeviceInfo rates describe the mixer route and may be
@@ -370,9 +411,13 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         } else {
             null
         }
-        // Only a RUNNING exclusive stream may unpin the DAC: keying this on the wish dropped
-        // the route + BIT_PERFECT mixer preference on permission grant and muted internal direct.
-        val device = if (!exclusive && (effectiveRateHz ?: 0) > 0) {
+        // Only a RUNNING exclusive stream (or one still tearing down / resetting
+        // the kernel driver) may keep/unpin the route: pinning AudioTrack to the
+        // pre-reset USB AudioDeviceInfo while teardownLocked() is still re-attaching
+        // snd-usb-audio fails with ERROR_DEAD_OBJECT (-6) / Cannot create AudioTrack.
+        val teardownPending = (wasExclusive && !exclusiveWanted) ||
+            exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS)
+        val device = if (!exclusive && !teardownPending && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
                 ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.isUsbOutput() }
@@ -389,7 +434,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         }
         routedDacDeviceId = device?.id
         audioSinks.forEach { sink ->
-            runCatching { sink.setPreferredDevice(if (exclusive) null else device) }
+            runCatching { sink.setPreferredDevice(if (exclusive || teardownPending) null else device) }
             runCatching { sink.setPreferredDeviceSupportedRates(routedRates) }
             runCatching { sink.setOutputSampleRateOverride(androidRateOverride) }
             runCatching { sink.setExclusiveFallbackRateHz(fallbackHz, effectiveRateHz) }
@@ -419,6 +464,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         )
         usbDacMonitor.setRouteRequested(exclusive || device != null)
         exclusiveUsbOutput.syncListeningGain()
+        audioSinks.forEach { sink -> runCatching { sink.syncPlatformListeningGain() } }
         manageDacSystemVolume(!isSpatial && bitPerfectEnabled)
         updateSystemEffectsState()
     }
@@ -475,6 +521,48 @@ internal fun MusicPlayer.persistVolumeSession(saved: Int, managed: Boolean) {
         }
     }
 
+    /** Queries AudioManager/AudioTrack Binder IPC off the main thread so AudioService locks
+     *  never stall updateSignalPath() (LASTWAVE-ANDROID-20). */
+    private fun MusicPlayer.refreshPlatformAudioCacheAsync() {
+        val manager = audioManager ?: return
+        if (!audioStateRefreshInFlight.compareAndSet(false, true)) return
+        applicationScope.launch(Dispatchers.IO) {
+            var changed = false
+            try {
+                val rate = runCatching { manager.mixerRateHz() }.getOrNull() ?: 0
+                if (rate > 0 && rate != cachedMixerRateHz) {
+                    cachedMixerRateHz = rate
+                    changed = true
+                }
+                if (cachedSysMaxVolume <= 0) {
+                    val max = runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+                    if (max != null && max > 0) {
+                        cachedSysMaxVolume = max
+                        changed = true
+                    }
+                }
+                val vol = runCatching { manager.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+                if (vol != null && vol != lastCachedSysVolume) {
+                    lastCachedSysVolume = vol
+                    changed = true
+                }
+                if (cachedSysFixedVolume == null) {
+                    val fixed = runCatching { manager.isVolumeFixed() }.getOrNull()
+                    if (fixed != null) {
+                        cachedSysFixedVolume = fixed
+                        changed = true
+                    }
+                }
+                lastSysVolumeCheckMs = SystemClock.elapsedRealtime()
+            } finally {
+                audioStateRefreshInFlight.set(false)
+            }
+            if (changed && _state.value.current != null) {
+                onMain { updateSignalPath() }
+            }
+        }
+    }
+
     /** Rebuilds the verified signal-path report; main thread (reads player). */
 internal fun MusicPlayer.updateSignalPath() {
         val snapshot = _state.value
@@ -518,7 +606,12 @@ internal fun MusicPlayer.updateSignalPath() {
         ) {
             _state.update { it.copy(samplingRateKHz = sourceRateHz!! / 1000.0) }
         }
-        val platformRateHz = runCatching { audioManager?.mixerRateHz() }.getOrNull() ?: 0
+        val nowMs = SystemClock.elapsedRealtime()
+        if (lastSysVolumeCheckMs == 0L || nowMs - lastSysVolumeCheckMs >= 2500L) {
+            lastSysVolumeCheckMs = nowMs
+            refreshPlatformAudioCacheAsync()
+        }
+        val platformRateHz = cachedMixerRateHz
         val speed = if (initialized) {
             runCatching { player.playbackParameters.speed }.getOrDefault(snapshot.speed)
         } else {
@@ -544,23 +637,9 @@ internal fun MusicPlayer.updateSignalPath() {
         } else {
             1f
         }
-        val sysMax = if (cachedSysMaxVolume > 0) cachedSysMaxVolume else {
-            runCatching {
-                audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            }.getOrNull()?.also { if (it > 0) cachedSysMaxVolume = it } ?: 0
-        }
-        val nowMs = SystemClock.elapsedRealtime()
-        val sysVol = if (nowMs - lastSysVolumeCheckMs < 2500L) {
-            lastCachedSysVolume
-        } else {
-            lastSysVolumeCheckMs = nowMs
-            runCatching {
-                audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC)
-            }.getOrNull()?.also { lastCachedSysVolume = it } ?: lastCachedSysVolume
-        }
-        val sysFixed = cachedSysFixedVolume ?: runCatching {
-            audioManager?.isVolumeFixed()
-        }.getOrNull().also { cachedSysFixedVolume = it } ?: false
+        val sysMax = cachedSysMaxVolume.coerceAtLeast(0)
+        val sysVol = lastCachedSysVolume
+        val sysFixed = cachedSysFixedVolume ?: false
         val dac = usbDacMonitor.state.value.dac
         val srcLabel = snapshot.audioCodec
             ?: if (snapshot.isLossless) "LOSSLESS" else "Audio"
@@ -572,20 +651,27 @@ internal fun MusicPlayer.updateSignalPath() {
         val sinkStale = !exclusive && audioSinks.any { sink ->
             runCatching { sink.isBitPerfectConfigStale() }.getOrDefault(false)
         }
+        val internalSession = internalDirectOutput.session.value?.takeIf {
+            audioSinks.any { sink -> runCatching { sink.isInternalDirectActive() }.getOrDefault(false) }
+        }
         val dspBypassActuallyActive = !clockFallback &&
-            (exclusive || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
+            (exclusive || internalSession != null || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
         val mixerBypassGranted = audioSinks.any {
             runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false)
         }
         val routedRequested = exclusive ||
             (routedDacDeviceId != null && routedDacDeviceId == dac?.deviceId)
-        val hardwareVolume = exclusive && exclusiveUsbOutput.usesHardwareVolume()
+        val platformHardwareVolume = !exclusive && mixerBypassGranted && audioSinks.any {
+            runCatching { it.usesPlatformHardwareVolume() }.getOrDefault(false)
+        }
+        val platformFixedVolume = !exclusive && mixerBypassGranted && audioSinks.any {
+            runCatching { it.isPlatformFixedVolume() }.getOrDefault(false)
+        }
+        val hardwareVolume = (exclusive && exclusiveUsbOutput.usesHardwareVolume()) || platformHardwareVolume
         val exclusiveAppVolume = if (exclusive) exclusiveUsbOutput.softwareGain() else appVolume
         exclusiveUsbOutput.syncListeningGain()
-        val internalSession = internalDirectOutput.session.value?.takeIf {
-            audioSinks.any { sink -> runCatching { sink.isInternalDirectActive() }.getOrDefault(false) }
-        }
-        val internalPrefOn = bitPerfectEnabled && internalDirectPrefEnabled
+        audioSinks.forEach { sink -> runCatching { sink.syncPlatformListeningGain() } }
+        val internalPrefOn = !isTvAudioOnly && internalDirectPrefEnabled
         val internalFailure = if (!internalPrefOn || internalSession != null || exclusive) {
             null
         } else {
@@ -606,6 +692,9 @@ internal fun MusicPlayer.updateSignalPath() {
                 bypassRequested = bitPerfectEnabled,
                 parametricEqActive = com.lastwave.app.playback.eq.ParametricEqNative.isEngaged(),
                 sourceLabel = srcLabel,
+                streamSource = if (initialized) {
+                    runCatching { player.currentMediaItem?.mediaMetadata?.extras?.getString("sourceName") }.getOrNull()
+                } else null,
                 sourceRateHz = sourceRateHz,
                 // The source row follows the same shared hi-res rule as the pill
                 // (resolveDepthForDisplay), so the dialog can never disagree
@@ -629,7 +718,9 @@ internal fun MusicPlayer.updateSignalPath() {
                 appVolume = exclusiveAppVolume,
                 systemVolume = sysVol,
                 systemVolumeMax = sysMax,
-                systemVolumeFixed = sysFixed || hardwareVolume || (exclusive && exclusiveUsbOutput.isFixedBitPerfectVolume()),
+                systemVolumeFixed = sysFixed || hardwareVolume ||
+                    (exclusive && exclusiveUsbOutput.isFixedBitPerfectVolume()) ||
+                    platformFixedVolume,
                 dac = dac,
                 routedToDac = routedRequested,
                 routeVerified = exclusive && !clockFallback && exclusiveUsbOutput.isClockMatched(),

@@ -537,10 +537,7 @@ internal suspend fun InnerTubeMusicApi.fetchOwnedPlaylistImpl(
         if (!ytAuth.connection.value.isConnected) return@withContext null
         val rawId = extractPlaylistId(playlistIdOrUrl)
         if (rawId.isBlank()) return@withContext null
-        val browseId = when {
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = playlistBrowseId(rawId)
 
         val rootResult = runCatching { browseRoot(browseId, authenticated = true) }
         val root = rootResult.getOrNull()

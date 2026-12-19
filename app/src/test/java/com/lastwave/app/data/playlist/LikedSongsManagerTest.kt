@@ -9,9 +9,13 @@ import com.lastwave.app.data.local.SettingsPreferences
 import io.mockk.coEvery
 import io.mockk.mockk
 import io.mockk.every
+import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -65,10 +69,88 @@ class LikedSongsManagerTest {
         assertThat(store.saved.tracks).containsExactly(other, song)
     }
 
+    @Test
+    fun hydrateLoadsPersistedLikedTrackKeysWithoutStartingSync() = runTest {
+        val store = Store(listOf(song))
+        val sync = mockk<YtLikedSongsSync>(relaxed = true).also {
+            every { it.mutationMutex } returns Mutex()
+        }
+        val manager = store.manager(backgroundScope, likeSync = sync)
+
+        assertThat(manager.likedTrackKeys.value).isEmpty()
+        manager.hydrate()
+        // Wait for the IO coroutine started by hydrate().
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (manager.likedTrackKeys.value.isEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(10)
+        }
+
+        assertThat(song.isLikedIn(manager.likedTrackKeys.value)).isTrue()
+        assertThat(alias.isLikedIn(manager.likedTrackKeys.value)).isTrue()
+        verify(exactly = 0) { sync.start() }
+    }
+
+    @Test
+    fun hydrateDoesNotOverwriteNewerOptimisticToggle() = runTest {
+        val readGate = CompletableDeferred<Unit>()
+        val readStarted = CompletableDeferred<Unit>()
+        val readFinished = CompletableDeferred<Unit>()
+        val store = Store(listOf(song))
+        coEvery { store.repository.getLikedSongs() } coAnswers {
+            if (!readStarted.isCompleted) {
+                val staleSnapshot = store.saved
+                readStarted.complete(Unit)
+                readGate.await()
+                readFinished.complete(Unit)
+                staleSnapshot
+            } else {
+                store.saved
+            }
+        }
+        val manager = store.manager(backgroundScope)
+
+        manager.hydrate()
+        readStarted.await()
+        // While the initial hydrate read is still in flight, toggle unlikes the song.
+        assertThat(manager.toggle(song)).isFalse()
+        assertThat(store.saved.tracks).isEmpty()
+        assertThat(song.isLikedIn(manager.likedTrackKeys.value)).isFalse()
+
+        // Releasing the stale snapshot read (which still contains `song`) must not re-light the heart.
+        readGate.complete(Unit)
+        readFinished.await()
+        advanceUntilIdle()
+        // Allow the Dispatchers.IO refresh() continuation after getLikedSongs() to run.
+        Thread.sleep(50)
+        assertThat(song.isLikedIn(manager.likedTrackKeys.value)).isFalse()
+    }
+
+    @Test
+    fun startHydratesLikedTrackKeysBeforeMigrationsFinish() = runTest {
+        val store = Store(listOf(song))
+        val migrationGate = CompletableDeferred<String>()
+        val settings = mockk<SettingsPreferences> {
+            every { localOnlyLikedTracks } returns flow { emit(migrationGate.await()) }
+        }
+        val manager = store.manager(backgroundScope, settingsPreferences = settings)
+
+        try {
+            manager.start()
+            val deadline = System.currentTimeMillis() + 5_000L
+            while (manager.likedTrackKeys.value.isEmpty() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(10)
+            }
+
+            assertThat(song.isLikedIn(manager.likedTrackKeys.value)).isTrue()
+        } finally {
+            migrationGate.complete("")
+        }
+    }
+
     private class Store(tracks: List<GeneratedTrack>) {
         var saved = SavedPlaylist(1L, "Liked Songs", "", LIKED_SONGS_MODE, tracks, 0L)
         var conflictOnce: GeneratedTrack? = null
-        private val repository = mockk<PlaylistRepository>()
+        val repository = mockk<PlaylistRepository>()
 
         init {
             coEvery { repository.getLikedSongs() } answers { saved }
@@ -88,9 +170,12 @@ class LikedSongsManagerTest {
             }
         }
 
-        fun manager(scope: kotlinx.coroutines.CoroutineScope) = LikedSongsManager(
-            mockk<Context>(), repository, scope, mockk<SettingsPreferences>(),
-            mockk<YtLikedSongsSync>(relaxed = true).also { sync -> every { sync.mutationMutex } returns Mutex() },
+        fun manager(
+            scope: kotlinx.coroutines.CoroutineScope,
+            settingsPreferences: SettingsPreferences = mockk(relaxed = true),
+            likeSync: YtLikedSongsSync = mockk(relaxed = true) { every { mutationMutex } returns Mutex() },
+        ) = LikedSongsManager(
+            mockk<Context>(relaxed = true), repository, scope, settingsPreferences, likeSync,
         )
     }
 }

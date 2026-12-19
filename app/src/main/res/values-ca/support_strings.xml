@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Suport LastWave</string>
+    <string name="support_eyebrow">Us agrada LastWave?</string>
+    <string name="support_headline">Doneu suport al desenvolupament de LastWave!</string>
+    <string name="support_body">LastWave és gratuït per sempre. Una estrella o qualsevol donació ajuda a mantenir la música fluint. Gràcies per ser aquí.</string>
+    <string name="support_donate">Donar</string>
+    <string name="support_star">Destaca el repo</string>
+    <string name="support_opt_out">No tornis a mostrar</string>
+    <string name="support_close">Tanca la targeta de suport</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">Fes una ullada</string>
+    <string name="support_donate_title">Seguiu arribant les onades</string>
+    <string name="support_donate_body">Trieu una manera d\'admetre LastWave. Cada petita mica significa molt.</string>
+    <string name="support_back">Torna a les opcions de suport</string>
+    <string name="support_coffee">Compra\'m un cafè</string>
+    <string name="support_crypto">Cripto</string>
+    <string name="support_crypto_network_hint">Només USDT. Trieu la xarxa corresponent abans d\'enviar.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">Copia l\'adreça %1$s</string>
+    <string name="support_copied">Copiat</string>
+</resources>

@@ -30,6 +30,7 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -47,6 +48,8 @@ data class LosslessAudioStream(
     val trackId: Long = 0,
     val durationSeconds: Int = 0,
     val audioCodecOverride: String? = null,
+    /** Configured HTTP provider that supplied the resolved audio. */
+    val sourceName: String? = null,
 )
 
 data class BackendCredentials(
@@ -113,6 +116,17 @@ class LosslessMusicApi @Inject constructor(
         .build()
 
     private val raceAttemptIds = AtomicLong(0)
+
+    /** One client per addon, so its manifest, searches and streams are shared by prefetch and play. */
+    private val addonClients = ConcurrentHashMap<String, AddonClient>()
+
+    private suspend fun addonClientFor(baseUrl: String): AddonClient {
+        val name = settingsPreferences.settings.first().enabledHttpAddons
+            .firstOrNull { AddonClient.normalizeBase(it.url) == baseUrl }?.name.orEmpty()
+        return addonClients.getOrPut("$baseUrl|$name") {
+            AddonClient(baseUrl, resolutionClient, nativeSecrets = nativeSecrets, configuredDisplayName = name)
+        }
+    }
 
     @Volatile
     private var cachedCredentials: BackendCredentials? = null
@@ -743,6 +757,7 @@ class LosslessMusicApi @Inject constructor(
 
     fun invalidateCredentialsCache() {
         cachedCredentials = null
+        addonClients.clear()
         consecutiveFailures = 0
         failureCooldownUntilMs = 0L
     }
@@ -788,7 +803,7 @@ class LosslessMusicApi @Inject constructor(
 
         // Overlaps the CDN handshake with the addon search/stream round trips.
         hybridServer.prewarm()
-        val budgetMs = timeoutMs ?: if (isDownload) 25_000L else RESOLVE_BUDGET_MS
+        val budgetMs = timeoutMs ?: RESOLVE_BUDGET_MS
         withTimeoutOrNull(budgetMs) {
             resolveStreamInternal(
                 title = title,
@@ -1043,7 +1058,7 @@ class LosslessMusicApi @Inject constructor(
             val key = "${creds.baseUrl}|${plan.qualityParam}|${plan.isAtmosPreferred}|${targetSeconds ?: 0}|$query"
             val fresh = synchronized(warmedSearchKeys) { warmedSearchKeys.put(key, Unit) == null }
             if (!fresh) continue
-            val client = AddonClient(creds.baseUrl, resolutionClient, nativeSecrets = nativeSecrets)
+            val client = addonClientFor(creds.baseUrl)
             val result = try {
                 currentCoroutineContext().ensureActive()
                 client.search(query, plan.qualityParam, plan.isAtmosPreferred, warmTarget)
@@ -1182,7 +1197,7 @@ class LosslessMusicApi @Inject constructor(
         isDownload: Boolean = false,
         noteFailures: Boolean = true,
     ): LosslessAudioStream? {
-        val addonClient = AddonClient(addonBaseUrl, resolutionClient, nativeSecrets = nativeSecrets)
+        val addonClient = addonClientFor(addonBaseUrl)
         val plan = addonSearchPlan(title, artist, expectedAlbum, preferredQuality)
         val queries = plan.queries
         val isAtmosPreferred = plan.isAtmosPreferred
@@ -1192,13 +1207,12 @@ class LosslessMusicApi @Inject constructor(
         var candidatePositions: Map<String, Int> = emptyMap()
         for (query in queries) {
             currentCoroutineContext().ensureActive()
-            val searchResult = addonClient.search(query, qualityParam, isAtmosPreferred)
+            val searchResult = addonClient.search(query, qualityParam, isAtmosPreferred, fresh = excludedUrls.isNotEmpty())
             val searchError = searchResult.exceptionOrNull()
             if (searchError != null) {
-                val isDefinitive = searchError.message?.contains("HTTP 429") == true ||
-                    isNetworkException(searchError)
-                if (isDefinitive) {
-                    Log.w(TAG, "resolveFromAddon: Addon unreachable/limited for query '$query' (${searchError.message}); falling back")
+                // A 429 was already waited out once; it costs this query, not the addon.
+                if (isNetworkException(searchError)) {
+                    Log.w(TAG, "resolveFromAddon: Addon unreachable for query '$query' (${searchError.message}); falling back")
                     if (noteFailures) noteBackendFailure()
                     return null
                 }
@@ -1255,23 +1269,21 @@ class LosslessMusicApi @Inject constructor(
             for (candidate in targetCandidates.take(tierBudget)) {
                 currentCoroutineContext().ensureActive()
                 val trackId = candidate.rawAddonId.ifBlank { candidate.id.toString() }
-                var streamResult = addonClient.stream(trackId, q, wantAtmos, isDownload = isDownload)
-                // One quick retry (desktop parity): a transient mint failure
-                // clears on the second request; 429/quota is definitive.
-                streamResult.exceptionOrNull()?.let { first ->
-                    val retryable = first.message?.contains("HTTP 429") != true &&
-                        (first.message?.contains("HTTP 5") == true || isNetworkException(first))
-                    if (retryable) {
-                        delay(150)
-                        streamResult = addonClient.stream(trackId, q, wantAtmos, isDownload = isDownload)
-                    }
+                var streamResult = fetchCandidateStream(addonClient, trackId, q, wantAtmos, isDownload, fresh = excludedUrls.isNotEmpty())
+                var streamError = streamResult.exceptionOrNull()
+                if (streamError != null && isDownload && !wantAtmos) {
+                    // Addons or proxies occasionally reject download intent/UA (403/429/etc.)
+                    // while playback's stream intent works for the same track.
+                    Log.i(
+                        TAG,
+                        "resolveFromAddon: download intent failed for '$trackId' q=$q (${streamError.message}); retrying with stream intent",
+                    )
+                    streamResult = fetchCandidateStream(addonClient, trackId, q, wantAtmos, isDownload = false, fresh = excludedUrls.isNotEmpty())
+                    streamError = streamResult.exceptionOrNull()
                 }
-                val streamError = streamResult.exceptionOrNull()
                 if (streamError != null) {
-                    val isDefinitive = streamError.message?.contains("HTTP 429") == true ||
-                        isNetworkException(streamError)
-                    if (isDefinitive) {
-                        Log.w(TAG, "resolveFromAddon: Addon stream unreachable/limited for track '$trackId' (${streamError.message}); falling back")
+                    if (isNetworkException(streamError)) {
+                        Log.w(TAG, "resolveFromAddon: Addon stream unreachable for track '$trackId' (${streamError.message}); falling back")
                         if (noteFailures) noteBackendFailure()
                         return null
                     }
@@ -1425,7 +1437,7 @@ class LosslessMusicApi @Inject constructor(
 
                 val lowerUrlPath = rawUrl.substringBefore('?').lowercase()
                 val isExplicitDash = rawUrl.startsWith("data:application/dash+xml") ||
-                    lowerUrlPath.endsWith(".mpd") || lowerUrlPath.contains("/mpd")
+                    lowerUrlPath.endsWith(".mpd") || lowerUrlPath.contains("/mpd") || (lowerUrlPath.contains("/manifest") && !lowerUrlPath.contains(".m3u8"))
                 val streamMimeType = when {
                     isExplicitDash -> "application/dash+xml"
                     lowerUrlPath.endsWith(".m3u8") || lowerUrlPath.contains(".m3u8") -> "application/x-mpegURL"
@@ -1462,6 +1474,7 @@ class LosslessMusicApi @Inject constructor(
                     bitrateKbps = resolvedBitrateKbps,
                     trackId = candidate.id,
                     durationSeconds = candidate.duration,
+                    sourceName = addonClient.displayName,
                     audioCodecOverride = when {
                         isStreamAtmos -> "DOLBY ATMOS"
                         formatId == QUALITY_MP3_320 -> "320 kbps"
@@ -1479,6 +1492,26 @@ class LosslessMusicApi @Inject constructor(
 
 
 
+
+    private suspend fun fetchCandidateStream(
+        addonClient: AddonClient,
+        trackId: String,
+        quality: String,
+        wantAtmos: Boolean,
+        isDownload: Boolean,
+        fresh: Boolean,
+    ): Result<AddonStream> {
+        var result = addonClient.stream(trackId, quality, wantAtmos, isDownload = isDownload, fresh = fresh)
+        result.exceptionOrNull()?.let { first ->
+            val retryable = first.message?.contains("HTTP 429") != true &&
+                (first.message?.contains("HTTP 5") == true || isNetworkException(first))
+            if (retryable) {
+                delay(150)
+                result = addonClient.stream(trackId, quality, wantAtmos, isDownload = isDownload, fresh = fresh)
+            }
+        }
+        return result
+    }
 
     private fun verifiedMatchScore(
         item: TidalCandidateItem,

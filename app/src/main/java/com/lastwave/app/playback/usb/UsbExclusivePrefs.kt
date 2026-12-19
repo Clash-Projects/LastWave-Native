@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.datastore.preferences.core.stringPreferencesKey
 
 private const val USB_EXCLUSIVE_PREFS_NAME = "usb_exclusive_prefs"
 
@@ -21,11 +22,34 @@ internal val Context.usbExclusiveDataStore: DataStore<Preferences> by preference
     name = USB_EXCLUSIVE_PREFS_NAME,
 )
 
+enum class UsbBitPerfectDriver(
+    val id: String,
+    val title: String,
+    val subtitle: String,
+) {
+    USB_DEVFS(
+        id = "usbdevfs",
+        title = "Direct USB (usbdevfs)",
+        subtitle = "Default • Direct USB DAC stream; falls back to Android if unavailable",
+    ),
+    ANDROID_MIXER(
+        id = "android_mixer",
+        title = "Android Bit-Perfect Mixer",
+        subtitle = "Android 14+ platform mixer bypass • keeps system USB driver & calls intact",
+    ),
+    ;
+
+    companion object {
+        fun fromId(id: String?): UsbBitPerfectDriver =
+            entries.firstOrNull { it.id == id } ?: USB_DEVFS
+    }
+}
+
 /**
- * Preferences for USB exclusive (bit-perfect) output.
+ * Preferences for Bit-Perfect USB driver selection and `usbdevfs` buffering.
  *
- * The feature is disabled by default. Buffer duration is stored with the
- * enable flag so the existing USB preference backup includes it.
+ * Defaults to [UsbBitPerfectDriver.USB_DEVFS] (with automatic Android fallback)
+ * while Bit-Perfect Mode itself controls whether DSP bypass is active.
  */
 object UsbExclusivePrefs {
     const val DEFAULT_BUFFER_MS = 80
@@ -34,6 +58,7 @@ object UsbExclusivePrefs {
     const val BUFFER_STEP_MS = 40
 
     private val KEY_ENABLED = booleanPreferencesKey("usb_exclusive_enabled")
+    private val KEY_DRIVER = stringPreferencesKey("usb_bit_perfect_driver")
 
     private val KEY_BUFFER_MS = intPreferencesKey("iso_buffer_ms")
 
@@ -53,21 +78,35 @@ object UsbExclusivePrefs {
         }
     }
 
-    fun enabledFlow(context: Context): Flow<Boolean> =
+    fun driverFlow(context: Context): Flow<UsbBitPerfectDriver> =
         context.applicationContext.usbExclusiveDataStore.data
             .catch { emit(emptyPreferences()) }
-            .map { prefs -> prefs[KEY_ENABLED] == true }
+            .map { prefs -> UsbBitPerfectDriver.fromId(prefs[KEY_DRIVER]) }
+            .distinctUntilChanged()
+
+    suspend fun setDriver(context: Context, driver: UsbBitPerfectDriver) {
+        context.applicationContext.usbExclusiveDataStore.edit { prefs ->
+            prefs[KEY_DRIVER] = driver.id
+            prefs[KEY_ENABLED] = driver == UsbBitPerfectDriver.USB_DEVFS
+        }
+    }
+
+    fun enabledFlow(context: Context): Flow<Boolean> =
+        driverFlow(context)
+            .map { it == UsbBitPerfectDriver.USB_DEVFS }
+            .distinctUntilChanged()
 
     suspend fun setEnabled(context: Context, enabled: Boolean) {
-        context.applicationContext.usbExclusiveDataStore.edit { prefs ->
-            prefs[KEY_ENABLED] = enabled
-        }
+        setDriver(
+            context,
+            if (enabled) UsbBitPerfectDriver.USB_DEVFS else UsbBitPerfectDriver.ANDROID_MIXER,
+        )
     }
 
     /**
      * Synchronous-friendly read for threads that cannot collect a Flow
-     * (e.g. the renderer factory thread). Returns `false` on timeout or error.
+     * (e.g. the renderer factory thread). Returns `true` (`usbdevfs` default) on timeout/error.
      */
     suspend fun isEnabledNow(context: Context, timeoutMs: Long = 500L): Boolean =
-        withTimeoutOrNull(timeoutMs) { enabledFlow(context).first() } ?: false
+        withTimeoutOrNull(timeoutMs) { enabledFlow(context).first() } ?: true
 }

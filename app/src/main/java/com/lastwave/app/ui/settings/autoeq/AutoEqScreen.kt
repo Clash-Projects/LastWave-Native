@@ -962,9 +962,22 @@ private fun ImportPeqDialog(
         if (uri != null) {
             try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val content = stream.bufferedReader().use { it.readText() }
-                    text = content
-                    error = false
+                    // A PEQ preset is a few hundred bytes; refuse anything bigger instead of loading it whole.
+                    stream.bufferedReader().use { reader ->
+                        val buffer = CharArray(PEQ_IMPORT_MAX_CHARS + 1)
+                        var length = 0
+                        while (length < buffer.size) {
+                            val read = reader.read(buffer, length, buffer.size - length)
+                            if (read < 0) break
+                            length += read
+                        }
+                        if (length > PEQ_IMPORT_MAX_CHARS) {
+                            error = true
+                        } else {
+                            text = String(buffer, 0, length)
+                            error = false
+                        }
+                    }
                 }
             } catch (_: Exception) {}
         }
@@ -990,7 +1003,7 @@ private fun ImportPeqDialog(
                         Text(stringResource(R.string.autoeq_import_clipboard), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
-                        onClick = { filePickerLauncher.launch("*/*") },
+                        onClick = { com.lastwave.app.ui.common.launchSafely(filePickerLauncher, "*/*", context) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -1036,3 +1049,5 @@ private fun ImportPeqDialog(
         },
     )
 }
+
+private const val PEQ_IMPORT_MAX_CHARS = 256 * 1024

@@ -28,8 +28,8 @@ class AnrWatchdog(
 ) {
 
     companion object {
-        /** Matches Android's input-dispatch ANR limit; short GC pauses will not trip it. */
-        const val DEFAULT_THRESHOLD_MILLIS = 5_000L
+        /** Matches Android's input-dispatch ANR limit (10s) and [MainThreadStallReport.MIN_ACTIONABLE_STALL_MS]. */
+        const val DEFAULT_THRESHOLD_MILLIS = 10_000L
         private const val DEFAULT_POLL_MILLIS = 1_000L
         private const val CHECK_GRANULARITY_MILLIS = 50L
     }
@@ -80,6 +80,15 @@ class AnrWatchdog(
                         SystemClock.uptimeMillis() - postedAt,
                         Looper.getMainLooper().thread.stackTrace,
                     )
+                }
+                // One stall, one report: the canary posted above is still queued,
+                // so wait for the main thread to run it before arming a new check.
+                while (running && !responded) {
+                    try {
+                        Thread.sleep(CHECK_GRANULARITY_MILLIS)
+                    } catch (_: InterruptedException) {
+                        return
+                    }
                 }
             }
 

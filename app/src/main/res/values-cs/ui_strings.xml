@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Vyberte, který zdroj zapne kartu Statistiky."</string>
+    <string name="set_video_crop_sub" formatted="false">"Ořízni hudební videa pro vyplnění přehrávače měkkým rozostřením pod uměleckým dílem"</string>
+    <string name="ui_follows_player_1_s">"Sleduje nyní přehrávání • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Hudba přes celou obrazovku"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Import historie poslech"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Poslouchat historii na tomto zařízení"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Pozadí textu"</string>
+    <string name="ui_resume_import" formatted="false">"Pokračovat v importu"</string>
+    <string name="stats_history_sub" formatted="false">"Uložte kompletní historii poslech offline lokálních statistik. Původní data jsou zachována; synchronizace znovu přeskočí duplicity."</string>
+    <string name="set_stats_provider" formatted="false">"Poskytovatel statistik"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Historie synchronizace do lokality"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Nelze přečíst tento obrázek"</string>
+    <string name="set_display_and_offline">"Zobrazit &amp; offline"</string>
+    <string name="set_bg_and_colors">"Pozadí &amp; barvy"</string>
+    <string name="player_value_selected">"%1$s vybráno"</string>
+    <string name="set_library_sub">"%1$s stažených skladeb • Importy, Domácí rozložení"</string>
+    <string name="player_value_already_added">"%1$s • Již bylo přidáno"</string>
+    <string name="player_value_checking_contents">"%1$s • Kontrola obsahu..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Zarovnáno zpěvačkou"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Texty zarovnané uprostřed"</string>
+    <string name="set_centered_on_screen" formatted="false">"Vloženo na obrazovku"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Vyberte kvalitu před každým stažením"</string>
+    <string name="dsd_mode_hint" formatted="false">"Vyberte si, jak 1-bitové DSD audio streamy do přehrávacího zařízení:"</string>
+    <string name="usb_volume_hint" formatted="false">"Zvolte, jak je hlasitost řízena během výlučného přehrávání USB:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klasické spodní okno nyní hraje kartu"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Spolupráce &amp; Sociální"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Sbalit ikony aplikací"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Doba trvání sbalování"</string>
+    <string name="set_controls_and_layout" formatted="false">"Ovládání &amp; rozložení"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Režim výstupu DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Deaktivovat na 32bitový plovoucí PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Přímý bit-perfektní stream do USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Ukončit texty na celou obrazovku"</string>
+    <string name="set_expand_app_icons" formatted="false">"Rozbalit ikony aplikací"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Rozšířit trvání přechodu"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Plovoucí tlačítko aktivní • Karta skrytá"</string>
+    <string name="set_home_and_organization" formatted="false">"Domů &amp; Organizace"</string>
+    <string name="search_local_match" formatted="false">"MÍSTNÍ MATCH"</string>
+    <string name="player_lyrics" formatted="false">"LYRIKA"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Synchronizované texty podle čáry"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Texty &amp; Synchronizovat"</string>
+    <string name="player_lyrics_size_value_percent">"Velikost textu: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimalizovat přehrávač"</string>
+    <string name="set_monet_color_presets" formatted="false">"Předvolby barev monetárního"</string>
+    <string name="set_monet_color" formatted="false">"Monet dynamická barva"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"NOVÉ HRÁČE"</string>
+    <string name="set_bg_style" formatted="false">"Nyní hraje pozadí"</string>
+    <string name="set_output_and_loudness" formatted="false">"Výstup &amp; hlasitost"</string>
+    <string name="player_playing_queue" formatted="false">"HRÁČOVÁ KVÓT"</string>
+    <string name="set_sync_status">"Zrcadlení playlistů k vašemu účtu • synchronizováno %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Synchronizace &amp; karaoke v reálném čase zvýraznění"</string>
+    <string name="player_repeat_all" formatted="false">"Opakovat vše"</string>
+    <string name="player_repeat_off" formatted="false">"Opakování vypnuto"</string>
+    <string name="player_repeat_one" formatted="false">"Opakovat jednu"</string>
+    <string name="player_shuffle_off" formatted="false">"Náhodné přehrávání vypnuto"</string>
+    <string name="player_shuffle_on" formatted="false">"Náhodně zapnuto"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"TOP PLAYLIST"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Režim hlasitosti USB DAC"</string>
+    <string name="search_user" formatted="false">"UŽIVATEL"</string>
+    <string name="set_about_sub">"v%1$s • Jazyk, komunita, zdrojový kód"</string>
+    <string name="set_player_design">Styl tlačítka přehrávání</string>
+    <string name="profile_picture_change">Změnit profilový obrázek</string>
+    <string name="player_minimize_video_to_16_9">Minimalizovat video na 16:9</string>
+    <string name="set_accent_color_label">Barva zvýraznění</string>
+    <string name="set_color_sub">%1$s · Předvolby a vlastní barvy</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importovat Last.fm scrobbles do ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s alba • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Nejlepší pro hladkou synchronizaci"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Bezdrátová &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"Další %1$s ve frontě"</string>
+    <string name="common_value_songs">"%1$s skladeb"</string>
+    <string name="common_value_tracks">"%1$s skladby"</string>
+    <string name="common_1_song" formatted="false">"1 skladba"</string>
+    <string name="common_1_track" formatted="false">"1 stopa"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Aktivní • Vlastní DJ mísení (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Aktivní • Přechod odpovídající fráze (Auto)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Přizpůsobte se svému připojení • až do kvality Wi-Fi"</string>
+    <string name="player_add" formatted="false">"Přidat"</string>
+    <string name="mod_add_server_sub" formatted="false">"Přidat další souběžný server pro streamování"</string>
+    <string name="player_add_another_copy" formatted="false">"Přidat další kopii"</string>
+    <string name="set_add_key" formatted="false">"Přidat klíč"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Přidat doplněk streamu"</string>
+    <string name="player_add_to_value">"Přidat do %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Přidat do YouTube se líbí"</string>
+    <string name="auth_api_key_hint" formatted="false">"Nejprve přidejte svůj API klíč níže a připojte se."</string>
+    <string name="pl_added_value_tracks">"Přidáno %1$s skladeb"</string>
+    <string name="player_alignment" formatted="false">"Zarovnání"</string>
+    <string name="player_already_liked" formatted="false">"Líbí se vám"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12+ hardwarový HapticGenerator připojen k audio HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android nativní hmaty"</string>
+    <string name="profile_settings_sub" formatted="false">"Nastavení aplikace a možnosti zvuku"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Schválit ve svém prohlížeči. Kdykoliv se můžete odpojit — statistiky fungují lokálně."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Zeptejte se Spotify nejprve před Apple Music, Tidal a komunitní umělecká díla"</string>
+    <string name="player_audio_controls" formatted="false">"Ovládání zvuku"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Automatické přehrávání podobných skladeb"</string>
+    <string name="player_back_to_player" formatted="false">"Zpět k hráči"</string>
+    <string name="haptics_medium_sub" formatted="false">"Vyvážená 65% puls naladěný pro standardní rytmus"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Vyvážená pulsy pro každodenní naslouchání."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Báza: -18 dB řez"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bass: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Basy &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Báza: odřezky"</string>
+    <string name="set_automix_sub" formatted="false">"Skladby se smíchají, když to umožní skladby, čistí slábnutí, pokud ne"</string>
+    <string name="set_button_player" formatted="false">"Tlačítko nyní hraje"</string>
+    <string name="dl_cd_quality" formatted="false">"CD bez ztráty (16-bitu/44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Kvalita mobilních streamů"</string>
+    <string name="player_center" formatted="false">"Střed"</string>
+    <string name="set_change" formatted="false">"Změnit"</string>
+    <string name="player_checking" formatted="false">"Kontrola"</string>
+    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Vyberte jiné video"</string>
+    <string name="player_choose_a_video" formatted="false">"Vyberte video"</string>
+    <string name="pl_choose" formatted="false">"Vyberte jeden nebo více seznamů skladeb"</string>
+    <string name="set_quality_hint" formatted="false">"Vyberte preferovanou kvalitu pro toto připojení"</string>
+    <string name="player_choose_video" formatted="false">"Vybrat video"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects na Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Podpora lashprojektů"</string>
+    <string name="player_close_video" formatted="false">"Zavřít video"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Zavřít video, zobrazit obal alba"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Komunita &amp; diskuze"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Nejprve propojte účet"</string>
+    <string name="set_account" formatted="false">"Připojit Spotify účet"</string>
+    <string name="mod_connect_sub" formatted="false">"Připojte se k vašemu osobnímu nebo vlastnímu serveru"</string>
+    <string name="profile_connect_with_us" formatted="false">"Spojte se s námi"</string>
+    <string name="set_connected" formatted="false">"Připojeno"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Připojeno (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Připojování k Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Nelze najít související skladby"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Jednotka: Poraz 1"</string>
+    <string name="set_current_version_value">"Aktuální verze: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Spořič dat (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Hlubinné basy &amp; bubnové hity · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Zvuk zařízení"</string>
+    <string name="set_disabled" formatted="false">"Zakázáno"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Odpojit Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Zrušit chybu"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Znovu nezobrazovat"</string>
+    <string name="common_downloads" formatted="false">"Stahování"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"BEZPEČNOSTNÍ BEZPEČNOST"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Upravit doplněk streamu"</string>
+    <string name="set_enabled" formatted="false">"Povoleno"</string>
+    <string name="player_engine_routing" formatted="false">"Směrování motoru"</string>
+    <string name="set_engine_routing" formatted="false">"Směrování motoru"</string>
+    <string name="mod_service_url_hint" formatted="false">"Zadejte adresu URL vašeho osobního doplňku (např. http://10.0.2.2:8787/&lt;token&gt;/ nebo vlastního hostitele):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Ukončit celou obrazovku"</string>
+    <string name="set_canvas_sub" formatted="false">"Načíst a přehrávat vizuální videa Spotify na pozadí"</string>
+    <string name="player_find_the_right_video" formatted="false">"Najít správné video"</string>
+    <string name="player_finding_related">"Hledání podobných skladeb pro %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Režim ostření"</string>
+    <string name="player_free" formatted="false">"Zdarma"</string>
+    <string name="haptics_strong_sub" formatted="false">"Úplné 100% vykopnutí pro těžké basy shazuje &amp; přechody"</string>
+    <string name="player_full_hd" formatted="false">"Plná HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Šipky na plný rozsah a rytmické textury"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Plná pevnost pulsů pro kapky basů."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Texty na celou obrazovku"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Získejte lepší doporučení"</string>
+    <string name="set_community_support_sub" formatted="false">"Získejte pomoc v reálném čase, nahlašujte chyby, objevte nové verze a spojte se přímo s vývojářskou komunitou."</string>
+    <string name="set_haptic_mode" formatted="false">"Hmatový režim"</string>
+    <string name="haptics_usb_paused" formatted="false">"Hapticy pozastaveny, zatímco je aktivní bit-perfektní USB DAC"</string>
+    <string name="set_hardware" formatted="false">"Hardware"</string>
+    <string name="haptics_auto_sub" formatted="false">"Hardwarový HapticGenerátor pro celou skladbu, DSP pro filtrované režimy"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Hardwarový nedostupný · pomocí DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Zvuk Hi-Res"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res zvuk (Max)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res lehký"</string>
+    <string name="set_hide" formatted="false">"Skrýt"</string>
+    <string name="player_high_definition" formatted="false">"Vysoké rozlišení"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="set_token" formatted="false">"Importovat token sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Importujte své Spotify playlisty a sympatické skladby do knihovny této aplikace"</string>
+    <string name="player_in_app_volume" formatted="false">"Hlasitost v aplikaci"</string>
+    <string name="set_jam_session_info">"V relaci: #%1$s • %2$s poslouchá dohromady"</string>
+    <string name="player_pitch_sub" formatted="false">"Nezávislé tempo a odstupňování"</string>
+    <string name="set_india" formatted="false">"Jižní Afrika"</string>
+    <string name="player_intensity" formatted="false">"Intenzita"</string>
+    <string name="profile_join_support" formatted="false">"Připojit se k podpoře"</string>
+    <string name="set_sync_library_sub" formatted="false">"Udržujte svou YT Music v synchronizaci s LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm umožňuje pouze scrobbling přes podepsanou relaci a jediným způsobem, jak se dostat bez prohlížeče, je vaše heslo. Je odesláno jednou, přímo na Last.fm přes HTTPS a nikdy neuloženo."</string>
+    <string name="set_sync_retry" formatted="false">"Poslední chyba - zkusí se znovu automaticky"</string>
+    <string name="profile_lastwave_discord" formatted="false">"Discord s trvalou vlnou"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frázování hlavního zpěvu · 300–3 200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • pravděpodobná shoda"</string>
+    <string name="player_linked" formatted="false">"Propojeno"</string>
+    <string name="jam_listen_together" formatted="false">"ZPŮSOBENÝ TOGEÁT"</string>
+    <string name="common_listening_stats" formatted="false">"Statistiky poslech"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Přihlaste se do YouTube Music, nebo si vytvořte účet zdarma, abyste získali osobní písně a fronty."</string>
+    <string name="set_data_saver_sub" formatted="false">"Nízký bitrate audio pro snížení využití mobilních dat"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"Možnosti textů"</string>
+    <string name="common_lyrics_style" formatted="false">"Styl textů"</string>
+    <string name="profile_material_you_apps" formatted="false">"Materiál aplikace"</string>
+    <string name="profile_material_you_channel" formatted="false">"Materiál kanálu"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimalizovat na teď přehrávané"</string>
+    <string name="set_more_from_us" formatted="false">"Více od nás"</string>
+    <string name="common_music_haptics" formatted="false">"Hudební hmaty"</string>
+    <string name="haptics_native_filters" formatted="false">"Nativní pro celou píseň; DSP pro filtry"</string>
+    <string name="profile_browser_hint" formatted="false">"Žádný prohlížeč není k dispozici k otevření odkazu"</string>
+    <string name="profile_no_browser" formatted="false">"Není k dispozici žádný prohlížeč nebo aplikace Telegram"</string>
+    <string name="video_no_match_hint" formatted="false">"Nebyly nalezeny žádné pravděpodobné shody. Vložte přesný odkaz na YouTube výše."</string>
+    <string name="pl_create_hint" formatted="false">"Žádné seznamy skladeb. Vytvořte svůj první seznam skladeb níže."</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, děkujeme"</string>
+    <string name="set_local_stats_sub" formatted="false">"Volitelné • Statistiky používají místní poslech při odpojení"</string>
+    <string name="player_origin" formatted="false">"Původ"</string>
+    <string name="set_token_sub" formatted="false">"Vložte cookie relace z prohlížeče namísto přihlášení"</string>
+    <string name="video_link_hint" formatted="false">"Vložte YouTube odkaz nebo 11-znakové video ID"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Pozastavit při spořiči baterie"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Pozastavit při spořiči baterie"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Pozastaveno (Exkluzivní aktivita USB DAC)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Pozastaveno, zatímco je povoleno Bit-Perfect"</string>
+    <string name="haptics_paused" formatted="false">"Pozastaveno, zatímco je aktivní Bit-Perfect USB DAC"</string>
+    <string name="haptics_sub" formatted="false">"Fyzická synchronizace rytmu pomocí hmatového motoru"</string>
+    <string name="set_haptics_sub" formatted="false">"Synchronizace fyzického rytmu pomocí hmatového motoru telefonu"</string>
+    <string name="set_haptics_active" formatted="false">"Fyzická synchronizace rytmu pomocí hmatového motoru telefonu (Active)"</string>
+    <string name="video_pick_hint">"Vyberte správné nahrávání pro %1$s. Vaše volba je uložena pro tuto skladbu."</string>
+    <string name="player_pitch" formatted="false">"Smola"</string>
+    <string name="player_play_music" formatted="false">"Přehrát hudbu"</string>
+    <string name="player_playback_speed" formatted="false">"Rychlost přehrávání"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Začátek přehrávání"</string>
+    <string name="set_playback_and_ui" formatted="false">"Přehrávat &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Playlist uložen!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Přesný DSP aktivní"</string>
+    <string name="set_haptics_dsp" formatted="false">"Přesný motor Media3 DSP aktivní"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Přesný analyzátor Media3 (konzistentní napříč všemi zařízeními)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Preferovat Spotify Canvas"</string>
+    <string name="haptics_battery_sub" formatted="false">"Zachová baterii, když je aktivní spořič Android"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Čtvrtletí HD 2K"</string>
+    <string name="player_queue_mix_count">"Fronta přepnuta na směs %1$s skladeb"</string>
+    <string name="common_quick_actions" formatted="false">"Rychlé akce"</string>
+    <string name="set_rejected_value">"Odmítnuto: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Odstranit z YouTube se líbí"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Resetovat rychlost a stoupání"</string>
+    <string name="set_restore_backup" formatted="false">"Obnovit zálohu?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Hledat stažená alba..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Hledat stažené umělce..."</string>
+    <string name="search_search_for_value">"Hledat \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Hledat playlisty..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Hledat skladby, umělce, alba..."</string>
+    <string name="player_searching_youtube_for_value">"Vyhledávání YouTube pro %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Vyberte offline rozlišení zvuku &amp; bit hloubku"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Vybrané zrcadlo playlistu k vašemu účtu, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Služby &amp; Doplňky"</string>
+    <string name="set_session_token" formatted="false">"Token relace"</string>
+    <string name="set_account_sub" formatted="false">"Přihlaste se a povolte oficiální Spotify Canvas video cykly &amp; knihovna"</string>
+    <string name="set_crossfade_time">"Hladký přechod mezi skladbami • %1$s s"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Prostorový pohlcující zvuk • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Rychlost &amp; Sklon"</string>
+    <string name="set_spotify_account" formatted="false">"Účet Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Looping videa na pozadí)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standardní (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standardní definice"</string>
+    <string name="set_standard_quality" formatted="false">"Standardní kvalita"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Pohotovostní balíček je prázdný"</string>
+    <string name="common_statistics" formatted="false">"Statistiky"</string>
+    <string name="set_radio_off_sub" formatted="false">"Zastavit po skončení fronty; nic není přidáno automaticky"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream do TV nebo reproduktoru"</string>
+    <string name="set_streaming_addons" formatted="false">"Streamování doplňků"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Jemný 35% puls pro uvolněný poslech"</string>
+    <string name="haptics_light_pulses" formatted="false">"Jemné pulsy pro relaxaci naslouchání."</string>
+    <string name="haptics_battery_hint" formatted="false">"Pozastavit hmatové pro úsporu energie"</string>
+    <string name="player_sync_offset" formatted="false">"Synchronizovat offset"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Synchronizovat JSON?"</string>
+    <string name="set_sync_playlist_progress">"Synchronizace %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Systém &amp; O"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Zmrazení: 55 %"</string>
+    <string name="player_tail_dry" formatted="false">"Okrasnění: suchý"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Přejít do YT Music přihlášení"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Přijměte požadavky přímo z osobních nebo komunitních doplňků. Více povolených doplňků se shoduje s dotazem pro nejlepší audio stream."</string>
+    <string name="set_tap_to_download_value">"Klepnutím stáhnete %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Klepnutím stáhnete novou verzi"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Klepnutím můžete spravovat relaci"</string>
+    <string name="player_tap_to_retry" formatted="false">"Klepnutím zkusíte znovu"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram podpora"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; rozteč propojen"</string>
+    <string name="player_text_size" formatted="false">"Velikost textu"</string>
+    <string name="pl_merge_confirm">"Tímto se sloučí %1$s playlisty z lokálního JSON souboru a znovu připojí automatickou synchronizaci."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Tímto odeberete vaši Spotify relaci a odhlásíte ji. Spotify Canvas cykly a synchronizované seznamy skladeb budou zakázány, dokud se znovu nepřipojíte."</string>
+    <string name="set_backup_replace_confirmation">"Toto nahradí vaše aktuální data seznamem %1$s a všemi nastaveními ze záložního souboru."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Počet skladeb není k dispozici"</string>
+    <string name="set_transition_duration" formatted="false">"Doba trvání přechodu"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Není k dispozici na tomto hardwaru (návrat zpět k DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Neznámé album"</string>
+    <string name="pl_unknown_artist" formatted="false">"Neznámý interpret"</string>
+    <string name="set_unreachable_value">"Nedostupné: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Až 24 bitů / 192 kHz • Bezdrátové FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Až 24 bitů / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Až 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Aktualizovat k dispozici!"</string>
+    <string name="set_update_available_value_v_value">"Dostupná aktualizace (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Aktualizace je připravena (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Použít tento odkaz"</string>
+    <string name="set_version_value">"Verze %1$s"</string>
+    <string name="update_install_ready">"Verze %1$s je připravena k instalaci"</string>
+    <string name="set_vibration_intensity" formatted="false">"Intenzita vibrací"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"ID videa: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Video vyhledávání se nezdařilo"</string>
+    <string name="player_vocals_only" formatted="false">"Pouze slova"</string>
+    <string name="player_audio_sub" formatted="false">"Objem, hladký přechod &amp; rychlost"</string>
+    <string name="auth_browser_wait" formatted="false">"Čeká se na schválení v prohlížeči…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Když fronta skončí, hrajte podobné písně"</string>
+    <string name="player_whole_song" formatted="false">"Celá skladba"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Kvalita Wi-Fi streamování"</string>
+    <string name="set_import" formatted="false">"Vaše Spotify playlist"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Tvoje nejlepší umělci, stopy &amp; znovu"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music účet"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music se stahuje striktně podle (nikdy neupgrade). Dolby Atmos se stahuje pouze při výběru — jinak se nikdy nestáhne. Atmos spadne zpět na Hi-Res → CD → 320 kbps → YouTube. Hi-Res kroky dolů na nižší úrovně, pak YouTube vydrží."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music hraje striktně jako (nikdy neupgrade). Dolby Atmos hraje pouze při výběru — jinak nikdy nehraje. Atmos padá zpět na Hi-Res → CD → 320 kbps → YouTube. Hi-Res kroky dolů pro nižší bezztrátové úrovně, pak YouTube vydrží."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video odkaz nebo ID"</string>
+    <string name="pl_value_folders">"%1$s složky"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s skladeb • %2$s umělci • %3$s"</string>
+    <string name="set_20s">"20 sekund"</string>
+    <string name="set_30s">"30 sekund"</string>
+    <string name="addon_active_connected">Aktivní a připojené</string>
+    <string name="addon_active_connected_info">Aktivní a připojený • %1$s</string>
+    <string name="lyrics_contribute">Přispějte k textům</string>
+    <string name="lyrics_contribute_on">Sdílejte synchronizované texty a kódy skladby, které aplikace našla s texty LastWave</string>
+    <string name="lyrics_contribute_off">Nic není sdíleno</string>
+    <string name="jiosaavn_enabled_sub">Povoleno • nativní JioSaavn</string>
+    <string name="jiosaavn_disabled_sub">Zakázáno • JioSaavn nebude použito</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Aktualizovat statistiky</string>
+    <string name="stats_loading">Čtení historie naslouchání</string>
+    <string name="stats_retry">Zkuste to znovu</string>
+    <string name="stats_plays">Hraje</string>
+    <string name="stats_recorded_time">Nahrávaný čas</string>
+    <string name="stats_active_days">Aktivní dny</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Místní data</string>
+    <string name="stats_import_hint">Importujte vaše ListenBrainz naslouchá přímo do místních statistik.</string>
+    <string name="stats_empty">Tvůj další poslech začíná příběh</string>
+    <string name="stats_empty_local">Přehrajte hudbu v LastWave, nebo uložte historii posluchače v Nastavení -&gt; Scrobblers -&gt; Poslouchat Brainz.</string>
+    <string name="stats_empty_remote">V tomto rozsahu nejsou žádné datované posluchače. Zkuste celý čas nebo vyberte jiný zdroj.</string>
+    <string name="stats_timeline">Časová osa poslechu</string>
+    <string name="stats_bar_hint">Klepnutím na lištu zobrazíte její hodnotu</string>
+    <string name="stats_sessions_title">Rozhledy na relaci</string>
+    <string name="stats_sessions">Relace</string>
+    <string name="stats_avg_session">Průměrná relace</string>
+    <string name="stats_longest">Nejdelší</string>
+    <string name="stats_best_day">Nejlepší den</string>
+    <string name="stats_rotation">Zaměření rotace</string>
+    <string name="stats_on_repeat">Při opakování</string>
+    <string name="stats_provider">Zvolte poskytovatele statistik</string>
+    <string name="stats_top_share">3 nejlepších sdílení</string>
+    <string name="stats_records">Osobní záznamy</string>
+    <string name="stats_best_week">Nejlepší týden</string>
+    <string name="stats_best_month">Nejlepší měsíc</string>
+    <string name="stats_longest_streak">Nejdelší série</string>
+    <string name="stats_weekly_rhythm">Týdenní rytmus</string>
+    <string name="stats_weekday_avg">Průměr dnů v týdnu</string>
+    <string name="stats_weekend_avg">O víkendu průměr</string>
+    <string name="stats_month_compare">Tento měsíc proti poslednímu</string>
+    <string name="stats_this_month">Tento měsíc</string>
+    <string name="stats_last_month">Minulý měsíc</string>
+    <string name="stats_hourly_rhythm">Hodinový rytmus</string>
+    <string name="stats_hourly_hint">Frekvence poslechu po hodinách ve všech zaznamenaných hodinách.</string>
+    <string name="stats_heatmap">Posledních 12 týdnů</string>
+    <string name="stats_heatmap_hint">Denní poslech za poslední 3 měsíce.</string>
+    <string name="stats_less">Méně</string>
+    <string name="stats_more">Více</string>
+    <string name="stats_consistency">Rytmus &amp; Soudržnost</string>
+    <string name="stats_consistency_hint">Analýza toku spánku inspirovaná analýzou</string>
+    <string name="stats_score">Skóre</string>
+    <string name="stats_avg_session_title">Prům. relace</string>
+    <string name="stats_streak">Série</string>
+    <string name="stats_active_days_title">Aktivní dny</string>
+    <string name="stats_stages">Fáze poslechu</string>
+    <string name="stats_stages_hint">Hluboké zaměření vs. denní průtok vs. objevení</string>
+    <string name="stats_session_rate">%1$d (%2$s/den)</string>
+    <string name="stats_rotation_count">%1$d skladeb · %2$s Průměr hraje</string>
+    <string name="stats_top_track">Nejlepší (%1$d%%)</string>
+    <string name="stats_no_songs">Pro tento rozsah nejsou k dispozici žádná hodnocení skladeb.</string>
+    <string name="stats_no_artists">Pro tento rozsah nejsou k dispozici žádná hodnocení umělců.</string>
+    <string name="stats_no_albums">Pro tento rozsah nejsou k dispozici žádné hodnocení alba.</string>
+    <string name="stats_no_genres">Pro tento rozsah nejsou k dispozici žádná žánry.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Nálady &amp; žánry</string>
+    <string name="moods_open_all">Procházet všechny nálady a žánry</string>
+    <string name="moods_load_failed">Nelze načíst tuto stránku. Zkuste to znovu.</string>
+    <string name="moods_empty">Nic zde momentálně není. Zkuste to znovu později.</string>
+    <string name="moods_retry">Opakovat</string>
+    <string name="moods_loading">Načítání nálady a žánrů</string>
+</resources>

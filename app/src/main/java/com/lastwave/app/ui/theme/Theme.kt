@@ -10,9 +10,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -20,67 +17,34 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.ThemeMode
 
 /** Shared composition local indicating whether the active theme is dark mode. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 /** Shared composition local indicating whether bottom navigation tabs are hidden. */
 val LocalHideNavTabs = staticCompositionLocalOf { false }
+/** Selected custom app typeface (Settings > Appearance > App Font). */
+val LocalAppFont = staticCompositionLocalOf { AppFont.GOOGLE_SANS_FLEX }
 /** Settings "Use Bold Font": every text, lyrics included, drawn heavier. */
 val LocalUseBoldFont = staticCompositionLocalOf { false }
 
 /** Swallows every haptic request; provided app-wide when Settings > Haptic Feedback is off. */
 private object SilentHapticFeedback : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
-}
-
-private const val THEME_TRANSITION_MS = 600
-
-@Composable
-private fun animateColorScheme(target: ColorScheme): ColorScheme {
-    @Composable
-    fun a(color: Color) = animateColorAsState(color, tween(THEME_TRANSITION_MS), label = "themeColor").value
-    return target.copy(
-        primary = a(target.primary),
-        onPrimary = a(target.onPrimary),
-        primaryContainer = a(target.primaryContainer),
-        onPrimaryContainer = a(target.onPrimaryContainer),
-        inversePrimary = a(target.inversePrimary),
-        secondary = a(target.secondary),
-        onSecondary = a(target.onSecondary),
-        secondaryContainer = a(target.secondaryContainer),
-        onSecondaryContainer = a(target.onSecondaryContainer),
-        tertiary = a(target.tertiary),
-        onTertiary = a(target.onTertiary),
-        tertiaryContainer = a(target.tertiaryContainer),
-        onTertiaryContainer = a(target.onTertiaryContainer),
-        background = a(target.background),
-        onBackground = a(target.onBackground),
-        surface = a(target.surface),
-        onSurface = a(target.onSurface),
-        surfaceVariant = a(target.surfaceVariant),
-        onSurfaceVariant = a(target.onSurfaceVariant),
-        surfaceTint = a(target.surfaceTint),
-        surfaceContainerLowest = a(target.surfaceContainerLowest),
-        surfaceContainerLow = a(target.surfaceContainerLow),
-        surfaceContainer = a(target.surfaceContainer),
-        surfaceContainerHigh = a(target.surfaceContainerHigh),
-        surfaceContainerHighest = a(target.surfaceContainerHighest),
-        outline = a(target.outline),
-        outlineVariant = a(target.outlineVariant),
-    )
 }
 
 /**
@@ -101,11 +65,16 @@ fun LastWaveTheme(
         ThemeMode.LIGHT -> false
     }
     // ThemeRepository resolves the scheme (now-playing artwork, else wallpaper
-    // Monet on S+), so the UI, widgets and notification agree. Animated so
-    // the theme glides between songs instead of jumping.
-    val activeColorScheme = animateColorScheme(
-        if (isDark) themeState.darkColorScheme else themeState.lightColorScheme,
-    )
+    // Monet on S+), so the UI, widgets and notification agree. Not animated: the
+    // scheme is a static local, so each animation frame recomposed the whole app
+    // and froze the full player opening on a new song for ~0.5 s.
+    val activeColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
+
+    // A screen that paints its own surface (the full player) can state what its bar
+    // icons need; this theme is still the one place that writes the window, so a
+    // theme update re-applies the override instead of undoing it.
+    val darkIconsOverride by SystemBarIconAppearance.darkIconsOverride.collectAsState()
+    val darkIcons = darkIconsOverride ?: !isDark
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -114,8 +83,8 @@ fun LastWaveTheme(
             runCatching {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = darkIcons
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                     window.isStatusBarContrastEnforced = false
                     window.isNavigationBarContrastEnforced = false
@@ -127,11 +96,7 @@ fun LastWaveTheme(
     MaterialExpressiveTheme(
         colorScheme = activeColorScheme,
         motionScheme = MotionScheme.expressive(),
-        typography = when {
-            !themeState.useCustomFont -> if (themeState.useBoldFont) SystemBoldTypography else SystemTypography
-            themeState.useBoldFont -> LastWaveBoldTypography
-            else -> LastWaveTypography
-        },
+        typography = appTypography(themeState.appFont, themeState.useBoldFont),
         shapes = LastWaveShapes,
     ) {
         Surface(
@@ -171,6 +136,7 @@ fun LastWaveTheme(
                 LocalLiquidGlass provides themeState.liquidGlass,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
+                LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
             ) {

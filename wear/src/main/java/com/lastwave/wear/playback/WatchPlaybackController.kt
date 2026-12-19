@@ -3,6 +3,7 @@ package com.lastwave.wear.playback
 import android.content.ComponentName
 import android.content.Context
 import android.media.AudioManager
+import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -12,12 +13,12 @@ import com.lastwave.core.sync.PlaybackCommand
 import com.lastwave.core.sync.WearTrackItem
 import com.lastwave.wear.data.WearRepository
 import com.lastwave.wear.sync.WearSyncClient
-import com.lastwave.wear.ui.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 internal class WatchPlaybackController(
@@ -31,12 +32,22 @@ internal class WatchPlaybackController(
 
     fun playTracks(tracks: List<WearTrackItem>, startIndex: Int = 0, positionMs: Long = 0L) {
         if (tracks.isEmpty()) return
-        scope.launch {
-            if (repository.isPhoneConnected.value) {
-                syncClient.sendCommand(PlaybackCommand(PlaybackCommand.Action.PAUSE))
+        repository.setPlaybackError(null)
+        repository.setOutputOnWatch(true)
+        if (repository.isPhoneConnected.value) {
+            scope.launch {
+                withTimeoutOrNull(1_500L) {
+                    syncClient.sendCommand(PlaybackCommand(PlaybackCommand.Action.PAUSE))
+                }
             }
-            repository.setOutputOnWatch(true)
-            val controller = connect() ?: return@launch
+        }
+        scope.launch {
+            val controller = connect()
+            if (controller == null) {
+                Log.w("WatchPlaybackController", "Failed to connect to WearPlaybackService")
+                repository.setPlaybackError("Could not start watch playback service")
+                return@launch
+            }
             val items = tracks.map(WearPlaybackService::buildMediaItem)
             controller.setMediaItems(items, startIndex.coerceIn(items.indices), positionMs.coerceAtLeast(0L))
             controller.prepare()

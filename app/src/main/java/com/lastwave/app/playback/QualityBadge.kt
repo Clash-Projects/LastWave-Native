@@ -60,7 +60,7 @@ fun qualityBadgeLabel(state: MusicPlayerState): String {
     if (codec != null && (codec.endsWith("kbps", ignoreCase = true) || codec.contains("kbps", ignoreCase = true))) return codec
     if (codec?.uppercase() in GENERIC_AUDIO_LABELS) return "AUDIO"
     if (codec != null && state.bitrateKbps != null) {
-        val clean = codec.replace(Regex("""(?i)\s*\d+\s*k(?:bps)?"""), "").trim()
+        val clean = codec.replace(CODEC_BITRATE_SUFFIX_REGEX, "").trim()
         return if (clean.isNotBlank()) "${clean.uppercase()} ${state.bitrateKbps} kbps" else "${state.bitrateKbps} kbps"
     }
     if (codec != null) return codec.uppercase()
@@ -117,7 +117,7 @@ fun isFlacLikeCodec(codec: String?): Boolean {
     if (isSpatialAudioCodec(codec) || dsdIndicatorLabel(codec) != null) return false
     return c.contains("FLAC") || c.contains("WAV") || c.contains("AIFF") || c.contains("ALAC") ||
         c == "LOSSLESS" || c.contains("HI-RES") || c.contains("HI_RES") ||
-        Regex("""(?:^|[^\d])(16|24|32)\s*(?:[-_]bit)?\s*[/]\s*(\d{2,6}(?:\.\d+)?)\s*k?""", RegexOption.IGNORE_CASE).containsMatchIn(c)
+        EXPLICIT_DEPTH_RATE_SLASH_REGEX.containsMatchIn(c)
 }
 
 /** Format sample rate in kHz with minimal decimal places (e.g. 44.1, 48, 88.2, 96, 176.4, 192). */
@@ -214,10 +214,10 @@ internal fun inferSamplingRate(state: MusicPlayerState): Double? {
     // Prefer the rate half of an explicit "depth / rate" label ("24-BIT / 96k",
     // "16/44.1kHz"): the generic number scan below matches the FIRST number,
     // which is the bit depth (24), not the rate (96).
-    Regex("""(?:^|[^\d])(?:16|24|32)\s*(?:[-_]bit)?\s*/\s*(\d{2,3}(?:\.\d+)?)""", RegexOption.IGNORE_CASE)
+    RATE_IN_DEPTH_SLASH_REGEX
         .find(codec)?.groupValues?.getOrNull(1)?.toDoubleOrNull()?.takeIf { it > 0.0 }
         ?.let { return it }
-    val match = Regex("""(?:^|[^\d])(\d{2,3}(?:\.\d+)?)\s*(?:k|khz)?(?:[^\d]|$)""", RegexOption.IGNORE_CASE).find(codec)
+    val match = SAMPLE_RATE_NUMBER_REGEX.find(codec)
     if (match != null) {
         val v = match.groupValues[1].toDoubleOrNull()
         if (v != null) {
@@ -234,8 +234,8 @@ internal fun inferSamplingRate(state: MusicPlayerState): Double? {
 internal fun parseQualityFromCodec(codec: String?): String? {
     val c = codec.orEmpty()
     if (c.isBlank()) return null
-    val match = Regex("""(?:^|[^\d])(16|24|32)\s*(?:[-_]bit)?\s*[/]\s*(\d{2,6}(?:\.\d+)?)\s*k?""", RegexOption.IGNORE_CASE).find(c)
-        ?: Regex("""(?:^|[^\d])(16|24|32)\s*[-_]bit\s*(?:[/,\s])\s*(\d{2,6}(?:\.\d+)?)\s*(?:k|khz)?""", RegexOption.IGNORE_CASE).find(c)
+    val match = EXPLICIT_DEPTH_RATE_SLASH_REGEX.find(c)
+        ?: EXPLICIT_BIT_DEPTH_RATE_REGEX.find(c)
     if (match != null) {
         // Trust an explicit "depth/rate" label verbatim: a parsed 16/96 is
         // a real (if unusual) combination, never to be "corrected" to 24.
@@ -248,6 +248,15 @@ internal fun parseQualityFromCodec(codec: String?): String? {
     return null
 }
 
+private val CODEC_BITRATE_SUFFIX_REGEX = Regex("""(?i)\s*\d+\s*k(?:bps)?""")
+private val EXPLICIT_DEPTH_RATE_SLASH_REGEX =
+    Regex("""(?:^|[^\d])(16|24|32)\s*(?:[-_]bit)?\s*[/]\s*(\d{2,6}(?:\.\d+)?)\s*k?""", RegexOption.IGNORE_CASE)
+private val EXPLICIT_BIT_DEPTH_RATE_REGEX =
+    Regex("""(?:^|[^\d])(16|24|32)\s*[-_]bit\s*(?:[/,\s])\s*(\d{2,6}(?:\.\d+)?)\s*(?:k|khz)?""", RegexOption.IGNORE_CASE)
+private val RATE_IN_DEPTH_SLASH_REGEX =
+    Regex("""(?:^|[^\d])(?:16|24|32)\s*(?:[-_]bit)?\s*/\s*(\d{2,3}(?:\.\d+)?)""", RegexOption.IGNORE_CASE)
+private val SAMPLE_RATE_NUMBER_REGEX =
+    Regex("""(?:^|[^\d])(\d{2,3}(?:\.\d+)?)\s*(?:k|khz)?(?:[^\d]|$)""", RegexOption.IGNORE_CASE)
 private val GENERIC_AUDIO_LABELS = setOf("AUDIO", "LOCAL AUDIO")
 
 /**

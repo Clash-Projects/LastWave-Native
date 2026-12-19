@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Pilih sumber data untuk tab Statistik."</string>
+    <string name="set_video_crop_sub" formatted="false">"Potong video musik agar memenuhi pemutar, dengan blur lembut di bawah sampul"</string>
+    <string name="ui_follows_player_1_s">"Mengikuti Sedang Diputar • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Video Musik Layar Penuh"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Mengimpor riwayat mendengarkan"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Riwayat ListenBrainz di perangkat ini"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Latar Belakang Lirik"</string>
+    <string name="ui_resume_import" formatted="false">"Lanjutkan impor"</string>
+    <string name="stats_history_sub" formatted="false">"Simpan seluruh riwayat mendengarkan Anda untuk statistik Lokal offline. Tanggal asli tetap dipertahankan; sinkronisasi ulang akan melewati duplikat."</string>
+    <string name="set_stats_provider" formatted="false">"Penyedia statistik"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Sinkronkan riwayat ke Lokal"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Tidak dapat membaca gambar ini"</string>
+    <string name="set_display_and_offline">"Tampilan &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Latar Belakang &amp; Warna"</string>
+    <string name="player_value_selected">"%1$s dipilih"</string>
+    <string name="set_library_sub">"%1$s lagu diunduh • Impor, Tata letak Beranda"</string>
+    <string name="player_value_already_added">"%1$s • Sudah ditambahkan"</string>
+    <string name="player_value_checking_contents">"%1$s • Memeriksa isi..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Rata sesuai sisi penyanyi"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Lirik rata tengah"</string>
+    <string name="set_centered_on_screen" formatted="false">"Terpusat di layar"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Pilih kualitas sebelum setiap unduhan"</string>
+    <string name="dsd_mode_hint" formatted="false">"Pilih cara streaming audio DSD 1-bit ke perangkat pemutar Anda:"</string>
+    <string name="usb_volume_hint" formatted="false">"Pilih cara kontrol volume saat pemutaran USB Eksklusif:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Kartu pemutar bawah klasik"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Kolaborasi &amp; Sosial"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Ciutkan ikon aplikasi"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Durasi transisi ciutkan"</string>
+    <string name="set_controls_and_layout" formatted="false">"Kontrol &amp; Tata Letak"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Mode Output DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Desimasi ke 32-bit Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Streaming bit-perfect langsung ke USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Keluar dari lirik layar penuh"</string>
+    <string name="set_expand_app_icons" formatted="false">"Luaskan ikon aplikasi"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Durasi transisi luaskan"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Mode tombol mengambang aktif • Kartu disembunyikan"</string>
+    <string name="set_home_and_organization" formatted="false">"Beranda &amp; Penataan"</string>
+    <string name="search_local_match" formatted="false">"HASIL LOKAL"</string>
+    <string name="player_lyrics" formatted="false">"LIRIK"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Lirik tersinkronisasi baris demi baris"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lirik &amp; Sinkronisasi"</string>
+    <string name="player_lyrics_size_value_percent">"Ukuran lirik: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Perkecil pemutar"</string>
+    <string name="set_monet_color_presets" formatted="false">"Preset Warna Monet"</string>
+    <string name="set_monet_color" formatted="false">"Warna Dinamis Monet"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"SEKARANG BERMAIN"</string>
+    <string name="set_bg_style" formatted="false">"Sedang Memutar Latar Belakang"</string>
+    <string name="set_output_and_loudness" formatted="false">"Keluaran Kenyaringan &amp;"</string>
+    <string name="player_playing_queue" formatted="false">"BERMAIN ANTRIAN"</string>
+    <string name="set_sync_status">"Daftar putar mencerminkan akun Anda • %1$s yang disinkronkan"</string>
+    <string name="set_karaoke_sub" formatted="false">"Sinkronisasi suku kata waktu nyata, sorotan karaoke &amp;"</string>
+    <string name="player_repeat_all" formatted="false">"Ulangi semuanya"</string>
+    <string name="player_repeat_off" formatted="false">"Ulangi"</string>
+    <string name="player_repeat_one" formatted="false">"Ulangi satu"</string>
+    <string name="player_shuffle_off" formatted="false">"Acak"</string>
+    <string name="player_shuffle_on" formatted="false">"Acak"</string>
+    <string name="search_top_album" formatted="false">"ALBUM TERATAS"</string>
+    <string name="search_top_artist" formatted="false">"ARTIS TERATAS"</string>
+    <string name="search_top_playlist" formatted="false">"DAFTAR PUTAR TERATAS"</string>
+    <string name="search_top_podcast" formatted="false">"PODCAST TERATAS"</string>
+    <string name="search_top_song" formatted="false">"LAGU TERATAS"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Mode Volume USB DAC"</string>
+    <string name="search_user" formatted="false">"PENGGUNA"</string>
+    <string name="set_about_sub">"v%1$s • Bahasa, Komunitas, Kode Sumber"</string>
+    <string name="set_player_design">Gaya Tombol Pemutaran</string>
+    <string name="profile_picture_change">Ubah gambar profil</string>
+    <string name="player_minimize_video_to_16_9">Minimalkan video menjadi 16:9</string>
+    <string name="set_accent_color_label">Warna aksen</string>
+    <string name="set_color_sub">%1$s · preset dan warna khusus</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Impor scrobble Last.fm ke ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s mnt</string>
+    <string name="pl_artist_album_track_count">"Album %1$s • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Terbaik untuk sinkronisasi yang lancar"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • YouTube &amp; Tanpa Rugi"</string>
+    <string name="pl_value_queued_next">"%1$s mengantri berikutnya"</string>
+    <string name="common_value_songs">"Lagu %1$s"</string>
+    <string name="common_value_tracks">"trek %1$s"</string>
+    <string name="common_1_song" formatted="false">"1 lagu"</string>
+    <string name="common_1_track" formatted="false">"1 lagu"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Aktif • Campuran DJ khusus (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Aktif • Transisi pencocokan frasa (Otomatis)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Menyesuaikan dengan koneksi Anda • Sesuai dengan kualitas Wi-Fi Anda"</string>
+    <string name="player_add" formatted="false">"Tambahkan"</string>
+    <string name="mod_add_server_sub" formatted="false">"Tambahkan server tambahan streaming bersamaan lainnya"</string>
+    <string name="player_add_another_copy" formatted="false">"Tambahkan salinan lain"</string>
+    <string name="set_add_key" formatted="false">"Tambahkan kunci"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Tambahkan Pengaya Streaming"</string>
+    <string name="player_add_to_value">"Tambahkan ke %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Tambahkan ke YouTube Disukai"</string>
+    <string name="auth_api_key_hint" formatted="false">"Tambahkan kunci API Anda di bawah terlebih dahulu, lalu sambungkan."</string>
+    <string name="pl_added_value_tracks">"Menambahkan trek %1$s"</string>
+    <string name="player_alignment" formatted="false">"Penyelarasan"</string>
+    <string name="player_already_liked" formatted="false">"Sudah menyukai"</string>
+    <string name="haptics_native_sub" formatted="false">"HapticGenerator perangkat keras Android 12+ digabungkan dengan audio HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"Haptik asli Android"</string>
+    <string name="profile_settings_sub" formatted="false">"Preferensi aplikasi dan opsi audio"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Setujui di browser Anda. Anda dapat memutuskan sambungan kapan saja — Statistik tetap berfungsi secara lokal."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Tanyakan Spotify terlebih dahulu, sebelum Apple Music, Tidal, dan karya seni komunitas"</string>
+    <string name="player_audio_controls" formatted="false">"Kontrol audio"</string>
+    <string name="set_automix" formatted="false">"Campuran Otomatis"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Putar otomatis lagu serupa"</string>
+    <string name="player_back_to_player" formatted="false">"Kembali ke pemain"</string>
+    <string name="haptics_medium_sub" formatted="false">"Seimbang 65% pulse disetel untuk ritme standar"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Pulsa seimbang untuk mendengarkan sehari-hari."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: Pukulan 0dB!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: Persatuan 0dB"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bass: -18dB Potong"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bass: -18dB Bebek"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Ketukan Bass &amp;"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass: Merunduk"</string>
+    <string name="set_automix_sub" formatted="false">"Campuran yang sesuai irama jika lagunya memungkinkan, akan memudar jika tidak"</string>
+    <string name="set_button_player" formatted="false">"Tombol Sedang diputar"</string>
+    <string name="dl_cd_quality" formatted="false">"CD Tanpa Rugi (16-bit / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Kualitas streaming seluler"</string>
+    <string name="player_center" formatted="false">"Pusat"</string>
+    <string name="set_change" formatted="false">"Perubahan"</string>
+    <string name="player_checking" formatted="false">"Memeriksa"</string>
+    <string name="set_checking_github_releases" formatted="false">"Memeriksa rilis GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Pilih video lain"</string>
+    <string name="player_choose_a_video" formatted="false">"Pilih video"</string>
+    <string name="pl_choose" formatted="false">"Pilih satu atau lebih daftar putar"</string>
+    <string name="set_quality_hint" formatted="false">"Pilih kualitas yang diinginkan untuk koneksi ini"</string>
+    <string name="player_choose_video" formatted="false">"Pilih video"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects di Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Dukungan Proyek Clash"</string>
+    <string name="player_close_video" formatted="false">"Tutup videonya"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Tutup video, tampilkan sampul album"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Diskusi komunitas &amp;"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Hubungkan akun terlebih dahulu"</string>
+    <string name="set_account" formatted="false">"Hubungkan Akun Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Hubungkan ke URL server Addon pribadi atau khusus Anda"</string>
+    <string name="profile_connect_with_us" formatted="false">"Terhubung dengan kami"</string>
+    <string name="set_connected" formatted="false">"Terhubung"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Terhubung (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Menghubungkan ke Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Tidak dapat menemukan trek terkait"</string>
+    <string name="player_cue_value_ms">"Isyarat: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Isyarat: Kalahkan 1"</string>
+    <string name="set_current_version_value">"Versi saat ini: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Penghemat Data (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Pukulan drum &amp; bass yang dalam · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Audio Perangkat"</string>
+    <string name="set_disabled" formatted="false">"Dengan disabilitas"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Putuskan sambungan Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Singkirkan kesalahan"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Audio Imersif Spasial)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Jangan tampilkan lagi"</string>
+    <string name="common_downloads" formatted="false">"Unduhan"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"EKOR BEKU GEMA"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Sunting Pengaya Streaming"</string>
+    <string name="set_enabled" formatted="false">"Diaktifkan"</string>
+    <string name="player_engine_routing" formatted="false">"Perutean mesin"</string>
+    <string name="set_engine_routing" formatted="false">"Perutean Mesin"</string>
+    <string name="mod_service_url_hint" formatted="false">"Masukkan URL layanan Addon pribadi Anda (misalnya http://10.0.2.2:8787/a/&lt;token&gt;/ atau host khusus):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Keluar dari Layar Penuh"</string>
+    <string name="set_canvas_sub" formatted="false">"Ambil dan putar video visual looping Spotify di latar belakang"</string>
+    <string name="player_find_the_right_video" formatted="false">"Temukan video yang tepat"</string>
+    <string name="player_finding_related">"Menemukan lagu serupa untuk %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Modus fokus"</string>
+    <string name="player_free" formatted="false">"Gratis"</string>
+    <string name="haptics_strong_sub" formatted="false">"Penuh 100% kick untuk penurunan bass berat transien &amp;"</string>
+    <string name="player_full_hd" formatted="false">"HD penuh"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Ketukan jangkauan penuh dan tekstur berirama"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Pulsa berkekuatan penuh untuk penurunan bass."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Lirik layar penuh"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Dapatkan rekomendasi yang lebih baik"</string>
+    <string name="set_community_support_sub" formatted="false">"Dapatkan bantuan real-time, laporkan bug, temukan rilis baru, dan terhubung langsung dengan komunitas pengembang."</string>
+    <string name="set_haptic_mode" formatted="false">"Mode Haptik"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptics ditangguhkan saat bypass Bit-Perfect USB DAC aktif"</string>
+    <string name="set_hardware" formatted="false">"Perangkat keras"</string>
+    <string name="haptics_auto_sub" formatted="false">"Hardware HapticGenerator untuk Seluruh Lagu; DSP untuk mode yang difilter"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Perangkat keras tidak tersedia · menggunakan DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Audio Hi-Res"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Audio Hi-Res (Maks)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Tanpa Rugi"</string>
+    <string name="set_hide" formatted="false">"Sembunyikan"</string>
+    <string name="player_high_definition" formatted="false">"Definisi Tinggi"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"Tambahan HTTP"</string>
+    <string name="set_token" formatted="false">"Impor token sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Impor daftar putar Spotify dan Lagu yang Anda Sukai ke perpustakaan aplikasi ini"</string>
+    <string name="player_in_app_volume" formatted="false">"Volume Dalam Aplikasi"</string>
+    <string name="set_jam_session_info">"Dalam Sesi: #%1$s • %2$s mendengarkan bersama"</string>
+    <string name="player_pitch_sub" formatted="false">"Tempo independen dan peregangan nada"</string>
+    <string name="set_india" formatted="false">"India"</string>
+    <string name="player_intensity" formatted="false">"Intensitas"</string>
+    <string name="profile_join_support" formatted="false">"Bergabunglah dengan Dukungan"</string>
+    <string name="set_sync_library_sub" formatted="false">"Jaga agar perpustakaan Musik YT Anda tetap sinkron dengan LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm hanya memungkinkan scrobbling melalui sesi yang ditandatangani, dan satu-satunya cara untuk mendapatkannya tanpa browser adalah dengan kata sandi Anda. Itu dikirim sekali, langsung ke Last.fm melalui HTTPS, dan tidak pernah disimpan."</string>
+    <string name="set_sync_retry" formatted="false">"Pass terakhir gagal — akan mencoba lagi secara otomatis"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frase vokal utama · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • kemungkinan besar cocok"</string>
+    <string name="player_linked" formatted="false">"Tertaut"</string>
+    <string name="jam_listen_together" formatted="false">"DENGARKAN BERSAMA"</string>
+    <string name="common_listening_stats" formatted="false">"Statistik mendengarkan"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Masuk ke YouTube Music, atau buat akun gratis, untuk mendapatkan lagu dan antrean yang dipersonalisasi."</string>
+    <string name="set_data_saver_sub" formatted="false">"Audio dengan bitrate rendah untuk mengurangi penggunaan data seluler"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Terbuka"</string>
+    <string name="player_lyrics_options" formatted="false">"Pilihan lirik"</string>
+    <string name="common_lyrics_style" formatted="false">"Gaya lirik"</string>
+    <string name="profile_material_you_apps" formatted="false">"Materi Aplikasi Anda"</string>
+    <string name="profile_material_you_channel" formatted="false">"Materi yang Anda Saluran"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimalkan ke Sedang Diputar"</string>
+    <string name="set_more_from_us" formatted="false">"Lebih banyak dari kami"</string>
+    <string name="common_music_haptics" formatted="false">"Haptik Musik"</string>
+    <string name="haptics_native_filters" formatted="false">"Asli untuk keseluruhan lagu; DSP untuk filter"</string>
+    <string name="profile_browser_hint" formatted="false">"Tidak ada browser yang tersedia untuk membuka tautan"</string>
+    <string name="profile_no_browser" formatted="false">"Tidak ada browser atau aplikasi Telegram yang tersedia"</string>
+    <string name="video_no_match_hint" formatted="false">"Kemungkinan besar tidak ditemukan kecocokan. Rekatkan tautan YouTube persis di atas."</string>
+    <string name="pl_create_hint" formatted="false">"Belum ada playlist. Buat daftar putar pertama Anda di bawah."</string>
+    <string name="profile_ok_thanks" formatted="false">"Oke terima kasih"</string>
+    <string name="set_local_stats_sub" formatted="false">"Opsional • Statistik menggunakan pendengaran lokal saat sambungan terputus"</string>
+    <string name="player_origin" formatted="false">"Asal"</string>
+    <string name="set_token_sub" formatted="false">"Tempelkan cookie sesi dari browser Anda alih-alih masuk di sini"</string>
+    <string name="video_link_hint" formatted="false">"Tempelkan tautan YouTube atau ID video 11 karakter"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Jeda saat penghemat baterai"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Jeda pada Penghemat Baterai"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Dijeda (Eksklusif USB DAC aktif)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Dijeda saat Bit-Perfect diaktifkan"</string>
+    <string name="haptics_paused" formatted="false">"Dijeda saat bypass Bit-Perfect USB DAC aktif"</string>
+    <string name="haptics_sub" formatted="false">"Sinkronisasi ritme fisik melalui motor haptik"</string>
+    <string name="set_haptics_sub" formatted="false">"Sinkronisasi ritme fisik melalui motor haptik ponsel"</string>
+    <string name="set_haptics_active" formatted="false">"Sinkronisasi ritme fisik melalui motor haptik ponsel (Aktif)"</string>
+    <string name="video_pick_hint">"Pilih unggahan yang benar untuk %1$s. Pilihan Anda disimpan untuk lagu ini."</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="player_play_music" formatted="false">"Putar musik"</string>
+    <string name="player_playback_speed" formatted="false">"Kecepatan Pemutaran"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Pemutaran dimulai"</string>
+    <string name="set_playback_and_ui" formatted="false">"Memutar ulang UI &amp;"</string>
+    <string name="pl_playlist_saved" formatted="false">"Daftar putar disimpan!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"DSP presisi aktif"</string>
+    <string name="set_haptics_dsp" formatted="false">"Mesin DSP Media3 Presisi aktif"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Penganalisis transien Media3 yang presisi (konsisten di semua perangkat)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Lebih suka Kanvas Spotify"</string>
+    <string name="haptics_battery_sub" formatted="false">"Menghemat baterai saat Android Power Saver aktif"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Antrian beralih ke campuran lagu %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"Tindakan Cepat"</string>
+    <string name="set_rejected_value">"Ditolak: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Hapus dari YouTube Disukai"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Atur ulang kecepatan dan nada"</string>
+    <string name="set_restore_backup" formatted="false">"Pulihkan cadangan?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Cari album yang diunduh..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Cari artis yang diunduh..."</string>
+    <string name="search_search_for_value">"Cari \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Telusuri daftar putar..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Cari lagu, artis, album..."</string>
+    <string name="player_searching_youtube_for_value">"Menelusuri YouTube untuk %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Pilih resolusi audio offline kedalaman bit &amp;"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Daftar putar yang dipilih mencerminkan akun Anda, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Layanan Pengaya &amp;"</string>
+    <string name="set_session_token" formatted="false">"Token Sesi"</string>
+    <string name="set_account_sub" formatted="false">"Masuk untuk mengaktifkan sinkronisasi perpustakaan Spotify Canvas loop video resmi &amp;"</string>
+    <string name="set_crossfade_time">"Transisi mulus antar track • %1$s detik"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Audio Imersif Spasial • Audio Master"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Kecepatan Pitch &amp;"</string>
+    <string name="set_spotify_account" formatted="false">"Akun Spotify"</string>
+    <string name="set_canvas" formatted="false">"Kanvas Spotify (Perulangan video latar belakang)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standar (MP3 320 kbps)"</string>
+    <string name="player_standard_definition" formatted="false">"Definisi Standar"</string>
+    <string name="set_standard_quality" formatted="false">"Kualitas Standar"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Dek Siaga Kosong"</string>
+    <string name="common_statistics" formatted="false">"Statistik"</string>
+    <string name="set_radio_off_sub" formatted="false">"Berhenti ketika antrian berakhir; tidak ada yang ditambahkan secara otomatis"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Streaming ke TV atau speaker"</string>
+    <string name="set_streaming_addons" formatted="false">"Tambahan Streaming"</string>
+    <string name="set_haptics_light_sub" formatted="false">"35% pulse halus untuk mendengarkan dengan santai"</string>
+    <string name="haptics_light_pulses" formatted="false">"Denyut halus untuk mendengarkan dengan santai."</string>
+    <string name="haptics_battery_hint" formatted="false">"Tangguhkan haptik untuk menghemat daya"</string>
+    <string name="player_sync_offset" formatted="false">"Sinkronisasi offset"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Sinkronkan daftar putar JSON?"</string>
+    <string name="set_sync_playlist_progress">"Menyinkronkan %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Sistem &amp; Tentang"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Ekor: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Ekor: Kering"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Bawa saya ke login YT Music"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Menerima permintaan langsung dari layanan Addon pribadi atau komunitas. Beberapa add-on yang diaktifkan menanyakan secara bersamaan untuk streaming audio terbaik."</string>
+    <string name="set_tap_to_download_value">"Ketuk untuk mengunduh %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Ketuk untuk mengunduh versi baru"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Ketuk untuk mengelola sesi"</string>
+    <string name="player_tap_to_retry" formatted="false">"Ketuk untuk mencoba lagi"</string>
+    <string name="profile_telegram_support" formatted="false">"Dukungan Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Nada Tempo &amp; tertaut"</string>
+    <string name="player_text_size" formatted="false">"Ukuran teks"</string>
+    <string name="pl_merge_confirm">"Ini akan menggabungkan daftar putar %1$s dari file JSON lokal dan menghubungkan kembali sinkronisasi otomatis."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Ini akan menghapus sesi Spotify Anda dan mengeluarkan Anda. Loop kanvas Spotify dan daftar putar yang disinkronkan akan dinonaktifkan hingga Anda tersambung kembali."</string>
+    <string name="set_backup_replace_confirmation">"Ini akan mengganti data Anda saat ini dengan daftar putar %1$s dan semua pengaturan dari file cadangan."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Jumlah trek tidak tersedia"</string>
+    <string name="set_transition_duration" formatted="false">"Durasi Transisi"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Sangat HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Tidak tersedia pada perangkat keras ini (kembali ke DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Album Tidak Diketahui"</string>
+    <string name="pl_unknown_artist" formatted="false">"Artis Tidak Dikenal"</string>
+    <string name="set_unreachable_value">"Tidak dapat dijangkau: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Hingga 24-bit / 192 kHz • FLAC Lossless"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Hingga 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Hingga 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Pembaruan Tersedia!"</string>
+    <string name="set_update_available_value_v_value">"Pembaruan Tersedia (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Pembaruan Siap (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Gunakan tautan ini"</string>
+    <string name="set_version_value">"Versi %1$s"</string>
+    <string name="update_install_ready">"Versi %1$s siap diinstal"</string>
+    <string name="set_vibration_intensity" formatted="false">"Intensitas Getaran"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"ID Video: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Pencarian video gagal"</string>
+    <string name="player_vocals_only" formatted="false">"Hanya vokal"</string>
+    <string name="player_audio_sub" formatted="false">"Volume, transisi mulus Kecepatan &amp;"</string>
+    <string name="auth_browser_wait" formatted="false">"Menunggu persetujuan di browser…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Saat antrian berakhir, terus mainkan lagu serupa"</string>
+    <string name="player_whole_song" formatted="false">"Seluruh lagu"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Kualitas streaming Wi-Fi"</string>
+    <string name="set_import" formatted="false">"Daftar Putar Spotify Anda"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Artis top Anda, trek rekap &amp;"</string>
+    <string name="set_youtube_music_account" formatted="false">"Akun YouTube Music"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music diunduh apa adanya (tidak pernah ditingkatkan). Dolby Atmos hanya diunduh jika dipilih — jika tidak, Dolby Atmos tidak akan pernah diunduh. Atmos kembali ke Hi-Res → CD → 320 kbps → YouTube. Hi-Res turun ke tingkat yang lebih rendah, lalu YouTube terakhir."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music dimainkan apa adanya (tidak pernah ditingkatkan). Dolby Atmos hanya diputar saat dipilih — jika tidak, Dolby Atmos tidak akan pernah diputar. Atmos kembali ke Hi-Res → CD → 320 kbps → YouTube. Hi-Res turun ke tingkat lossless yang lebih rendah, lalu YouTube terakhir."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"Tautan atau ID video YouTube"</string>
+    <string name="pl_value_folders">"folder %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"Lagu %1$s • Artis %2$s • %3$s"</string>
+    <string name="set_20s">"20an"</string>
+    <string name="set_30s">"30an"</string>
+    <string name="addon_active_connected">Aktif dan terhubung</string>
+    <string name="addon_active_connected_info">Aktif dan terhubung • %1$s</string>
+    <string name="lyrics_contribute">Sumbang lirik</string>
+    <string name="lyrics_contribute_on">Bagikan lirik dan kode lagu yang disinkronkan yang ditemukan aplikasi dengan Lirik LastWave</string>
+    <string name="lyrics_contribute_off">Tidak ada yang dibagikan</string>
+    <string name="jiosaavn_enabled_sub">Diaktifkan • penggantian JioSaavn asli</string>
+    <string name="jiosaavn_disabled_sub">Dinonaktifkan • JioSaavn tidak akan digunakan</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Segarkan statistik</string>
+    <string name="stats_loading">Membaca riwayat mendengarkan Anda</string>
+    <string name="stats_retry">Coba lagi</string>
+    <string name="stats_plays">Dimainkan</string>
+    <string name="stats_recorded_time">Waktu yang tercatat</string>
+    <string name="stats_active_days">Hari-hari aktif</string>
+    <string name="stats_syncing">Menyinkronkan riwayat ListenBrainz</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Data lokal</string>
+    <string name="stats_import_hint">Impor pendengaran ListenBrainz Anda langsung ke statistik Lokal.</string>
+    <string name="stats_empty">Mendengarkan Anda berikutnya akan memulai ceritanya</string>
+    <string name="stats_empty_local">Putar musik di LastWave, atau simpan riwayat ListenBrainz Anda dari Pengaturan -&gt; Scrobbler -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Tidak ada lagu yang didengarkan bertanggal dalam rentang ini. Coba Sepanjang Waktu atau pilih sumber lain.</string>
+    <string name="stats_timeline">Garis waktu mendengarkan</string>
+    <string name="stats_bar_hint">Ketuk bilah untuk melihat nilainya</string>
+    <string name="stats_sessions_title">Wawasan sesi</string>
+    <string name="stats_sessions">Sesi</string>
+    <string name="stats_avg_session">Sesi rata-rata</string>
+    <string name="stats_longest">Terpanjang</string>
+    <string name="stats_best_day">Hari terbaik</string>
+    <string name="stats_rotation">Fokus rotasi</string>
+    <string name="stats_on_repeat">Di ulangi</string>
+    <string name="stats_provider">Pilih penyedia statistik</string>
+    <string name="stats_top_share">3 pembagian teratas</string>
+    <string name="stats_records">Catatan pribadi</string>
+    <string name="stats_best_week">Minggu terbaik</string>
+    <string name="stats_best_month">Bulan terbaik</string>
+    <string name="stats_longest_streak">Pukulan terpanjang</string>
+    <string name="stats_weekly_rhythm">Ritme mingguan</string>
+    <string name="stats_weekday_avg">Rata-rata pada hari kerja</string>
+    <string name="stats_weekend_avg">Rata-rata akhir pekan</string>
+    <string name="stats_month_compare">Bulan ini vs bulan lalu</string>
+    <string name="stats_this_month">Bulan ini</string>
+    <string name="stats_last_month">Bulan lalu</string>
+    <string name="stats_hourly_rhythm">Irama setiap jam</string>
+    <string name="stats_hourly_hint">Frekuensi mendengarkan per jam di seluruh sesi yang direkam.</string>
+    <string name="stats_heatmap">12 minggu terakhir</string>
+    <string name="stats_heatmap_hint">Aktivitas mendengarkan harian selama 3 bulan terakhir.</string>
+    <string name="stats_less">Kurang</string>
+    <string name="stats_more">Lebih lanjut</string>
+    <string name="stats_consistency">Konsistensi Irama &amp;</string>
+    <string name="stats_consistency_hint">Analisis aliran yang terinspirasi pelacak tidur</string>
+    <string name="stats_score">Skor</string>
+    <string name="stats_avg_session_title">Rata-rata Sesi</string>
+    <string name="stats_streak">coretan</string>
+    <string name="stats_active_days_title">Hari Aktif</string>
+    <string name="stats_stages">Tahapan Mendengarkan</string>
+    <string name="stats_stages_hint">Fokus mendalam vs. arus harian vs. penemuan</string>
+    <string name="stats_session_rate">%1$d (%2$s/hari)</string>
+    <string name="stats_rotation_count">Trek %1$d · Pemutaran rata-rata %2$s</string>
+    <string name="stats_top_track">Lagu teratas (%1$d%%)</string>
+    <string name="stats_no_songs">Tidak ada peringkat lagu yang tersedia untuk rentang ini.</string>
+    <string name="stats_no_artists">Tidak ada peringkat artis yang tersedia untuk rentang ini.</string>
+    <string name="stats_no_albums">Tidak ada peringkat album yang tersedia untuk kisaran ini.</string>
+    <string name="stats_no_genres">Tidak ada peringkat genre yang tersedia untuk rentang ini.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Suasana hati bergenre &amp;</string>
+    <string name="moods_open_all">Jelajahi semua suasana hati dan genre</string>
+    <string name="moods_load_failed">Tidak dapat memuat halaman ini. Coba lagi.</string>
+    <string name="moods_empty">Tidak ada apa pun di sini saat ini. Coba lagi nanti.</string>
+    <string name="moods_retry">Coba lagi</string>
+    <string name="moods_loading">Memuat suasana hati dan genre</string>
+</resources>

@@ -12,25 +12,9 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import kotlin.math.ceil
-import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.receiveAsFlow
 
-/**
- * Isolated system media volume observer for auto-pausing/resuming playback at volume 0.
- *
- * Requirements:
- * - Monitors AudioManager.STREAM_MUSIC volume changes (via ContentObserver on
- *   Settings.System.CONTENT_URI and VOLUME_CHANGED_ACTION).
- * - Auto-Pause (> 0 -> 0): When pauseOnZeroVolume is true and volume reaches 0 (or is muted)
- *   while audio is actively playing, pauses playback and sets pausedByZeroVolume = true.
- * - Auto-Resume (0 -> > 0): When volume increases from 0 to > 0 while pausedByZeroVolume is true,
- *   automatically resumes playback and resets pausedByZeroVolume = false.
- * - Manual Action Reset: Immediately resets pausedByZeroVolume = false on any manual or external
- *   action (manual pause, play, stop, skip, audio focus loss, headphone disconnect).
- * - Intercepts user Play / Resume actions when volume is 0 and pauseOnZeroVolume is true,
- *   blocking playback and emitting the easter egg snackbar event: "Increase volume idiot !".
- */
 class ZeroVolumePlaybackObserver(
     private val context: Context? = null,
     private val audioManager: AudioManager? = null,
@@ -40,24 +24,22 @@ class ZeroVolumePlaybackObserver(
     private val onResumePlayback: () -> Unit,
     initialVolume: Int? = null,
 ) {
-    companion object {
-        const val EASTER_EGG_SNACKBAR_TEXT = "Increase volume idiot !"
-    }
+    private val hasExplicitInitialVolume = initialVolume != null
 
-    var lastKnownVolume: Int = initialVolume ?: audioManager?.let {
-        runCatching { it.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0)
-    } ?: 0
+    @Volatile
+    var lastKnownVolume: Int = initialVolume ?: if (isPauseOnZeroVolumeEnabled()) {
+        readEffectiveStreamVolume()
+    } else {
+        0
+    }
         internal set
 
+    @Volatile
     var pausedByZeroVolume: Boolean = false
         internal set
 
-    private val _snackbarEvent = MutableSharedFlow<String>(
-        replay = 1,
-        extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST,
-    )
-    val snackbarEvent = _snackbarEvent.asSharedFlow()
+    private val blockedPlay = Channel<Unit>(Channel.CONFLATED)
+    val snackbarEvent = blockedPlay.receiveAsFlow()
 
     internal fun getCurrentStreamVolume(): Int {
         return audioManager?.let {
@@ -73,6 +55,11 @@ class ZeroVolumePlaybackObserver(
                 false
             }
         } ?: false
+    }
+
+    private fun readEffectiveStreamVolume(): Int {
+        if (audioManager == null) return 0
+        return if (isStreamMuted()) 0 else getCurrentStreamVolume()
     }
 
     /**
@@ -128,7 +115,8 @@ class ZeroVolumePlaybackObserver(
         val currentVolume = getCurrentStreamVolume()
         val isMuted = isStreamMuted()
         if (currentVolume <= 0 || isMuted) {
-            _snackbarEvent.tryEmit(EASTER_EGG_SNACKBAR_TEXT)
+            MediaControlDiagnostics.event("play-blocked reason=zero-volume volume=$currentVolume muted=$isMuted")
+            blockedPlay.trySend(Unit)
             return true
         }
         return false
@@ -146,9 +134,13 @@ class ZeroVolumePlaybackObserver(
     private var volumeReceiver: BroadcastReceiver? = null
     private var contentObserver: ContentObserver? = null
 
+    @Synchronized
     fun register() {
-        val ctx = context ?: return
         if (isRegistered) return
+        if (!hasExplicitInitialVolume && audioManager != null) {
+            lastKnownVolume = readEffectiveStreamVolume()
+        }
+        val ctx = context ?: return
         isRegistered = true
 
         val receiver = object : BroadcastReceiver() {
@@ -186,7 +178,9 @@ class ZeroVolumePlaybackObserver(
         }
     }
 
+    @Synchronized
     fun unregister() {
+        onManualAction()
         if (!isRegistered) return
         isRegistered = false
         volumeReceiver?.let {

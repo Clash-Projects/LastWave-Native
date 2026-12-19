@@ -3,7 +3,6 @@ package com.lastwave.app.playback
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -91,7 +90,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -159,8 +157,44 @@ internal fun MusicPlayer.initializeCastImpl(): Boolean = runCatching {
         false
     }
 
+internal suspend fun MusicPlayer.initializeCastAsyncImpl(): Boolean {
+        if (castPlayback != null) return true
+        return runCatching {
+            suspendCancellableCoroutine { cont ->
+                val mainExecutor = ContextCompat.getMainExecutor(appContext)
+                // Resolve Dynamite Cast module off the main thread so Play Services IPC never triggers an ANR.
+                val bgExecutor = java.util.concurrent.Executor { task ->
+                    applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { task.run() }
+                }
+                com.google.android.gms.cast.framework.CastContext.getSharedInstance(appContext, bgExecutor)
+                    .addOnSuccessListener(mainExecutor) { castContext ->
+                        try {
+                            if (castPlayback == null) {
+                                castPlayback = com.lastwave.app.playback.cast.CastPlayback(appContext, this, applicationScope, castContext)
+                                castPlayback?.initialize()
+                            }
+                            if (cont.isActive) cont.resume(true)
+                        } catch (error: Throwable) {
+                            castPlayback = null
+                            if (cont.isActive) cont.resumeWith(kotlin.Result.failure(error))
+                        }
+                    }
+                    .addOnFailureListener(mainExecutor) { error ->
+                        android.util.Log.w("MusicPlayer", "Google Cast unavailable", error)
+                        if (cont.isActive) cont.resume(false)
+                    }
+            }
+        }.getOrElse { error ->
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            android.util.Log.w("MusicPlayer", "Google Cast unavailable", error)
+            false
+        }
+    }
+
 internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
-        val snapshot = _state.value
+        onTransportAction()
+        abandonMediaAudioFocus()
+        val snapshot = withDeferredNextAdded(_state.value)
         pendingRestoredSession = null
         cancelPendingPlaybackResolution()
         queueEnrichmentJob?.cancel()
@@ -168,14 +202,34 @@ internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
         radioQueueLoadJob?.cancel()
         cancelCrossfade()
         if (playerDelegate.isInitialized()) {
+            player.pause()
             player.stop()
             player.clearMediaItems()
         }
+        queuedNextIds.clear()
         if (snapshot.current != null) ensureForegroundService()
         musicHapticsController.setCastingOrAutoActive(true)
         // While casting, the volume UI shows/controls the cast device.
-        _state.update { it.copy(isCasting = true, appVolume = castVolume) }
+        _state.update { it.copy(isCasting = true, appVolume = castVolume, queue = snapshot.queue) }
         return snapshot
+    }
+
+/** "Play next" songs still waiting for the first song to load go into the queue handed to Cast. */
+internal fun MusicPlayer.withDeferredNextAdded(base: MusicPlayerState): MusicPlayerState {
+        if (deferredNextAdds.isEmpty()) return base
+        var queue = base.queue
+        deferredNextAdds.toList().forEach { add ->
+            val fresh = add.tracks.map { it.copy() }
+            val queued = queue.asSequence().drop((base.currentIndex + 1).coerceAtLeast(0))
+                .takeWhile { it in castQueuedNextEntries }.toList()
+            val skipped = if (add.behindQueued) queued.size else 0
+            val updated = queue.toMutableList()
+            updated.addAll((base.currentIndex + 1 + skipped).coerceIn(0, updated.size), fresh)
+            castQueuedNextEntries.addAll(fresh)
+            queue = updated
+        }
+        deferredNextAdds.clear()
+        return base.copy(queue = queue)
     }
 
 internal suspend fun MusicPlayer.resolveCastStream(track: PlayableTrack): ResolvedStream =

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">תומך ב-LastWave</string>
+    <string name="support_eyebrow">נהנה מ-LastWave?</string>
+    <string name="support_headline">תמכו בפיתוח של LastWave!</string>
+    <string name="support_body">LastWave נשאר בחינם לנצח. כוכב או כל תרומה עוזרים לשמור על המוזיקה זורמת. תודה שהיית כאן.</string>
+    <string name="support_donate">לתרום</string>
+    <string name="support_star">כוכב את הריפו</string>
+    <string name="support_opt_out">אל תראה שוב</string>
+    <string name="support_close">סגור את כרטיס התמיכה</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="two">Close available in %1$d seconds</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">תסתכל</string>
+    <string name="support_donate_title">תמשיך את הגלים להגיע</string>
+    <string name="support_donate_body">בחר דרך לתמוך ב-LastWave. כל מעט אומר הרבה.</string>
+    <string name="support_back">חזרה לאפשרויות התמיכה</string>
+    <string name="support_coffee">קנה לי קפה</string>
+    <string name="support_crypto">קריפטו</string>
+    <string name="support_crypto_network_hint">USDT בלבד. בחר את הרשת המתאימה לפני השליחה.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">העתק כתובת %1$s</string>
+    <string name="support_copied">הועתק</string>
+</resources>

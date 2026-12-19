@@ -59,6 +59,7 @@ import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -73,7 +74,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -106,6 +106,9 @@ import com.lastwave.app.data.download.DownloadProgress
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.groupPositionFor
@@ -255,81 +258,62 @@ internal fun FolderOrganizationDialog(
     onUseAlbumArtistChange: (Boolean) -> Unit,
     onPrimaryOnlyChange: (Boolean) -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(com.lastwave.app.R.string.dl_org)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(com.lastwave.app.R.string.dl_org_desc, downloadFolder),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                com.lastwave.app.data.local.DownloadFolderStructure.entries.forEach { structure ->
-                    val selected = structure == currentStructure
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onStructureChange(structure) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onStructureChange(structure) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(structure.titleRes),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                structure.example.replace("<dir>", downloadFolder),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(com.lastwave.app.R.string.dl_use_album_artist), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(com.lastwave.app.R.string.dl_use_album_artist_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = useAlbumArtist, onCheckedChange = onUseAlbumArtistChange)
-                }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(com.lastwave.app.R.string.dl_primary_only), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            stringResource(com.lastwave.app.R.string.dl_primary_only_sub),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = primaryOnly, onCheckedChange = onPrimaryOnlyChange)
+    val structures = com.lastwave.app.data.local.DownloadFolderStructure.entries
+    ExpressiveModalSheet(
+        title = stringResource(com.lastwave.app.R.string.dl_org),
+        subtitle = stringResource(com.lastwave.app.R.string.dl_org_desc, downloadFolder),
+        icon = Icons.Rounded.FolderOpen,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExpressiveSegmentedGroup {
+                structures.forEachIndexed { index, structure ->
+                    ExpressiveSegmentedOptionRow(
+                        selected = structure == currentStructure,
+                        position = groupPositionFor(index, structures.size),
+                        title = stringResource(structure.titleRes),
+                        subtitle = structure.example.replace("<dir>", downloadFolder),
+                        icon = Icons.Rounded.Folder,
+                        onClick = { onStructureChange(structure) },
+                    )
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(com.lastwave.app.R.string.common_done)) }
-        },
-    )
+
+            ExpressiveSegmentedGroup {
+                ExpressiveSegmentedOptionRow(
+                    selected = false,
+                    position = GroupPosition.TOP,
+                    title = stringResource(com.lastwave.app.R.string.dl_use_album_artist),
+                    subtitle = stringResource(com.lastwave.app.R.string.dl_use_album_artist_sub),
+                    showSelectionIndicator = false,
+                    trailingContent = {
+                        Switch(checked = useAlbumArtist, onCheckedChange = null)
+                    },
+                    onClick = { onUseAlbumArtistChange(!useAlbumArtist) },
+                )
+                ExpressiveSegmentedOptionRow(
+                    selected = false,
+                    position = GroupPosition.BOTTOM,
+                    title = stringResource(com.lastwave.app.R.string.dl_primary_only),
+                    subtitle = stringResource(com.lastwave.app.R.string.dl_primary_only_sub),
+                    showSelectionIndicator = false,
+                    trailingContent = {
+                        Switch(checked = primaryOnly, onCheckedChange = null)
+                    },
+                    onClick = { onPrimaryOnlyChange(!primaryOnly) },
+                )
+            }
+
+            Button(
+                onClick = onDismiss,
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text(stringResource(com.lastwave.app.R.string.common_done), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
 }

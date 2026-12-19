@@ -42,6 +42,18 @@ object AppIconManager {
             else -> false
         }
 
+    fun currentIcon(context: Context): AppIcon =
+        AppIcon.entries.firstOrNull { isIconActive(context, it) } ?: AppIcon.DEFAULT
+
+    fun updateSplashTheme(context: Context, icon: AppIcon) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        val activity = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<android.app.Activity>().firstOrNull() ?: return
+        // Persist the choice before the launcher switch restarts the task.
+        runCatching { activity.splashScreen.setSplashScreenTheme(icon.splashThemeRes) }
+            .onFailure { Log.w(TAG, "Could not update system splash theme", it) }
+    }
+
     fun isIconActive(context: Context, icon: AppIcon): Boolean = try {
         val pm = context.packageManager
         isEffectivelyEnabled(pm, getComponent(context, icon.componentName), icon.componentName)

@@ -153,7 +153,6 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.VolumeMute
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -175,6 +174,8 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -294,20 +295,8 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
-import com.lastwave.app.ui.theme.LocalLiquidGlass
-import com.lastwave.app.ui.theme.LocalIsDarkTheme
-import com.lastwave.app.ui.theme.LiquidGlassSurface
-import com.lastwave.app.ui.theme.liquidGlass
-import com.lastwave.app.ui.theme.liquidGlassChrome
-import com.lastwave.app.ui.theme.liquidGlassContainerColor
-import com.lastwave.app.ui.theme.liquidGlassSource
-import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
-import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
-import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
-import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
@@ -326,6 +315,9 @@ import kotlin.math.abs
 
 internal var isQueueLockedState by mutableStateOf(false)
 
+/** The bottom popup: "removed / Undo" or "Added to <playlist> / Change". */
+private class QueueNotice(val text: String, val action: String, val onAction: () -> Unit)
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun QueuePanel(
@@ -335,7 +327,6 @@ internal fun QueuePanel(
     modifier: Modifier = Modifier,
 ) {
     val isQueueLocked = isQueueLockedState
-    val isThemeLight = !LocalIsDarkTheme.current
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -344,6 +335,8 @@ internal fun QueuePanel(
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     var dragStartOffsetY by remember { mutableFloatStateOf(0f) }
     var menuIndex by remember { mutableStateOf<Int?>(null) }
+    var showClearQueueDialog by remember { mutableStateOf(false) }
+    var showSaveQueueDialog by remember { mutableStateOf(false) }
     var edgeScrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun cancelEdgeScroll() {
         edgeScrollJob?.cancel()
@@ -404,7 +397,7 @@ internal fun QueuePanel(
     }
     // Follow the now-playing song in long queues: auto-scroll on every track
     // change (and on first open), unless the user is dragging or has manually
-    // scrolled within the last few seconds. The eye button still jumps on demand.
+    // scrolled within the last few seconds.
     var userScrollHoldUntil by remember { mutableLongStateOf(0L) }
     LaunchedEffect(listState.isScrollInProgress) {
         if (listState.isScrollInProgress) userScrollHoldUntil = System.currentTimeMillis() + 3_000L
@@ -416,8 +409,36 @@ internal fun QueuePanel(
         runCatching { listState.animateScrollToItem(target) }
     }
 
-    var recentlyRemoved by remember { mutableStateOf<Pair<PlayableTrack, Int>?>(null) }
-    var undoJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var notice by remember { mutableStateOf<QueueNotice?>(null) }
+    var noticeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun showNotice(next: QueueNotice) {
+        notice = next
+        noticeJob?.cancel()
+        noticeJob = scope.launch {
+            delay(3000L)
+            notice = null
+        }
+    }
+    val playerViewModel = LocalPlayerViewModel.current
+    val addToPlaylist = LocalAddToPlaylist.current
+    // Swipe right: straight into the quick playlist once there is one, else the picker.
+    fun quickAdd(track: PlayableTrack) {
+        val viewModel = playerViewModel ?: return addToPlaylist(track)
+        scope.launch {
+            // The write runs in the view model; only the popup is tied to this screen.
+            val result = viewModel.quickAddToPlaylist(track).await() ?: return@launch addToPlaylist(track)
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            showNotice(
+                QueueNotice(
+                    text = if (result.added) "Added to ${result.title}" else "Already in ${result.title}",
+                    action = "Change",
+                ) {
+                    viewModel.beginQuickPlaylistChange(result)
+                    addToPlaylist(track)
+                },
+            )
+        }
+    }
 
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
@@ -458,45 +479,55 @@ internal fun QueuePanel(
                     }
                 }
             }
-            IconButton(
-                onClick = {
-                    userScrollHoldUntil = 0L
-                    scope.launch { listState.animateScrollToItem(state.currentIndex.coerceAtLeast(0)) }
-                },
-                enabled = state.currentIndex >= 0 && state.currentIndex < state.queue.size,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.14f)),
-            ) {
-                Icon(
-                    Icons.Rounded.Visibility,
-                    "Scroll to current song",
-                    tint = Color.White.copy(alpha = 0.90f),
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            LiquidGlassSurface(
-                onClick = hapticClick {
-                    isQueueLockedState = !isQueueLockedState
-                },
+            Surface(
                 shape = CircleShape,
-                color = if (isQueueLocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                contentColor = if (isQueueLocked) MaterialTheme.colorScheme.primary
-                else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
-                glassModifier = Modifier.liquidGlassChrome(
-                    CircleShape,
-                    LocalLiquidGlass.current,
-                    LiquidGlassPreset.FloatingControls,
-                ),
-                modifier = Modifier.size(44.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
-                Icon(
-                    imageVector = if (isQueueLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                    contentDescription = if (isQueueLocked) "Unlock queue" else "Lock queue",
-                    modifier = Modifier.size(22.dp),
-                )
+                Row(Modifier.padding(horizontal = 4.dp)) {
+                    if (playerViewModel != null) {
+                        IconButton(
+                            onClick = hapticClick { showSaveQueueDialog = true },
+                            enabled = state.queue.isNotEmpty(),
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.PlaylistAdd,
+                                contentDescription = stringResource(com.lastwave.app.R.string.queue_save_title),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    IconButton(
+                        onClick = hapticClick { showClearQueueDialog = true },
+                        enabled = state.queue.size > 1 && !isQueueLocked,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.DeleteOutline,
+                            contentDescription = "Clear queue except playing song",
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                    IconToggleButton(
+                        checked = isQueueLocked,
+                        onCheckedChange = {
+                            haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
+                            isQueueLockedState = it
+                        },
+                        colors = IconButtonDefaults.iconToggleButtonColors(
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            checkedContentColor = MaterialTheme.colorScheme.primary,
+                        ),
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = if (isQueueLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                            contentDescription = if (isQueueLocked) "Unlock queue" else "Lock queue",
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
             }
 
         }
@@ -504,7 +535,7 @@ internal fun QueuePanel(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(TopCurvedSectionClipShape(horizontalInset = 0.dp, cornerRadius = 28.dp)),
+                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
             contentPadding = PaddingValues(bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
@@ -541,24 +572,24 @@ internal fun QueuePanel(
 
                 val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
                     confirmValueChange = { dismissValue ->
-                        if (dismissValue == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
-                            val resolvedIndex = currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex
-                            if (resolvedIndex in currentQueue.indices) {
-                                val removedTrack = currentQueue[resolvedIndex]
+                        val resolvedIndex = currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex
+                        val swipedTrack = currentQueue.getOrNull(resolvedIndex)
+                        when {
+                            swipedTrack == null -> false
+                            dismissValue == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> {
                                 player.removeQueueItem(resolvedIndex)
-                                recentlyRemoved = removedTrack to resolvedIndex
-                                undoJob?.cancel()
-                                undoJob = scope.launch {
-                                    delay(3000L)
-                                    recentlyRemoved = null
-                                }
+                                showNotice(QueueNotice("\"${swipedTrack.title}\" removed", "Undo") {
+                                    player.insertQueueItem(resolvedIndex, swipedTrack)
+                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                })
                                 haptics.performHapticFeedback(HapticFeedbackType.ToggleOff)
                                 true
-                            } else {
-                                false
                             }
-                        } else {
-                            false
+                            dismissValue == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> {
+                                quickAdd(swipedTrack)
+                                false // the row springs back: the queue itself is unchanged
+                            }
+                            else -> false
                         }
                     }
                 )
@@ -581,10 +612,26 @@ internal fun QueuePanel(
                 ) {
                     androidx.compose.material3.SwipeToDismissBox(
                         state = dismissState,
-                        enableDismissFromStartToEnd = false,
+                        enableDismissFromStartToEnd = draggingKey == null,
                         enableDismissFromEndToStart = !isQueueLocked && draggingKey == null,
                         modifier = Modifier.fillMaxWidth(),
                         backgroundContent = {
+                            if (dismissState.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd) {
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clip(itemShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = 24.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.PlaylistAdd,
+                                        contentDescription = "Add to playlist",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
                             if (dismissState.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
                                 Box(
                                     Modifier
@@ -603,21 +650,11 @@ internal fun QueuePanel(
                             }
                         },
                         content = {
-                            LiquidGlassSurface(
-                                glassModifier = if (isCurrent) Modifier else Modifier.liquidGlassChrome(
-                                    itemShape,
-                                    LocalLiquidGlass.current,
-                                    preset = LiquidGlassPreset.FloatingControls,
-                                ),
+                            Surface(
                                 onClick = { player.seekToQueueItem(currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex) },
                                 shape = itemShape,
-                                color = if (isCurrent) {
-                                    if (LocalLiquidGlass.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-                                    else MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    if (LocalLiquidGlass.current) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.16f)
-                                    else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.28f)
-                                },
+                                color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer
+                                else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.28f),
                                 contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
                                 else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.fillMaxWidth(),
@@ -741,7 +778,7 @@ internal fun QueuePanel(
     }
 
     AnimatedVisibility(
-        visible = recentlyRemoved != null,
+        visible = notice != null,
         enter = slideInVertically { it } + fadeIn(),
         exit = slideOutVertically { it } + fadeOut(),
         modifier = Modifier
@@ -749,8 +786,8 @@ internal fun QueuePanel(
             .padding(bottom = 16.dp + bottomPadding)
             .padding(horizontal = 20.dp),
     ) {
-        val removed = recentlyRemoved
-        if (removed != null) {
+        val shown = notice
+        if (shown != null) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.95f),
@@ -766,7 +803,7 @@ internal fun QueuePanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "\"${removed.first.title}\" removed",
+                        text = shown.text,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -775,11 +812,9 @@ internal fun QueuePanel(
                     )
                     TextButton(
                         onClick = {
-                            val (track, index) = removed
-                            player.insertQueueItem(index, track)
-                            recentlyRemoved = null
-                            undoJob?.cancel()
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            notice = null
+                            noticeJob?.cancel()
+                            shown.onAction()
                         },
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.inversePrimary
@@ -787,7 +822,7 @@ internal fun QueuePanel(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            text = "Undo",
+                            text = shown.action,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )
@@ -797,6 +832,65 @@ internal fun QueuePanel(
         }
     }
 }
+
+    if (showSaveQueueDialog) {
+        var name by remember {
+            mutableStateOf(
+                // These labels say where playback began, not what the queue is.
+                state.sourceLabel.takeUnless { it.isBlank() || it in setOf("LastWave", "Search", "Recent") }
+                    ?: "${state.current?.title.orEmpty()} Mix".trim(),
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { showSaveQueueDialog = false },
+            title = { Text(stringResource(com.lastwave.app.R.string.queue_save_title)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(com.lastwave.app.R.string.pl_name_label)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        showSaveQueueDialog = false
+                        playerViewModel?.saveQueueAsPlaylist(name, state.queue)
+                    },
+                ) {
+                    Text(stringResource(com.lastwave.app.R.string.common_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveQueueDialog = false }) {
+                    Text(stringResource(com.lastwave.app.R.string.common_cancel))
+                }
+            },
+        )
+    }
+
+    if (showClearQueueDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearQueueDialog = false },
+            title = { Text(stringResource(com.lastwave.app.R.string.queue_clear_title)) },
+            text = { Text(stringResource(com.lastwave.app.R.string.queue_clear_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showClearQueueDialog = false
+                    if (!isQueueLockedState) player.clearQueueKeepCurrent()
+                }) {
+                    Text(stringResource(com.lastwave.app.R.string.common_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearQueueDialog = false }) {
+                    Text(stringResource(com.lastwave.app.R.string.common_cancel))
+                }
+            },
+        )
+    }
 
     menuIndex?.let { index ->
         val itemTrack = state.queue.getOrNull(index)

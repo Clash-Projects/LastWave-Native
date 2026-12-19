@@ -12,8 +12,8 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Theme seed picked from a cover, plus its next most prominent colour of a different hue. */
-data class ArtworkAccent(val seed: String, val second: String? = null)
+/** One representative cover colour supplies every player accent. */
+data class ArtworkAccent(val seed: String)
 
 /**
  * Extracts a representative accent color from a track's artwork for the
@@ -37,6 +37,8 @@ class NowPlayingPaletteExtractor @Inject constructor(
             val request = ImageRequest.Builder(context)
                 .data(artworkUrl)
                 .allowHardware(false) // Palette needs to read pixels from a software bitmap
+                // Palette scales to ~112 px itself; a full-size software cover evicted list art.
+                .size(128)
                 .build()
             val result = context.imageLoader.execute(request)
             val bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
@@ -47,6 +49,9 @@ class NowPlayingPaletteExtractor @Inject constructor(
             val palette = Palette.from(bitmap).clearFilters().maximumColorCount(24).generate()
             pickArtworkAccent(palette.swatches.map { it.rgb to it.population })
         } catch (e: Exception) {
+            null
+        } catch (_: OutOfMemoryError) {
+            // The accent is optional; ThemeRepository falls back to the chosen colour.
             null
         }
     }
@@ -60,8 +65,6 @@ private const val MAX_LIGHTNESS = 0.88f
 private const val MIN_CHROMATIC_SHARE = 0.1f
 /** Swatches smaller than this are logos, text or compression noise. */
 private const val MIN_SWATCH_SHARE = 0.03f
-/** A second colour closer in hue than this is just a shade of the seed. */
-private const val MIN_SECOND_HUE_DELTA = 30
 
 /**
  * Picks the theme seed from (rgb, population) swatches. Used to take
@@ -87,12 +90,7 @@ internal fun pickArtworkAccent(swatches: List<Pair<Int, Int>>): ArtworkAccent? {
         .sortedByDescending { (rgb, population) -> population * (0.5f + hslOf(rgb)[1]) }
         .map { it.first }
     val best = ranked.firstOrNull() ?: return ArtworkAccent(hexOf(grey(dominant, hsl)))
-    val bestHue = hslOf(best)[0]
-    val second = ranked.drop(1).firstOrNull { candidate ->
-        val hueDelta = kotlin.math.abs(hslOf(candidate)[0] - bestHue)
-        minOf(hueDelta, 360f - hueDelta) >= MIN_SECOND_HUE_DELTA.toFloat()
-    }
-    return ArtworkAccent(hexOf(best), second?.let(::hexOf))
+    return ArtworkAccent(hexOf(best))
 }
 
 private fun grey(rgb: Int, hsl: FloatArray): Int {

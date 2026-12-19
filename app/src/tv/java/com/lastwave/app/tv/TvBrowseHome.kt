@@ -88,7 +88,6 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             TvBrowseCard(tile.title, tile.subtitle, tile.artworkUrl) {
                 when {
                     tile.collection == "radio" -> onNavigate(Screen.Discover.route)
-                    tile.collection == "mix" -> onNavigate(Screen.Create.route)
                     tile.collection == "my_mix" -> play {
                         if (tile.playlistId != null) viewModel.playPlaylistById(tile.playlistId, tile.title)
                         else viewModel.playInfiniteRadio()
@@ -182,9 +181,6 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                 onNavigate(Screen.PodcastShow.createRoute(show.showId))
             }
         }, "podcast_shelf")
-        addRow("Friends", feed.friends.map { friend ->
-            TvBrowseCard(friend.displayName, artwork = friend.avatarUrl) { onNavigate(Screen.FriendProfile.createRoute(friend.name)) }
-        }, "friends_activity")
     }
     val shelves = if (state.isChipActive) state.chipShelves else feed.nativeShelves + state.pagedShelves
     shelves.forEach { shelf ->

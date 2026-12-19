@@ -82,6 +82,9 @@ object LyricsTranslation {
     private const val DISK_CACHE_DIR = "lyrics_translation_v1"
     private const val DISK_CACHE_LIMIT_BYTES = 2L * 1024L * 1024L
     private const val BATCH_CHAR_LIMIT = 3_500
+    // v2 skips Latin-only lines, so romanizations cached by the older path
+    // (which mangled English lines) must never be served again.
+    private const val ROMANIZE_CACHE_TAG = "romanize-v2"
     private const val CONCURRENT_BATCHES = 2
     private const val CLIENT_HEADER = "LastWave/1.0"
 
@@ -181,9 +184,10 @@ object LyricsTranslation {
 
         val slots = flatten(lines)
         if (slots.isEmpty()) return RomanizationResult.Unavailable
-        if (!containsNonLatinText(slots)) return RomanizationResult.AlreadyRomanized
+        val targets = romanizationTargets(slots)
+        if (targets.isEmpty()) return RomanizationResult.AlreadyRomanized
 
-        val key = cacheKey(trackId, "romanize", slots)
+        val key = cacheKey(trackId, ROMANIZE_CACHE_TAG, slots)
         val cached = loadFromCache(key)
         if (cached != null && cached.version == CACHE_FORMAT_VERSION && cached.texts.size == slots.size) {
             return RomanizationResult.Romanized(
@@ -193,15 +197,15 @@ object LyricsTranslation {
             )
         }
 
-        val chunked = batches(slots)
-        val answers = executeInGroups(chunked) { chunk -> fetchRomanization(chunk) }
+        val answers = executeInGroups(batches(targets)) { chunk -> fetchRomanization(chunk) }
             ?: return RomanizationResult.Unavailable
 
         val detectedSource = dominantSource(answers)
-        val romanized = answers.flatMap(BatchAnswer::translations)
-        if (detectedSource.isEmpty() || romanized.size != slots.size) {
+        val transformed = answers.flatMap(BatchAnswer::translations)
+        if (detectedSource.isEmpty() || transformed.size != targets.size) {
             return RomanizationResult.Unavailable
         }
+        val romanized = mergeRomanized(slots, targets, transformed)
         if (unchangedWeight(slots, romanized) == slots.sumOf { it.text.length }) {
             return RomanizationResult.Unavailable
         }
@@ -267,6 +271,29 @@ object LyricsTranslation {
         slotCount: Int,
         payloadLength: Int,
     ): BatchAnswer? = decodeResponse(response, slotCount, payloadLength, cellIndex = 3, requireDetectedSource = true)
+
+    /**
+     * Lines the transliterator must rewrite: only those carrying a non-Latin
+     * letter. A Latin-only line is already readable, and once the batch is
+     * detected as Japanese/Chinese the transliterator reads it as that script
+     * and rewrites it ("Yeah, we're gonna be alright" -> "i~ēi, we' re gonna
+     * be alright"), which showed up as a bogus sub-line under English lyrics.
+     */
+    internal fun romanizationTargets(slots: List<TextSlot>): List<TextSlot> =
+        slots.filter { hasNonLatinLetters(it.text) }
+
+    /** Puts the transliterated lines back in slot order; skipped lines keep their text. */
+    internal fun mergeRomanized(
+        slots: List<TextSlot>,
+        targets: List<TextSlot>,
+        transformed: List<String>,
+    ): List<String> {
+        val byLine = HashMap<Int, String>(targets.size)
+        for (i in 0 until minOf(targets.size, transformed.size)) {
+            byLine[targets[i].lineIndex] = transformed[i]
+        }
+        return slots.map { slot -> byLine[slot.lineIndex] ?: slot.text }
+    }
 
     internal fun unchangedWeight(slots: List<TextSlot>, transformed: List<String>): Int {
         var total = 0
@@ -526,14 +553,12 @@ object LyricsTranslation {
         return latinLetters > 0 && latinLetters >= otherLetters * 4
     }
 
-    private fun containsNonLatinText(slots: List<TextSlot>): Boolean {
-        for (slot in slots) {
-            val stream = slot.text.codePoints().iterator()
-            while (stream.hasNext()) {
-                val cp = stream.nextInt()
-                if (Character.isLetter(cp) && Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN) {
-                    return true
-                }
+    private fun hasNonLatinLetters(text: String): Boolean {
+        val stream = text.codePoints().iterator()
+        while (stream.hasNext()) {
+            val cp = stream.nextInt()
+            if (Character.isLetter(cp) && Character.UnicodeScript.of(cp) != Character.UnicodeScript.LATIN) {
+                return true
             }
         }
         return false

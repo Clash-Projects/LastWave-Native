@@ -77,7 +77,13 @@ internal fun MusicPlaybackService.publishAndroidAutoSystemState(state: MusicPlay
     if (signature == systemStateSignature) return
     systemStateSignature = signature
     runCatching {
-        session.setMetadata(AndroidAutoPlayback.metadata(this, state, artworkUrl, liked))
+        session.setMetadata(android.support.v4.media.MediaMetadataCompat.Builder(
+            AndroidAutoPlayback.metadata(this, state, artworkUrl, liked),
+        ).apply {
+            if (com.lastwave.app.playback.ColorOsLyrics.isSupportedDevice()) {
+                putString(com.lastwave.app.playback.ColorOsLyrics.KEY, colorLyrics.payload(state.current, packageName))
+            }
+        }.build())
         session.setPlaybackState(AndroidAutoPlayback.playbackState(state, liked))
         val queueSignature = "auto|${state.queue.hashCode()}|${state.currentIndex}|${state.sourceLabel}"
         if (queueSignature != sessionQueueSignature) {

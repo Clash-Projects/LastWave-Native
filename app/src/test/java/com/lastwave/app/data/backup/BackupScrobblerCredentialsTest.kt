@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.local.db.RecommendationExclusionDao
@@ -70,6 +72,75 @@ class BackupScrobblerCredentialsTest {
             assertThat(destination.data.first()[stringPreferencesKey("lw_sessionkey")])
                 .isEqualTo(if (preserveSignedInSession) "current-lastfm-session" else "lastfm-session")
         }
+    }
+
+    @Test
+    fun backupOmitsYoutubeAndSpotifySessions() = runBlocking {
+        val source = MemoryPreferences()
+        source.edit { prefs ->
+            prefs[stringPreferencesKey("ytm_cookies")] = "SAPISID=secret-cookie"
+            prefs[stringPreferencesKey("ytm_account_name")] = "Atharv"
+            prefs[longPreferencesKey("ytm_connected_at")] = 1_700_000_000_000L
+            prefs[intPreferencesKey("ytm_auth_user_index")] = 1
+            prefs[stringPreferencesKey("spotify_sp_dc")] = "sp-dc-secret"
+            prefs[stringPreferencesKey("ytm_synced_playlist_ids")] = "PL1,PL2"
+            prefs[stringPreferencesKey("lw_lyrics_style")] = "wave"
+        }
+        val content = repository(source).buildBackup("test")
+        val backup = Json.decodeFromString<BackupFile>(content)
+        assertThat(backup.prefs.strings.keys).containsAtLeast("ytm_synced_playlist_ids", "lw_lyrics_style")
+        assertThat(backup.prefs.strings.keys)
+            .containsNoneOf("ytm_cookies", "ytm_account_name", "spotify_sp_dc")
+        assertThat(backup.prefs.longs.keys).doesNotContain("ytm_connected_at")
+        assertThat(backup.prefs.integers.keys).doesNotContain("ytm_auth_user_index")
+        assertThat(content).doesNotContain("SAPISID=secret-cookie")
+        assertThat(content).doesNotContain("sp-dc-secret")
+    }
+
+    @Test
+    fun restoreKeepsThisDevicesYoutubeSession() = runBlocking {
+        val source = MemoryPreferences()
+        source.edit { it[stringPreferencesKey("lw_lyrics_style")] = "wave" }
+        val content = repository(source).buildBackup("test")
+        val destination = MemoryPreferences()
+        destination.edit { prefs ->
+            prefs[stringPreferencesKey("ytm_cookies")] = "SAPISID=current-cookie"
+            prefs[stringPreferencesKey("ytm_account_name")] = "Atharv"
+            prefs[intPreferencesKey("ytm_auth_user_index")] = 1
+        }
+        assertThat(repository(destination).restore(content)).isEqualTo(RestoreResult.Success(0, 0))
+        val restored = destination.data.first()
+        assertThat(restored[stringPreferencesKey("ytm_cookies")]).isEqualTo("SAPISID=current-cookie")
+        assertThat(restored[stringPreferencesKey("ytm_account_name")]).isEqualTo("Atharv")
+        assertThat(restored[intPreferencesKey("ytm_auth_user_index")]).isEqualTo(1)
+    }
+
+    @Test
+    fun failedRestoreKeepsThisDevicesYoutubeSession() = runBlocking {
+        val source = MemoryPreferences()
+        source.edit { it[stringPreferencesKey("lw_lyrics_style")] = "wave" }
+        val content = repository(source).buildBackup("test")
+        val destination = MemoryPreferences()
+        destination.edit { prefs ->
+            prefs[stringPreferencesKey("ytm_cookies")] = "SAPISID=current-cookie"
+            prefs[stringPreferencesKey("ytm_account_name")] = "Atharv"
+        }
+        val failing = BackupRepository(
+            context = RuntimeEnvironment.getApplication(),
+            dataStore = destination,
+            playlistDao = mockk<SavedPlaylistDao>(relaxUnitFun = true) {
+                coEvery { getAll() } returns emptyList()
+                coEvery { replaceAll(any()) } throws IllegalStateException("disk full")
+            },
+            recommendationExclusionDao = mockk<RecommendationExclusionDao>(relaxUnitFun = true) {
+                coEvery { getAll() } returns emptyList()
+            },
+            playlistPublicMirror = mockk<PlaylistPublicMirror> { coEvery { writeFromDatabase() } returns Result.success(Unit) },
+        )
+        assertThat(failing.restore(content)).isInstanceOf(RestoreResult.Failed::class.java)
+        val restored = destination.data.first()
+        assertThat(restored[stringPreferencesKey("ytm_cookies")]).isEqualTo("SAPISID=current-cookie")
+        assertThat(restored[stringPreferencesKey("ytm_account_name")]).isEqualTo("Atharv")
     }
 
     private fun repository(store: DataStore<Preferences>) = BackupRepository(

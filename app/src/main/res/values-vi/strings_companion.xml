@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Hợp nhất danh sách phát, bài hát thích và lịch sử nghe với PC của bạn. Các bản nhạc tồn tại trên một trong hai thiết bị có thể được thêm lại trong quá trình đồng bộ hóa.</string>
+    <string name="companion_library_sync">Thư viện đồng bộ</string>
+    <string name="companion_library_syncing">Đang đồng bộ hóa thư viện…</string>
+    <string name="companion_library_done">Thư viện đã được đồng bộ hóa.</string>
+    <string name="companion_library_disabled">Bật đồng bộ hóa thư viện trong cài đặt Remote Desktop trên PC của bạn.</string>
+    <string name="companion_library_too_large">Thư viện quá lớn để đồng bộ hóa này.</string>
+    <string name="companion_library_failed">Không thể đồng bộ thư viện. Hãy thử lại khi cả hai ứng dụng được kết nối.</string>
+    <string name="companion_title">Máy tính để bàn từ xa</string>
+    <string name="companion_settings_subtitle">Điều khiển máy tính để bàn LastWave trên mạng cục bộ của bạn</string>
+    <string name="companion_back">Mặt sau</string>
+    <string name="companion_connected">Đã kết nối với %1$s</string>
+    <string name="companion_connecting">Đang kết nối với %1$s</string>
+    <string name="companion_forget">Quên máy tính để bàn</string>
+    <string name="companion_pair_instructions">Trên máy tính của bạn, mở Cài đặt LastWave → Tích hợp → Điều khiển từ xa trên máy tính để bàn và hiển thị mã QR ghép nối. Kết nối cả hai thiết bị với cùng một mạng.</string>
+    <string name="companion_scan">Quét mã QR</string>
+    <string name="companion_scan_prompt">Quét mã QR hiển thị trên LastWave Desktop</string>
+    <string name="companion_manual_pair">Nhập mã theo cách thủ công</string>
+    <string name="companion_code">Mã ghép nối</string>
+    <string name="companion_pair">Đôi</string>
+    <string name="companion_pairing">Đang ghép nối…</string>
+    <string name="companion_invalid_code">Nhập toàn bộ mã ghép nối hiển thị trên màn hình của bạn.</string>
+    <string name="companion_expired_code">Mã này không hợp lệ hoặc đã hết hạn. Tạo một cái mới trên máy tính để bàn của bạn.</string>
+    <string name="companion_pairing_revoked">Máy tính để bàn đã thu hồi việc ghép nối này. Tạo mã ghép nối mới để kết nối lại.</string>
+    <string name="companion_desktop_unreachable">Không thể truy cập Máy tính để bàn LastWave. Đảm bảo nó đang mở và cả hai thiết bị đều nằm trên cùng một mạng.</string>
+    <string name="companion_certificate_changed">Nhận dạng máy tính để bàn không khớp với việc ghép nối. Kiểm tra địa chỉ và ghép nối lại từ máy tính để bàn của bạn.</string>
+    <string name="companion_selection_changed">Lựa chọn này đã thay đổi trên màn hình nền. Hãy thử lại từ hàng đợi hoặc tìm kiếm đã cập nhật.</string>
+    <string name="companion_up_next">Tiếp theo</string>
+    <string name="companion_queue_empty">Hàng đợi của máy tính để bàn trống.</string>
+    <string name="companion_add_tracks">Thêm bản nhạc</string>
+    <string name="companion_search_label">Tìm kiếm bản nhạc trên máy tính để bàn</string>
+    <string name="companion_search">Tìm kiếm</string>
+    <string name="companion_search_empty">Không tìm thấy bài hát nào.</string>
+    <string name="companion_queue_add">Thêm vào</string>
+    <string name="companion_seek">Vị trí phát lại</string>
+    <string name="companion_volume">Âm lượng máy tính để bàn</string>
+    <string name="companion_no_track">Không có gì đang phát trên máy tính để bàn</string>
+    <string name="companion_buffering">Đang lưu vào bộ đệm…</string>
+    <string name="companion_previous">Bản nhạc trước</string>
+    <string name="companion_next">Bài hát tiếp theo</string>
+    <string name="companion_play">Chơi</string>
+    <string name="companion_pause">Tạm dừng</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">新しい音楽リリース</string>
+    <string name="release_notifications_description">YouTubeミュージックから新鮮な音楽が新しくリリースされました</string>
+    <string name="release_notifications_title">新しい音楽が出ています</string>
+</resources>

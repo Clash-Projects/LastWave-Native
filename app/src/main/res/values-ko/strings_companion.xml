@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">재생 목록, 좋아하는 노래, 청취 기록을 PC에 병합하세요. 두 장치 중 하나에 존재하는 트랙은 동기화 중에 다시 추가될 수 있습니다.</string>
+    <string name="companion_library_sync">라이브러리 동기화</string>
+    <string name="companion_library_syncing">라이브러리 동기화 중…</string>
+    <string name="companion_library_done">라이브러리가 동기화되었습니다.</string>
+    <string name="companion_library_disabled">PC의 데스크톱 원격 설정에서 라이브러리 동기화를 활성화하세요.</string>
+    <string name="companion_library_too_large">이 동기화를 수행하기에는 라이브러리가 너무 큽니다.</string>
+    <string name="companion_library_failed">라이브러리를 동기화할 수 없습니다. 두 앱이 모두 연결되면 다시 시도해 보세요.</string>
+    <string name="companion_title">데스크탑 리모콘</string>
+    <string name="companion_settings_subtitle">로컬 네트워크에서 LastWave 데스크탑 제어</string>
+    <string name="companion_back">뒤로</string>
+    <string name="companion_connected">%1$s에 연결됨</string>
+    <string name="companion_connecting">%1$s에 연결 중</string>
+    <string name="companion_forget">데스크톱은 잊어버리세요</string>
+    <string name="companion_pair_instructions">컴퓨터에서 LastWave 설정 → 통합 → 데스크톱 원격을 열고 페어링 QR 코드를 표시하세요. 두 장치를 동일한 네트워크에 연결합니다.</string>
+    <string name="companion_scan">QR 코드 스캔</string>
+    <string name="companion_scan_prompt">LastWave 데스크탑에 표시된 QR 코드를 스캔하세요.</string>
+    <string name="companion_manual_pair">코드를 수동으로 입력하세요.</string>
+    <string name="companion_code">페어링 코드</string>
+    <string name="companion_pair">쌍</string>
+    <string name="companion_pairing">페어링 중…</string>
+    <string name="companion_invalid_code">바탕 화면에 표시된 전체 페어링 코드를 입력하세요.</string>
+    <string name="companion_expired_code">이 코드는 유효하지 않거나 만료되었습니다. 바탕 화면에 새 항목을 만듭니다.</string>
+    <string name="companion_pairing_revoked">데스크탑이 이 페어링을 취소했습니다. 다시 연결하려면 새 페어링 코드를 만드세요.</string>
+    <string name="companion_desktop_unreachable">LastWave 데스크톱에 연결할 수 없습니다. 열려 있고 두 장치가 모두 동일한 네트워크에 있는지 확인하십시오.</string>
+    <string name="companion_certificate_changed">데스크톱 ID가 페어링과 일치하지 않습니다. 주소를 확인하고 자신의 데스크톱에서 다시 페어링하세요.</string>
+    <string name="companion_selection_changed">이 선택은 데스크탑에서 변경되었습니다. 업데이트된 대기열에서 다시 시도하거나 검색하세요.</string>
+    <string name="companion_up_next">다음</string>
+    <string name="companion_queue_empty">데스크톱 대기열이 비어 있습니다.</string>
+    <string name="companion_add_tracks">트랙 추가</string>
+    <string name="companion_search_label">데스크톱에서 트랙 검색</string>
+    <string name="companion_search">검색</string>
+    <string name="companion_search_empty">트랙을 찾을 수 없습니다.</string>
+    <string name="companion_queue_add">추가</string>
+    <string name="companion_seek">재생 위치</string>
+    <string name="companion_volume">데스크탑 볼륨</string>
+    <string name="companion_no_track">데스크톱에서 재생 중인 항목이 없습니다.</string>
+    <string name="companion_buffering">버퍼링 중…</string>
+    <string name="companion_previous">이전 트랙</string>
+    <string name="companion_next">다음 트랙</string>
+    <string name="companion_play">플레이</string>
+    <string name="companion_pause">일시중지</string>
+</resources>

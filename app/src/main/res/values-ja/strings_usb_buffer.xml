@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USBバッファ</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">既定にリセット</string>
+    <string name="set_usb_buffer_description">USB専用出力用のLastWaveのオーディオキュー数を制御します。 バッファが大きいほどドロップアウトを防ぐことができますが、一時停止とシークはよりゆっくり反応することがあります。デフォルトは %1$d ミリ秒です。</string>
+</resources>

@@ -188,7 +188,6 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Your daily discover", rawTitle = "Your daily discover", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.AutoAwesome),
     UniversalSectionItem("yt:Featured playlist for you", rawTitle = "Featured playlist for you", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.QueueMusic),
     UniversalSectionItem("yt:Live performances", rawTitle = "Live performances", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
-    UniversalSectionItem("friends_activity", titleRes = R.string.home_section_friends_title, subtitleRes = R.string.home_section_friends_sub, isYouTube = false, icon = Icons.Rounded.Group),
     UniversalSectionItem("podcast_shelf", rawTitle = "Podcasts", rawSubtitle = "Popular podcast shows", isYouTube = false, icon = Icons.Rounded.Mic),
     UniversalSectionItem("moods_and_genres", titleRes = R.string.moods_title, rawSubtitle = "Browse by mood and genre", isYouTube = false, icon = Icons.Rounded.Category),
     // Extra default YTM sections
@@ -206,6 +205,22 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Romance", rawTitle = "Romance", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Favorite),
     UniversalSectionItem("yt:Sleep", rawTitle = "Sleep", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
 )
+
+/**
+ * True when every toggleable Home section is hidden ("Hide all"). The greeting
+ * and Infinite Radio rows are permanent, so Home shows them only while at
+ * least one toggleable section is enabled.
+ */
+fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id in hiddenIds }
+
+/** Default-feed paging is skipped while every Home section is hidden; chip paging and music prefetch stay active. */
+fun shouldRequestNextHomePage(
+    nearListEnd: Boolean,
+    prefetchMusic: Boolean,
+    allSectionsHidden: Boolean,
+    isChipActive: Boolean,
+): Boolean = prefetchMusic || (nearListEnd && !(allSectionsHidden && !isChipActive))
 
 @HiltViewModel
 class HomeSectionsViewModel @Inject constructor(

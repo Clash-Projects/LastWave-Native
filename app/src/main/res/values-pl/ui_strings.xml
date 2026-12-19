@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Wybierz źródło danych dla karty Statystyki."</string>
+    <string name="set_video_crop_sub" formatted="false">"Przytnij film, aby wypełnić odtwarzacz, z miękkim rozmyciem pod grafiką"</string>
+    <string name="ui_follows_player_1_s">"Śledź aktualny utwór • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Teledysk na pełnym ekranie"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Importowanie historii słuchania"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Historia ListenBrainz na tym urządzeniu"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Tło tekstu utworu"</string>
+    <string name="ui_resume_import" formatted="false">"Wznów import"</string>
+    <string name="stats_history_sub" formatted="false">"Zapisz swoją całą historię słuchania dla lokalnych, offline statystyk. Oryginalne daty są zachowywane; ponowne synchronizowanie pomija duplikaty piosenek."</string>
+    <string name="set_stats_provider" formatted="false">"Dostawca statystyk"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Synchronizuj historię lokalnie"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Nie można odczytać obrazu"</string>
+    <string name="set_display_and_offline">"Wyświetlanie i offline"</string>
+    <string name="set_bg_and_colors">"Tło i kolorystyka"</string>
+    <string name="player_value_selected">"%1$s wybrano"</string>
+    <string name="set_library_sub">"Pobrane utwory: %1$s • Importy, Układ strony głównej"</string>
+    <string name="player_value_already_added">"%1$s • Już dodano"</string>
+    <string name="player_value_checking_contents">"%1$s • Sprawdzanie zawartości..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Wyrównaj do strony wykonawcy"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Wyśrodkuj tekst utworu"</string>
+    <string name="set_centered_on_screen" formatted="false">"Wyśrodkuj na ekranie"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Wybierz jakość przed każdym pobraniem"</string>
+    <string name="dsd_mode_hint" formatted="false">"Wybierz sposób odtwarzania 1-bitowego audio DSD na urządzeniu:"</string>
+    <string name="usb_volume_hint" formatted="false">"Wybierz sposób regulacji głośności przy wyłącznym odtwarzaniu USB:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klasyczna dolna karta odtwarzacza"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Współpraca i funkcje społecznościowe"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Zwiń ikony aplikacji"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Długość przejścia zwijania"</string>
+    <string name="set_controls_and_layout" formatted="false">"Sterowanie i układ"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Tryb wyjścia DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Konwertuj do 32-bitowego Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Bezpośredni strumień bit-perfect do USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Zamknij pełnoekranowy tekst utworu"</string>
+    <string name="set_expand_app_icons" formatted="false">"Rozwiń ikony aplikacji"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Czas przejścia rozwijania"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Aktywny tryb pływającego przycisku • Karta ukryta"</string>
+    <string name="set_home_and_organization" formatted="false">"Strona główna i organizacja"</string>
+    <string name="search_local_match" formatted="false">"DOPASOWANIE LOKALNE"</string>
+    <string name="player_lyrics" formatted="false">"TEKST UTWORU"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Tekst synchronizowany linijka po linijce"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Tekst i synchronizacja"</string>
+    <string name="player_lyrics_size_value_percent">"Rozmiar tekstu: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimalizuj odtwarzacz"</string>
+    <string name="set_monet_color_presets" formatted="false">"Presety kolorów Monet"</string>
+    <string name="set_monet_color" formatted="false">"Dynamiczny kolor Monet"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"TERAZ ODTWARZANE"</string>
+    <string name="set_bg_style" formatted="false">"Tło \"Teraz odtwarzane\""</string>
+    <string name="set_output_and_loudness" formatted="false">"Wyjście i głośność"</string>
+    <string name="player_playing_queue" formatted="false">"KOLEJKA ODTWARZANIA"</string>
+    <string name="set_sync_status">"Playlists mirror to your account • synced %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Program nauczania w czasie rzeczywistym synchronizacji &amp; podświetlenie karaoke"</string>
+    <string name="player_repeat_all" formatted="false">"Powtórz wszystkie"</string>
+    <string name="player_repeat_off" formatted="false">"Powtórz wyłączone"</string>
+    <string name="player_repeat_one" formatted="false">"Powtórz jeden"</string>
+    <string name="player_shuffle_off" formatted="false">"Odtwarzaj losowo"</string>
+    <string name="player_shuffle_on" formatted="false">"Losuj na"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"GRAJ GRACZA"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Tryb głośności DAC USB"</string>
+    <string name="search_user" formatted="false">"UŻYTKOWNIK"</string>
+    <string name="set_about_sub">"v%1$s • Język, społeczność, kod źródłowy"</string>
+    <string name="set_player_design">Styl przycisku odtwarzania</string>
+    <string name="profile_picture_change">Zmień zdjęcie profilowe</string>
+    <string name="player_minimize_video_to_16_9">Minimalizuj film do 16:9</string>
+    <string name="set_accent_color_label">Kolor akcentu</string>
+    <string name="set_color_sub">%1$s · ustawienia wstępne i niestandardowe kolory</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importuj scrobbles Last.fm do ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s albumów • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Najlepsza do gładkiej synchronizacji"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Bezstratny &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s w kolejce do następnego"</string>
+    <string name="common_value_songs">"%1$s songs"</string>
+    <string name="common_value_tracks">"%1$s tracks"</string>
+    <string name="common_1_song" formatted="false">"1 utwór"</string>
+    <string name="common_1_track" formatted="false">"1 utwór"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Aktywne • Własna mieszanka DJ (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Aktywne • przejście dopasowane do frazy (Auto)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Dostosowuje połączenie • Do jakości Wi-Fi"</string>
+    <string name="player_add" formatted="false">"Dodaj"</string>
+    <string name="mod_add_server_sub" formatted="false">"Dodaj kolejny równoległy serwer dodatków do streamingu"</string>
+    <string name="player_add_another_copy" formatted="false">"Dodaj kolejną kopię"</string>
+    <string name="set_add_key" formatted="false">"Dodaj klucz"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Dodaj dodatek do streamingu"</string>
+    <string name="player_add_to_value">"Dodaj do %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Dodaj do YouTube polubionych"</string>
+    <string name="auth_api_key_hint" formatted="false">"Dodaj najpierw swój klucz API poniżej, a następnie połącz się."</string>
+    <string name="pl_added_value_tracks">"Dodano utwory %1$s"</string>
+    <string name="player_alignment" formatted="false">"Wyrównanie"</string>
+    <string name="player_already_liked" formatted="false">"Już polubiono"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12 + HapticGenerator sprzętowy sprzężony z HAL audio"</string>
+    <string name="player_android_native_haptics" formatted="false">"natywne szczęście Androida"</string>
+    <string name="profile_settings_sub" formatted="false">"Ustawienia aplikacji i opcje audio"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Zatwierdź w swojej przeglądarce. Możesz odłączyć w każdej chwili — statystyki nadal działają lokalnie."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Sprawdzaj najpierw Spotify, przed Apple Music, Tidal i grafikami społeczności"</string>
+    <string name="player_audio_controls" formatted="false">"Sterowanie dźwiękiem"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Automatycznie odtwarzaj podobne utwory"</string>
+    <string name="player_back_to_player" formatted="false">"Wróć do odtwarzacza"</string>
+    <string name="haptics_medium_sub" formatted="false">"Zrównoważony impuls 65% wyregulowany do standardowego rytmu"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Zrównoważone impulsy do codziennego słuchania."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bas: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bas: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bas: -18dB Cut"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bas: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bas i bity"</string>
+    <string name="player_bass_ducked" formatted="false">"Bas: Ducked"</string>
+    <string name="set_automix_sub" formatted="false">"Miksy dopasowane do bitów, gdy utwory na to pozwalają, a w przeciwnym razie płynne przejście"</string>
+    <string name="set_button_player" formatted="false">"Przycisk \"Teraz odtwarzane\""</string>
+    <string name="dl_cd_quality" formatted="false">"Bezstratna jakość CD (16-bit / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Jakość strumieniowania przez sieć komórkową"</string>
+    <string name="player_center" formatted="false">"Wyśrodkuj"</string>
+    <string name="set_change" formatted="false">"Zmień"</string>
+    <string name="player_checking" formatted="false">"Sprawdzanie"</string>
+    <string name="set_checking_github_releases" formatted="false">"Sprawdzanie wydań GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Wybierz inne wideo"</string>
+    <string name="player_choose_a_video" formatted="false">"Wybierz wideo"</string>
+    <string name="pl_choose" formatted="false">"Wybierz co najmniej jedną playlistę"</string>
+    <string name="set_quality_hint" formatted="false">"Wybierz preferowaną jakość dla tego połączenia"</string>
+    <string name="player_choose_video" formatted="false">"Wybierz wideo"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects na Telegramie"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Wsparcie ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"Zamknij wideo"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Zamknij wideo, wybierz okładkę albumu"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Społeczność i dyskusje"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Najpierw połącz konto"</string>
+    <string name="set_account" formatted="false">"Połącz konto Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Połącz z osobistym lub własnym adresem URL serwera dodatku"</string>
+    <string name="profile_connect_with_us" formatted="false">"Połącz się z nami"</string>
+    <string name="set_connected" formatted="false">"Połączono"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Połączono (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Łączenie z Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Nie udało się znaleźć powiązanych utworów"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
+    <string name="set_current_version_value">"Aktualna wersja: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Oszczędzanie danych (96 kb/s HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Głęboki bas i uderzenia perkusji · 40 – 130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Urządzenie audio"</string>
+    <string name="set_disabled" formatted="false">"Wyłączono"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Rozłączyć Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Odrzuć błąd"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Przestrzenny dźwięk immersyjny)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Nie pokazuj ponownie"</string>
+    <string name="common_downloads" formatted="false">"Pobrane"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ZAMROŻENIE OGONA ECHA"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Edytuj dodatek strumieniujący"</string>
+    <string name="set_enabled" formatted="false">"Włączono"</string>
+    <string name="player_engine_routing" formatted="false">"Kierowanie silnika (Engine routing)"</string>
+    <string name="set_engine_routing" formatted="false">"Kierowanie silnika (Engine routing)"</string>
+    <string name="mod_service_url_hint" formatted="false">"Wpisz adres URL swojej osobistej usługi dodatku (np. http://10.0.2.2:8787/a/&lt;token&gt;/ lub własny host):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Wyjdź z trybu pełnoekranowego"</string>
+    <string name="set_canvas_sub" formatted="false">"Pobieraj i odtwarzaj zapętlone wideo ze Spotify"</string>
+    <string name="player_find_the_right_video" formatted="false">"Znajdź właściwe wideo"</string>
+    <string name="player_finding_related">"Znajdowanie podobnych utworów dla %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Tryb skupienia"</string>
+    <string name="player_free" formatted="false">"Darmowy"</string>
+    <string name="haptics_strong_sub" formatted="false">"Pełne uderzenie 100% dla ciężkich spadków basu i transjentów"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Pełnozakresowe stuknięcia i rytmiczne tekstury"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Impulsy o pełnej mocy dla spadków basu."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Pełnoekranowy tekst utworu"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Uzyskaj lepsze rekomendacje"</string>
+    <string name="set_community_support_sub" formatted="false">"Uzyskaj pomoc w czasie rzeczywistym, zgłaszanie błędów, odkrywanie nowych wydań i połącz się bezpośrednio ze społecznością deweloperską."</string>
+    <string name="set_haptic_mode" formatted="false">"Tryb haptyczny"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptyka wstrzymana, gdy aktywne jest obejście USB DAC"</string>
+    <string name="set_hardware" formatted="false">"Sprzęt"</string>
+    <string name="haptics_auto_sub" formatted="false">"Sprzętowy HapticGenerator dla całego utworu; DSP dla trybów filtrowanych"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Sprzęt niedostępny · używanie DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res Audio"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res Audio (Maks.)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Bezstratne Hi-Res"</string>
+    <string name="set_hide" formatted="false">"Ukryj"</string>
+    <string name="player_high_definition" formatted="false">"Wysoka rozdzielczość"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"Dodatek HTTP"</string>
+    <string name="set_token" formatted="false">"Importuj token sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Importuj twoje playlisty i polubione piosenki ze Spotify do biblioteki"</string>
+    <string name="player_in_app_volume" formatted="false">"Głośność w aplikacji"</string>
+    <string name="set_jam_session_info">"W sesji: #%1$s • %2$s słuchają razem"</string>
+    <string name="player_pitch_sub" formatted="false">"Niezależne tempo i rozciąganie wysokości dźwięku"</string>
+    <string name="set_india" formatted="false">"Indie"</string>
+    <string name="player_intensity" formatted="false">"Intensywność"</string>
+    <string name="profile_join_support" formatted="false">"Dołącz do wsparcia"</string>
+    <string name="set_sync_library_sub" formatted="false">"Utrzymuj swoją bibliotekę YT music z LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm zezwala na scrobbling wyłącznie przez zarejestrowaną sesję, a jedynym sposobem na jej uzyskanie bez przeglądarki jest podanie hasła. Jest ono wysyłane jednorazowo, bezpośrednio do Last.fm przez HTTPS, i nigdy nie jest zapisywane."</string>
+    <string name="set_sync_retry" formatted="false">"Próba nie powiodła się — ponownie spróbujemy automatycznie"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frazowanie czołowego wokalu · 300 – 3,200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • prawdopodobnie dopasowane"</string>
+    <string name="player_linked" formatted="false">"Połączono"</string>
+    <string name="jam_listen_together" formatted="false">"SŁUCHAJ RAZEM"</string>
+    <string name="common_listening_stats" formatted="false">"Statystyki słuchania"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Zaloguj się do muzyki YouTube lub utwórz darmowe konto, aby uzyskać spersonalizowane piosenki i kolejki."</string>
+    <string name="set_data_saver_sub" formatted="false">"Niski bitrate audio w celu zmniejszenia wykorzystania danych mobilnych"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"Opcje tekstów"</string>
+    <string name="common_lyrics_style" formatted="false">"Styl tekstu"</string>
+    <string name="profile_material_you_apps" formatted="false">"Materiał dla Twoich aplikacji"</string>
+    <string name="profile_material_you_channel" formatted="false">"Kanał Materiał"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimalizuj do teraz odtwarzane"</string>
+    <string name="set_more_from_us" formatted="false">"Więcej od nas"</string>
+    <string name="common_music_haptics" formatted="false">"Haptyki muzyczne"</string>
+    <string name="haptics_native_filters" formatted="false">"Natywne dla całej piosenki; DSP dla filtrów"</string>
+    <string name="profile_browser_hint" formatted="false">"Brak dostępnej przeglądarki do otwarcia linku"</string>
+    <string name="profile_no_browser" formatted="false">"Brak dostępnej przeglądarki lub aplikacji Telegram"</string>
+    <string name="video_no_match_hint" formatted="false">"Nie znaleziono prawdopodobnie dopasowań. Wklej dokładny link YouTube powyżej."</string>
+    <string name="pl_create_hint" formatted="false">"Brak list odtwarzania. Utwórz swoją pierwszą listę odtwarzania poniżej."</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, dziękuję"</string>
+    <string name="set_local_stats_sub" formatted="false">"Opcjonalnie • Statystyki używają lokalnego słuchania po rozłączeniu"</string>
+    <string name="player_origin" formatted="false">"Pochodzenie"</string>
+    <string name="set_token_sub" formatted="false">"Wklej ciasteczko sesji z przeglądarki zamiast logować się tutaj"</string>
+    <string name="video_link_hint" formatted="false">"Wklej link YouTube lub 11-znakowy identyfikator wideo"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Zatrzymaj przy oszczędzaniu baterii"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Wstrzymaj przy oszczędzaniu baterii"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Wstrzymano (USB Ekskluzywne DAC aktywne)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Wstrzymane, gdy Bit-Perfect jest włączony"</string>
+    <string name="haptics_paused" formatted="false">"Wstrzymane, gdy Bit-Perfect bypass USB jest aktywny"</string>
+    <string name="haptics_sub" formatted="false">"Synchronizacja rytmu fizycznego za pomocą silnika"</string>
+    <string name="set_haptics_sub" formatted="false">"Synchronizacja rytmu fizycznego za pomocą urządzenia dotykowego"</string>
+    <string name="set_haptics_active" formatted="false">"Synchronizacja rytmu fizycznego za pomocą silnika dotykowego (aktywnego)"</string>
+    <string name="video_pick_hint">"Wybierz poprawne przesłanie dla %1$s. Twój wybór został zapisany dla tej piosenki."</string>
+    <string name="player_pitch" formatted="false">"Pak"</string>
+    <string name="player_play_music" formatted="false">"Odtwarzaj muzykę"</string>
+    <string name="player_playback_speed" formatted="false">"Prędkość odtwarzania"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Rozpoczęcie odtwarzania"</string>
+    <string name="set_playback_and_ui" formatted="false">"Odtwarzanie &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Lista odtwarzania zapisana!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precyzja DSP aktywna"</string>
+    <string name="set_haptics_dsp" formatted="false">"Silnik Precision Media3 DSP aktywny"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precyzyjny analizator przejściowy Media3 (spójny we wszystkich urządzeniach)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Preferuj płótno Spotify"</string>
+    <string name="haptics_battery_sub" formatted="false">"Zachowuje baterię, gdy Android Power Power jest aktywny"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Kolejka przełączona na mieszankę piosenek %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"Szybkie akcje"</string>
+    <string name="set_rejected_value">"Odrzucono: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Usuń z YouTube polubionych"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Zresetuj prędkość i wysokość"</string>
+    <string name="set_restore_backup" formatted="false">"Przywrócić kopię zapasową?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Szukaj pobranych albumów..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Szukaj pobranych wykonawców..."</string>
+    <string name="search_search_for_value">"Szukaj \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Szukaj playlist..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Szukaj utworów, wykonawców, albumów..."</string>
+    <string name="player_searching_youtube_for_value">"Przeszukiwanie YouTube'a dla %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Wybierz rozdzielczość audio dla trybu offline i głębie bitów"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Wybrane playlisty będą synchronizowane z twoim kontem, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Serwisy i dodatki"</string>
+    <string name="set_session_token" formatted="false">"Token sesji"</string>
+    <string name="set_account_sub" formatted="false">"Zaloguj się, żeby włączyć oficjalne zapętlone wideo Spotify Canvas i synchronizacje biblioteki"</string>
+    <string name="set_crossfade_time">"Gładkie przejście między utworami • %1$s sek"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Dźwięk przestrzenny • Mistrzowski"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Prędkość &amp; Prędkość"</string>
+    <string name="set_spotify_account" formatted="false">"Konto Spotify"</string>
+    <string name="set_canvas" formatted="false">"Płótno Spotify (pętle filmów w tle)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Norma (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standardowa definicja"</string>
+    <string name="set_standard_quality" formatted="false">"Standardowa jakość"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Pusta talia w stanie gotowości"</string>
+    <string name="common_statistics" formatted="false">"Statystyki"</string>
+    <string name="set_radio_off_sub" formatted="false">"Zatrzymaj się po zakończeniu kolejki; nic nie zostanie dodane automatycznie"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream do telewizora lub głośnika"</string>
+    <string name="set_streaming_addons" formatted="false">"Streamowanie dodatków"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Subtelny 35% puls dla rozluźnionego nasłuchu"</string>
+    <string name="haptics_light_pulses" formatted="false">"Subtelne pulsy do rozluźnionego słuchu."</string>
+    <string name="haptics_battery_hint" formatted="false">"Zawieś ucisk, aby zaoszczędzić energię"</string>
+    <string name="player_sync_offset" formatted="false">"Przesunięcie synchronizacji"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Zsynchronizować listę odtwarzania JSON?"</string>
+    <string name="set_sync_playlist_progress">"Synchronizuję %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"System &amp; O programie"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Ogon: 55% zamrożenia"</string>
+    <string name="player_tail_dry" formatted="false">"Ogód: Suche"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Zabierz mnie do YT Music login"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Weź żądania bezpośrednio z osobistych lub społecznościowych serwisów Addon. Wiele włączonych dodatków jednocześnie dla najlepszego strumienia audio."</string>
+    <string name="set_tap_to_download_value">"Dotknij, aby pobrać %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Dotknij, aby pobrać nową wersję"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Dotknij, aby zarządzać sesją"</string>
+    <string name="player_tap_to_retry" formatted="false">"Dotknij, aby ponowić próbę"</string>
+    <string name="profile_telegram_support" formatted="false">"Wsparcie Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; skok połączony"</string>
+    <string name="player_text_size" formatted="false">"Rozmiar tekstu"</string>
+    <string name="pl_merge_confirm">"Spowoduje to połączenie list odtwarzania %1$s z lokalnego pliku JSON i ponowne połączenie automatycznej synchronizacji."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Spowoduje to usunięcie sesji Spotify i wylogowanie. Pętle Spotify Canvas i zsynchronizowane playlisty zostaną wyłączone do czasu ponownego połączenia."</string>
+    <string name="set_backup_replace_confirmation">"To zastąpi Twoje aktualne dane na listy odtwarzania %1$s i wszystkie ustawienia z pliku kopii zapasowej."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Liczba ścieżek niedostępna"</string>
+    <string name="set_transition_duration" formatted="false">"Czas trwania przejścia"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Niedostępne na tym sprzęcie (powrót do DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Nieznany album"</string>
+    <string name="pl_unknown_artist" formatted="false">"Nieznany Artysta"</string>
+    <string name="set_unreachable_value">"Nieosiągalny: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Do 24-bitowego / 192 kHz • Bezstratny FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Do 24-bitowego / 192 kHz • Mistrz studiów FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Do 320 kb/s • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Dostępna aktualizacja!"</string>
+    <string name="set_update_available_value_v_value">"Dostępna aktualizacja (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Aktualizacja gotowa (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Użyj tego linku"</string>
+    <string name="set_version_value">"Wersja %1$s"</string>
+    <string name="update_install_ready">"Wersja %1$s jest gotowa do instalacji"</string>
+    <string name="set_vibration_intensity" formatted="false">"Intensywność drgań"</string>
+    <string name="player_video" formatted="false">"Wideo"</string>
+    <string name="player_video_id_value">"ID wideo: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Wyszukiwanie wideo nie powiodło się"</string>
+    <string name="player_vocals_only" formatted="false">"Tylko Wokale"</string>
+    <string name="player_audio_sub" formatted="false">"Objętość, płynne przejścia &amp; prędkość"</string>
+    <string name="auth_browser_wait" formatted="false">"Oczekiwanie na zatwierdzenie w przeglądarce…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Kiedy kolejka się skończy, odtwarzaj podobne piosenki"</string>
+    <string name="player_whole_song" formatted="false">"Cała piosenka"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Jakość strumieniowania Wi-Fi"</string>
+    <string name="set_import" formatted="false">"Twoje playlisty Spotify"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Twoi najlepsi artyści, utworzy &amp; recaps"</string>
+    <string name="set_youtube_music_account" formatted="false">"Konto muzyczne YouTube"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Muzyka YouTube pobierana ściśle w taki sam sposób (nigdy nie aktualizuje). Dolby Atmos pobiera tylko po wybraniu - w przeciwnym razie nigdy nie pobiera. Atmos spada z powrotem do Hi-Res → CD → 320 kbps → YouTube. Hi-Res kroki w dół do niższych poziomów, a następnie YouTube ostatni."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"Muzyka YouTube odtwarza ściśle jak (nigdy nie rozbudowuje). Dolby Atmos odtwarza tylko po wybraniu - w przeciwnym razie nigdy nie odtwarza. Atmos spadnie z powrotem do Hi-Res → CD → 320 kbps → YouTube. Hi-Res przesuwa się w dół do niższych straconych poziomów, a następnie YouTube przez dłuższy czas."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"Link wideo lub ID YouTube"</string>
+    <string name="pl_value_folders">"Katalogi %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s piosenek • %2$s artyści • %3$s"</string>
+    <string name="set_20s">"20s"</string>
+    <string name="set_30s">"30 sekund"</string>
+    <string name="addon_active_connected">Aktywne i połączone</string>
+    <string name="addon_active_connected_info">Aktywne i połączone • %1$s</string>
+    <string name="lyrics_contribute">Wspomóż tekst</string>
+    <string name="lyrics_contribute_on">Udostępnij zsynchronizowane teksty i kody piosenek znalezione przez aplikację wraz z tekstami piosenek LastWave</string>
+    <string name="lyrics_contribute_off">Nic nie jest współdzielone</string>
+    <string name="jiosaavn_enabled_sub">Włączone • natywne zapasy JioSaavn</string>
+    <string name="jiosaavn_disabled_sub">Wyłączone • JioSaavn nie będzie używany</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Odśwież statystyki</string>
+    <string name="stats_loading">Czytanie historii słuchania</string>
+    <string name="stats_retry">Spróbuj ponownie</string>
+    <string name="stats_plays">Odtwarzaj</string>
+    <string name="stats_recorded_time">Czas nagrywania</string>
+    <string name="stats_active_days">Aktywne dni</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">Nasłuchaj Brainz -&gt; Dane lokalne</string>
+    <string name="stats_import_hint">Importuj nasłuchiwanie ListenBrainz bezpośrednio do statystyk lokalnych.</string>
+    <string name="stats_empty">Twoje następne słuchanie rozpoczyna historię</string>
+    <string name="stats_empty_local">Odtwarzaj muzykę w LastWave lub zapisz historię ListenBrainz w Ustawieniach -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Brak aktualnych słuchań w tym zakresie. Wypróbuj cały czas lub wybierz inne źródło.</string>
+    <string name="stats_timeline">Oś czasu słuchania</string>
+    <string name="stats_bar_hint">Dotknij paska, aby zobaczyć jego wartość</string>
+    <string name="stats_sessions_title">Poglądy sesji</string>
+    <string name="stats_sessions">Sesje</string>
+    <string name="stats_avg_session">Średnia sesja</string>
+    <string name="stats_longest">Najdłuższe</string>
+    <string name="stats_best_day">Najlepszy dzień</string>
+    <string name="stats_rotation">Ostrość obrotu</string>
+    <string name="stats_on_repeat">Po powtórzeniu</string>
+    <string name="stats_provider">Wybierz dostawcę statystyk</string>
+    <string name="stats_top_share">Top 3 udostępnianie</string>
+    <string name="stats_records">Dokumentacja osobista</string>
+    <string name="stats_best_week">Najlepszy tydzień</string>
+    <string name="stats_best_month">Najlepszy miesiąc</string>
+    <string name="stats_longest_streak">Najdłuższa seria</string>
+    <string name="stats_weekly_rhythm">Tygodniowy rytm</string>
+    <string name="stats_weekday_avg">Średnia dzienna</string>
+    <string name="stats_weekend_avg">Średni weekend</string>
+    <string name="stats_month_compare">Ten miesiąc vs ostatni</string>
+    <string name="stats_this_month">W tym miesiącu</string>
+    <string name="stats_last_month">Ostatni miesiąc</string>
+    <string name="stats_hourly_rhythm">rytm godzinowy</string>
+    <string name="stats_hourly_hint">Częstotliwość słuchania o godzinę we wszystkich nagranych sesjach.</string>
+    <string name="stats_heatmap">Ostatnie 12 tygodni</string>
+    <string name="stats_heatmap_hint">Codzienne słuchanie przez ostatnie 3 miesiące.</string>
+    <string name="stats_less">Mniej</string>
+    <string name="stats_more">Więcej</string>
+    <string name="stats_consistency">Rrytm &amp; Spójność</string>
+    <string name="stats_consistency_hint">Analiza przepływu zainspirowanego tropicielem</string>
+    <string name="stats_score">Wynik</string>
+    <string name="stats_avg_session_title">Średnia sesja</string>
+    <string name="stats_streak">Seria</string>
+    <string name="stats_active_days_title">Aktywne dni</string>
+    <string name="stats_stages">Etapy słuchania</string>
+    <string name="stats_stages_hint">Głębokie skupienie się na dziennym przepływie w porównaniu z odkryciem</string>
+    <string name="stats_session_rate">%1$d (%2$s/dzień)</string>
+    <string name="stats_rotation_count">%1$d utwory · %2$s zostały odtworzone</string>
+    <string name="stats_top_track">Najlepszy utwór (%1$d%%)</string>
+    <string name="stats_no_songs">Brak rankingów piosenek dostępnych dla tego zakresu.</string>
+    <string name="stats_no_artists">Brak dostępnych rankingów artystów dla tego zakresu.</string>
+    <string name="stats_no_albums">Brak dostępnych rankingów albumów dla tego zakresu.</string>
+    <string name="stats_no_genres">Brak rankingów gatunków dostępnych dla tego zakresu.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; genres</string>
+    <string name="moods_open_all">Przeglądaj wszystkie nastroje i gatunki</string>
+    <string name="moods_load_failed">Nie można załadować tej strony. Spróbuj ponownie.</string>
+    <string name="moods_empty">W tej chwili nic tu nie ma. Spróbuj ponownie później.</string>
+    <string name="moods_retry">Ponów próbę</string>
+    <string name="moods_loading">Ładowanie nastroju i gatunków</string>
+</resources>

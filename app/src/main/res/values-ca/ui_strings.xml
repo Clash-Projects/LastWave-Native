@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Trieu quina font alimenta la pestanya Estadístiques."</string>
+    <string name="set_video_crop_sub" formatted="false">"Retalla els vídeos musicals per omplir el reproductor, amb un suau desenfocament a sota de l'obra d'art"</string>
+    <string name="ui_follows_player_1_s">"Segueix en reproducció • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Vídeo musical de pantalla completa"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Importació de l'historial d'escolta"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Historial de ListenBrainz en aquest dispositiu"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Fons de lletres"</string>
+    <string name="ui_resume_import" formatted="false">"Reprèn la importació"</string>
+    <string name="stats_history_sub" formatted="false">"Deseu el vostre historial d'escolta complet per a estadístiques locals fora de línia. Es conserven les dates originals; la sincronització de nou salta els duplicats."</string>
+    <string name="set_stats_provider" formatted="false">"Proveïdor d'estadístiques"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Sincronitza l'historial amb Local"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"No es pot llegir aquesta imatge"</string>
+    <string name="set_display_and_offline">"Mostra &amp; fora de línia"</string>
+    <string name="set_bg_and_colors">"Colors de fons &amp;"</string>
+    <string name="player_value_selected">"%1$s seleccionat"</string>
+    <string name="set_library_sub">"%1$s cançons baixades • Importacions, disseny d'inici"</string>
+    <string name="player_value_already_added">"%1$s • Ja s'ha afegit"</string>
+    <string name="player_value_checking_contents">"%1$s • S'està comprovant el contingut..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Alineat pel costat del cantant"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Lletres alineades al centre"</string>
+    <string name="set_centered_on_screen" formatted="false">"Centrat a la pantalla"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Trieu una qualitat abans de cada baixada"</string>
+    <string name="dsd_mode_hint" formatted="false">"Trieu com es transmet l'àudio DSD d'1 bit al vostre dispositiu de reproducció:"</string>
+    <string name="usb_volume_hint" formatted="false">"Trieu com es controla el volum durant la reproducció USB exclusiva:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"El fons clàssic ara juga a les cartes"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Col·laboració &amp; Social"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Replega les icones de les aplicacions"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Redueix la durada de la transició"</string>
+    <string name="set_controls_and_layout" formatted="false">"Controla la disposició &amp;"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Mode de sortida DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Decima a Float PCM de 32 bits"</string>
+    <string name="usb_direct_sub" formatted="false">"Transmissió directa de bits perfecte a DAC USB"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Surt de les lletres de pantalla completa"</string>
+    <string name="set_expand_app_icons" formatted="false">"Amplieu les icones de les aplicacions"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Amplieu la durada de la transició"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Mode de botó flotant actiu • Targeta oculta"</string>
+    <string name="set_home_and_organization" formatted="false">"Inici &amp; Organització"</string>
+    <string name="search_local_match" formatted="false">"PARTIT LOCAL"</string>
+    <string name="player_lyrics" formatted="false">"LLETRA"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Lletres sincronitzades línia per línia"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lletra &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"Mida de la lletra: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimitzar el jugador"</string>
+    <string name="set_monet_color_presets" formatted="false">"Valors predefinits de colors de Monet"</string>
+    <string name="set_monet_color" formatted="false">"Color Dinàmic de Monet"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"ARA JUGANT"</string>
+    <string name="set_bg_style" formatted="false">"Ara jugant a fons"</string>
+    <string name="set_output_and_loudness" formatted="false">"Sortida &amp; sonoritat"</string>
+    <string name="player_playing_queue" formatted="false">"JUGAR A LA CUA"</string>
+    <string name="set_sync_status">"Les llistes de reproducció reflecteixen al vostre compte • %1$s sincronitzat"</string>
+    <string name="set_karaoke_sub" formatted="false">"Sincronització de síl·labes en temps real &amp; destacat de karaoke"</string>
+    <string name="player_repeat_all" formatted="false">"Repetiu-ho tot"</string>
+    <string name="player_repeat_off" formatted="false">"Repetiu apagat"</string>
+    <string name="player_repeat_one" formatted="false">"Repeteix un"</string>
+    <string name="player_shuffle_off" formatted="false">"Desactiva la barreja"</string>
+    <string name="player_shuffle_on" formatted="false">"Barreja activada"</string>
+    <string name="search_top_album" formatted="false">"ÀLBUM PRINCIPAL"</string>
+    <string name="search_top_artist" formatted="false">"ARTISTA MILLOR"</string>
+    <string name="search_top_playlist" formatted="false">"LLISTA DE REPRODUCCIÓ PRINCIPAL"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP CANÇÓ"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Mode de volum USB DAC"</string>
+    <string name="search_user" formatted="false">"USUARI"</string>
+    <string name="set_about_sub">"v%1$s • Idioma, comunitat, codi font"</string>
+    <string name="set_player_design">Estil del botó de reproducció</string>
+    <string name="profile_picture_change">Canvia la foto de perfil</string>
+    <string name="player_minimize_video_to_16_9">Minimitza el vídeo a 16:9</string>
+    <string name="set_accent_color_label">Color d\'accent</string>
+    <string name="set_color_sub">%1$s · presets i colors personalitzats</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importa els scrobbles Last.fm a ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s mín</string>
+    <string name="pl_artist_album_track_count">"Àlbums %1$s • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • El millor per a una sincronització suau"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • YouTube &amp; sense pèrdues"</string>
+    <string name="pl_value_queued_next">"%1$s a la cua a continuació"</string>
+    <string name="common_value_songs">"%1$s cançons"</string>
+    <string name="common_value_tracks">"Pistes %1$s"</string>
+    <string name="common_1_song" formatted="false">"1 cançó"</string>
+    <string name="common_1_track" formatted="false">"1 pista"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Activa • Combinació de DJ personalitzada (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Activa • Transició de concordança de frase (automàtica)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"S'adapta a la teva connexió • Fins a la teva qualitat Wi-Fi"</string>
+    <string name="player_add" formatted="false">"Afegeix"</string>
+    <string name="mod_add_server_sub" formatted="false">"Afegiu un altre servidor de complements de transmissió simultània"</string>
+    <string name="player_add_another_copy" formatted="false">"Afegeix una altra còpia"</string>
+    <string name="set_add_key" formatted="false">"Afegeix clau"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Afegeix un complement de streaming"</string>
+    <string name="player_add_to_value">"Afegeix a %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Afegeix a YouTube M'agrada"</string>
+    <string name="auth_api_key_hint" formatted="false">"Afegiu primer la vostra clau API a continuació i connecteu-vos."</string>
+    <string name="pl_added_value_tracks">"S'han afegit pistes %1$s"</string>
+    <string name="player_alignment" formatted="false">"Alineació"</string>
+    <string name="player_already_liked" formatted="false">"Ja m'ha agradat"</string>
+    <string name="haptics_native_sub" formatted="false">"Maquinari Android 12+ HapticGenerator acoblat a HAL d'àudio"</string>
+    <string name="player_android_native_haptics" formatted="false">"Hàptica nativa d'Android"</string>
+    <string name="profile_settings_sub" formatted="false">"Preferències de l'aplicació i opcions d'àudio"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprova al teu navegador. Podeu desconnectar-vos en qualsevol moment: les estadístiques segueixen funcionant localment."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Pregunteu primer a Spotify, abans de les obres d'art d'Apple Music, Tidal i de la comunitat"</string>
+    <string name="player_audio_controls" formatted="false">"Controls d'àudio"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Reprodueix automàticament cançons similars"</string>
+    <string name="player_back_to_player" formatted="false">"Tornar al jugador"</string>
+    <string name="haptics_medium_sub" formatted="false">"65% pulse equilibrat afinat per al ritme estàndard"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Polsos equilibrats per a l'escolta diària."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Gravs: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Gravs: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Gravs: -18dB de tall"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Gravs: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bass &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Baix: enganxat"</string>
+    <string name="set_automix_sub" formatted="false">"Mescles combinades amb ritmes quan les cançons ho permeten, esvaïments nets quan no"</string>
+    <string name="set_button_player" formatted="false">"Botó S'està jugant"</string>
+    <string name="dl_cd_quality" formatted="false">"CD sense pèrdua (FLAC de 16 bits / 44,1 kHz)"</string>
+    <string name="set_mobile_quality" formatted="false">"Qualitat de transmissió mòbil"</string>
+    <string name="player_center" formatted="false">"Centre"</string>
+    <string name="set_change" formatted="false">"Canviar"</string>
+    <string name="player_checking" formatted="false">"Comprovació"</string>
+    <string name="set_checking_github_releases" formatted="false">"S'estan comprovant les versions de GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Tria un vídeo diferent"</string>
+    <string name="player_choose_a_video" formatted="false">"Tria un vídeo"</string>
+    <string name="pl_choose" formatted="false">"Trieu una o més llistes de reproducció"</string>
+    <string name="set_quality_hint" formatted="false">"Trieu la qualitat preferida per a aquesta connexió"</string>
+    <string name="player_choose_video" formatted="false">"Tria el vídeo"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects a Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Suport a ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"Tanca el vídeo"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Tanca el vídeo, mostra la caràtula de l'àlbum"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Debats de la comunitat &amp;"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Connecteu primer un compte"</string>
+    <string name="set_account" formatted="false">"Connecta el compte Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Connecteu-vos a l'URL del vostre servidor de complements personal o personalitzat"</string>
+    <string name="profile_connect_with_us" formatted="false">"Connecta't amb nosaltres"</string>
+    <string name="set_connected" formatted="false">"Connectat"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Connectat (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"S'està connectant a Last.fm..."</string>
+    <string name="player_no_related" formatted="false">"No s'han pogut trobar pistes relacionades"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
+    <string name="set_current_version_value">"Versió actual: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Estalvi de dades (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Baix profund &amp; cops de bateria · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Àudio del dispositiu"</string>
+    <string name="set_disabled" formatted="false">"Inhabilitat"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Vols desconnectar Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Ignora l'error"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (àudio immersiu espacial)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"No tornis a mostrar"</string>
+    <string name="common_downloads" formatted="false">"Descàrregues"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECO CONGELAR LA CUA"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Edita el complement de streaming"</string>
+    <string name="set_enabled" formatted="false">"Habilitat"</string>
+    <string name="player_engine_routing" formatted="false">"Encaminament del motor"</string>
+    <string name="set_engine_routing" formatted="false">"Encaminament del motor"</string>
+    <string name="mod_service_url_hint" formatted="false">"Introduïu l'URL del vostre servei de complements personal (p. ex., http://10.0.2.2:8787/a/&lt;token&gt;/ o host personalitzat):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Sortir de pantalla completa"</string>
+    <string name="set_canvas_sub" formatted="false">"Obteniu i reproduïu els vídeos visuals en bucle de Spotify en segon pla"</string>
+    <string name="player_find_the_right_video" formatted="false">"Troba el vídeo adequat"</string>
+    <string name="player_finding_related">"S'estan trobant cançons semblants per a %1$s..."</string>
+    <string name="player_focus_mode" formatted="false">"Mode d'enfocament"</string>
+    <string name="player_free" formatted="false">"Gratuït"</string>
+    <string name="haptics_strong_sub" formatted="false">"100% kick complet per a caigudes de greus transitòries &amp;"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Tocs de gamma completa i textures rítmiques"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Polsos de força total per a caigudes de baix."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Lletres de pantalla completa"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Obteniu millors recomanacions"</string>
+    <string name="set_community_support_sub" formatted="false">"Obteniu assistència en temps real, informeu d'errors, descobriu noves versions i connecteu-vos directament amb la comunitat de desenvolupadors."</string>
+    <string name="set_haptic_mode" formatted="false">"Mode hàptic"</string>
+    <string name="haptics_usb_paused" formatted="false">"Hàptics suspesos mentre el bypass Bit-Perfect USB DAC està actiu"</string>
+    <string name="set_hardware" formatted="false">"Maquinari"</string>
+    <string name="haptics_auto_sub" formatted="false">"Maquinari HapticGenerator per a la cançó sencera; DSP per a modes filtrats"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Maquinari no disponible · utilitzant DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (FLAC de 24 bits/192 kHz)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (FLAC de 24 bits/96 kHz)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res Àudio"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Àudio Hi-Res (màx.)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res sense pèrdues"</string>
+    <string name="set_hide" formatted="false">"Amaga"</string>
+    <string name="player_high_definition" formatted="false">"Alta definició"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"Complement HTTP"</string>
+    <string name="set_token" formatted="false">"Importa el testimoni sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Importa les teves llistes de reproducció Spotify i les teves cançons que t'agraden a la biblioteca d'aquesta aplicació"</string>
+    <string name="player_in_app_volume" formatted="false">"Volum a l'aplicació"</string>
+    <string name="set_jam_session_info">"A la sessió: #%1$s • %2$s escoltant junts"</string>
+    <string name="player_pitch_sub" formatted="false">"Tempo independent i estirament de to"</string>
+    <string name="set_india" formatted="false">"Índia"</string>
+    <string name="player_intensity" formatted="false">"Intensitat"</string>
+    <string name="profile_join_support" formatted="false">"Uneix-te al suport"</string>
+    <string name="set_sync_library_sub" formatted="false">"Manteniu la vostra biblioteca YT Music sincronitzada amb LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm només permet navegar per una sessió signada i l'única manera d'aconseguir-ne una sense navegador és amb la vostra contrasenya. S'envia una vegada, directament a Last.fm per HTTPS i mai s'emmagatzema."</string>
+    <string name="set_sync_retry" formatted="false">"L'última passada ha fallat: es tornarà a intentar automàticament"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frase vocal principal · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • coincidència probable"</string>
+    <string name="player_linked" formatted="false">"Enllaçat"</string>
+    <string name="jam_listen_together" formatted="false">"ESCOLTAR JUNTS"</string>
+    <string name="common_listening_stats" formatted="false">"Estadístiques d'escolta"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Inicieu la sessió a YouTube Music o creeu un compte gratuït per obtenir cançons i cues personalitzades."</string>
+    <string name="set_data_saver_sub" formatted="false">"Àudio de baixa taxa de bits per reduir l'ús de dades mòbils"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz obert"</string>
+    <string name="player_lyrics_options" formatted="false">"Opcions de lletres"</string>
+    <string name="common_lyrics_style" formatted="false">"Estil de lletres"</string>
+    <string name="profile_material_you_apps" formatted="false">"Material You Apps"</string>
+    <string name="profile_material_you_channel" formatted="false">"Material You Channel"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimitza a Jugant ara"</string>
+    <string name="set_more_from_us" formatted="false">"Més de nosaltres"</string>
+    <string name="common_music_haptics" formatted="false">"Hàptica musical"</string>
+    <string name="haptics_native_filters" formatted="false">"Natiu per a la cançó sencera; DSP per a filtres"</string>
+    <string name="profile_browser_hint" formatted="false">"No hi ha navegador disponible per obrir l'enllaç"</string>
+    <string name="profile_no_browser" formatted="false">"No hi ha cap navegador ni aplicació de Telegram disponible"</string>
+    <string name="video_no_match_hint" formatted="false">"No s'han trobat coincidències probables. Enganxeu l'enllaç exacte de YouTube anterior."</string>
+    <string name="pl_create_hint" formatted="false">"Encara no hi ha llistes de reproducció. Crea la teva primera llista de reproducció a continuació."</string>
+    <string name="profile_ok_thanks" formatted="false">"D'acord, gràcies"</string>
+    <string name="set_local_stats_sub" formatted="false">"Opcional • Les estadístiques utilitzen l'escolta local quan es desconnecten"</string>
+    <string name="player_origin" formatted="false">"Origen"</string>
+    <string name="set_token_sub" formatted="false">"Enganxeu una galeta de sessió des del vostre navegador en lloc d'iniciar la sessió aquí"</string>
+    <string name="video_link_hint" formatted="false">"Enganxeu un enllaç de YouTube o un identificador de vídeo d'11 caràcters"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Posa en pausa l'estalvi de bateria"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Pausa a l'estalvi de bateria"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"En pausa (USB DAC exclusiu actiu)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"En pausa mentre Bit-Perfect està activat"</string>
+    <string name="haptics_paused" formatted="false">"S'ha aturat mentre el bypass Bit-Perfect USB DAC està actiu"</string>
+    <string name="haptics_sub" formatted="false">"Sincronització del ritme físic mitjançant motor hàptic"</string>
+    <string name="set_haptics_sub" formatted="false">"Sincronització del ritme físic mitjançant el motor hàptic del telèfon"</string>
+    <string name="set_haptics_active" formatted="false">"Sincronització del ritme físic mitjançant el motor hàptic del telèfon (actiu)"</string>
+    <string name="video_pick_hint">"Trieu la càrrega correcta per a %1$s. La teva elecció està desada per a aquesta cançó."</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="player_play_music" formatted="false">"Reprodueix música"</string>
+    <string name="player_playback_speed" formatted="false">"Velocitat de reproducció"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Inici de la reproducció"</string>
+    <string name="set_playback_and_ui" formatted="false">"Interfície d'usuari de reproducció &amp;"</string>
+    <string name="pl_playlist_saved" formatted="false">"S'ha desat la llista de reproducció!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"DSP de precisió actiu"</string>
+    <string name="set_haptics_dsp" formatted="false">"Motor DSP Precision Media3 actiu"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Analitzador de transitori Precision Media3 (coherent en tots els dispositius)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Prefereixo Spotify Canvas"</string>
+    <string name="haptics_battery_sub" formatted="false">"Conserva la bateria quan Android Power Saver està actiu"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"La cua s'ha canviat a una barreja de cançons %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"Accions ràpides"</string>
+    <string name="set_rejected_value">"Rebutjat: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Elimina de YouTube M'agrada"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Restableix la velocitat i el to"</string>
+    <string name="set_restore_backup" formatted="false">"Voleu restaurar la còpia de seguretat?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Cerca àlbums baixats..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Cerca artistes baixats..."</string>
+    <string name="search_search_for_value">"Cerca \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Cerca llistes de reproducció..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Cerca cançons, artistes, àlbums..."</string>
+    <string name="player_searching_youtube_for_value">"S'està cercant %1$s a YouTube..."</string>
+    <string name="set_download_format_sub" formatted="false">"Seleccioneu la resolució d'àudio fora de línia &amp; profunditat de bits"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Les llistes de reproducció seleccionades reflecteixen al vostre compte, les 24 hores del dia"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Serveis Complements &amp;"</string>
+    <string name="set_session_token" formatted="false">"Fitxa de sessió"</string>
+    <string name="set_account_sub" formatted="false">"Inicieu la sessió per activar la sincronització de la biblioteca &amp; dels bucles de vídeo oficials de Canvas Spotify"</string>
+    <string name="set_crossfade_time">"Transició suau entre pistes • %1$s sec"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Àudio immersiu espacial • Àudio mestre"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Velocitat &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"Compte Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (vídeos de fons en bucle)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Estàndard (MP3 de 320 kbps)"</string>
+    <string name="player_standard_definition" formatted="false">"Definició estàndard"</string>
+    <string name="set_standard_quality" formatted="false">"Qualitat estàndard"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Tauleta d'espera buida"</string>
+    <string name="common_statistics" formatted="false">"Estadístiques"</string>
+    <string name="set_radio_off_sub" formatted="false">"Atureu-vos quan acabi la cua; no s'afegeix res automàticament"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Transmet al televisor o a l'altaveu"</string>
+    <string name="set_streaming_addons" formatted="false">"Complements de streaming"</string>
+    <string name="set_haptics_light_sub" formatted="false">"35% pulse subtil per a una escolta relaxada"</string>
+    <string name="haptics_light_pulses" formatted="false">"Polsos subtils per a una escolta relaxada."</string>
+    <string name="haptics_battery_hint" formatted="false">"Suspensió de l'hàptic per estalviar energia"</string>
+    <string name="player_sync_offset" formatted="false">"Desplaçament de sincronització"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Sincronitzar la llista de reproducció JSON?"</string>
+    <string name="set_sync_playlist_progress">"Sincronització %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Sistema &amp; Quant a"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Cua: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Cua: Seca"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Porta'm a l'inici de sessió de YT Music"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Accepteu sol·licituds directament dels serveis de complements personals o comunitaris. Consulteu simultàniament diversos complements activats per obtenir el millor flux d'àudio."</string>
+    <string name="set_tap_to_download_value">"Toqueu per descarregar %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Toqueu per baixar la versió nova"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Toca per gestionar la sessió"</string>
+    <string name="player_tap_to_retry" formatted="false">"Toca per tornar-ho a provar"</string>
+    <string name="profile_telegram_support" formatted="false">"Suport de Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; to enllaçat"</string>
+    <string name="player_text_size" formatted="false">"Mida del text"</string>
+    <string name="pl_merge_confirm">"Això combinarà les llistes de reproducció %1$s del fitxer JSON local i es tornarà a connectar la sincronització automàtica."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Això eliminarà la vostra sessió Spotify i tanqueu la sessió. Els bucles Spotify Canvas i les llistes de reproducció sincronitzades es desactivaran fins que no tornis a connectar-te."</string>
+    <string name="set_backup_replace_confirmation">"Això substituirà les vostres dades actuals per llistes de reproducció %1$s i totes les configuracions del fitxer de còpia de seguretat."</string>
+    <string name="player_track_count_unavailable" formatted="false">"El recompte de pistes no està disponible"</string>
+    <string name="set_transition_duration" formatted="false">"Durada de la transició"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"No disponible en aquest maquinari (retorn a DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Àlbum desconegut"</string>
+    <string name="pl_unknown_artist" formatted="false">"Artista desconegut"</string>
+    <string name="set_unreachable_value">"Inaccessible: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Fins a 24 bits / 192 kHz • FLAC sense pèrdues"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Fins a 24 bits / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Fins a 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Actualització disponible!"</string>
+    <string name="set_update_available_value_v_value">"Actualització disponible (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Actualització a punt (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Utilitzeu aquest enllaç"</string>
+    <string name="set_version_value">"Versió %1$s"</string>
+    <string name="update_install_ready">"La versió %1$s està preparada per instal·lar-se"</string>
+    <string name="set_vibration_intensity" formatted="false">"Intensitat de vibració"</string>
+    <string name="player_video" formatted="false">"Vídeo"</string>
+    <string name="player_video_id_value">"Identificador de vídeo: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"La cerca de vídeo ha fallat"</string>
+    <string name="player_vocals_only" formatted="false">"Només veus"</string>
+    <string name="player_audio_sub" formatted="false">"Volum, transicions sense problemes, velocitat &amp;"</string>
+    <string name="auth_browser_wait" formatted="false">"S'està esperant l'aprovació al navegador..."</string>
+    <string name="set_radio_on_sub" formatted="false">"Quan s'acabi la cua, segueix reproduint cançons semblants"</string>
+    <string name="player_whole_song" formatted="false">"Cançó sencera"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Qualitat de transmissió de Wi-Fi"</string>
+    <string name="set_import" formatted="false">"Les vostres llistes de reproducció Spotify"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Els vostres millors artistes, resums de cançons de &amp;"</string>
+    <string name="set_youtube_music_account" formatted="false">"Compte YouTube Music"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music es descarrega estrictament tal com és (mai s'actualitza). Dolby Atmos només es descarrega quan està seleccionat; en cas contrari, no es baixa mai. Atmos torna a Hi-Res → CD → 320 kbps → YouTube. Hi-Res baixa als nivells inferiors, i després YouTube l'últim."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music juga estrictament tal com és (mai s'actualitza). Dolby Atmos només es reprodueix quan està seleccionat; en cas contrari, no es reprodueix mai. Atmos torna a Hi-Res → CD → 320 kbps → YouTube. Hi-Res baixa per baixar els nivells sense pèrdues, i després YouTube l'últim."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"Enllaç o identificació de vídeo de YouTube"</string>
+    <string name="pl_value_folders">"Carpetes %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s cançons • %2$s artistes • %3$s"</string>
+    <string name="set_20s">"anys 20"</string>
+    <string name="set_30s">"anys 30"</string>
+    <string name="addon_active_connected">Activa i connectada</string>
+    <string name="addon_active_connected_info">Activa i connectada • %1$s</string>
+    <string name="lyrics_contribute">Aportar lletres</string>
+    <string name="lyrics_contribute_on">Comparteix lletres sincronitzades i codis de cançons que l\'aplicació troba amb LastWave Lyrics</string>
+    <string name="lyrics_contribute_off">No es comparteix res</string>
+    <string name="jiosaavn_enabled_sub">Activat • alternativa nativa de JioSaavn</string>
+    <string name="jiosaavn_disabled_sub">Desactivat • No s\'utilitzarà JioSaavn</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Actualitzar les estadístiques</string>
+    <string name="stats_loading">Llegint la teva història d\'escolta</string>
+    <string name="stats_retry">Torna-ho a provar</string>
+    <string name="stats_plays">Reproduccions</string>
+    <string name="stats_recorded_time">Temps gravat</string>
+    <string name="stats_active_days">Dies actius</string>
+    <string name="stats_syncing">S\'està sincronitzant l\'historial de ListenBrainz</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Dades locals</string>
+    <string name="stats_import_hint">Importa les teves escoltes ListenBrainz directament a les estadístiques locals.</string>
+    <string name="stats_empty">La propera escolta comença la història</string>
+    <string name="stats_empty_local">Reprodueix música a LastWave o desa l\'historial de ListenBrainz des de Configuració -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">No hi ha cap escolta datada en aquest rang. Prova sempre o tria una altra font.</string>
+    <string name="stats_timeline">Cronologia d\'escolta</string>
+    <string name="stats_bar_hint">Toqueu una barra per veure\'n el valor</string>
+    <string name="stats_sessions_title">Informació de la sessió</string>
+    <string name="stats_sessions">Sessions</string>
+    <string name="stats_avg_session">Sessió mitjana</string>
+    <string name="stats_longest">El més llarg</string>
+    <string name="stats_best_day">El millor dia</string>
+    <string name="stats_rotation">Focus de rotació</string>
+    <string name="stats_on_repeat">En repetició</string>
+    <string name="stats_provider">Trieu el proveïdor d\'estadístiques</string>
+    <string name="stats_top_share">Part dels 3 primers</string>
+    <string name="stats_records">Registres personals</string>
+    <string name="stats_best_week">La millor setmana</string>
+    <string name="stats_best_month">El millor mes</string>
+    <string name="stats_longest_streak">Ratxa més llarga</string>
+    <string name="stats_weekly_rhythm">Ritme setmanal</string>
+    <string name="stats_weekday_avg">Mitjana entre setmana</string>
+    <string name="stats_weekend_avg">Mitjana del cap de setmana</string>
+    <string name="stats_month_compare">Aquest mes vs l\'últim</string>
+    <string name="stats_this_month">Aquest mes</string>
+    <string name="stats_last_month">El mes passat</string>
+    <string name="stats_hourly_rhythm">Ritme horària</string>
+    <string name="stats_hourly_hint">Freqüència d\'escolta per hora a totes les sessions enregistrades.</string>
+    <string name="stats_heatmap">Últimes 12 setmanes</string>
+    <string name="stats_heatmap_hint">Activitat d\'escolta diària durant els darrers 3 mesos.</string>
+    <string name="stats_less">Menys</string>
+    <string name="stats_more">Més</string>
+    <string name="stats_consistency">Coherència del ritme &amp;</string>
+    <string name="stats_consistency_hint">Anàlisi de flux inspirada en el seguiment del son</string>
+    <string name="stats_score">Puntuació</string>
+    <string name="stats_avg_session_title">Mitjana Sessió</string>
+    <string name="stats_streak">Ratxa</string>
+    <string name="stats_active_days_title">Jornades actives</string>
+    <string name="stats_stages">Etapes d\'escolta</string>
+    <string name="stats_stages_hint">Enfocament profund vs. flux diari vs. descobriment</string>
+    <string name="stats_session_rate">%1$d (%2$s/dia)</string>
+    <string name="stats_rotation_count">Pistes %1$d · Reproduccions mitjanes %2$s</string>
+    <string name="stats_top_track">Pista principal (%1$d%%)</string>
+    <string name="stats_no_songs">No hi ha cap classificació de cançons disponible per a aquest rang.</string>
+    <string name="stats_no_artists">No hi ha cap classificació d\'artistes disponible per a aquest rang.</string>
+    <string name="stats_no_albums">No hi ha cap classificació d\'àlbums disponible per a aquesta gamma.</string>
+    <string name="stats_no_genres">No hi ha cap classificació de gènere disponible per a aquest rang.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Gèneres d\'humor &amp;</string>
+    <string name="moods_open_all">Navega per tots els estats d\'ànim i gèneres</string>
+    <string name="moods_load_failed">No s\'ha pogut carregar aquesta pàgina. Torna-ho a provar.</string>
+    <string name="moods_empty">No hi ha res aquí ara mateix. Torna-ho a provar més tard.</string>
+    <string name="moods_retry">Torna-ho a provar</string>
+    <string name="moods_loading">Carregant estats d\'ànim i gèneres</string>
+</resources>

@@ -3,7 +3,6 @@ package com.lastwave.app.playback
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -72,6 +71,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import com.lastwave.app.data.discover.DiscoverRepository
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.normalizeTrackText
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.CacheStoragePolicy
@@ -91,7 +91,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -213,6 +212,26 @@ internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Bool
         player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
     }
 
+private fun replaceMediaItemPreservingShuffleOn(target: ExoPlayer, index: Int, targetItem: MediaItem) {
+    if (!target.shuffleModeEnabled || target.currentTimeline.isEmpty) {
+        target.replaceMediaItem(index, targetItem)
+        return
+    }
+    val timeline = target.currentTimeline
+    val count = target.mediaItemCount
+    val order = mutableListOf<Int>()
+    var cursor = timeline.getFirstWindowIndex(true)
+    var guard = 0
+    while (cursor != C.INDEX_UNSET && guard++ < count + 1) {
+        order.add(cursor)
+        cursor = timeline.getNextWindowIndex(cursor, Player.REPEAT_MODE_OFF, true)
+    }
+    target.replaceMediaItem(index, targetItem)
+    if (order.size == count && index in order) {
+        target.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
+    }
+}
+
     /**
      * In ExoPlayer, replaceMediaItem() internally removes and re-inserts the
      * item into ShuffleOrder at a completely random position (using
@@ -223,28 +242,187 @@ internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Bool
     @MainThread
 internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem: MediaItem) {
         if (index !in 0 until player.mediaItemCount) return
-        if (!player.shuffleModeEnabled || player.currentTimeline.isEmpty) {
-            player.replaceMediaItem(index, mediaItem)
-        } else {
-            val timeline = player.currentTimeline
-            val count = player.mediaItemCount
-            val order = mutableListOf<Int>()
-            var cursor = timeline.getFirstWindowIndex(true)
-            var guard = 0
-            while (cursor != C.INDEX_UNSET && guard++ < count + 1) {
-                order.add(cursor)
-                cursor = timeline.getNextWindowIndex(cursor, Player.REPEAT_MODE_OFF, true)
-            }
-            player.replaceMediaItem(index, mediaItem)
-            if (order.size == count && index in order) {
-                player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
-            }
-        }
-        val standby = secondaryPlayer
-        if (standby != null && crossfadeStandbyArmed && index in 0 until standby.mediaItemCount) {
-            standby.replaceMediaItem(index, mediaItem)
+        val targetItem = player.getMediaItemAt(index).manualQueueId()?.let { id ->
+            if (mediaItem.manualQueueId() == null) mediaItem.withManualQueueId(id) else mediaItem
+        } ?: mediaItem
+        // Replacing an item the renderers already read into resets the playing song; name the caller.
+        PlaybackDiagnostics.event(
+            "Queue",
+            "replace index=$index playing=${player.currentMediaItemIndex}@${player.currentPosition}ms " +
+                "buffered=${player.bufferedPosition}ms by=${Throwable().stackTrace.getOrNull(1)?.let { "${it.className.substringAfterLast('.')}.${it.methodName}" }}",
+        )
+        replaceMediaItemPreservingShuffleOn(player, index, targetItem)
+        val standby = currentStandby()
+        if (standby != null && standby !== player && crossfadeStandbyArmed && index in 0 until standby.mediaItemCount) {
+            replaceMediaItemPreservingShuffleOn(standby, index, targetItem)
         }
     }
+
+/**
+ * Snapshot + reordered queue produced by enabling or disabling One-Time Queue Shuffle.
+ */
+internal data class OneTimeShuffleResult<T>(
+    val queue: List<T>,
+    val currentIndex: Int,
+    val originalQueue: List<T>?,
+)
+
+/**
+ * Pure, unit-testable queue & index transitions for One-Time Queue Shuffle
+ * (`persistentShuffle == false`) and Persistent Shuffle (`persistentShuffle == true`).
+ */
+internal object ShuffleQueueLogic {
+
+    /**
+     * Stable key for matching tracks across stream resolution / metadata enrichment:
+     * genuine local files keep their path/URI; streamed tracks match by normalized artist|title
+     * (never by transient resolved URLs or lazily-learned videoIds).
+     */
+    fun stableTrackKey(track: PlayableTrack): String =
+        if (track.isLocalTrack()) {
+            "local:${track.playbackUrl.orEmpty()}"
+        } else {
+            "${track.artist.normalizeTrackText().lowercase()}|${track.title.normalizeTrackText().lowercase()}"
+        }
+
+    fun <T> enableOneTimeShuffle(
+        queue: List<T>,
+        currentIndex: Int,
+        originalSnapshot: List<T>? = null,
+        random: Random = Random.Default,
+    ): OneTimeShuffleResult<T> {
+        if (queue.isEmpty()) {
+            return OneTimeShuffleResult(queue = emptyList(), currentIndex = -1, originalQueue = null)
+        }
+        val safeIndex = currentIndex.coerceIn(queue.indices)
+        val snapshot = originalSnapshot?.takeIf { it.isNotEmpty() } ?: queue.toList()
+        if (queue.size == 1) {
+            return OneTimeShuffleResult(queue = queue.toList(), currentIndex = 0, originalQueue = snapshot)
+        }
+        val currentTrack = queue[safeIndex]
+        val remaining = queue.indices
+            .filter { it != safeIndex }
+            .map { queue[it] }
+            .shuffled(random)
+        return OneTimeShuffleResult(
+            queue = listOf(currentTrack) + remaining,
+            currentIndex = 0,
+            originalQueue = snapshot,
+        )
+    }
+
+    fun <T> disableOneTimeShuffle(
+        shuffledQueue: List<T>,
+        currentIndex: Int,
+        originalQueue: List<T>?,
+        keyOf: (T) -> String,
+    ): OneTimeShuffleResult<T> {
+        if (shuffledQueue.isEmpty()) {
+            return OneTimeShuffleResult(queue = emptyList(), currentIndex = -1, originalQueue = null)
+        }
+        val safeIndex = currentIndex.coerceIn(shuffledQueue.indices)
+        val activeTrack = shuffledQueue[safeIndex]
+        if (originalQueue.isNullOrEmpty()) {
+            return OneTimeShuffleResult(
+                queue = shuffledQueue.toList(),
+                currentIndex = safeIndex,
+                originalQueue = null,
+            )
+        }
+
+        val remainingCounts = HashMap<String, Int>()
+        for (item in shuffledQueue) {
+            val k = keyOf(item)
+            remainingCounts[k] = (remainingCounts[k] ?: 0) + 1
+        }
+        val restored = ArrayList<T>(shuffledQueue.size)
+        for (orig in originalQueue) {
+            val k = keyOf(orig)
+            val left = remainingCounts[k] ?: 0
+            if (left > 0) {
+                restored.add(orig)
+                remainingCounts[k] = left - 1
+            }
+        }
+        if (remainingCounts.values.any { it > 0 }) {
+            val usedInOriginal = HashMap<String, Int>()
+            for (orig in restored) {
+                val k = keyOf(orig)
+                usedInOriginal[k] = (usedInOriginal[k] ?: 0) + 1
+            }
+            for (item in shuffledQueue) {
+                val k = keyOf(item)
+                val skip = usedInOriginal[k] ?: 0
+                if (skip > 0) {
+                    usedInOriginal[k] = skip - 1
+                } else {
+                    restored.add(item)
+                }
+            }
+        }
+
+        val activeKey = keyOf(activeTrack)
+        val restoredIndex = restored.indexOfFirst { it === activeTrack }
+            .takeIf { it >= 0 }
+            ?: restored.indexOfFirst { keyOf(it) == activeKey }
+                .takeIf { it >= 0 }
+            ?: 0
+
+        return OneTimeShuffleResult(
+            queue = restored,
+            currentIndex = restoredIndex,
+            originalQueue = null,
+        )
+    }
+
+    fun <T> resolveNextIndex(
+        queue: List<T>,
+        currentIndex: Int,
+        shuffleEnabled: Boolean,
+        persistentShuffle: Boolean,
+        repeatMode: Int,
+        unavailableKeys: Set<String> = emptySet(),
+        playedKeys: Set<String> = emptySet(),
+        wrapWhenPersistentOrSequential: Boolean = true,
+        keyOf: (T) -> String,
+        random: Random = Random.Default,
+    ): Int {
+        if (queue.isEmpty()) return C.INDEX_UNSET
+        val start = (currentIndex + 1).coerceAtLeast(0)
+        val useDynamicRandom = shuffleEnabled && persistentShuffle
+        val ordered = if (useDynamicRandom) {
+            val historyFilter = if (wrapWhenPersistentOrSequential) emptySet() else playedKeys
+            queue.indices.toList()
+                .shuffled(random)
+                .sortedBy { keyOf(queue[it]) in playedKeys }
+                .filter { keyOf(queue[it]) !in historyFilter }
+        } else {
+            val shouldWrap = if (shuffleEnabled) {
+                repeatMode == Player.REPEAT_MODE_ALL
+            } else {
+                wrapWhenPersistentOrSequential || repeatMode == Player.REPEAT_MODE_ALL
+            }
+            (start until queue.size) + if (shouldWrap) (0 until start.coerceAtMost(queue.size)) else emptyList()
+        }
+        return ordered.firstOrNull { it != currentIndex && keyOf(queue[it]) !in unavailableKeys }
+            ?: C.INDEX_UNSET
+    }
+
+    fun <T> resolvePreviousIndex(
+        queue: List<T>,
+        currentIndex: Int,
+        repeatMode: Int,
+        unavailableKeys: Set<String> = emptySet(),
+        keyOf: (T) -> String,
+    ): Int {
+        if (queue.isEmpty()) return C.INDEX_UNSET
+        val start = currentIndex - 1
+        val wrapRepeat = repeatMode == Player.REPEAT_MODE_ALL
+        val ordered = (start downTo 0) + if (wrapRepeat) (queue.lastIndex downTo 0) else emptyList()
+        return ordered.firstOrNull { keyOf(queue[it]) !in unavailableKeys }
+            ?: C.INDEX_UNSET
+    }
+}
 
 /**
  * Shuffled [indices] with songs not yet played this queue session first.
@@ -257,27 +435,136 @@ internal fun MusicPlayer.shuffledUnplayedFirst(indices: List<Int>, keyAt: (Int) 
     }
 
 /** [wrap] = false stops at the end of the queue (shuffle: no replays) instead
- *  of starting the songs over; manual next keeps wrapping. */
-internal fun MusicPlayer.nextQueueIndex(state: MusicPlayerState, wrap: Boolean = true): Int {
-        val queue = state.queue
-        if (queue.isEmpty()) return C.INDEX_UNSET
-        val start = (state.currentIndex + 1).coerceAtLeast(0)
-        val ordered = (start until queue.size) + if (wrap) (0 until start) else emptyList()
-        return ordered.firstOrNull { it != state.currentIndex && queue[it].mediaIdKey() !in unavailableMediaIds }
-            ?: C.INDEX_UNSET
+ *  of starting the songs over; manual next keeps wrapping when persistent or sequential. */
+internal fun MusicPlayer.nextQueueIndex(
+    state: MusicPlayerState,
+    wrap: Boolean = true,
+    persistentShuffle: Boolean = persistentShufflePref,
+): Int {
+        val played = synchronized(playHistory) { playHistory.toHashSet() }
+        return ShuffleQueueLogic.resolveNextIndex(
+            queue = state.queue,
+            currentIndex = state.currentIndex,
+            shuffleEnabled = state.shuffleEnabled,
+            persistentShuffle = persistentShuffle,
+            repeatMode = state.repeatMode,
+            unavailableKeys = unavailableMediaIds,
+            playedKeys = played,
+            wrapWhenPersistentOrSequential = wrap,
+            keyOf = PlayableTrack::mediaIdKey,
+        )
     }
 
-internal fun MusicPlayer.previousQueueIndex(state: MusicPlayerState): Int {
-        val queue = state.queue
-        if (queue.isEmpty()) return C.INDEX_UNSET
-        val start = state.currentIndex - 1
-        // Manual navigation only: repeat-one wraps like repeat-all so a
-        // manual previous never silently does nothing (auto-advance still
-        // replays in place on ONE via handleNaturalTrackEnd).
-        val wrapRepeat = state.repeatMode == Player.REPEAT_MODE_ALL
-        val ordered = (start downTo 0) + if (wrapRepeat) (queue.lastIndex downTo 0) else emptyList()
-        return ordered.firstOrNull { queue[it].mediaIdKey() !in unavailableMediaIds }
-            ?: C.INDEX_UNSET
+internal fun MusicPlayer.previousQueueIndex(state: MusicPlayerState): Int =
+    ShuffleQueueLogic.resolvePreviousIndex(
+        queue = state.queue,
+        currentIndex = state.currentIndex,
+        repeatMode = state.repeatMode,
+        unavailableKeys = unavailableMediaIds,
+        keyOf = PlayableTrack::mediaIdKey,
+    )
+
+@MainThread
+internal fun MusicPlayer.enableOneTimeShuffleOnPlayer(currentIndex: Int) {
+        val count = player.mediaItemCount
+        if (count == 0) {
+            oneTimeShuffleActive = true
+            player.shuffleModeEnabled = false
+            return
+        }
+        val safeCurrent = currentIndex.coerceIn(0, count - 1)
+        val allItems = (0 until count).map { player.getMediaItemAt(it) }
+        val currentTracks = allItems.map { it.toPlayableTrack() }
+        val plan = ShuffleQueueLogic.enableOneTimeShuffle(
+            queue = currentTracks.indices.toList(),
+            currentIndex = safeCurrent,
+            originalSnapshot = null,
+        )
+        originalUnshuffledQueue = originalUnshuffledQueue ?: currentTracks
+        if (count > 1) {
+            if (safeCurrent != 0) {
+                player.moveMediaItem(safeCurrent, 0)
+            }
+            val restMediaItems = plan.queue.drop(1).map { allItems[it] }
+            player.removeMediaItems(1, count)
+            player.addMediaItems(1, restMediaItems)
+        }
+        player.shuffleModeEnabled = false
+        oneTimeShuffleActive = true
+    }
+
+@MainThread
+internal fun MusicPlayer.disableOneTimeShuffleOnPlayer(currentIndex: Int) {
+        val count = player.mediaItemCount
+        val savedOriginal = originalUnshuffledQueue
+        oneTimeShuffleActive = false
+        originalUnshuffledQueue = null
+        player.shuffleModeEnabled = false
+        if (count == 0 || savedOriginal.isNullOrEmpty()) return
+        val safeCurrent = currentIndex.coerceIn(0, count - 1)
+        val liveItems = (0 until count).map { player.getMediaItemAt(it) }
+        val liveTracks = liveItems.map { it.toPlayableTrack() }
+        val plan = ShuffleQueueLogic.disableOneTimeShuffle(
+            shuffledQueue = liveTracks,
+            currentIndex = safeCurrent,
+            originalQueue = savedOriginal,
+            keyOf = ShuffleQueueLogic::stableTrackKey,
+        )
+        val pool = HashMap<String, ArrayDeque<MediaItem>>()
+        for (i in 0 until count) {
+            if (i == safeCurrent) continue
+            val k = ShuffleQueueLogic.stableTrackKey(liveTracks[i])
+            pool.getOrPut(k) { ArrayDeque() }.addLast(liveItems[i])
+        }
+        fun takeMediaItem(track: PlayableTrack): MediaItem {
+            val k = ShuffleQueueLogic.stableTrackKey(track)
+            return pool[k]?.removeFirstOrNull() ?: track.toMediaItem()
+        }
+        val targetIndex = plan.currentIndex.coerceIn(plan.queue.indices)
+        val beforeItems = plan.queue.subList(0, targetIndex).map(::takeMediaItem)
+        val afterItems = plan.queue.subList(targetIndex + 1, plan.queue.size).map(::takeMediaItem)
+
+        if (safeCurrent + 1 < count) {
+            player.removeMediaItems(safeCurrent + 1, count)
+        }
+        if (safeCurrent > 0) {
+            player.removeMediaItems(0, safeCurrent)
+        }
+        if (beforeItems.isNotEmpty()) {
+            player.addMediaItems(0, beforeItems)
+        }
+        if (afterItems.isNotEmpty()) {
+            player.addMediaItems(beforeItems.size + 1, afterItems)
+        }
+    }
+
+@MainThread
+internal fun MusicPlayer.flattenPersistentShuffleToOneTimeOnPlayer() {
+        val count = player.mediaItemCount
+        if (count == 0) {
+            player.shuffleModeEnabled = false
+            oneTimeShuffleActive = true
+            return
+        }
+        val liveOrder = currentPlayOrder(player)
+        val currentIndex = player.currentMediaItemIndex.coerceIn(0, count - 1)
+        val allItems = (0 until count).map { player.getMediaItemAt(it) }
+        val unshuffledTracks = allItems.map { it.toPlayableTrack() }
+        originalUnshuffledQueue = originalUnshuffledQueue ?: unshuffledTracks
+        if (count > 1 && liveOrder.size == count) {
+            val pos = liveOrder.indexOf(currentIndex).takeIf { it >= 0 } ?: 0
+            val rotatedIndices = liveOrder.subList(pos, liveOrder.size) + liveOrder.subList(0, pos)
+            if (currentIndex != 0) {
+                player.moveMediaItem(currentIndex, 0)
+            }
+            val restMediaItems = rotatedIndices.drop(1).map { allItems[it] }
+            player.removeMediaItems(1, count)
+            player.addMediaItems(1, restMediaItems)
+        }
+        player.shuffleModeEnabled = false
+        oneTimeShuffleActive = true
+        preloadNextQueueItem(player.currentMediaItemIndex)
+        refresh(player)
     }
 
     @MainThread
@@ -293,6 +580,7 @@ internal fun MusicPlayer.playPendingQueueItem(index: Int, pendingState: MusicPla
                 sourceLabel = pendingState.sourceLabel,
                 endlessDiscover = pendingState.isEndlessQueue,
                 startShuffled = pendingState.shuffleEnabled,
+                preserveExistingQueueOrder = true,
             )
         }
     }
@@ -302,14 +590,16 @@ internal fun MusicPlayer.playPendingQueueItem(index: Int, pendingState: MusicPla
      * The loader thread may have already opened its own resolve of this
      * placeholder and started audible playback while the app-level resolve
      * was still in flight: rewinding to zero then replays the intro seconds
-     * ("plays a moment then jumps"). Only seek when still at the very start.
+     * ("plays a moment then jumps"). A suspended queue can supply its exact seek position.
      */
     @MainThread
-internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String) {
+internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String, heldPositionMs: Long?) {
         val alreadyAudible = player.currentMediaItemIndex == index &&
             player.currentMediaItem?.mediaId == expectedMediaId &&
             (player.isPlaying || player.currentPosition > 1_500L)
-        if (!alreadyAudible) {
+        if (heldPositionMs != null) {
+            player.seekTo(index, heldPositionMs)
+        } else if (!alreadyAudible) {
             player.seekToDefaultPosition(index)
         }
         resetRenderWatchdog()
@@ -321,7 +611,7 @@ internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String) {
     }
 
     @MainThread
-internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
+internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int, heldPositionMs: Long? = null) {
         if (index !in 0 until player.mediaItemCount) {
             playPendingQueueItem(index, _state.value)
             return
@@ -377,7 +667,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
             }
             PlaybackStartupLog.cacheLookupStart()
             PlaybackStartupLog.cacheLookupEnd(hit = true)
-            takeOverPlayback(index, mediaItem.mediaId)
+            takeOverPlayback(index, mediaItem.mediaId, heldPositionMs)
             val playing = prepared
             scheduleStartupFollowUp { preloadNextQueueItem(index) }
             if (playing != null && !playing.isLossless && playing.audioCodec != "DOLBY ATMOS") {
@@ -392,7 +682,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
         }
 
         val expectedMediaId = mediaItem.mediaId
-        resetPlayhead(0L, expectedMediaId)
+        resetPlayhead(heldPositionMs ?: 0L, expectedMediaId)
         resetRenderWatchdog()
         resolvingMediaIds[expectedMediaId] = generation
         // Screen-off continuity: do NOT player.pause() here. Pausing drops
@@ -407,7 +697,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
             it.copy(
                 current = track,
                 currentIndex = index,
-                positionMs = 0L,
+                positionMs = heldPositionMs ?: 0L,
                 bufferedPositionMs = 0L,
                 durationMs = track.durationMs ?: findKnownDuration(track) ?: 0L,
                 isPlaying = true,
@@ -422,6 +712,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
                 isLossless = false,
                 bitDepth = null,
                 samplingRateKHz = null,
+                playingQualityTier = null,
             )
         }
         decodedSampleRateHz = 0
@@ -453,7 +744,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
                     cacheCurrentTrackStream(resolved)
                     learnQueueVideoId(index, track, resolved.youtubeCandidate?.videoId, resolved.rematchedFromVideoId)
                     replaceMediaItemPreservingShuffle(index, track.toMediaItem(resolved))
-                    takeOverPlayback(index, expectedMediaId)
+                    takeOverPlayback(index, expectedMediaId, heldPositionMs)
                     enrichUpcomingQueue(index)
                     if (!resolved.isLossless && resolved.audioCodec != "DOLBY ATMOS") {
                         scheduleQualityUpgrade(
@@ -498,7 +789,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
                             logStreamEvent("queue-prepare-yt-fallback", ytFallback, retry = 0)
                             cacheCurrentTrackStream(ytFallback)
                             replaceMediaItemPreservingShuffle(index, track.toMediaItem(ytFallback))
-                            takeOverPlayback(index, expectedMediaId)
+                            takeOverPlayback(index, expectedMediaId, heldPositionMs)
                             enrichUpcomingQueue(index)
                             scheduleDeferredRecommendations()
                             preloadNextQueueItem(index)
@@ -558,6 +849,7 @@ internal fun MusicPlayer.cancelActiveUpgrade() {
         activeUpgradeTargetQuality = null
         activeUpgradeDeferred?.cancel()
         activeUpgradeDeferred = null
+        _state.update { if (it.isQualityUpgradePending) it.copy(isQualityUpgradePending = false) else it }
     }
 
 internal fun MusicPlayer.cancelPendingPlaybackResolution() {
@@ -602,3 +894,11 @@ internal fun MusicPlayer.runStartupFollowUp() {
         block()
     }
 
+
+internal fun playOrderWithInsertedNext(order: List<Int>, currentIndex: Int, insertionIndex: Int, count: Int): List<Int> {
+    val shifted = order.map { if (it >= insertionIndex) it + count else it }.toMutableList()
+    val current = if (currentIndex >= insertionIndex) currentIndex + count else currentIndex
+    val afterCurrent = (shifted.indexOf(current) + 1).coerceAtLeast(0)
+    shifted.addAll(afterCurrent, (insertionIndex until insertionIndex + count).toList())
+    return shifted
+}

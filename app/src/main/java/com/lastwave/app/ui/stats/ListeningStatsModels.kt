@@ -7,7 +7,6 @@ enum class StatsTimeRange(val label: String) {
     WEEK("Week"),
     MONTH_TO_DATE("Month"),
     YEAR_TO_DATE("Year"),
-    ALL_TIME("All Time"),
 }
 
 enum class TimelineMetric(val label: String) {
@@ -157,7 +156,7 @@ data class ListeningStatsUiState(
     val longestStreak: Int = 0,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
-    val selectedRange: StatsTimeRange = StatsTimeRange.ALL_TIME,
+    val selectedRange: StatsTimeRange = StatsTimeRange.MONTH_TO_DATE,
     val selectedTimelineMetric: TimelineMetric = TimelineMetric.PLAY_COUNT,
     val selectedCategory: CategoryFilter = CategoryFilter.SONG,
     val totalListeningLabel: String = "0m",

@@ -2,6 +2,7 @@ package com.lastwave.wear.ui
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -27,6 +28,16 @@ fun WearAppRoot(app: WearApp) {
     val tracks by app.repository.playlistTracks.collectAsStateWithLifecycle()
     val totals by app.repository.playlistTotalCounts.collectAsStateWithLifecycle()
     val lyrics by app.repository.lyricsCache.collectAsStateWithLifecycle()
+    val syncError by app.repository.syncError.collectAsStateWithLifecycle()
+    val isSyncingPlaylists by app.repository.isSyncingPlaylists.collectAsStateWithLifecycle()
+    val loadingPlaylistIds by app.repository.loadingPlaylistIds.collectAsStateWithLifecycle()
+    val playbackError by app.repository.playbackError.collectAsStateWithLifecycle()
+
+    LaunchedEffect(playlists, connected) {
+        if (connected && playlists.isNotEmpty()) {
+            app.syncClient.prefetchPlaylistTracksIfNeeded()
+        }
+    }
 
     fun command(value: PlaybackCommand) {
         if (!outputOnWatch) {
@@ -98,12 +109,14 @@ fun WearAppRoot(app: WearApp) {
                     onAction = { action -> command(PlaybackCommand(action, songId = state.songId)) },
                     onSeekTo = { position -> command(PlaybackCommand(PlaybackCommand.Action.SEEK, positionMs = position, songId = state.songId)) },
                     onAdjustVolume = ::adjustVolume,
-                    onLyrics = { nav.navigate("lyrics") }, onQueue = { nav.navigate("queue") })
+                    onLyrics = { nav.navigate("lyrics") }, onQueue = { nav.navigate("queue") },
+                    playbackError = if (outputOnWatch) playbackError else null)
             }
             composable("playlists") {
                 BrowseScreen(playlists, connected, retry, onOpenPlaylist = { playlist ->
                     nav.navigate("playlist/${Uri.encode(playlist.id)}")
-                }, standalone = outputOnWatch)
+                }, standalone = outputOnWatch, isSyncing = isSyncingPlaylists, syncError = syncError,
+                    onRefresh = { scope.launch { app.syncClient.requestPlaylists() } })
             }
             composable("playlist/{id}") { entry ->
                 val id = entry.arguments?.getString("id").orEmpty()
@@ -127,6 +140,8 @@ fun WearAppRoot(app: WearApp) {
                     onRetry = retry,
                     contentVersion = playlist?.contentVersion ?: 0,
                     standalone = outputOnWatch,
+                    isLoading = id in loadingPlaylistIds,
+                    syncError = syncError,
                 )
             }
             composable("queue") {
@@ -145,6 +160,7 @@ fun WearAppRoot(app: WearApp) {
                     } },
                     onSeekTo = { position -> command(PlaybackCommand(PlaybackCommand.Action.SEEK,
                         positionMs = position, songId = state.songId)) },
+                    outputOnWatch = outputOnWatch,
                 )
             }
         }

@@ -14,18 +14,11 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
-import org.junit.Before
 import org.junit.Test
 
 class MusicRecommendationSessionTest {
     private val api = mockk<InnerTubeMusicApi>(relaxed = true)
 
-    @Before
-    fun catalogMatchesSuppliedMetadata() {
-        coEvery { api.findBestMatchOrNull(any(), any(), false, any()) } coAnswers {
-            YouTubeMusicTrack("catalog", firstArg(), secondArg(), durationSeconds = arg<Long?>(3)?.div(1_000L)?.toInt())
-        }
-    }
     private fun page(vararg songs: YouTubeMusicTrack, next: String? = null) = HomePage(
         shelves = listOf(HomeShelf("For you", items = songs.map { HomeShelfItem.Track(it) })),
         continuationToken = next,
@@ -79,18 +72,55 @@ class MusicRecommendationSessionTest {
     }
 
     @Test
-    fun fullyFilteredRecommendationsStopAfterSixRequests() = runBlocking<Unit> {
-        val heard = (1..20).map { YouTubeMusicTrack("heard$it", "Song $it", "Artist") }
+    fun emptyBatchesContinueSearchingButTheSessionStaysBounded() = runBlocking<Unit> {
+        val heard = (1..40).map { YouTubeMusicTrack("heard$it", "Song $it", "Artist") }
         coEvery { api.fetchHomePage() } returns page(*heard.toTypedArray())
         coEvery { api.fetchRelatedSongs(any(), limit = 40) } returns heard
         val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
-        val result = session.next(heard.map { GeneratedTrack(it.title, it.artist).key }.toSet(), emptySet(), emptySet())
+        val keys = heard.map { GeneratedTrack(it.title, it.artist).key }.toSet()
+        val first = session.next(keys, emptySet(), emptySet())
 
-        assertThat(result.continuationToken).isNull()
-        assertThat(session.requestCount).isEqualTo(6)
-        coVerify(exactly = 5) { api.fetchRelatedSongs(any(), limit = 40) }
-        session.next(emptySet(), emptySet(), emptySet())
-        assertThat(session.requestCount).isEqualTo(6)
+        assertThat(first.tracks()).isEmpty()
+        assertThat(first.continuationToken).isNotNull()
+        repeat(4) { session.next(keys, emptySet(), emptySet()) }
+        assertThat(session.requestCount).isEqualTo(24)
+        assertThat(session.next(keys, emptySet(), emptySet()).continuationToken).isNull()
+    }
+
+    @Test
+    fun findsFreshSongsBeyondTheFirstEmptyBatch() = runBlocking<Unit> {
+        val heard = (1..12).map { YouTubeMusicTrack("heard$it", "Song $it", "Artist") }
+        val fresh = YouTubeMusicTrack("fresh-later", "Hidden Gem", "New Artist")
+        coEvery { api.fetchHomePage() } returns page(*heard.toTypedArray())
+        coEvery { api.fetchRelatedSongs(any(), limit = 40) } returns heard
+        coEvery { api.fetchRelatedSongs("heard6", limit = 40) } returns listOf(fresh)
+        val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
+        val keys = heard.map { GeneratedTrack(it.title, it.artist).key }.toSet()
+        assertThat(session.next(keys, emptySet(), emptySet()).tracks()).isEmpty()
+
+        assertThat(session.next(keys, emptySet(), emptySet()).tracks()).containsExactly(fresh)
+    }
+
+    @Test
+    fun previouslyShownUnheardSongsAreAvailableWhenFreshSourcesRunOut() = runBlocking<Unit> {
+        val shown = YouTubeMusicTrack("shown", "Unheard Song", "Artist")
+        val blocked = YouTubeMusicTrack("blocked", "Blocked Song", "Other Artist")
+        coEvery { api.fetchHomePage() } returns page(shown, blocked)
+        val shownKeys = setOf(GeneratedTrack(shown.title, shown.artist).key)
+        val blockedKeys = setOf(GeneratedTrack(blocked.title, blocked.artist).key)
+        val session = MusicRecommendationSession(api, HomeChip("Music"), shownKeys)
+
+        assertThat(session.next(emptySet(), emptySet(), blockedKeys).tracks()).containsExactly(shown)
+    }
+
+    @Test
+    fun personalSeedsTakePriorityWhenHomeHasNoPlayableSongs() = runBlocking<Unit> {
+        val fresh = YouTubeMusicTrack("taste", "Taste Match", "Favorite Artist")
+        coEvery { api.fetchHomePage() } returns HomePage()
+        coEvery { api.fetchRelatedSongs("favorite", limit = 40) } returns listOf(fresh)
+        val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet(), personalSeeds = listOf("favorite"))
+
+        assertThat(session.next(emptySet(), emptySet(), emptySet()).tracks()).containsExactly(fresh)
     }
 
     @Test
@@ -125,29 +155,31 @@ class MusicRecommendationSessionTest {
         assertThat(result.tracks()).containsExactly(fresh)
     }
     @Test
-    fun rejectsUnmatchedAndPlaceholderMetadata() = runBlocking<Unit> {
-        val wrong = YouTubeMusicTrack("wrong", "Song", "Wrong Artist")
+    fun knownCatalogRowsRenderWithoutNetworkSearchAndRejectPlaceholderMetadata() = runBlocking<Unit> {
         val unknown = YouTubeMusicTrack("unknown", "Unknown", "Unknown Artist")
         val correct = YouTubeMusicTrack("correct", "Correct Song", "Correct Artist")
-        coEvery { api.fetchHomePage() } returns page(wrong, unknown, correct)
-        coEvery { api.findBestMatchOrNull("Song", "Wrong Artist", false, any()) } returns
-            wrong.copy(artist = "Actual Artist")
+        coEvery { api.fetchHomePage() } returns page(unknown, correct)
+        coEvery { api.findBestMatchOrNull(any(), any(), any(), any()) } throws RuntimeException("Search offline")
 
         val result = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
             .next(emptySet(), emptySet(), emptySet())
 
         assertThat(result.tracks()).containsExactly(correct)
-        coVerify(exactly = 0) { api.findBestMatchOrNull("Unknown", "Unknown Artist", any(), any()) }
+        coVerify(exactly = 0) { api.findBestMatchOrNull(any(), any(), any(), any()) }
     }
 
     @Test
-    fun heardSongsAreFilteredBeforeCatalogLookups() = runBlocking<Unit> {
-        val songs = (1..30).map { YouTubeMusicTrack("video$it", "Song $it", "Artist $it") }
-        coEvery { api.fetchHomePage() } returns page(*songs.toTypedArray())
-        val heard = songs.take(29).map { GeneratedTrack(it.title, it.artist).key }.toSet()
-        val result = MusicRecommendationSession(api, HomeChip("Music"), emptySet()).next(heard, emptySet(), emptySet())
-        assertThat(result.tracks()).containsExactly(songs.last())
-        coVerify(exactly = 1) { api.findBestMatchOrNull(any(), any(), false, any()) }
+    fun heardAndPreviouslyShownUploadsAreSkippedByNormalizedSongIdentity() = runBlocking<Unit> {
+        val oldUpload = YouTubeMusicTrack("old", "Heard Song (Official Video)", "Artist - Topic")
+        val shownAgain = YouTubeMusicTrack("shown", "Shown Song (Official Audio)", "Other Artist")
+        val fresh = YouTubeMusicTrack("fresh", "Fresh Song", "Fresh Artist")
+        coEvery { api.fetchHomePage() } returns page(oldUpload, shownAgain, fresh)
+        val shown = setOf(com.lastwave.app.util.normalizedDiscoveryKey("Shown Song", "Other Artist"))
+        val heard = setOf(com.lastwave.app.util.normalizedDiscoveryKey("Heard Song", "Artist"))
+        val result = MusicRecommendationSession(api, HomeChip("Music"), shown)
+            .next(heard, emptySet(), emptySet())
+
+        assertThat(result.tracks()).containsExactly(fresh)
     }
 
     @Test
@@ -158,20 +190,10 @@ class MusicRecommendationSessionTest {
         val first = session.next(emptySet(), emptySet(), emptySet())
         assertThat(first.tracks()).hasSize(12)
         assertThat(first.continuationToken).isNotNull()
-        coVerify(exactly = 12) { api.findBestMatchOrNull(any(), any(), false, any()) }
+        coVerify(exactly = 0) { api.findBestMatchOrNull(any(), any(), false, any()) }
         val second = session.next(emptySet(), emptySet(), emptySet())
         assertThat(second.tracks()).containsExactlyElementsIn(songs.drop(12)).inOrder()
         coVerify(exactly = 1) { api.fetchHomePage() }
-    }
-
-    @Test
-    fun metadataRequiresSameTitleArtistTakeAndDuration() {
-        val song = YouTubeMusicTrack("a", "Night Song", "Artist", durationSeconds = 200)
-        assertThat(metadataAgrees(song, song.copy(videoId = "b"))).isTrue()
-        assertThat(metadataAgrees(song, song.copy(title = "Night Song 2"))).isFalse()
-        assertThat(metadataAgrees(song, song.copy(artist = "Other Artist"))).isFalse()
-        assertThat(metadataAgrees(song, song.copy(title = "Night Song (Live)"))).isFalse()
-        assertThat(metadataAgrees(song, song.copy(durationSeconds = 300))).isFalse()
     }
 
     @Test

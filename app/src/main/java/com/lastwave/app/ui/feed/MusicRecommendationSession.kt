@@ -6,7 +6,6 @@ import com.lastwave.app.data.music.HomePage
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
-import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.util.cleanScrobbleMetadata
@@ -15,11 +14,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
-import java.util.concurrent.ConcurrentHashMap
 
 private val FAMILIARITY_SHELF_KEYWORDS = listOf(
     "listen again",
@@ -32,7 +27,8 @@ private val FAMILIARITY_SHELF_KEYWORDS = listOf(
     "favorites",
 )
 
-private const val MAX_TRACKS_PER_ARTIST_IN_SESSION = 2
+private const val MAX_TRACKS_PER_ARTIST_IN_BATCH = 2
+private const val MAX_SESSION_REQUESTS = 24
 
 /** Keeps discovery moving when Home contains playlists rather than song rows. */
 internal class MusicRecommendationSession(
@@ -61,9 +57,8 @@ internal class MusicRecommendationSession(
     private val requestedTokens = mutableSetOf<String>()
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
-    private val artistCounts = mutableMapOf<String, Int>()
-    private val metadataGate = Semaphore(24)
-    private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
+    private val deferredShown = ArrayDeque<YouTubeMusicTrack>()
+    private val deferredIds = mutableSetOf<String>()
     private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
 
     init {
@@ -71,38 +66,11 @@ internal class MusicRecommendationSession(
     }
 
     fun enqueueSeeds(seedIds: Collection<String>) {
-        seedIds.forEach { id ->
+        seedIds.toList().asReversed().forEach { id ->
             if (id.isNotBlank() && seeds.size < 48 && queuedSeeds.add(id)) {
-                seeds.addLast(id)
+                seeds.addFirst(id)
             }
         }
-    }
-
-    private suspend fun hasMatchingMetadata(track: YouTubeMusicTrack): Boolean {
-        val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
-        val identity = "${track.videoId}|$title|$artist"
-        verifiedMetadata[identity]?.let { return it }
-        if (title.isBlank() || artist.isBlank() || artist.equals("Unknown Artist", true) ||
-            artist.equals("Various Artists", true) || title.equals("Unknown", true)
-        ) return false
-        val match = try {
-            withTimeoutOrNull(2_200L) {
-                metadataGate.withPermit {
-                    api.findBestMatchOrNull(
-                        title,
-                        artist,
-                        prefetchStreams = false,
-                        expectedDurationMs = track.durationSeconds?.toLong()?.times(1_000L),
-                    )
-                }
-            }
-        } catch (_: Exception) {
-            currentCoroutineContext().ensureActive()
-            null
-        }
-        val valid = match != null && metadataAgrees(track, match)
-        verifiedMetadata[identity] = valid
-        return valid
     }
 
     private val continuation: String?
@@ -117,12 +85,13 @@ internal class MusicRecommendationSession(
     ): HomePage {
         if (exhausted) return HomePage()
         val tracks = mutableListOf<YouTubeMusicTrack>()
+        val artistCounts = mutableMapOf<String, Int>()
         fun queueSeed(videoId: String) {
             if (videoId.isNotBlank() && seeds.size < 48 && queuedSeeds.add(videoId)) {
                 seeds.addLast(videoId)
             }
         }
-        fun accept(rawTrack: YouTubeMusicTrack, seedOnly: Boolean = false) {
+        fun accept(rawTrack: YouTubeMusicTrack, seedOnly: Boolean = false, allowShown: Boolean = false) {
             val (title, artist) = cleanScrobbleMetadata(rawTrack.title, rawTrack.artist)
             val track = rawTrack.copy(title = title, artist = artist)
             if (track.videoId.isBlank()) return
@@ -132,15 +101,19 @@ internal class MusicRecommendationSession(
             val normKey = normalizedDiscoveryKey(track.title, track.artist)
             if (key in heardKeys || normKey in heardKeys || track.videoId in heardVideoIds ||
                 key in excludedKeys || normKey in excludedKeys ||
-                key in previouslyShown || normKey in previouslyShown ||
                 key in songKeys || normKey in songKeys || track.videoId in videoIds
             ) return
+            // Exposure is a ranking signal, not a permanent ban on an unheard song.
+            if (!allowShown && (key in previouslyShown || normKey in previouslyShown)) {
+                if (deferredShown.size < 240 && deferredIds.add(track.videoId)) deferredShown += track
+                return
+            }
             val (_, cleanedArtist) = cleanScrobbleMetadata(track.title, track.artist)
             val primaryArtist = ArtistHelper.primaryArtist(cleanedArtist)
                 .ifBlank { cleanedArtist }
                 .trim()
                 .lowercase()
-            if (primaryArtist.isNotEmpty() && (artistCounts[primaryArtist] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_SESSION) return
+            if (primaryArtist.isNotEmpty() && (artistCounts[primaryArtist] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_BATCH) return
             if (primaryArtist.isNotEmpty()) artistCounts[primaryArtist] = (artistCounts[primaryArtist] ?: 0) + 1
             songKeys += key
             songKeys += normKey
@@ -182,8 +155,9 @@ internal class MusicRecommendationSession(
         // Skip empty/fully-heard pages automatically, with bounded work per batch.
         val targetBatchSize = batchSize.coerceAtLeast(1)
         val maxChecks = maxOf(36, targetBatchSize * 3)
-        repeat(6) {
+        for (attempt in 0 until 6) {
             currentCoroutineContext().ensureActive()
+            if (requestCount >= MAX_SESSION_REQUESTS) break
             requestCount++
             when {
                 candidates.isNotEmpty() -> Unit
@@ -195,6 +169,16 @@ internal class MusicRecommendationSession(
                             api.fetchHomeChip(chip)
                         } else api.fetchHomePage(),
                     )
+                }
+                seeds.isNotEmpty() && (requestCount % 2 == 0 || (playlists.isEmpty() && homeContinuation == null)) -> {
+                    val seed = seeds.removeFirst()
+                    val songs = try {
+                        api.fetchRelatedSongs(seed, limit = 40)
+                    } catch (_: Exception) {
+                        currentCoroutineContext().ensureActive()
+                        emptyList()
+                    }
+                    songs.forEach { candidates += it to false }
                 }
                 playlists.isNotEmpty() -> {
                     val playlistBatch = buildList {
@@ -225,48 +209,14 @@ internal class MusicRecommendationSession(
                     homeContinuation = null
                     acceptPage(api.fetchHomeContinuation(token))
                 }
-                seeds.isNotEmpty() -> {
-                    val seed = seeds.removeFirst()
-                    val songs = try {
-                        api.fetchRelatedSongs(seed, limit = 40)
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        emptyList()
-                    }
-                    songs.forEach { candidates += it to false }
-                }
-                else -> return HomePage()
+                else -> break
             }
             var checkedCount = 0
-            while (candidates.isNotEmpty() && tracks.size < targetBatchSize && checkedCount < maxChecks) {
-                val batch = mutableListOf<YouTubeMusicTrack>()
-                val remaining = targetBatchSize - tracks.size
-                val chunkCap = minOf(24, remaining)
-                while (candidates.isNotEmpty() && batch.size < chunkCap) {
-                    val (rawTrack, seedOnly) = candidates.removeFirst()
-                    if (seedOnly) {
-                        queueSeed(rawTrack.videoId)
-                        continue
-                    }
-                    val (title, artist) = cleanScrobbleMetadata(rawTrack.title, rawTrack.artist)
-                    val key = GeneratedTrack(title, artist).key
-                    val normalized = normalizedDiscoveryKey(title, artist)
-                    val primary = ArtistHelper.primaryArtist(artist).ifBlank { artist }.trim().lowercase()
-                    if (rawTrack.videoId.isBlank() || key in heardKeys || normalized in heardKeys ||
-                        rawTrack.videoId in heardVideoIds || key in excludedKeys || normalized in excludedKeys ||
-                        key in previouslyShown || normalized in previouslyShown || key in songKeys || normalized in songKeys ||
-                        rawTrack.videoId in videoIds || (artistCounts[primary] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_SESSION
-                    ) {
-                        queueSeed(rawTrack.videoId)
-                        continue
-                    }
-                    if (batch.none { it.videoId == rawTrack.videoId }) batch += rawTrack
-                }
-                checkedCount += batch.size
-                val checked = coroutineScope {
-                    batch.map { track -> async { track to hasMatchingMetadata(track) } }.awaitAll()
-                }
-                checked.filter { it.second }.forEach { (track, _) -> accept(track) }
+            // These are catalog rows with a playable video ID already. Searching
+            // each row again delayed the chip and discarded songs on timeout.
+            while (candidates.isNotEmpty() && tracks.size < targetBatchSize && checkedCount++ < maxChecks) {
+                val (track, seedOnly) = candidates.removeFirst()
+                if (hasUsableMusicMetadata(track)) accept(track, seedOnly)
             }
             if (tracks.isNotEmpty()) {
                 return HomePage(
@@ -275,20 +225,22 @@ internal class MusicRecommendationSession(
                 )
             }
         }
-        exhausted = true
-        return HomePage()
+        while (deferredShown.isNotEmpty() && tracks.size < targetBatchSize) {
+            accept(deferredShown.removeFirst(), allowShown = true)
+        }
+        if (requestCount >= MAX_SESSION_REQUESTS || continuation == null) exhausted = true
+        return HomePage(
+            shelves = if (tracks.isEmpty()) emptyList() else listOf(
+                HomeShelf("Music", items = tracks.map { HomeShelfItem.Track(it) }),
+            ),
+            continuationToken = continuation,
+        )
     }
 }
 
-/** Search ranking alone can prefer a popular upload with unrelated metadata. */
-internal fun metadataAgrees(track: YouTubeMusicTrack, catalog: YouTubeMusicTrack): Boolean {
+internal fun hasUsableMusicMetadata(track: YouTubeMusicTrack): Boolean {
     val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
-    val (catalogTitle, catalogArtist) = cleanScrobbleMetadata(catalog.title, catalog.artist)
-    val primary = ArtistHelper.primaryArtist(artist).ifBlank { artist }
-    val catalogPrimary = ArtistHelper.primaryArtist(catalogArtist).ifBlank { catalogArtist }
-    return TextMatch.normalize(TextMatch.baseTitle(title)).isNotBlank() &&
-        TextMatch.normalize(TextMatch.baseTitle(title)) == TextMatch.normalize(TextMatch.baseTitle(catalogTitle)) &&
-        TextMatch.normalize(primary).isNotBlank() && TextMatch.normalize(primary) == TextMatch.normalize(catalogPrimary) &&
-        TextMatch.isSameTake(title, catalogTitle, artist, catalogArtist) &&
-        !TextMatch.isSevereDurationMismatch(track.durationSeconds?.toLong()?.times(1_000L), catalog.durationSeconds)
+    return track.videoId.isNotBlank() && title.isNotBlank() && artist.isNotBlank() &&
+        !title.equals("Unknown", true) && !artist.equals("Unknown Artist", true) &&
+        !artist.equals("Various Artists", true)
 }

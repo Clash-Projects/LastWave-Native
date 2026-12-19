@@ -106,6 +106,7 @@ class InnerTubeMusicApi @Inject constructor(
     internal val failedClientsUntil = ConcurrentHashMap<String, Long>()
     internal val lastResolvedStreams = ConcurrentHashMap<String, YouTubeAudioStream>()
     @Volatile internal var lastSuccessfulClientName: String? = null
+    internal val premiumState = YtPremiumState()
     @Volatile internal var lastVideoClientName: String? = null
     @Volatile internal var cachedVideoCipherContext: PlaybackCipherContext? = null
     @Volatile internal var cachedVideoCipherContextAtMs = 0L
@@ -255,11 +256,8 @@ class InnerTubeMusicApi @Inject constructor(
         // nothing. Asking for the id that does answer saves a request that
         // cannot return anything, on the path that pages through thousands of
         // songs.
-        val browseId = when {
-            com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId) -> YT_LIKED_BROWSE_ID
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = if (com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId)) YT_LIKED_BROWSE_ID
+            else playlistBrowseId(rawId)
 
         val rootResult = runCatching { fetchPlaylistRoot(browseId) }
         val (root, authenticatedAs) = rootResult.getOrNull() ?: run {
@@ -319,18 +317,18 @@ class InnerTubeMusicApi @Inject constructor(
             )
             return@withContext null
         }
-        val containers = if (initialContainers.isNotEmpty()) initialContainers else listOf(root)
         songs += initialSongs
 
         // Follow continuation pages until gone. Safety cap is enormous on
         // purpose (60k tracks) — it only exists to bound a pathological loop.
         fun continuation(containers: List<JsonElement>, pageJson: JsonElement): String? =
             if (playlistPage) {
-                playlistPageContinuationToken(pageJson)
+                // The page's track containers, already walked: playlistPageContinuationToken re-walked it.
+                containers.firstNotNullOfOrNull(::playlistTrackContinuationToken)
             } else {
                 containers.firstNotNullOfOrNull(::genericContinuationToken) ?: genericContinuationToken(pageJson)
             }
-        var token = continuation(containers, root)
+        var token = continuation(initialContainers, root)
         if ((trackLimit != null || progressive) && songs.isNotEmpty()) {
             onPageLoaded?.invoke(songs.toList())
         }
@@ -474,11 +472,8 @@ class InnerTubeMusicApi @Inject constructor(
         val rawId = extractPlaylistId(playlistIdOrUrl)
         if (rawId.isBlank()) return@withContext null
         // The account's liked list is browsed as "VLLM"; "LM" is not a browse id.
-        val browseId = when {
-            com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId) -> YT_LIKED_BROWSE_ID
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = if (com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId)) YT_LIKED_BROWSE_ID
+            else playlistBrowseId(rawId)
         val root = fetchPlaylistRoot(browseId)?.first ?: return@withContext null
         extractArtworkFromHeader(playlistHeader(root), root)
             ?: parseSongRenderers(root).firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) }
@@ -513,8 +508,8 @@ class InnerTubeMusicApi @Inject constructor(
         runCatching { browseRoot(browseId, authenticated = false) }.getOrNull()?.let {
             if (hasPlaylistContent(it)) return it to false
         }
-        // RDCLAK / RD-prefixed IDs (radio/mix) or Liked Music fall back to the "next" endpoint
-        if (browseId.startsWith("RDCLAK") || browseId.startsWith("RD") || isLiked) {
+        // RD-prefixed IDs (radio/mix) or Liked Music fall back to the "next" endpoint
+        if (browseId.removePrefix("VL").startsWith("RD") || isLiked) {
             // The liked list is browsed as "VLM"; "LM" is not a browse id.
             val playlistId = if (isLiked) "VLM" else browseId.removePrefix("VL")
             val auth = ytAuth.connection.value.isConnected
@@ -1196,11 +1191,11 @@ class InnerTubeMusicApi @Inject constructor(
 
     /** Only playlist rows and their continuation, excluding recommendation shelves. */
     internal fun playlistTrackContainers(root: JsonElement): List<JsonElement> {
-        val shelves = mutableListOf<JsonObject>()
-        collectObjects(root, "musicPlaylistShelfRenderer", shelves)
-        collectObjects(root, "musicPlaylistShelfContinuation", shelves)
-        collectObjects(root, "playlistVideoListRenderer", shelves)
-        collectObjects(root, "playlistVideoListContinuation", shelves)
+        // One walk, not four: liked-songs sync parses dozens of large pages right after launch.
+        val shelves = collectObjects(
+            root,
+            listOf("musicPlaylistShelfRenderer", "musicPlaylistShelfContinuation", "playlistVideoListRenderer", "playlistVideoListContinuation"),
+        )
         val validShelves = shelves.filterNot(::isSuggestionShelf)
         if (validShelves.isNotEmpty()) return validShelves
 
@@ -2143,19 +2138,11 @@ class InnerTubeMusicApi @Inject constructor(
             if (!facepileName.isNullOrBlank()) {
                 facepileName
             } else {
-                val beforeMeta = subRuns.takeWhile { run ->
-                    val txt = run.string("text")?.trim().orEmpty()
-                    !txt.matches(com.lastwave.app.util.ArtistHelper.YEAR) &&
-                        txt != "•" && txt != "·" &&
-                        !txt.equals("Playlist", ignoreCase = true) &&
-                        !txt.equals("Album", ignoreCase = true) &&
-                        !txt.equals("EP", ignoreCase = true) &&
-                        !txt.equals("Single", ignoreCase = true) &&
-                        !txt.contains("song", ignoreCase = true) &&
-                        !txt.contains("min", ignoreCase = true)
-                }.mapNotNull { it.string("text")?.trim() }.filter { it.isNotBlank() && it != "," && it != "&" }
-                if (beforeMeta.isNotEmpty()) {
-                    beforeMeta.joinToString(", ")
+                val beforeMeta = com.lastwave.app.util.ArtistHelper.albumArtistFromByline(
+                    subRuns.mapNotNull { it.string("text") },
+                )
+                if (!beforeMeta.isNullOrBlank()) {
+                    beforeMeta
                 } else {
                     header?.obj("straplineTextOne")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }?.joinToString("")?.trim()?.takeIf { it.isNotBlank() }
                         ?: artistFallback.ifBlank { "Various Artists" }
@@ -2168,6 +2155,8 @@ class InnerTubeMusicApi @Inject constructor(
                 ?.obj("onTap")?.obj("innertubeCommand")?.obj("browseEndpoint")?.string("browseId")
 
         val releaseYear = subRuns.mapNotNull { it.string("text") }.firstOrNull { it.trim().matches(com.lastwave.app.util.ArtistHelper.YEAR) }
+        val releaseType = subRuns.mapNotNull { it.string("text") }
+            .firstNotNullOfOrNull { com.lastwave.app.util.ArtistHelper.canonicalReleaseType(it) }
 
         val secondSubtitleRuns = header?.obj("secondSubtitle")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }.orEmpty()
         val durationText = secondSubtitleRuns.firstOrNull { "min" in it.lowercase() || "hour" in it.lowercase() || "sec" in it.lowercase() }
@@ -2228,6 +2217,7 @@ class InnerTubeMusicApi @Inject constructor(
             description = descRuns?.takeIf(String::isNotBlank),
             tracks = tracks,
             otherAlbums = otherAlbums.distinctBy { it.browseId.ifBlank { it.title } },
+            releaseType = releaseType,
         )
     }
 
@@ -2496,8 +2486,19 @@ class InnerTubeMusicApi @Inject constructor(
         parsePlaylistRenderers(fallbackRoot).take(limit)
     }
 
-    /** Full "A, B & C" artist credit for [videoId] from the YouTube Music /next queue entry. */
-    private suspend fun fullArtistCreditFromNext(videoId: String, config: WebConfig): String? = try {
+    /** Returns cached in-memory YouTube Music track metadata matching [videoId] without network I/O. */
+    fun peekCachedTrackByVideoId(videoId: String): YouTubeMusicTrack? {
+        if (videoId.isBlank()) return null
+        return matchCache.values.firstOrNull { it.videoId == videoId }
+    }
+
+    /** Track metadata (including album name and `MPRE*` album browseId) for [videoId] via `/next`. */
+    suspend fun fetchWatchTrackMetadata(videoId: String): YouTubeMusicTrack? = withContext(Dispatchers.IO) {
+        if (videoId.isBlank()) return@withContext null
+        fetchWatchTrackFromNext(videoId, getWebConfig())
+    }
+
+    private suspend fun fetchWatchTrackFromNext(videoId: String, config: WebConfig): YouTubeMusicTrack? = try {
         val root = post(
             url = "$MUSIC_API/next?key=${config.apiKey}&prettyPrint=false",
             body = buildJsonObject {
@@ -2511,12 +2512,16 @@ class InnerTubeMusicApi @Inject constructor(
             callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
         )
         parseRadioResponse(root).tracks.firstOrNull { it.videoId == videoId }
-            ?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (_: Exception) {
         null
     }
+
+    /** Full "A, B & C" artist credit for [videoId] from the YouTube Music /next queue entry. */
+    private suspend fun fullArtistCreditFromNext(videoId: String, config: WebConfig): String? =
+        fetchWatchTrackFromNext(videoId, config)
+            ?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }
 
     /** Fetches rich metadata (title, artist, album, artwork) for a single YouTube video ID */
     suspend fun fetchSongDetails(videoId: String): YouTubeMusicTrack? = withContext(Dispatchers.IO) {
@@ -2555,8 +2560,9 @@ class InnerTubeMusicApi @Inject constructor(
                 }
                 // videoDetails.author is only the uploading channel (the primary
                 // artist). The /next byline carries the full credit, so prefer it
-                // when it names more artists (issue #788).
-                fullArtistCreditFromNext(videoId, config)?.let { full ->
+                // when it names more artists (issue #788), and keep its album metadata.
+                val watchTrack = fetchWatchTrackFromNext(videoId, config)
+                watchTrack?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }?.let { full ->
                     if (full.length > artist.length &&
                         com.lastwave.app.util.ArtistHelper.splitArtists(full).size >
                         com.lastwave.app.util.ArtistHelper.splitArtists(artist).size
@@ -2566,8 +2572,10 @@ class InnerTubeMusicApi @Inject constructor(
                     videoId = videoId,
                     title = title,
                     artist = artist,
+                    album = watchTrack?.album,
                     artworkUrl = artworkUrl ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
                     durationSeconds = durationSec,
+                    albumBrowseId = watchTrack?.albumBrowseId,
                 )
             }
         } catch (_: Exception) {}
@@ -2930,7 +2938,22 @@ class InnerTubeMusicApi @Inject constructor(
     }
 
     internal suspend fun okhttp3.Call.readResponseBody(): Pair<Int, String> =
-        readResponse { it.code to it.body?.string().orEmpty() }
+        readResponse { response ->
+            val body = response.body ?: return@readResponse response.code to ""
+            val source = body.source()
+            val maxBytes = 16L * 1024L * 1024L
+            val length = body.contentLength()
+            if (length > maxBytes) {
+                throw IOException("InnerTube response too large: $length bytes")
+            }
+            val text = source.use {
+                if (it.request(maxBytes + 1)) {
+                    throw IOException("InnerTube response exceeded $maxBytes bytes")
+                }
+                it.readUtf8()
+            }
+            response.code to text
+        }
 
     internal suspend fun <T> okhttp3.Call.readResponse(read: (okhttp3.Response) -> T): T =
         suspendCancellableCoroutine { continuation ->
@@ -2941,6 +2964,10 @@ class InnerTubeMusicApi @Inject constructor(
                 }
 
                 override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    if (!continuation.isActive) {
+                        runCatching { response.close() }
+                        return
+                    }
                     continuation.resumeWith(runCatching { response.use(read) })
                 }
             })

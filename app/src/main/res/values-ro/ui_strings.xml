@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Alegeți sursa cu putere fila de statistici."</string>
+    <string name="set_video_crop_sub" formatted="false">"Decupați videoclipuri muzicale pentru a completa playerul, cu un blur moale sub opera de artă"</string>
+    <string name="ui_follows_player_1_s">"Urmărește acum Jucând • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Muzică ecran complet"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Importă istoricul de ascultare"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Istoricul ascultării pe acest dispozitiv"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Fundal versuri"</string>
+    <string name="ui_resume_import" formatted="false">"Reluare import"</string>
+    <string name="stats_history_sub" formatted="false">"Salvați istoricul complet de ascultare pentru statisticile locale offline. Datele originale sunt păstrate; sincronizarea sare din nou duplicate."</string>
+    <string name="set_stats_provider" formatted="false">"Furnizor de statistici"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Sincronizează istoricul la local"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Imposibil de citit această imagine"</string>
+    <string name="set_display_and_offline">"Afişare &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Fundal &amp; Culori"</string>
+    <string name="player_value_selected">"%1$s selectat"</string>
+    <string name="set_library_sub">"%1$s melodii descărcate • Importă, aspectul principal"</string>
+    <string name="player_value_already_added">"%1$s • Adăugat deja"</string>
+    <string name="player_value_checking_contents">"%1$s • Se verifică conținutul..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Aliniat de cântăreață"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Versuri aliniate la centru"</string>
+    <string name="set_centered_on_screen" formatted="false">"Centrat pe ecran"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Alegeți o calitate înaintea fiecărei descărcări"</string>
+    <string name="dsd_mode_hint" formatted="false">"Alegeți cum DSD stream-uri audio de un bit pentru dispozitivul de redare:"</string>
+    <string name="usb_volume_hint" formatted="false">"Alegeți cum este controlat volumul în timpul redării exclusive USB:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Card clasic de redare acum"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Colaborare &amp; Socială"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Restrânge pictogramele aplicației"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Durata de tranziție a colapsului"</string>
+    <string name="set_controls_and_layout" formatted="false">"Controale &amp; Layout"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Mod de ieșire DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Zecimează la 32-bit Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Direct bi-perfect stream către DAC-uri USB"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Ieșiți din versurile ecranului complet"</string>
+    <string name="set_expand_app_icons" formatted="false">"Extinde pictogramele aplicațiilor"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Durată de tranziţie extinsă"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Mod buton plutitor activ • Card ascuns"</string>
+    <string name="set_home_and_organization" formatted="false">"Acasa &amp; Organizatie"</string>
+    <string name="search_local_match" formatted="false">"MĂSURI LOCALE"</string>
+    <string name="player_lyrics" formatted="false">"RICURI"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Versuri sincronizate rând cu linie"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Versuri &amp; Sincronizare"</string>
+    <string name="player_lyrics_size_value_percent">"Dimensiune versuri: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimizează jucătorul"</string>
+    <string name="set_monet_color_presets" formatted="false">"Presetări de culoare monet"</string>
+    <string name="set_monet_color" formatted="false">"Culoare dinamică monet"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"ACUM JUCĂTOR"</string>
+    <string name="set_bg_style" formatted="false">"Acum se redă fundal"</string>
+    <string name="set_output_and_loudness" formatted="false">"Ieșire &amp; Lungime"</string>
+    <string name="player_playing_queue" formatted="false">"CHESTIUNE DE PLĂTIRE"</string>
+    <string name="set_sync_status">"Listele de redare oglindesc contul dvs. • sincronizat %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Sincronizare silențiabilă în timp real &amp; evidențiere karaoke"</string>
+    <string name="player_repeat_all" formatted="false">"Repetă tot"</string>
+    <string name="player_repeat_off" formatted="false">"Repetare oprită"</string>
+    <string name="player_repeat_one" formatted="false">"Repetă una"</string>
+    <string name="player_shuffle_off" formatted="false">"Amestecare oprită"</string>
+    <string name="player_shuffle_on" formatted="false">"Amestecare activată"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"ARTICOLE TOP"</string>
+    <string name="search_top_playlist" formatted="false">"TOP JUCĂTOR"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Mod volum DAC USB"</string>
+    <string name="search_user" formatted="false">"Utilizator"</string>
+    <string name="set_about_sub">"v%1$s • Limbă, Comunitate, cod sursă"</string>
+    <string name="set_player_design">Stil buton de redare</string>
+    <string name="profile_picture_change">Modifică poza de profil</string>
+    <string name="player_minimize_video_to_16_9">Minimizează videoclipul la 16:9</string>
+    <string name="set_accent_color_label">Culoare accent</string>
+    <string name="set_color_sub">%1$s · presetări și culori personalizate</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importă scrobbe Last.fm în ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min.</string>
+    <string name="pl_artist_album_track_count">"%1$s albume • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Cel mai bun pentru sincronizare lină"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Lossless &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s urmează în așteptare"</string>
+    <string name="common_value_songs">"%1$s melodii"</string>
+    <string name="common_value_tracks">"Melodii %1$s"</string>
+    <string name="common_1_song" formatted="false">"1 melodie"</string>
+    <string name="common_1_track" formatted="false">"1 pistă"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Activ • Amestec DJ personalizat (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Activă • Tranziție identică cu fraza (Auto)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Adaptări la conexiunea dvs. • Până la calitatea Wi-Fi"</string>
+    <string name="player_add" formatted="false">"Adăugare"</string>
+    <string name="mod_add_server_sub" formatted="false">"Adaugă un alt server simultan de adăugare de streaming"</string>
+    <string name="player_add_another_copy" formatted="false">"Adaugă o altă copie"</string>
+    <string name="set_add_key" formatted="false">"Adaugă cheie"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Adaugă supliment de streaming"</string>
+    <string name="player_add_to_value">"Adaugă la %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Adaugă la YouTube Liked"</string>
+    <string name="auth_api_key_hint" formatted="false">"Adăugați mai întâi cheia API mai jos, apoi conectați-vă."</string>
+    <string name="pl_added_value_tracks">"Adăugat %1$s piese"</string>
+    <string name="player_alignment" formatted="false">"Aliniere"</string>
+    <string name="player_already_liked" formatted="false">"I-a plăcut deja"</string>
+    <string name="haptics_native_sub" formatted="false">"HapticGenerator Android 12+ cuplat la audio HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"haptics native Android"</string>
+    <string name="profile_settings_sub" formatted="false">"Preferințe aplicație și opțiuni audio"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprobați în browser-ul dvs. Puteți deconecta oricând, - Statisticile continuă să funcționeze local."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Întrebați mai întâi Spotify înainte de opera artistică Apple Muzică, Tidală și comunitară"</string>
+    <string name="player_audio_controls" formatted="false">"Comenzi audio"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Autoredare melodii similare"</string>
+    <string name="player_back_to_player" formatted="false">"Înapoi la jucător"</string>
+    <string name="haptics_medium_sub" formatted="false">"Evaluat 65% puls reglat pentru ritmul standard"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Leguminoase echilibrate pentru ascultarea zilnică."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bază: pungă 0dB!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bază: 0dB Unitate"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bază: -18dB tăiere"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bază: -18dB Rak"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Base &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Bază: Ușurată"</string>
+    <string name="set_automix_sub" formatted="false">"Beat-matched mixs când melodiile permit, curățarea dispare când nu"</string>
+    <string name="set_button_player" formatted="false">"Buton Acum redă"</string>
+    <string name="dl_cd_quality" formatted="false">"CD Lossless (16-bit / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Calitate streaming mobil"</string>
+    <string name="player_center" formatted="false">"Centru"</string>
+    <string name="set_change" formatted="false">"Schimbă"</string>
+    <string name="player_checking" formatted="false">"Verificare"</string>
+    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Alege alt videoclip"</string>
+    <string name="player_choose_a_video" formatted="false">"Alege un videoclip"</string>
+    <string name="pl_choose" formatted="false">"Alege una sau mai multe liste de redare"</string>
+    <string name="set_quality_hint" formatted="false">"Alegeți calitatea preferată pentru această conexiune"</string>
+    <string name="player_choose_video" formatted="false">"Alege videoclipul"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@ciocnire pe Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Suport proiecte ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"Închide videoclipul"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Închide video, arată coperta de album"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Comunitatea &amp; discuții"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Conectează mai întâi un cont"</string>
+    <string name="set_account" formatted="false">"Conectare cont Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Conectează-te la URL-ul serverului tău personal sau personalizat Addon"</string>
+    <string name="profile_connect_with_us" formatted="false">"Conectează-te cu noi"</string>
+    <string name="set_connected" formatted="false">"Conectat"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Conectat (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Se conectează la Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Nu s-au găsit piese asociate"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
+    <string name="set_current_version_value">"Versiunea curentă: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Economizor de date (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Basuri adânci &amp; lovituri de toba · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Dispozitiv audio"</string>
+    <string name="set_disabled" formatted="false">"Dezactivat"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Deconectați Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Renunțați la eroare"</string>
+    <string name="set_atmos_sub" formatted="false">"Atmos Dolby (audio imersiv spaţial)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Nu afişa din nou"</string>
+    <string name="common_downloads" formatted="false">"Descărcări"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"TAIL DE LIBERTATEA ECHO"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Editează Addon Streaming"</string>
+    <string name="set_enabled" formatted="false">"Activat"</string>
+    <string name="player_engine_routing" formatted="false">"Rutarea motorului"</string>
+    <string name="set_engine_routing" formatted="false">"Rutare motor"</string>
+    <string name="mod_service_url_hint" formatted="false">"Introduceți URL-ul serviciului Addon personal (de ex. http://10.0.2.2:8787/a/&lt;token&gt;/ sau gazdă personalizată):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Ieșire din Fullscreen"</string>
+    <string name="set_canvas_sub" formatted="false">"Preia și redă videoclipurile vizuale ale Spotify în fundal"</string>
+    <string name="player_find_the_right_video" formatted="false">"Găsește videoclipul potrivit"</string>
+    <string name="player_finding_related">"Găsirea de melodii similare pentru %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Mod focalizare"</string>
+    <string name="player_free" formatted="false">"Gratuit"</string>
+    <string name="haptics_strong_sub" formatted="false">"100% excludere completă pentru bas greu cade &amp; trecătoare."</string>
+    <string name="player_full_hd" formatted="false">"HD complet"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Lapse și texturi ritmice"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Pulsuri de rezistenţă completă pentru picăturile de bas"</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Versuri ecran complet"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Obțineți recomandări mai bune"</string>
+    <string name="set_community_support_sub" formatted="false">"Primește asistență în timp real, raportează erori, descoperă noi versiuni și conectează-te direct cu comunitatea dezvoltatorilor."</string>
+    <string name="set_haptic_mode" formatted="false">"Mod Haptic"</string>
+    <string name="haptics_usb_paused" formatted="false">"Hapticele au fost suspendate în timp ce bypass USB Bit-Perfect USB este activ"</string>
+    <string name="set_hardware" formatted="false">"Hardware"</string>
+    <string name="haptics_auto_sub" formatted="false">"HapticGenerator de Hardware pentru Întreaga melodie; DSP pentru modurile filtrate"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Hardware indisponibil · folosind DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Audio Hi-Res"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Audio Hi-Res (Max)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Lossless"</string>
+    <string name="set_hide" formatted="false">"Ascunde"</string>
+    <string name="player_high_definition" formatted="false">"Definiție Înaltă"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="set_token" formatted="false">"Importă token sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Importă playlisturile tale Spotify și melodiile preferate în biblioteca acestei aplicații"</string>
+    <string name="player_in_app_volume" formatted="false">"Volum în aplicație"</string>
+    <string name="set_jam_session_info">"În sesiune: #%1$s • %2$s ascultă împreună"</string>
+    <string name="player_pitch_sub" formatted="false">"Tempo independent şi teren"</string>
+    <string name="set_india" formatted="false">"India"</string>
+    <string name="player_intensity" formatted="false">"Intensitate"</string>
+    <string name="profile_join_support" formatted="false">"Alătură-te suportului"</string>
+    <string name="set_sync_library_sub" formatted="false">"Păstrează-ți biblioteca de muzică YT sincronizată cu LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm permite doar scrobbling printr-o sesiune semnată, iar singura modalitate de a obține unul fără browser este parola ta. Este trimis o singură dată, direct la Last.fm peste HTTPS, și nu a fost niciodată stocat."</string>
+    <string name="set_sync_retry" formatted="false">"Ultima trecere a eșuat — se va reîncerca automat"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frazare vocală principală · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • potrivire probabilă"</string>
+    <string name="player_linked" formatted="false">"Legat"</string>
+    <string name="jam_listen_together" formatted="false">"LISTEȘTE SUPLIMENTARE"</string>
+    <string name="common_listening_stats" formatted="false">"Statistici de ascultare"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Conectează-te la YouTube Music, sau crează un cont gratuit, pentru a obţine melodii şi cozi personalizate."</string>
+    <string name="set_data_saver_sub" formatted="false">"Reducerea ratei de biți audio pentru a reduce utilizarea datelor mobile"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"Opțiuni versuri"</string>
+    <string name="common_lyrics_style" formatted="false">"Stil versuri"</string>
+    <string name="profile_material_you_apps" formatted="false">"Material Aplicații"</string>
+    <string name="profile_material_you_channel" formatted="false">"Materiale pe care le canalizezi"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimizează la redarea acum"</string>
+    <string name="set_more_from_us" formatted="false">"Mai multe de la noi"</string>
+    <string name="common_music_haptics" formatted="false">"Haptice muzicale"</string>
+    <string name="haptics_native_filters" formatted="false">"Nativ pentru melodia întreagă; DSP pentru filtre"</string>
+    <string name="profile_browser_hint" formatted="false">"Nici un browser disponibil pentru a deschide link-ul"</string>
+    <string name="profile_no_browser" formatted="false">"Nici un browser sau Telegramă disponibilă"</string>
+    <string name="video_no_match_hint" formatted="false">"Nici o potrivire probabilă găsită. Lipiţi exact linkul YouTube de mai sus."</string>
+    <string name="pl_create_hint" formatted="false">"Nicio listă de redare încă. Creează-ți prima ta listă de redare mai jos."</string>
+    <string name="profile_ok_thanks" formatted="false">"Bine, mulțumesc"</string>
+    <string name="set_local_stats_sub" formatted="false">"Opțional • Statisticile folosesc ascultarea locală atunci când sunt deconectate"</string>
+    <string name="player_origin" formatted="false">"Origine"</string>
+    <string name="set_token_sub" formatted="false">"Lipiți un cookie de sesiune din browser în loc să vă conectați aici"</string>
+    <string name="video_link_hint" formatted="false">"Lipiţi un link YouTube sau ID-ul video de 11 caractere"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Pauză la economisirea bateriei"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Pauză la Economisirea bateriei"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Pauză (USB DAC exclusiv activ)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Întrerupt în timp ce Bit-Perfect este activat"</string>
+    <string name="haptics_paused" formatted="false">"Pauză în timp ce bypass USB Bit-Perfect USB este activ"</string>
+    <string name="haptics_sub" formatted="false">"Sincronizarea ritmului fizic prin motorul haptic"</string>
+    <string name="set_haptics_sub" formatted="false">"Sincronizarea ritmului fizic prin intermediul motorului haptic al telefonului"</string>
+    <string name="set_haptics_active" formatted="false">"Sincronizarea ritmului fizic prin motorul haptic al telefonului (activ)"</string>
+    <string name="video_pick_hint">"Alege încărcarea corectă pentru %1$s. Alegerea ta este salvată pentru această melodie."</string>
+    <string name="player_pitch" formatted="false">"Iepură"</string>
+    <string name="player_play_music" formatted="false">"Redare muzică"</string>
+    <string name="player_playback_speed" formatted="false">"Viteza de redare"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Pornire redare"</string>
+    <string name="set_playback_and_ui" formatted="false">"Redare &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Playlist salvat!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precizie DSP activă"</string>
+    <string name="set_haptics_dsp" formatted="false">"Motor DSP de precizie Media3 activ"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Analizor tranzitoriu Media3 (consecvent pe toate dispozitivele)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Preferă canvas Spotify"</string>
+    <string name="haptics_battery_sub" formatted="false">"Preservește bateria atunci când Android Economizor de energie este activ"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Coada a trecut la un amestec de melodii %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"Acțiuni rapide"</string>
+    <string name="set_rejected_value">"Respins: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Elimină de pe YouTube Liked"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Resetare viteză și pas"</string>
+    <string name="set_restore_backup" formatted="false">"Restaurare backup?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Căutare albume descărcate..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Caută artiști descărcați..."</string>
+    <string name="search_search_for_value">"Caută \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Căutare liste de redare..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Caută melodii, artiști, albume..."</string>
+    <string name="player_searching_youtube_for_value">"Se caută YouTube pentru %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Selectați rezoluția audio offline &amp; adâncimea de biți"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Listele de redare selectate reflectă contul tău, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Servicii &amp; Suplimente"</string>
+    <string name="set_session_token" formatted="false">"Token sesiune"</string>
+    <string name="set_account_sub" formatted="false">"Sign in to enable official Spotify Canvas video loops &amp; library sync"</string>
+    <string name="set_crossfade_time">"Tranziție lină între piese • %1$s sec"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Audio spaţial imersiv • Maestru audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Viteza &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"Cont Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Looping fundal video)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Definiție Standard"</string>
+    <string name="set_standard_quality" formatted="false">"Calitate standard"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Listă goală în așteptare"</string>
+    <string name="common_statistics" formatted="false">"Statistici"</string>
+    <string name="set_radio_off_sub" formatted="false">"Oprește când se termină coada; nimic nu se adaugă automat"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream către TV sau difuzor"</string>
+    <string name="set_streaming_addons" formatted="false">"Addon-uri pentru streaming"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Puţin 35% puls pentru ascultarea relaxată"</string>
+    <string name="haptics_light_pulses" formatted="false">"Pulsuri subtile pentru ascultare relaxată."</string>
+    <string name="haptics_battery_hint" formatted="false">"Suspendă haptics pentru a economisi energie"</string>
+    <string name="player_sync_offset" formatted="false">"Decalaj sincronizare"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Sincronizați lista de redare JSON?"</string>
+    <string name="set_sync_playlist_progress">"Sincronizare %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Sistemul &amp; Despre"</string>
+    <string name="player_tail_55_freeze" formatted="false">"E-mail: 55% îngheţare"</string>
+    <string name="player_tail_dry" formatted="false">"Zilnic: Uscat"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Du-mă la autentificarea în YT Muzică"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Preia cererile direct de la serviciile Addon personale sau comunitare. Mai multe interogări de addons activate concomitent pentru cel mai bun flux audio."</string>
+    <string name="set_tap_to_download_value">"Atingeți pentru a descărca %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Atingeți pentru a descărca noua versiune"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Atingeți pentru a gestiona sesiunea"</string>
+    <string name="player_tap_to_retry" formatted="false">"Atingeți pentru a reîncerca"</string>
+    <string name="profile_telegram_support" formatted="false">"Suport Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch legat"</string>
+    <string name="player_text_size" formatted="false">"Dimensiune text"</string>
+    <string name="pl_merge_confirm">"Aceasta va îmbina lista (listele) de redare %1$s din fișierul local JSON și va reconecta sincronizarea automată."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Acest lucru va elimina sesiunea Spotify și te va deconecta. Bucle Canvas Spotify și listele de redare sincronizate vor fi dezactivate până te reconectezi."</string>
+    <string name="set_backup_replace_confirmation">"Aceasta va înlocui datele curente cu lista (listele) de redare %1$s și toate setările din fișierul de backup"</string>
+    <string name="player_track_count_unavailable" formatted="false">"Numar de urme indisponibil"</string>
+    <string name="set_transition_duration" formatted="false">"Durata tranziției"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Indisponibil pe acest dispozitiv (revenire la DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Album necunoscut"</string>
+    <string name="pl_unknown_artist" formatted="false">"Artist Necunoscut"</string>
+    <string name="set_unreachable_value">"Inaccesibil: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Până la 24-bit / 192 kHz • FLAC pierdere"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Până la 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Până la 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Actualizare disponibilă!"</string>
+    <string name="set_update_available_value_v_value">"Actualizare disponibilă (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Actualizare gata (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Utilizați acest link"</string>
+    <string name="set_version_value">"Versiunea %1$s"</string>
+    <string name="update_install_ready">"Versiunea %1$s este gata pentru instalare"</string>
+    <string name="set_vibration_intensity" formatted="false">"Intensitatea vibrației"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"ID video: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Căutare video eșuată"</string>
+    <string name="player_vocals_only" formatted="false">"Doar vocali"</string>
+    <string name="player_audio_sub" formatted="false">"Volum, tranziții fără discontinuități &amp; viteză"</string>
+    <string name="auth_browser_wait" formatted="false">"Se așteaptă aprobarea în browser-ul…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Când se termină coada, continuați să redați melodii similare"</string>
+    <string name="player_whole_song" formatted="false">"Melodie întreagă"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Calitate streaming Wi-Fi"</string>
+    <string name="set_import" formatted="false">"Playlist-urile tale Spotify"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Artiștii tăi de top, melodii &amp; recapitulează"</string>
+    <string name="set_youtube_music_account" formatted="false">"Cont Muzică YouTube"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Muzica YouTube descarcă strict as-is (nu actualizezi niciodată). Atmos Dolby se descarcă doar când este selectat — altfel nu se descarcă niciodată. Atmos se întoarce la Hi-Res → CD → 320 kbps → YouTube. Hi-Res dă jos la nivelul inferior, apoi YouTube ultim."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"Muzica YouTube joacă strict ca și cum nu se actualizează niciodată). Atmos Dolby se redă doar când este selectată — altfel nu se redă niciodată. Atmos se întoarce la Hi-Res → CD → 320 kbps → YouTube. Hi-Res dă jos pentru niveluri mai mici, apoi YouTube ultim."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"Link video YouTube sau ID"</string>
+    <string name="pl_value_folders">"%1$s dosare"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s melodii • %2$s artiști • %3$s"</string>
+    <string name="set_20s">"20sec"</string>
+    <string name="set_30s">"30sec"</string>
+    <string name="addon_active_connected">Activ și conectat</string>
+    <string name="addon_active_connected_info">Activ și conectat • %1$s</string>
+    <string name="lyrics_contribute">Contribuie versuri</string>
+    <string name="lyrics_contribute_on">Partajează versuri sincronizate și codurile cântecului găsite de aplicație cu Versuri LastWave</string>
+    <string name="lyrics_contribute_off">Nimic nu este partajat</string>
+    <string name="jiosaavn_enabled_sub">Activat • cădere autohtonă JioSaavn</string>
+    <string name="jiosaavn_disabled_sub">Dezactivat • JioSaavn nu va fi utilizat</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Reîmprospătare statistici</string>
+    <string name="stats_loading">Citește istoricul de ascultare</string>
+    <string name="stats_retry">Încercați din nou</string>
+    <string name="stats_plays">Jocuri</string>
+    <string name="stats_recorded_time">Timp înregistrat</string>
+    <string name="stats_active_days">Zile active</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">Ascultare Brainz -&gt; Date locale</string>
+    <string name="stats_import_hint">Importă ascultarea ta de către AscenBrainz direct în statisticile locale.</string>
+    <string name="stats_empty">Următoarea ascultare începe povestirea</string>
+    <string name="stats_empty_local">Redă muzica în LastWave, sau salvează-ți istoria ListenBrainz din Setări -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Nu există ascultări datate în acest interval. Încercați tot timpul sau alegeți o altă sursă.</string>
+    <string name="stats_timeline">Calendar de ascultare</string>
+    <string name="stats_bar_hint">Atingeți o bară pentru a-i vedea valoarea</string>
+    <string name="stats_sessions_title">Perspective sesiune</string>
+    <string name="stats_sessions">Sesiuni</string>
+    <string name="stats_avg_session">Sesiune medie</string>
+    <string name="stats_longest">Cel mai lung</string>
+    <string name="stats_best_day">Cea mai bună zi</string>
+    <string name="stats_rotation">Rotația focalizării</string>
+    <string name="stats_on_repeat">La repetare</string>
+    <string name="stats_provider">Alegeți furnizorul de statistici</string>
+    <string name="stats_top_share">Top 3 acțiuni</string>
+    <string name="stats_records">Înregistrări personale</string>
+    <string name="stats_best_week">În Buna săptămână</string>
+    <string name="stats_best_month">Cea mai bună lună</string>
+    <string name="stats_longest_streak">Cel mai lung</string>
+    <string name="stats_weekly_rhythm">Ritm săptămânal</string>
+    <string name="stats_weekday_avg">Media săptămânii</string>
+    <string name="stats_weekend_avg">Media săptămânii</string>
+    <string name="stats_month_compare">Această lună vs ultima</string>
+    <string name="stats_this_month">Luna aceasta</string>
+    <string name="stats_last_month">Ultima lună</string>
+    <string name="stats_hourly_rhythm">Ritm orar</string>
+    <string name="stats_hourly_hint">Frecvența de ascultare pe oră a tuturor sesiunilor înregistrate.</string>
+    <string name="stats_heatmap">Ultimele 12 săptămâni</string>
+    <string name="stats_heatmap_hint">Activitatea zilnică de ascultare în ultimele 3 luni.</string>
+    <string name="stats_less">Mai putin</string>
+    <string name="stats_more">Mai</string>
+    <string name="stats_consistency">Ritm &amp; Consecvență</string>
+    <string name="stats_consistency_hint">Monitorizare somn inspirată de analiza fluxului</string>
+    <string name="stats_score">Scor</string>
+    <string name="stats_avg_session_title">Sesiune medie</string>
+    <string name="stats_streak">Du-te</string>
+    <string name="stats_active_days_title">Zile active</string>
+    <string name="stats_stages">Etapele de ascultare</string>
+    <string name="stats_stages_hint">Concentrare profundă vs. flux zilnic vs. descoperire</string>
+    <string name="stats_session_rate">%1$d (%2$s/zi)</string>
+    <string name="stats_rotation_count">Melodii %1$d · %2$s redă media</string>
+    <string name="stats_top_track">Melodii de top (%1$d%%)</string>
+    <string name="stats_no_songs">Nu sunt disponibile clasamente pentru acest interval.</string>
+    <string name="stats_no_artists">Nu sunt disponibile clasamente ale artistului pentru acest interval.</string>
+    <string name="stats_no_albums">Nu sunt disponibile clasamente de album pentru acest interval.</string>
+    <string name="stats_no_genres">Nu sunt disponibile clasamente de gen pentru acest interval.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Dispoziții &amp; genuri</string>
+    <string name="moods_open_all">Navighează toate modurile și genurile</string>
+    <string name="moods_load_failed">Nu s-a putut încărca această pagină. Încercați din nou.</string>
+    <string name="moods_empty">Nimic aici chiar acum. Încearcă din nou mai târziu.</string>
+    <string name="moods_retry">Reîncercați</string>
+    <string name="moods_loading">Încărcarea dispoziției și a genurilor</string>
+</resources>

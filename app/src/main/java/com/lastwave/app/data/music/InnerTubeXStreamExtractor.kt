@@ -51,6 +51,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
         visitorData: String?,
         authScope: String,
         maxBitrateBps: Int? = null,
+        premium: Boolean = false,
     ): YouTubeAudioStream? = withContext(Dispatchers.IO) {
         val stack = runtime ?: return@withContext null
         try {
@@ -59,22 +60,16 @@ class InnerTubeXStreamExtractor @Inject constructor(
             setProperty(stack.innerTube, "Cookie", ytAuth.cookieHeaderValue())
             setProperty(stack.innerTube, "UseLoginForBrowse", connection.isConnected)
 
-            val hints = newInstance("com.metrolist.innertubex.extraction.ContentHints")
-            val withCapabilities = hints.javaClass.methods.firstOrNull {
-                it.name == "withStreamCapabilities" && it.parameterCount == 3
-            } ?: return@withContext null
-            // (allowHls, allowSabr, allowBoundedRange). The Media3 graph consumes
-            // HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
-            // Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in
-            // <=512 KB ranges, which is exactly what the token-free ANDROID_VR
-            // clients need to play a whole song. With it off, InnerTubeX
-            // skipped those clients entirely.
-            val constrainedHints = withCapabilities.invoke(hints, true, false, true)
+            val constrainedHints = innerTubeXContentHints(premium) ?: return@withContext null
             // AUTO ranks Opus (webm) first, then the best of it; HIGH is a plain
             // max-by-listed-bitrate that kept landing on AAC 128 (itag 140) when
             // YouTube listed it a few kbps above Opus. HIGH only matters for
-            // InnerTubeX's Premium path, which is not used here.
-            val quality = if (maxBitrateBps == null) "AUTO" else "LOW"
+            // InnerTubeX's Premium path, used only by the premium-first attempt.
+            val quality = when {
+                premium -> "HIGH"
+                maxBitrateBps == null -> "AUTO"
+                else -> "LOW"
+            }
             val audioQuality = enumValue("com.metrolist.innertubex.extraction.AudioQuality", quality)
             val now = System.currentTimeMillis()
             failedProfilesUntil.entries.removeIf { it.value <= now }
@@ -480,7 +475,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
             return if (method.parameterCount == 0) {
                 method.invoke(null)
             } else {
-                method.invoke(null, { _: Any? -> Unit })
+                method.invoke(null, { clientConfig: Any? -> installJson(clientConfig!!) })
             }
         }
         error("Ktor JVM HttpClient factory was not found")
@@ -510,7 +505,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
                     .invoke(engineConfig, okHttp)
                 Unit
             })
-            Unit
+            installJson(clientConfig)
         })!!
     }
 
@@ -543,9 +538,29 @@ class InnerTubeXStreamExtractor @Inject constructor(
                 Unit
             }
             engine.invoke(clientConfig, configureEngine)
-            Unit
+            installJson(clientConfig)
         }
         return factory.invoke(null, cio, configureClient)!!
+    }
+
+    /**
+     * InnerTubeX sends cookie-carrying player requests (WEB_REMIX, WEB_CREATOR,
+     * WEB_EMBEDDED_PLAYER) through `httpClient.config {}`, which only inherits our
+     * plugins; without ContentNegotiation Ktor refuses the JSON body
+     * ("Fail to prepare request body for sending") and every web client fails.
+     * Same setup InnerTubeX gives its anonymous client.
+     */
+    private fun installJson(clientConfig: Any) {
+        val plugin = Class.forName("io.ktor.client.plugins.contentnegotiation.ContentNegotiationKt")
+            .getMethod("getContentNegotiation").invoke(null)
+        val jsonType = Class.forName("io.ktor.http.ContentType\$Application").getField("INSTANCE").get(null)
+            .let { it.javaClass.getMethod("getJson").invoke(it) }
+        val register = Class.forName("io.ktor.serialization.kotlinx.json.JsonSupportKt").methods
+            .first { it.name == "json" && it.parameterCount == 3 }
+        val json = Json { ignoreUnknownKeys = true }
+        clientConfig.javaClass.methods
+            .first { it.name == "install" && it.parameterTypes.firstOrNull()?.name == "io.ktor.client.plugins.HttpClientPlugin" }
+            .invoke(clientConfig, plugin, { config: Any? -> register.invoke(null, config, json, jsonType); Unit })
     }
 
     private suspend fun invokeSuspend(
@@ -669,7 +684,30 @@ class InnerTubeXStreamExtractor @Inject constructor(
         val cipher: Any,
     )
 
-    private companion object {
+    internal companion object {
+        /**
+         * InnerTubeX's ContentHints for audio playback, built by reflection.
+         * withStreamCapabilities(allowHls, allowSabr, allowBoundedRange, allowProgressive,
+         * allowWebmVideo) as of 0.14.0; a changed arity returns null, which disables InnerTubeX.
+         * The Media3 graph consumes HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
+         * Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in <=512 KB ranges, which
+         * is exactly what the token-free ANDROID_VR clients need to play a whole song. Progressive
+         * is InnerTubeX's muxed last resort (IOS_PRODUCER); Apple clients are excluded anyway.
+         * The premium hint routes InnerTubeX to its authenticated clients that list itag 141/774.
+         */
+        internal fun innerTubeXContentHints(premium: Boolean): Any? {
+            val hints = Class.forName("com.metrolist.innertubex.extraction.ContentHints")
+                .getDeclaredConstructor().newInstance()
+            val withCapabilities = hints.javaClass.methods.firstOrNull {
+                it.name == "withStreamCapabilities" && it.parameterCount == 5
+            } ?: return null
+            val capabilityHints = withCapabilities.invoke(hints, true, false, true, false, true)
+            if (!premium) return capabilityHints
+            return capabilityHints.javaClass.methods.firstOrNull {
+                it.name == "withPremium" && it.parameterCount == 1
+            }?.invoke(capabilityHints, true)
+        }
+
         const val TAG = "InnerTubeXStreamExtractor"
         const val UNKNOWN_STREAM_EXPIRY_TTL_MS = 5 * 60 * 1_000L
         /** Long enough to outlast the song it failed on: at 60 s a client that

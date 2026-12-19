@@ -2,7 +2,6 @@ package com.lastwave.wear.ui.screens
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -14,9 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -24,14 +21,13 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.lastwave.core.sync.WearQueuePayload
@@ -56,38 +52,24 @@ fun QueueScreen(
         }
     }
 
-    ScreenScaffold(scrollState = listState) { contentPadding ->
+    WatchScreenScaffold(scrollState = listState) { contentPadding ->
         TransformingLazyColumn(
             state = listState,
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize(),
         ) {
             item {
-                ListHeader(
-                    modifier = Modifier.transformedHeight(this, transformationSpec),
-                    transformation = SurfaceTransformation(transformationSpec),
-                ) {
-                    Text(
-                        text = queue.sourceLabel.ifBlank { "Queue" },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                WatchListHeader(
+                    text = queue.sourceLabel.ifBlank { "Queue" },
+                    transformationSpec = transformationSpec,
+                )
             }
 
-            if (!connected && !standalone) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+            if (!connected && !standalone) {
+                item { WatchAction("Phone not connected", "Retry connection", transformationSpec, onRetry) }
+            }
             if (queue.tracks.isEmpty()) {
-                item {
-                    Text(
-                        text = "Nothing in queue",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                    )
-                }
+                item { WatchMessage("Nothing in queue") }
             } else {
                 itemsIndexed(queue.tracks, key = { idx, t -> "${idx}_${t.id}" }) { index, track ->
                     val isCurrent = index == queue.currentIndex
@@ -97,7 +79,8 @@ fun QueueScreen(
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec),
+                            .transformedHeight(this, transformationSpec)
+                            .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
                         colors = if (isCurrent) {
                             ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -112,7 +95,7 @@ fun QueueScreen(
                                     imageVector = Icons.Rounded.GraphicEq,
                                     contentDescription = "Playing",
                                     tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(22.dp),
+                                    modifier = Modifier.size(ButtonDefaults.IconSize),
                                 )
                             } else if (!track.artworkUrl.isNullOrBlank()) {
                                 AsyncImage(
@@ -120,14 +103,14 @@ fun QueueScreen(
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
-                                        .size(24.dp)
+                                        .size(ButtonDefaults.IconSize)
                                         .clip(CircleShape),
                                 )
                             } else {
                                 Icon(
                                     imageVector = Icons.Rounded.MusicNote,
                                     contentDescription = null,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(ButtonDefaults.IconSize),
                                 )
                             }
                         },
@@ -153,6 +136,7 @@ fun QueueScreen(
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 internal fun QueueScreenPreview() {
     LastWaveWearTheme(artworkUrl = null) {

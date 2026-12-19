@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Buffer USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Ripristina impostazioni predefinite</string>
+    <string name="set_usb_buffer_description">Controlla quante code di LastWave audio per l\'uscita esclusiva USB. Un buffer più grande può aiutare a prevenire gli escrementi, ma mettere in pausa e cercare può rispondere più lentamente. Il valore predefinito è %1$d ms.</string>
+</resources>

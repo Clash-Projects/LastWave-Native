@@ -7,7 +7,6 @@ import com.lastwave.app.data.model.ArtistPageData
 import com.lastwave.app.data.repository.ArtistRepository
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.ui.generate.MixLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -49,7 +48,6 @@ class ArtistViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val repository: ArtistRepository,
     private val musicPlayer: MusicPlayer,
-    private val mixLauncher: MixLauncher,
     private val settingsPreferences: SettingsPreferences,
     private val canvasRepository: CanvasRepository,
     private val songPlayStatsDao: SongPlayStatsDao,

@@ -3,7 +3,7 @@ package com.lastwave.app.ui.home
 import androidx.lifecycle.ViewModelStore
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.artwork.ArtworkRepository
-import com.lastwave.app.data.generate.TasteProfileProvider
+import com.lastwave.app.data.generate.GenresRepository
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
@@ -22,7 +22,6 @@ import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.repository.RecentTracksPage
 import com.lastwave.app.data.repository.ScrobbleRepository
 import com.lastwave.app.data.repository.ThemeRepository
-import com.lastwave.app.data.repository.ViewingProfileState
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraScrobblers
 import com.lastwave.app.data.scrobbler.ExtraService
@@ -69,7 +68,7 @@ class HomeExtraStatsTest {
     private val localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val home: HomeRepository = mockk()
     private val local: LocalStatsRepository = mockk()
-    private val taste: TasteProfileProvider = mockk()
+    private val genres: GenresRepository = mockk()
     private val sessions: SessionPreferences = mockk()
     private val settings: SettingsPreferences = mockk()
     private val submissions: ScrobbleRepository = mockk()
@@ -100,7 +99,7 @@ class HomeExtraStatsTest {
         coEvery { local.loadSourceSummary(any(), any()) } returns LocalStatsRepository.LocalStats(
             HomeStats(0, 0, 0, 0), emptyList(), emptyList(), emptyList(),
         )
-        coEvery { taste.get() } throws IOException("No tags")
+        coEvery { genres.fetchGenreStats(any()) } throws IOException("No tags")
         coEvery { home.fetchInitialData(any(), any()) } returns Result.success(
             HomeInitialData(HomeStats(100, 1, 1, 1), RecentTracksPage(null, emptyList(), 1, 1), emptyList()),
         )
@@ -118,10 +117,9 @@ class HomeExtraStatsTest {
     private fun create() = HomeViewModel(
         homeRepository = home,
         localStatsRepository = local,
-        tasteProfileProvider = taste,
+        genresRepository = genres,
         sessionPreferences = sessions,
         themeRepository = mockk<ThemeRepository>(relaxed = true),
-        viewingProfileState = ViewingProfileState(),
         settingsPreferences = settings,
         scrobbleRepository = submissions,
         artworkRepository = mockk<ArtworkRepository>(relaxed = true),
@@ -157,7 +155,6 @@ class HomeExtraStatsTest {
         val state = vm.awaitState { !it.isLoading && it.stats?.scrobbles == 7L }
         assertThat(state.extraService).isEqualTo(ExtraService.LISTENBRAINZ)
         assertThat(state.username).isEqualTo("brainz-user")
-        assertThat(state.isViewingFriend).isFalse()
         assertThat(state.isLocalStatsMode).isFalse()
         assertThat(state.isLastFmConnected).isFalse()
         assertThat(state.allTracks.single().name).isEqualTo("Song")

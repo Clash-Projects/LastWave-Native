@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"選擇統計選項卡的來源。"</string>
+    <string name="set_video_crop_sub" formatted="false">"裁剪音樂影片以填充播放器，並在圖稿下方添加柔和的模糊效果"</string>
+    <string name="ui_follows_player_1_s">"關注正在播放 • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"全屏音乐视频"</string>
+    <string name="ui_importing_listening_history" formatted="false">"導入收聽歷史記錄"</string>
+    <string name="listenbrainz_local_history" formatted="false">"該裝置上的 ListenBrainz 歷史記錄"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"歌詞背景"</string>
+    <string name="ui_resume_import" formatted="false">"恢復導入"</string>
+    <string name="stats_history_sub" formatted="false">"儲存您完整的收聽歷史記錄以供離線本地統計。保留原始日期；再次同步會跳過重複。"</string>
+    <string name="set_stats_provider" formatted="false">"統計提供者"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"將歷史記錄同步到本地"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"無法讀取該影像"</string>
+    <string name="set_display_and_offline">"顯示 &amp; 離線"</string>
+    <string name="set_bg_and_colors">"背景 &amp; 顏色"</string>
+    <string name="player_value_selected">"已選擇 %1$s"</string>
+    <string name="set_library_sub">"下載 %1$s 歌曲 • 匯入、首頁佈局"</string>
+    <string name="player_value_already_added">"%1$s • 已新增"</string>
+    <string name="player_value_checking_contents">"%1$s • 正在檢查內容..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"按歌手方對齊"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"歌詞居中對齊"</string>
+    <string name="set_centered_on_screen" formatted="false">"位於螢幕中央"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"每次下載前選擇品質"</string>
+    <string name="dsd_mode_hint" formatted="false">"選擇 1 位元 DSD 音訊串流傳輸至播放裝置的方式："</string>
+    <string name="usb_volume_hint" formatted="false">"選擇獨佔 USB 播放期間如何控制音量："</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"經典底現打牌"</string>
+    <string name="set_collaboration_and_social" formatted="false">"協作 &amp; 社交"</string>
+    <string name="set_collapse_app_icons" formatted="false">"折疊應用程式圖標"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"折疊過渡持續時間"</string>
+    <string name="set_controls_and_layout" formatted="false">"控制 &amp; 佈局"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD輸出模式"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"抽取為 32 位元浮點 PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"直接將位元完美串流傳輸至 USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"退出全螢幕歌詞"</string>
+    <string name="set_expand_app_icons" formatted="false">"展開應用程式圖標"</string>
+    <string name="set_expand_transition_duration" formatted="false">"延長過渡持續時間"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"浮動按鈕模式已啟動 • 卡片已隱藏"</string>
+    <string name="set_home_and_organization" formatted="false">"首頁 &amp; 組織"</string>
+    <string name="search_local_match" formatted="false">"本地比賽"</string>
+    <string name="player_lyrics" formatted="false">"歌詞"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"逐行同步歌詞"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"歌詞 &amp; 同步"</string>
+    <string name="player_lyrics_size_value_percent">"歌詞大小：%1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"最小化玩家"</string>
+    <string name="set_monet_color_presets" formatted="false">"莫奈色彩預設"</string>
+    <string name="set_monet_color" formatted="false">"莫奈動態色彩"</string>
+    <string name="set_mono" formatted="false">"單聲道"</string>
+    <string name="common_player_heading" formatted="false">"正在播放"</string>
+    <string name="set_bg_style" formatted="false">"正在播放背景"</string>
+    <string name="set_output_and_loudness" formatted="false">"輸出 &amp; 響度"</string>
+    <string name="player_playing_queue" formatted="false">"播放隊列"</string>
+    <string name="set_sync_status">"播放清單鏡像到您的帳號 • 同步的 %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"即時音節同步&amp;卡拉OK亮點"</string>
+    <string name="player_repeat_all" formatted="false">"重複全部"</string>
+    <string name="player_repeat_off" formatted="false">"重複關閉"</string>
+    <string name="player_repeat_one" formatted="false">"重複一"</string>
+    <string name="player_shuffle_off" formatted="false">"隨機播放"</string>
+    <string name="player_shuffle_on" formatted="false">"隨機播放"</string>
+    <string name="search_top_album" formatted="false">"熱門專輯"</string>
+    <string name="search_top_artist" formatted="false">"頂尖藝術家"</string>
+    <string name="search_top_playlist" formatted="false">"熱門播放清單"</string>
+    <string name="search_top_podcast" formatted="false">"熱門播客"</string>
+    <string name="search_top_song" formatted="false">"熱門歌曲"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC 音量模式"</string>
+    <string name="search_user" formatted="false">"使用者"</string>
+    <string name="set_about_sub">"v%1$s • 語言、社群、原始碼"</string>
+    <string name="set_player_design">播放按鈕樣式</string>
+    <string name="profile_picture_change">更改個人資料圖片</string>
+    <string name="player_minimize_video_to_16_9">將影片最小化至 16:9</string>
+    <string name="set_accent_color_label">強調色</string>
+    <string name="set_color_sub">%1$s·預設與自訂顏色</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">將 Last.fm 記錄匯入到 ListenBrainz 中</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s 分鐘</string>
+    <string name="pl_artist_album_track_count">"%1$s 專輯 • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • 最適合平滑同步"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • 無損 &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s 接下來排隊"</string>
+    <string name="common_value_songs">"%1$s 歌曲"</string>
+    <string name="common_value_tracks">"%1$s 曲目"</string>
+    <string name="common_1_song" formatted="false">"1 首歌曲"</string>
+    <string name="common_1_track" formatted="false">"1 首曲目"</string>
+    <string name="set_active_custom_dj_blend_value_s">"活躍 • 客製化 DJ 混合 (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"活動 • 樂句配對的轉場（自動）"</string>
+    <string name="set_auto_quality_sub" formatted="false">"適應您的連線 • 取決於您的 Wi-Fi 質量"</string>
+    <string name="player_add" formatted="false">"添加"</string>
+    <string name="mod_add_server_sub" formatted="false">"添加另一個並發串流插件伺服器"</string>
+    <string name="player_add_another_copy" formatted="false">"新增另一個副本"</string>
+    <string name="set_add_key" formatted="false">"新增密鑰"</string>
+    <string name="set_add_streaming_addon" formatted="false">"新增串流插件"</string>
+    <string name="player_add_to_value">"加入到 %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"加入 YouTube 喜歡"</string>
+    <string name="auth_api_key_hint" formatted="false">"首先在下面新增您的 API 金鑰，然後連接。"</string>
+    <string name="pl_added_value_tracks">"新增了 %1$s 曲目"</string>
+    <string name="player_alignment" formatted="false">"對準"</string>
+    <string name="player_already_liked" formatted="false">"已經喜歡了"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12+ 硬體 HapticGenerator 與音訊 HAL 耦合"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android 原生觸覺"</string>
+    <string name="profile_settings_sub" formatted="false">"应用程序首选项和音频选项"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"在瀏覽器中批准。您可以隨時斷開連線—統計資料在本地繼續運作。"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"先詢問 Spotify，然後再問 Apple Music、Tidal 和社區藝術作品"</string>
+    <string name="player_audio_controls" formatted="false">"音訊控制"</string>
+    <string name="set_automix" formatted="false">"自動混音"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"自動播放類似歌曲"</string>
+    <string name="player_back_to_player" formatted="false">"返回播放器"</string>
+    <string name="haptics_medium_sub" formatted="false">"平衡 65% pulse 调整为标准节奏"</string>
+    <string name="haptics_balanced_sub" formatted="false">"平衡的脉冲适合日常聆听。"</string>
+    <string name="player_bass_0db_punch" formatted="false">"低音：0dB 冲击力！"</string>
+    <string name="player_bass_0db_unity" formatted="false">"低音：0dB 統一"</string>
+    <string name="player_bass_18db_cut" formatted="false">"低音：-18dB 衰減"</string>
+    <string name="player_bass_18db_duck" formatted="false">"低音：-18dB 鴨子"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"低音 &amp; 節拍"</string>
+    <string name="player_bass_ducked" formatted="false">"貝斯：閃避"</string>
+    <string name="set_automix_sub" formatted="false">"當歌曲允許時，節拍匹配的混音，當歌曲允許時，乾淨的淡入淡出"</string>
+    <string name="set_button_player" formatted="false">"按鈕 正在播放"</string>
+    <string name="dl_cd_quality" formatted="false">"CD 无损（16 位/44.1 kHz FLAC）"</string>
+    <string name="set_mobile_quality" formatted="false">"蜂窩串流媒體質量"</string>
+    <string name="player_center" formatted="false">"中心"</string>
+    <string name="set_change" formatted="false">"改變"</string>
+    <string name="player_checking" formatted="false">"檢查"</string>
+    <string name="set_checking_github_releases" formatted="false">"檢查 GitHub 版本..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"選擇不同的視頻"</string>
+    <string name="player_choose_a_video" formatted="false">"選擇影片"</string>
+    <string name="pl_choose" formatted="false">"選擇一個或多個播放列表"</string>
+    <string name="set_quality_hint" formatted="false">"選擇此連接的首選質量"</string>
+    <string name="player_choose_video" formatted="false">"選擇影片"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegram 上的 @clashprojects"</string>
+    <string name="profile_clashprojects_support" formatted="false">"衝突專案支持"</string>
+    <string name="player_close_video" formatted="false">"關閉視頻"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"關閉視頻，顯示專輯封面"</string>
+    <string name="profile_community_and_discussions" formatted="false">"社區 &amp; 討論"</string>
+    <string name="set_connect_an_account_first" formatted="false">"首先連結一個帳戶"</string>
+    <string name="set_account" formatted="false">"連接Spotify帳戶"</string>
+    <string name="mod_connect_sub" formatted="false">"連接到您的個人或自訂插件伺服器 URL"</string>
+    <string name="profile_connect_with_us" formatted="false">"與我們聯繫"</string>
+    <string name="set_connected" formatted="false">"已連接"</string>
+    <string name="set_connected_sp_dc" formatted="false">"已連接 (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"正在連接到 Last.fm..."</string>
+    <string name="player_no_related" formatted="false">"找不到相關曲目"</string>
+    <string name="player_cue_value_ms">"提示：+%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"提示：節拍 1"</string>
+    <string name="set_current_version_value">"目前版本：%1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"資料保護程式 (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"深沉的低音 &amp; 鼓聲 · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"設備音訊"</string>
+    <string name="set_disabled" formatted="false">"殘障人士"</string>
+    <string name="set_disconnect_spotify" formatted="false">"斷開 Spotify 的連線？"</string>
+    <string name="player_dismiss_error" formatted="false">"消除錯誤"</string>
+    <string name="set_atmos_sub" formatted="false">"杜比全景聲（空間沉浸式音訊）"</string>
+    <string name="profile_do_not_show_again" formatted="false">"不再顯示"</string>
+    <string name="common_downloads" formatted="false">"下載"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"迴聲凍尾"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"編輯串流插件"</string>
+    <string name="set_enabled" formatted="false">"啟用"</string>
+    <string name="player_engine_routing" formatted="false">"引擎路線"</string>
+    <string name="set_engine_routing" formatted="false">"引擎路由"</string>
+    <string name="mod_service_url_hint" formatted="false">"輸入您的個人外掛程式服務的 URL（例如 http://10.0.2.2:8787/a/&lt;token&gt;/ 或自訂主機）："</string>
+    <string name="player_exit_fullscreen" formatted="false">"退出全螢幕"</string>
+    <string name="set_canvas_sub" formatted="false">"在後台獲取並播放 Spotify 的循環視覺視頻"</string>
+    <string name="player_find_the_right_video" formatted="false">"找到合適的視頻"</string>
+    <string name="player_finding_related">"尋找 %1$s 的類似歌曲..."</string>
+    <string name="player_focus_mode" formatted="false">"對焦模式"</string>
+    <string name="player_free" formatted="false">"免費"</string>
+    <string name="haptics_strong_sub" formatted="false">"完整的 100% kick 帶來重低音下降 &amp; 瞬態"</string>
+    <string name="player_full_hd" formatted="false">"全高清"</string>
+    <string name="haptics_full_range_sub" formatted="false">"全範圍的水龍頭和有節奏的紋理"</string>
+    <string name="haptics_strong_pulses" formatted="false">"低音下降的全強度脈衝。"</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"全螢幕歌詞"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"獲得更好的推薦"</string>
+    <string name="set_community_support_sub" formatted="false">"取得即時協助、報告錯誤、發現新版本並直接與開發人員社群聯繫。"</string>
+    <string name="set_haptic_mode" formatted="false">"觸覺模式"</string>
+    <string name="haptics_usb_paused" formatted="false">"Bit-Perfect USB DAC 旁路處於活動狀態時觸覺暫停"</string>
+    <string name="set_hardware" formatted="false">"硬體"</string>
+    <string name="haptics_auto_sub" formatted="false">"整首歌曲的硬體觸覺產生器；用於濾波模式的 DSP"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"硬體不可用 · 使用 DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res（24 位元/192 kHz FLAC）"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res（24 位元/96 kHz FLAC）"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res 音訊"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res 音訊（最大）"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res 無損"</string>
+    <string name="set_hide" formatted="false">"隱藏"</string>
+    <string name="player_high_definition" formatted="false">"高清晰度"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF：%1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP 外掛"</string>
+    <string name="set_token" formatted="false">"導入 sp_dc 令牌"</string>
+    <string name="set_import_sub" formatted="false">"將您的 Spotify 播放清單和喜歡的歌曲匯入此應用程式的庫中"</string>
+    <string name="player_in_app_volume" formatted="false">"應用內量"</string>
+    <string name="set_jam_session_info">"會議中：#%1$s • %2$s 一起聆聽"</string>
+    <string name="player_pitch_sub" formatted="false">"獨立的節奏和音調伸展"</string>
+    <string name="set_india" formatted="false">"印度"</string>
+    <string name="player_intensity" formatted="false">"強度"</string>
+    <string name="profile_join_support" formatted="false">"加入支持"</string>
+    <string name="set_sync_library_sub" formatted="false">"讓您的 YouTube 音樂庫與 LastWave 保持同步"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm 只允許透過簽章工作階段進行記錄，而無需瀏覽器即可取得會話的唯一方法是使用密碼。它透過 HTTPS 直接傳送到 Last.fm 一次，並且從不儲存。"</string>
+    <string name="set_sync_retry" formatted="false">"上次傳遞失敗 — 將自動重試"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"主唱樂句 · 300–3,200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • 可能的匹配"</string>
+    <string name="player_linked" formatted="false">"連結"</string>
+    <string name="jam_listen_together" formatted="false">"一起聆聽"</string>
+    <string name="common_listening_stats" formatted="false">"聽力統計"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"登入 YouTube Music 或建立免費帳戶，以取得個人化歌曲和隊列。"</string>
+    <string name="set_data_saver_sub" formatted="false">"低比特率音訊可減少行動數據使用"</string>
+    <string name="player_lpf_value_hz">"低通濾波器：%1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"低通濾波器：20kHz 開路"</string>
+    <string name="player_lyrics_options" formatted="false">"歌詞選項"</string>
+    <string name="common_lyrics_style" formatted="false">"歌詞風格"</string>
+    <string name="profile_material_you_apps" formatted="false">"材料你的應用程式"</string>
+    <string name="profile_material_you_channel" formatted="false">"材料你頻道"</string>
+    <string name="player_minimize_to_player" formatted="false">"最小化至正在播放"</string>
+    <string name="set_more_from_us" formatted="false">"更多來自我們"</string>
+    <string name="common_music_haptics" formatted="false">"音樂觸覺"</string>
+    <string name="haptics_native_filters" formatted="false">"整首歌曲的原生；用於濾波器的 DSP"</string>
+    <string name="profile_browser_hint" formatted="false">"沒有可用的瀏覽器來打開鏈接"</string>
+    <string name="profile_no_browser" formatted="false">"沒有可用的瀏覽器或 Telegram 應用程式"</string>
+    <string name="video_no_match_hint" formatted="false">"未找到可能的匹配項。貼上上面的確切 YouTube 連結。"</string>
+    <string name="pl_create_hint" formatted="false">"還沒有播放清單。在下面創建您的第一個播放清單。"</string>
+    <string name="profile_ok_thanks" formatted="false">"好的，謝謝"</string>
+    <string name="set_local_stats_sub" formatted="false">"選用 • 斷線時統計資料使用本機監聽"</string>
+    <string name="player_origin" formatted="false">"產地"</string>
+    <string name="set_token_sub" formatted="false">"從瀏覽器貼上會話 cookie，而不是在此處登錄"</string>
+    <string name="video_link_hint" formatted="false">"貼上 YouTube 連結或 11 個字元的影片 ID"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"暫停省電模式"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"暫停省電模式"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"已暫停（USB DAC 獨家活動）"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"啟用 Bit-Perfect 時暫停"</string>
+    <string name="haptics_paused" formatted="false">"Bit-Perfect USB DAC 旁路處於活動狀態時暫停"</string>
+    <string name="haptics_sub" formatted="false">"透過觸覺馬達實現物理節律同步"</string>
+    <string name="set_haptics_sub" formatted="false">"透過手機的觸覺馬達實現物理節律同步"</string>
+    <string name="set_haptics_active" formatted="false">"透過手機的觸覺馬達實現物理節律同步（主動）"</string>
+    <string name="video_pick_hint">"為 %1$s 選擇正確的上傳。您的選擇已儲存到這首歌曲中。"</string>
+    <string name="player_pitch" formatted="false">"間距"</string>
+    <string name="player_play_music" formatted="false">"播放音樂"</string>
+    <string name="player_playback_speed" formatted="false">"播放速度"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"播放開始"</string>
+    <string name="set_playback_and_ui" formatted="false">"回放 &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"播放清單已儲存！"</string>
+    <string name="player_precision_dsp_active" formatted="false">"精密 DSP 主動"</string>
+    <string name="set_haptics_dsp" formatted="false">"Precision Media3 DSP 引擎處於活動狀態"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precision Media3 瞬態分析儀（在所有裝置上一致）"</string>
+    <string name="set_prefer_canvas" formatted="false">"偏好 Spotify 畫布"</string>
+    <string name="haptics_battery_sub" formatted="false">"當 Android 省電模式處於活動狀態時可節省電池電量"</string>
+    <string name="player_quad_hd_2k" formatted="false">"四路高清 2K"</string>
+    <string name="player_queue_mix_count">"隊列切換到 %1$s 歌曲的組合"</string>
+    <string name="common_quick_actions" formatted="false">"快速行動"</string>
+    <string name="set_rejected_value">"被拒絕：%1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"從 YouTube 上刪除已按讚"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"重置速度和音高"</string>
+    <string name="set_restore_backup" formatted="false">"恢復備份？"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"搜尋下載的專輯..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"搜尋下載的藝術家..."</string>
+    <string name="search_search_for_value">"搜尋“%1$s”"</string>
+    <string name="pl_search_playlists" formatted="false">"搜尋播放清單..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"搜尋歌曲、藝人、專輯..."</string>
+    <string name="player_searching_youtube_for_value">"正在 YouTube 上搜尋 %1$s..."</string>
+    <string name="set_download_format_sub" formatted="false">"選擇離線音訊解析度 &amp; 位元深度"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"選定的播放清單鏡像到您的帳戶，24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"服務 &amp; 附加元件"</string>
+    <string name="set_session_token" formatted="false">"會話令牌"</string>
+    <string name="set_account_sub" formatted="false">"登入以啟用官方 Spotify Canvas 影片循環 &amp; 庫同步"</string>
+    <string name="set_crossfade_time">"軌道之間的平滑過渡 • %1$s 秒"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"空間沉浸式音訊 • 主音頻"</string>
+    <string name="player_speed_and_pitch" formatted="false">"速度 &amp; 螺距"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify 帳戶"</string>
+    <string name="set_canvas" formatted="false">"Spotify 畫布（循環背景影片）"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"標準（320 kbps MP3）"</string>
+    <string name="player_standard_definition" formatted="false">"標準清晰度"</string>
+    <string name="set_standard_quality" formatted="false">"標準品質"</string>
+    <string name="player_standby_deck_empty" formatted="false">"備用甲板空"</string>
+    <string name="common_statistics" formatted="false">"統計數據"</string>
+    <string name="set_radio_off_sub" formatted="false">"當佇列結束時停止；沒有自動添加任何內容"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"串流至電視或揚聲器"</string>
+    <string name="set_streaming_addons" formatted="false">"串流媒體插件"</string>
+    <string name="set_haptics_light_sub" formatted="false">"微妙的 35% pulse 帶來輕鬆的聆聽體驗"</string>
+    <string name="haptics_light_pulses" formatted="false">"微妙的脈衝讓您輕鬆聆聽。"</string>
+    <string name="haptics_battery_hint" formatted="false">"暫停觸覺以節省電量"</string>
+    <string name="player_sync_offset" formatted="false">"同步偏移"</string>
+    <string name="set_sync_playlist_json" formatted="false">"同步播放清單 JSON？"</string>
+    <string name="set_sync_playlist_progress">"同步%1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"系統 &amp; 關於"</string>
+    <string name="player_tail_55_freeze" formatted="false">"尾：55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"尾巴：幹"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"帶我登入 YT Music"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"直接從個人或社群插件服務接收請求。多個啟用的插件同時查詢最佳音訊串流。"</string>
+    <string name="set_tap_to_download_value">"點擊下載%1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"點擊下載新版本"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"點擊以管理會話"</string>
+    <string name="player_tap_to_retry" formatted="false">"點擊重試"</string>
+    <string name="profile_telegram_support" formatted="false">"電報支持"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; 音高鏈接"</string>
+    <string name="player_text_size" formatted="false">"文字大小"</string>
+    <string name="pl_merge_confirm">"這將從本機 JSON 檔案合併 %1$s 播放清單並重新連接自動同步。"</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"這將刪除您的 Spotify 會話並登出您。 Spotify Canvas 循環和同步播放清單將會停用，直到您重新連線。"</string>
+    <string name="set_backup_replace_confirmation">"這會將您目前的資料替換為 %1$s 播放清單以及備份檔案中的所有設定。"</string>
+    <string name="player_track_count_unavailable" formatted="false">"曲目數不可用"</string>
+    <string name="set_transition_duration" formatted="false">"過渡持續時間"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"超高清4K"</string>
+    <string name="haptics_fallback" formatted="false">"在此硬體上不可用（回退到 DSP）"</string>
+    <string name="pl_unknown_album" formatted="false">"未知專輯"</string>
+    <string name="pl_unknown_artist" formatted="false">"未知藝術家"</string>
+    <string name="set_unreachable_value">"無法存取：%1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"高達 24 位元/192 kHz • 無損 FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"高達 24 位元/192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"高達 320 kbps • MP3/AAC"</string>
+    <string name="set_update_available" formatted="false">"更新可用！"</string>
+    <string name="set_update_available_value_v_value">"可用更新 (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"更新就緒 (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"使用此連結"</string>
+    <string name="set_version_value">"版本%1$s"</string>
+    <string name="update_install_ready">"%1$s 版本已準備好安裝"</string>
+    <string name="set_vibration_intensity" formatted="false">"振動強度"</string>
+    <string name="player_video" formatted="false">"影片"</string>
+    <string name="player_video_id_value">"影片 ID：%1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"影片搜尋失敗"</string>
+    <string name="player_vocals_only" formatted="false">"僅人聲"</string>
+    <string name="player_audio_sub" formatted="false">"音量、無縫過渡 &amp; 速度"</string>
+    <string name="auth_browser_wait" formatted="false">"正在瀏覽器中等待批准..."</string>
+    <string name="set_radio_on_sub" formatted="false">"當佇列結束時，繼續播放類似的歌曲"</string>
+    <string name="player_whole_song" formatted="false">"全曲"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi 串流品質"</string>
+    <string name="set_import" formatted="false">"您的 Spotify 播放列表"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"您的頂尖藝術家，曲目 &amp; 回顧"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music 帳戶"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music 嚴格按原樣下載（從不升級）。杜比全景聲 (Dolby Atmos) 僅在選擇時才下載，否則永遠不會下載。 Atmos 回退到 Hi-Res → CD → 320 kbps → YouTube。 Hi-Res 降到較低級別，然後是 YouTube。"</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music 嚴格原樣播放（從不升級）。杜比全景聲 (Dolby Atmos) 僅在選擇時播放，否則永遠不會播放。 Atmos 回退到 Hi-Res → CD → 320 kbps → YouTube。 Hi-Res 降級到較低的無損級別，然後是 YouTube。"</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube 影片連結或 ID"</string>
+    <string name="pl_value_folders">"%1$s 資料夾"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s 歌曲 • %2$s 藝人 • %3$s"</string>
+    <string name="set_20s">"20多歲"</string>
+    <string name="set_30s">"30秒"</string>
+    <string name="addon_active_connected">活躍且互聯</string>
+    <string name="addon_active_connected_info">活動且已連線 • %1$s</string>
+    <string name="lyrics_contribute">貢獻歌詞</string>
+    <string name="lyrics_contribute_on">與 LastWave 歌詞分享應用程式找到的同步歌詞和歌曲代碼</string>
+    <string name="lyrics_contribute_off">沒有什麼是共享的</string>
+    <string name="jiosaavn_enabled_sub">已啟用 • 本機 JioSaavn 後備</string>
+    <string name="jiosaavn_disabled_sub">已停用 • JioSaavn 將不被使用</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">重新整理統計數據</string>
+    <string name="stats_loading">讀取您的收聽歷史記錄</string>
+    <string name="stats_retry">再試一次</string>
+    <string name="stats_plays">戲劇</string>
+    <string name="stats_recorded_time">記錄時間</string>
+    <string name="stats_active_days">活躍天數</string>
+    <string name="stats_syncing">同步 ListenBrainz 歷史記錄</string>
+    <string name="stats_import_title">ListenBrainz -&gt; 本地數據</string>
+    <string name="stats_import_hint">將您的 ListenBrainz 監聽直接匯入本地統計資料。</string>
+    <string name="stats_empty">您的下一次聆聽將開始故事</string>
+    <string name="stats_empty_local">在 LastWave 中播放音樂，或透過「設定 -&gt; Scrobblers -&gt; ListenBrainz」儲存您的 ListenBrainz 歷史記錄。</string>
+    <string name="stats_empty_remote">此範圍內沒有過時的收聽。一直嘗試或選擇其他來源。</string>
+    <string name="stats_timeline">聆聽時間表</string>
+    <string name="stats_bar_hint">點擊一個長條圖即可查看其值</string>
+    <string name="stats_sessions_title">會議見解</string>
+    <string name="stats_sessions">會議</string>
+    <string name="stats_avg_session">平均會話數</string>
+    <string name="stats_longest">最長</string>
+    <string name="stats_best_day">最好的一天</string>
+    <string name="stats_rotation">旋轉焦點</string>
+    <string name="stats_on_repeat">重複播放</string>
+    <string name="stats_provider">選擇統計提供者</string>
+    <string name="stats_top_share">前 3 名份額</string>
+    <string name="stats_records">個人記錄</string>
+    <string name="stats_best_week">最好的一周</string>
+    <string name="stats_best_month">最佳月份</string>
+    <string name="stats_longest_streak">最長連續紀錄</string>
+    <string name="stats_weekly_rhythm">每週節奏</string>
+    <string name="stats_weekday_avg">平日平均</string>
+    <string name="stats_weekend_avg">週末平均值</string>
+    <string name="stats_month_compare">本月與上月對比</string>
+    <string name="stats_this_month">這個月</string>
+    <string name="stats_last_month">上個月</string>
+    <string name="stats_hourly_rhythm">每小時的節奏</string>
+    <string name="stats_hourly_hint">所有錄製會話中每小時的收聽頻率。</string>
+    <string name="stats_heatmap">過去 12 週</string>
+    <string name="stats_heatmap_hint">過去 3 個月的每日聽力活動。</string>
+    <string name="stats_less">少</string>
+    <string name="stats_more">更多</string>
+    <string name="stats_consistency">節奏 &amp; 一致性</string>
+    <string name="stats_consistency_hint">睡眠追蹤器啟發的流量分析</string>
+    <string name="stats_score">分數</string>
+    <string name="stats_avg_session_title">平均。會議</string>
+    <string name="stats_streak">連勝</string>
+    <string name="stats_active_days_title">活躍天數</string>
+    <string name="stats_stages">聽力階段</string>
+    <string name="stats_stages_hint">深度聚焦 vs. 日常流量 vs. 發現</string>
+    <string name="stats_session_rate">%1$d（%2$s/天）</string>
+    <string name="stats_rotation_count">%1$d 曲目 · %2$s 平均播放次數</string>
+    <string name="stats_top_track">頂軌道 (%1$d%%)</string>
+    <string name="stats_no_songs">該範圍沒有可用的歌曲排名。</string>
+    <string name="stats_no_artists">此範圍沒有可用的藝術家排名。</string>
+    <string name="stats_no_albums">此範圍沒有可用的專輯排名。</string>
+    <string name="stats_no_genres">此範圍沒有可用的流派排名。</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">心情 &amp; 類型</string>
+    <string name="moods_open_all">瀏覽所有情緒和流派</string>
+    <string name="moods_load_failed">無法載入此頁面。再試一次。</string>
+    <string name="moods_empty">這裡現在什麼都沒有。稍後再試。</string>
+    <string name="moods_retry">重試</string>
+    <string name="moods_loading">加載情緒和流派</string>
+</resources>

@@ -2,6 +2,7 @@ package com.lastwave.app.data.network
 
 import com.lastwave.app.data.artwork.awaitSuccessfulBodyOrNull
 import com.lastwave.app.data.lyrics.LrclibLyricsApi
+import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,11 +63,18 @@ class ITunesSearchClient @Inject constructor(
         query: String,
         limit: Int = 5,
         country: String? = null,
+    ): List<ITunesSong> = search(query, limit, country, entity = "song")
+
+    private suspend fun search(
+        query: String,
+        limit: Int,
+        country: String?,
+        entity: String,
     ): List<ITunesSong> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         val encodedTerm = URLEncoder.encode(query.trim(), "UTF-8")
         val countryParam = if (!country.isNullOrBlank()) "&country=${country.trim().lowercase()}" else ""
-        val url = "https://itunes.apple.com/search?term=$encodedTerm&media=music&entity=song&limit=$limit$countryParam"
+        val url = "https://itunes.apple.com/search?term=$encodedTerm&media=music&entity=$entity&limit=$limit$countryParam"
 
         val request = Request.Builder()
             .url(url)
@@ -92,20 +100,31 @@ class ITunesSearchClient @Inject constructor(
         }
     }
 
+    /** [artist]'s genre from iTunes' artist search; a song search misses common names like "Air". */
+    suspend fun artistGenre(artist: String): String? {
+        suspend fun lookup(name: String): String? = search(name, limit = 5, country = null, entity = "musicArtist")
+            .filter { it.artistName.orEmpty().normalizeArtistName() == name.normalizeArtistName() }
+            .firstNotNullOfOrNull { it.primaryGenreName?.takeIf { genre -> genre.isNotBlank() && genre != "Music" } }
+        // Whole name first, so a band like "Simon & Garfunkel" is not cut in half.
+        return lookup(artist)
+            ?: ArtistHelper.primaryArtist(artist).takeIf { it.isNotBlank() && it != artist }?.let { lookup(it) }
+    }
+
     suspend fun searchBestMatch(
         title: String,
         artist: String,
         durationSeconds: Int? = null,
         country: String? = null,
+        album: String? = null,
     ): ITunesSong? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
 
-        findBest(title, artist, durationSeconds, country)
+        findBest(title, artist, durationSeconds, country, album)
             ?: run {
                 val cleanedTitle = LrclibLyricsApi.cleanTrackTitle(title)
                 val cleanedArtist = LrclibLyricsApi.cleanArtistName(artist)
                 if (cleanedTitle != title || cleanedArtist != artist) {
-                    findBest(cleanedTitle, cleanedArtist, durationSeconds, country)
+                    findBest(cleanedTitle, cleanedArtist, durationSeconds, country, album)
                 } else null
             }
     }
@@ -115,6 +134,7 @@ class ITunesSearchClient @Inject constructor(
         artist: String,
         durationSeconds: Int?,
         country: String?,
+        album: String?,
     ): ITunesSong? {
         val query = if (artist.isNotBlank()) "$title $artist" else title
         val results = searchSongs(query = query, limit = 5, country = country)
@@ -123,6 +143,7 @@ class ITunesSearchClient @Inject constructor(
         val expectedMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L)
         val cleanReqTitle = LrclibLyricsApi.cleanTrackTitle(title)
         val cleanReqArtist = LrclibLyricsApi.cleanArtistName(artist)
+        val requestedAlbum = album?.trim()?.takeIf { it.isNotEmpty() }
 
         return results
             .filter { it.trackId > 0 }
@@ -131,6 +152,7 @@ class ITunesSearchClient @Inject constructor(
                 compareBy<ITunesSong>(
                     { !it.trackName.equals(title, ignoreCase = true) && !LrclibLyricsApi.cleanTrackTitle(it.trackName.orEmpty()).equals(cleanReqTitle, ignoreCase = true) },
                     { artist.isNotBlank() && !it.artistName.equals(artist, ignoreCase = true) && !LrclibLyricsApi.cleanArtistName(it.artistName.orEmpty()).equals(cleanReqArtist, ignoreCase = true) },
+                    { requestedAlbum != null && !it.collectionName?.trim().equals(requestedAlbum, ignoreCase = true) },
                     { durationDiff(it.trackTimeMillis, expectedMs) }
                 )
             )

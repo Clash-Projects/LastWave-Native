@@ -1,0 +1,41 @@
+package com.lastwave.app.data.lyrics
+
+import android.app.Application
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], manifest = Config.NONE, application = Application::class)
+class EnhancedLrcRoundTripTest {
+    @Test
+    fun `a word-timed backing row does not end the lead row early`() {
+        val lines = LyricsRepository.parseLrc("[00:02.00]<00:02.00>Go <00:04.00>on\n[00:03.00]<00:03.00>(ooh)\n[00:08.00]Next")
+
+        val lead = lines.first { it.timeMs == 2_000L }
+        assertThat(lead.durationMs).isEqualTo(6_000L)
+        assertThat(lead.syllables.last().durationMs).isEqualTo(4_000L)
+    }
+
+    @Test
+    fun `written lyrics read back as word-synced with the backing voice apart`() {
+        val written = listOf(
+            LyricLine(
+                timeMs = 2_000L,
+                text = "Go on",
+                syllables = listOf(
+                    LyricSyllable(timeMs = 2_000L, durationMs = 500L, text = "Go"),
+                    LyricSyllable(timeMs = 2_500L, durationMs = 500L, text = "on"),
+                    LyricSyllable(timeMs = 3_000L, durationMs = 500L, text = "ooh", isBackground = true),
+                ),
+            ),
+        ).toLrc()
+
+        val parsed = LyricsRepository.parseLrc(written)
+
+        assertThat(parsed.first { it.timeMs == 2_000L }.syllables.map { it.text }).containsExactly("Go", "on").inOrder()
+        assertThat(parsed.first { it.timeMs == 3_000L }.syllables.all { it.isBackground }).isTrue()
+    }
+}

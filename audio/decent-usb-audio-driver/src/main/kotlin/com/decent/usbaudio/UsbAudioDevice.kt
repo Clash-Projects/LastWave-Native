@@ -30,7 +30,7 @@ import android.util.Log
  */
 class UsbAudioDevice private constructor(private val context: Context) {
 
-    private var usbManager: UsbManager = context.getSystemService(Context.USB_SERVICE) as UsbManager
+    private var usbManager: UsbManager? = context.getSystemService(Context.USB_SERVICE) as? UsbManager
     private var connection: UsbDeviceConnection? = null
     private var currentDevice: UsbDevice? = null
     private var claimedInterface: UsbInterface? = null
@@ -117,7 +117,8 @@ class UsbAudioDevice private constructor(private val context: Context) {
      * @return The USB device, or null if none found.
      */
     fun findUsbAudioDevice(): UsbDevice? {
-        for (device in usbManager.deviceList.values) {
+        val manager = usbManager ?: return null
+        for (device in manager.deviceList.values) {
             for (i in 0 until device.interfaceCount) {
                 val iface = device.getInterface(i)
                 // USB Audio Class: class=1 (Audio), subclass=2 (AudioStreaming)
@@ -138,7 +139,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
      * Check if we already have permission to access the device.
      */
     fun hasPermission(device: UsbDevice): Boolean {
-        return usbManager.hasPermission(device)
+        return usbManager?.hasPermission(device) == true
     }
 
     /**
@@ -148,7 +149,12 @@ class UsbAudioDevice private constructor(private val context: Context) {
      * @param callback Called with true if permission granted, false otherwise.
      */
     fun requestPermission(device: UsbDevice, callback: (Boolean) -> Unit) {
-        if (usbManager.hasPermission(device)) {
+        val manager = usbManager
+        if (manager == null) {
+            callback(false)
+            return
+        }
+        if (manager.hasPermission(device)) {
             Log.i(TAG, "Permission already granted for ${device.productName}")
             callback(true)
             return
@@ -180,7 +186,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
             context.registerReceiver(receiver, filter)
         }
 
-        usbManager.requestPermission(device, permissionIntent)
+        manager.requestPermission(device, permissionIntent)
         Log.i(TAG, "Permission requested for ${device.productName}")
     }
 
@@ -206,7 +212,13 @@ class UsbAudioDevice private constructor(private val context: Context) {
         // Close any stale connection before opening new
         closeDevice()
         lastOpenError = null
-        val conn = usbManager.openDevice(device)
+        val manager = usbManager
+        if (manager == null) {
+            Log.w(TAG, "USB host service unavailable on this device")
+            lastOpenError = "USB host service unavailable"
+            return null
+        }
+        val conn = manager.openDevice(device)
         if (conn == null) {
             Log.e(TAG, "Failed to open device ${device.productName}")
             lastOpenError = "Android refused to open the device"

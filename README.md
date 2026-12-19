@@ -31,8 +31,44 @@
 
 ---
 
+## Sponsors
 
+<table align="center">
+  <tr>
+    <td align="center" width="300">
+      <a href="https://app.greptile.com/signup?ref=MTY0NjAxOjkxMmI2MWJhLTU4NTEtNDJjNS04NTcxLTRjNDQ2ZTk1ZGYwYQ==">
+        <img src="docs/badges/btn_greptile.svg" height="32" alt="Code Reviews By Greptile" />
+      </a>
+      <br />
+      <sub>Code Review</sub>
+    </td>
+    <td align="center" width="300">
+      <a href="https://crowdin.com/project/lastwave-native">
+        <img src="https://img.shields.io/badge/Crowdin-Localization-2E3340?style=for-the-badge&logo=crowdin&logoColor=white" height="32" alt="Crowdin" />
+      </a>
+      <br />
+      <sub>Community Localization</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="300">
+      <a href="https://www.blacksmith.sh/">
+        <img src="docs/badges/btn_blacksmith.svg" height="32" alt="CI Powered By Blacksmith" />
+      </a>
+      <br />
+      <sub>CI Runners &amp; Caching</sub>
+    </td>
+    <td align="center" width="300">
+      <a href="https://sentry.io/">
+        <img src="docs/badges/btn_sentry.svg" height="32" alt="Error Monitoring By Sentry" />
+      </a>
+      <br />
+      <sub>Error Monitoring</sub>
+    </td>
+  </tr>
+</table>
 
+---
 
 ## Overview
 
@@ -145,7 +181,7 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ### Prerequisites
 - **JDK:** OpenJDK 17 or higher
-- **Android SDK:** API Level 34+ with CMake & Android NDK installed (for native audio C++ engine & USB driver)
+- **Android SDK:** API Level 37 (`compileSdk = 37`) with CMake & Android NDK installed (for native audio C++ engine & USB driver)
 
 ### Build Instructions
 
@@ -154,15 +190,24 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 git clone https://github.com/Clash-Projects/LastWave-native.git
 cd LastWave-native
 
-# Build the release APK
+# Build the release APK (requires a signing key, see below)
 ./gradlew assembleRelease
 
 # The generated APK will be at:
-# app/build/outputs/apk/release/app-release-unsigned.apk
+# app/build/outputs/apk/release/app-release.apk
 ```
 
 > [!TIP]
-> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`.
+> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`. Debug builds need no signing key.
+
+### Release signing
+
+Release variants are always signed, and the build refuses to fall back to the debug key. `./gradlew assembleRelease` therefore fails until you provide a keystore through one of these, set as an environment variable, a Gradle property (`-PNAME=value`), an entry in `local.properties`, or a `.env` file at the repo root:
+
+- `SIGNING_KEY`: the keystore, base64-encoded, or
+- `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and, if it differs from the store password, `RELEASE_KEY_PASSWORD`
+
+Published APKs are built with `-PminSdk=24`, so they run on Android 7.0+. A plain local build defaults to `minSdk = 29`.
 
 ---
 
@@ -204,6 +249,8 @@ LastWave is made possible thanks to these open-source projects:
 - **[SponsorBlock](https://sponsor.ajay.app/)** — Video segment detection for music video intro skit synchronization
 - **[LRCLIB](https://lrclib.net/)** — Real-time millisecond-synchronized lyrics database
 
+[Here are many more who helped us a lot, thankuuuuuuuuu >3333](docs/credits.md)
+
 ---
 
 ## Contributors
@@ -213,6 +260,26 @@ LastWave wouldn't be possible without our incredible community of contributors. 
 <p align="center">
   <a href="https://github.com/Clash-Projects/LastWave-Native/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=Clash-Projects/LastWave-Native" alt="Contributors" />
+  </a>
+</p>
+
+---
+
+<h2 align="center">Translations</h2>
+
+<p align="center">
+  <a href="https://crowdin.com/project/lastwave-native">
+    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/badge.svg" alt="Translated" />
+  </a>
+</p>
+
+<p align="center">
+  We use <a href="https://crowdin.com/project/lastwave-native">Crowdin</a> to translate LastWave. <a href="https://crowdin.com/project/lastwave-native">Contribute a translation</a>.
+</p>
+
+<p align="center">
+  <a href="https://crowdin.com/project/lastwave-native">
+    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/chart.svg" alt="Translation Progress" />
   </a>
 </p>
 

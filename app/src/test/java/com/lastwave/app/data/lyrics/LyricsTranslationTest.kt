@@ -143,6 +143,78 @@ class LyricsTranslationTest {
         assertThat(subLines).containsExactly("Bonjour", null, "[Refrain]", null).inOrder()
     }
 
+    // --- romanization: Latin-only lines are never sent (issue #941) ---
+
+    @Test
+    fun romanizationTargets_skipLatinOnlyLinesButKeepMixedOnes() {
+        val slots = listOf(
+            LyricsTranslation.TextSlot(0, "夜に駆ける", sectionHeader = false),
+            LyricsTranslation.TextSlot(1, "I don't know what to do", sectionHeader = false),
+            LyricsTranslation.TextSlot(2, "I love you 君のこと", sectionHeader = false),
+            LyricsTranslation.TextSlot(3, "Chorus", sectionHeader = true),
+        )
+        assertThat(LyricsTranslation.romanizationTargets(slots).map { it.lineIndex })
+            .containsExactly(0, 2).inOrder()
+    }
+
+    @Test
+    fun romanizePayload_keepsLatinOnlyLinesOffTheWire() {
+        val slots = LyricsTranslation.flatten(
+            listOf(
+                LyricLine(timeMs = 0, text = "夜に駆ける"),
+                LyricLine(timeMs = 1000, text = "I don't know what to do"),
+                LyricLine(timeMs = 2000, text = "君の声が聞こえる"),
+            ),
+        )
+        val payload = LyricsTranslation.batches(LyricsTranslation.romanizationTargets(slots)).single().payload
+        assertThat(payload).contains("夜に駆ける")
+        assertThat(payload).doesNotContain("don't")
+    }
+
+    @Test
+    fun mergeRomanized_leavesSkippedLinesVerbatimAndAlignsTheRest() {
+        val slots = LyricsTranslation.flatten(
+            listOf(
+                LyricLine(timeMs = 0, text = "夜に駆ける"),
+                LyricLine(timeMs = 1000, text = "I don't know what to do"),
+                LyricLine(timeMs = 2000, text = "君の声が聞こえる"),
+            ),
+        )
+        val targets = LyricsTranslation.romanizationTargets(slots)
+        val merged = LyricsTranslation.mergeRomanized(
+            slots,
+            targets,
+            listOf("Yoru ni kakeru", "kiminokoe ga kikoeru"),
+        )
+        assertThat(merged)
+            .containsExactly("Yoru ni kakeru", "I don't know what to do", "kiminokoe ga kikoeru").inOrder()
+    }
+
+    @Test
+    fun romanize_capturedJapaneseResponseGivesNoSubLineUnderTheEnglishLine() {
+        // Verbatim dt=rm answer for the filtered payload (the two Japanese
+        // lines), captured 13 Dec 2026. Sending the English line too made Google
+        // return "I don' t know what to do", which was drawn as a romanized
+        // sub-line under the English lyric.
+        val captured = """[[[null,null,null,"Yoru ni kakeru [# 0001#] kiminokoe ga kikoeru"]],null,"ja",null,null,null,1,[],[["ja"],null,[1],["ja"]]]"""
+        val lines = listOf(
+            LyricLine(timeMs = 0, text = "夜に駆ける"),
+            LyricLine(timeMs = 1000, text = "I don't know what to do"),
+            LyricLine(timeMs = 2000, text = "君の声が聞こえる"),
+        )
+        val slots = LyricsTranslation.flatten(lines)
+        val targets = LyricsTranslation.romanizationTargets(slots)
+        val answer = LyricsTranslation.parseRomanizedAnswer(captured, targets.size, 10)
+        assertThat(answer).isNotNull()
+        assertThat(answer!!.sourceLanguage).isEqualTo("ja")
+        val subLines = LyricsTranslation.rebuild(
+            lines,
+            slots,
+            LyricsTranslation.mergeRomanized(slots, targets, answer.translations),
+        )
+        assertThat(subLines).containsExactly("Yoru ni kakeru", null, "kiminokoe ga kikoeru").inOrder()
+    }
+
     // --- guards that must not hit the network ---
 
     @Test

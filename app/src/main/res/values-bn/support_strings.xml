@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">LastWave কে সহায়তা করুন</string>
+    <string name="support_eyebrow">LastWave উপভোগ করছেন?</string>
+    <string name="support_headline">LastWave-এর উন্নয়নে সহায়তা করুন!</string>
+    <string name="support_body">LastWave চিরকাল ফ্রি থাকবে। আপনার একটি স্টার বা যেকোনো অনুদান এই মিউজিকের ধারা অব্যাহত রাখতে সাহায্য করে। সাথে থাকার জন্য ধন্যবাদ।</string>
+    <string name="support_donate">অনুদান দিন</string>
+    <string name="support_star">রিপোজিটরিতে স্টার দিন</string>
+    <string name="support_opt_out">আর দেখাবেন না</string>
+    <string name="support_close">সাপোর্ট কার্ড বন্ধ করুন</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">%1$d সেকেন্ড পর বন্ধ করা যাবে</item>
+        <item quantity="other">%1$d সেকেন্ড পর বন্ধ করা যাবে</item>
+    </plurals>
+    <string name="support_expand_short">দেখে নিন</string>
+    <string name="support_donate_title">সুরের এই তরঙ্গ অব্যাহত রাখুন</string>
+    <string name="support_donate_body">LastWave-কে সহায়তা করার একটি মাধ্যম বেছে নিন। আপনার প্রতিটি ক্ষুদ্র অবদানও আমাদের কাছে অনেক মূল্যবান।</string>
+    <string name="support_back">সহায়তার অপশনগুলোতে ফিরে যান</string>
+    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_crypto">ক্রিপ্টো</string>
+    <string name="support_crypto_network_hint">শুধুমাত্র USDT। পাঠানোর আগে সঠিক নেটওয়ার্ক বেছে নিন।</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">%1$s অ্যাড্রেস কপি করুন</string>
+    <string name="support_copied">কপি করা হয়েছে</string>
+</resources>

@@ -19,6 +19,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.palette.graphics.Palette
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.MotionScheme
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
@@ -123,6 +124,7 @@ fun LastWaveWearTheme(
     CompositionLocalProvider(LocalArtworkAccentColor provides animatedAccent) {
         MaterialTheme(
             colorScheme = colorScheme,
+            motionScheme = MotionScheme.expressive(),
             content = content,
         )
     }

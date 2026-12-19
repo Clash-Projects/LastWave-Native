@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">\"Musik yang baru rilis\"</string>
+    <string name="release_notifications_description">\"Musik baru dari YouTube Musik. Postingan baru\"</string>
+    <string name="release_notifications_title">\"Musik baru telah dirilis\"</string>
+</resources>

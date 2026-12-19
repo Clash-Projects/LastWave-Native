@@ -2,7 +2,6 @@ package com.lastwave.app.data.generate
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
-import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -14,16 +13,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
-/**
- * [listeners]/[playcount]/[match]/[album] are best-effort extra signals —
- * present only when the source Last.fm endpoint supplies them (not every
- * endpoint does). Used exclusively by the Recommendations engine's hidden-
- * gem / similarity / album-diversity scoring (see RecommendationEngine) —
- * port of normaliseTracks()'s extra fields in app.js.
- */
 @Immutable
 @kotlinx.serialization.Serializable
 data class GeneratedTrack(
@@ -31,9 +21,7 @@ data class GeneratedTrack(
     val artist: String,
     val artworkUrl: String? = null,
     val url: String = "",
-    val listeners: Long? = null,
     val playcount: Long? = null,
-    val match: Double? = null,
     val album: String? = null,
     val trackNumber: Int? = null,
     val discNumber: Int? = null,
@@ -266,9 +254,20 @@ fun StoredTrack.toGenerated() = GeneratedTrack(
     lrcUri = lrcUri,
 )
 
+// Like sync asks this of every liked track several times per pass; re-parsing (Uri + ICU regex)
+// each time was ~7% of the app's background CPU right after launch.
+private val videoIdByUrl = java.util.concurrent.ConcurrentHashMap<String, String>()
+
 fun GeneratedTrack.youtubeVideoIdOrNull(): String? {
+    videoIdByUrl[url]?.let { return it.ifEmpty { null } }
+    // shortcut: drops the whole cache past 8192 URLs; use an LRU if libraries that large thrash it.
+    if (videoIdByUrl.size > 8192) videoIdByUrl.clear()
+    return parseYoutubeVideoId(url).also { videoIdByUrl[url] = it.orEmpty() }
+}
+
+private fun parseYoutubeVideoId(url: String): String? {
     val value = url.trim()
-    if (YOUTUBE_VIDEO_ID_REGEX.matches(value)) return value
+    if (isYoutubeVideoId(value)) return value
     val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null
     val host = uri.host?.lowercase() ?: return null
     val videoId = when {
@@ -280,10 +279,13 @@ fun GeneratedTrack.youtubeVideoIdOrNull(): String? {
                     ?.getOrNull(1)
         else -> null
     }
-    return videoId?.takeIf(YOUTUBE_VIDEO_ID_REGEX::matches)
+    return videoId?.takeIf(::isYoutubeVideoId)
 }
 
-private val YOUTUBE_VIDEO_ID_REGEX = Regex("[A-Za-z0-9_-]{11}")
+// Same as Regex("[A-Za-z0-9_-]{11}").matches without opening an ICU matcher per call:
+// this runs for every track of every playlist read.
+private fun isYoutubeVideoId(s: String): Boolean =
+    s.length == 11 && s.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '-' }
 
 /**
  * Local songs: an imported audio file stores its absolute path in
@@ -365,14 +367,7 @@ object LocalAudioFormats {
     fun lrcPathFor(audioPath: String): String = audioPath.substringBeforeLast('.') + ".lrc"
 }
 
-/**
- * Last.fm's quirky "bare object instead of a 1-item array" behavior (seen
- * throughout app.js as `Array.isArray(x) ? x : (x ? [x] : [])`) shows up on
- * every endpoint Generate uses, each with a slightly different response
- * shape. Rather than hand-write a dedicated @Serializable DTO + custom list
- * serializer per endpoint, this navigates the raw JsonElement directly —
- * the same normalisation app.js's normaliseTracks() does, applied generically.
- */
+/** Last.fm sends a bare object instead of a one-item array; accept both. */
 object GenerateJson {
 
     fun asObjectList(element: JsonElement?): List<JsonObject> = when (element) {
@@ -380,64 +375,4 @@ object GenerateJson {
         is JsonObject -> listOf(element)
         else -> emptyList()
     }
-
-    private fun JsonObject.stringOrNull(key: String): String? =
-        (this[key] as? JsonPrimitive)?.contentOrNull
-
-    /** artist field varies: a bare string on some endpoints, `{name, mbid}`
-     *  or `{#text}` on others — matches normaliseTracks()'s artist handling. */
-    private fun JsonObject.artistName(): String {
-        val a = this["artist"] ?: return ""
-        return when (a) {
-            is JsonPrimitive -> a.contentOrNull.orEmpty()
-            is JsonObject -> a.stringOrNull("name") ?: a.stringOrNull("#text").orEmpty()
-            else -> ""
-        }
-    }
-
-    private fun JsonObject.bestImageUrl(): String? {
-        val images = (this["image"] as? JsonArray)?.mapNotNull { it as? JsonObject } ?: return null
-        fun bySize(size: String) = images.firstOrNull { it.stringOrNull("size") == size }
-            ?.stringOrNull("#text")?.takeIf { ArtworkNormalizer.isRealImage(it) }
-        return bySize("extralarge")
-            ?: bySize("large")
-            ?: bySize("medium")
-            ?: images.firstOrNull { ArtworkNormalizer.isRealImage(it.stringOrNull("#text")) }?.stringOrNull("#text")
-    }
-
-    /** album field varies the same way artist does: bare string, `{#text}`,
-     *  or `{title}` depending on endpoint — matches normaliseTracks(). */
-    private fun JsonObject.albumName(): String? {
-        val a = this["album"] ?: return null
-        return when (a) {
-            is JsonPrimitive -> a.contentOrNull
-            is JsonObject -> a.stringOrNull("#text") ?: a.stringOrNull("title")
-            else -> null
-        }
-    }
-
-    /** Port of normaliseTracks(): filters entries with no name, extracts
-     *  artist + best image per the shared priority/placeholder rules, plus
-     *  the best-effort listeners/playcount/match/album signals used only by
-     *  the Recommendations engine's scoring. */
-    fun normalise(element: JsonElement?): List<GeneratedTrack> =
-        asObjectList(element)
-            .mapNotNull { obj ->
-                val name = obj.stringOrNull("name")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                GeneratedTrack(
-                    name = name,
-                    artist = obj.artistName(),
-                    artworkUrl = obj.bestImageUrl(),
-                    url = obj.stringOrNull("url").orEmpty(),
-                    listeners = obj.stringOrNull("listeners")?.toLongOrNull(),
-                    playcount = obj.stringOrNull("playcount")?.toLongOrNull(),
-                    match = obj.stringOrNull("match")?.toDoubleOrNull(),
-                    album = obj.albumName(),
-                )
-            }
-
-    /** Simple name reader for endpoints like artist.getsimilar, where
-     *  entries are `{name, ...}` rather than track-shaped. */
-    fun namesOf(element: JsonElement?): List<String> =
-        asObjectList(element).mapNotNull { it.stringOrNull("name")?.takeIf(String::isNotBlank) }
 }

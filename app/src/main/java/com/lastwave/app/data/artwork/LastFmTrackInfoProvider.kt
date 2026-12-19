@@ -35,10 +35,9 @@ class LastFmTrackInfoProvider @Inject constructor(
             "api_key" to apiKey,
             "format" to "json",
         )
-        val requestUrl = "https://ws.audioscrobbler.com/2.0/?" + params.entries.joinToString("&") { "${it.key}=${it.value}" }
         return try {
             val response = api.get(params)
-            Log.d(TAG, "Provider: lastfm | Track: $name | Artist: $artist | Request URL: $requestUrl | Response code: ${response.code()}")
+            Log.d(TAG, "Provider: lastfm | Track: $name | Artist: $artist | Response code: ${response.code()}")
             if (!response.isSuccessful) {
                 Log.d(TAG, "Provider: lastfm | Track: $name | Artist: $artist | Result: miss | Reason: HTTP ${response.code()}")
                 return null
@@ -55,7 +54,7 @@ class LastFmTrackInfoProvider @Inject constructor(
             Log.d(TAG, "Provider: lastfm | Track: $name | Artist: $artist | Result: ${if (result != null) "hit" else "miss"}")
             result
         } catch (e: Exception) {
-            Log.e(CRASH_TAG, "Provider: lastfm | Track: $name | Artist: $artist | Request URL: $requestUrl | Exception during fetch/parse", e)
+            Log.e(CRASH_TAG, "Provider: lastfm | Track: $name | Artist: $artist | Exception during fetch/parse", e)
             null
         }
     }

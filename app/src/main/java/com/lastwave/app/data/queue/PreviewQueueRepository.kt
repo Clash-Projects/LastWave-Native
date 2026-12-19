@@ -2,21 +2,25 @@ package com.lastwave.app.data.queue
 
 import android.content.Context
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.persistable
+import com.lastwave.app.util.normalizedDiscoveryKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+
+const val NOW_PLAYING_QUEUE_ID = "now_playing"
 
 @Serializable
 data class PreviewQueue(
@@ -25,71 +29,64 @@ data class PreviewQueue(
     val timestamp: Long,
     val tracks: List<PlayableTrack>,
     val artworkUrl: String? = null,
+    val currentIndex: Int = 0,
 )
+
+internal fun samePreviewTracks(first: List<PlayableTrack>, second: List<PlayableTrack>): Boolean =
+    first.size == second.size && first.indices.all { index ->
+        val a = first[index]
+        val b = second[index]
+        a.mediaType == b.mediaType && normalizedDiscoveryKey(a.title, a.artist) == normalizedDiscoveryKey(b.title, b.artist)
+    }
 
 @Singleton
 class PreviewQueueRepository @Inject constructor(
-    @ApplicationContext private val context: Context,
-    private val applicationScope: CoroutineScope,
+    @ApplicationContext context: Context,
+    applicationScope: CoroutineScope,
 ) {
-    private val mutex = Mutex()
-    private val json = Json { ignoreUnknownKeys = true; prettyPrint = false }
-    private val file by lazy { File(context.filesDir, "preview_queues.json") }
-
+    private data class Update(val tracks: List<PlayableTrack>, val sourceLabel: String, val currentIndex: Int)
+    private val updates = Channel<Update>(Channel.UNLIMITED)
+    private var lastUpdate: Update? = null
+    private val json = Json { ignoreUnknownKeys = true }
+    private val file = File(context.filesDir, "preview_queues.json")
     private val _previewQueues = MutableStateFlow<List<PreviewQueue>>(emptyList())
     val previewQueues: StateFlow<List<PreviewQueue>> = _previewQueues.asStateFlow()
 
     init {
+        // One writer loads before accepting updates, so startup cannot overwrite a new queue.
         applicationScope.launch(Dispatchers.IO) {
-            loadFromDisk()
-        }
-    }
-
-    private suspend fun loadFromDisk() = mutex.withLock {
-        runCatching {
-            if (file.exists()) {
-                val text = file.readText()
-                val list = json.decodeFromString<List<PreviewQueue>>(text)
-                _previewQueues.value = list
+            runCatching {
+                if (file.exists()) _previewQueues.value = json.decodeFromString<List<PreviewQueue>>(file.readText())
+            }.onFailure { android.util.Log.w("PreviewQueueRepo", "Failed to load preview queues", it) }
+            for (update in updates) {
+                val tracks = update.tracks.take(1500).map { it.persistable() }
+                val existing = _previewQueues.value.firstOrNull { samePreviewTracks(it.tracks, tracks) }
+                val first = tracks.first()
+                val title = update.sourceLabel.takeIf { it.isNotBlank() && it != "LastWave" && it != "Home" }
+                    ?: "${first.title} & more"
+                val entry = PreviewQueue(
+                    id = existing?.id ?: UUID.randomUUID().toString(),
+                    title = title,
+                    timestamp = System.currentTimeMillis(),
+                    tracks = tracks,
+                    artworkUrl = tracks.getOrNull(update.currentIndex)?.artworkUrl
+                        ?: tracks.firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) },
+                    currentIndex = update.currentIndex.coerceIn(tracks.indices),
+                )
+                val queues = (listOf(entry) + _previewQueues.value.filterNot { it.id == entry.id }).take(8)
+                _previewQueues.value = queues
+                runCatching { file.writeText(json.encodeToString(queues)) }
+                    .onFailure { android.util.Log.w("PreviewQueueRepo", "Failed to save preview queues", it) }
             }
-        }.onFailure {
-            android.util.Log.w("PreviewQueueRepo", "Failed to load preview queues", it)
         }
     }
 
-    fun recordQueue(tracks: List<PlayableTrack>, sourceLabel: String = "Queue") {
+    @Synchronized
+    fun recordQueue(tracks: List<PlayableTrack>, sourceLabel: String = "Queue", currentIndex: Int = 0) {
         if (tracks.size < 2) return
-        val snapshotTracks = tracks.take(1500)
-        val firstTrack = snapshotTracks.firstOrNull() ?: return
-        val title = if (sourceLabel.isNotBlank() && sourceLabel != "LastWave" && sourceLabel != "Home") {
-            sourceLabel
-        } else {
-            "${firstTrack.title} & more"
-        }
-        val artwork = snapshotTracks.firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) }
-        val newEntry = PreviewQueue(
-            id = System.currentTimeMillis().toString(),
-            title = title,
-            timestamp = System.currentTimeMillis(),
-            tracks = snapshotTracks,
-            artworkUrl = artwork,
-        )
-
-        applicationScope.launch(Dispatchers.IO) {
-            mutex.withLock {
-                val current = _previewQueues.value.toMutableList()
-                val topFirstVideoId = current.firstOrNull()?.tracks?.firstOrNull()?.let { it.videoId ?: (it.title + it.artist) }
-                val newFirstVideoId = firstTrack.videoId ?: (firstTrack.title + firstTrack.artist)
-                if (topFirstVideoId == newFirstVideoId) {
-                    current.removeAt(0)
-                }
-                current.add(0, newEntry)
-                val trimmed = current.take(8)
-                _previewQueues.value = trimmed
-                runCatching {
-                    file.writeText(json.encodeToString(trimmed))
-                }
-            }
-        }
+        val update = Update(tracks, sourceLabel, currentIndex.coerceIn(tracks.indices))
+        if (lastUpdate == update) return
+        lastUpdate = update
+        updates.trySend(update)
     }
 }
