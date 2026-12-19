@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Folosește culorile imaginii tale</string>
     <string name="settings_dynamic_now_playing">Redă dinamic acum</string>
     <string name="settings_dynamic_now_playing_sub">Potrivește arta jucătorului</string>
-    <string name="settings_app_font">Folosește fontul aplicației</string>
     <string name="settings_app_font_sub">O privire personalizată în întreaga aplicație</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Face tot textul mai gros, sunt incluse versuri</string>
