@@ -111,6 +111,7 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
                                 fontScale = settings.lyricsFontScale,
                                 centered = settings.lyricsCentered,
                                 subLine = ui.subLines?.getOrNull(index),
+                                secondarySubLine = ui.secondarySubLines?.getOrNull(index),
                                 theme = theme,
                                 onFocus = { follow = false },
                             )
@@ -133,8 +134,8 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
         } }
         item { TvButton("Try another source", { viewModel.tryAnotherLyricsSource(); options = false }, Modifier.fillMaxWidth()) }
         item { TvButton("Choose provider", { sources = true; viewModel.probeLyricsProviders() }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (ui.displayMode == LyricsDisplayMode.Romanized) "Original script" else "Romanize", { ui.toggle(LyricsDisplayMode.Romanized) }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (ui.displayMode == LyricsDisplayMode.Translated) "Original language" else "Translate", { ui.toggle(LyricsDisplayMode.Translated) }, Modifier.fillMaxWidth()) }
+        item { TvButton(if (ui.displayMode.showsRomanization) "Original script" else "Romanize", { ui.toggle(LyricsDisplayMode.Romanized) }, Modifier.fillMaxWidth()) }
+        item { TvButton(if (ui.displayMode.showsTranslation) "Original language" else "Translate", { ui.toggle(LyricsDisplayMode.Translated) }, Modifier.fillMaxWidth()) }
         item { Text("Timing offset: $offset ms", style = MaterialTheme.typography.titleMedium) }
         item { TvButton("Lyrics 100 ms earlier", { viewModel.setLyricsOffsetMs(offset + 100L) }, Modifier.fillMaxWidth()) }
         item { TvButton("Lyrics 100 ms later", { viewModel.setLyricsOffsetMs(offset - 100L) }, Modifier.fillMaxWidth()) }
@@ -165,6 +166,7 @@ private fun TvLyricLine(
     fontScale: Float,
     centered: Boolean,
     subLine: String?,
+    secondarySubLine: String? = null,
     theme: LyricsThemeSpec,
     onFocus: () -> Unit,
 ) {
@@ -195,6 +197,14 @@ private fun TvLyricLine(
                     color = if (active) color.primary else color.onSurface)
             }
             if (!subLine.isNullOrBlank()) Text(subLine, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleMedium, textAlign = alignment)
+            if (!secondarySubLine.isNullOrBlank()) {
+                Text(
+                    secondarySubLine,
+                    Modifier.fillMaxWidth(),
+                    style = if (!subLine.isNullOrBlank()) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.titleMedium,
+                    textAlign = alignment,
+                )
+            }
         }
     }
 }

@@ -71,8 +71,11 @@ internal fun ModernSyncedLyricsList(
     modifier: Modifier = Modifier,
     /** Aligned sub-line per source row index ([LyricsTranslation] output), or null. */
     subLines: List<String?>? = null,
+    /** Optional second sub-line (translation) rendered below romanization when both are on. */
+    secondarySubLines: List<String?>? = null,
     /** Shared 0..1 reveal for every sub-line; read per frame, not recomposed. */
     subReveal: () -> Float = { 0f },
+    secondarySubReveal: () -> Float = subReveal,
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
@@ -231,9 +234,10 @@ internal fun ModernSyncedLyricsList(
                 )
                 is LyricLineGroup -> {
                     val subLine = subLines?.getOrNull(item.subLineIndex)
-                        ?: if (displayMode == LyricsDisplayMode.Romanized) {
+                        ?: if (displayMode.showsRomanization) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
+                    val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
                     val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
                         val wave = lyricsStyle == LyricsStyle.WAVE
                         listOf(item.lead?.takeIf { wave || !it.isWordSynced }
@@ -262,8 +266,10 @@ internal fun ModernSyncedLyricsList(
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
+                        secondarySubLine = secondarySubLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
+                        secondarySubReveal = secondarySubReveal,
                         onSeek = seek,
                         onLongClick = onLongClickLine?.let { callback -> { callback(item.subLineIndex) } },
                         lyricsStyle = lyricsStyle,
@@ -351,8 +357,10 @@ internal fun LyricGroupRow(
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
     subLine: String?,
+    secondarySubLine: String? = null,
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
+    secondarySubReveal: () -> Float = subReveal,
     onSeek: (Long) -> Unit,
     onLongClick: (() -> Unit)? = null,
     lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
@@ -510,18 +518,33 @@ internal fun LyricGroupRow(
                 completionMs = waveEndMs.getOrNull(i + 1),
             )
         }
-        if (!subLine.isNullOrBlank() && subLineStyle != null) {
-            Box(Modifier.fillMaxWidth(widthFraction)) {
-                LyricSubLine(
-                    text = subLine,
-                    style = subLineStyle,
-                    isActive = lit,
-                    activation = activation,
-                    reveal = subReveal,
-                    textAlign = textAlign,
-                    themeSpec = rowTheme,
-                    parentStyle = normalStyle,
-                )
+        if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
+            Column(Modifier.fillMaxWidth(widthFraction)) {
+                if (!subLine.isNullOrBlank()) {
+                    LyricSubLine(
+                        text = subLine,
+                        style = subLineStyle,
+                        isActive = lit,
+                        activation = activation,
+                        reveal = subReveal,
+                        textAlign = textAlign,
+                        themeSpec = rowTheme,
+                        parentStyle = normalStyle,
+                    )
+                }
+                if (!secondarySubLine.isNullOrBlank()) {
+                    LyricSubLine(
+                        text = secondarySubLine,
+                        style = subLineStyle,
+                        isActive = lit,
+                        activation = activation,
+                        reveal = secondarySubReveal,
+                        textAlign = textAlign,
+                        themeSpec = rowTheme,
+                        parentStyle = normalStyle,
+                        compactProgress = if (!subLine.isNullOrBlank()) subReveal else { { 0f } },
+                    )
+                }
             }
         }
     }
@@ -754,14 +777,24 @@ internal fun LyricSubLine(
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
     activation: () -> Float = { if (isActive) 1f else 0f },
+    compactProgress: () -> Float = { 0f },
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val pivotX = when (textAlign) {
+        TextAlign.Center -> 0.5f
+        TextAlign.Right -> 1f
+        TextAlign.Left -> 0f
+        TextAlign.End -> if (isRtl) 0f else 1f
+        else -> if (isRtl) 1f else 0f
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val height = (placeable.height * reveal()).roundToInt().coerceIn(0, placeable.height)
+                val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                val height = (placeable.height * reveal() * scale).roundToInt().coerceIn(0, placeable.height)
                 layout(placeable.width, height) { placeable.place(0, 0) }
             },
     ) {
@@ -795,8 +828,12 @@ internal fun LyricSubLine(
                 .padding(top = 4.dp)
                 .graphicsLayer {
                     val open = reveal()
+                    val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(pivotX, 0f)
                     alpha = open * open * (inactiveAlpha + (activeAlpha - inactiveAlpha) * activation())
-                    translationY = -size.height * (1f - open) * 0.5f
+                    translationY = -size.height * scale * (1f - open) * 0.5f
                 },
         )
     }
