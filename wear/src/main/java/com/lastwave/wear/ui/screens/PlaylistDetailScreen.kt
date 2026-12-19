@@ -67,8 +67,8 @@ fun PlaylistDetailScreen(
 
     WatchScreenScaffold(
         scrollState = listState,
-        edgeButton = {
-            if ((connected || standalone) && !tracks.isNullOrEmpty()) {
+        edgeButton = if ((connected || standalone) && !tracks.isNullOrEmpty()) {
+            {
                 EdgeButton(
                     onClick = onPlayAll,
                     buttonSize = EdgeButtonSize.Small,
@@ -85,6 +85,8 @@ fun PlaylistDetailScreen(
                     )
                 }
             }
+        } else {
+            null
         },
     ) { contentPadding ->
         TransformingLazyColumn(

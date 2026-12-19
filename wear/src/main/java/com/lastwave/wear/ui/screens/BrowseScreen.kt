@@ -163,22 +163,32 @@ internal fun WatchScreenScaffold(
     scrollState: TransformingLazyColumnState,
     modifier: Modifier = Modifier,
     edgeButton: (@Composable BoxScope.() -> Unit)? = null,
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
-    ScreenScaffold(
-        scrollState = scrollState,
-        modifier = modifier,
-        scrollIndicator = {
-            if (!LocalScrollCaptureInProgress.current) {
-                ScrollIndicator(
-                    state = scrollState,
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                )
-            }
-        },
-        edgeButton = edgeButton,
-        content = content,
-    )
+    val scrollIndicator: @Composable BoxScope.() -> Unit = {
+        if (!LocalScrollCaptureInProgress.current) {
+            ScrollIndicator(
+                state = scrollState,
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
+    }
+    if (edgeButton != null) {
+        ScreenScaffold(
+            scrollState = scrollState,
+            edgeButton = edgeButton,
+            modifier = modifier,
+            scrollIndicator = scrollIndicator,
+            content = content,
+        )
+    } else {
+        ScreenScaffold(
+            scrollState = scrollState,
+            modifier = modifier,
+            scrollIndicator = scrollIndicator,
+            content = content,
+        )
+    }
 }
 
 @Composable
