@@ -689,7 +689,7 @@ class MusicPlayer @Inject constructor(
         ZeroVolumePlaybackObserver(
             context = appContext,
             audioManager = audioManager,
-            isPauseOnZeroVolumeEnabled = { pauseOnZeroVolumePref && !isCasting },
+            isPauseOnZeroVolumeEnabled = { pauseOnZeroVolumePref && !isCasting && !internalDirectOutput.isAndroidAutoActive() },
             isPlaying = { _state.value.isPlaying && pauseFade == null },
             onPausePlayback = { onMain { pauseTransport(animate = false, zeroVolumeInitiated = true) } },
             onResumePlayback = { resume() },

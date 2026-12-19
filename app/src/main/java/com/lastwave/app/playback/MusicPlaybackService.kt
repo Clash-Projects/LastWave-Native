@@ -242,6 +242,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     private val carConnection by lazy { androidx.car.app.connection.CarConnection(this) }
     private val carConnectionObserver = androidx.lifecycle.Observer<Int> { type ->
         carConnected = type != androidx.car.app.connection.CarConnection.CONNECTION_TYPE_NOT_CONNECTED
+        musicPlayer.internalDirectOutput.setCarProjected(carConnected)
         publishSystemState(musicPlayer.state.value)
     }
     internal var carLyricsKey: String? = null
@@ -859,8 +860,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
 
 
     override fun onUnbind(intent: Intent?): Boolean {
-        autoPlaybackJob?.cancel()
-        if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
+        if (!carConnected) {
+            autoPlaybackJob?.cancel()
+            if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
+        }
         return super.onUnbind(intent)
     }
 
@@ -897,6 +900,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     override fun onDestroy() {
         isServiceDestroyed = true
         carConnection.type.removeObserver(carConnectionObserver)
+        musicPlayer.internalDirectOutput.setCarProjected(false)
         // Safety net: if the service is torn down while the singleton player is
         // still producing audio (an OEM stop, a system-initiated service stop
         // or a missed task-removal path), never leave orphaned playback behind.
