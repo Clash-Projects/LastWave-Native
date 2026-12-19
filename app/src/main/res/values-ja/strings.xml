@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">壁紙の色を使用</string>
     <string name="settings_dynamic_now_playing">再生中にダイナミック化</string>
     <string name="settings_dynamic_now_playing_sub">アートワークに合わせる</string>
-    <string name="settings_app_font">アプリフォントを使用</string>
     <string name="settings_app_font_sub">アプリ全体でカスタムな見た目</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">すべてのテキストを厚くします。歌詞を含めます。</string>
