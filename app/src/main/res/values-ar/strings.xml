@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">استخدام ألوان الخلفية</string>
     <string name="settings_dynamic_now_playing">ديناميكي أثناء التشغيل</string>
     <string name="settings_dynamic_now_playing_sub">مطابقة غلاف المشغّل</string>
-    <string name="settings_app_font">استخدام خط التطبيق</string>
     <string name="settings_app_font_sub">مظهر مخصص في التطبيق كله</string>
     <string name="settings_bold_font">استخدام خط عريض</string>
     <string name="settings_bold_font_sub">يجعل كل النصوص أعرض، بما في ذلك كلمات الأغاني</string>
