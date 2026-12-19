@@ -270,6 +270,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.zIndex
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
@@ -547,11 +551,17 @@ internal fun FullPlayer(
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
     var headerControlsVisible by remember(track.videoId, track.title, currentTab) { mutableStateOf(true) }
     var headerControlsInteraction by remember(track.videoId, track.title, currentTab) { mutableIntStateOf(0) }
+    val accessibilityManager = remember(textContext) {
+        textContext.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
+    }
     LaunchedEffect(isOpen, track.videoId, track.title, currentTab, state.isPlaying, headerControlsInteraction) {
         if (isOpen && currentTab == FullPlayerTab.NOW_PLAYING) {
             headerControlsVisible = true
-            delay(5_000L)
-            headerControlsVisible = false
+            // Keep header actions reachable for touch-exploration users.
+            if (accessibilityManager?.isTouchExplorationEnabled != true) {
+                delay(5_000L)
+                headerControlsVisible = false
+            }
         }
     }
     var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
@@ -975,6 +985,13 @@ internal fun FullPlayer(
             // down anywhere else (top header, art pane, empty state, controls)
             // navigates back / closes the player.
             .playerVerticalSwipe(enabled = true)
+            .onFocusChanged {
+                if (it.hasFocus && currentTab == FullPlayerTab.NOW_PLAYING) headerControlsInteraction++
+            }
+            .onPreviewKeyEvent {
+                if (currentTab == FullPlayerTab.NOW_PLAYING) headerControlsInteraction++
+                false
+            }
             .pointerInput(track.videoId, track.title, currentTab) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -1333,7 +1350,7 @@ internal fun FullPlayer(
                             presentationAlpha = { heroAlpha },
                             onCoverChanged = { canvasCover = it },
                             onAspectRatioChanged = { canvasAspect = it },
-                            pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
+                            pausedForTransition = !isOpen || dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 if (liveCanvasGradientBlur) {
                                     renderEffect = canvasGradientEffect
@@ -1365,7 +1382,7 @@ internal fun FullPlayer(
                                 presentationAlpha = { heroAlpha },
                                 onCoverChanged = { canvasCover = it },
                                 onAspectRatioChanged = { canvasAspect = it },
-                                pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
+                                pausedForTransition = !isOpen || dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                 modifier = Modifier.fillMaxSize().then(lyricsArtBlurModifier),
                             )
                         }
@@ -1426,6 +1443,22 @@ internal fun FullPlayer(
                         Modifier.height(58.dp)
                     } else Modifier,
                 )) {
+                if (!showHeader && currentTab == FullPlayerTab.NOW_PLAYING) {
+                    // Explicit focusable/clickable restore target so keyboard and switch-access
+                    // users can always bring back header actions after the 5s auto-hide.
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .semantics { contentDescription = "Show player controls" }
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { headerControlsInteraction++ },
+                            ),
+                    )
+                }
                 androidx.compose.animation.AnimatedVisibility(
                     visible = showHeader,
                     enter = fadeIn(tween(200)) + expandVertically(tween(200)),
@@ -2075,7 +2108,7 @@ internal fun FullPlayer(
                                                     corner = 22.dp,
                                                     canvas = if (showSleeveCanvas) canvas else null,
                                                     isPlaying = state.isPlaying,
-                                                    pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
+                                                    pausedForTransition = !isOpen || dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                                     onAspectRatioChanged = { canvasAspect = it },
                                                 )
                                             }

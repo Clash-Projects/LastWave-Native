@@ -150,7 +150,7 @@ private fun MoodMosaicTile(
     ) {
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(colours.surfaceTop, colours.surfaceBottom)),
+                Brush.linearGradient(listOf(colours.surfaceTop, colours.surfaceBottom)),
             ).drawBehind {
                 val reach = size.width.coerceAtLeast(size.height)
                 // Two light sources: the category hue from the top right, its neighbour from
