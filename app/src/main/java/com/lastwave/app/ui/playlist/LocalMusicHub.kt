@@ -167,6 +167,7 @@ import javax.inject.Inject
 fun LocalMusicHub(
     playlist: SavedPlaylist,
     onBack: () -> Unit,
+    initialOfflinePlaylistId: String? = null,
     viewModel: LocalMusicHubViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -185,14 +186,20 @@ fun LocalMusicHub(
     val storageBytes by viewModel.storageBytes.collectAsStateWithLifecycle()
     val playbackState by viewModel.musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
 
-    var activeTab by rememberSaveable(playlist.id) { mutableStateOf(LocalHubTab.SONGS) }
+    var activeTab by rememberSaveable(playlist.id, initialOfflinePlaylistId) {
+        mutableStateOf(if (initialOfflinePlaylistId != null) LocalHubTab.PLAYLISTS else LocalHubTab.SONGS)
+    }
     val initialSort = remember { LocalSortMemory.load(context) }
     var sortMode by rememberSaveable(playlist.id) { mutableStateOf(initialSort.first) }
     var sortAscending by rememberSaveable(playlist.id) { mutableStateOf(initialSort.second) }
     var isGridView by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var isSearchActive by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(playlist.id) { mutableStateOf("") }
-    var detailRoute by remember { mutableStateOf<LocalDetailRoute?>(null) }
+    var detailRoute by remember(playlist.id, initialOfflinePlaylistId) {
+        mutableStateOf<LocalDetailRoute?>(
+            initialOfflinePlaylistId?.let { LocalDetailRoute.OfflinePlaylistDetail(it) },
+        )
+    }
     var selectedUrls by remember { mutableStateOf(emptySet<String>()) }
 
     var hasAudioPermission by remember { mutableStateOf(checkAudioPermission(context)) }

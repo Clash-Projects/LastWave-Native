@@ -107,6 +107,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
@@ -194,6 +195,7 @@ fun PlaylistScreen(
     val textContext = LocalContext.current
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val offlinePlaylists by viewModel.offlinePlaylists.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -229,6 +231,8 @@ fun PlaylistScreen(
     var menuTarget by remember { mutableStateOf<Pair<Long, GeneratedTrack>?>(null) }
     var selectedPlaylists by remember { mutableStateOf(setOf<Long>()) }
     var showMultipleDeleteConfirm by remember { mutableStateOf(false) }
+    var renamingOfflinePlaylist by remember { mutableStateOf<LocalOfflineRepository.OfflinePlaylist?>(null) }
+    var deletingOfflinePlaylist by remember { mutableStateOf<LocalOfflineRepository.OfflinePlaylist?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -243,10 +247,13 @@ fun PlaylistScreen(
                 subtitle = if (selectedPlaylists.isNotEmpty()) {
                     stringResource(R.string.pl_select_more_hint)
                 } else {
-                    val totalPlaylistsCount = state.playlists.size + (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0)
+                    val totalPlaylistsCount = state.playlists.size +
+                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0) +
+                        offlinePlaylists.size
                     // A playlist whose remote count is still unknown adds 0 rather than hiding the whole total.
                     val totalTracks = state.playlists.sumOf { it.remoteTrackCount ?: it.tracks.size } +
-                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0)
+                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0) +
+                        offlinePlaylists.sumOf { it.trackUrls.size }
                     stringResource(R.string.pl_count_tracks, totalPlaylistsCount, totalTracks)
                 },
                 actions = {
@@ -469,6 +476,22 @@ fun PlaylistScreen(
                 }
             }
 
+            val localSongsPlaylistRecord = remember(state.playlists) {
+                state.playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }
+            }
+            val localTracksByNormUrl = remember(localSongsPlaylistRecord) {
+                localSongsPlaylistRecord?.tracks
+                    ?.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
+                    .orEmpty()
+            }
+            val filteredOfflinePlaylists = remember(offlinePlaylists, searchQuery, selectedFilter) {
+                if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED) {
+                    offlinePlaylists.filter { pl ->
+                        searchQuery.isBlank() || pl.name.contains(searchQuery, ignoreCase = true)
+                    }
+                } else emptyList()
+            }
+
             val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
             // Downloads lives here now (it left the Home/Stats headers): always
@@ -479,7 +502,7 @@ fun PlaylistScreen(
 
             val hasHeroRow = localSongsPlaylist != null || showDownloadsCard
             val heroCardCount = (if (localSongsPlaylist != null) 1 else 0) + (if (showDownloadsCard) 1 else 0)
-            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size
+            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size + filteredOfflinePlaylists.size
             val hasItemsBelow = totalPlaylistCount > 0
 
             Box(
@@ -490,7 +513,7 @@ fun PlaylistScreen(
                 when {
                     state.isLoading && state.playlists.isEmpty() -> LoadingState()
                     !hasHeroRow && filteredPlaylists.isEmpty() &&
-                        effectiveSpotify.isEmpty() -> EmptyState()
+                        effectiveSpotify.isEmpty() && filteredOfflinePlaylists.isEmpty() -> EmptyState()
                     else -> LazyColumn(
                         // Keep the header gap fixed instead of scrolling extra top padding away.
                         contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
@@ -634,6 +657,32 @@ fun PlaylistScreen(
                                         selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
                                     },
                                 )
+                            }
+                        }
+
+                        if (filteredOfflinePlaylists.isNotEmpty()) {
+                            itemsIndexed(
+                                items = filteredOfflinePlaylists,
+                                key = { _, pl -> "offline_pl_${pl.id}" },
+                            ) { index, offlinePl ->
+                                val globalIndex = effectiveSpotify.size + filteredPlaylists.size + index
+                                val firstTrack = offlinePl.trackUrls.firstNotNullOfOrNull {
+                                    localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
+                                }
+                                Box(Modifier.animateItem()) {
+                                    OfflinePlaylistCard(
+                                        playlist = offlinePl,
+                                        firstTrack = firstTrack,
+                                        position = playlistGroupPosition(globalIndex),
+                                        onClick = {
+                                            localSongsPlaylistRecord?.id?.let { localId ->
+                                                viewModel.openOfflinePlaylist(localId, offlinePl.id)
+                                            }
+                                        },
+                                        onRename = { renamingOfflinePlaylist = offlinePl },
+                                        onDelete = { deletingOfflinePlaylist = offlinePl },
+                                    )
+                                }
                             }
                         }
                     }
@@ -809,6 +858,53 @@ fun PlaylistScreen(
             title = { Text(stringResource(R.string.pl_scrobble_auth_title)) },
             text = { Text(stringResource(R.string.pl_scrobble_auth_text)) },
             confirmButton = { TextButton(onClick = viewModel::dismissDeleteScrobbleAuthRequired) { Text(stringResource(R.string.pl_scrobble_auth_ok)) } },
+        )
+    }
+
+    renamingOfflinePlaylist?.let { target ->
+        var title by remember(target.id) { mutableStateOf(target.name) }
+        AlertDialog(
+            onDismissRequest = { renamingOfflinePlaylist = null },
+            title = { Text(stringResource(R.string.local_rename_playlist)) },
+            text = {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.pl_name_label)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.renameOfflinePlaylist(target.id, title)
+                        renamingOfflinePlaylist = null
+                    },
+                    enabled = title.isNotBlank(),
+                ) { Text(stringResource(R.string.common_rename)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingOfflinePlaylist = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
+
+    deletingOfflinePlaylist?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deletingOfflinePlaylist = null },
+            title = { Text(stringResource(R.string.local_delete_playlist)) },
+            text = { Text(stringResource(R.string.pl_delete_undone)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteOfflinePlaylist(target.id)
+                        deletingOfflinePlaylist = null
+                    },
+                ) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingOfflinePlaylist = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
         )
     }
 

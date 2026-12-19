@@ -672,12 +672,19 @@ private fun RootNavHost(navController: NavHostController) {
                 androidx.navigation.navArgument("playlistId") {
                     type = androidx.navigation.NavType.LongType
                 },
+                androidx.navigation.navArgument("offlineId") {
+                    type = androidx.navigation.NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
             ),
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@composable
+            val offlineId = backStackEntry.arguments?.getString("offlineId")
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.lastwave.app.ui.playlist.PlaylistDetailScreen(
                     playlistId = playlistId,
+                    initialOfflinePlaylistId = offlineId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
