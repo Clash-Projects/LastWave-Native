@@ -202,8 +202,8 @@ class AlbumViewModel @Inject constructor(
                     alreadyRunning > 0 -> appContext.getString(R.string.alb_download_already_running)
                     else -> appContext.getString(R.string.alb_download_all_saved)
                 }
-                _downloadUiState.update { it.copy(notice = notice) }
                 recomputeDownloadState()
+                _downloadUiState.update { it.copy(notice = notice) }
             }
         }
     }
@@ -230,8 +230,8 @@ class AlbumViewModel @Inject constructor(
         } else {
             appContext.getString(R.string.alb_download_none_active)
         }
-        _downloadUiState.update { it.copy(notice = notice) }
         recomputeDownloadState()
+        _downloadUiState.update { it.copy(notice = notice) }
     }
 
     /** Re-checks saved state when the page resumes, since songs can be deleted from Downloads. */
@@ -310,7 +310,11 @@ class AlbumViewModel @Inject constructor(
                 activeCount = activeCount,
                 progressPercent = percent.coerceIn(0, 100),
                 allDownloaded = allDownloaded,
-                notice = if (allDownloaded || activeCount > 0) null else current.notice,
+                notice = if ((!current.allDownloaded && allDownloaded) || (current.activeCount == 0 && activeCount > 0)) {
+                    null
+                } else {
+                    current.notice
+                },
             )
         }
     }
