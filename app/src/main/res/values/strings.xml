@@ -796,6 +796,7 @@
     <string name="pl_unpin">Unpin</string>
     <string name="pl_format_csv_desc">Spreadsheet-compatible</string>
     <string name="pl_format_m3u_desc">Media-player playlist file</string>
+    <string name="pl_format_m3u8_desc">Local files only, saved where you choose</string>
 
     <!-- Playlist detail -->
     <string name="pd_search_hint">Search in playlist</string>

@@ -1,6 +1,8 @@
 package com.lastwave.app.ui.playlist
 
+import android.net.Uri
 import androidx.compose.runtime.Immutable
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.artwork.ArtworkRepository
@@ -42,8 +44,13 @@ import com.lastwave.app.data.playlist.SpotifyPlaylistImporter
 import com.lastwave.app.data.spotify.SpotifyPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 
-enum class ExportFormat { CSV, M3U }
+enum class ExportFormat { CSV, M3U, M3U8 }
 enum class PlaylistSortMode { DATE_DESC, DATE_ASC, NAME, TRACK_COUNT }
+
+/** One-shot request for the UI to open the system document picker for an
+ *  M3U8 export. [playlistId] identifies the source until the picked Uri comes
+ *  back; [suggestedFilename] seeds the CreateDocument dialog. */
+data class PendingM3u8Export(val playlistId: Long, val suggestedFilename: String)
 
 @Immutable
 data class PlaylistUiState(
@@ -57,6 +64,7 @@ data class PlaylistUiState(
     val newestId: Long? = null,
     val justSavedBannerVisible: Boolean = false,
     val exportSheetForPlaylistId: Long? = null,
+    val pendingM3u8Export: PendingM3u8Export? = null,
     val deleteConfirmForPlaylistId: Long? = null,
     val toastMessage: String? = null,
     val deleteScrobbleAuthRequired: Boolean = false,
@@ -91,6 +99,7 @@ class PlaylistViewModel @Inject constructor(
     private val spotifyPreferences: SpotifyPreferences,
     private val settingsPreferences: SettingsPreferences,
     private val likedSongsManager: com.lastwave.app.data.playlist.LikedSongsManager,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
@@ -141,6 +150,7 @@ class PlaylistViewModel @Inject constructor(
     }
 
     init {
+        savedPendingM3u8()?.let { pending -> _uiState.update { it.copy(pendingM3u8Export = pending) } }
         load()
         viewModelScope.launch {
             settingsPreferences.settings
@@ -733,15 +743,146 @@ class PlaylistViewModel @Inject constructor(
     fun dismissExportSheet() = _uiState.update { it.copy(exportSheetForPlaylistId = null) }
 
     fun exportSave(id: Long, format: ExportFormat) {
-        val playlist = _uiState.value.playlists.firstOrNull { it.id == id } ?: return
+        // M3U8 writes through the system document picker so the file lands where
+        // the user chose; see prepareM3u8Export().
+        if (format == ExportFormat.M3U8) return
+        val playlist = playlistForExport(id) ?: return
         val filename = exportFilename(playlist, format)
         val content = exportContent(playlist, format)
         fileExportHelper.saveToDocuments(filename, content)
         _uiState.update { it.copy(exportSheetForPlaylistId = null, toastMessage = "Saved $filename") }
     }
 
+    /**
+     * Prepares an M3U8 export of playlist [id] and returns the suggested
+     * filename for the system document picker (CreateDocument), or null when
+     * there is nothing local to export. M3U8 references only files already on
+     * this device, so a playlist with no local tracks is explained instead of
+     * opening a picker for an empty file. The screen launches the picker when
+     * this returns a filename; its result comes back through [completeM3u8Export].
+     */
+    fun prepareM3u8Export(id: Long): String? {
+        val playlist = playlistForExport(id) ?: return null
+        val export = PlaylistExportFormat.toM3u8(playlist.title, playlist.tracks)
+        if (export.exportedCount == 0) {
+            storePendingM3u8(null)
+            _uiState.update {
+                it.copy(
+                    exportSheetForPlaylistId = null,
+                    pendingM3u8Export = null,
+                    toastMessage = m3u8NothingLocalMessage(export.skippedStreamingCount),
+                )
+            }
+            return null
+        }
+        val pending = PendingM3u8Export(id, exportFilename(playlist, ExportFormat.M3U8))
+        storePendingM3u8(pending)
+        _uiState.update { it.copy(exportSheetForPlaylistId = null, pendingM3u8Export = pending) }
+        return pending.suggestedFilename
+    }
+
+    /** Clears a prepared M3U8 export when the document picker could not open. */
+    fun cancelPendingM3u8Export() {
+        storePendingM3u8(null)
+        _uiState.update { it.copy(pendingM3u8Export = null) }
+    }
+
+    /**
+     * Finishes an M3U8 export once the document picker returns [uri] (null when
+     * the user backed out). The content is written as UTF-8 through SAF, so it
+     * lands wherever the user chose instead of the app-external Documents copy
+     * CSV and M3U save to.
+     */
+    fun completeM3u8Export(uri: Uri?) {
+        // The pending request lives in SavedStateHandle: the picker can outlive
+        // the process, and the recreated ViewModel still has to find it.
+        val pending = _uiState.value.pendingM3u8Export ?: savedPendingM3u8() ?: return
+        storePendingM3u8(null)
+        _uiState.update { it.copy(pendingM3u8Export = null) }
+        if (uri == null) return
+        // NonCancellable: the picker already created the document, so leaving
+        // the screen while the write runs must not leave that file empty.
+        viewModelScope.launch(NonCancellable) {
+            val playlist = playlistForExport(pending.playlistId) ?: reloadPlaylistForExport(pending.playlistId)
+            if (playlist == null) {
+                _uiState.update { it.copy(toastMessage = "Playlist could not be loaded") }
+                return@launch
+            }
+            val export = PlaylistExportFormat.toM3u8(playlist.title, playlist.tracks)
+            try {
+                fileExportHelper.writeTextToUri(uri, export.content)
+                _uiState.update { it.copy(toastMessage = m3u8SavedMessage(pending.suggestedFilename, export)) }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (e: Exception) {
+                _uiState.update { it.copy(toastMessage = "Couldn't save ${pending.suggestedFilename}. Try again.") }
+            }
+        }
+    }
+
+    private fun savedPendingM3u8(): PendingM3u8Export? {
+        val playlistId = savedStateHandle.get<Long>(KEY_M3U8_PLAYLIST_ID) ?: return null
+        val filename = savedStateHandle.get<String>(KEY_M3U8_FILENAME) ?: return null
+        return PendingM3u8Export(playlistId, filename)
+    }
+
+    private fun storePendingM3u8(pending: PendingM3u8Export?) {
+        if (pending == null) {
+            savedStateHandle.remove<Long>(KEY_M3U8_PLAYLIST_ID)
+            savedStateHandle.remove<String>(KEY_M3U8_FILENAME)
+        } else {
+            savedStateHandle[KEY_M3U8_PLAYLIST_ID] = pending.playlistId
+            savedStateHandle[KEY_M3U8_FILENAME] = pending.suggestedFilename
+        }
+    }
+
+    /** After process recreation the list has not loaded yet, so read the playlist directly. */
+    private suspend fun reloadPlaylistForExport(id: Long): SavedPlaylist? {
+        val playlist = try {
+            if (id < 0L) ytMusicLibraryManager.loadDetail(id) else playlistRepository.getById(id)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (e: Exception) {
+            android.util.Log.e("PlaylistViewModel", "Couldn't reload playlist $id for M3U8 export", e)
+            null
+        } ?: return null
+        _uiState.update { current ->
+            current.copy(
+                playlists = if (current.playlists.any { it.id == playlist.id }) {
+                    current.playlists.map { if (it.id == playlist.id) playlist else it }
+                } else {
+                    current.playlists + playlist
+                },
+                detailPlaylist = if (current.detailPlaylist?.id == playlist.id) playlist else current.detailPlaylist,
+            )
+        }
+        return playlist
+    }
+
     fun exportShare(id: Long, format: ExportFormat) {
-        val playlist = _uiState.value.playlists.firstOrNull { it.id == id } ?: return
+        val playlist = playlistForExport(id) ?: return
+        if (format == ExportFormat.M3U8) {
+            val export = PlaylistExportFormat.toM3u8(playlist.title, playlist.tracks)
+            if (export.exportedCount == 0) {
+                _uiState.update {
+                    it.copy(
+                        exportSheetForPlaylistId = null,
+                        toastMessage = m3u8NothingLocalMessage(export.skippedStreamingCount),
+                    )
+                }
+                return
+            }
+            fileExportHelper.shareFile(exportFilename(playlist, ExportFormat.M3U8), export.content, "audio/x-mpegurl")
+            _uiState.update {
+                it.copy(
+                    exportSheetForPlaylistId = null,
+                    toastMessage = if (export.skippedStreamingCount > 0) {
+                        "Shared ${exportFilename(playlist, ExportFormat.M3U8)}. Skipped ${streamingTrackCount(export.skippedStreamingCount)}."
+                    } else it.toastMessage,
+                )
+            }
+            return
+        }
         val filename = exportFilename(playlist, format)
         val content = exportContent(playlist, format)
         val mime = if (format == ExportFormat.CSV) "text/csv" else "audio/x-mpegurl"
@@ -749,18 +890,35 @@ class PlaylistViewModel @Inject constructor(
         _uiState.update { it.copy(exportSheetForPlaylistId = null) }
     }
 
+    private fun playlistForExport(id: Long): SavedPlaylist? =
+        _uiState.value.playlists.firstOrNull { it.id == id }
+            ?: _uiState.value.detailPlaylist?.takeIf { it.id == id }
+
     private fun exportFilename(playlist: SavedPlaylist, format: ExportFormat): String {
         val safeTitle = fileExportHelper.sanitizeFilename(playlist.title)
         return when (format) {
             ExportFormat.CSV -> "$safeTitle.csv"
             ExportFormat.M3U -> "$safeTitle(${PlaylistExportFormat.templateLabelFor(playlist.mode)}).m3u"
+            ExportFormat.M3U8 -> "$safeTitle.m3u8"
         }
     }
 
     private fun exportContent(playlist: SavedPlaylist, format: ExportFormat): String = when (format) {
         ExportFormat.CSV -> PlaylistExportFormat.toCsv(playlist.tracks)
         ExportFormat.M3U -> PlaylistExportFormat.toM3u(playlist.title, playlist.tracks)
+        ExportFormat.M3U8 -> PlaylistExportFormat.toM3u8(playlist.title, playlist.tracks).content
     }
+
+    private fun m3u8NothingLocalMessage(skipped: Int): String =
+        if (skipped > 0) "M3U8 export includes only files stored on this device. Skipped ${streamingTrackCount(skipped)}."
+        else "No local files to export as M3U8."
+
+    private fun m3u8SavedMessage(filename: String, export: PlaylistExportFormat.M3u8Export): String =
+        if (export.skippedStreamingCount == 0) "Saved $filename"
+        else "Saved $filename. Skipped ${streamingTrackCount(export.skippedStreamingCount)}."
+
+    private fun streamingTrackCount(count: Int): String =
+        "$count streaming-only track${if (count == 1) "" else "s"}"
 
     fun dismissToast() = _uiState.update { it.copy(toastMessage = null) }
 
@@ -882,5 +1040,10 @@ class PlaylistViewModel @Inject constructor(
             artworkRepository.forceRefresh(name, artist)
             load()
         }
+    }
+
+    private companion object {
+        const val KEY_M3U8_PLAYLIST_ID = "playlist_m3u8_export_playlist_id"
+        const val KEY_M3U8_FILENAME = "playlist_m3u8_export_filename"
     }
 }

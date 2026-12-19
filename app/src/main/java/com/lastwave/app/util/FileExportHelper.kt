@@ -16,6 +16,7 @@ import android.graphics.Bitmap
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.isLocalAudioPath
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -588,4 +589,49 @@ object PlaylistExportFormat {
         }
         return sb.toString()
     }
+
+    /** Text and counts produced by [toM3u8] for the post-export message. */
+    data class M3u8Export(
+        val content: String,
+        val exportedCount: Int,
+        val skippedStreamingCount: Int,
+    )
+
+    /**
+     * Builds an M3U8 (UTF-8 extended M3U) playlist for [tracks] in playlist
+     * order that references only files already on this device.
+     *
+     * Imported/local songs carry their absolute path, file:// or content://
+     * URI in [GeneratedTrack.url]; those are written as the entry line so a
+     * player on the device can open them. Streaming entries (http(s), YouTube
+     * or blank URLs) are left out and counted in
+     * [M3u8Export.skippedStreamingCount], so signed or expiring stream URLs
+     * and session tokens never end up in a saved or shared file.
+     */
+    fun toM3u8(title: String, tracks: List<GeneratedTrack>): M3u8Export {
+        val sb = StringBuilder()
+        sb.append("#EXTM3U\n")
+        sb.append("#PLAYLIST:").append(m3u8Line(title)).append('\n')
+        var exported = 0
+        var skipped = 0
+        for (t in tracks) {
+            if (!isLocalAudioPath(t.url)) {
+                skipped++
+                continue
+            }
+            val label = listOf(t.artist, t.name)
+                .map(::m3u8Line)
+                .filter { it.isNotEmpty() }
+                .joinToString(" - ")
+                .ifEmpty { "Unknown" }
+            sb.append("#EXTINF:-1,").append(label).append('\n')
+            sb.append(m3u8Line(t.url)).append('\n')
+            exported++
+        }
+        return M3u8Export(sb.toString(), exported, skipped)
+    }
+
+    /** M3U is line-based, so metadata and paths must not carry line breaks. */
+    private fun m3u8Line(value: String): String =
+        value.replace('\r', ' ').replace('\n', ' ').trim()
 }
