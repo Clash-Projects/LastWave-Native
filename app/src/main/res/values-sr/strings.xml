@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Користи боје ваше позадине</string>
     <string name="settings_dynamic_now_playing">Динамично „Тренутно свира“</string>
     <string name="settings_dynamic_now_playing_sub">Усклади са омотом у плејеру</string>
-    <string name="settings_app_font">Користи фонт апликације</string>
     <string name="settings_app_font_sub">Прилагођен изглед у целој апликацији</string>
     <string name="settings_bold_font">Користи подебљани фонт</string>
     <string name="settings_bold_font_sub">Чини сав текст дебљим, укључујући и текстове песама</string>
