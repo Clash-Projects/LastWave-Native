@@ -30,12 +30,15 @@ import com.lastwave.app.data.repository.ThemeUiState
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
+import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.ThemeMode
 
 /** Shared composition local indicating whether the active theme is dark mode. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 /** Shared composition local indicating whether bottom navigation tabs are hidden. */
 val LocalHideNavTabs = staticCompositionLocalOf { false }
+/** Selected custom app typeface (Settings > Appearance > App Font). */
+val LocalAppFont = staticCompositionLocalOf { AppFont.GOOGLE_SANS_FLEX }
 /** Settings "Use Bold Font": every text, lyrics included, drawn heavier. */
 val LocalUseBoldFont = staticCompositionLocalOf { false }
 
@@ -93,11 +96,7 @@ fun LastWaveTheme(
     MaterialExpressiveTheme(
         colorScheme = activeColorScheme,
         motionScheme = MotionScheme.expressive(),
-        typography = when {
-            !themeState.useCustomFont -> if (themeState.useBoldFont) SystemBoldTypography else SystemTypography
-            themeState.useBoldFont -> LastWaveBoldTypography
-            else -> LastWaveTypography
-        },
+        typography = appTypography(themeState.appFont, themeState.useBoldFont),
         shapes = LastWaveShapes,
     ) {
         Surface(
@@ -137,6 +136,7 @@ fun LastWaveTheme(
                 LocalLiquidGlass provides themeState.liquidGlass,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
+                LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
             ) {
