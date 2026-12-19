@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Použít barvy tapety</string>
     <string name="settings_dynamic_now_playing">Dynamické přehrávání</string>
     <string name="settings_dynamic_now_playing_sub">Uspořádání obrázků hráče</string>
-    <string name="settings_app_font">Použít písmo aplikace</string>
     <string name="settings_app_font_sub">Vlastní vzhled celé aplikace</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Zvýrazní veškerý text, včetně textů</string>
