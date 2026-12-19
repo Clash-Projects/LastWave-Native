@@ -3,6 +3,7 @@ package com.lastwave.app.ui.common
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,10 +18,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -94,4 +97,63 @@ class FastScrollBarTest {
         compose.waitForIdle()
         compose.onNodeWithTag(FastScrollBarTestTag).assertDoesNotExist()
     }
+    private fun setPaddedList(state: LazyListState, count: Int) {
+        compose.setContent {
+            MaterialTheme {
+                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                    LazyColumn(
+                        state = state,
+                        contentPadding = PaddingValues(top = 72.dp, bottom = 120.dp),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        items(count) { index ->
+                            Text(
+                                text = "Local song ${index + 1}",
+                                modifier = Modifier.fillMaxWidth().height(53.dp).padding(horizontal = 16.dp),
+                            )
+                        }
+                    }
+                    FastScrollBar(
+                        state = state,
+                        contentDescription = "Fast scroll through local songs",
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .fillMaxHeight()
+                            .padding(top = 60.dp, bottom = 36.dp),
+                    )
+                }
+            }
+        }
+    }
+
+    @Test fun draggingToTheBottomShowsTheLastSongWithPaddingAndPartlyVisibleRows() {
+        val state = LazyListState()
+        val count = 120
+        setPaddedList(state, count)
+        compose.waitForIdle()
+        assertEquals(0, state.firstVisibleItemIndex)
+
+        compose.onNodeWithTag(FastScrollBarTestTag).performTouchInput {
+            down(Offset(center.x, center.y))
+            moveTo(Offset(center.x, bottom - 2f))
+            up()
+        }
+        compose.waitForIdle()
+        val visible = state.layoutInfo.visibleItemsInfo
+        assertEquals(count - 1, visible.last().index)
+        assertTrue("The final song must be fully visible", visible.last().offset + visible.last().size <= state.layoutInfo.viewportEndOffset)
+    }
+
+    @Test fun accessibilitySetProgressCanJumpToTheEnd() {
+        val state = LazyListState()
+        val count = 400
+        setList(state, count)
+        compose.waitForIdle()
+
+        compose.onNodeWithTag(FastScrollBarTestTag)
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(1f) }
+        compose.waitForIdle()
+        assertEquals(count - 1, state.layoutInfo.visibleItemsInfo.last().index)
+    }
+
 }

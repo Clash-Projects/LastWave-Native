@@ -462,14 +462,15 @@ fun LocalMusicHub(
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
-                end = 24.dp,
+                // Clear the fast-scroll touch target so row controls stay reachable.
+                end = 48.dp,
                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
                 bottom = FloatingNavDefaults.contentBottomPadding() + if (selectionActive) 84.dp else 12.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
             modifier = Modifier
-                .fillMaxSize()
                 .adaptiveContentWidth(maxWidth = 860.dp)
+                .fillMaxSize()
                 .align(Alignment.TopCenter),
         ) {
             // 1. Header Hero

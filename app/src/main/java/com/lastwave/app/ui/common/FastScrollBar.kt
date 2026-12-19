@@ -30,8 +30,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlin.math.max
@@ -39,16 +42,38 @@ import kotlin.math.roundToInt
 
 const val FastScrollBarTestTag = "fast_scroll_bar"
 
-private val BarWidth = 20.dp
+/** The drag target is at least 48dp wide to meet the touch target minimum in DESIGN.md. */
+private val TouchTargetWidth = 48.dp
 private val MinThumbHeight = 40.dp
 private val ThumbWidth = 4.dp
 private val DraggingThumbWidth = 7.dp
+private val BubbleRoom = 96.dp
+
+/**
+ * Maps a drag fraction to the list item that should be requested at the top.
+ * Fraction 1 requests the final item so the list can clamp to its true end,
+ * no matter how many rows are only partly visible or how much padding the
+ * list carries.
+ */
+internal fun fastScrollTargetIndex(fraction: Float, totalItems: Int): Int {
+    if (totalItems <= 1) return 0
+    val clamped = fraction.coerceIn(0f, 1f)
+    if (clamped >= 1f) return totalItems - 1
+    return (clamped * (totalItems - 1)).roundToInt().coerceIn(0, totalItems - 1)
+}
+
+/** Scroll position as a 0..1 fraction, based on the first visible row. */
+internal fun fastScrollProgress(firstVisibleIndex: Int, totalItems: Int, visibleCount: Int): Float {
+    val maxFirst = totalItems - visibleCount
+    if (totalItems <= 1 || visibleCount <= 0 || maxFirst <= 0) return 0f
+    return (firstVisibleIndex.toFloat() / maxFirst).coerceIn(0f, 1f)
+}
 
 /**
  * Draggable scrollbar for a [LazyListState]. The thumb tracks the first visible
- * item; dragging anywhere on the track moves the list to that fraction of its
- * scroll range, which is the only practical way through a library of thousands
- * of local songs.
+ * item; dragging anywhere on the 48dp touch target moves the list to that
+ * fraction of its scroll range, which is the only practical way through a
+ * library of thousands of local songs.
  */
 @Composable
 fun FastScrollBar(
@@ -76,30 +101,61 @@ fun FastScrollBar(
     var thumbTop by remember { mutableFloatStateOf(0f) }
     var positionLabel by remember { mutableStateOf<String?>(null) }
 
+    val scrollProgress by remember {
+        derivedStateOf {
+            val info = state.layoutInfo
+            fastScrollProgress(
+                info.visibleItemsInfo.firstOrNull()?.index ?: 0,
+                info.totalItemsCount,
+                info.visibleItemsInfo.size,
+            )
+        }
+    }
+
     fun thumbHeight(total: Int, visible: Int): Float =
         max(minThumbPx, trackHeight * visible / total.toFloat()).coerceAtMost(trackHeight.toFloat())
+
+    fun scrollToFraction(rawFraction: Float, showLabel: Boolean) {
+        val info = state.layoutInfo
+        val total = info.totalItemsCount
+        val visible = info.visibleItemsInfo.size
+        if (trackHeight <= 0 || total <= 0) return
+        val fraction = rawFraction.coerceIn(0f, 1f)
+        val height = thumbHeight(total, visible)
+        val travel = trackHeight - height
+        val index = fastScrollTargetIndex(fraction, total)
+        thumbTop = fraction * travel
+        if (showLabel) {
+            positionLabel = "${index + 1} / $total"
+        }
+        state.requestScrollToItem(index)
+    }
 
     fun scrollTo(y: Float) {
         val info = state.layoutInfo
         val total = info.totalItemsCount
-        val maxFirst = total - info.visibleItemsInfo.size
-        if (trackHeight <= 0 || maxFirst <= 0) return
-        val height = thumbHeight(total, info.visibleItemsInfo.size)
+        val visible = info.visibleItemsInfo.size
+        if (trackHeight <= 0 || total <= 0) return
+        val height = thumbHeight(total, visible)
         val travel = trackHeight - height
-        val fraction = ((y - height / 2f) / travel).coerceIn(0f, 1f)
-        val index = (fraction * maxFirst).roundToInt()
-        thumbTop = fraction * travel
-        positionLabel = "${index + 1} / $total"
-        state.requestScrollToItem(index)
+        if (travel <= 0f) return
+        scrollToFraction(((y - height / 2f) / travel).coerceIn(0f, 1f), showLabel = true)
     }
 
-    Box(modifier.width(BarWidth + 96.dp)) {
+    Box(modifier.width(TouchTargetWidth + BubbleRoom)) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
-                .width(BarWidth)
-                .semantics { this.contentDescription = contentDescription }
+                .width(TouchTargetWidth)
+                .semantics {
+                    this.contentDescription = contentDescription
+                    progressBarRangeInfo = ProgressBarRangeInfo(scrollProgress, 0f..1f)
+                    setProgress { value ->
+                        scrollToFraction(value, showLabel = false)
+                        true
+                    }
+                }
                 .testTag(FastScrollBarTestTag)
                 .onSizeChanged { trackHeight = it.height }
                 .pointerInput(Unit) {
@@ -132,7 +188,7 @@ fun FastScrollBar(
                 val top = if (dragging) {
                     thumbTop
                 } else {
-                    info.visibleItemsInfo.first().index.toFloat() / (total - visible) * travel
+                    scrollProgress * travel
                 }
                 val centerX = size.width / 2f
                 drawRoundRect(
@@ -158,7 +214,7 @@ fun FastScrollBar(
                 shadowElevation = 3.dp,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(end = BarWidth + 6.dp)
+                    .padding(end = TouchTargetWidth / 2 + 8.dp)
                     .offset {
                         IntOffset(
                             x = 0,
