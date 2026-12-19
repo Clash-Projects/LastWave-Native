@@ -508,7 +508,7 @@ internal fun FullPlayerLandscape(
                 ) {
                     PlayerLikeButton(
                         liked = isLiked,
-                        onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onToggleLiked),
+                        onClick = onToggleLiked,
                         size = 50.dp,
                     )
                     val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }

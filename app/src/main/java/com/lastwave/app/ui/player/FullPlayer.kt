@@ -402,7 +402,7 @@ internal fun FullPlayer(
     onCollapse: () -> Unit,
     onOpenArtist: (String) -> Unit = {},
     isLiked: Boolean = false,
-    onToggleLiked: () -> Unit = {},
+    onToggleLiked: ((Boolean) -> Unit) -> Unit = {},
     onDoubleTapLike: () -> Unit = {},
     youTubeLiked: Boolean? = null,
     onToggleYouTubeLike: () -> Unit = {},
@@ -424,15 +424,43 @@ internal fun FullPlayer(
     )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
-    var likeAnimationTrigger by remember(lyricsTrackKey(track)) { mutableIntStateOf(0) }
+    val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
+    val reduceMotion = rememberPlayerReduceMotion()
+    val unlikeOverlayActive = isOpen && ambientActive && !reduceMotion
+    val trackKey = lyricsTrackKey(track)
+    val currentTrackKey by rememberUpdatedState(trackKey)
+    val currentUnlikeOverlayActive by rememberUpdatedState(unlikeOverlayActive)
+    var likeAnimationTrigger by remember(trackKey) { mutableIntStateOf(0) }
     val likeMotion = remember { PlayerLikeMotion() }
     val onArtworkLike = hapticClick(HapticFeedbackType.Confirm) {
         likeAnimationTrigger++
         onDoubleTapLike()
     }
     val onHeartClick = {
-        if (!isLiked) likeAnimationTrigger++
-        onToggleLiked()
+        val tappedTrackKey = currentTrackKey
+        onToggleLiked { liked ->
+            when (
+                resolveLikeToggleAnimation(
+                    liked = liked,
+                    sameTrack = currentTrackKey == tappedTrackKey,
+                    unlikeOverlayActive = currentUnlikeOverlayActive,
+                )
+            ) {
+                LikeToggleAnimation.IGNORE -> Unit
+                LikeToggleAnimation.LIKE -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    likeMotion.cancelUnlike()
+                    likeAnimationTrigger++
+                }
+                LikeToggleAnimation.UNLIKE -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.ToggleOff)
+                    likeMotion.triggerUnlike()
+                }
+                LikeToggleAnimation.NONE -> {
+                    haptics.performHapticFeedback(HapticFeedbackType.ToggleOff)
+                }
+            }
+        }
     }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
@@ -2242,7 +2270,7 @@ internal fun FullPlayer(
                                             ) {
                                                 PlayerLikeButton(
                                                     liked = isLiked,
-                                                    onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onHeartClick),
+                                                    onClick = onHeartClick,
                                                     size = 48.dp,
                                                 )
                                                 val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }

@@ -67,13 +67,26 @@ class LikedSongsManager @Inject constructor(
     private val _likedTrackKeys = MutableStateFlow<Set<String>>(emptySet())
     val likedTrackKeys: StateFlow<Set<String>> = _likedTrackKeys.asStateFlow()
     @Volatile private var started = false
+    @Volatile private var hydrated = false
+
+    /** Loads the persisted heart keys immediately so the first player frame reflects saved likes. */
+    fun hydrate() {
+        if (started || hydrated) return
+        hydrated = true
+        applicationScope.launch(Dispatchers.IO) {
+            refresh()
+        }
+    }
 
     fun start() {
         if (started) return
         started = true
+        hydrated = true
         likeSync.start()
         applicationScope.launch(Dispatchers.IO) {
             try {
+                // Hydrate hearts before slower migrations/bootstrap so early taps see saved likes.
+                refresh()
                 // watchLocalSync() used to sit here: it collected the (now removed)
                 // "Save to Liked Songs" setting forever, so nothing below it ever
                 // ran — no startup refresh, no heals, no change listener.
