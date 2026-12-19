@@ -906,6 +906,7 @@ internal fun ExpandedPlayer(
         onSetLyricsCentered = viewModel::setLyricsCentered,
         lyricsButtonsAutoHideSeconds = settings.lyricsButtonsAutoHideSeconds,
         translationLanguage = settings.translationLanguage,
+        alwaysRomanizeLyrics = settings.alwaysRomanizeLyrics,
         nowPlayingMiniLyricsEnabled = settings.nowPlayingMiniLyricsEnabled,
         canvas = canvas,
         canvasEnabled = settings.canvasEnabled,

@@ -1116,6 +1116,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.always_romanize_lyrics",
+                    title = "Always Romanize Lyrics",
+                    subtitle = "Automatically show romanized lyrics when available",
+                    keywords = listOf(
+                        "always romanize", "permanent romanization", "romanize lyrics",
+                        "romanization", "romaji", "pinyin", "transliteration", "lyrics"
+                    ),
+                    icon = Icons.Rounded.Language,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.canvas_enabled",
                     title = "Canvas Video Backgrounds",
                     subtitle = "Looping visual canvas videos during playback like Spotify Canvas",

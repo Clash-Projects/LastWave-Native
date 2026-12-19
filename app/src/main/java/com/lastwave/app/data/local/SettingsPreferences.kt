@@ -317,6 +317,8 @@ data class MiscSettings(
      *  translation service expects ("fr", "ja", "zh-TW"…). Blank = follow the
      *  app language. */
     val translationLanguage: String = "",
+    /** When true, synced lyrics automatically show romanization when available. */
+    val alwaysRomanizeLyrics: Boolean = false,
     /** When true (default), downloads fetch and save synced lyrics (.lrc companion files and embedded tags). */
     val downloadLyrics: Boolean = true,
     /** When true, automatically downloads played songs that are in Liked Songs. */
@@ -584,6 +586,7 @@ class SettingsPreferences @Inject constructor(
         val KEEP_LYRICS_SCREEN_AWAKE = booleanPreferencesKey("lw_keep_lyrics_screen_awake")
         val LYRICS_BUTTONS_AUTO_HIDE_SECONDS = intPreferencesKey("lw_lyrics_buttons_auto_hide_seconds")
         val TRANSLATION_LANGUAGE = stringPreferencesKey("lw_translation_language")
+        val ALWAYS_ROMANIZE_LYRICS = booleanPreferencesKey("lw_always_romanize_lyrics")
         val DOWNLOAD_LYRICS = booleanPreferencesKey("lw_download_lyrics")
         val AUTO_SAVE_LIKED_ON_PLAY = booleanPreferencesKey("lw_auto_save_liked_on_play")
         val AUTO_SAVE_LIKED_QUALITY = intPreferencesKey("lw_auto_save_liked_quality")
@@ -739,6 +742,7 @@ class SettingsPreferences @Inject constructor(
                 lyricsButtonsAutoHideSeconds =
                     sanitizeLyricsButtonsAutoHideSeconds(p.readSafely(Keys.LYRICS_BUTTONS_AUTO_HIDE_SECONDS)),
                 translationLanguage = p.readSafely(Keys.TRANSLATION_LANGUAGE)?.trim().orEmpty(),
+                alwaysRomanizeLyrics = p.readSafely(Keys.ALWAYS_ROMANIZE_LYRICS) ?: false,
                 downloadLyrics = p.readSafely(Keys.DOWNLOAD_LYRICS) ?: true,
                 autoSaveLikedOnPlay = p.readSafely(Keys.AUTO_SAVE_LIKED_ON_PLAY) ?: false,
                 autoSaveLikedQuality = p.readSafely(Keys.AUTO_SAVE_LIKED_QUALITY)
@@ -1344,6 +1348,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setTranslationLanguage(language: String) {
         dataStore.edit { it[Keys.TRANSLATION_LANGUAGE] = language.trim() }
+    }
+
+    suspend fun setAlwaysRomanizeLyrics(enabled: Boolean) {
+        dataStore.edit { it[Keys.ALWAYS_ROMANIZE_LYRICS] = enabled }
     }
 
     suspend fun setDownloadLyrics(enabled: Boolean) {
