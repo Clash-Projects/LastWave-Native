@@ -120,11 +120,32 @@ internal fun ModernSyncedLyricsList(
         }
     }
 
-    LaunchedEffect(stage, themeSpec, isPlaying, normalStyle, accompanimentStyle, subLineStyle, subLines != null) {
+    val centered = LocalLyricsAlignment.current.centered
+    val textLayoutKey = remember(normalStyle, accompanimentStyle, subLineStyle, displayMode, centered, subLines != null) {
+        LyricsAutoFollowTextKey(normalStyle, accompanimentStyle, subLineStyle, displayMode, centered, subLines != null)
+    }
+    val textLayoutKeyState by rememberUpdatedState(textLayoutKey)
+    val subRevealState by rememberUpdatedState(subReveal)
+
+    LaunchedEffect(stage, themeSpec, isPlaying) {
         val autoFollowState = LyricsAutoFollowState()
         var lastUserScroll = 0L
-        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo.viewportSize.height) }
-            .collectLatest { (_, userScroll, _) ->
+        snapshotFlow {
+            val focus = focusValue()
+            val lower = if (items.isEmpty()) 0 else focus.coerceIn(0f, items.lastIndex.toFloat()).toInt()
+            val info = listState.layoutInfo
+            val activeSize = info.visibleItemsInfo.firstOrNull { it.index == lower }?.size ?: -1
+            LyricsAutoFollowKey(
+                focus = focus,
+                userScrolledTime = userScrolledTime,
+                viewportSize = info.viewportSize,
+                activeItemSize = activeSize,
+                subReveal = subRevealState(),
+                textLayout = textLayoutKeyState,
+            )
+        }
+            .collectLatest { key ->
+                val userScroll = key.userScrolledTime
                 if (userScroll != lastUserScroll) autoFollowState.recovering = userScroll > 0L
                 lastUserScroll = userScroll
                 val graceMs = if (isPlaying) 600L else 5000L
@@ -275,6 +296,24 @@ internal fun ModernSyncedLyricsList(
     }
 }
 
+
+private data class LyricsAutoFollowTextKey(
+    val normalStyle: TextStyle,
+    val accompanimentStyle: TextStyle,
+    val subLineStyle: TextStyle?,
+    val displayMode: LyricsDisplayMode,
+    val centered: Boolean,
+    val hasSubLines: Boolean,
+)
+
+private data class LyricsAutoFollowKey(
+    val focus: Float,
+    val userScrolledTime: Long,
+    val viewportSize: androidx.compose.ui.unit.IntSize,
+    val activeItemSize: Int,
+    val subReveal: Float,
+    val textLayout: LyricsAutoFollowTextKey,
+)
 
 internal class LyricsAutoFollowState(
     var recovering: Boolean = false,
