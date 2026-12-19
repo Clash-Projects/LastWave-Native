@@ -461,7 +461,7 @@ class WrappedProviderAdapterTest {
         },
     ): WrappedGenreAggregator {
         val iTunes = mockk<com.lastwave.app.data.network.ITunesSearchClient>(relaxed = true).also {
-            coEvery { it.searchBestMatch(any(), any(), any(), any()) } returns null
+            coEvery { it.searchBestMatch(any(), any(), any(), any(), any()) } returns null
             coEvery { it.artistGenre(any()) } answers { artistGenres[firstArg<String>()] }
         }
         return WrappedGenreAggregator(
