@@ -12,6 +12,8 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -68,12 +70,13 @@ class LastFmClient @Inject constructor(
                 // left every 403 without a reason and without marking the key.
                 val body = (if (response.isSuccessful) response.body() else response.errorBody())?.string()
                 val parsed = body?.takeIf { it.isNotBlank() }?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
-                val errorCode = parsed?.get("error")?.let { runCatching { it.toString().toInt() }.getOrNull() }
+                val errorCode = (parsed?.get("error") as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
                 if (errorCode != null) {
                     if (errorCode in LastFmKeyHealth.KEY_ERROR_CODES || response.code() == 401 || response.code() == 403) {
                         lastFmKeyHealth.markRejected(apiKey)
                     }
-                    throw LastFmException(LastFmErrors.friendlyMessage(errorCode, parsed["message"]?.toString()), errorCode)
+                    val rawMessage = (parsed["message"] as? JsonPrimitive)?.contentOrNull
+                    throw LastFmException(LastFmErrors.friendlyMessage(errorCode, rawMessage), errorCode)
                 }
                 if (!response.isSuccessful || parsed == null) {
                     throw IllegalStateException("Last.fm request failed (${response.code()})")
