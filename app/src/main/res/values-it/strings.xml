@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Usa i colori dello sfondo</string>
     <string name="settings_dynamic_now_playing">Now Playing dinamico</string>
     <string name="settings_dynamic_now_playing_sub">Abbina i colori alla copertina</string>
-    <string name="settings_app_font">Usa il carattere dell\'app</string>
     <string name="settings_app_font_sub">Un aspetto personalizzato in tutta l\'app</string>
     <string name="settings_bold_font">Usa il grassetto</string>
     <string name="settings_bold_font_sub">Rende tutto il testo più spesso, testi dei brani inclusi</string>
