@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Dùng màu từ hình nền của bạn</string>
     <string name="settings_dynamic_now_playing">Đang phát động</string>
     <string name="settings_dynamic_now_playing_sub">Khớp màu với ảnh bìa trình phát</string>
-    <string name="settings_app_font">Dùng phông chữ của ứng dụng</string>
     <string name="settings_app_font_sub">Diện mạo riêng trên toàn bộ ứng dụng</string>
     <string name="settings_bold_font">Dùng phông chữ đậm</string>
     <string name="settings_bold_font_sub">Làm tất cả chữ dày hơn, bao gồm cả lời bài hát</string>
