@@ -186,7 +186,7 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
      */
 internal fun MusicPlayer.currentStandby(): ExoPlayer? =
         if (player === secondaryPlayer) {
-            playerDelegate.value.takeIf { playerDelegate.isInitialized() }
+            if (playerDelegate.isInitialized()) playerDelegate.value else null
         } else {
             secondaryPlayer
         }
