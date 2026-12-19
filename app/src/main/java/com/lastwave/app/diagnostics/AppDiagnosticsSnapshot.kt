@@ -19,6 +19,7 @@ import android.system.OsConstants
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackDiagnostics
+import com.lastwave.app.playback.isLocalTrack
 import java.util.Locale
 import java.util.TimeZone
 

@@ -992,7 +992,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectClientStream(
                 if (!probeStream(first, "deferred-probe")) {
                     com.lastwave.app.playback.PlaybackDiagnostics.event(
                         "Stream",
-                        "deferred-probe-fail vid=$videoId client=${first.clientName} itag=${first.itag}",
+                        "deferred-probe-fail vid=$videoId client=${first.clientProfile} itag=${first.itag}",
                     )
                     invalidateCache(videoId)
                     reportPlaybackFailure(videoId, first)
