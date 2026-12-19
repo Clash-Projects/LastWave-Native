@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">שימוש בצבעי הטפט שלך</string>
     <string name="settings_dynamic_now_playing">מתנגן כעת דינמי</string>
     <string name="settings_dynamic_now_playing_sub">התאמה לעטיפת הנגן</string>
-    <string name="settings_app_font">שימוש בגופן האפליקציה</string>
     <string name="settings_app_font_sub">מראה מותאם אישית בכל האפליקציה</string>
     <string name="settings_bold_font">שימוש בגופן מודגש</string>
     <string name="settings_bold_font_sub">הופך את כל הטקסט לעבה יותר, כולל מילות השיר</string>
