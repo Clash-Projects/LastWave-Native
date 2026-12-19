@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -37,6 +38,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.DownloadDone
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -45,6 +48,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
@@ -55,6 +59,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -74,6 +79,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.lastwave.app.R
 import androidx.compose.ui.text.style.TextAlign
@@ -213,6 +220,7 @@ fun AlbumDetailScreen(
             is AlbumUiState.Success -> {
                 val data = state.data
                 val saveState by viewModel.saveUiState.collectAsStateWithLifecycle()
+                val downloadState by viewModel.downloadUiState.collectAsStateWithLifecycle()
                 val isAlbumPlaying = playbackState.isPlaying &&
                     (playbackState.sourceLabel.contains(data.title, ignoreCase = true) || playbackState.current?.album.equals(data.title, ignoreCase = true))
 
@@ -366,6 +374,48 @@ fun AlbumDetailScreen(
                                             tint = if (saveState.savedToLibrary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
                                         )
                                     }
+
+                                    val downloadDone = downloadState.allDownloaded
+                                    val downloadLabel = stringResource(
+                                        when {
+                                            downloadDone -> R.string.alb_downloaded
+                                            downloadState.isDownloading -> R.string.alb_downloading_cd
+                                            else -> R.string.alb_download
+                                        }
+                                    )
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            viewModel.downloadAlbum()
+                                        },
+                                        enabled = downloadState.totalCount > 0 && !downloadDone && !downloadState.isDownloading,
+                                        shapes = IconButtonDefaults.shapes(),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                            disabledContainerColor = if (downloadDone) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                            disabledContentColor = if (downloadDone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
+                                        ),
+                                        modifier = Modifier
+                                            .size(50.dp)
+                                            .semantics { contentDescription = downloadLabel },
+                                    ) {
+                                        if (downloadState.isDownloading) {
+                                            CircularProgressIndicator(
+                                                progress = { downloadState.progressPercent / 100f },
+                                                modifier = Modifier.size(24.dp),
+                                                strokeWidth = 2.5.dp,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                trackColor = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.2f),
+                                            )
+                                        } else {
+                                            Icon(
+                                                if (downloadDone) Icons.Rounded.DownloadDone else Icons.Rounded.Download,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(22.dp),
+                                                tint = if (downloadDone) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
+                                            )
+                                        }
+                                    }
                                 }
 
                                 // Large Floating Primary Play Button (56dp) with M3 Expressive morphing shapes
@@ -386,6 +436,47 @@ fun AlbumDetailScreen(
                                         if (isAlbumPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = stringResource(R.string.alb_play_cd),
                                         modifier = Modifier.size(30.dp),
+                                    )
+                                }
+                            }
+
+                            if (downloadState.isDownloading) {
+                                Spacer(Modifier.height(8.dp))
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.alb_downloading_progress,
+                                            downloadState.downloadedCount,
+                                            downloadState.totalCount,
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            viewModel.cancelAlbumDownloads()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                        modifier = Modifier.heightIn(min = 48.dp),
+                                    ) {
+                                        Text(stringResource(R.string.alb_cancel_downloads))
+                                    }
+                                }
+                            } else {
+                                val downloadStatus = downloadState.notice
+                                    ?: if (downloadState.allDownloaded) stringResource(R.string.alb_downloaded) else null
+                                if (downloadStatus != null) {
+                                    Spacer(Modifier.height(8.dp))
+                                    Text(
+                                        text = downloadStatus,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (downloadState.notice == null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.fillMaxWidth(),
                                     )
                                 }
                             }

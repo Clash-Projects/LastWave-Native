@@ -3,6 +3,9 @@ package com.lastwave.app.ui.album
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.R
+import com.lastwave.app.data.download.DownloadProgress
+import com.lastwave.app.data.download.TrackDownloadManager
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.model.AlbumPageData
 import com.lastwave.app.data.playlist.PlaylistRepository
@@ -11,6 +14,7 @@ import com.lastwave.app.data.repository.AlbumRepository
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +22,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import kotlinx.coroutines.flow.SharingStarted
@@ -37,6 +42,18 @@ data class AlbumSaveUiState(
     val saveError: String? = null,
 )
 
+@Immutable
+data class AlbumDownloadUiState(
+    val totalCount: Int = 0,
+    val downloadedCount: Int = 0,
+    val activeCount: Int = 0,
+    val progressPercent: Int = 0,
+    val allDownloaded: Boolean = false,
+    val notice: String? = null,
+) {
+    val isDownloading: Boolean get() = activeCount > 0
+}
+
 @HiltViewModel
 class AlbumViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
@@ -44,6 +61,7 @@ class AlbumViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val musicPlayer: MusicPlayer,
     private val settingsPreferences: SettingsPreferences,
+    private val trackDownloadManager: TrackDownloadManager,
 ) : ViewModel() {
 
     val settings: StateFlow<MiscSettings> = settingsPreferences.settings
@@ -55,10 +73,36 @@ class AlbumViewModel @Inject constructor(
     private val _saveUiState = MutableStateFlow(AlbumSaveUiState())
     val saveUiState: StateFlow<AlbumSaveUiState> = _saveUiState.asStateFlow()
 
+    private val _downloadUiState = MutableStateFlow(AlbumDownloadUiState())
+    val downloadUiState: StateFlow<AlbumDownloadUiState> = _downloadUiState.asStateFlow()
+
     private var currentAlbumTitle: String = ""
     private var currentArtistName: String = ""
     private var currentBrowseId: String? = null
     private var loadJob: Job? = null
+
+    /** Download keys verified as saved on disk for the album currently shown. */
+    private var downloadedKeys: Set<String> = emptySet()
+    /** Album download keys that were actively transferring in the previous snapshot. */
+    private var activeKeysSnapshot: Set<String> = emptySet()
+    private var diskRefreshJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            trackDownloadManager.downloads.collect { snapshot ->
+                val albumKeys = eligibleTracks().mapTo(mutableSetOf()) { downloadKey(it) }
+                val activeKeys = snapshot.asSequence()
+                    .filter { (key, progress) -> key in albumKeys && !progress.isFinished && progress.error == null }
+                    .map { it.key }
+                    .toSet()
+                val activeSetChanged = activeKeys != activeKeysSnapshot
+                activeKeysSnapshot = activeKeys
+                recomputeDownloadState(snapshot)
+                // A track started or left the transfer set (finished, failed, cancelled): re-check disk.
+                if (activeSetChanged) refreshDownloadedFromDisk()
+            }
+        }
+    }
 
     fun loadAlbum(albumTitle: String, artistName: String = "", browseId: String? = null) {
         if (albumTitle == currentAlbumTitle && artistName == currentArtistName && browseId == currentBrowseId && _uiState.value is AlbumUiState.Success) {
@@ -68,28 +112,161 @@ class AlbumViewModel @Inject constructor(
         currentArtistName = artistName
         currentBrowseId = browseId
         _saveUiState.value = AlbumSaveUiState()
+        _downloadUiState.value = AlbumDownloadUiState()
+        downloadedKeys = emptySet()
+        _uiState.value = AlbumUiState.Loading
 
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _uiState.value = AlbumUiState.Loading
             try {
                 val data = repository.getAlbumDetails(albumTitle, artistName, browseId) { initialData ->
                     coroutineContext.ensureActive()
                     _uiState.value = AlbumUiState.Success(initialData)
                     viewModelScope.launch { refreshSavedState(initialData) }
+                    refreshDownloadedFromDisk()
                 }
                 coroutineContext.ensureActive()
                 _uiState.value = AlbumUiState.Success(data)
                 // "Play" starts track 1; warm the opening tracks while the user looks.
                 musicPlayer.warmLikelyPlays(data.tracks.take(WARM_CANDIDATES))
                 refreshSavedState(data)
+                refreshDownloadedFromDisk()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 if (_uiState.value !is AlbumUiState.Success) {
-                    _uiState.value = AlbumUiState.Error(e.message ?: appContext.getString(com.lastwave.app.R.string.alb_load_fail))
+                    _uiState.value = AlbumUiState.Error(e.message ?: appContext.getString(R.string.alb_load_fail))
                 }
             }
+        }
+    }
+
+    /**
+     * Queues every album track that is not already on disk or already queued,
+     * through the same download queue and quality setting as "Download all songs".
+     * Duplicate rows on one release map to a single download key and are queued once.
+     */
+    fun downloadAlbum() {
+        val tracks = eligibleTracks()
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            var queued = 0
+            var alreadyRunning = 0
+            for (track in tracks.distinctBy { downloadKey(it) }) {
+                if (trackDownloadManager.isDownloading(track.title, track.artist)) {
+                    alreadyRunning++
+                    continue
+                }
+                if (isSavedOnDisk(track)) {
+                    continue
+                }
+                trackDownloadManager.downloadTrack(
+                    title = track.title,
+                    artist = track.artist,
+                    album = track.album,
+                    artworkUrl = track.artworkUrl,
+                )
+                queued++
+            }
+            val notice = when {
+                queued > 0 -> null
+                alreadyRunning > 0 -> appContext.getString(R.string.alb_download_already_running)
+                else -> appContext.getString(R.string.alb_download_all_saved)
+            }
+            _downloadUiState.value = _downloadUiState.value.copy(notice = notice)
+            recomputeDownloadState()
+        }
+    }
+
+    /** Cancels only this album's in-flight transfers, leaving other queues alone. */
+    fun cancelAlbumDownloads() {
+        val tracks = eligibleTracks()
+        if (tracks.isEmpty()) return
+        var cancelled = 0
+        for (track in tracks.distinctBy { downloadKey(it) }) {
+            if (trackDownloadManager.isDownloading(track.title, track.artist)) {
+                trackDownloadManager.cancelDownload(track.title, track.artist)
+                cancelled++
+            }
+        }
+        val notice = if (cancelled > 0) {
+            appContext.getString(R.string.alb_download_cancelled, cancelled)
+        } else {
+            appContext.getString(R.string.alb_download_none_active)
+        }
+        _downloadUiState.value = _downloadUiState.value.copy(notice = notice)
+        recomputeDownloadState()
+    }
+
+    private fun currentAlbumData(): AlbumPageData? = (_uiState.value as? AlbumUiState.Success)?.data
+
+    private fun eligibleTracks(data: AlbumPageData? = currentAlbumData()): List<PlayableTrack> =
+        data?.tracks.orEmpty().filter { it.title.isNotBlank() }
+
+    private fun downloadKey(track: PlayableTrack): String =
+        TrackDownloadManager.makeDownloadKey(track.title, track.artist)
+
+    private suspend fun isSavedOnDisk(track: PlayableTrack): Boolean = try {
+        trackDownloadManager.isTrackDownloaded(track.title, track.artist)
+    } catch (cancellation: CancellationException) {
+        throw cancellation
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun recomputeDownloadState(snapshot: Map<String, DownloadProgress> = trackDownloadManager.downloads.value) {
+        val tracks = eligibleTracks()
+        val keys = tracks.map { downloadKey(it) }
+        if (keys.isEmpty()) {
+            _downloadUiState.value = _downloadUiState.value.copy(
+                totalCount = 0,
+                downloadedCount = 0,
+                activeCount = 0,
+                progressPercent = 0,
+                allDownloaded = false,
+            )
+            return
+        }
+        val activeByKey = tracks.mapNotNull { track ->
+            snapshot[downloadKey(track)]?.takeIf { !it.isFinished && it.error == null }
+        }.associateBy { it.key }
+        val downloadedCount = keys.count { it in downloadedKeys }
+        val activeCount = keys.count { it in activeByKey }
+        val percent = keys.sumOf { key ->
+            when {
+                key in downloadedKeys -> 100
+                else -> activeByKey[key]?.progressPercent?.coerceIn(0, 100) ?: 0
+            }
+        } / keys.size
+        _downloadUiState.value = _downloadUiState.value.copy(
+            totalCount = keys.size,
+            downloadedCount = downloadedCount,
+            activeCount = activeCount,
+            progressPercent = percent.coerceIn(0, 100),
+            allDownloaded = downloadedCount == keys.size && activeCount == 0,
+        )
+    }
+
+    /**
+     * Re-checks every album track against the download store. Cancels an older
+     * in-flight check so a late result for a previous album cannot land.
+     */
+    private fun refreshDownloadedFromDisk() {
+        diskRefreshJob?.cancel()
+        diskRefreshJob = viewModelScope.launch {
+            val tracks = eligibleTracks()
+            val verified = if (tracks.isEmpty()) {
+                emptySet()
+            } else {
+                withContext(Dispatchers.IO) {
+                    tracks.mapNotNull { track ->
+                        val key = downloadKey(track)
+                        key.takeIf { isSavedOnDisk(track) }
+                    }.toSet()
+                }
+            }
+            downloadedKeys = verified
+            recomputeDownloadState()
         }
     }
 
