@@ -1738,7 +1738,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_lyrics_and_sync))
-                    SettingsGroup(rowCount = 8) { index, position ->
+                    SettingsGroup(rowCount = 9) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Lyrics,
@@ -1827,6 +1827,21 @@ fun SettingsScreen(
                                 onClick = { showTranslationLanguageDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.translation_language"),
+                            )
+                            7 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Language,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.set_always_romanize_title),
+                                subtitle = if (misc.alwaysRomanizeLyrics) {
+                                    stringResource(R.string.set_always_romanize_on)
+                                } else {
+                                    stringResource(R.string.set_always_romanize_off)
+                                },
+                                checked = misc.alwaysRomanizeLyrics,
+                                onCheckedChange = viewModel::setAlwaysRomanizeLyrics,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.always_romanize_lyrics"),
                             )
                             else -> SettingsToggleCard(
                                 icon = Icons.Rounded.CloudUpload,

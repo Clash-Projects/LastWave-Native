@@ -184,6 +184,8 @@ fun ModernLyricsPanel(
     onControlsVisibleChange: ((Boolean) -> Unit)? = null,
     /** Language the translate button targets; blank = follow the app language. */
     translationLanguage: String = "",
+    /** When true, synced lyrics automatically display romanization when available. */
+    alwaysRomanizeLyrics: Boolean = false,
     primaryColor: Color = MaterialTheme.colorScheme.primary,
     secondaryColor: Color = MaterialTheme.colorScheme.secondary,
     tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
@@ -251,9 +253,9 @@ fun ModernLyricsPanel(
     val subReveal = remember { Animatable(0f) }
     val targetLanguage = remember(translationLanguage) { translationWireTarget(translationLanguage) }
 
-    // A new track, newly fetched lyrics or a different target language all
-    // invalidate whatever was computed for the old ones.
-    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines) {
+    // A new track, newly fetched lyrics, target language or romanization preference
+    // all invalidate whatever was computed for the previous state.
+    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics) {
         translationJob?.cancel()
         romanizationJob?.cancel()
         translationJob = null
@@ -268,6 +270,29 @@ fun ModernLyricsPanel(
             list.any { !it.transliteration.isNullOrBlank() }
         }?.map { it.transliteration }
         romanizationReady = embedded
+        if (alwaysRomanizeLyrics && translatableLines != null) {
+            if (embedded != null) {
+                displayMode = LyricsDisplayMode.Romanized
+            } else {
+                romanizationLoading = true
+                romanizationJob = translationScope.launch {
+                    try {
+                        val result = LyricsTranslation.romanize(translationTrackKey, translatableLines)
+                        if (result is LyricsTranslation.RomanizationResult.Romanized &&
+                            romanizationJob === coroutineContext[Job]
+                        ) {
+                            romanizationReady = result.subLines
+                            displayMode = LyricsDisplayMode.Romanized
+                        }
+                    } finally {
+                        if (romanizationJob === coroutineContext[Job]) {
+                            romanizationLoading = false
+                            romanizationJob = null
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // A script switch closes the old sub-lines first, then grows the new ones

@@ -389,6 +389,8 @@ internal fun FullPlayer(
     lyricsButtonsAutoHideSeconds: Int = 5,
     /** Language the lyric translate button targets; blank = app language. */
     translationLanguage: String = "",
+    /** When true, synced lyrics automatically show romanization when available. */
+    alwaysRomanizeLyrics: Boolean = false,
     nowPlayingMiniLyricsEnabled: Boolean = false,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
     canvasEnabled: Boolean = true,
@@ -537,6 +539,7 @@ internal fun FullPlayer(
         lyricsState = lyricsState,
         translationLanguage = translationLanguage,
         lyricsFontScale = lyricsFontScale,
+        alwaysRomanizeLyrics = alwaysRomanizeLyrics,
     )
     var lyricsFullscreen by remember(currentTab) { mutableStateOf(false) }
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
@@ -1622,6 +1625,7 @@ internal fun FullPlayer(
                                     controlsVisibleState = lyricsControlsVisible,
                                     onControlsVisibleChange = { lyricsControlsVisible = it },
                                     translationLanguage = translationLanguage,
+                                    alwaysRomanizeLyrics = alwaysRomanizeLyrics,
                                     onRetry = onRetryLyrics,
                                     onSelectLyricsProvider = onSelectLyricsProvider,
                                     onTryAnotherLyricsSource = onTryAnotherLyricsSource,
