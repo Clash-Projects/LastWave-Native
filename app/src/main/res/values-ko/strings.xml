@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">배경화면 색상 사용</string>
     <string name="settings_dynamic_now_playing">재생 중 동적 테마</string>
     <string name="settings_dynamic_now_playing_sub">아트워크에 맞추기</string>
-    <string name="settings_app_font">앱 글꼴 사용</string>
     <string name="settings_app_font_sub">앱 전체 맞춤 디자인</string>
     <string name="settings_bold_font">굵은 글꼴 사용</string>
     <string name="settings_bold_font_sub">가사를 포함한 모든 텍스트를 더 굵게 표시</string>
