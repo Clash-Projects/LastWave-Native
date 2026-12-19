@@ -52,6 +52,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.layout.boundsInRoot
@@ -211,6 +212,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -493,29 +495,69 @@ fun PlayerHost(
     val playerOpen = expanded && state.current != null
     val playerExpansion = remember { Animatable(if (playerOpen) 1f else 0f) }
     val expansionTarget = if (playerOpen) 1f else 0f
+    var isPlayerDragging by remember { mutableStateOf(false) }
+    var isSheetDismissDragging by remember { mutableStateOf(false) }
+    var hostHeightPx by remember { mutableFloatStateOf(0f) }
+    val pendingReleaseVelocity = remember { floatArrayOf(0f) }
+    val dragScope = rememberCoroutineScope()
+    val dismissFlingThresholdPx = with(LocalDensity.current) { 650.dp.toPx() }
+    val onDismissDragStart = remember {
+        {
+            isSheetDismissDragging = true
+        }
+    }
+    val onDismissDragDelta = remember {
+        { dyPx: Float ->
+            val height = hostHeightPx.coerceAtLeast(1f)
+            val next = (playerExpansion.value - dyPx / height).coerceIn(0f, 1f)
+            dragScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                playerExpansion.snapTo(next)
+            }
+            next
+        }
+    }
+    val onDismissDragEnd = remember(dismissFlingThresholdPx) {
+        { velocityYPx: Float, completed: Boolean ->
+            val current = playerExpansion.value
+            val shouldCollapse = completed && (
+                velocityYPx > dismissFlingThresholdPx ||
+                    (velocityYPx >= -dismissFlingThresholdPx && current < 0.72f)
+                )
+            val height = hostHeightPx.coerceAtLeast(1f)
+            pendingReleaseVelocity[0] = if (completed) (-velocityYPx / height).coerceIn(-8f, 8f) else 0f
+            isSheetDismissDragging = false
+            if (shouldCollapse) {
+                expanded = false
+            }
+        }
+    }
     // The full player is heavy to compose. Mount it (invisible, expansion still 0) and let it
     // finish its first composition/measure before the spring starts, so that cost lands before
     // the animation instead of inside its first frames (the open stutter/freeze).
     var playerMounted by remember { mutableStateOf(playerOpen) }
-    LaunchedEffect(expansionTarget) {
+    LaunchedEffect(expansionTarget, isSheetDismissDragging) {
+        if (isSheetDismissDragging) return@LaunchedEffect
+        val initialVelocity = pendingReleaseVelocity[0]
+        pendingReleaseVelocity[0] = 0f
         if (expansionTarget == 1f) {
             if (!playerMounted) {
                 playerMounted = true
-                withFrameNanos { }
                 withFrameNanos { }
             }
         }
         playerExpansion.animateTo(
             targetValue = expansionTarget,
             animationSpec = if (expansionTarget == 1f) PlayerSheetOpenSpec else PlayerSheetCloseSpec,
+            initialVelocity = initialVelocity,
         )
         if (expansionTarget == 0f) playerMounted = false
     }
 
-    var isPlayerDragging by remember { mutableStateOf(false) }
     val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
     val playerSettled by remember { derivedStateOf { playerExpansion.value >= 1f } }
-    val contentCovered by remember { derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging } }
+    val contentCovered by remember {
+        derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging && !isSheetDismissDragging }
+    }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
     val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
     // Mini player rides above the growing card for the first half of the morph.
@@ -575,7 +617,10 @@ fun PlayerHost(
         Box(
             Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { hostOrigin = it.boundsInRoot().topLeft },
+                .onGloballyPositioned { coords ->
+                    hostOrigin = coords.boundsInRoot().topLeft
+                    hostHeightPx = coords.size.height.toFloat()
+                },
         ) {
             Box(
                 Modifier
@@ -692,8 +737,13 @@ fun PlayerHost(
                             translationY = top
                             // Pre-mount frames (p == 0): composed and measured, but not drawn over the mini player.
                             alpha = if (p == 0f) 0f else 1f
-                            shape = PlayerMorphShape(left, right, bottom - top, androidx.compose.ui.util.lerp(startRadius, 0f, p))
-                            clip = p < 1f
+                            val morphing = p < 0.998f
+                            shape = if (morphing) {
+                                PlayerMorphShape(left, right, bottom - top, androidx.compose.ui.util.lerp(startRadius, 0f, p))
+                            } else {
+                                RectangleShape
+                            }
+                            clip = morphing
                         }
                         .drawBehind {
                             // Solid card surface visible until the full player fades in.
@@ -731,6 +781,9 @@ fun PlayerHost(
                                     viewModel.openArtist(artist)
                                 },
                                 onDragStatusChange = { isPlayerDragging = it },
+                                onDismissDragStart = onDismissDragStart,
+                                onDismissDragDelta = onDismissDragDelta,
+                                onDismissDragEnd = onDismissDragEnd,
                                 isOpen = expanded,
                             )
                         }
@@ -811,6 +864,9 @@ internal fun ExpandedPlayer(
     onCollapse: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onDragStatusChange: (Boolean) -> Unit = {},
+    onDismissDragStart: (() -> Unit)? = null,
+    onDismissDragDelta: ((Float) -> Float)? = null,
+    onDismissDragEnd: ((Float, Boolean) -> Unit)? = null,
     isOpen: Boolean = true,
 ) {
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
@@ -870,6 +926,9 @@ internal fun ExpandedPlayer(
         youTubeLiked = youTubeLiked,
         onToggleYouTubeLike = { currentTrack?.let(viewModel::toggleYouTubeLike) },
         onDragStatusChange = onDragStatusChange,
+        onDismissDragStart = onDismissDragStart,
+        onDismissDragDelta = onDismissDragDelta,
+        onDismissDragEnd = onDismissDragEnd,
         isOpen = isOpen,
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,

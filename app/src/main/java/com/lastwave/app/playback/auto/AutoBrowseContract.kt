@@ -11,6 +11,9 @@ internal object AutoBrowseContract {
     const val PODCASTS = "auto:podcasts"
     const val SONGS = "auto:songs"
     const val DOWNLOADS = "auto:downloads"
+    const val PLAYLISTS = "auto:playlists"
+    const val ALBUMS = "auto:albums"
+    const val ARTISTS = "auto:artists"
     const val PAGE_SIZE = 50
     const val MAX_PAGE_SIZE = 100
     val ROOT_TABS = listOf(
