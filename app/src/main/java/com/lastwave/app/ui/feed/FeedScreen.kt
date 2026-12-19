@@ -148,6 +148,7 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
+import com.lastwave.app.ui.settings.shouldRequestNextHomePage
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.HomeChip
@@ -243,6 +244,12 @@ fun FeedScreen(
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
     fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
+    val allHiddenIds = remember(hiddenSections, ytHidden) {
+        hiddenSections + ytHidden.map { "yt:$it" }.toSet()
+    }
+    val allSectionsHidden = remember(allHiddenIds) {
+        areAllHomeSectionsHidden(allHiddenIds)
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val hasFeedContent = state.isChipActive || state.feedData.hasContent
     val showSynthetic = !state.isChipActive
@@ -304,9 +311,15 @@ fun FeedScreen(
             total > 0 && last >= total - 3
         }
     }
-    LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing) {
+    LaunchedEffect(shouldLoadMore, allSectionsHidden, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing) {
         val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 28 && state.musicRequestCount < 24
-        if ((shouldLoadMore || prefetchMusic) && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
+        val wantsNextPage = shouldRequestNextHomePage(
+            nearListEnd = shouldLoadMore,
+            prefetchMusic = prefetchMusic,
+            allSectionsHidden = allSectionsHidden,
+            isChipActive = state.isChipActive,
+        )
+        if (wantsNextPage && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
             viewModel.loadMoreHomeShelves()
         }
     }
@@ -436,13 +449,6 @@ fun FeedScreen(
                             }
                         }
                     }.distinctBy { it.name.trim().lowercase() }
-                }
-
-                val allHiddenIds = remember(hiddenSections, ytHidden) {
-                    hiddenSections + ytHidden.map { "yt:$it" }.toSet()
-                }
-                val allSectionsHidden = remember(allHiddenIds) {
-                    areAllHomeSectionsHidden(allHiddenIds)
                 }
 
                 fun isShelfTitleHidden(title: String): Boolean {

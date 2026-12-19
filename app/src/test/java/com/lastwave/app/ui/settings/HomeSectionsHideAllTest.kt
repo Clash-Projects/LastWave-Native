@@ -41,4 +41,13 @@ class HomeSectionsHideAllTest {
         assertThat(allIds).doesNotContain(HomeSection.HERO_GREETING.id)
         assertThat(allIds).doesNotContain(HomeSection.INFINITE_RADIO.id)
     }
+
+    @Test
+    fun hiddenHomeSkipsDefaultPagingButKeepsChipPaging() {
+        assertThat(shouldRequestNextHomePage(nearListEnd = true, prefetchMusic = false, allSectionsHidden = true, isChipActive = false)).isFalse()
+        assertThat(shouldRequestNextHomePage(nearListEnd = true, prefetchMusic = false, allSectionsHidden = true, isChipActive = true)).isTrue()
+        assertThat(shouldRequestNextHomePage(nearListEnd = false, prefetchMusic = true, allSectionsHidden = true, isChipActive = true)).isTrue()
+        assertThat(shouldRequestNextHomePage(nearListEnd = true, prefetchMusic = false, allSectionsHidden = false, isChipActive = false)).isTrue()
+        assertThat(shouldRequestNextHomePage(nearListEnd = false, prefetchMusic = false, allSectionsHidden = false, isChipActive = false)).isFalse()
+    }
 }

@@ -214,6 +214,14 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
 fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
     ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id in hiddenIds }
 
+/** Default-feed paging is skipped while every Home section is hidden; chip paging and music prefetch stay active. */
+fun shouldRequestNextHomePage(
+    nearListEnd: Boolean,
+    prefetchMusic: Boolean,
+    allSectionsHidden: Boolean,
+    isChipActive: Boolean,
+): Boolean = prefetchMusic || (nearListEnd && !(allSectionsHidden && !isChipActive))
+
 @HiltViewModel
 class HomeSectionsViewModel @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
