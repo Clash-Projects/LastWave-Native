@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">वॉलपेपर के रंग इस्तेमाल करें</string>
     <string name="settings_dynamic_now_playing">डायनामिक नाउ प्लेइंग</string>
     <string name="settings_dynamic_now_playing_sub">प्लेयर आर्टवर्क से मिलाएँ</string>
-    <string name="settings_app_font">ऐप फ़ॉन्ट इस्तेमाल करें</string>
     <string name="settings_app_font_sub">पूरे ऐप में कस्टम लुक</string>
     <string name="settings_bold_font">बोल्ड फ़ॉन्ट का उपयोग करें</string>
     <string name="settings_bold_font_sub">बोल सहित सभी टेक्स्ट को मोटा बनाता है</string>
