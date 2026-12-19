@@ -13,12 +13,14 @@ import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.repository.AlbumRepository
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.util.ArtistHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
@@ -85,6 +87,7 @@ class AlbumViewModel @Inject constructor(
     private var loadJob: Job? = null
 
     /** Download keys verified as saved on disk for the album currently shown. */
+    @Volatile
     private var downloadedKeys: Set<String> = emptySet()
     /** Album download keys that were actively transferring in the previous snapshot. */
     private var activeKeysSnapshot: Set<String> = emptySet()
@@ -121,6 +124,8 @@ class AlbumViewModel @Inject constructor(
         _saveUiState.value = AlbumSaveUiState()
         _downloadUiState.value = AlbumDownloadUiState()
         downloadedKeys = emptySet()
+        activeKeysSnapshot = emptySet()
+        diskRefreshJob?.cancel()
         _uiState.value = AlbumUiState.Loading
 
         loadJob?.cancel()
@@ -157,47 +162,49 @@ class AlbumViewModel @Inject constructor(
         val tracks = eligibleTracks()
         if (tracks.isEmpty()) return
         // One enqueue pass at a time, so Cancel can always stop the remaining songs.
-        synchronized(downloadQueueLock) { downloadJob?.cancel() }
-        downloadJob = applicationScope.launch {
-            val candidates = tracks.distinctBy { downloadKey(it) }
-            var alreadyRunning = 0
-            val missing = ArrayList<PlayableTrack>(candidates.size)
-            for (track in candidates) {
-                ensureActive()
-                if (trackDownloadManager.isDownloading(track.title, track.artist)) {
-                    alreadyRunning++
-                    continue
+        synchronized(downloadQueueLock) {
+            downloadJob?.cancel()
+            downloadJob = applicationScope.launch {
+                val candidates = tracks.distinctBy { downloadKey(it) }
+                var alreadyRunning = 0
+                val missing = ArrayList<PlayableTrack>(candidates.size)
+                for (track in candidates) {
+                    ensureActive()
+                    if (trackDownloadManager.isDownloading(track.title, track.artist)) {
+                        alreadyRunning++
+                        continue
+                    }
+                    if (isSavedOnDisk(track)) {
+                        continue
+                    }
+                    ensureActive()
+                    missing += track
                 }
-                if (isSavedOnDisk(track)) {
-                    continue
+                // Queue every missing song in one non-suspending pass under the same lock
+                // Cancel uses, so Cancel either stops this pass before it queues or sees
+                // and cancels everything it queued. Nothing is queued half way.
+                val queued = synchronized(downloadQueueLock) {
+                    if (!isActive) return@launch
+                    for (track in missing) {
+                        trackDownloadManager.downloadTrack(
+                            title = track.title,
+                            artist = track.artist,
+                            album = track.album,
+                            artworkUrl = track.artworkUrl,
+                            videoId = track.videoId,
+                            durationMs = track.durationMs,
+                        )
+                    }
+                    missing.size
                 }
-                ensureActive()
-                missing += track
-            }
-            // Queue every missing song in one non-suspending pass under the same lock
-            // Cancel uses, so Cancel either stops this pass before it queues or sees
-            // and cancels everything it queued. Nothing is queued half way.
-            val queued = synchronized(downloadQueueLock) {
-                if (!isActive) return@launch
-                for (track in missing) {
-                    trackDownloadManager.downloadTrack(
-                        title = track.title,
-                        artist = track.artist,
-                        album = track.album,
-                        artworkUrl = track.artworkUrl,
-                        videoId = track.videoId,
-                        durationMs = track.durationMs,
-                    )
+                val notice = when {
+                    queued > 0 -> null
+                    alreadyRunning > 0 -> appContext.getString(R.string.alb_download_already_running)
+                    else -> appContext.getString(R.string.alb_download_all_saved)
                 }
-                missing.size
+                _downloadUiState.update { it.copy(notice = notice) }
+                recomputeDownloadState()
             }
-            val notice = when {
-                queued > 0 -> null
-                alreadyRunning > 0 -> appContext.getString(R.string.alb_download_already_running)
-                else -> appContext.getString(R.string.alb_download_all_saved)
-            }
-            _downloadUiState.value = _downloadUiState.value.copy(notice = notice)
-            recomputeDownloadState()
         }
     }
 
@@ -223,7 +230,7 @@ class AlbumViewModel @Inject constructor(
         } else {
             appContext.getString(R.string.alb_download_none_active)
         }
-        _downloadUiState.value = _downloadUiState.value.copy(notice = notice)
+        _downloadUiState.update { it.copy(notice = notice) }
         recomputeDownloadState()
     }
 
@@ -234,8 +241,21 @@ class AlbumViewModel @Inject constructor(
 
     private fun currentAlbumData(): AlbumPageData? = (_uiState.value as? AlbumUiState.Success)?.data
 
-    private fun eligibleTracks(data: AlbumPageData? = currentAlbumData()): List<PlayableTrack> =
-        data?.tracks.orEmpty().filter { it.title.isNotBlank() }
+    private fun eligibleTracks(data: AlbumPageData? = currentAlbumData()): List<PlayableTrack> {
+        val albumArtist = data?.artist.orEmpty()
+        return data?.tracks.orEmpty()
+            .filter { it.title.isNotBlank() }
+            .map { track ->
+                val safeArtist = track.artist.takeIf {
+                    !ArtistHelper.isPlayCountOrStat(it) && it.isNotBlank()
+                } ?: albumArtist
+                if (track.artist != safeArtist && safeArtist.isNotBlank()) {
+                    track.copy(artist = safeArtist)
+                } else {
+                    track
+                }
+            }
+    }
 
     private fun downloadKey(track: PlayableTrack): String =
         TrackDownloadManager.makeDownloadKey(track.title, track.artist)
@@ -253,13 +273,15 @@ class AlbumViewModel @Inject constructor(
         // Duplicate rows on one release map to a single download key and count once.
         val keys = tracks.map { downloadKey(it) }.distinct()
         if (keys.isEmpty()) {
-            _downloadUiState.value = _downloadUiState.value.copy(
-                totalCount = 0,
-                downloadedCount = 0,
-                activeCount = 0,
-                progressPercent = 0,
-                allDownloaded = false,
-            )
+            _downloadUiState.update {
+                it.copy(
+                    totalCount = 0,
+                    downloadedCount = 0,
+                    activeCount = 0,
+                    progressPercent = 0,
+                    allDownloaded = false,
+                )
+            }
             return
         }
         val activeProgress = snapshot.filterValues { !it.isFinished && it.error == null }
@@ -280,13 +302,17 @@ class AlbumViewModel @Inject constructor(
                 else -> activeProgress[key]?.progressPercent?.coerceIn(0, 100) ?: 0
             }
         } / keys.size
-        _downloadUiState.value = _downloadUiState.value.copy(
-            totalCount = keys.size,
-            downloadedCount = downloadedCount,
-            activeCount = activeCount,
-            progressPercent = percent.coerceIn(0, 100),
-            allDownloaded = downloadedCount == keys.size && activeCount == 0,
-        )
+        val allDownloaded = downloadedCount == keys.size && activeCount == 0
+        _downloadUiState.update { current ->
+            current.copy(
+                totalCount = keys.size,
+                downloadedCount = downloadedCount,
+                activeCount = activeCount,
+                progressPercent = percent.coerceIn(0, 100),
+                allDownloaded = allDownloaded,
+                notice = if (allDownloaded || activeCount > 0) null else current.notice,
+            )
+        }
     }
 
     /**
@@ -296,7 +322,7 @@ class AlbumViewModel @Inject constructor(
     private fun refreshDownloadedFromDisk() {
         diskRefreshJob?.cancel()
         diskRefreshJob = viewModelScope.launch {
-            val tracks = eligibleTracks()
+            val tracks = eligibleTracks().distinctBy { downloadKey(it) }
             val verified = if (tracks.isEmpty()) {
                 emptySet()
             } else {
