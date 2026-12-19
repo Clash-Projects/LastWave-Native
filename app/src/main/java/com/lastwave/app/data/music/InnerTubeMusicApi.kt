@@ -2938,7 +2938,22 @@ class InnerTubeMusicApi @Inject constructor(
     }
 
     internal suspend fun okhttp3.Call.readResponseBody(): Pair<Int, String> =
-        readResponse { it.code to it.body?.string().orEmpty() }
+        readResponse { response ->
+            val body = response.body ?: return@readResponse response.code to ""
+            val source = body.source()
+            val maxBytes = 16L * 1024L * 1024L
+            val length = body.contentLength()
+            if (length > maxBytes) {
+                throw IOException("InnerTube response too large: $length bytes")
+            }
+            val text = source.use {
+                if (it.request(maxBytes + 1)) {
+                    throw IOException("InnerTube response exceeded $maxBytes bytes")
+                }
+                it.readUtf8()
+            }
+            response.code to text
+        }
 
     internal suspend fun <T> okhttp3.Call.readResponse(read: (okhttp3.Response) -> T): T =
         suspendCancellableCoroutine { continuation ->
