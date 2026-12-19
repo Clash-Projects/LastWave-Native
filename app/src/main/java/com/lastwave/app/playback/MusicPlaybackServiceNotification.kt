@@ -115,7 +115,10 @@ internal fun MusicPlaybackService.cancelNotificationOrdered() {
             val currentPending = pendingNotification.get()
             val ownsActiveNotification = lastNotifiedOwnerId == ownerId || lastNotifiedOwnerId == 0L
             if (currentPending == null && ownsActiveNotification && (isServiceDestroyed || !isPlaybackForeground)) {
-                runCatching { appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+                runCatching {
+                    appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+                    MediaControlDiagnostics.event("notification-cancelled owner=$ownerId")
+                }
                 lastNotifiedOwnerId = 0L
             }
         }
@@ -194,6 +197,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
                 runCatching {
                     lastNotifiedOwnerId = ownerId
                     appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next.notification)
+                    MediaControlDiagnostics.event("notification-posted owner=$ownerId actions=${next.notification.actions?.size ?: 0} flags=${next.notification.flags}")
                 }.onFailure { error ->
                     // Some OEMs throw from notify() for transient binder failures;
                     // clearing signature allows subsequent state emissions to retry.
@@ -228,6 +232,7 @@ internal fun MusicPlaybackService.requestArtwork(track: PlayableTrack?) {
         val key = com.lastwave.app.data.artwork.ArtworkNormalizer.cacheKey(track.title, track.artist)
         val cached = artworkRepository.resolved.value[key]?.takeIf(String::isNotBlank)
         if (cached != null) {
+            PlaybackDiagnostics.event("Artwork", "notif-cache-hit vid=${track.videoId ?: "none"} local=${track.artworkUrl?.startsWith("file://") == true}")
             fetchArtwork(cached)
             return
         }

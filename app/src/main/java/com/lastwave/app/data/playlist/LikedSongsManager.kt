@@ -213,6 +213,10 @@ class LikedSongsManager @Inject constructor(
             val merged = (tracks + liked.tracks).distinctSongs()
             if (merged.size == liked.tracks.size) return@withLock true
             if (playlistRepository.replaceTracksForSync(liked.id, merged, liked.tracks) != null) {
+                com.lastwave.app.playback.PlaybackDiagnostics.event(
+                    "Sync",
+                    "liked-merge in=${tracks.size} prev=${liked.tracks.size} merged=${merged.size}",
+                )
                 refresh()
                 return@withLock true
             }
