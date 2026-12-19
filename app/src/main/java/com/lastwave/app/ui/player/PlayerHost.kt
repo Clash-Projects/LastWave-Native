@@ -490,12 +490,13 @@ fun PlayerHost(
     // The player slides smoothly from the bottom over the content like a native
     // sheet with spring physics (matching PixelMusic), while the page behind
     // receives a clean dimming scrim without blur or zoom distortions.
-    val playerExpansion = remember { Animatable(if (expanded && state.current != null) 1f else 0f) }
-    val expansionTarget = if (expanded && state.current != null) 1f else 0f
+    val playerOpen = expanded && state.current != null
+    val playerExpansion = remember { Animatable(if (playerOpen) 1f else 0f) }
+    val expansionTarget = if (playerOpen) 1f else 0f
     // The full player is heavy to compose. Mount it (invisible, expansion still 0) and let it
     // finish its first composition/measure before the spring starts, so that cost lands before
     // the animation instead of inside its first frames (the open stutter/freeze).
-    var playerMounted by remember { mutableStateOf(expanded && state.current != null) }
+    var playerMounted by remember { mutableStateOf(playerOpen) }
     LaunchedEffect(expansionTarget) {
         if (expansionTarget == 1f) {
             if (!playerMounted) {
@@ -587,7 +588,9 @@ fun PlayerHost(
             ) {
                 Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
                     com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { !contentCovered }) {
-                        content()
+                        com.lastwave.app.ui.common.BackDispatchGate(suppressed = playerOpen) {
+                            content()
+                        }
                     }
                 }
             }
@@ -711,7 +714,7 @@ fun PlayerHost(
                             },
                     ) {
                         PredictiveBackScreen(
-                            enabled = expanded && state.current != null && currentTab == FullPlayerTab.NOW_PLAYING,
+                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING,
                             // The player's only back handler: leave Player Lyrics first, then close.
                             onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
                         ) {

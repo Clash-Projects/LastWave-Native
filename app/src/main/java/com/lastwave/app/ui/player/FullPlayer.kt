@@ -822,7 +822,7 @@ internal fun FullPlayer(
         isDeviceGlassCapable()
 
     if (videoFullscreenActive) {
-        BackHandler { isVideoFullscreen = false }
+        BackHandler(enabled = isOpen) { isVideoFullscreen = false }
         SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
         FullscreenLandscapeVideoStage(
             track = track,
@@ -1538,7 +1538,7 @@ internal fun FullPlayer(
                     when (tab) {
                         FullPlayerTab.LYRICS -> {
                             PredictiveBackScreen(
-                                enabled = currentTab == FullPlayerTab.LYRICS,
+                                enabled = isOpen && currentTab == FullPlayerTab.LYRICS,
                                 backgroundColor = Color.Transparent,
                                 onBack = {
                                     if (lyricsFullscreen) {
@@ -1669,7 +1669,7 @@ internal fun FullPlayer(
                                 }
                             }
                             PredictiveBackScreen(
-                                enabled = currentTab == FullPlayerTab.QUEUE,
+                                enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
                                 backgroundColor = Color.Transparent,
                                 onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
                             ) {
