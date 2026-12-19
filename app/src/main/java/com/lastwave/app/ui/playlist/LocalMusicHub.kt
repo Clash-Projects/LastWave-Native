@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -111,6 +112,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -139,6 +141,7 @@ import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.ExpressiveModalSheet
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.FastScrollBar
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.OverflowMenuButton
@@ -393,6 +396,12 @@ fun LocalMusicHub(
         }
     }
 
+    // The list is capped at 860dp, so on wide screens the scrollbar sits beside
+    // the list rather than out at the window edge.
+    val scrollBarGutter = with(LocalConfiguration.current) {
+        ((screenWidthDp - 860) / 2).coerceAtLeast(0).dp
+    }
+
     val selectionActive = selectedUrls.isNotEmpty()
     val runningImport = importState is LocalMusicLibrary.ImportState.Scanning ||
         importState is LocalMusicLibrary.ImportState.Copying
@@ -453,7 +462,7 @@ fun LocalMusicHub(
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
-                end = 16.dp,
+                end = 24.dp,
                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
                 bottom = FloatingNavDefaults.contentBottomPadding() + if (selectionActive) 84.dp else 12.dp,
             ),
@@ -1208,6 +1217,19 @@ fun LocalMusicHub(
                 }
             }
         }
+
+        FastScrollBar(
+            state = listState,
+            contentDescription = stringResource(R.string.local_fast_scroll_cd),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(
+                    end = scrollBarGutter,
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 72.dp,
+                    bottom = FloatingNavDefaults.contentBottomPadding() + 8.dp,
+                ),
+        )
 
         // Fixed Top Bar
         AnimatedTopBarSurface(
