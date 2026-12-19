@@ -274,6 +274,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     override fun onCreate() {
         super.onCreate()
         serviceGeneration = activeServiceGen.incrementAndGet()
+        MediaControlDiagnostics.event("service-created owner=$notificationOwnerId")
         // Android Auto can start this service with no activity (process killed in the
         // background): restore the last queue here too, or Play has nothing to resume
         // and the car shows no track until the app is opened.
@@ -297,11 +298,32 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 )
                 setPlaybackToLocal(android.media.AudioManager.STREAM_MUSIC)
                 setCallback(object : MediaSessionCompat.Callback() {
-                    override fun onPlay() = musicPlayer.resume()
-                    override fun onPause() = musicPlayer.pause()
-                    override fun onSkipToNext() = musicPlayer.next()
-                    override fun onSkipToPrevious() = musicPlayer.previous()
+                    override fun onMediaButtonEvent(mediaButtonEvent: Intent): Boolean {
+                        @Suppress("DEPRECATION")
+                        val key = runCatching { mediaButtonEvent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) }.getOrNull()
+                        traceMediaControl("media-button key=${key?.keyCode} action=${key?.action} repeat=${key?.repeatCount}")
+                        val handled = super.onMediaButtonEvent(mediaButtonEvent)
+                        MediaControlDiagnostics.event("media-button-super owner=$notificationOwnerId handled=$handled")
+                        return handled
+                    }
+                    override fun onPlay() {
+                        traceMediaControl("play")
+                        musicPlayer.resume()
+                    }
+                    override fun onPause() {
+                        traceMediaControl("pause")
+                        musicPlayer.pause()
+                    }
+                    override fun onSkipToNext() {
+                        traceMediaControl("next")
+                        musicPlayer.next()
+                    }
+                    override fun onSkipToPrevious() {
+                        traceMediaControl("previous")
+                        musicPlayer.previous()
+                    }
                     override fun onSeekTo(pos: Long) {
+                        traceMediaControl("seek pos=$pos")
                         musicPlayer.seekTo(pos)
                         if (isAutoBrowsing) {
                             systemStateSignature = ""
@@ -317,12 +339,20 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     // disappears and I have to reopen the app". The
                     // notification's own Stop action and ACTION_STOP still do
                     // the destructive stop.
-                    override fun onStop() = musicPlayer.pause()
-                    override fun onSkipToQueueItem(id: Long) = musicPlayer.seekToQueueItem(id.toInt())
+                    override fun onStop() {
+                        traceMediaControl("stop")
+                        musicPlayer.pause()
+                    }
+                    override fun onSkipToQueueItem(id: Long) {
+                        traceMediaControl("queue-item index=$id")
+                        musicPlayer.seekToQueueItem(id.toInt())
+                    }
                     override fun onSetShuffleMode(shuffleMode: Int) {
+                        traceMediaControl("shuffle mode=$shuffleMode")
                         musicPlayer.setShuffleEnabled(shuffleMode != PlaybackStateCompat.SHUFFLE_MODE_NONE)
                     }
                     override fun onSetRepeatMode(repeatMode: Int) {
+                        traceMediaControl("repeat mode=$repeatMode")
                         musicPlayer.setRepeatMode(
                             when (repeatMode) {
                                 PlaybackStateCompat.REPEAT_MODE_ONE -> androidx.media3.common.Player.REPEAT_MODE_ONE
@@ -333,6 +363,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         )
                     }
                     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
+                        traceMediaControl("play-media-id id=${mediaId?.take(48)}")
                         if (mediaId == OriginOsMusicCard.EMPTY_LIST_MEDIA_ID) return
                         mediaId?.let {
                             if (it.startsWith("auto:")) playAndroidAutoMediaId(it)
@@ -340,9 +371,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         }
                     }
                     override fun onSetRating(rating: RatingCompat?) {
+                        traceMediaControl("rating style=${rating?.ratingStyle} heart=${rating?.hasHeart()}")
                         if (rating?.ratingStyle == RatingCompat.RATING_HEART) setCurrentTrackLiked(rating.hasHeart())
                     }
                     override fun onCustomAction(action: String?, extras: Bundle?) {
+                        traceMediaControl("custom action=${action?.substringAfterLast('.')}")
                         when (action) {
                             ACTION_LIKE -> toggleNotificationLike()
                             ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> musicPlayer.cycleRepeatMode()
@@ -389,6 +422,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             platformSessionToken = session.sessionToken.token as? MediaSession.Token
             ownController = platformSessionToken?.let { token -> MediaController(this, token) }
             ActiveMediaSessionHolder.ownToken = platformSessionToken
+            MediaControlDiagnostics.event("session-created owner=$notificationOwnerId active=${session.isActive} token=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         }.onFailure { error ->
             android.util.Log.e("MusicPlaybackService", "System media integration unavailable; continuing audio-only", error)
             runCatching { mediaSession?.release() }
@@ -817,6 +851,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             false,
         ) == true
         val promoted = promoteForPlayback(forceForeground = true)
+        MediaControlDiagnostics.event("foreground owner=$notificationOwnerId promoted=$promoted token=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
+        traceMediaControl("service action=${intent?.action?.substringAfterLast('.') ?: "none"} startId=$startId widget=$fromWaveWidget", fromSession = false)
         if (musicPlayer.onForegroundServiceStarted() && intent?.action == null) {
             stopSelf(startId)
             return START_NOT_STICKY
@@ -916,6 +952,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        MediaControlDiagnostics.event("service-destroyed owner=$notificationOwnerId token=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         isServiceDestroyed = true
         carConnection.type.removeObserver(carConnectionObserver)
         musicPlayer.internalDirectOutput.setCarProjected(false)

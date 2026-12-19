@@ -466,6 +466,7 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                     else -> PlaybackStateCompat.REPEAT_MODE_NONE
                 },
             )
+            MediaControlDiagnostics.event("session-published owner=$notificationOwnerId token=${MediaControlDiagnostics.tokenId(platformSessionToken)} state=$playbackState item=${state.currentIndex} pos=${state.positionMs}")
         }.onFailure { error ->
             // Binder IPC into a broken OEM media stack must not kill the
             // state collector that also drives notifications and widget.

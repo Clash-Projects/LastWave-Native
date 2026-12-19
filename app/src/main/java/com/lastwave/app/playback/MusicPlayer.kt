@@ -3825,8 +3825,10 @@ class MusicPlayer @Inject constructor(
             checkpointPodcastProgress()
             persistPlaybackSession()
             if (focusInitiated && playerDelegate.isInitialized()) syncUsbHoldWithPlayback(player, focusLost = true)
+            PlaybackDiagnostics.event("Player", "pause-complete focus=$focusInitiated zeroVol=$zeroVolumeInitiated disconnect=$disconnectInitiated cast=$isCasting")
         }
         if (animate && !isCasting && playerDelegate.isInitialized() && player.isPlaying) {
+            PlaybackDiagnostics.event("Player", "pause-fade-start")
             val volumes = listOfNotNull(player, outgoingPlayer, currentStandby())
                 .distinct().associateWith { it.volume }
             lateinit var fade: PlaybackPauseFade
@@ -3884,6 +3886,7 @@ class MusicPlayer @Inject constructor(
 
     private fun handleAudioFocusChange(action: AudioFocusAction) {
         android.util.Log.i("MusicPlayer", "Audio focus change: $action")
+        PlaybackDiagnostics.event("Focus", "change=$action cast=$isCasting usbDsd=${exclusiveUsbOutput.isDsdActive()}")
         when (action) {
             AudioFocusAction.Restore -> {
                 applyFocusGain(1f)

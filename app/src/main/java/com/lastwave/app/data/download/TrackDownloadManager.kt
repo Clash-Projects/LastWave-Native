@@ -1933,6 +1933,10 @@ class TrackDownloadManager internal constructor(
         if (!metadataEmbedded) {
             android.util.Log.w("TrackDownloadManager", "Could not safely embed audio metadata; preserving audio file")
         }
+        com.lastwave.app.playback.PlaybackDiagnostics.event(
+            "Download",
+            "meta-embedded=$metadataEmbedded hasLyrics=$hasLyrics dlLyrics=$shouldDownloadLyrics",
+        )
 
         return PreparedTrackMetadata(
             durationMs = durationMs,
@@ -1981,6 +1985,10 @@ class TrackDownloadManager internal constructor(
             if (!lyricsText.isNullOrBlank()) {
                 val lrcFilename = sanitizeFilename("$finalArtist - $finalTitle") + ".lrc"
                 lrcPath = writePublicCompanionFile(lrcFilename, lyricsText, "text/plain", dirName, subpath, customTreeUri)
+                com.lastwave.app.playback.PlaybackDiagnostics.event(
+                    "Download",
+                    "lrc-saved=${lrcPath != null} saf=${customTreeUri != null} format=$formatBadge lossless=$isLossless",
+                )
             }
         }
 

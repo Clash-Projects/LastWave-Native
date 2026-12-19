@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object PlaybackDiagnostics {
     private const val TAG = "LastWaveAudio"
-    private const val MAX_EVENTS = 400
-    private const val MAX_MESSAGE_LENGTH = 220
+    private const val MAX_EVENTS = 1200
+    private const val MAX_MESSAGE_LENGTH = 320
 
     val streamOpens = AtomicLong()
     val streamRestarts = AtomicLong()
@@ -101,6 +101,11 @@ object PlaybackDiagnostics {
         val time = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
         return copy.map { "${time.format(Date(it.atWallMs))} [${it.source}] ${it.message}" }
     }
+
+    fun countersSummary(): String =
+        "streamOpens=${streamOpens.get()} streamRestarts=${streamRestarts.get()} " +
+            "routeRebuilds=${routeRebuilds.get()} nativeFallbacks=${nativeFallbacks.get()} " +
+            "underrunFallbacks=${underrunFallbacks.get()} gaplessReuses=${gaplessReuses.get()}"
 
     fun clear() = synchronized(lock) { events.clear() }
 }

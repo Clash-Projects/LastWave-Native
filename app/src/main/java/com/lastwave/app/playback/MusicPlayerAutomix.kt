@@ -536,6 +536,7 @@ internal fun MusicPlayer.updateSystemEffectsState() {
         val effective = systemEffectsModePref && !bypassRoute
         if (effective == systemEffectsEffective) return
         systemEffectsEffective = effective
+        PlaybackDiagnostics.event("Dsp", "systemEffects bridgeActive=${!bypassRoute} pref=$systemEffectsModePref effective=$effective bypassRoute=$bypassRoute")
         val engines = listOfNotNull(
             runCatching { nativeAudioEngine.get() }.getOrNull(),
             secondaryNativeEngine,

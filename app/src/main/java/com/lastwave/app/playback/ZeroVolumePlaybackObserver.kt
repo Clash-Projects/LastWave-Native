@@ -115,6 +115,7 @@ class ZeroVolumePlaybackObserver(
         val currentVolume = getCurrentStreamVolume()
         val isMuted = isStreamMuted()
         if (currentVolume <= 0 || isMuted) {
+            MediaControlDiagnostics.event("play-blocked reason=zero-volume volume=$currentVolume muted=$isMuted")
             blockedPlay.trySend(Unit)
             return true
         }
