@@ -1305,6 +1305,15 @@
     <string name="alb_empty">No tracks listed for this album right now — try again later.</string>
     <string name="alb_load_fail">Failed to load album details</string>
     <string name="alb_save_fail">Couldn\'t save album. Try again.</string>
+    <string name="alb_download">Download album</string>
+    <string name="alb_downloaded">Album downloaded</string>
+    <string name="alb_downloading_cd">Downloading album</string>
+    <string name="alb_cancel_downloads">Cancel album downloads</string>
+    <string name="alb_downloading_progress">Downloading %1$d of %2$d songs</string>
+    <string name="alb_download_all_saved">All songs already downloaded</string>
+    <string name="alb_download_already_running">Album download is already in progress</string>
+    <string name="alb_download_cancelled">Cancelled %1$d downloads</string>
+    <string name="alb_download_none_active">No active album downloads</string>
 
     <!-- New releases -->
     <string name="nr_title">New releases</string>
