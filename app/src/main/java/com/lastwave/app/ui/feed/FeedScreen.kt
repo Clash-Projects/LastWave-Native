@@ -376,10 +376,12 @@ fun FeedScreen(
         // starting below the header exactly as before.
         val feedGlass = com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported() && !isPodcastsActive
         val feedBackgroundColor = MaterialTheme.colorScheme.background
-        val feedBackdrop = com.lastwave.app.ui.theme.rememberLayerBackdrop {
-            drawRect(feedBackgroundColor)
-            drawContent()
-        }
+        val feedBackdrop = if (feedGlass) {
+            com.lastwave.app.ui.theme.rememberLayerBackdrop {
+                drawRect(feedBackgroundColor)
+                drawContent()
+            }
+        } else null
         val useFeedGlass = feedGlass && feedBackdrop != null
         var topBarHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         val topBarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeightPx.toDp() }

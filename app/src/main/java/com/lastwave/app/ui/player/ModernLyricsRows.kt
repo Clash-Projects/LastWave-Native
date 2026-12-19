@@ -111,16 +111,19 @@ internal fun ModernSyncedLyricsList(
                 if (!dragged && !scrolling) userScrollActive[0] = false
             }
     }
-    val seek: (Long) -> Unit = { timeMs ->
-        userScrollActive[0] = false
-        userScrolledTime = 0L
-        onSeek(timeMs)
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val seek: (Long) -> Unit = remember(listState) {
+        { timeMs ->
+            userScrollActive[0] = false
+            userScrolledTime = 0L
+            latestOnSeek(timeMs)
+        }
     }
 
-    LaunchedEffect(stage, themeSpec, isPlaying) {
+    LaunchedEffect(stage, themeSpec, isPlaying, normalStyle, accompanimentStyle, subLineStyle, subLines != null) {
         val autoFollowState = LyricsAutoFollowState()
         var lastUserScroll = 0L
-        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo) }
+        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo.viewportSize.height) }
             .collectLatest { (_, userScroll, _) ->
                 if (userScroll != lastUserScroll) autoFollowState.recovering = userScroll > 0L
                 lastUserScroll = userScroll

@@ -335,10 +335,7 @@ fun isFluidSupported(): Boolean {
     if (view.isInEditMode) return false
     if (!view.isHardwareAccelerated) return false
 
-    val activityManager = remember(context) {
-        runCatching { context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
-    }
-    if (activityManager?.isLowRamDevice == true) {
+    if (com.lastwave.app.ui.theme.isLowRamDeviceCached(context)) {
         return false
     }
 
@@ -468,6 +465,7 @@ fun FluidArtworkBackground(
         }
 
         if (current != null) {
+            val currentImage = remember(current) { current?.asImageBitmap() }
             Box(
                 Modifier
                     .fillMaxSize()
@@ -493,12 +491,12 @@ fun FluidArtworkBackground(
                                 )
                             }
                         } else {
+                            val curImg = currentImage ?: return@drawBehind
                             val copies = fluidCopies(size.width, size.height, seconds, seed)
-                            val curImg = cur.asImageBitmap()
                             for (copy in copies) {
                                 rotate(
                                     degrees = Math.toDegrees(copy.angle.toDouble()).toFloat(),
-                                    pivot = Offset(copy.centreX, copy.copy(angle = copy.angle).centreY)
+                                    pivot = Offset(copy.centreX, copy.centreY)
                                 ) {
                                     drawImage(
                                         image = curImg,
