@@ -124,7 +124,6 @@
     <string name="settings_dynamic_color_sub">আপনার ওয়ালপেপারের রং ব্যবহার করুন</string>
     <string name="settings_dynamic_now_playing">ডাইনামিক এখন চলছে</string>
     <string name="settings_dynamic_now_playing_sub">ম্যাচ প্লেয়ার আর্টওয়ার্ক</string>
-    <string name="settings_app_font">অ্যাপ্লিকেশন ফন্ট ব্যবহার করুন</string>
     <string name="settings_app_font_sub">পুরো অ্যাপ জুড়ে একটি কাস্টম চেহারা</string>
     <string name="settings_bold_font">বোল্ড ফন্ট ব্যবহার করুন</string>
     <string name="settings_bold_font_sub">সমস্ত পাঠ্যকে আরও ঘন করে তোলে, গানের কথা অন্তর্ভুক্ত</string>
