@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Farben des Hintergrundbilds verwenden</string>
     <string name="settings_dynamic_now_playing">Dynamisch bei Wiedergabe</string>
     <string name="settings_dynamic_now_playing_sub">An Cover anpassen</string>
-    <string name="settings_app_font">App-Schriftart</string>
     <string name="settings_app_font_sub">Eigener Look in der ganzen App</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Macht den gesamten Text dicker und enthält Songtexte</string>
