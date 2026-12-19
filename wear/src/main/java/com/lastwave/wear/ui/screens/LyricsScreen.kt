@@ -21,7 +21,6 @@ import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
-import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
 import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import com.lastwave.core.sync.WearLyricLine
@@ -102,9 +101,8 @@ fun LyricsScreen(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
                             .clickable(enabled = lyrics.isSynced) { onSeekTo(line.timeMs) }
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                            .padding(horizontal = 12.dp, vertical = 12.dp),
                     )
                 }
                 !lyrics.plainLyrics.isNullOrBlank() -> itemsIndexed(lyrics.plainLyrics.orEmpty().lines()) { _, line ->
@@ -114,7 +112,6 @@ fun LyricsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }

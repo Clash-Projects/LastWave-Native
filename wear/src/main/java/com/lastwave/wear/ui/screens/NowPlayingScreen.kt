@@ -143,7 +143,6 @@ fun NowPlayingScreen(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .transformedHeight(this, transformationSpec)
                             .padding(horizontal = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
@@ -202,7 +201,7 @@ fun NowPlayingScreen(
                 }
                 if ((connected || outputOnWatch) && state.songId != null) {
                     item {
-                        ControlRow(Modifier.transformedHeight(this, transformationSpec)) {
+                        ControlRow {
                             TransportButton(Icons.Rounded.SkipPrevious, "Previous") {
                                 onAction(PlaybackCommand.Action.SKIP_PREVIOUS)
                             }
@@ -219,7 +218,7 @@ fun NowPlayingScreen(
                         }
                     }
                     item {
-                        ControlRow(Modifier.transformedHeight(this, transformationSpec)) {
+                        ControlRow {
                             TransportButton(
                                 if (state.isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
                                 if (state.isLiked) "Unlike" else "Like",
@@ -238,7 +237,7 @@ fun NowPlayingScreen(
                         }
                     }
                     item {
-                        ControlRow(Modifier.transformedHeight(this, transformationSpec)) {
+                        ControlRow {
                             TransportButton(
                                 if (state.repeatMode == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
                                 when (state.repeatMode) {

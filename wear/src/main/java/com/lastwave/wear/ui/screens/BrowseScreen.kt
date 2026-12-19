@@ -255,7 +255,7 @@ internal fun TransformingLazyColumnItemScope.WatchAction(
 @Composable
 internal fun TransformingLazyColumnItemScope.WatchMessage(
     text: String,
-    transformationSpec: TransformationSpec,
+    @Suppress("UNUSED_PARAMETER") transformationSpec: TransformationSpec,
 ) {
     Text(
         text = text,
@@ -264,7 +264,6 @@ internal fun TransformingLazyColumnItemScope.WatchMessage(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier
             .fillMaxWidth()
-            .transformedHeight(this, transformationSpec)
             .padding(horizontal = 16.dp, vertical = 12.dp),
     )
 }
