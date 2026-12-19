@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Duvar kağıdınızın renklerini kullanın</string>
     <string name="settings_dynamic_now_playing">Dinamik Çalan Parça</string>
     <string name="settings_dynamic_now_playing_sub">Çalan parça kapağına uyum sağla</string>
-    <string name="settings_app_font">Uygulama Yazı Tipi</string>
     <string name="settings_app_font_sub">Tüm uygulamada özel görünüm</string>
     <string name="settings_bold_font">Kalın Yazı Tipi Kullan</string>
     <string name="settings_bold_font_sub">Şarkı sözleri dahil tüm metinleri kalınlaştırır</string>
