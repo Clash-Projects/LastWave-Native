@@ -2336,13 +2336,24 @@ class MusicPlayer @Inject constructor(
         cancelPauseFade()
         zeroVolumePlaybackObserver.unregister()
         cancelCrossfade()
-        activePlayer?.removeListener(listener)
-        activePlayer?.release()
+        val decks = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ExoPlayer, Boolean>())
+        activePlayer?.let { decks.add(it) }
+        secondaryPlayer?.let { decks.add(it) }
+        outgoingPlayer?.let { decks.add(it) }
+        if (playerDelegate.isInitialized()) {
+            decks.add(playerDelegate.value)
+        }
         activePlayer = null
-        secondaryPlayer?.removeListener(listener)
-        secondaryPlayer?.release()
         secondaryPlayer = null
-        playerDelegate.reset()
+        outgoingPlayer = null
+        try {
+            decks.forEach { deck ->
+                runCatching { deck.removeListener(listener) }
+                runCatching { deck.release() }
+            }
+        } finally {
+            playerDelegate.reset()
+        }
     }
 
     init {
