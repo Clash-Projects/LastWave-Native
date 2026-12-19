@@ -260,6 +260,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -407,6 +409,9 @@ internal fun FullPlayer(
     youTubeLiked: Boolean? = null,
     onToggleYouTubeLike: () -> Unit = {},
     onDragStatusChange: (Boolean) -> Unit = {},
+    onDismissDragStart: (() -> Unit)? = null,
+    onDismissDragDelta: ((Float) -> Float)? = null,
+    onDismissDragEnd: ((Float) -> Unit)? = null,
     isOpen: Boolean = true,
     lyricsProviderStatuses: Map<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType> = emptyMap(),
     onProbeLyricsProviders: (() -> Unit)? = null,
@@ -640,6 +645,12 @@ internal fun FullPlayer(
     // morph ends kept it too and left the player parked at the bottom.
     LaunchedEffect(isOpen) { if (isOpen) dismissDragY = 0f }
     val swipeThreshold = with(LocalDensity.current) { 88.dp.toPx() }
+    val dismissFlingVelocity = with(LocalDensity.current) { 650.dp.toPx() }
+    val latestOnDismissDragStart by rememberUpdatedState(onDismissDragStart)
+    val latestOnDismissDragDelta by rememberUpdatedState(onDismissDragDelta)
+    val latestOnDismissDragEnd by rememberUpdatedState(onDismissDragEnd)
+    val latestOnCollapse by rememberUpdatedState(onCollapse)
+    val latestOnTabChange by rememberUpdatedState(onTabChange)
 
     // Dominant cover-art color for the ambient background glow. Extracted
     // once per track through the shared Coil loader (normally a cache hit)
@@ -800,46 +811,84 @@ internal fun FullPlayer(
         onDispose { SystemBarIconAppearance.darkIconsOverride.value = null }
     }
 
-    fun Modifier.playerVerticalSwipe(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(track.videoId, track.title, currentTab) {
+    fun Modifier.playerVerticalSwipe(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(track.videoId, track.title, currentTab, dismissFlingVelocity) {
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false)
+            val velocityTracker = VelocityTracker()
+            velocityTracker.addPointerInputChange(down)
+            var slopX = 0f
             var slopY = 0f
             var dragging = false
-            while (true) {
-                // Final pass: a child that scrolled with this move (the lyrics list)
-                // has consumed it by now, and then the gesture stays the child's.
-                val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
-                if (!change.pressed) break
-                val dy = change.positionChange().y
-                if (!dragging) {
-                    if (change.isConsumed) return@awaitEachGesture
-                    slopY += dy
-                    if (abs(slopY) < viewConfiguration.touchSlop) continue
-                    dragging = true
-                    isDismissDragging = true
+            var drivingHostDismiss = false
+            val directDismissStart = latestOnDismissDragStart
+            val directDismissDelta = latestOnDismissDragDelta
+            val directDismissEnd = latestOnDismissDragEnd
+            val canDirectDismiss = currentTab != FullPlayerTab.QUEUE &&
+                directDismissStart != null && directDismissDelta != null && directDismissEnd != null
+            try {
+                while (true) {
+                    // Final pass: a child that scrolled with this move (the lyrics list)
+                    // has consumed it by now, and then the gesture stays the child's.
+                    val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
+                    if (!change.pressed) break
+                    velocityTracker.addPointerInputChange(change)
+                    val delta = change.positionChange()
+                    val dy = delta.y
+                    if (!dragging) {
+                        if (change.isConsumed) return@awaitEachGesture
+                        slopX += delta.x
+                        slopY += dy
+                        val touchSlop = viewConfiguration.touchSlop
+                        if (abs(slopX) < touchSlop && abs(slopY) < touchSlop) continue
+                        // Let horizontal gestures (e.g. artwork swipe) pass through untouched.
+                        if (abs(slopX) > abs(slopY)) return@awaitEachGesture
+                        dragging = true
+                        if (canDirectDismiss && slopY > 0f) {
+                            drivingHostDismiss = true
+                            directDismissStart?.invoke()
+                            val initialDelta = (slopY - touchSlop).coerceAtLeast(0f)
+                            if (initialDelta > 0f) directDismissDelta?.invoke(initialDelta)
+                            change.consume()
+                            continue
+                        }
+                        isDismissDragging = true
+                    }
+                    if (drivingHostDismiss) {
+                        directDismissDelta?.invoke(dy)
+                        change.consume()
+                    } else {
+                        val updatedDrag = if (currentTab != FullPlayerTab.NOW_PLAYING) {
+                            (dismissDragY + dy).coerceAtLeast(0f)
+                        } else {
+                            dismissDragY + dy
+                        }
+                        if (updatedDrag != dismissDragY) change.consume()
+                        dismissDragY = updatedDrag
+                    }
                 }
-                val updatedDrag = if (currentTab != FullPlayerTab.NOW_PLAYING) {
-                    (dismissDragY + dy).coerceAtLeast(0f)
-                } else {
-                    dismissDragY + dy
+            } finally {
+                if (drivingHostDismiss) {
+                    directDismissEnd?.invoke(velocityTracker.calculateVelocity().y)
+                } else if (dragging) {
+                    isDismissDragging = false
+                    val velocityY = velocityTracker.calculateVelocity().y
+                    val fastDown = velocityY > dismissFlingVelocity
+                    var collapsing = false
+                    when {
+                        currentTab == FullPlayerTab.QUEUE && (dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f)) ->
+                            latestOnTabChange(FullPlayerTab.NOW_PLAYING)
+                        currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold ->
+                            latestOnTabChange(FullPlayerTab.QUEUE)
+                        dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f) -> {
+                            collapsing = true
+                            latestOnCollapse()
+                        }
+                    }
+                    // Collapsing keeps the dragged offset: the close morph carries
+                    // the player away from there instead of it springing back first.
+                    if (!collapsing) dismissDragY = 0f
                 }
-                if (updatedDrag != dismissDragY) change.consume()
-                dismissDragY = updatedDrag
             }
-            if (!dragging) return@awaitEachGesture
-            isDismissDragging = false
-            var collapsing = false
-            when {
-                currentTab == FullPlayerTab.QUEUE && dismissDragY > swipeThreshold -> onTabChange(FullPlayerTab.NOW_PLAYING)
-                currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold -> onTabChange(FullPlayerTab.QUEUE)
-                dismissDragY > swipeThreshold -> {
-                    collapsing = true
-                    onCollapse()
-                }
-            }
-            // Collapsing keeps the dragged offset: the close morph carries
-            // the player away from there instead of it springing back first.
-            if (!collapsing) dismissDragY = 0f
         }
     }
 
@@ -971,11 +1020,19 @@ internal fun FullPlayer(
                 animationSpec = tween(320),
                 label = "playerLyricsArtBlur",
             )
-            val lyricsArtBlurModifier = Modifier.graphicsLayer {
-                val radius = 6.dp.toPx() * lyricsArtBlur.value
-                renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && radius > 0.5f && heroBottomPx > heroTopPx) {
-                    lyricsAreaBlur(radius, heroTopPx, heroBottomPx, feather = 24.dp.toPx())
-                } else null
+            val lyricsAreaBlurCache = remember {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LyricsAreaBlurCache() else null
+            }
+            val canvasAreaBlurCache = remember {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) LyricsAreaBlurCache() else null
+            }
+            val lyricsArtBlurModifier = remember(lyricsAreaBlurCache) {
+                Modifier.graphicsLayer {
+                    val radius = 6.dp.toPx() * lyricsArtBlur.value
+                    renderEffect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        lyricsAreaBlurCache?.get(radius, heroTopPx, heroBottomPx, feather = 24.dp.toPx())
+                    } else null
+                }
             }
 
             // Glass needs the artwork beneath the scrims to retain its colours.
@@ -1276,7 +1333,7 @@ internal fun FullPlayer(
                                 } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                     val baseRadius = 28.dp.toPx()
                                     val extraRadius = 6.dp.toPx() * lyricsArtBlur.value
-                                    renderEffect = lyricsAreaBlur(
+                                    renderEffect = canvasAreaBlurCache?.get(
                                         radius = baseRadius + extraRadius,
                                         top = if (extraRadius > 0.5f && heroBottomPx > heroTopPx) heroTopPx else size.height * 0.48f,
                                         bottom = size.height * 1.5f,

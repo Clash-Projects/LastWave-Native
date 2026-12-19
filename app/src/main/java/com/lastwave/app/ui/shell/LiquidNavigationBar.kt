@@ -75,6 +75,10 @@ import kotlin.math.roundToInt
 internal data class LiquidNavigationItem(val label: String, val icon: ImageVector)
 internal enum class LiquidNavigationStyle { Tabs, Material3 }
 private val LensShape = CircleShape
+private val LensAmbientShadow = Color.Black.copy(alpha = 0.08f)
+private val LensSpotShadow = Color.Black.copy(alpha = 0.16f)
+private val LensDarkTint = Color.White.copy(alpha = 0.012f)
+private val LensLightTint = Color.White.copy(alpha = 0.018f)
 
 @Composable
 internal fun LiquidNavigationBar(
@@ -118,7 +122,7 @@ private fun LiquidNavigationBarContent(
     var touchY by remember { mutableFloatStateOf(0f) }
     var captionAtPress by remember { mutableIntStateOf(selectedIndex) }
     var releaseGeneration by remember { mutableIntStateOf(0) }
-    val lift by animateFloatAsState(
+    val liftState = animateFloatAsState(
         if (pressed) 1f else 0f,
         spring(dampingRatio = 0.90f, stiffness = 520f),
         label = "liquidDropLift",
@@ -285,7 +289,7 @@ private fun LiquidNavigationBarContent(
                     Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {
                         IntOffset((currentPosition() * tabPx + (tabPx - lensPx) / 2f).roundToInt(), 0)
                     }.width(lensWidth).fillMaxHeight().graphicsLayer {
-                        val amount = lift.coerceIn(0f, 1f)
+                        val amount = liftState.value.coerceIn(0f, 1f)
                         val flow = ((currentPosition() - trailingPosition.value) * 2f).coerceIn(-1f, 1f)
                         // Keep the clearer selection window visible at rest,
                         // as in the first build; never blend doubled glyphs.
@@ -297,12 +301,12 @@ private fun LiquidNavigationBarContent(
                         shape = LensShape
                         clip = false
                         shadowElevation = (1.5.dp.toPx() + 3.5.dp.toPx() * amount)
-                        ambientShadowColor = Color.Black.copy(alpha = 0.08f)
-                        spotShadowColor = Color.Black.copy(alpha = 0.16f)
+                        ambientShadowColor = LensAmbientShadow
+                        spotShadowColor = LensSpotShadow
                     }.testTag("liquid_navigation_lens")
-                        .liquidBubbleHighlight(isDark) { 0.25f + 0.75f * lift.coerceIn(0f, 1f) }
+                        .liquidBubbleHighlight(isDark) { 0.25f + 0.75f * liftState.value.coerceIn(0f, 1f) }
                         .liquid(railState) {
-                            val amount = lift.coerceIn(0f, 1f)
+                            val amount = liftState.value.coerceIn(0f, 1f)
                             shape = LensShape
                             frost = 0.dp
                             refraction = 0.08f + 0.37f * amount
@@ -311,7 +315,7 @@ private fun LiquidNavigationBarContent(
                             // Chromatic separation belongs to manipulation, not rest.
                             dispersion = 0.14f * amount
                             saturation = 1.10f
-                            tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
+                            tint = if (isDark) LensDarkTint else LensLightTint
                         },
                 )
             }
