@@ -94,13 +94,18 @@ class LikedSongsManagerTest {
     fun hydrateDoesNotOverwriteNewerOptimisticToggle() = runTest {
         val readGate = CompletableDeferred<Unit>()
         val readStarted = CompletableDeferred<Unit>()
+        val readFinished = CompletableDeferred<Unit>()
         val store = Store(listOf(song))
         coEvery { store.repository.getLikedSongs() } coAnswers {
             if (!readStarted.isCompleted) {
+                val staleSnapshot = store.saved
                 readStarted.complete(Unit)
                 readGate.await()
+                readFinished.complete(Unit)
+                staleSnapshot
+            } else {
+                store.saved
             }
-            store.saved
         }
         val manager = store.manager(backgroundScope)
 
@@ -111,9 +116,11 @@ class LikedSongsManagerTest {
         assertThat(store.saved.tracks).isEmpty()
         assertThat(song.isLikedIn(manager.likedTrackKeys.value)).isFalse()
 
-        // Releasing the stale read must not re-light the heart.
+        // Releasing the stale snapshot read (which still contains `song`) must not re-light the heart.
         readGate.complete(Unit)
+        readFinished.await()
         advanceUntilIdle()
+        // Allow the Dispatchers.IO refresh() continuation after getLikedSongs() to run.
         Thread.sleep(50)
         assertThat(song.isLikedIn(manager.likedTrackKeys.value)).isFalse()
     }
