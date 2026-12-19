@@ -276,7 +276,7 @@ class InternalDirectOutput @Inject constructor(
         if (carProjected == projected) return
         carProjected = projected
         if (projected) {
-            synchronized(openLock) { closeLocked() }
+            synchronized(openLock) { qualcommTrack?.markDead() }
             lastFailure = InternalDirectReason.ANDROID_AUTO
         }
         refreshAvailability(probe = false)

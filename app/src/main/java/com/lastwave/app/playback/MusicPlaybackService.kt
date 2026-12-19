@@ -239,10 +239,16 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Volatile internal var carLyricsToggled = false
     // Android Auto no longer switches the phone to car mode, so ask it directly.
     @Volatile internal var carConnected = false
+    @Volatile internal var autoDisconnectPending = false
     private val carConnection by lazy { androidx.car.app.connection.CarConnection(this) }
     private val carConnectionObserver = androidx.lifecycle.Observer<Int> { type ->
         carConnected = type != androidx.car.app.connection.CarConnection.CONNECTION_TYPE_NOT_CONNECTED
         musicPlayer.internalDirectOutput.setCarProjected(carConnected)
+        if (!carConnected && autoDisconnectPending) {
+            autoDisconnectPending = false
+            autoPlaybackJob?.cancel()
+            if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
+        }
         publishSystemState(musicPlayer.state.value)
     }
     internal var carLyricsKey: String? = null
@@ -462,6 +468,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     listOf(
                         AndroidAutoBrowseLibrary.ROOT_ID,
                         AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.SONGS_ID,
+                        AndroidAutoBrowseLibrary.PLAYLISTS_ID,
+                        AndroidAutoBrowseLibrary.ALBUMS_ID,
+                        AndroidAutoBrowseLibrary.ARTISTS_ID,
                         AndroidAutoBrowseLibrary.SPEED_DIAL_ID,
                     ).forEach(::notifyChildrenChangedSafely)
                 }
@@ -478,6 +488,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     listOf(
                         AndroidAutoBrowseLibrary.ROOT_ID,
                         AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.SONGS_ID,
+                        AndroidAutoBrowseLibrary.DOWNLOADS_ID,
+                        AndroidAutoBrowseLibrary.ALBUMS_ID,
+                        AndroidAutoBrowseLibrary.ARTISTS_ID,
                         AndroidAutoBrowseLibrary.RECENT_ID,
                     ).forEach(::notifyChildrenChangedSafely)
                 }
@@ -533,6 +547,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // session callback itself.
         if (!isAllowedMediaClient(clientPackageName, clientUid)) return null
         if (AndroidAutoBrowser.isCarRoot(clientPackageName, rootHints)) {
+            autoDisconnectPending = false
             autoBrowser.activate()
             return BrowserRoot(
                 if (AndroidAutoBrowser.recent(rootHints)) AndroidAutoBrowseLibrary.RECENT_ID
@@ -861,8 +876,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         if (!carConnected) {
+            autoDisconnectPending = false
             autoPlaybackJob?.cancel()
             if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
+        } else {
+            autoDisconnectPending = true
         }
         return super.onUnbind(intent)
     }

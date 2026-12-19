@@ -328,6 +328,11 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         const val ROOT_ID = AutoBrowseContract.ROOT
         const val RECENT_ID = AutoBrowseContract.RECENT
         const val LIBRARY_ID = AutoBrowseContract.LIBRARY
+        const val SONGS_ID = AutoBrowseContract.SONGS
+        const val DOWNLOADS_ID = AutoBrowseContract.DOWNLOADS
+        const val PLAYLISTS_ID = AutoBrowseContract.PLAYLISTS
+        const val ALBUMS_ID = AutoBrowseContract.ALBUMS
+        const val ARTISTS_ID = AutoBrowseContract.ARTISTS
         const val SPEED_DIAL_ID = AutoBrowseContract.SPEED_DIAL
         const val PODCASTS_ID = AutoBrowseContract.PODCASTS
     }
