@@ -1,11 +1,13 @@
 package com.lastwave.wear.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
@@ -17,25 +19,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.itemsIndexed
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.material3.AppScaffold
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.FilledTonalButton
 import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.ui.tooling.preview.WearPreviewFontScales
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.lastwave.core.sync.WearTrackItem
@@ -65,13 +65,19 @@ fun PlaylistDetailScreen(
         if (connected) onLoadTracks()
     }
 
-    ScreenScaffold(
+    WatchScreenScaffold(
         scrollState = listState,
-        edgeButton = {
-            if ((connected || standalone) && !tracks.isNullOrEmpty()) {
+        edgeButton = if ((connected || standalone) && !tracks.isNullOrEmpty()) {
+            {
                 EdgeButton(
                     onClick = onPlayAll,
                     buttonSize = EdgeButtonSize.Small,
+                    modifier = Modifier.scrollable(
+                        listState,
+                        orientation = Orientation.Vertical,
+                        reverseDirection = true,
+                        overscrollEffect = rememberOverscrollEffect(),
+                    ),
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
@@ -79,6 +85,8 @@ fun PlaylistDetailScreen(
                     )
                 }
             }
+        } else {
+            null
         },
     ) { contentPadding ->
         TransformingLazyColumn(
@@ -86,49 +94,26 @@ fun PlaylistDetailScreen(
             contentPadding = contentPadding,
             modifier = Modifier.fillMaxSize(),
         ) {
-            item {
-                ListHeader(
-                    modifier = Modifier.transformedHeight(this, transformationSpec),
-                    transformation = SurfaceTransformation(transformationSpec),
-                ) {
-                    Text(
-                        text = playlistTitle,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-            }
+            item { WatchListHeader(playlistTitle, transformationSpec) }
 
             when {
-                !connected && !standalone -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
-                tracks == null && isLoading -> item { WatchMessage("Loading tracks...") }
-                tracks == null && syncError != null -> item { WatchAction(syncError, "Tap to retry", onLoadTracks) }
-                tracks == null && standalone -> item { WatchMessage("Tracks are not synced to this watch yet") }
+                !connected && !standalone -> {
+                    item { WatchAction("Phone not connected", "Retry connection", transformationSpec, onRetry) }
+                }
+                tracks == null && isLoading -> {
+                    item { WatchMessage("Loading tracks...") }
+                }
+                tracks == null && syncError != null -> {
+                    item { WatchAction(syncError, "Tap to retry", transformationSpec, onLoadTracks) }
+                }
+                tracks == null && standalone -> {
+                    item { WatchMessage("Tracks are not synced to this watch yet") }
+                }
                 tracks == null -> {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 24.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            WatchAction("Load tracks", "Tap to retry", onLoadTracks)
-                        }
-                    }
+                    item { WatchAction("Load tracks", "Tap to retry", transformationSpec, onLoadTracks) }
                 }
                 tracks.isEmpty() -> {
-                    item {
-                        Text(
-                            text = "No tracks available",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                        )
-                    }
+                    item { WatchMessage("No tracks available") }
                 }
                 else -> {
                     itemsIndexed(tracks, key = { idx, t -> "${idx}_${t.id}" }) { index, track ->
@@ -137,7 +122,8 @@ fun PlaylistDetailScreen(
                             transformation = SurfaceTransformation(transformationSpec),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .transformedHeight(this, transformationSpec),
+                                .transformedHeight(this, transformationSpec)
+                                .minimumVerticalContentPadding(ButtonDefaults.minimumVerticalListContentPadding),
                             icon = {
                                 if (!track.artworkUrl.isNullOrBlank()) {
                                     AsyncImage(
@@ -145,13 +131,13 @@ fun PlaylistDetailScreen(
                                         contentDescription = null,
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(ButtonDefaults.IconSize)
                                             .clip(CircleShape),
                                     )
                                 } else {
                                     Box(
                                         modifier = Modifier
-                                            .size(26.dp)
+                                            .size(ButtonDefaults.IconSize)
                                             .clip(CircleShape)
                                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                                         contentAlignment = Alignment.Center,
@@ -159,7 +145,7 @@ fun PlaylistDetailScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.MusicNote,
                                             contentDescription = null,
-                                            modifier = Modifier.size(16.dp),
+                                            modifier = Modifier.size(ButtonDefaults.SmallIconSize),
                                         )
                                     }
                                 }
@@ -182,12 +168,15 @@ fun PlaylistDetailScreen(
                     }
                 }
             }
-            if (connected && hasMore) item { WatchAction("Load more", onClick = onLoadMore) }
+            if (connected && hasMore) {
+                item { WatchAction("Load more", transformationSpec = transformationSpec, onClick = onLoadMore) }
+            }
         }
     }
 }
 
 @WearPreviewDevices
+@WearPreviewFontScales
 @Composable
 internal fun PlaylistDetailScreenPreview() {
     LastWaveWearTheme(artworkUrl = null) {
