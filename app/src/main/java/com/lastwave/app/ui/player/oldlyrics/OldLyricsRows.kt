@@ -102,6 +102,7 @@ internal fun ModernSyncedLyricsList(
     secondarySubLines: List<String?>? = null,
     /** Shared 0..1 reveal for every sub-line; read per frame, not recomposed. */
     subReveal: () -> Float = { 0f },
+    secondarySubReveal: () -> Float = subReveal,
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
@@ -290,6 +291,7 @@ internal fun ModernSyncedLyricsList(
                         secondarySubLine = secondarySubLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
+                        secondarySubReveal = secondarySubReveal,
                         onSeek = onSeek,
                         onLongClick = onLongClickLine?.let { callback -> { callback(item.subLineIndex) } },
                         lyricsStyle = lyricsStyle,
@@ -348,6 +350,7 @@ internal fun LyricGroupRow(
     secondarySubLine: String? = null,
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
+    secondarySubReveal: () -> Float = subReveal,
     onSeek: (Long) -> Unit,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
@@ -454,35 +457,16 @@ internal fun LyricGroupRow(
                         .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
                 )
             }
-            if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
-                Column(Modifier.fillMaxWidth(widthFraction)) {
-                    if (!subLine.isNullOrBlank()) {
-                        LyricSubLine(
-                            text = subLine,
-                            style = subLineStyle,
-                            isActive = lit,
-                            reveal = subReveal,
-                            textAlign = textAlign,
-                        )
-                    }
-                    if (!secondarySubLine.isNullOrBlank()) {
-                        LyricSubLine(
-                            text = secondarySubLine,
-                            style = subLineStyle.let {
-                                if (!subLine.isNullOrBlank() && it.fontSize.isSpecified) {
-                                    it.copy(
-                                        fontSize = it.fontSize * 0.88f,
-                                        lineHeight = if (it.lineHeight.isSpecified) it.lineHeight * 0.88f else it.lineHeight,
-                                    )
-                                } else it
-                            },
-                            isActive = lit,
-                            reveal = subReveal,
-                            textAlign = textAlign,
-                        )
-                    }
-                }
-            }
+            StackedLyricSubLines(
+                subLine = subLine,
+                secondarySubLine = secondarySubLine,
+                subLineStyle = subLineStyle,
+                isActive = lit,
+                reveal = subReveal,
+                secondaryReveal = secondarySubReveal,
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth(widthFraction),
+            )
         }
     } else {
         val isPreviousLine = index < activeState.value
@@ -618,39 +602,64 @@ internal fun LyricGroupRow(
                     themeSpec = themeSpec,
                 )
             }
-            if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
-                Column(Modifier.fillMaxWidth(widthFraction)) {
-                    if (!subLine.isNullOrBlank()) {
-                        LyricSubLine(
-                            text = subLine,
-                            style = subLineStyle,
-                            isActive = lit,
-                            reveal = subReveal,
-                            textAlign = textAlign,
-                            themeSpec = themeSpec,
-                            parentStyle = normalStyle,
-                        )
-                    }
-                    if (!secondarySubLine.isNullOrBlank()) {
-                        LyricSubLine(
-                            text = secondarySubLine,
-                            style = subLineStyle.let {
-                                if (!subLine.isNullOrBlank() && it.fontSize.isSpecified) {
-                                    it.copy(
-                                        fontSize = it.fontSize * 0.88f,
-                                        lineHeight = if (it.lineHeight.isSpecified) it.lineHeight * 0.88f else it.lineHeight,
-                                    )
-                                } else it
-                            },
-                            isActive = lit,
-                            reveal = subReveal,
-                            textAlign = textAlign,
-                            themeSpec = themeSpec,
-                            parentStyle = normalStyle,
-                        )
-                    }
-                }
-            }
+            StackedLyricSubLines(
+                subLine = subLine,
+                secondarySubLine = secondarySubLine,
+                subLineStyle = subLineStyle,
+                isActive = lit,
+                reveal = subReveal,
+                secondaryReveal = secondarySubReveal,
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth(widthFraction),
+                themeSpec = themeSpec,
+                parentStyle = normalStyle,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StackedLyricSubLines(
+    subLine: String?,
+    secondarySubLine: String?,
+    subLineStyle: TextStyle?,
+    isActive: Boolean,
+    reveal: () -> Float,
+    secondaryReveal: () -> Float,
+    textAlign: TextAlign,
+    modifier: Modifier = Modifier,
+    themeSpec: LyricsThemeSpec? = null,
+    parentStyle: TextStyle? = null,
+) {
+    if ((subLine.isNullOrBlank() && secondarySubLine.isNullOrBlank()) || subLineStyle == null) return
+    Column(modifier) {
+        if (!subLine.isNullOrBlank()) {
+            LyricSubLine(
+                text = subLine,
+                style = subLineStyle,
+                isActive = isActive,
+                reveal = reveal,
+                textAlign = textAlign,
+                themeSpec = themeSpec,
+                parentStyle = parentStyle,
+            )
+        }
+        if (!secondarySubLine.isNullOrBlank()) {
+            val secondaryStyle = if (!subLine.isNullOrBlank() && subLineStyle.fontSize.isSpecified) {
+                subLineStyle.copy(
+                    fontSize = subLineStyle.fontSize * 0.88f,
+                    lineHeight = if (subLineStyle.lineHeight.isSpecified) subLineStyle.lineHeight * 0.88f else subLineStyle.lineHeight,
+                )
+            } else subLineStyle
+            LyricSubLine(
+                text = secondarySubLine,
+                style = secondaryStyle,
+                isActive = isActive,
+                reveal = secondaryReveal,
+                textAlign = textAlign,
+                themeSpec = themeSpec,
+                parentStyle = parentStyle,
+            )
         }
     }
 }

@@ -248,20 +248,28 @@ internal fun PlayerInlineLyrics(
     onLongClickShare: ((Int) -> Unit)? = null,
 ) {
     val track = state.current ?: return
-    // Sub-lines grow in and out together, as on the lyrics screen.
-    val hasAnySubLines = subLines != null || secondarySubLines != null
-    val subReveal = remember { Animatable(if (hasAnySubLines) 1f else 0f) }
+    // Each script animates independently so toggling one while the other is
+    // visible never jumps row height.
+    val subReveal = remember { Animatable(if (subLines != null) 1f else 0f) }
+    val secondarySubReveal = remember { Animatable(if (secondarySubLines != null) 1f else 0f) }
     var shownSubLines by remember { mutableStateOf(subLines) }
     var shownSecondarySubLines by remember { mutableStateOf(secondarySubLines) }
-    LaunchedEffect(subLines, secondarySubLines) {
-        if (subLines == null && secondarySubLines == null) {
+    LaunchedEffect(subLines) {
+        if (subLines == null) {
             subReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
             shownSubLines = null
-            shownSecondarySubLines = null
         } else {
             shownSubLines = subLines
-            shownSecondarySubLines = secondarySubLines
             subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
+        }
+    }
+    LaunchedEffect(secondarySubLines) {
+        if (secondarySubLines == null) {
+            secondarySubReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
+            shownSecondarySubLines = null
+        } else {
+            shownSecondarySubLines = secondarySubLines
+            secondarySubReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
         }
     }
     LyricsStateContent(
@@ -338,6 +346,7 @@ internal fun PlayerInlineLyrics(
                             subLines = shownSubLines,
                             secondarySubLines = shownSecondarySubLines,
                             subReveal = { subReveal.value },
+                            secondarySubReveal = { secondarySubReveal.value },
                             displayMode = displayMode,
                             progressFlow = progressState,
                             state = state,

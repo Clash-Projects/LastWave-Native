@@ -250,6 +250,7 @@ fun ModernLyricsPanel(
     var visibleSubLines by remember { mutableStateOf<List<String?>?>(null) }
     var visibleSecondarySubLines by remember { mutableStateOf<List<String?>?>(null) }
     val subReveal = remember { Animatable(0f) }
+    val secondarySubReveal = remember { Animatable(0f) }
     val targetLanguage = remember(translationLanguage) { translationWireTarget(translationLanguage) }
 
     // A new track, newly fetched lyrics or a different target language all
@@ -266,33 +267,44 @@ fun ModernLyricsPanel(
         visibleSubLines = null
         visibleSecondarySubLines = null
         subReveal.snapTo(0f)
+        secondarySubReveal.snapTo(0f)
         val embedded = translatableLines?.takeIf { list ->
             list.any { !it.transliteration.isNullOrBlank() }
         }?.map { it.transliteration }
         romanizationReady = embedded
     }
 
-    // Animate sub-lines in/out while supporting romanization, translation, or both stacked.
-    LaunchedEffect(displayMode, romanizationReady, translationReady) {
-        if (displayMode == LyricsDisplayMode.Original) {
-            if (subReveal.value > 0f || visibleSubLines != null || visibleSecondarySubLines != null) {
+    val romLines = if (displayMode.showsRomanization) {
+        romanizationReady ?: translatableLines?.map { it.transliteration }
+    } else null
+    val (targetPrimary, targetSecondary) = when (displayMode) {
+        LyricsDisplayMode.Both -> romLines to translationReady
+        LyricsDisplayMode.Romanized -> romLines to null
+        LyricsDisplayMode.Translated -> translationReady to null
+        LyricsDisplayMode.Original -> null to null
+    }
+    // Animate primary and secondary sub-lines independently so adding/removing
+    // one script while the other is visible never jumps row height.
+    LaunchedEffect(targetPrimary) {
+        if (targetPrimary == null) {
+            if (subReveal.value > 0f || visibleSubLines != null) {
                 subReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
                 visibleSubLines = null
+            }
+        } else {
+            visibleSubLines = targetPrimary
+            subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
+        }
+    }
+    LaunchedEffect(targetSecondary) {
+        if (targetSecondary == null) {
+            if (secondarySubReveal.value > 0f || visibleSecondarySubLines != null) {
+                secondarySubReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
                 visibleSecondarySubLines = null
             }
         } else {
-            val romLines = romanizationReady ?: translatableLines?.map { it.transliteration }
-            val (targetPrimary, targetSecondary) = when (displayMode) {
-                LyricsDisplayMode.Both -> romLines to translationReady
-                LyricsDisplayMode.Romanized -> romLines to null
-                LyricsDisplayMode.Translated -> translationReady to null
-                LyricsDisplayMode.Original -> null to null
-            }
-            if (targetPrimary != null || targetSecondary != null) {
-                visibleSubLines = targetPrimary
-                visibleSecondarySubLines = targetSecondary
-                subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
-            }
+            visibleSecondarySubLines = targetSecondary
+            secondarySubReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
         }
     }
 
@@ -544,6 +556,7 @@ fun ModernLyricsPanel(
                                         subLines = visibleSubLines,
                                         secondarySubLines = visibleSecondarySubLines,
                                         subReveal = { subReveal.value },
+                                        secondarySubReveal = { secondarySubReveal.value },
                                         displayMode = displayMode,
                                         progressFlow = progressFlow,
                                         state = state,
