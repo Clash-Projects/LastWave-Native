@@ -526,6 +526,7 @@
     <string name="local_forget_folder">Forget this folder</string>
     <string name="local_choose_folder">Choose a folder</string>
     <string name="local_rescan">Rescan</string>
+    <string name="local_fast_scroll_cd">Fast scroll through local songs</string>
     <string name="local_scanning">Searching… %1$d files found</string>
     <string name="local_copying">Indexing %1$d/%2$d — %3$s</string>
     <string name="local_report_space">Not enough free space.</string>
