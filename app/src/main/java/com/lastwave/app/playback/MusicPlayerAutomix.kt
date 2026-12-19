@@ -161,6 +161,9 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
             // do not stop its outgoingPlayer or snap incoming volume mid-blend.
             return
         }
+        val fadeToCancel = hotSwapFade
+        hotSwapFade = null
+        fadeToCancel?.cancel()
         crossfadeStandbyArmed = false
         crossfadeStandbyPreparing = false
         lastCrossfadeLogKey = null
