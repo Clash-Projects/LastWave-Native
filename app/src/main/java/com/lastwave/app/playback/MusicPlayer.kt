@@ -437,6 +437,7 @@ class MusicPlayer @Inject constructor(
     @Volatile private var swappingMediaId: String? = null
     /** True while the standby is preparing or fading in for a quality hot-swap. */
     internal var hotSwapActive = false
+    internal var hotSwapFade: HotSwapFade? = null
     internal var queueEnrichmentJob: Job? = null
     private var recommendationJob: Job? = null
     internal var preloadJob: Job? = null
@@ -701,7 +702,13 @@ class MusicPlayer @Inject constructor(
         else -> oneTimeShuffleActive
     }
 
-    private val playbackFocus by lazy { PlaybackAudioFocus(audioManager, ::handleAudioFocusChange) }
+    private val playbackFocus by lazy {
+        PlaybackAudioFocus(
+            manager = audioManager,
+            onChange = ::handleAudioFocusChange,
+            onAcquired = { applyFocusGain(1f) },
+        )
+    }
     @Volatile private var focusGain = 1f
     internal var releaseWrappedFocus: (() -> Unit)? = null
     private var transportActionGeneration = 0L
@@ -2009,6 +2016,7 @@ class MusicPlayer @Inject constructor(
                     createdSink.onDsdFocusBlocked = {
                         onMain {
                             if (focusGain < 1f && exclusiveUsbOutput.isDsdActive()) {
+                                playbackFocus.markRequiresReacquire()
                                 pauseForAudioFocus(autoRestore = true)
                             }
                         }
@@ -3863,9 +3871,14 @@ class MusicPlayer @Inject constructor(
         return playbackFocus.request()
     }
 
+    private fun applyFocusGain(gain: Float) {
+        focusGain = gain
+        exclusiveUsbOutput.setFocusGain(gain)
+    }
+
     internal fun abandonMediaAudioFocus() {
         focusPauseAwaitingRecovery = false
-        focusGain = 1f
+        applyFocusGain(1f)
         playbackFocus.abandon()
     }
 
@@ -3873,7 +3886,7 @@ class MusicPlayer @Inject constructor(
         android.util.Log.i("MusicPlayer", "Audio focus change: $action")
         when (action) {
             AudioFocusAction.Restore -> {
-                focusGain = 1f
+                applyFocusGain(1f)
                 restoreAfterAudioFocus()
             }
             AudioFocusAction.PausePermanently -> {
@@ -3882,9 +3895,12 @@ class MusicPlayer @Inject constructor(
             }
             AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
             AudioFocusAction.Duck -> {
-                focusGain = 0.2f
+                applyFocusGain(0.2f)
                 // DoP carries DSD marker bytes; PCM scaling would corrupt its payload.
-                if (exclusiveUsbOutput.isDsdActive()) pauseForAudioFocus(autoRestore = true)
+                if (exclusiveUsbOutput.isDsdActive()) {
+                    playbackFocus.markRequiresReacquire()
+                    pauseForAudioFocus(autoRestore = true)
+                }
             }
             AudioFocusAction.KeepPlaying -> Unit
         }
@@ -9195,6 +9211,7 @@ class MusicPlayer @Inject constructor(
             standby.repeatMode = live.repeatMode
 
             live.removeListener(listener)
+            outgoingPlayer = live
             activePlayer = standby
             musicHapticsController.bindToPlayer(standby)
             musicHapticsController.onAudioSessionIdChanged(standby.audioSessionId)
@@ -9213,29 +9230,29 @@ class MusicPlayer @Inject constructor(
                 "[STREAM UPGRADE] Overlap hot-swapped '${track.title}' to ${candidate.audioCodec} (offset ${lagMs}ms, drift ${driftMs}ms)",
             )
 
-            applicationScope.launch(Dispatchers.Main.immediate) {
-                val targetVolume = appVolume
-                val fadeStartedAtMs = SystemClock.elapsedRealtime()
-                try {
-                    // Linear gains: both sides carry the same audio, so they sum to constant level.
-                    for (step in 1..HOT_SWAP_FADE_STEPS) {
-                        val progress = step.toFloat() / HOT_SWAP_FADE_STEPS
-                        standby.volume = targetVolume * progress
-                        live.volume = targetVolume * (1f - progress)
-                        delay(HOT_SWAP_FADE_STEP_MS)
-                    }
-                } finally {
-                    if (player === standby) standby.volume = appVolume
-                    standby.setSeekParameters(SeekParameters.EXACT)
-                    live.stop()
-                    live.clearMediaItems()
-                    hotSwapActive = false
+            val fadeStartedAtMs = SystemClock.elapsedRealtime()
+            lateinit var fade: HotSwapFade
+            fade = HotSwapFade(
+                scope = CoroutineScope(applicationScope.coroutineContext + Dispatchers.Main.immediate),
+                standby = standby,
+                live = live,
+                steps = HOT_SWAP_FADE_STEPS,
+                stepMs = HOT_SWAP_FADE_STEP_MS,
+                appVolume = { appVolume },
+                isActiveDeck = { player === it },
+                getOutgoing = { outgoingPlayer },
+                setOutgoing = { outgoingPlayer = it },
+                setHotSwapActive = { hotSwapActive = it },
+                onComplete = {
+                    if (hotSwapFade === fade) hotSwapFade = null
                     android.util.Log.i(
                         "LastWaveSwitch",
                         "fadeMs=${SystemClock.elapsedRealtime() - fadeStartedAtMs} track='${track.title.take(48)}'",
                     )
-                }
-            }
+                },
+            )
+            hotSwapFade = fade
+            fade.start()
             return OverlapSwap.Swapped(roundsUsed, driftMs)
         } finally {
             if (!committed) {
