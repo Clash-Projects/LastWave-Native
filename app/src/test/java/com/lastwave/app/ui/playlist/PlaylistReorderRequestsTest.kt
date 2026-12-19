@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.generate.GeneratedTrack
@@ -68,6 +69,7 @@ class PlaylistReorderRequestsTest {
             mockk(relaxed = true), exportEvents, ytPreferences,
             mockk(relaxed = true), library, mockk(relaxed = true), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true), spotify, settings, mockk(relaxed = true),
+            SavedStateHandle(),
         )
     }
 

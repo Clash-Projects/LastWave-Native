@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.playlist
 
 import android.app.Application
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
@@ -81,6 +82,7 @@ class PlaylistMoveTracksTest {
         spotifyPreferences = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),
         likedSongsManager = likedSongsManager,
+        savedStateHandle = SavedStateHandle(),
     ).also { created += it }
 
     @Test

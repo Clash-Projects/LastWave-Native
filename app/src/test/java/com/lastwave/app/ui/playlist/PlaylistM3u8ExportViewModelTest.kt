@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.playlist
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.generate.GeneratedTrack
@@ -20,6 +21,7 @@ import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
@@ -45,6 +47,7 @@ class PlaylistM3u8ExportViewModelTest {
     private val settings = mockk<SettingsPreferences>()
     private val exportEvents = mockk<PlaylistExportEvents>()
     private val fileExportHelper = mockk<FileExportHelper>(relaxed = true)
+    private val savedState = SavedStateHandle()
     private lateinit var viewModel: PlaylistViewModel
 
     private val local = GeneratedTrack("First", "Artist A", url = "/storage/emulated/0/Music/First.mp3")
@@ -68,24 +71,27 @@ class PlaylistM3u8ExportViewModelTest {
         every { settings.settings } returns MutableStateFlow(MiscSettings())
         every { exportEvents.failures } returns MutableSharedFlow()
         every { fileExportHelper.sanitizeFilename(any()) } answers { firstArg() }
-        viewModel = PlaylistViewModel(
-            playlistRepository = repository,
-            artworkRepository = mockk(relaxed = true),
-            authRepository = mockk(relaxed = true),
-            fileExportHelper = fileExportHelper,
-            exportEvents = exportEvents,
-            ytMusicPreferences = ytPreferences,
-            ytMusicSyncManager = mockk(relaxed = true),
-            ytMusicLibraryManager = library,
-            trackDownloadManager = mockk(relaxed = true),
-            routeNavigator = mockk(relaxed = true),
-            localMusicLibrary = mockk(relaxed = true),
-            spotifyPlaylistImporter = mockk(relaxed = true),
-            spotifyPreferences = spotify,
-            settingsPreferences = settings,
-            likedSongsManager = mockk(relaxed = true),
-        )
+        viewModel = createViewModel()
     }
+
+    private fun createViewModel(handle: SavedStateHandle = savedState) = PlaylistViewModel(
+        playlistRepository = repository,
+        artworkRepository = mockk(relaxed = true),
+        authRepository = mockk(relaxed = true),
+        fileExportHelper = fileExportHelper,
+        exportEvents = exportEvents,
+        ytMusicPreferences = ytPreferences,
+        ytMusicSyncManager = mockk(relaxed = true),
+        ytMusicLibraryManager = library,
+        trackDownloadManager = mockk(relaxed = true),
+        routeNavigator = mockk(relaxed = true),
+        localMusicLibrary = mockk(relaxed = true),
+        spotifyPlaylistImporter = mockk(relaxed = true),
+        spotifyPreferences = spotify,
+        settingsPreferences = settings,
+        likedSongsManager = mockk(relaxed = true),
+        savedStateHandle = handle,
+    )
 
     @After
     fun tearDown() {
@@ -260,5 +266,72 @@ class PlaylistM3u8ExportViewModelTest {
 
         verify(exactly = 0) { fileExportHelper.saveToDocuments(any(), any()) }
         assertThat(viewModel.uiState.value.pendingM3u8Export).isNull()
+    }
+
+    @Test
+    fun failedPickerLaunchClearsPendingExport() = runTest(dispatcher) {
+        runCurrent()
+        assertThat(viewModel.prepareM3u8Export(mixedPlaylist.id)).isEqualTo("Road Trip.m3u8")
+        runCurrent()
+        viewModel.cancelPendingM3u8Export()
+        runCurrent()
+
+        assertThat(viewModel.uiState.value.pendingM3u8Export).isNull()
+        val recreated = createViewModel()
+        assertThat(recreated.uiState.value.pendingM3u8Export).isNull()
+        recreated.viewModelScope.cancel()
+    }
+
+    @Test
+    fun recreatedViewModelRestoresPendingExportAndReloadsPlaylistForWrite() = runTest(dispatcher) {
+        runCurrent()
+        viewModel.prepareM3u8Export(mixedPlaylist.id)
+        runCurrent()
+        viewModel.viewModelScope.cancel()
+
+        // Process death while the picker is open: the recreated ViewModel gets
+        // the saved state, and its playlist list has not loaded yet.
+        val loadGate = CompletableDeferred<List<SavedPlaylist>>()
+        coEvery { repository.getAll() } coAnswers { loadGate.await() }
+        viewModel = createViewModel()
+        assertThat(viewModel.uiState.value.playlists).isEmpty()
+        assertThat(viewModel.uiState.value.pendingM3u8Export)
+            .isEqualTo(PendingM3u8Export(mixedPlaylist.id, "Road Trip.m3u8"))
+
+        val uri = mockk<Uri>()
+        val written = slot<String>()
+        coEvery { fileExportHelper.writeTextToUri(uri, capture(written)) } returns 128L
+        viewModel.completeM3u8Export(uri)
+        runCurrent()
+
+        coVerify(exactly = 1) { repository.getById(mixedPlaylist.id) }
+        coVerify(exactly = 1) { fileExportHelper.writeTextToUri(uri, any()) }
+        assertThat(written.captured).contains("/storage/emulated/0/Music/First.mp3")
+        assertThat(written.captured).doesNotContain("https://")
+        assertThat(viewModel.uiState.value.toastMessage)
+            .isEqualTo("Saved Road Trip.m3u8. Skipped 1 streaming-only track.")
+
+        val afterRestart = createViewModel()
+        assertThat(afterRestart.uiState.value.pendingM3u8Export).isNull()
+        afterRestart.viewModelScope.cancel()
+        loadGate.complete(allPlaylists)
+        runCurrent()
+    }
+
+    @Test
+    fun leavingScreenDuringWriteStillWritesThePickedFile() = runTest(dispatcher) {
+        runCurrent()
+        val uri = mockk<Uri>()
+        coEvery { fileExportHelper.writeTextToUri(uri, any()) } returns 128L
+        viewModel.prepareM3u8Export(localPlaylist.id)
+        runCurrent()
+
+        viewModel.completeM3u8Export(uri)
+        // Detail screen pops before the write coroutine gets to run.
+        viewModel.viewModelScope.cancel()
+        runCurrent()
+
+        coVerify(exactly = 1) { fileExportHelper.writeTextToUri(uri, any()) }
+        assertThat(viewModel.uiState.value.toastMessage).isEqualTo("Saved Offline.m3u8")
     }
 }
