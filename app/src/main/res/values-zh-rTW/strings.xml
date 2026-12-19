@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">使用桌布的色彩</string>
     <string name="settings_dynamic_now_playing">動態現正播放</string>
     <string name="settings_dynamic_now_playing_sub">配合播放器專輯封面配色</string>
-    <string name="settings_app_font">使用應用程式字體</string>
     <string name="settings_app_font_sub">套用至整個應用程式的自訂字體外觀</string>
     <string name="settings_bold_font">使用粗體字型</string>
     <string name="settings_bold_font_sub">將所有文字加粗，包含歌詞</string>
