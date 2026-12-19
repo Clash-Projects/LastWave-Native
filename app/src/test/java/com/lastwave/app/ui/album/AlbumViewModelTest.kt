@@ -16,8 +16,11 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -44,6 +47,9 @@ class AlbumViewModelTest {
     private val settingsPreferences = mockk<SettingsPreferences>(relaxed = true)
     private val downloadsFlow = MutableStateFlow<Map<String, DownloadProgress>>(emptyMap())
     private val downloadManager = mockk<TrackDownloadManager>(relaxed = true)
+    private val mainDispatcher = UnconfinedTestDispatcher()
+    private val testScheduler get() = mainDispatcher.scheduler
+    private lateinit var applicationScope: CoroutineScope
     private lateinit var viewModel: AlbumViewModel
 
     private fun track(title: String, artist: String = "Artist") = PlayableTrack(
@@ -52,6 +58,7 @@ class AlbumViewModelTest {
         album = "Test Album",
         artworkUrl = "https://art/x.jpg",
         videoId = "vid_$title",
+        durationMs = 201_000L,
     )
 
     private fun album(vararg tracks: PlayableTrack) = AlbumPageData(
@@ -88,6 +95,7 @@ class AlbumViewModelTest {
             musicPlayer,
             settingsPreferences,
             downloadManager,
+            applicationScope,
         )
         viewModel.loadAlbum(data.title, data.artist, data.browseId)
         waitUntil { viewModel.uiState.value is AlbumUiState.Success }
@@ -96,7 +104,8 @@ class AlbumViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(mainDispatcher)
+        applicationScope = CoroutineScope(SupervisorJob() + mainDispatcher)
         every { settingsPreferences.settings } returns flowOf(MiscSettings())
         every { downloadManager.downloads } returns downloadsFlow
         coEvery { downloadManager.isTrackDownloaded(any(), any()) } returns false
@@ -107,6 +116,7 @@ class AlbumViewModelTest {
         if (::viewModel.isInitialized) {
             viewModel.viewModelScope.cancel()
         }
+        applicationScope.cancel()
         unmockkAll()
         Dispatchers.resetMain()
     }
@@ -122,10 +132,10 @@ class AlbumViewModelTest {
         viewModel.downloadAlbum()
 
         verify(exactly = 1) {
-            downloadManager.downloadTrack("One", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+            downloadManager.downloadTrack("One", "Artist", "Test Album", "https://art/x.jpg", null, "vid_One", 201_000L, null)
         }
         verify(exactly = 1) {
-            downloadManager.downloadTrack("Three", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+            downloadManager.downloadTrack("Three", "Artist", "Test Album", "https://art/x.jpg", null, "vid_Three", 201_000L, null)
         }
         verify(exactly = 0) {
             downloadManager.downloadTrack("Two", any(), any(), any(), any(), any(), any(), any())
@@ -141,10 +151,10 @@ class AlbumViewModelTest {
         viewModel.downloadAlbum()
 
         verify(exactly = 1) {
-            downloadManager.downloadTrack("One", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+            downloadManager.downloadTrack("One", "Artist", "Test Album", "https://art/x.jpg", null, "vid_One", 201_000L, null)
         }
         verify(exactly = 1) {
-            downloadManager.downloadTrack("Two", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+            downloadManager.downloadTrack("Two", "Artist", "Test Album", "https://art/x.jpg", null, "vid_Two", 201_000L, null)
         }
     }
 
@@ -159,7 +169,7 @@ class AlbumViewModelTest {
             downloadManager.downloadTrack("One", any(), any(), any(), any(), any(), any(), any())
         }
         verify(exactly = 1) {
-            downloadManager.downloadTrack("Two", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+            downloadManager.downloadTrack("Two", "Artist", "Test Album", "https://art/x.jpg", null, "vid_Two", 201_000L, null)
         }
     }
 
@@ -229,5 +239,80 @@ class AlbumViewModelTest {
         waitUntil { viewModel.downloadUiState.value.allDownloaded }
         assertThat(viewModel.downloadUiState.value.progressPercent).isEqualTo(100)
         assertThat(viewModel.downloadUiState.value.downloadedCount).isEqualTo(2)
+    }
+
+    @Test
+    fun cancelDuringSavedCheckStopsQueueingRemainingSongs() {
+        val slowCheck = CompletableDeferred<Boolean>()
+        coEvery { downloadManager.isTrackDownloaded("Two", "Artist") } coAnswers { slowCheck.await() }
+        createLoadedViewModel(album(track("One"), track("Two"), track("Three")))
+        testScheduler.runCurrent()
+
+        viewModel.downloadAlbum()
+        testScheduler.runCurrent()
+        viewModel.cancelAlbumDownloads()
+        slowCheck.complete(false)
+        testScheduler.advanceUntilIdle()
+
+        verify(exactly = 0) {
+            downloadManager.downloadTrack(any(), any(), any(), any(), any(), any(), any(), any())
+        }
+        assertThat(viewModel.downloadUiState.value.notice).isEqualTo("No active album downloads")
+    }
+
+    @Test
+    fun leavingTheAlbumPageDoesNotStopQueueingMissingSongs() {
+        val slowCheck = CompletableDeferred<Boolean>()
+        coEvery { downloadManager.isTrackDownloaded("Two", "Artist") } coAnswers { slowCheck.await() }
+        createLoadedViewModel(album(track("One"), track("Two")))
+        testScheduler.runCurrent()
+
+        viewModel.downloadAlbum()
+        testScheduler.runCurrent()
+        // Popping the album page cancels viewModelScope while the saved-track check runs.
+        viewModel.viewModelScope.cancel()
+        slowCheck.complete(false)
+        testScheduler.advanceUntilIdle()
+
+        verify(exactly = 1) {
+            downloadManager.downloadTrack("One", "Artist", "Test Album", "https://art/x.jpg", null, "vid_One", 201_000L, null)
+        }
+        verify(exactly = 1) {
+            downloadManager.downloadTrack("Two", "Artist", "Test Album", "https://art/x.jpg", null, "vid_Two", 201_000L, null)
+        }
+    }
+
+    @Test
+    fun queuedAlbumJobStillShowsDownloadingAndOffersCancel() {
+        every { downloadManager.isDownloading("One", "Artist") } returns true
+        createLoadedViewModel(album(track("One"), track("Two")))
+
+        waitUntil {
+            viewModel.downloadUiState.value.totalCount == 2 &&
+                viewModel.downloadUiState.value.activeCount == 1
+        }
+        assertThat(viewModel.downloadUiState.value.isDownloading).isTrue()
+
+        viewModel.cancelAlbumDownloads()
+
+        verify(exactly = 1) { downloadManager.cancelDownload("One", "Artist") }
+        verify(exactly = 0) { downloadManager.cancelDownload("Two", "Artist") }
+        assertThat(viewModel.downloadUiState.value.notice).isEqualTo("Cancelled 1 downloads")
+    }
+
+    @Test
+    fun refreshDownloadStatusClearsSavedStateAfterSongsAreDeleted() {
+        coEvery { downloadManager.isTrackDownloaded(any(), any()) } returns true
+        createLoadedViewModel(album(track("One")))
+        waitUntil { viewModel.downloadUiState.value.allDownloaded }
+
+        coEvery { downloadManager.isTrackDownloaded(any(), any()) } returns false
+        viewModel.refreshDownloadStatus()
+
+        waitUntil {
+            !viewModel.downloadUiState.value.allDownloaded &&
+                viewModel.downloadUiState.value.downloadedCount == 0
+        }
+        assertThat(viewModel.downloadUiState.value.isDownloading).isFalse()
     }
 }

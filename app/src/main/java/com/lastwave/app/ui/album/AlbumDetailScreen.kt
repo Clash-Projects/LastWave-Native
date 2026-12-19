@@ -87,6 +87,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.model.ArtistAlbumItem
 import com.lastwave.app.playback.PlayableTrack
@@ -128,6 +129,12 @@ fun AlbumDetailScreen(
 
     LaunchedEffect(albumTitle, artistName, browseId) {
         viewModel.loadAlbum(albumTitle, artistName, browseId)
+    }
+
+    // Songs can be deleted from Downloads while this page sits on the back stack.
+    LifecycleResumeEffect(viewModel) {
+        viewModel.refreshDownloadStatus()
+        onPauseOrDispose { }
     }
 
     var selectedTrackMenu by remember { mutableStateOf<PlayableTrack?>(null) }
