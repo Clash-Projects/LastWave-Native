@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Викор. ваші кольори шпалери</string>
     <string name="settings_dynamic_now_playing">Динамічний Зараз відтворюється</string>
     <string name="settings_dynamic_now_playing_sub">Відповідати в роботі гравця</string>
-    <string name="settings_app_font">Використовувати шрифт програми</string>
     <string name="settings_app_font_sub">Погляд за усім додатком</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Зробити весь текст товщим і текстом пісні</string>
