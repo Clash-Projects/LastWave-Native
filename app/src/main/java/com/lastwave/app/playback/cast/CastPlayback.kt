@@ -141,11 +141,11 @@ internal class CastPlayback(
         }
     }
 
-    fun play() {
+    fun play(reloadPositionMs: Long) {
         requestedPlaying = true
         if (!loading) {
             if (contentId != null && client?.hasMediaSession() == true) client?.play()
-            else load(owner.state.value.copy(positionMs = 0))
+            else load(owner.state.value.copy(positionMs = reloadPositionMs))
         }
     }
 

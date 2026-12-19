@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB buffer</string>
+    <string name="set_usb_buffer_ms">%1$d me</string>
+    <string name="set_usb_buffer_reset">Stel terug na verstek</string>
+    <string name="set_usb_buffer_description">Beheer hoeveel oudio LastWave toue vir USB Exclusive Output. ’n Groter buffer kan help om uitval te voorkom, maar pouse en soek kan stadiger reageer. Die verstek is %1$d ms.</string>
+</resources>

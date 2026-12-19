@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">انتشارهای جدید موسیقی</string>
+    <string name="release_notifications_description">موسیقی‌های تازه از فید انتشارهای جدید YouTube Music شما</string>
+    <string name="release_notifications_title">موسیقی جدید منتشر شد</string>
+</resources>

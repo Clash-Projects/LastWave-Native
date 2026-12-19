@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Scalanie list odtwarzania, polubień piosenek i historii słuchania z Twoim komputerem. Utwory istniejące na którymkolwiek z urządzeń mogą być dodawane z powrotem podczas synchronizacji.</string>
+    <string name="companion_library_sync">Synchronizuj bibliotekę</string>
+    <string name="companion_library_syncing">Synchronizowanie biblioteki…</string>
+    <string name="companion_library_done">Biblioteki zsynchronizowane.</string>
+    <string name="companion_library_disabled">Włącz synchronizację biblioteki w ustawieniach zdalnego pulpitu na komputerze.</string>
+    <string name="companion_library_too_large">Biblioteka jest zbyt duża, aby to zsynchronizować.</string>
+    <string name="companion_library_failed">Nie można zsynchronizować biblioteki. Spróbuj ponownie po połączeniu obu aplikacji.</string>
+    <string name="companion_title">Zdalny pulpit</string>
+    <string name="companion_settings_subtitle">Kontroluj pulpit LastWave w sieci lokalnej</string>
+    <string name="companion_back">Powrót</string>
+    <string name="companion_connected">Połączono z %1$s</string>
+    <string name="companion_connecting">Łączenie z %1$s</string>
+    <string name="companion_forget">Zapomnij pulpit</string>
+    <string name="companion_pair_instructions">Na komputerze otwórz Ustawienia LastWave → Integracje → Komputer zdalny i pokaż parowanie kodu QR. Podłącz oba urządzenia do tej samej sieci.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Zeskanuj kod QR wyświetlany na Pulpicie LastWave</string>
+    <string name="companion_manual_pair">Wprowadź kod ręcznie</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Sparuj</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Wprowadź cały kod parowania wyświetlany na komputerze.</string>
+    <string name="companion_expired_code">Ten kod jest nieprawidłowy lub wygasł. Utwórz nowy na swoim komputerze.</string>
+    <string name="companion_pairing_revoked">Pulpit odwołał tę parę. Utwórz nowy kod parowania, aby ponownie połączyć.</string>
+    <string name="companion_desktop_unreachable">Nie można połączyć się z pulpitem LastWave. Upewnij się, że jest ono otwarte i oba urządzenia są w tej samej sieci.</string>
+    <string name="companion_certificate_changed">Tożsamość pulpitu nie pasuje do pary. Sprawdź adres i ponownie sparowuj z własnego pulpitu.</string>
+    <string name="companion_selection_changed">Ten wybór został zmieniony na pulpicie. Spróbuj ponownie ze zaktualizowanej kolejki lub wyszukiwania.</string>
+    <string name="companion_up_next">Następne</string>
+    <string name="companion_queue_empty">Kolejka na pulpicie jest pusta.</string>
+    <string name="companion_add_tracks">Dodaj ścieżki</string>
+    <string name="companion_search_label">Szukaj utworów na pulpicie</string>
+    <string name="companion_search">Szukaj</string>
+    <string name="companion_search_empty">Nie znaleziono utworów.</string>
+    <string name="companion_queue_add">Dodaj</string>
+    <string name="companion_seek">Pozycja odtwarzania</string>
+    <string name="companion_volume">Głośność pulpitu</string>
+    <string name="companion_no_track">Nic nie gra na pulpicie</string>
+    <string name="companion_buffering">Buforowanie…</string>
+    <string name="companion_previous">Poprzedni utwór</string>
+    <string name="companion_next">Następny utwór</string>
+    <string name="companion_play">Odtwórz</string>
+    <string name="companion_pause">Wstrzymaj</string>
+</resources>

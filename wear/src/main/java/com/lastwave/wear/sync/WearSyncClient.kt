@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -29,9 +30,15 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
+internal fun wearDataUriString(path: String): String =
+    "wear:${if (path.startsWith("/")) path else "/$path"}"
+
+internal fun wearDataUri(path: String): Uri = Uri.parse(wearDataUriString(path))
+
 class WearSyncClient(context: Context, private val repository: WearRepository) {
     private val messageClient = Wearable.getMessageClient(context)
     private val capabilityClient = Wearable.getCapabilityClient(context)
+    private val nodeClient = Wearable.getNodeClient(context)
     private val dataClient = Wearable.getDataClient(context)
     private val artworkCache = WearArtworkCache(context, repository)
     private val json = Json { ignoreUnknownKeys = true }
@@ -76,7 +83,17 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
 
     private suspend fun resync() {
         if (!visible) return
-        requestFullState()
+        Log.i(TAG, "Resyncing state and playlists with phone")
+        if (repository.syncedPlaylists.value.isEmpty()) {
+            repository.setSyncingPlaylists(true)
+        }
+        val sent = requestFullState()
+        if (!sent) {
+            repository.setSyncingPlaylists(false)
+            repository.setSyncError("Phone app not reachable. Make sure LastWave is installed on your phone.")
+        } else {
+            schedulePlaylistSyncTimeout()
+        }
     }
 
     suspend fun loadCachedDataItems() {
@@ -87,8 +104,8 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
             WearableProtocol.PATH_PLAYLIST_SNAPSHOT_PREFIX,
         )
         for (path in paths) {
-            attempt {
-                val items = dataClient.getDataItems(Uri.parse("wear://*$path"), DataClient.FILTER_PREFIX).await()
+            attempt("loadCachedDataItems($path)") {
+                val items = dataClient.getDataItems(wearDataUri(path), DataClient.FILTER_PREFIX).await()
                 items.use { buffer ->
                     val snapshots = mutableListOf<Triple<Int, String, DataMap>>()
                     for (item in buffer) {
@@ -123,10 +140,18 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
     }
 
     private suspend fun connectedPhoneNodes(): Set<Node> {
-        val nodes = attempt {
+        val capabilityNodes = attempt("getCapability") {
             capabilityClient.getCapability(WearableProtocol.CAPABILITY_PHONE_APP, CapabilityClient.FILTER_REACHABLE)
                 .await().nodes
         }.orEmpty()
+        val nodes = if (capabilityNodes.isNotEmpty()) {
+            capabilityNodes
+        } else {
+            // Fallback to raw connected nodes if capability advertisement hasn't propagated yet.
+            attempt("connectedNodes") {
+                nodeClient.connectedNodes.await().toSet()
+            }.orEmpty()
+        }
         repository.setPhoneConnected(nodes.isNotEmpty())
         return nodes
     }
@@ -139,11 +164,67 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
     suspend fun requestFullState(): Boolean = if (visible) {
         send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
     } else send(WearableProtocol.PATH_STATE_REQUEST)
-    suspend fun requestPlaylists(): Boolean = sendRequest(WearableProtocol.PATH_PLAYLISTS_REQUEST)
 
-    suspend fun requestPlaylistTracks(playlistId: String, offset: Int = 0): Boolean =
-        sendRequest(WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST,
+    suspend fun requestPlaylists(): Boolean {
+        repository.setSyncingPlaylists(true)
+        val sent = sendRequest(WearableProtocol.PATH_PLAYLISTS_REQUEST)
+        if (!sent) {
+            repository.setSyncingPlaylists(false)
+            repository.setSyncError("Could not reach phone to load playlists.")
+        } else {
+            schedulePlaylistSyncTimeout()
+        }
+        return sent
+    }
+
+    suspend fun requestPlaylistTracks(playlistId: String, offset: Int = 0): Boolean {
+        repository.setPlaylistLoading(playlistId, true)
+        val sent = sendRequest(WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST,
             json.encodeToString(WearPlaylistTracksRequest(playlistId, offset.coerceAtLeast(0))))
+        if (!sent) {
+            repository.setPlaylistLoading(playlistId, false)
+            repository.setSyncError("Could not reach phone to load tracks.")
+        } else {
+            scope.launch {
+                delay(10_000L)
+                if (playlistId in repository.loadingPlaylistIds.value) {
+                    repository.setPlaylistLoading(playlistId, false)
+                    if (repository.playlistTracks.value[playlistId].isNullOrEmpty()) {
+                        repository.setSyncError("Timed out waiting for tracks from phone.")
+                    }
+                }
+            }
+        }
+        return sent
+    }
+
+    fun prefetchPlaylistTracksIfNeeded() {
+        if (!repository.isPhoneConnected.value) return
+        val missing = repository.syncedPlaylists.value
+            .filter { repository.playlistTracks.value[it.id] == null }
+            .take(5)
+        if (missing.isEmpty()) return
+        scope.launch {
+            for (playlist in missing) {
+                if (!repository.isPhoneConnected.value) break
+                if (repository.playlistTracks.value[playlist.id] != null) continue
+                requestPlaylistTracks(playlist.id, offset = 0)
+                delay(350L)
+            }
+        }
+    }
+
+    private fun schedulePlaylistSyncTimeout() {
+        scope.launch {
+            delay(8_000L)
+            if (repository.isSyncingPlaylists.value) {
+                repository.setSyncingPlaylists(false)
+                if (repository.syncedPlaylists.value.isEmpty()) {
+                    repository.setSyncError("Phone didn't respond. Open LastWave on your phone and tap Retry.")
+                }
+            }
+        }
+    }
 
     suspend fun requestLyrics(
         songId: String,
@@ -172,11 +253,15 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
         return sent
     }
 
-    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+    private suspend fun <T> attempt(label: String = "operation", block: suspend () -> T): T? = try {
         block()
     } catch (e: Exception) {
         currentCoroutineContext().ensureActive()
-        Log.w("WearSyncClient", "Phone sync unavailable", e)
+        Log.w(TAG, "Phone sync unavailable ($label)", e)
         null
+    }
+
+    private companion object {
+        const val TAG = "WearSyncClient"
     }
 }

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">LastWave-ni qo\'llab-quvvatlang</string>
+    <string name="support_eyebrow">LastWave yoqdimi?</string>
+    <string name="support_headline">LastWave rivojlanishini qo\'llab-quvvatlang!</string>
+    <string name="support_body">LastWave abadiy bepul qoladi. Yulduz yoki har qanday xayr-ehson musiqa oqimini saqlashga yordam beradi. Bu yerda bo\'lganingiz uchun rahmat.</string>
+    <string name="support_donate">Xayriya qiling</string>
+    <string name="support_star">Repoga yulduzcha qo\'ying</string>
+    <string name="support_opt_out">Boshqa ko\'rsatma</string>
+    <string name="support_close">Yordam kartasini yoping</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">Qarang</string>
+    <string name="support_donate_title">To\'lqinlar kelishini davom eting</string>
+    <string name="support_donate_body">LastWave-ni qo\'llab-quvvatlash usulini tanlang. Har bir kichik narsa ko\'p narsani anglatadi.</string>
+    <string name="support_back">Yordam opsiyalariga qaytish</string>
+    <string name="support_coffee">Menga qahva sotib ol</string>
+    <string name="support_crypto">Kripto</string>
+    <string name="support_crypto_network_hint">Faqat USDT. Yuborishdan oldin mos keladigan tarmoqni tanlang.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">%1$s manzilidan nusxa oling</string>
+    <string name="support_copied">Ko‘chirildi</string>
+</resources>

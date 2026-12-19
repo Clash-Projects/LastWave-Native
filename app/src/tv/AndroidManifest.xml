@@ -23,6 +23,8 @@
         android:icon="@drawable/tv_launcher_icon"
         android:roundIcon="@drawable/tv_launcher_icon"
         tools:replace="android:icon,android:roundIcon">
+        <!-- Sentry starts from the Application so it can honour the Settings switch. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
         <meta-data android:name="com.lastwave.app.TV_BUILD" android:value="true" />
         <activity android:name=".MainShellActivity">
             <intent-filter tools:node="removeAll" />

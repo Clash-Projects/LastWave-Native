@@ -20,14 +20,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.lastwave.app.R
 
 /**
- * Modal dialog for selecting a [LyricsStyle].
- * Tapping any row immediately persists the selection with a tick mark and closes without an Apply button.
+ * Small modal popup for selecting a [LyricsStyle].
+ * Tapping any row immediately applies the selection without triggering a second blurred sheet.
  */
 @Composable
 fun LyricsStyleDialog(
@@ -35,6 +37,8 @@ fun LyricsStyleDialog(
     onSelectStyle: (LyricsStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -60,7 +64,7 @@ fun LyricsStyleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Lyrics style",
+                        text = textContext.getString(R.string.common_lyrics_style),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -69,7 +73,7 @@ fun LyricsStyleDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = textContext.getString(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -78,9 +82,7 @@ fun LyricsStyleDialog(
                 LyricsStyle.entries.forEach { style ->
                     val selected = style == currentStyle
                     Surface(
-                        onClick = {
-                            onSelectStyle(style)
-                        },
+                        onClick = { onSelectStyle(style) },
                         shape = RoundedCornerShape(16.dp),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),

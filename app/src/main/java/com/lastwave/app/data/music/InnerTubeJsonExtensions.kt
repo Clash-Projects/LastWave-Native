@@ -105,6 +105,23 @@ internal fun collectObjects(element: JsonElement, key: String, output: MutableLi
     }
 }
 
+/** One walk for several keys, grouped in [keys] order: exactly what a walk per key returned. */
+internal fun collectObjects(element: JsonElement, keys: List<String>): List<JsonObject> {
+    val found = keys.associateWith { mutableListOf<JsonObject>() }
+    fun walk(node: JsonElement) {
+        when (node) {
+            is JsonObject -> node.forEach { (name, child) ->
+                if (child is JsonObject) found[name]?.add(child)
+                walk(child)
+            }
+            is JsonArray -> node.forEach(::walk)
+            else -> Unit
+        }
+    }
+    walk(element)
+    return keys.flatMap(found::getValue)
+}
+
 internal fun collectArrays(element: JsonElement, key: String, output: MutableList<JsonArray>) {
     when (element) {
         is JsonObject -> element.forEach { (name, child) ->

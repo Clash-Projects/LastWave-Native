@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Statistika yorlig'i qaysi manbadan quvvatlanishini tanlang."</string>
+    <string name="set_video_crop_sub" formatted="false">"Pleyerni toʻldirish uchun musiqiy videolarni kesib oling, sanʼat asari ostida yumshoq xiralashtiring"</string>
+    <string name="ui_follows_player_1_s">"Hozir ijro etilmoqda • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"To'liq ekran musiqa video"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Tinglash tarixi import qilinmoqda"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Ushbu qurilmadagi ListenBrainz tarixi"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Qo'shiq matni fon"</string>
+    <string name="ui_resume_import" formatted="false">"Importni davom ettiring"</string>
+    <string name="stats_history_sub" formatted="false">"Oflayn mahalliy statistika uchun toʻliq tinglash tarixini saqlang. Asl sanalar saqlanib qolgan; qayta sinxronlash dublikatlarni o'tkazib yuboradi."</string>
+    <string name="set_stats_provider" formatted="false">"Statistika provayderi"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Tarixni Mahalliy bilan sinxronlashtiring"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Bu rasmni o‘qib bo‘lmadi"</string>
+    <string name="set_display_and_offline">"&amp;-ni oflayn rejimda ko'rsatish"</string>
+    <string name="set_bg_and_colors">"Fon &amp; ranglari"</string>
+    <string name="player_value_selected">"%1$s tanlandi"</string>
+    <string name="set_library_sub">"%1$s qoʻshiqlar yuklab olindi • Importlar, Uy tartibi"</string>
+    <string name="player_value_already_added">"%1$s • Allaqachon qo‘shilgan"</string>
+    <string name="player_value_checking_contents">"%1$s • Tarkib tekshirilmoqda..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Qo'shiqchi tomonidan moslashtirilgan"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Markazga tekislangan qoʻshiq matni"</string>
+    <string name="set_centered_on_screen" formatted="false">"Ekranda markazlashtirilgan"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Har bir yuklab olishdan oldin sifatni tanlang"</string>
+    <string name="dsd_mode_hint" formatted="false">"Ijro qurilmangizga 1-bitli DSD audio oqimini tanlang:"</string>
+    <string name="usb_volume_hint" formatted="false">"Eksklyuziv USB ijrosi paytida ovoz balandligi qanday boshqarilishini tanlang:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klassik pastki endi karta o'ynaydi"</string>
+    <string name="set_collaboration_and_social" formatted="false">"&amp; Ijtimoiy hamkorlik"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Ilova piktogrammalarini yig‘ish"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Oʻtish muddatini yigʻish"</string>
+    <string name="set_controls_and_layout" formatted="false">"&amp; tartibini boshqaradi"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD chiqish rejimi"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"32-bitli Float PCM ga decimate"</string>
+    <string name="usb_direct_sub" formatted="false">"USB DAC-larga to'g'ridan-to'g'ri bit-mukammal oqim"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Toʻliq ekranli matn matnidan chiqish"</string>
+    <string name="set_expand_app_icons" formatted="false">"Ilova piktogrammalarini kengaytiring"</string>
+    <string name="set_expand_transition_duration" formatted="false">"O'tish muddatini kengaytirish"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Suzuvchi tugma rejimi faol • Karta yashirin"</string>
+    <string name="set_home_and_organization" formatted="false">"Home &amp; Organization"</string>
+    <string name="search_local_match" formatted="false">"MAXALLI O'YIN"</string>
+    <string name="player_lyrics" formatted="false">"SHERLAR"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Satrma-satr sinxronlangan qo'shiq matni"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Qo'shiq matni &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"Qo'shiq matni hajmi: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"O'yinchini minimallashtirish"</string>
+    <string name="set_monet_color_presets" formatted="false">"Monet rang sozlamalari"</string>
+    <string name="set_monet_color" formatted="false">"Monetning dinamik rangi"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"HOZIR O'YNALAYMAN"</string>
+    <string name="set_bg_style" formatted="false">"Hozir fonda ijro etilmoqda"</string>
+    <string name="set_output_and_loudness" formatted="false">"&amp; ovoz balandligini chiqarish"</string>
+    <string name="player_playing_queue" formatted="false">"O'YNASH NAVBATI"</string>
+    <string name="set_sync_status">"Pleylistlar hisobingizga aks etadi • sinxronlangan %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Haqiqiy vaqtda bo'g'in sinxronlash &amp; karaoke ta'kidlash"</string>
+    <string name="player_repeat_all" formatted="false">"Hammasini takrorlang"</string>
+    <string name="player_repeat_off" formatted="false">"Takrorlang"</string>
+    <string name="player_repeat_one" formatted="false">"Birini takrorlang"</string>
+    <string name="player_shuffle_off" formatted="false">"Aralash o'chirish"</string>
+    <string name="player_shuffle_on" formatted="false">"Aralash yoqish"</string>
+    <string name="search_top_album" formatted="false">"YAXSHI ALBOM"</string>
+    <string name="search_top_artist" formatted="false">"ENG ENG ENG ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"YUQORI IJRO RO‘YXATI"</string>
+    <string name="search_top_podcast" formatted="false">"ENG YAXSHI PODKAST"</string>
+    <string name="search_top_song" formatted="false">"TOP QO'SHIQ"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC ovoz balandligi rejimi"</string>
+    <string name="search_user" formatted="false">"USER"</string>
+    <string name="set_about_sub">"v%1$s • Til, hamjamiyat, manba kodi"</string>
+    <string name="set_player_design">Ijro etish tugmasi uslubi</string>
+    <string name="profile_picture_change">Profil rasmini o\'zgartirish</string>
+    <string name="player_minimize_video_to_16_9">Videoni 16:9 ga kamaytiring</string>
+    <string name="set_accent_color_label">Urg\'u rangi</string>
+    <string name="set_color_sub">%1$s · oldindan o\'rnatilgan va moslashtirilgan ranglar</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Last.fm skrobblelarini ListenBrainz-ga import qiling</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s albomlari • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Yumshoq sinxronlash uchun eng yaxshi"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Yo'qolgan &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"Keyingi navbatda %1$s"</string>
+    <string name="common_value_songs">"%1$s songs"</string>
+    <string name="common_value_tracks">"%1$s treklari"</string>
+    <string name="common_1_song" formatted="false">"1 ta qo'shiq"</string>
+    <string name="common_1_track" formatted="false">"1 trek"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Faol • Maxsus DJ aralashmasi (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Faol • Frazaga mos o‘tish (Avtomatik)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Ulanishingizga moslashadi • Wi-Fi sifatiga qadar"</string>
+    <string name="player_add" formatted="false">"Qo'shish"</string>
+    <string name="mod_add_server_sub" formatted="false">"Boshqa bir vaqtda oqim qo'shimcha serverini qo'shing"</string>
+    <string name="player_add_another_copy" formatted="false">"Boshqa nusxa qo'shing"</string>
+    <string name="set_add_key" formatted="false">"Kalit qo'shing"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Streaming qo'shimchasini qo'shing"</string>
+    <string name="player_add_to_value">"%1$s ga qo'shing"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"YouTube yoqdi"</string>
+    <string name="auth_api_key_hint" formatted="false">"Avval quyida API kalitingizni qo‘shing, so‘ng ulaning."</string>
+    <string name="pl_added_value_tracks">"%1$s treklari qo'shildi"</string>
+    <string name="player_alignment" formatted="false">"Hizalama"</string>
+    <string name="player_already_liked" formatted="false">"Allaqachon yoqdi"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12+ apparati HapticGenerator audio HAL bilan birlashtirilgan"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android mahalliy haptikasi"</string>
+    <string name="profile_settings_sub" formatted="false">"Ilova sozlamalari va audio parametrlari"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Brauzeringizda tasdiqlang. Istalgan vaqtda uzishingiz mumkin — Statistika mahalliy rejimda ishlashda davom etadi."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal va hamjamiyat sanʼat asarlaridan oldin Spotifydan soʻrang"</string>
+    <string name="player_audio_controls" formatted="false">"Audio boshqaruvlari"</string>
+    <string name="set_automix" formatted="false">"Avtomatik aralashtirish"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Shu kabi qoʻshiqlarni avtomatik ijro etish"</string>
+    <string name="player_back_to_player" formatted="false">"O'yinchiga qaytish"</string>
+    <string name="haptics_medium_sub" formatted="false">"Standart ritm uchun sozlangan balanslangan 65% pulse"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Kundalik tinglash uchun muvozanatli pulslar."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Birlik"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bass: -18dB Kesish"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bass: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bass &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass: Ducked"</string>
+    <string name="set_automix_sub" formatted="false">"Qo'shiqlar ruxsat etilganda beat-mos mikslar, yo'q bo'lganda toza o'chib ketadi"</string>
+    <string name="set_button_player" formatted="false">"Tugma Hozir ijro etilmoqda"</string>
+    <string name="dl_cd_quality" formatted="false">"CD yo'qotishsiz (16-bit / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Uyali oqim sifati"</string>
+    <string name="player_center" formatted="false">"Markaz"</string>
+    <string name="set_change" formatted="false">"O'zgartirish"</string>
+    <string name="player_checking" formatted="false">"Tekshirish"</string>
+    <string name="set_checking_github_releases" formatted="false">"GitHub relizlari tekshirilmoqda..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Boshqa videoni tanlang"</string>
+    <string name="player_choose_a_video" formatted="false">"Videoni tanlang"</string>
+    <string name="pl_choose" formatted="false">"Bir yoki bir nechta pleylistni tanlang"</string>
+    <string name="set_quality_hint" formatted="false">"Ushbu ulanish uchun afzal sifatni tanlang"</string>
+    <string name="player_choose_video" formatted="false">"Videoni tanlang"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegramda @clashprojects"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects qo'llab-quvvatlash"</string>
+    <string name="player_close_video" formatted="false">"Videoni yopish"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Videoni yoping, albom rasmini ko'rsating"</string>
+    <string name="profile_community_and_discussions" formatted="false">"&amp; hamjamiyat muhokamalari"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Avval hisobni ulang"</string>
+    <string name="set_account" formatted="false">"Spotify hisobini ulang"</string>
+    <string name="mod_connect_sub" formatted="false">"Shaxsiy yoki maxsus Addon server URL manziliga ulaning"</string>
+    <string name="profile_connect_with_us" formatted="false">"Biz bilan bog'laning"</string>
+    <string name="set_connected" formatted="false">"Ulangan"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Ulangan (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Last.fm ga ulanmoqda…"</string>
+    <string name="player_no_related" formatted="false">"Tegishli treklar topilmadi"</string>
+    <string name="player_cue_value_ms">"Ko'rsatkich: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Ko'rsatma: 1-ni urish"</string>
+    <string name="set_current_version_value">"Joriy versiya: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Maʼlumotni tejash (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Chuqur bas &amp; baraban hits · 40–130 Gts"</string>
+    <string name="pl_device_audio" formatted="false">"Qurilma audio"</string>
+    <string name="set_disabled" formatted="false">"O'chirilgan"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Disconnect Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Xatoni rad etish"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Boshqa ko'rsatma"</string>
+    <string name="common_downloads" formatted="false">"Yuklashlar"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Streaming plaginini tahrirlash"</string>
+    <string name="set_enabled" formatted="false">"Yoqilgan"</string>
+    <string name="player_engine_routing" formatted="false">"Dvigatel marshruti"</string>
+    <string name="set_engine_routing" formatted="false">"Dvigatel marshruti"</string>
+    <string name="mod_service_url_hint" formatted="false">"Shaxsiy Addon xizmatining URL manzilini kiriting (masalan, http://10.0.2.2:8787/a/&lt;token&gt;/ yoki maxsus xost):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Toʻliq ekran rejimidan chiqish"</string>
+    <string name="set_canvas_sub" formatted="false">"Spotify-ning orqa fonda aylanma vizual videolarini oling va ijro eting"</string>
+    <string name="player_find_the_right_video" formatted="false">"To'g'ri videoni toping"</string>
+    <string name="player_finding_related">"%1$s uchun oʻxshash qoʻshiqlar topilmoqda…"</string>
+    <string name="player_focus_mode" formatted="false">"Fokus rejimi"</string>
+    <string name="player_free" formatted="false">"Bepul"</string>
+    <string name="haptics_strong_sub" formatted="false">"To'liq 100% kick og'ir bass &amp; vaqtinchalik pasayishlari uchun"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"To'liq diapazonli musluklar va ritmik teksturalar"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Bass tomchilari uchun to'liq quvvatli impulslar."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"To'liq ekran qo'shiq matni"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Yaxshiroq tavsiyalar oling"</string>
+    <string name="set_community_support_sub" formatted="false">"Haqiqiy vaqtda yordam oling, xatolar haqida xabar bering, yangi nashrlarni toping va ishlab chiquvchilar hamjamiyatiga bevosita bog'laning."</string>
+    <string name="set_haptic_mode" formatted="false">"Haptik rejim"</string>
+    <string name="haptics_usb_paused" formatted="false">"Bit-Perfect USB DAC bypass faolligida teginishlar toʻxtatildi"</string>
+    <string name="set_hardware" formatted="false">"Uskuna"</string>
+    <string name="haptics_auto_sub" formatted="false">"Butun qo'shiq uchun apparat HapticGenerator; Filtrlangan rejimlar uchun DSP"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Uskuna mavjud emas · DSP yordamida"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res audio"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res Audio (maksimal)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res yo'qotishsiz"</string>
+    <string name="set_hide" formatted="false">"Yashirish"</string>
+    <string name="player_high_definition" formatted="false">"Yuqori aniqlik"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP qo'shimchasi"</string>
+    <string name="set_token" formatted="false">"Sp_dc tokenini import qiling"</string>
+    <string name="set_import_sub" formatted="false">"Spotify pleylistlaringiz va Yoqtirgan qoʻshiqlaringizni ushbu ilova kutubxonasiga import qiling"</string>
+    <string name="player_in_app_volume" formatted="false">"Ilova ichidagi ovoz balandligi"</string>
+    <string name="set_jam_session_info">"Sessiyada: #%1$s • %2$s birgalikda tinglash"</string>
+    <string name="player_pitch_sub" formatted="false">"Mustaqil temp va pitch cho'zilishi"</string>
+    <string name="set_india" formatted="false">"Hindiston"</string>
+    <string name="player_intensity" formatted="false">"Intensivlik"</string>
+    <string name="profile_join_support" formatted="false">"Qo'llab-quvvatlash xizmatiga qo'shiling"</string>
+    <string name="set_sync_library_sub" formatted="false">"YT Music kutubxonangizni LastWave bilan sinxronlashtiring"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm faqat imzolangan seans orqali scrobbing imkonini beradi va brauzersiz olishning yagona yo'li - parolingiz bilan. U HTTPS orqali to‘g‘ridan-to‘g‘ri Last.fmga bir marta yuboriladi va hech qachon saqlanmaydi."</string>
+    <string name="set_sync_retry" formatted="false">"Oxirgi o'tish muvaffaqiyatsiz tugadi - avtomatik ravishda qayta urinib ko'radi"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Ovozli iboralar · 300–3200 Gts"</string>
+    <string name="player_likely_match" formatted="false">" • mos kelishi mumkin"</string>
+    <string name="player_linked" formatted="false">"Bog'langan"</string>
+    <string name="jam_listen_together" formatted="false">"BIRGA TINGLASHING"</string>
+    <string name="common_listening_stats" formatted="false">"Tinglash statistikasi"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Shaxsiylashtirilgan qo'shiqlar va navbatlarni olish uchun YouTube Music tizimiga kiring yoki bepul hisob yarating."</string>
+    <string name="set_data_saver_sub" formatted="false">"Mobil ma'lumotlardan foydalanishni kamaytirish uchun past bit tezligi"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz ochiq"</string>
+    <string name="player_lyrics_options" formatted="false">"Qo'shiq variantlari"</string>
+    <string name="common_lyrics_style" formatted="false">"Qo'shiq uslubi"</string>
+    <string name="profile_material_you_apps" formatted="false">"Material Siz ilovalari"</string>
+    <string name="profile_material_you_channel" formatted="false">"Kanalingiz materiallari"</string>
+    <string name="player_minimize_to_player" formatted="false">"“Hozir ijro etilmoqda”ga kichraytiring"</string>
+    <string name="set_more_from_us" formatted="false">"Bizdan ko'proq"</string>
+    <string name="common_music_haptics" formatted="false">"Musiqa Haptika"</string>
+    <string name="haptics_native_filters" formatted="false">"Butun qo'shiq uchun mahalliy; Filtrlar uchun DSP"</string>
+    <string name="profile_browser_hint" formatted="false">"Havolani ochish uchun brauzer mavjud emas"</string>
+    <string name="profile_no_browser" formatted="false">"Brauzer yoki Telegram ilovasi mavjud emas"</string>
+    <string name="video_no_match_hint" formatted="false">"Hech qanday moslik topilmadi. Yuqoridagi aniq YouTube havolasini joylashtiring."</string>
+    <string name="pl_create_hint" formatted="false">"Hali hech qanday pleylist yoʻq. Quyida birinchi pleylistingizni yarating."</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, rahmat"</string>
+    <string name="set_local_stats_sub" formatted="false">"Majburiy emas • Statistikalar uzilganida mahalliy tinglashdan foydalanadi"</string>
+    <string name="player_origin" formatted="false">"Kelib chiqishi"</string>
+    <string name="set_token_sub" formatted="false">"Bu yerga kirish o‘rniga brauzeringizdan seans cookie faylini joylashtiring"</string>
+    <string name="video_link_hint" formatted="false">"YouTube havolasini yoki 11 ta belgidan iborat video identifikatorini joylashtiring"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Batareyani tejash rejimida pauza qiling"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Batareyani tejash rejimida pauza qiling"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Pauza qilingan (USB DAC Exclusive faol)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Bit-Perfect yoqilgan paytda to'xtatiladi"</string>
+    <string name="haptics_paused" formatted="false">"Bit-Perfect USB DAC bypass faol bo'lganda to'xtatildi"</string>
+    <string name="haptics_sub" formatted="false">"Haptik vosita orqali jismoniy ritm sinxronizatsiyasi"</string>
+    <string name="set_haptics_sub" formatted="false">"Telefonning haptik motori orqali jismoniy ritm sinxronizatsiyasi"</string>
+    <string name="set_haptics_active" formatted="false">"Telefonning haptik motori orqali jismoniy ritm sinxronizatsiyasi (Faol)"</string>
+    <string name="video_pick_hint">"%1$s uchun to'g'ri yuklashni tanlang. Sizning tanlovingiz ushbu qo'shiq uchun saqlanadi."</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="player_play_music" formatted="false">"Musiqa ijro eting"</string>
+    <string name="player_playback_speed" formatted="false">"Ijro tezligi"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Ijroni boshlash"</string>
+    <string name="set_playback_and_ui" formatted="false">"&amp; UI tinglash"</string>
+    <string name="pl_playlist_saved" formatted="false">"Pleylist saqlandi!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precision DSP faol"</string>
+    <string name="set_haptics_dsp" formatted="false">"Precision Media3 DSP dvigateli faol"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precision Media3 vaqtinchalik analizatori (barcha qurilmalarda mos keladi)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Spotify Canvasni afzal ko'ring"</string>
+    <string name="haptics_battery_sub" formatted="false">"Android Power Saver faol bo'lganda batareya quvvatini tejaydi"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Navbat %1$s qoʻshiqlar miksasiga oʻtkazildi"</string>
+    <string name="common_quick_actions" formatted="false">"Tezkor harakatlar"</string>
+    <string name="set_rejected_value">"Rejected: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"YouTube yoqdi"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Tezlik va ohangni tiklash"</string>
+    <string name="set_restore_backup" formatted="false">"Zaxira nusxasi tiklansinmi?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Yuklab olingan albomlarni qidirish..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Yuklab olingan rassomlarni qidirish..."</string>
+    <string name="search_search_for_value">"\"%1$s\" ni qidiring"</string>
+    <string name="pl_search_playlists" formatted="false">"Pleylistlarni qidirish..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Qo'shiqlar, ijrochilar, albomlarni qidiring..."</string>
+    <string name="player_searching_youtube_for_value">"%1$s uchun YouTube qidirilmoqda…"</string>
+    <string name="set_download_format_sub" formatted="false">"Oflayn audio piksellar sonini &amp; bit chuqurligini tanlang"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Tanlangan pleylistlar hisobingizga aks etadi, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Xizmatlar &amp; qo'shimchalari"</string>
+    <string name="set_session_token" formatted="false">"Seans tokeni"</string>
+    <string name="set_account_sub" formatted="false">"Rasmiy Spotify Canvas video tsikllarini &amp; kutubxonasi bilan sinxronlashni yoqish uchun tizimga kiring"</string>
+    <string name="set_crossfade_time">"Treklar oʻrtasida silliq oʻtish • %1$s sek"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Spatial Immersive Audio • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"&amp; Pitch tezligi"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify hisobi"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Fon videolari aylanishi)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standart (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standart ta'rif"</string>
+    <string name="set_standard_quality" formatted="false">"Standart sifat"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Kutish rejimi boʻsh"</string>
+    <string name="common_statistics" formatted="false">"Statistika"</string>
+    <string name="set_radio_off_sub" formatted="false">"Navbat tugashi bilan to'xtating; hech narsa avtomatik ravishda qo'shilmaydi"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Televizor yoki karnayga uzating"</string>
+    <string name="set_streaming_addons" formatted="false">"Oqimli qo'shimchalar"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Qulay tinglash uchun nozik 35% pulse"</string>
+    <string name="haptics_light_pulses" formatted="false">"Qulay tinglash uchun nozik pulslar."</string>
+    <string name="haptics_battery_hint" formatted="false">"Quvvatni tejash uchun haptikani to'xtating"</string>
+    <string name="player_sync_offset" formatted="false">"Sinxronlash ofset"</string>
+    <string name="set_sync_playlist_json" formatted="false">"JSON pleylisti sinxronlansinmi?"</string>
+    <string name="set_sync_playlist_progress">"%1$s/%2$s sinxronlanmoqda • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"&amp; tizimi haqida"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Quyruq: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Quyruq: quruq"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Meni YT Music tizimiga olib boring"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"So'rovlarni bevosita shaxsiy yoki jamoat Addon xizmatlaridan qabul qiling. Eng yaxshi audio oqim uchun bir vaqtning o'zida bir nechta yoqilgan qo'shimchalar so'rovi."</string>
+    <string name="set_tap_to_download_value">"%1$s-ni yuklab olish uchun bosing"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Yangi versiyani yuklab olish uchun bosing"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Seansni boshqarish uchun bosing"</string>
+    <string name="player_tap_to_retry" formatted="false">"Qayta urinish uchun bosing"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram qo'llab-quvvatlash"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; balandligi bog'langan"</string>
+    <string name="player_text_size" formatted="false">"Matn hajmi"</string>
+    <string name="pl_merge_confirm">"Bu mahalliy JSON faylidan %1$s pleylist(lar)ini birlashtiradi va avtomatik sinxronlashni qayta ulaydi."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Bu sizning Spotify seansingizni olib tashlaydi va tizimdan chiqadi. Spotify Canvas tsikllari va sinxronlangan pleylistlar qayta ulanmaguningizcha oʻchirib qoʻyiladi."</string>
+    <string name="set_backup_replace_confirmation">"Bu sizning joriy maʼlumotlaringizni %1$s pleylist(lar)i va zaxira faylidagi barcha sozlamalar bilan almashtiradi."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Treklar soni mavjud emas"</string>
+    <string name="set_transition_duration" formatted="false">"O'tish muddati"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Ushbu uskunada ishlamaydi (DSP-ga qaytadi)"</string>
+    <string name="pl_unknown_album" formatted="false">"Noma'lum albom"</string>
+    <string name="pl_unknown_artist" formatted="false">"Noma'lum rassom"</string>
+    <string name="set_unreachable_value">"Ulanib boʻlmaydi: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"24-bit / 192 kHz gacha • Yo'qotishsiz FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"24-bit / 192 kHz gacha • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"320 kbps gacha • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Yangilanish mavjud!"</string>
+    <string name="set_update_available_value_v_value">"Yangilanish mavjud (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Yangilanish tayyor (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Ushbu havoladan foydalaning"</string>
+    <string name="set_version_value">"Versiya %1$s"</string>
+    <string name="update_install_ready">"%1$s versiyasi o'rnatishga tayyor"</string>
+    <string name="set_vibration_intensity" formatted="false">"Tebranish intensivligi"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"Video identifikatori: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Video qidiruvi amalga oshmadi"</string>
+    <string name="player_vocals_only" formatted="false">"Faqat vokal"</string>
+    <string name="player_audio_sub" formatted="false">"Ovoz balandligi, uzluksiz o'tishlar &amp; tezligi"</string>
+    <string name="auth_browser_wait" formatted="false">"Brauzerda tasdiqlash kutilmoqda…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Navbat tugagach, shunga o'xshash qo'shiqlarni ijro etishda davom eting"</string>
+    <string name="player_whole_song" formatted="false">"Butun qo'shiq"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi oqim sifati"</string>
+    <string name="set_import" formatted="false">"Sizning Spotify pleylistlaringiz"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Eng yaxshi ijrochilaringiz, treklaringiz &amp; recaps"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music hisobi"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music qat'iy tarzda yuklanadi (hech qachon yangilanmaydi). Dolby Atmos faqat tanlanganda yuklab olinadi - aks holda u hech qachon yuklab olinmaydi. Atmos Hi-Res → CD → 320 kbps → YouTube ga qaytadi. Hi-Res pastroq darajaga tushadi, keyin YouTube oxirgi."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music qat'iy ravishda avvalgidek o'ynaydi (hech qachon yangilanmaydi). Dolby Atmos faqat tanlanganda o'ynaydi - aks holda u hech qachon o'ynamaydi. Atmos Hi-Res → CD → 320 kbps → YouTube ga qaytadi. Hi-Res yo'qotishsiz darajalarni pasaytiradi, keyin YouTube oxirgi."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video havolasi yoki ID"</string>
+    <string name="pl_value_folders">"%1$s papkalari"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s qoʻshiqlari • %2$s ijrochilari • %3$s"</string>
+    <string name="set_20s">"20s"</string>
+    <string name="set_30s">"30s"</string>
+    <string name="addon_active_connected">Faol va ulangan</string>
+    <string name="addon_active_connected_info">Active and connected • %1$s</string>
+    <string name="lyrics_contribute">Qo\'shiq matniga hissa qo\'shing</string>
+    <string name="lyrics_contribute_on">LastWave Lyrics bilan sinxronlangan qoʻshiq matni va ilova topadigan qoʻshiq kodlarini baham koʻring</string>
+    <string name="lyrics_contribute_off">Hech narsa ulashilmaydi</string>
+    <string name="jiosaavn_enabled_sub">Yoqilgan • mahalliy JioSaavn zaxirasi</string>
+    <string name="jiosaavn_disabled_sub">Oʻchirilgan • JioSaavn ishlatilmaydi</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Statistikani yangilash</string>
+    <string name="stats_loading">Tinglash tarixini o\'qish</string>
+    <string name="stats_retry">Qayta urinib koʻring</string>
+    <string name="stats_plays">O\'ynaydi</string>
+    <string name="stats_recorded_time">Yozib olingan vaqt</string>
+    <string name="stats_active_days">Faol kunlar</string>
+    <string name="stats_syncing">ListenBrainz tarixi sinxronlanmoqda</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Mahalliy ma\'lumotlar</string>
+    <string name="stats_import_hint">ListenBrainz tinglashlarini bevosita mahalliy statistikaga import qiling.</string>
+    <string name="stats_empty">Keyingi tinglashingiz hikoyani boshlaydi</string>
+    <string name="stats_empty_local">LastWave da musiqa tinglang yoki Sozlamalar -&gt; Scrobblers -&gt; ListenBrainz orqali ListenBrainz tarixini saqlang.</string>
+    <string name="stats_empty_remote">Bu diapazonda sanasi koʻrsatilgan tinglovlar yoʻq. Hamma vaqtni sinab ko\'ring yoki boshqa manba tanlang.</string>
+    <string name="stats_timeline">Tinglash xronologiyasi</string>
+    <string name="stats_bar_hint">Qiymatini ko\'rish uchun chiziq ustiga bosing</string>
+    <string name="stats_sessions_title">Sessiya tushunchalari</string>
+    <string name="stats_sessions">Seanslar</string>
+    <string name="stats_avg_session">Oʻrtacha seans</string>
+    <string name="stats_longest">Eng uzun</string>
+    <string name="stats_best_day">Eng yaxshi kun</string>
+    <string name="stats_rotation">Fokusni aylantirish</string>
+    <string name="stats_on_repeat">Takrorlashda</string>
+    <string name="stats_provider">Statistik provayderni tanlang</string>
+    <string name="stats_top_share">Top 3 ulush</string>
+    <string name="stats_records">Shaxsiy yozuvlar</string>
+    <string name="stats_best_week">Eng yaxshi hafta</string>
+    <string name="stats_best_month">Eng yaxshi oy</string>
+    <string name="stats_longest_streak">Eng uzun chiziq</string>
+    <string name="stats_weekly_rhythm">Haftalik ritm</string>
+    <string name="stats_weekday_avg">Haftaning o\'rtacha</string>
+    <string name="stats_weekend_avg">Dam olish kunlari o\'rtacha</string>
+    <string name="stats_month_compare">Bu oy oxirgisiga nisbatan</string>
+    <string name="stats_this_month">Bu oy</string>
+    <string name="stats_last_month">O\'tgan oy</string>
+    <string name="stats_hourly_rhythm">Soatlik ritm</string>
+    <string name="stats_hourly_hint">Barcha yozilgan seanslarda soat bo\'yicha tinglash chastotasi.</string>
+    <string name="stats_heatmap">Oxirgi 12 hafta</string>
+    <string name="stats_heatmap_hint">Oxirgi 3 oy davomida kundalik tinglash faolligi.</string>
+    <string name="stats_less">Kamroq</string>
+    <string name="stats_more">Batafsil</string>
+    <string name="stats_consistency">Ritm &amp; izchilligi</string>
+    <string name="stats_consistency_hint">Kutish kuzatuvchisi ilhomlantirilgan oqim tahlili</string>
+    <string name="stats_score">Gol</string>
+    <string name="stats_avg_session_title">Oʻrtacha Sessiya</string>
+    <string name="stats_streak">Chiziq</string>
+    <string name="stats_active_days_title">Faol kunlar</string>
+    <string name="stats_stages">Tinglash bosqichlari</string>
+    <string name="stats_stages_hint">Chuqur fokus va kundalik oqim va kashfiyot</string>
+    <string name="stats_session_rate">%1$d (%2$s/kun)</string>
+    <string name="stats_rotation_count">%1$d treklari · %2$s oʻrtacha ijrolar</string>
+    <string name="stats_top_track">Top trek (%1$d%%)</string>
+    <string name="stats_no_songs">Bu diapazon uchun hech qanday qoʻshiq reytingi mavjud emas.</string>
+    <string name="stats_no_artists">Bu diapazon uchun rassomlar reytingi mavjud emas.</string>
+    <string name="stats_no_albums">Bu diapazon uchun albom reytinglari mavjud emas.</string>
+    <string name="stats_no_genres">Bu diapazon uchun janrlar reytingi mavjud emas.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; janrlari</string>
+    <string name="moods_open_all">Barcha kayfiyat va janrlarni ko\'rib chiqing</string>
+    <string name="moods_load_failed">Bu sahifani yuklab bo‘lmadi. Qayta urinib ko\'ring.</string>
+    <string name="moods_empty">Bu yerda hozir hech narsa yo‘q. Keyinroq qayta urining.</string>
+    <string name="moods_retry">Qayta urinish</string>
+    <string name="moods_loading">Kayfiyat va janrlar yuklanmoqda</string>
+</resources>

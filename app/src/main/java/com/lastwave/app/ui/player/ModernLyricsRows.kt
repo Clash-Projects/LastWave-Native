@@ -71,8 +71,11 @@ internal fun ModernSyncedLyricsList(
     modifier: Modifier = Modifier,
     /** Aligned sub-line per source row index ([LyricsTranslation] output), or null. */
     subLines: List<String?>? = null,
+    /** Optional second sub-line (translation) rendered below romanization when both are on. */
+    secondarySubLines: List<String?>? = null,
     /** Shared 0..1 reveal for every sub-line; read per frame, not recomposed. */
     subReveal: () -> Float = { 0f },
+    secondarySubReveal: () -> Float = subReveal,
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
@@ -111,55 +114,54 @@ internal fun ModernSyncedLyricsList(
                 if (!dragged && !scrolling) userScrollActive[0] = false
             }
     }
-    val seek: (Long) -> Unit = { timeMs ->
-        userScrollActive[0] = false
-        userScrolledTime = 0L
-        onSeek(timeMs)
+    val latestOnSeek by rememberUpdatedState(onSeek)
+    val seek: (Long) -> Unit = remember(listState) {
+        { timeMs ->
+            userScrollActive[0] = false
+            userScrolledTime = 0L
+            latestOnSeek(timeMs)
+        }
     }
 
-    LaunchedEffect(stage, themeSpec, isPlaying) {
-        var recovering = false
+    LaunchedEffect(stage, themeSpec, isPlaying, normalStyle, accompanimentStyle, subLineStyle, subLines != null) {
+        val autoFollowState = LyricsAutoFollowState()
         var lastUserScroll = 0L
-        var lastFrameNanos = 0L
-        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo) }
+        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo.viewportSize.height) }
             .collectLatest { (_, userScroll, _) ->
-                if (userScroll != lastUserScroll) recovering = userScroll > 0L
+                if (userScroll != lastUserScroll) autoFollowState.recovering = userScroll > 0L
                 lastUserScroll = userScroll
                 val graceMs = if (isPlaying) 600L else 5000L
                 val remaining = graceMs - (android.os.SystemClock.uptimeMillis() - userScroll)
                 if (userScroll > 0L && remaining > 0L) delay(remaining)
                 if (userScrollActive[0] || isDraggedState.value || items.isEmpty()) return@collectLatest
                 try {
-                    do {
-                        val now = withFrameNanos { it }
-                        val dt = if (lastFrameNanos == 0L) 16f else
-                            ((now - lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
-                        lastFrameNanos = now
+                    runLyricsAutoFollowPass(
+                        state = autoFollowState,
+                        awaitFrameNanos = { withFrameNanos { it } },
+                    ) { dt, currentlyRecovering ->
                         val focus = focusValue().coerceIn(0f, items.lastIndex.toFloat())
                         val lower = focus.toInt()
                         val fraction = focus - lower
                         val info = listState.layoutInfo
-                        if (info.viewportSize.height <= 0) break
+                        if (info.viewportSize.height <= 0) return@runLyricsAutoFollowPass LyricsAutoFollowStep.STOP
                         val anchor = info.viewportSize.height *
                             (themeSpec.scrollAnchorFraction ?: LYRIC_ANCHOR_FRACTION)
                         val first = info.visibleItemsInfo.find { it.index == lower }
                         if (first == null) {
                             // A seek can cross a whole verse; do not animate through unrelated lyrics.
                             listState.scrollToItem(lower, -anchor.roundToInt())
-                            recovering = true
-                            continue
+                            return@runLyricsAutoFollowPass LyricsAutoFollowStep.JUMPED
                         }
                         val nextOffset = info.visibleItemsInfo.find { it.index == lower + 1 }?.offset
                             ?: (first.offset + first.size)
                         val delta = first.offset + (nextOffset - first.offset) * fraction - anchor
                         if (kotlin.math.abs(delta) < 0.5f) {
-                            recovering = false
-                            break
+                            return@runLyricsAutoFollowPass LyricsAutoFollowStep.SETTLED
                         }
-                        val gain = if (recovering) 1f - kotlin.math.exp(-dt / 100f) else 1f
+                        val gain = if (currentlyRecovering) 1f - kotlin.math.exp(-dt / 100f) else 1f
                         val consumed = listState.scrollBy(delta * gain)
-                        if (kotlin.math.abs(consumed) < 0.01f) break
-                    } while (recovering)
+                        if (kotlin.math.abs(consumed) < 0.01f) LyricsAutoFollowStep.STOP else LyricsAutoFollowStep.CONTINUE
+                    }
                 } catch (_: kotlinx.coroutines.CancellationException) {
                     // A drag may cancel the scroll mutation, but never swallow host cancellation.
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -232,9 +234,10 @@ internal fun ModernSyncedLyricsList(
                 )
                 is LyricLineGroup -> {
                     val subLine = subLines?.getOrNull(item.subLineIndex)
-                        ?: if (displayMode == LyricsDisplayMode.Romanized) {
+                        ?: if (displayMode.showsRomanization) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
+                    val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
                     val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
                         val wave = lyricsStyle == LyricsStyle.WAVE
                         listOf(item.lead?.takeIf { wave || !it.isWordSynced }
@@ -263,8 +266,10 @@ internal fun ModernSyncedLyricsList(
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
+                        secondarySubLine = secondarySubLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
+                        secondarySubReveal = secondarySubReveal,
                         onSeek = seek,
                         onLongClick = onLongClickLine?.let { callback -> { callback(item.subLineIndex) } },
                         lyricsStyle = lyricsStyle,
@@ -276,6 +281,49 @@ internal fun ModernSyncedLyricsList(
     }
 }
 
+
+internal class LyricsAutoFollowState(
+    var recovering: Boolean = false,
+    var lastFrameNanos: Long = 0L,
+)
+
+internal enum class LyricsAutoFollowStep {
+    CONTINUE,
+    JUMPED,
+    SETTLED,
+    STOP,
+}
+
+/**
+ * Runs one auto-follow pass for the current snapshot emission.
+ * Always awaits a frame before scrolling: scrollBy mutates layoutInfo, which
+ * re-emits into snapshotFlow and restarts collectLatest, so running the first
+ * step synchronously would spin on the main thread until ANR.
+ *
+ * Updates [state] after each step so a pass canceled while awaiting the next
+ * frame never discards jump recovery or frame timing progress.
+ */
+internal suspend fun runLyricsAutoFollowPass(
+    state: LyricsAutoFollowState,
+    awaitFrameNanos: suspend () -> Long,
+    step: suspend (dtMs: Float, recovering: Boolean) -> LyricsAutoFollowStep,
+) {
+    do {
+        val now = awaitFrameNanos()
+        val dt = if (state.lastFrameNanos == 0L) 16f else
+            ((now - state.lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
+        state.lastFrameNanos = now
+        when (step(dt, state.recovering)) {
+            LyricsAutoFollowStep.JUMPED -> state.recovering = true
+            LyricsAutoFollowStep.SETTLED -> {
+                state.recovering = false
+                break
+            }
+            LyricsAutoFollowStep.STOP -> break
+            LyricsAutoFollowStep.CONTINUE -> Unit
+        }
+    } while (state.recovering)
+}
 
 internal class LyricsRowBlurCache(private val maximum: Float) {
     private val effects = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && maximum > 0f) {
@@ -309,8 +357,10 @@ internal fun LyricGroupRow(
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
     subLine: String?,
+    secondarySubLine: String? = null,
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
+    secondarySubReveal: () -> Float = subReveal,
     onSeek: (Long) -> Unit,
     onLongClick: (() -> Unit)? = null,
     lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
@@ -468,18 +518,33 @@ internal fun LyricGroupRow(
                 completionMs = waveEndMs.getOrNull(i + 1),
             )
         }
-        if (!subLine.isNullOrBlank() && subLineStyle != null) {
-            Box(Modifier.fillMaxWidth(widthFraction)) {
-                LyricSubLine(
-                    text = subLine,
-                    style = subLineStyle,
-                    isActive = lit,
-                    activation = activation,
-                    reveal = subReveal,
-                    textAlign = textAlign,
-                    themeSpec = rowTheme,
-                    parentStyle = normalStyle,
-                )
+        if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
+            Column(Modifier.fillMaxWidth(widthFraction)) {
+                if (!subLine.isNullOrBlank()) {
+                    LyricSubLine(
+                        text = subLine,
+                        style = subLineStyle,
+                        isActive = lit,
+                        activation = activation,
+                        reveal = subReveal,
+                        textAlign = textAlign,
+                        themeSpec = rowTheme,
+                        parentStyle = normalStyle,
+                    )
+                }
+                if (!secondarySubLine.isNullOrBlank()) {
+                    LyricSubLine(
+                        text = secondarySubLine,
+                        style = subLineStyle,
+                        isActive = lit,
+                        activation = activation,
+                        reveal = secondarySubReveal,
+                        textAlign = textAlign,
+                        themeSpec = rowTheme,
+                        parentStyle = normalStyle,
+                        compactProgress = if (!subLine.isNullOrBlank()) subReveal else { { 0f } },
+                    )
+                }
             }
         }
     }
@@ -712,14 +777,24 @@ internal fun LyricSubLine(
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
     activation: () -> Float = { if (isActive) 1f else 0f },
+    compactProgress: () -> Float = { 0f },
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val pivotX = when (textAlign) {
+        TextAlign.Center -> 0.5f
+        TextAlign.Right -> 1f
+        TextAlign.Left -> 0f
+        TextAlign.End -> if (isRtl) 0f else 1f
+        else -> if (isRtl) 1f else 0f
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val height = (placeable.height * reveal()).roundToInt().coerceIn(0, placeable.height)
+                val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                val height = (placeable.height * reveal() * scale).roundToInt().coerceIn(0, placeable.height)
                 layout(placeable.width, height) { placeable.place(0, 0) }
             },
     ) {
@@ -753,8 +828,12 @@ internal fun LyricSubLine(
                 .padding(top = 4.dp)
                 .graphicsLayer {
                     val open = reveal()
+                    val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(pivotX, 0f)
                     alpha = open * open * (inactiveAlpha + (activeAlpha - inactiveAlpha) * activation())
-                    translationY = -size.height * (1f - open) * 0.5f
+                    translationY = -size.height * scale * (1f - open) * 0.5f
                 },
         )
     }

@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Chọn nguồn dữ liệu cho thẻ Thống kê."</string>
+    <string name="set_video_crop_sub" formatted="false">"Cắt video âm nhạc để lấp đầy trình phát, kèm hiệu ứng làm mờ nhẹ bên dưới ảnh bìa"</string>
+    <string name="ui_follows_player_1_s">"Theo Trình đang phát • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Video âm nhạc toàn màn hình"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Đang nhập lịch sử nghe"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Lịch sử ListenBrainz trên thiết bị này"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Nền lời bài hát"</string>
+    <string name="ui_resume_import" formatted="false">"Tiếp tục nhập"</string>
+    <string name="stats_history_sub" formatted="false">"Lưu toàn bộ lịch sử nghe để thống kê cục bộ ngoại tuyến. Ngày gốc được giữ nguyên; đồng bộ lại sẽ bỏ qua các mục trùng lặp."</string>
+    <string name="set_stats_provider" formatted="false">"Nguồn thống kê"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Đồng bộ lịch sử về Cục bộ"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Không thể đọc hình ảnh này"</string>
+    <string name="set_display_and_offline">"Hiển thị &amp; Ngoại tuyến"</string>
+    <string name="set_bg_and_colors">"Nền &amp; Màu sắc"</string>
+    <string name="player_value_selected">"Đã chọn %1$s"</string>
+    <string name="set_library_sub">"Đã tải xuống %1$s bài hát • Nhập dữ liệu, Bố cục Trang chủ"</string>
+    <string name="player_value_already_added">"%1$s • Đã thêm trước đó"</string>
+    <string name="player_value_checking_contents">"%1$s • Đang kiểm tra nội dung..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Căn chỉnh theo phía ca sĩ"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Lời bài hát căn giữa"</string>
+    <string name="set_centered_on_screen" formatted="false">"Căn giữa màn hình"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Chọn chất lượng trước mỗi lần tải xuống"</string>
+    <string name="dsd_mode_hint" formatted="false">"Chọn cách truyền âm thanh DSD 1 bit tới thiết bị phát lại của bạn:"</string>
+    <string name="usb_volume_hint" formatted="false">"Chọn cách kiểm soát âm lượng trong khi phát lại USB độc quyền:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Chơi bài cổ điển đáy bây giờ"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Cộng tác &amp; Xã hội"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Thu gọn biểu tượng ứng dụng"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Thu gọn thời lượng chuyển tiếp"</string>
+    <string name="set_controls_and_layout" formatted="false">"Điều khiển bố cục &amp;"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Chế độ đầu ra DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Giảm dần thành 32-bit Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Truyền trực tiếp bit hoàn hảo tới USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Thoát lời bài hát toàn màn hình"</string>
+    <string name="set_expand_app_icons" formatted="false">"Mở rộng biểu tượng ứng dụng"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Mở rộng thời gian chuyển đổi"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Chế độ nút nổi đang hoạt động • Thẻ ẩn"</string>
+    <string name="set_home_and_organization" formatted="false">"Trang chủ Tổ chức &amp;"</string>
+    <string name="search_local_match" formatted="false">"TRẬN ĐẤU ĐỊA PHƯƠNG"</string>
+    <string name="player_lyrics" formatted="false">"lời bài hát"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Lời bài hát được đồng bộ hóa từng dòng"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lời bài hát &amp; Đồng bộ hóa"</string>
+    <string name="player_lyrics_size_value_percent">"Kích thước lời bài hát: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Thu nhỏ trình phát"</string>
+    <string name="set_monet_color_presets" formatted="false">"Cài đặt trước màu Monet"</string>
+    <string name="set_monet_color" formatted="false">"Màu động Monet"</string>
+    <string name="set_mono" formatted="false">"Bệnh tăng bạch cầu đơn nhân"</string>
+    <string name="common_player_heading" formatted="false">"ĐANG CHƠI"</string>
+    <string name="set_bg_style" formatted="false">"Đang phát trong nền"</string>
+    <string name="set_output_and_loudness" formatted="false">"Độ ồn đầu ra &amp;"</string>
+    <string name="player_playing_queue" formatted="false">"HÀNG CHƠI CHƠI"</string>
+    <string name="set_sync_status">"Danh sách phát phản ánh vào tài khoản của bạn • đã đồng bộ hóa %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Điểm nổi bật của karaoke &amp; đồng bộ âm tiết thời gian thực"</string>
+    <string name="player_repeat_all" formatted="false">"Lặp lại tất cả"</string>
+    <string name="player_repeat_off" formatted="false">"Lặp lại tắt"</string>
+    <string name="player_repeat_one" formatted="false">"Lặp lại một"</string>
+    <string name="player_shuffle_off" formatted="false">"Tắt ngẫu nhiên"</string>
+    <string name="player_shuffle_on" formatted="false">"Bật ngẫu nhiên"</string>
+    <string name="search_top_album" formatted="false">"ALBUM HÀNG ĐẦU"</string>
+    <string name="search_top_artist" formatted="false">"NGHỆ SĨ HÀNG ĐẦU"</string>
+    <string name="search_top_playlist" formatted="false">"DANH SÁCH PHÁT HÀNG ĐẦU"</string>
+    <string name="search_top_podcast" formatted="false">"PODCAST HÀNG ĐẦU"</string>
+    <string name="search_top_song" formatted="false">"BÀI HÁT HÀNG ĐẦU"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Chế độ âm lượng USB DAC"</string>
+    <string name="search_user" formatted="false">"NGƯỜI DÙNG"</string>
+    <string name="set_about_sub">"v%1$s • Ngôn ngữ, Cộng đồng, Mã nguồn"</string>
+    <string name="set_player_design">Kiểu nút phát lại</string>
+    <string name="profile_picture_change">Thay đổi ảnh hồ sơ</string>
+    <string name="player_minimize_video_to_16_9">Thu nhỏ video xuống 16:9</string>
+    <string name="set_accent_color_label">Màu nhấn</string>
+    <string name="set_color_sub">%1$s · cài đặt trước và màu tùy chỉnh</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Nhập các đoạn mã Last.fm vào ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s phút</string>
+    <string name="pl_artist_album_track_count">"Album %1$s • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Tốt nhất để đồng bộ mượt mà"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • &amp; không mất dữ liệu YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s xếp hàng tiếp theo"</string>
+    <string name="common_value_songs">"Bài hát %1$s"</string>
+    <string name="common_value_tracks">"Bài hát %1$s"</string>
+    <string name="common_1_song" formatted="false">"1 bài hát"</string>
+    <string name="common_1_track" formatted="false">"1 bài hát"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Đang hoạt động • Hỗn hợp DJ tùy chỉnh (%1$s)"</string>
+    <string name="set_automix_auto" formatted="false">"Đang hoạt động • Chuyển đổi khớp cụm từ (Tự động)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Thích ứng với kết nối của bạn • Tùy theo chất lượng Wi-Fi của bạn"</string>
+    <string name="player_add" formatted="false">"Thêm vào"</string>
+    <string name="mod_add_server_sub" formatted="false">"Thêm một máy chủ bổ trợ phát trực tuyến đồng thời khác"</string>
+    <string name="player_add_another_copy" formatted="false">"Thêm một bản sao khác"</string>
+    <string name="set_add_key" formatted="false">"Thêm khóa"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Thêm tiện ích phát trực tuyến"</string>
+    <string name="player_add_to_value">"Thêm vào %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Thêm vào YouTube Đã thích"</string>
+    <string name="auth_api_key_hint" formatted="false">"Trước tiên, hãy thêm khóa API của bạn bên dưới, sau đó kết nối."</string>
+    <string name="pl_added_value_tracks">"Đã thêm các bản nhạc %1$s"</string>
+    <string name="player_alignment" formatted="false">"Căn chỉnh"</string>
+    <string name="player_already_liked" formatted="false">"Đã thích rồi"</string>
+    <string name="haptics_native_sub" formatted="false">"Phần cứng Android 12+ HapticGenerator kết hợp với âm thanh HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"Xúc giác gốc của Android"</string>
+    <string name="profile_settings_sub" formatted="false">"Tùy chọn ứng dụng và tùy chọn âm thanh"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Phê duyệt trong trình duyệt của bạn. Bạn có thể ngắt kết nối bất cứ lúc nào — Số liệu thống kê tiếp tục hoạt động cục bộ."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Hỏi Spotify trước, trước Apple Music, Tidal và tác phẩm nghệ thuật cộng đồng"</string>
+    <string name="player_audio_controls" formatted="false">"Điều khiển âm thanh"</string>
+    <string name="set_automix" formatted="false">"Tự động trộn"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Tự động phát các bài hát tương tự"</string>
+    <string name="player_back_to_player" formatted="false">"Quay lại trình phát"</string>
+    <string name="haptics_medium_sub" formatted="false">"Cân bằng 65% pulse được điều chỉnh theo nhịp điệu chuẩn"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Xung cân bằng để nghe hàng ngày."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Âm trầm: Cú đấm 0dB!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Âm trầm: Thống nhất 0dB"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Âm trầm: Cắt -18dB"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Âm trầm: -18dB Vịt"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Nhịp trầm &amp;"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass: Vịt"</string>
+    <string name="set_automix_sub" formatted="false">"Các bản phối hợp nhịp khi bài hát cho phép, mờ dần khi không"</string>
+    <string name="set_button_player" formatted="false">"Nút Đang phát"</string>
+    <string name="dl_cd_quality" formatted="false">"CD không mất dữ liệu (16-bit / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Chất lượng truyền phát di động"</string>
+    <string name="player_center" formatted="false">"Trung tâm"</string>
+    <string name="set_change" formatted="false">"Thay đổi"</string>
+    <string name="player_checking" formatted="false">"Kiểm tra"</string>
+    <string name="set_checking_github_releases" formatted="false">"Đang kiểm tra các bản phát hành GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Chọn một video khác"</string>
+    <string name="player_choose_a_video" formatted="false">"Chọn một video"</string>
+    <string name="pl_choose" formatted="false">"Chọn một hoặc nhiều danh sách phát"</string>
+    <string name="set_quality_hint" formatted="false">"Chọn chất lượng ưu tiên cho kết nối này"</string>
+    <string name="player_choose_video" formatted="false">"Chọn video"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects trên Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Hỗ trợ ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"Đóng video"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Đóng video, hiển thị ảnh bìa album"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Cộng đồng &amp; thảo luận"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Trước tiên hãy kết nối một tài khoản"</string>
+    <string name="set_account" formatted="false">"Kết nối tài khoản Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Kết nối với URL máy chủ Addon cá nhân hoặc tùy chỉnh của bạn"</string>
+    <string name="profile_connect_with_us" formatted="false">"Kết nối với chúng tôi"</string>
+    <string name="set_connected" formatted="false">"Đã kết nối"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Đã kết nối (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Đang kết nối với Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Không thể tìm thấy các bài hát liên quan"</string>
+    <string name="player_cue_value_ms">"Tín hiệu: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Gợi ý: Đánh 1"</string>
+    <string name="set_current_version_value">"Phiên bản hiện tại: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Trình tiết kiệm dữ liệu (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Tiếng trống &amp; âm trầm sâu · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Âm thanh thiết bị"</string>
+    <string name="set_disabled" formatted="false">"Tàn tật"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Ngắt kết nối Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Lỗi loại bỏ"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Âm thanh đắm chìm trong không gian)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Không hiển thị lại"</string>
+    <string name="common_downloads" formatted="false">"Tải xuống"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ĐUÔI ĐÔNG ECHO"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Chỉnh sửa tiện ích phát trực tuyến"</string>
+    <string name="set_enabled" formatted="false">"Đã bật"</string>
+    <string name="player_engine_routing" formatted="false">"Định tuyến động cơ"</string>
+    <string name="set_engine_routing" formatted="false">"Định tuyến động cơ"</string>
+    <string name="mod_service_url_hint" formatted="false">"Nhập URL của dịch vụ Addon cá nhân của bạn (ví dụ: http://10.0.2.2:8787/a/&lt;token&gt;/ hoặc máy chủ tùy chỉnh):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Thoát toàn màn hình"</string>
+    <string name="set_canvas_sub" formatted="false">"Tìm nạp và phát các video trực quan lặp lại của Spotify ở chế độ nền"</string>
+    <string name="player_find_the_right_video" formatted="false">"Tìm video phù hợp"</string>
+    <string name="player_finding_related">"Đang tìm bài hát tương tự cho %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Chế độ lấy nét"</string>
+    <string name="player_free" formatted="false">"Miễn phí"</string>
+    <string name="haptics_strong_sub" formatted="false">"100% kick đầy đủ cho âm trầm giảm đột ngột &amp;"</string>
+    <string name="player_full_hd" formatted="false">"HD đầy đủ"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Vòi toàn dải và kết cấu nhịp nhàng"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Xung mạnh nhất để giảm âm trầm."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Lời bài hát toàn màn hình"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Nhận đề xuất tốt hơn"</string>
+    <string name="set_community_support_sub" formatted="false">"Nhận hỗ trợ theo thời gian thực, báo cáo lỗi, khám phá các bản phát hành mới và kết nối trực tiếp với cộng đồng nhà phát triển."</string>
+    <string name="set_haptic_mode" formatted="false">"Chế độ xúc giác"</string>
+    <string name="haptics_usb_paused" formatted="false">"Xúc giác bị tạm dừng trong khi bỏ qua Bit-Perfect USB DAC đang hoạt động"</string>
+    <string name="set_hardware" formatted="false">"Phần cứng"</string>
+    <string name="haptics_auto_sub" formatted="false">"Phần cứng HapticGenerator cho toàn bộ bài hát; DSP cho các chế độ lọc"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Phần cứng không khả dụng · sử dụng DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Âm thanh Hi-Res"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Âm thanh Hi-Res (Tối đa)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res không mất dữ liệu"</string>
+    <string name="set_hide" formatted="false">"Trốn"</string>
+    <string name="player_high_definition" formatted="false">"Độ nét cao"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"Tiện ích bổ sung HTTP"</string>
+    <string name="set_token" formatted="false">"Nhập mã thông báo sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Nhập danh sách phát Spotify và Bài hát đã thích của bạn vào thư viện của ứng dụng này"</string>
+    <string name="player_in_app_volume" formatted="false">"Khối lượng trong ứng dụng"</string>
+    <string name="set_jam_session_info">"Trong phiên: #%1$s • Cùng nghe %2$s"</string>
+    <string name="player_pitch_sub" formatted="false">"Nhịp độ và độ giãn cao độ độc lập"</string>
+    <string name="set_india" formatted="false">"Ấn Độ"</string>
+    <string name="player_intensity" formatted="false">"Cường độ"</string>
+    <string name="profile_join_support" formatted="false">"Tham gia hỗ trợ"</string>
+    <string name="set_sync_library_sub" formatted="false">"Giữ thư viện YT Music của bạn được đồng bộ hóa với LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm chỉ cho phép tìm kiếm thông qua phiên đã ký và cách duy nhất để có được một phiên mà không cần trình duyệt là sử dụng mật khẩu của bạn. Nó được gửi một lần, trực tiếp tới Last.fm qua HTTPS và không bao giờ được lưu trữ."</string>
+    <string name="set_sync_retry" formatted="false">"Lần vượt qua cuối cùng không thành công - sẽ tự động thử lại"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Phân đoạn giọng hát chính · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • có thể trùng khớp"</string>
+    <string name="player_linked" formatted="false">"Đã liên kết"</string>
+    <string name="jam_listen_together" formatted="false">"LẮNG NGHE CÙNG NHAU"</string>
+    <string name="common_listening_stats" formatted="false">"Thống kê nghe"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Đăng nhập vào YouTube Music hoặc tạo tài khoản miễn phí để nhận các bài hát và hàng đợi được cá nhân hóa."</string>
+    <string name="set_data_saver_sub" formatted="false">"Âm thanh có tốc độ bit thấp để giảm mức sử dụng dữ liệu di động"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: Mở 20kHz"</string>
+    <string name="player_lyrics_options" formatted="false">"Tùy chọn lời bài hát"</string>
+    <string name="common_lyrics_style" formatted="false">"Phong cách lời bài hát"</string>
+    <string name="profile_material_you_apps" formatted="false">"Tài liệu ứng dụng của bạn"</string>
+    <string name="profile_material_you_channel" formatted="false">"Kênh tài liệu của bạn"</string>
+    <string name="player_minimize_to_player" formatted="false">"Thu nhỏ thành Đang phát"</string>
+    <string name="set_more_from_us" formatted="false">"Thêm từ chúng tôi"</string>
+    <string name="common_music_haptics" formatted="false">"Âm nhạc Haptics"</string>
+    <string name="haptics_native_filters" formatted="false">"Bản địa cho toàn bộ bài hát; DSP cho bộ lọc"</string>
+    <string name="profile_browser_hint" formatted="false">"Không có trình duyệt nào để mở liên kết"</string>
+    <string name="profile_no_browser" formatted="false">"Không có trình duyệt hoặc ứng dụng Telegram"</string>
+    <string name="video_no_match_hint" formatted="false">"Không có khả năng phù hợp được tìm thấy. Dán liên kết YouTube chính xác ở trên."</string>
+    <string name="pl_create_hint" formatted="false">"Chưa có danh sách phát nào. Tạo danh sách phát đầu tiên của bạn bên dưới."</string>
+    <string name="profile_ok_thanks" formatted="false">"Được rồi, cảm ơn"</string>
+    <string name="set_local_stats_sub" formatted="false">"Tùy chọn • Số liệu thống kê sử dụng tính năng nghe cục bộ khi bị ngắt kết nối"</string>
+    <string name="player_origin" formatted="false">"Nguồn gốc"</string>
+    <string name="set_token_sub" formatted="false">"Dán cookie phiên từ trình duyệt của bạn thay vì đăng nhập tại đây"</string>
+    <string name="video_link_hint" formatted="false">"Dán liên kết YouTube hoặc ID video gồm 11 ký tự"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Tạm dừng trình tiết kiệm pin"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Tạm dừng trên Trình tiết kiệm pin"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Đã tạm dừng (USB DAC Hoạt động độc quyền)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Bị tạm dừng khi Bit-Perfect được bật"</string>
+    <string name="haptics_paused" formatted="false">"Đã tạm dừng khi bỏ qua Bit-Perfect USB DAC đang hoạt động"</string>
+    <string name="haptics_sub" formatted="false">"Đồng bộ hóa nhịp điệu vật lý thông qua động cơ xúc giác"</string>
+    <string name="set_haptics_sub" formatted="false">"Đồng bộ hóa nhịp điệu vật lý thông qua động cơ xúc giác của điện thoại"</string>
+    <string name="set_haptics_active" formatted="false">"Đồng bộ hóa nhịp điệu vật lý thông qua động cơ xúc giác của điện thoại (Hoạt động)"</string>
+    <string name="video_pick_hint">"Chọn nội dung tải lên chính xác cho %1$s. Sự lựa chọn của bạn được lưu cho bài hát này."</string>
+    <string name="player_pitch" formatted="false">"Sân bóng đá"</string>
+    <string name="player_play_music" formatted="false">"Phát nhạc"</string>
+    <string name="player_playback_speed" formatted="false">"Tốc độ phát lại"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Bắt đầu phát lại"</string>
+    <string name="set_playback_and_ui" formatted="false">"Phát lại giao diện người dùng &amp;"</string>
+    <string name="pl_playlist_saved" formatted="false">"Đã lưu danh sách phát!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"DSP chính xác hoạt động"</string>
+    <string name="set_haptics_dsp" formatted="false">"Công cụ Precision Media3 DSP đang hoạt động"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Máy phân tích nhất thời Precision Media3 (nhất quán trên tất cả các thiết bị)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Ưu tiên Canvas Spotify"</string>
+    <string name="haptics_battery_sub" formatted="false">"Tiết kiệm pin khi Android Power Saver đang hoạt động"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Hàng đợi chuyển sang kết hợp các bài hát %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"Thao tác nhanh"</string>
+    <string name="set_rejected_value">"Bị từ chối: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Xóa khỏi lượt thích trên YouTube"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Đặt lại tốc độ và cao độ"</string>
+    <string name="set_restore_backup" formatted="false">"Khôi phục bản sao lưu?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Tìm kiếm album đã tải xuống..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Tìm kiếm nghệ sĩ đã tải xuống..."</string>
+    <string name="search_search_for_value">"Tìm kiếm \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Tìm kiếm danh sách phát..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Tìm kiếm bài hát, nghệ sĩ, album..."</string>
+    <string name="player_searching_youtube_for_value">"Đang tìm kiếm %1$s trên YouTube…"</string>
+    <string name="set_download_format_sub" formatted="false">"Chọn độ phân giải âm thanh ngoại tuyến &amp; độ sâu bit"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Danh sách phát đã chọn phản chiếu vào tài khoản của bạn, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Tiện ích bổ sung &amp;"</string>
+    <string name="set_session_token" formatted="false">"Mã thông báo phiên"</string>
+    <string name="set_account_sub" formatted="false">"Đăng nhập để bật vòng lặp video Spotify Canvas chính thức Đồng bộ hóa thư viện &amp;"</string>
+    <string name="set_crossfade_time">"Chuyển tiếp mượt mà giữa các bản nhạc • %1$s giây"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Âm thanh đắm chìm trong không gian • Âm thanh chính"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Tốc độ &amp;"</string>
+    <string name="set_spotify_account" formatted="false">"Tài khoản Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Video nền lặp)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Tiêu chuẩn (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Độ nét tiêu chuẩn"</string>
+    <string name="set_standard_quality" formatted="false">"Chất lượng tiêu chuẩn"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Sàn chờ trống"</string>
+    <string name="common_statistics" formatted="false">"Thống kê"</string>
+    <string name="set_radio_off_sub" formatted="false">"Dừng lại khi hàng đợi kết thúc; không có gì được thêm tự động"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Truyền phát tới TV hoặc loa"</string>
+    <string name="set_streaming_addons" formatted="false">"Tiện ích phát trực tuyến"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Tinh tế 35% pulse để nghe thoải mái"</string>
+    <string name="haptics_light_pulses" formatted="false">"Nhịp điệu tinh tế để nghe thoải mái."</string>
+    <string name="haptics_battery_hint" formatted="false">"Tạm dừng xúc giác để tiết kiệm năng lượng"</string>
+    <string name="player_sync_offset" formatted="false">"Đồng bộ hóa bù đắp"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Đồng bộ hóa danh sách phát JSON?"</string>
+    <string name="set_sync_playlist_progress">"Đồng bộ hóa %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Hệ thống &amp; Giới thiệu"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Đuôi: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Đuôi: Khô"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Đưa tôi đến trang đăng nhập YT Music"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Nhận yêu cầu trực tiếp từ các dịch vụ Addon cá nhân hoặc cộng đồng. Nhiều tiện ích bổ sung được kích hoạt đồng thời truy vấn luồng âm thanh tốt nhất."</string>
+    <string name="set_tap_to_download_value">"Nhấn để tải xuống %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Nhấn để tải xuống phiên bản mới"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Nhấn để quản lý phiên"</string>
+    <string name="player_tap_to_retry" formatted="false">"Nhấn để thử lại"</string>
+    <string name="profile_telegram_support" formatted="false">"Hỗ trợ Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Liên kết cao độ Tempo &amp;"</string>
+    <string name="player_text_size" formatted="false">"Kích thước văn bản"</string>
+    <string name="pl_merge_confirm">"Thao tác này sẽ hợp nhất (các) danh sách phát %1$s từ tệp JSON cục bộ và kết nối lại quá trình đồng bộ hóa tự động."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Thao tác này sẽ xóa phiên Spotify của bạn và đăng xuất bạn. Vòng lặp Spotify Canvas và danh sách phát đã đồng bộ hóa sẽ bị tắt cho đến khi bạn kết nối lại."</string>
+    <string name="set_backup_replace_confirmation">"Thao tác này sẽ thay thế dữ liệu hiện tại của bạn bằng (các) danh sách phát %1$s và tất cả cài đặt từ tệp sao lưu."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Số lượng bản nhạc không có sẵn"</string>
+    <string name="set_transition_duration" formatted="false">"Thời lượng chuyển tiếp"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Siêu HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Không khả dụng trên phần cứng này (quay lại DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Album không xác định"</string>
+    <string name="pl_unknown_artist" formatted="false">"Nghệ sĩ vô danh"</string>
+    <string name="set_unreachable_value">"Không thể truy cập: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Lên đến 24-bit / 192 kHz • FLAC không tổn hao"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Lên đến 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Lên tới 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Cập nhật có sẵn!"</string>
+    <string name="set_update_available_value_v_value">"Đã có bản cập nhật (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Sẵn sàng cập nhật (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Sử dụng liên kết này"</string>
+    <string name="set_version_value">"Phiên bản %1$s"</string>
+    <string name="update_install_ready">"Phiên bản %1$s đã sẵn sàng để cài đặt"</string>
+    <string name="set_vibration_intensity" formatted="false">"Cường độ rung"</string>
+    <string name="player_video" formatted="false">"Băng hình"</string>
+    <string name="player_video_id_value">"ID video: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Tìm kiếm video không thành công"</string>
+    <string name="player_vocals_only" formatted="false">"Chỉ giọng hát"</string>
+    <string name="player_audio_sub" formatted="false">"Âm lượng, chuyển tiếp liền mạch Tốc độ &amp;"</string>
+    <string name="auth_browser_wait" formatted="false">"Đang chờ phê duyệt trong trình duyệt…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Khi hàng đợi kết thúc, tiếp tục phát các bài hát tương tự"</string>
+    <string name="player_whole_song" formatted="false">"Toàn bộ bài hát"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Chất lượng truyền phát Wi-Fi"</string>
+    <string name="set_import" formatted="false">"Danh sách phát Spotify của bạn"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Các nghệ sĩ hàng đầu của bạn, các bản nhạc tóm tắt &amp;"</string>
+    <string name="set_youtube_music_account" formatted="false">"Tài khoản YouTube Music"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music tải xuống hoàn toàn nguyên trạng (không bao giờ nâng cấp). Dolby Atmos chỉ tải xuống khi được chọn — nếu không thì nó sẽ không bao giờ tải xuống. Atmos quay trở lại Hi-Res → CD → 320 kbps → YouTube. Hi-Res chuyển xuống các cấp thấp hơn, sau đó là YouTube."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music hoạt động hoàn toàn nguyên trạng (không bao giờ nâng cấp). Dolby Atmos chỉ phát khi được chọn — nếu không thì nó sẽ không bao giờ phát. Atmos quay trở lại Hi-Res → CD → 320 kbps → YouTube. Hi-Res bước xuống các cấp độ không mất dữ liệu thấp hơn, sau đó là YouTube cuối cùng."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"Liên kết hoặc ID video YouTube"</string>
+    <string name="pl_value_folders">"Thư mục %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"Bài hát %1$s • Nghệ sĩ %2$s • %3$s"</string>
+    <string name="set_20s">"20 tuổi"</string>
+    <string name="set_30s">"30 tuổi"</string>
+    <string name="addon_active_connected">Đang hoạt động và được kết nối</string>
+    <string name="addon_active_connected_info">Đang hoạt động và được kết nối • %1$s</string>
+    <string name="lyrics_contribute">Đóng góp lời bài hát</string>
+    <string name="lyrics_contribute_on">Chia sẻ lời bài hát và mã bài hát đã được đồng bộ hóa mà ứng dụng tìm thấy với Lời bài hát LastWave</string>
+    <string name="lyrics_contribute_off">Không có gì được chia sẻ</string>
+    <string name="jiosaavn_enabled_sub">Đã bật • dự phòng JioSaavn gốc</string>
+    <string name="jiosaavn_disabled_sub">Đã tắt • JioSaavn sẽ không được sử dụng</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Làm mới số liệu thống kê</string>
+    <string name="stats_loading">Đọc lịch sử nghe của bạn</string>
+    <string name="stats_retry">Thử lại</string>
+    <string name="stats_plays">Lượt chơi</string>
+    <string name="stats_recorded_time">Thời gian ghi lại</string>
+    <string name="stats_active_days">Ngày hoạt động</string>
+    <string name="stats_syncing">Đang đồng bộ hóa lịch sử ListenBrainz</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Dữ liệu cục bộ</string>
+    <string name="stats_import_hint">Nhập trực tiếp bản nghe ListenBrainz của bạn vào số liệu thống kê cục bộ.</string>
+    <string name="stats_empty">Lần nghe tiếp theo của bạn bắt đầu câu chuyện</string>
+    <string name="stats_empty_local">Phát nhạc trong LastWave hoặc lưu lịch sử ListenBrainz của bạn từ Cài đặt -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Không có ngày nghe trong phạm vi này. Hãy thử Mọi lúc hoặc chọn một nguồn khác.</string>
+    <string name="stats_timeline">Dòng thời gian nghe</string>
+    <string name="stats_bar_hint">Nhấn vào một thanh để xem giá trị của nó</string>
+    <string name="stats_sessions_title">Thông tin chi tiết về phiên</string>
+    <string name="stats_sessions">Phiên</string>
+    <string name="stats_avg_session">Phiên trung bình</string>
+    <string name="stats_longest">Dài nhất</string>
+    <string name="stats_best_day">Ngày tốt nhất</string>
+    <string name="stats_rotation">Tiêu điểm xoay</string>
+    <string name="stats_on_repeat">Lặp lại</string>
+    <string name="stats_provider">Chọn nhà cung cấp số liệu thống kê</string>
+    <string name="stats_top_share">Chia sẻ top 3</string>
+    <string name="stats_records">Hồ sơ cá nhân</string>
+    <string name="stats_best_week">Tuần tốt nhất</string>
+    <string name="stats_best_month">Tháng tốt nhất</string>
+    <string name="stats_longest_streak">Chuỗi dài nhất</string>
+    <string name="stats_weekly_rhythm">Nhịp điệu hàng tuần</string>
+    <string name="stats_weekday_avg">Trung bình các ngày trong tuần</string>
+    <string name="stats_weekend_avg">Trung bình cuối tuần</string>
+    <string name="stats_month_compare">Tháng này so với tháng trước</string>
+    <string name="stats_this_month">Tháng này</string>
+    <string name="stats_last_month">Tháng trước</string>
+    <string name="stats_hourly_rhythm">Nhịp điệu hàng giờ</string>
+    <string name="stats_hourly_hint">Tần suất nghe theo giờ trên tất cả các phiên được ghi lại.</string>
+    <string name="stats_heatmap">12 tuần qua</string>
+    <string name="stats_heatmap_hint">Hoạt động nghe hàng ngày trong 3 tháng qua.</string>
+    <string name="stats_less">Ít hơn</string>
+    <string name="stats_more">Hơn</string>
+    <string name="stats_consistency">Nhịp điệu &amp; nhất quán</string>
+    <string name="stats_consistency_hint">Phân tích dòng chảy lấy cảm hứng theo dõi giấc ngủ</string>
+    <string name="stats_score">Điểm</string>
+    <string name="stats_avg_session_title">Trung bình Phiên họp</string>
+    <string name="stats_streak">Vệt</string>
+    <string name="stats_active_days_title">Ngày hoạt động</string>
+    <string name="stats_stages">Các giai đoạn nghe</string>
+    <string name="stats_stages_hint">Tập trung sâu so với luồng hàng ngày so với khám phá</string>
+    <string name="stats_session_rate">%1$d (%2$s/ngày)</string>
+    <string name="stats_rotation_count">Các bản nhạc %1$d · Số lượt phát trung bình %2$s</string>
+    <string name="stats_top_track">Bài hát hàng đầu (%1$d%%)</string>
+    <string name="stats_no_songs">Không có bảng xếp hạng bài hát nào cho phạm vi này.</string>
+    <string name="stats_no_artists">Không có bảng xếp hạng nghệ sĩ có sẵn cho phạm vi này.</string>
+    <string name="stats_no_albums">Không có bảng xếp hạng album nào cho phạm vi này.</string>
+    <string name="stats_no_genres">Không có bảng xếp hạng thể loại có sẵn cho phạm vi này.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Tâm trạng thể loại &amp;</string>
+    <string name="moods_open_all">Duyệt tất cả tâm trạng và thể loại</string>
+    <string name="moods_load_failed">Không thể tải trang này. Hãy thử lại.</string>
+    <string name="moods_empty">Hiện tại không có gì ở đây. Hãy thử lại sau.</string>
+    <string name="moods_retry">Thử lại</string>
+    <string name="moods_loading">Đang tải tâm trạng và thể loại</string>
+</resources>

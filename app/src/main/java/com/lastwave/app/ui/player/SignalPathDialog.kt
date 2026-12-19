@@ -28,7 +28,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,8 +69,11 @@ fun SignalPathDialog(
     needsUsbPermission: Boolean,
     onRequestUsbAccess: () -> Unit,
     onDismiss: () -> Unit,
+    onDowngrade: (() -> Boolean)? = null,
     onReleaseUsbAccess: (() -> Unit)? = null,
     onEngageUsbAccess: (() -> Unit)? = null,
+    platformBitPerfectUnsupportedReason: String? = null,
+    onSwitchToDirectUsb: (() -> Unit)? = null,
     internalAvailability: InternalDirectAvailability? = null,
     internalEnabled: Boolean = false,
     internalUnderruns: Long? = null,
@@ -94,7 +101,8 @@ fun SignalPathDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
+                    // The platform stretch moves the content past the end, then snaps it back.
+                    .verticalScroll(rememberScrollState(), overscrollEffect = null)
                     .padding(20.dp),
             ) {
                 Row(
@@ -136,6 +144,9 @@ fun SignalPathDialog(
                     isLast = false,
                 ) {
                     Text(report.sourceLabel, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    report.streamSource?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     Text("$srcKHz\n$srcBits bit", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 }
 
@@ -464,13 +475,25 @@ fun SignalPathDialog(
                 if (usbDiagnostic != null) {
                     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
                     val copiedLabel = stringResource(R.string.signal_usb_diag_copied)
+                    val scope = rememberCoroutineScope()
+                    var copyingDiag by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     var copied by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
                     Spacer(Modifier.height(8.dp))
                     TextButton(
                         onClick = {
-                            clipboard.setText(androidx.compose.ui.text.AnnotatedString(usbDiagnostic()))
-                            copied = true
+                            if (copyingDiag) return@TextButton
+                            copyingDiag = true
+                            scope.launch {
+                                try {
+                                    val reportText = withContext(Dispatchers.IO) { usbDiagnostic() }
+                                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(reportText))
+                                    copied = true
+                                } finally {
+                                    copyingDiag = false
+                                }
+                            }
                         },
+                        enabled = !copyingDiag,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(if (copied) copiedLabel else stringResource(R.string.signal_usb_diag_copy))
@@ -512,11 +535,41 @@ fun SignalPathDialog(
                         Text("Use Exclusive USB DAC")
                     }
                 }
+                if (!report.usbExclusiveActive && platformBitPerfectUnsupportedReason != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = platformBitPerfectUnsupportedReason,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    if (onSwitchToDirectUsb != null) {
+                        Spacer(Modifier.height(8.dp))
+                        OutlinedButton(
+                            onClick = {
+                                onSwitchToDirectUsb()
+                                onDismiss()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Switch Driver to Direct USB (usbdevfs)")
+                        }
+                    }
+                }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            if (onDowngrade?.invoke() == true) onDismiss()
+                        },
+                        enabled = onDowngrade != null,
+                    ) {
+                        Text("↓ Downgrade")
+                    }
                 }
             }
         }

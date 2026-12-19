@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">LastWave\'i Destekle</string>
+    <string name="support_eyebrow">LastWave\'i beğendiniz mi?</string>
+    <string name="support_headline">LastWave\'in geliştirilmesini destekleyin!</string>
+    <string name="support_body">LastWave sonsuza dek ücretsiz kalacaktır. Bir yıldız veya herhangi bir bağış müziğin akmaya devam etmesine yardımcı olur. Burada olduğunuz için teşekkürler.</string>
+    <string name="support_donate">Bağış yap</string>
+    <string name="support_star">Depoya yıldız ver</string>
+    <string name="support_opt_out">Bir daha gösterme</string>
+    <string name="support_close">Destek kartını kapat</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">Göz at</string>
+    <string name="support_donate_title">Dalgalar gelmeye devam etsin</string>
+    <string name="support_donate_body">LastWave\'i desteklemek için bir yöntem seçin. Her küçük katkı bizim için çok değerli.</string>
+    <string name="support_back">Destek seçeneklerine dön</string>
+    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_crypto">Kripto</string>
+    <string name="support_crypto_network_hint">Yalnızca USDT. Göndermeden önce eşleşen ağı seçin.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">%1$s adresini kopyala</string>
+    <string name="support_copied">Kopyalandı</string>
+</resources>

@@ -54,6 +54,14 @@ class WearPhoneRequestsTest {
         assertEquals(40, phone.cachedPages.single().offset)
     }
 
+    @Test fun playlistPageResponseStillSendsWhenCacheFails() = runTest {
+        val phone = FakePhone().apply { failCache = true }
+        WearPhoneRequests(phone).receive("watch", WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST,
+            json.encodeToString(WearPlaylistTracksRequest("7", offset = 0)).toByteArray())
+        val (_, path, _) = phone.sent.single()
+        assertEquals(WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE, path)
+    }
+
     @Test fun lyricTimeoutCompletesWithEmptyPayloadForRequestedTrack() = runTest {
         val phone = FakePhone()
         phone.lyricDelay = 9_000
@@ -68,6 +76,7 @@ class WearPhoneRequestsTest {
 
     private class FakePhone : WearPhoneEndpoint {
         var lyricDelay = 0L
+        var failCache = false
         val commands = mutableListOf<PlaybackCommand>()
         val events = mutableListOf<String>()
         val sent = mutableListOf<Triple<String, String, String>>()
@@ -78,7 +87,10 @@ class WearPhoneRequestsTest {
         override suspend fun getSyncedWatchPlaylists() = emptyList<WearPlaylistItem>()
         override suspend fun playlistPage(request: WearPlaylistTracksRequest) = WearPlaylistTracksResponse(
             playlistId = request.playlistId, playlistTitle = "Playlist", offset = request.offset, totalCount = 100)
-        override suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse) { cachedPages += page }
+        override suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse) {
+            if (failCache) error("Cache failed")
+            cachedPages += page
+        }
         override suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload {
             delay(lyricDelay)
             return WearLyricsPayload(request.songId)

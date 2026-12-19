@@ -19,6 +19,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.download.TrackDownloadManager
+import com.lastwave.app.diagnostics.SentryReporting
 import com.lastwave.app.data.local.*
 import com.lastwave.app.playback.haptics.*
 import com.lastwave.app.ui.navigation.Screen
@@ -33,9 +34,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     val theme by viewModel.theme.collectAsStateWithLifecycle()
     val ytSync by viewModel.ytSyncEnabled.collectAsStateWithLifecycle()
     val historySync by viewModel.ytHistorySyncEnabled.collectAsStateWithLifecycle()
-    val usb by viewModel.usbExclusiveEnabled.collectAsStateWithLifecycle()
-    val direct by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
-    val softwareVolume by viewModel.forceSoftwareVolume.collectAsStateWithLifecycle()
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     val preferences = tvPreferences(misc, viewModel) + listOf(
@@ -45,9 +43,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         TvPreference("AMOLED", enabled(theme.amoled)) { viewModel.setAmoled(!theme.amoled) },
         TvPreference("YouTube playlist sync", enabled(ytSync)) { viewModel.setYtSyncEnabled(!ytSync) },
         TvPreference("YouTube history sync", enabled(historySync)) { viewModel.setYtHistorySyncEnabled(!historySync) },
-        TvPreference("USB exclusive output", enabled(usb)) { viewModel.setUsbExclusiveEnabled(!usb) },
-        TvPreference("Internal direct output", enabled(direct)) { viewModel.setInternalDirectEnabled(!direct) },
-        TvPreference("Software volume", enabled(softwareVolume)) { viewModel.setForceSoftwareVolume(!softwareVolume) },
         TvPreference("Equalizer", enabled(eq.enabled)) { viewModel.setEqualizerEnabled(!eq.enabled) },
     )
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(8.dp)) {
@@ -61,6 +56,14 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         item { TvButton("Automix", { onNavigate("tv_automix") }) }
         item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }
         item { TvButton("Provider modules", { onNavigate(Screen.ProviderModules.route) }) }
+        item {
+            val context = LocalContext.current
+            var reporting by remember { mutableStateOf(SentryReporting.isEnabled(context)) }
+            TvButton("Crash reporting: ${enabled(reporting)}", {
+                reporting = !reporting
+                SentryReporting.setEnabled(context, reporting)
+            })
+        }
         items(preferences.filter { it.title.contains(query, ignoreCase = true) }, key = { it.title }) { setting ->
             TvButton("${setting.title}: ${setting.value}", setting.change, Modifier.fillMaxWidth())
         }

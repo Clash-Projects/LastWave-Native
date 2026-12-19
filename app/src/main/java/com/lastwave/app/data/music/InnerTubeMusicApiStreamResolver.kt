@@ -557,11 +557,12 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
         kotlinx.coroutines.coroutineScope {
         val now = System.currentTimeMillis()
 
-        // Try direct InnerTube clients first (VISIONOS -> VISIONOS_1_02 -> WEB_REMIX -> ...);
-        // fall back to InnerTubeX, and if the track is unavailable, check Metrolist's
-        // navigation/resolve_url for re-released catalog replacements.
+        // Premium accounts try the 256 kbps Premium path first (null otherwise); then
+        // visionOS direct (VISIONOS -> VISIONOS_1_02); then InnerTubeX; and if the track
+        // is unavailable, Metrolist's navigation/resolve_url for re-released replacements.
         val resolved = try {
-            resolveDirectUrlFastPath(videoId, authScope, maxBitrateBps)
+            resolvePremiumFirst(videoId, authScope, maxBitrateBps)
+                ?: resolveDirectUrlFastPath(videoId, authScope, maxBitrateBps)
                 ?: resolveInnerTubeXFallback(videoId, authScope, now, startedAt, maxBitrateBps)
                 ?: resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
         } catch (unplayable: ConfirmedUnplayableMediaException) {
@@ -591,6 +592,7 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
         }
         cacheResolvedStream(resolved, now, authScope, maxBitrateBps)
         lastResolvedStreams[resolutionKey(videoId, authScope, maxBitrateBps)] = resolved
+        observePremiumStream(resolved, authScope)
 
         logResolveAttempts(videoId, failed = false)
         resolved
@@ -988,6 +990,10 @@ internal suspend fun InnerTubeMusicApi.resolveDirectClientStream(
                 delay(DEFERRED_PROBE_DELAY_MS)
                 // Cool the client down so the player's error retry resolves a fresh URL.
                 if (!probeStream(first, "deferred-probe")) {
+                    com.lastwave.app.playback.PlaybackDiagnostics.event(
+                        "Stream",
+                        "deferred-probe-fail vid=$videoId client=${first.clientProfile} itag=${first.itag}",
+                    )
                     invalidateCache(videoId)
                     reportPlaybackFailure(videoId, first)
                 }
@@ -1165,57 +1171,6 @@ private fun InnerTubeMusicApi.probeVideoStream(stream: YouTubeVideoStream): Bool
 
 private const val VIDEO_PROBE_TIMEOUT_MS = 1_500L
 
-internal fun InnerTubeMusicApi.logStreamEvent(
-        stage: String,
-        stream: YouTubeAudioStream,
-        httpStatus: Int? = null,
-        retry: Int = 0,
-        detail: String? = null,
-    ) {
-        android.util.Log.i(STREAM_LOG_TAG, "[YOUTUBE] stage=$stage videoId=${stream.videoId} client=${stream.clientProfile} status=$httpStatus retry=$retry detail=$detail")
-        val now = System.currentTimeMillis()
-        val expiryState = when {
-            stream.expiresAtEpochMs == null -> "unknown"
-            stream.expiresAtEpochMs <= now -> "expired"
-            else -> "fresh"
-        }
-        android.util.Log.d(
-            STREAM_LOG_TAG,
-            "stage=$stage videoId=${stream.videoId} client=${stream.clientProfile} " +
-                "itag=${stream.itag ?: -1} mime=${stream.mimeType.orEmpty()} " +
-                "expiry=$expiryState retry=$retry http=${httpStatus ?: 0} ${detail?.take(80).orEmpty()}",
-        )
-    }
-
-internal suspend fun InnerTubeMusicApi.noteAttempt(entry: String) {
-        currentCoroutineContext()[ResolutionAttemptLog]?.record(entry)
-    }
-
-internal suspend fun InnerTubeMusicApi.logResolveAttempts(videoId: String, failed: Boolean) {
-        val summary = currentCoroutineContext()[ResolutionAttemptLog]?.summary() ?: "none"
-        android.util.Log.i(
-            STREAM_LOG_TAG,
-            "[YOUTUBE] id=$videoId resolve=${if (failed) "failed" else "ok"} $summary",
-        )
-    }
-
-internal fun InnerTubeMusicApi.logStage(videoId: String, stage: String, startedAt: Long? = null) {
-        val elapsed = startedAt?.let { SystemClock.elapsedRealtime() - it }
-        android.util.Log.i(STREAM_LOG_TAG, "[YOUTUBE] id=$videoId stage=$stage" + (elapsed?.let { " +${it}ms" } ?: ""))
-    }
-
-internal fun InnerTubeMusicApi.logClientFailure(videoId: String, client: String, error: Throwable?) {
-        val status = generateSequence(error) { it.cause }
-            .filterIsInstance<InnerTubeHttpException>()
-            .firstOrNull()
-            ?.responseCode ?: 0
-        android.util.Log.d(
-            STREAM_LOG_TAG,
-            "stage=client-resolve-failed videoId=$videoId client=$client itag=-1 " +
-                "mime=unknown expiry=unknown retry=0 http=$status error=${error?.javaClass?.simpleName.orEmpty()}",
-        )
-    }
-
 internal fun InnerTubeMusicApi.playerClients(config: InnerTubeMusicApi.WebConfig): List<PlayerClient> = PLAYER_CLIENTS.map { client ->
         if (client.name == "WEB_REMIX") {
             client.copy(version = config.clientVersion, apiKey = config.apiKey)
@@ -1257,250 +1212,9 @@ internal fun InnerTubeMusicApi.pruneStreamCache() {
         }
     }
 
-internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
-        title: String,
-        artist: String,
-        prefetchStreams: Boolean = false,
-        excludedVideoId: String? = null,
-        excludedVideoIds: Set<String> = emptySet(),
-        /** Catalog length of the wanted recording; favours the same cut. */
-        expectedDurationMs: Long? = null,
-    ): YouTubeMusicTrack {
-        val cleanArtist = artist.takeUnless {
-            it.equals("Unknown artist", ignoreCase = true) ||
-                it.equals("Various artists", ignoreCase = true) ||
-                it.equals("Unknown", ignoreCase = true)
-        }.orEmpty()
-        val primaryArtist = primaryArtistForMatch(cleanArtist)
-        // Same title and artist can be different recordings (album vs single
-        // edit); keep the runtime in the key so one never answers for the other.
-        val cacheKey = "${normalize(cleanArtist)}|${normalize(title)}|${expectedDurationMs?.div(1000L) ?: ""}"
-        matchCache[cacheKey]?.takeIf { it.videoId != excludedVideoId && it.videoId !in excludedVideoIds }?.let { return it }
-        val searchTitle = baseTitle(title).trim().ifBlank { title.trim() }
-        val coreTitle = coreSongTitle(title, cleanArtist).ifBlank { searchTitle }
-        val query = listOf(searchTitle, cleanArtist).filter { it.isNotBlank() }.joinToString(" ")
-        val results = searchSongs(
-            query = query,
-            limit = 30,
-            prefetchStreams = prefetchStreams,
-        )
-        val isCandidateMatch: (YouTubeMusicTrack) -> Boolean = { candidate ->
-            // Hard vetoes first: a different take (live/remix/cover/sped up…)
-            // or a runtime far from the catalog's is never the same recording,
-            // however well the rest of the title reads. Scoring only demoted
-            // these, so they still played whenever no clean upload ranked.
-            TextMatch.isSameTake(candidate.title, title, cleanArtist, candidate.artist) &&
-                !TextMatch.isSevereDurationMismatch(expectedDurationMs, candidate.durationSeconds) &&
-            (maxOf(
-                similarity(candidate.title, title),
-                similarity(baseTitle(candidate.title), baseTitle(title)),
-            ) >= 60 || TextMatch.isSafeTitleMatch(candidate.title, title, cleanArtist)) &&
-                (cleanArtist.isBlank() ||
-                    meaningfulArtistMatch(candidate.artist, cleanArtist) ||
-                    (primaryArtist.isNotBlank() && meaningfulArtistMatch(candidate.artist, primaryArtist)) ||
-                    normalize(candidate.artist).replace(" ", "").contains(normalize(cleanArtist).replace(" ", "")) ||
-                    normalize(candidate.title).contains(normalize(cleanArtist)) ||
-                    candidateSharesArtist(candidate, cleanArtist) ||
-                    // Sources often credit the composer while YTM credits the singers.
-                    TextMatch.isRuntimeConfirmedTitleMatch(candidate.title, title, expectedDurationMs, candidate.durationSeconds))
-        }
-        fun pick(found: List<YouTubeMusicTrack>): YouTubeMusicTrack? = found.asSequence()
-            .filter { it.videoId.isNotBlank() && it.videoId != excludedVideoId && it.videoId !in excludedVideoIds }
-            .filter(isCandidateMatch)
-            .maxByOrNull { candidate -> TextMatch.matchScore(candidate, title, cleanArtist, expectedDurationMs) }
-        val baseBest = pick(results)
-        // The base query has no "(Noiseflow & Triple X Remix)": that remix only turns up
-        // searching the full title, and another remix must not stand in for it.
-        val needsFallback = baseBest == null ||
-            TextMatch.versionNames(title).any { it !in tokens(baseBest.title) }
-        // Multi-tier fallback matching LastWave-Desktop: full title, primary artist,
-        // stripped core title, and title-only (verified with candidateSharesArtist).
-        val fallbackQueries = if (!needsFallback) emptyList() else buildList {
-            add(listOf(title.trim(), cleanArtist).filter { it.isNotBlank() }.joinToString(" "))
-            if (primaryArtist.isNotBlank() && normalize(primaryArtist) != normalize(cleanArtist)) {
-                add(listOf(searchTitle, primaryArtist).filter { it.isNotBlank() }.joinToString(" "))
-                add(listOf(title.trim(), primaryArtist).filter { it.isNotBlank() }.joinToString(" "))
-            }
-            if (coreTitle.isNotBlank() && normalize(coreTitle) != normalize(searchTitle)) {
-                add(listOf(coreTitle, primaryArtist.ifBlank { cleanArtist }).filter { it.isNotBlank() }.joinToString(" "))
-                add(coreTitle)
-            }
-            add(searchTitle)
-        }.distinct().filter { it.isNotBlank() && it != query }
-        val fallbackBest = fallbackQueries.firstNotNullOfOrNull { fallback ->
-            pick(searchSongs(query = fallback, limit = 30, prefetchStreams = prefetchStreams))
-        } ?: if (baseBest == null) {
-            // Tier 5 (LastWave-Desktop parity): Songs-only search can return
-            // covers/remixes that crowd out the real track. Query unfiltered
-            // searchMixed() with the same strict take/duration/artist vetoes.
-            val mixedQueries = listOfNotNull(
-                listOf(searchTitle, primaryArtist.ifBlank { cleanArtist }).filter { it.isNotBlank() }.joinToString(" "),
-                listOf(coreTitle, primaryArtist).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() },
-            ).distinct()
-            mixedQueries.firstNotNullOfOrNull { mq ->
-                pick(searchMixed(query = mq, limit = 20))
-            }
-        } else null
-        val best = pick(listOfNotNull(fallbackBest, baseBest))
-            ?: throw IOException("No reliable YouTube Music match found for $title by $artist")
-        return best.also {
-            if (matchCache.size > MAX_MATCH_CACHE_ENTRIES) matchCache.clear()
-            matchCache[cacheKey] = it
-        }
-    }
-
-private val PRIMARY_ARTIST_FEAT_REGEX = Regex("(?i)\\s+[(\\[]?(?:feat\\.?|ft\\.?|featuring)\\b")
-private val PRIMARY_ARTIST_COMMA_KEEP_REGEX = Regex("(?i),\\s*(the|and)\\b")
-private val PRIMARY_ARTIST_SPLIT_REGEX = Regex("\\s*[,&]\\s*")
-private val CORE_TITLE_HANDLE_REGEX = Regex("@\\w+")
-private val CORE_TITLE_NOISE_REGEX = Regex("(?i)[(\\[][^)\\]]*(?:video|official|lyric|audio|visuali[sz]er|amv|\\bmv\\b|remaster|hd|4k)[^)\\]]*[)\\]]")
-private val CORE_TITLE_DASH_REGEX = Regex("\\s[-–—]\\s")
-private val ARTIST_STOP_WORDS = setOf("the", "and", "feat", "ft", "featuring", "with")
-
-internal fun primaryArtistForMatch(artist: String): String {
-    val head = artist.substringBefore(';').trim()
-    if (head.isBlank()) return ""
-    val beforeFeat = PRIMARY_ARTIST_FEAT_REGEX.split(head, limit = 2).firstOrNull()?.trim().orEmpty()
-    if (beforeFeat.isBlank()) return ""
-    if (PRIMARY_ARTIST_COMMA_KEEP_REGEX.containsMatchIn(beforeFeat) && !beforeFeat.contains(" & ")) {
-        return beforeFeat
-    }
-    val lower = beforeFeat.lowercase()
-    if (lower == "unknown artist" || lower == "various artists" || lower == "unknown") return ""
-    return PRIMARY_ARTIST_SPLIT_REGEX.split(beforeFeat, limit = 2).firstOrNull()?.trim().orEmpty()
-}
-
-private fun meaningfulArtistMatch(candidateArtist: String, wantedArtist: String): Boolean {
-    val normC = TextMatch.normalize(candidateArtist)
-    val normW = TextMatch.normalize(wantedArtist)
-    if (normW.isBlank() || normC.isBlank()) return false
-    if (normC.contains(normW) || normW.contains(normC)) return true
-    val cTokens = TextMatch.tokens(candidateArtist).filterNot { it in ARTIST_STOP_WORDS }
-    val wTokens = TextMatch.tokens(wantedArtist).filterNot { it in ARTIST_STOP_WORDS }
-    if (cTokens.isEmpty() || wTokens.isEmpty()) {
-        return TextMatch.similarity(candidateArtist, wantedArtist) >= 35
-    }
-    return TextMatch.similarity(cTokens.joinToString(" "), wTokens.joinToString(" ")) >= 35
-}
-
-internal fun candidateSharesArtist(candidate: YouTubeMusicTrack, artist: String): Boolean {
-    if (artist.isBlank()) return true
-    val primary = primaryArtistForMatch(artist)
-    val normCArtist = TextMatch.normalize(candidate.artist)
-    val normCTitle = TextMatch.normalize(candidate.title)
-    for (candidateArtist in listOfNotNull(artist, primary.takeIf { it.isNotBlank() })) {
-        val normW = TextMatch.normalize(candidateArtist)
-        if (normW.isBlank()) continue
-        if (meaningfulArtistMatch(candidate.artist, candidateArtist) ||
-            normCArtist.contains(normW) ||
-            (normCArtist.isNotBlank() && normW.contains(normCArtist)) ||
-            normCTitle.contains(normW)
-        ) {
-            return true
-        }
-    }
-    val artistTokens = TextMatch.tokens(artist)
-        .filterTo(mutableSetOf()) { it.length >= 2 && it !in ARTIST_STOP_WORDS }
-    if (artistTokens.isEmpty()) return false
-    val hay = TextMatch.tokens("${candidate.artist} ${candidate.title}")
-    return artistTokens.any { it in hay }
-}
-
-internal fun coreSongTitle(title: String, artist: String): String {
-    val noHandle = title.replace(CORE_TITLE_HANDLE_REGEX, " ")
-    val noNoise = noHandle.replace(CORE_TITLE_NOISE_REGEX, " ")
-    var core = PRIMARY_ARTIST_FEAT_REGEX.split(noNoise, limit = 2).firstOrNull().orEmpty()
-    val dash = CORE_TITLE_DASH_REGEX.find(core)
-    if (dash != null && artist.isNotBlank()) {
-        val head = core.substring(0, dash.range.first)
-        val normArtist = TextMatch.normalize(artist)
-        val normHead = TextMatch.normalize(head)
-        if (normHead.isNotBlank() && normArtist.isNotBlank() &&
-            (normArtist.contains(normHead) || normHead.contains(normArtist))
-        ) {
-            core = core.substring(dash.range.last + 1)
-        }
-    }
-    return core.trim().replace(Regex("\\s+"), " ")
-}
-
-internal suspend fun InnerTubeMusicApi.findBestMatchOrNullImpl(
-        title: String,
-        artist: String,
-        prefetchStreams: Boolean = false,
-        expectedDurationMs: Long? = null,
-    ): YouTubeMusicTrack? = try {
-        findBestMatchImpl(title, artist, prefetchStreams, expectedDurationMs = expectedDurationMs)
-    } catch (cancellation: kotlinx.coroutines.CancellationException) {
-        throw cancellation
-    } catch (_: Exception) {
-        null
-    }
-
-    /**
-     * SimpMusic / Metrolist / ArchiveTune style broad search for downloads.
-     * Same scoring as playback but across multiple query variants
-     * (title+artist, title-only, base/cleaned title) so a track that plays
-     * still resolves for download even when the first strict query misses.
-     * Never throws (except cancellation) — returns ranked candidates,
-     * best first, possibly empty.
-     */
-internal suspend fun InnerTubeMusicApi.findDownloadCandidatesImpl(
-        title: String,
-        artist: String,
-        excludedVideoIds: Set<String> = emptySet(),
-        limit: Int = 6,
-    ): List<YouTubeMusicTrack> = withContext(Dispatchers.IO) {
-        if (title.isBlank()) return@withContext emptyList()
-        val cleanArtist = artist.takeUnless {
-            it.isBlank() || it.equals("Unknown artist", ignoreCase = true)
-        }.orEmpty()
-        val cleanTitle = baseTitle(title).trim().ifBlank { title.trim() }
-        val queries = linkedSetOf(
-            listOf(title.trim(), cleanArtist).filter { it.isNotBlank() }.joinToString(" "),
-            title.trim(),
-            listOf(cleanTitle, cleanArtist).filter { it.isNotBlank() }.joinToString(" "),
-            cleanTitle,
-        ).filter { it.isNotBlank() }.take(4)
-        val merged = linkedMapOf<String, YouTubeMusicTrack>()
-        for (query in queries) {
-            try {
-                val results = searchSongs(query = query, limit = 15, prefetchStreams = false)
-                for (track in results) {
-                    if (track.videoId.isBlank() || track.videoId in excludedVideoIds) continue
-                    merged.putIfAbsent(track.videoId, track)
-                }
-            } catch (cancellation: kotlinx.coroutines.CancellationException) {
-                throw cancellation
-            } catch (_: Exception) {
-            }
-            // Enough to try: downloads resolve candidates serially, so a
-            // huge list only burns the per-track budget. Ten ranked
-            // candidates across the query variants is plenty.
-            if (merged.size >= 10) break
-        }
-        if (merged.isEmpty()) return@withContext emptyList()
-        val ranked = merged.values.sortedByDescending { matchScore(it, title, cleanArtist) }
-        val plausible = ranked.filter { candidate ->
-            TextMatch.isSafeTitleMatch(candidate.title, title, cleanArtist)
-        }
-        plausible.take(limit.coerceIn(1, 10))
-    }
-
-internal suspend fun InnerTubeMusicApi.isPlayableImpl(title: String, artist: String): Boolean =
-        findBestMatchOrNullImpl(title, artist) != null
-
-    /** Warms the cached web config (api key/version/visitor data) so the
-     *  first playback's fast path can attach visitor data without an extra
-     *  blocking fetch. Safe to call from a startup coroutine; never throws. */
 internal suspend fun InnerTubeMusicApi.preWarmPlaybackImpl() {
-        val config = runCatching { getWebConfig() }.getOrNull()
-        val visitor = config?.visitorData?.takeIf { isValidVisitorData(it) } ?: FALLBACK_TOKEN_SESSION
-        // BotGuard builds its WebView on the main thread (~85 ms on the OnePlus Pad);
-        // started 0.8 s after launch it landed in the feed's first frames.
-        delay(BOTGUARD_PREWARM_DELAY_MS)
-        runCatching { BotGuardTokenGenerator.preWarm(visitor) }
+        // Only warm visitorData/web config on IO; initializing WebView on cold start
+        // triggered Chromium init ANRs (LASTWAVE-ANDROID-109 / LASTWAVE-ANDROID-1ME).
+        // BotGuardTokenGenerator.mintToken() creates the WebView lazily when needed.
+        runCatching { getWebConfig() }
     }
-
-private const val BOTGUARD_PREWARM_DELAY_MS = 4_000L
-

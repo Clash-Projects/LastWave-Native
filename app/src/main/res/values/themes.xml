@@ -32,4 +32,16 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
         <item name="splashScreenIconSize">@dimen/splashscreen_icon_size_no_background</item>
     </style>
+    <style name="Theme.LastWave.Splash.Desktop" parent="Theme.LastWave.Splash">
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/ic_splash_logo_desktop</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_desktop</item>
+    </style>
+    <style name="Theme.LastWave.Splash.White" parent="Theme.LastWave.Splash">
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/ic_splash_logo_white</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_white</item>
+    </style>
+    <style name="Theme.LastWave.Splash.Black" parent="Theme.LastWave.Splash">
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="s">@drawable/ic_splash_logo_black</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo_black</item>
+    </style>
 </resources>

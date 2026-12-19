@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">नया संगीत रिलीज़</string>
+    <string name="release_notifications_description">आपके यूट्यूब म्यूजिक की नई रिलीज़ फीड से ताज़ा संगीत</string>
+    <string name="release_notifications_title">नया संगीत बाहर है</string>
+</resources>

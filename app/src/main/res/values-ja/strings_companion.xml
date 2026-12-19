@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">プレイリスト、いいね曲、リスニング履歴を PC でマージします。いずれかのデバイスに存在するトラックは、同期中に元に戻すことができます。</string>
+    <string name="companion_library_sync">ライブラリを同期</string>
+    <string name="companion_library_syncing">Syncing library…</string>
+    <string name="companion_library_done">ライブラリが同期されました。</string>
+    <string name="companion_library_disabled">PC の Desktop リモート設定でライブラリの同期を有効にします。</string>
+    <string name="companion_library_too_large">ライブラリが大きすぎて同期できません。</string>
+    <string name="companion_library_failed">ライブラリを同期できませんでした。両方のアプリが接続されているときにもう一度お試しください。</string>
+    <string name="companion_title">デスクトップリモート</string>
+    <string name="companion_settings_subtitle">ローカルネットワーク上のLastWave Desktopを制御する</string>
+    <string name="companion_back">戻る</string>
+    <string name="companion_connected">%1$s に接続しました</string>
+    <string name="companion_connecting">%1$s に接続中</string>
+    <string name="companion_forget">デスクトップを削除する</string>
+    <string name="companion_pair_instructions">お使いのコンピュータでは、LastWaveの設定 → 統合 → デスクトップリモートを開き、QRコードのペアリングを表示します。両方のデバイスを同じネットワークに接続します。</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">LastWave Desktop に表示される QR コードをスキャン</string>
+    <string name="companion_manual_pair">コードを手動で入力してください</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">ペア</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">デスクトップに表示されているペアリングコードを入力します。</string>
+    <string name="companion_expired_code">このコードは無効または期限切れです。デスクトップに新しいコードを作成してください。</string>
+    <string name="companion_pairing_revoked">デスクトップはこのペアリングを取り消しました。再接続する新しいペアリングコードを作成します。</string>
+    <string name="companion_desktop_unreachable">LastWave Desktopにアクセスできませんでした。両方のデバイスが同じネットワーク上にあることを確認してください。</string>
+    <string name="companion_certificate_changed">デスクトップのIDがペアリングと一致しません。アドレスを確認し、自分のデスクトップからもう一度ペアリングしてください。</string>
+    <string name="companion_selection_changed">この選択はデスクトップで変更されました。更新されたキューからもう一度試すか、検索してください。</string>
+    <string name="companion_up_next">次へ</string>
+    <string name="companion_queue_empty">デスクトップのキューが空です。</string>
+    <string name="companion_add_tracks">トラックを追加</string>
+    <string name="companion_search_label">デスクトップでトラックを検索</string>
+    <string name="companion_search">検索</string>
+    <string name="companion_search_empty">トラックが見つかりません。</string>
+    <string name="companion_queue_add">追加</string>
+    <string name="companion_seek">再生位置</string>
+    <string name="companion_volume">デスクトップの音量</string>
+    <string name="companion_no_track">デスクトップ上で再生されているものはありません</string>
+    <string name="companion_buffering">Buffering…</string>
+    <string name="companion_previous">前のトラック</string>
+    <string name="companion_next">次のトラック</string>
+    <string name="companion_play">再生</string>
+    <string name="companion_pause">一時停止</string>
+</resources>

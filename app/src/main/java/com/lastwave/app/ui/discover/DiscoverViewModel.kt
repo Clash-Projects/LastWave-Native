@@ -106,7 +106,7 @@ class DiscoverViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, endReached = false) }
-            repository.reset()
+            repository.reset(clearShown = false)
             try {
                 repository.nextBatch(INITIAL_BATCH_SIZE)
                 _uiState.update { it.copy(isRefreshing = false, tracks = repository.getCachedFeed()) }
@@ -118,7 +118,7 @@ class DiscoverViewModel @Inject constructor(
 
     fun surpriseMe() {
         viewModelScope.launch {
-            repository.reset()
+            repository.reset(clearShown = false)
             _uiState.update { it.copy(isLoading = true, endReached = false) }
             try {
                 repository.nextBatch(INITIAL_BATCH_SIZE)
@@ -146,8 +146,7 @@ class DiscoverViewModel @Inject constructor(
                     return@launch
                 }
                 val title = PlaylistNamer.generateUniqueName(playlistRepository.titles())
-                val subtitle = PlaylistNamer.subtitleFor("discover")
-                playlistRepository.save(title, subtitle, "discover", tracks, discoverSignature = signature)
+                playlistRepository.save(title, "Discover Feed", "discover", tracks, discoverSignature = signature)
                 _uiState.update { it.copy(saveResultMessage = "Saved as \"$title\"") }
             } catch (cancellation: CancellationException) {
                 throw cancellation

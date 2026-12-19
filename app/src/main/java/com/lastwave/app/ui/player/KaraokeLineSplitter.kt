@@ -91,7 +91,7 @@ fun packBalanced(widths: List<Float>, maxWidth: Float): List<IntRange> {
  * line (unstated `remember` with no width key), so a line measured against a
  * transient width — first composition during the panel crossfade, an async
  * layout-cache fill, a provider upgrade reusing an item slot — can freeze as
- * one giant row that runs past the screen edge (Apple/Paxsenix word-sync
+ * one giant row that runs past the screen edge (Apple word-sync
  * lines are the usual victims: long enough to overflow, short enough to
  * look like they should fit). Short sub-lines render as identical single
  * rows under ANY measured width, so the symptom is impossible by
@@ -198,7 +198,7 @@ fun LyricLine.splitKaraokeToFit(
 
 /**
  * Word-merge normalization (Metrolist rule): providers emit fragments at
- * wildly different granularities — Apple/Paxsenix words, BetterLyrics
+ * wildly different granularities — Apple words, BetterLyrics
  * spans, Kugou KRC characters, lone punctuation tokens — and every
  * renderer inserts a display space after each syllable. Without merging,
  * `hello`+`,` renders as `hello ,` and Kugou `Hel`+`lo` as `Hel lo`.

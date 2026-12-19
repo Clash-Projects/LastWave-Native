@@ -52,6 +52,17 @@ class MusicHapticsAnalyzer(
     @Volatile
     var isAnalysisActive: Boolean = false
 
+    /**
+     * Called when a pulse is dropped, with the reason. Every one of these paths
+     * used to return silently, so a whole song could produce nothing with the
+     * feature switched on and leave no trace anywhere. Wired to the playback
+     * diagnostics by the controller.
+     */
+    @Volatile
+    var dropReporter: ((reason: String, leadMs: Long, ceilingMs: Long) -> Unit)? = null
+
+    private var droppedPulses = 0L
+
     // Current stream format
     private var encoding = C.ENCODING_INVALID
     private var channels = 0
@@ -103,11 +114,14 @@ class MusicHapticsAnalyzer(
         presentationTimeUs: Long,
         positionUs: () -> Long,
         playbackSpeed: () -> Float,
+        bufferDepthUs: () -> Long = { C.TIME_UNSET },
     ) {
         if (!isAnalysisActive || format == null || !buffer.hasRemaining()) return
         if (!ensureFormat(format)) return
 
         val data = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        // Once per buffer, not per window: the depth is a field read on the sink.
+        val ceilingMs = leadCeilingMs(bufferDepthUs())
         var frameIndex = 0L
         while (data.remaining() >= bytesPerFrame) {
             // 2x decimation (filters are designed for sr/2). Averaging the pair,
@@ -135,8 +149,15 @@ class MusicHapticsAnalyzer(
                 windowBassAccum = 0f
                 windowVocalAccum = 0f
                 windowCount = 0
-                evaluate(bassRms, vocalRms) {
-                    leadTimeMs(presentationTimeUs, frameIndex, positionUs, playbackSpeed)
+                evaluate(bassRms, vocalRms) { reportRejection ->
+                    leadTimeMs(
+                        presentationTimeUs = presentationTimeUs,
+                        frameIndex = frameIndex,
+                        positionUs = positionUs,
+                        playbackSpeed = playbackSpeed,
+                        leadCeilingMs = ceilingMs,
+                        reportRejection = reportRejection,
+                    )
                 }
             }
         }
@@ -203,9 +224,20 @@ class MusicHapticsAnalyzer(
         frameIndex: Long,
         positionUs: () -> Long,
         playbackSpeed: () -> Float,
+        leadCeilingMs: Long,
+        reportRejection: Boolean,
     ): Long? {
         val nowUs = runCatching { positionUs() }.getOrDefault(Long.MIN_VALUE)
-        if (nowUs == Long.MIN_VALUE || presentationTimeUs == C.TIME_UNSET) return null
+        if (presentationTimeUs == C.TIME_UNSET) {
+            if (reportRejection) reportDrop("no presentation time on the buffer", 0L, leadCeilingMs)
+            return null
+        }
+        if (nowUs == Long.MIN_VALUE) {
+            // The sink has not started its clock: its own position is still
+            // CURRENT_POSITION_NOT_SET. Nothing can be timed against it.
+            if (reportRejection) reportDrop("the sink reports no audible position", 0L, leadCeilingMs)
+            return null
+        }
         // The onset is detected at the END of the analysis window it fell in
         // (after the fast envelope has risen), so stamp the pulse at the start
         // of that window: about 10 ms earlier, where the beat actually begins.
@@ -218,13 +250,26 @@ class MusicHapticsAnalyzer(
         // Unknown or implausible timing drops the pulse. It used to fire at
         // once (lead 0): hundreds of ms before its beat, felt as random taps.
         return when {
-            mediaLeadMs in 0..MAX_LEAD_MS -> (mediaLeadMs / speed).toLong()
+            mediaLeadMs in 0..leadCeilingMs -> (mediaLeadMs / speed).toLong()
             mediaLeadMs in -MAX_LATE_MS until 0 -> 0L
-            else -> null
+            mediaLeadMs > leadCeilingMs -> {
+                if (reportRejection) reportDrop("ahead of the audible position", mediaLeadMs, leadCeilingMs)
+                null
+            }
+            else -> {
+                if (reportRejection) reportDrop("behind the audible position", mediaLeadMs, leadCeilingMs)
+                null
+            }
         }
     }
 
-    private inline fun evaluate(bassRms: Float, vocalRms: Float, lead: () -> Long?) {
+    /**
+     * @param lead resolves the lead time for one window; its argument asks whether a
+     *   rejection may be reported. The rhythm level below reads the same clock every
+     *   10 ms, and reporting those rejections filled the shared playback history with
+     *   one line per second of silence, pushing real events out of it.
+     */
+    private inline fun evaluate(bassRms: Float, vocalRms: Float, lead: (Boolean) -> Long?) {
         fastBassEnv = if (bassRms > fastBassEnv) fastBassEnv * 0.45f + bassRms * 0.55f
         else fastBassEnv * 0.85f + bassRms * 0.15f
         slowBassEnv = slowBassEnv * 0.96f + bassRms * 0.04f
@@ -248,7 +293,7 @@ class MusicHapticsAnalyzer(
         vocalFloor = followFloor(vocalFloor, fastVocalEnv)
         val bassLevel = aboveFloor(fastBassEnv, bassFloor, bassPeak, 0.006f)
         val midLevel = aboveFloor(fastVocalEnv, vocalFloor, vocalPeak, 0.005f)
-        lead()?.let { pulseListener.onRhythmLevel(max(bassLevel, MID_WEIGHT * midLevel), it) }
+        lead(false)?.let { pulseListener.onRhythmLevel(max(bassLevel, MID_WEIGHT * midLevel), it) }
         val vocalRatio = fastVocalEnv / max(slowVocalEnv, 0.004f)
 
         // Relative (gain-independent) onset tests plus a small absolute floor
@@ -261,7 +306,7 @@ class MusicHapticsAnalyzer(
         if (!isKick && !isAccent) return
         framesSinceAnyTrigger = 0
         if (isKick) framesSinceBassTrigger = 0
-        val leadTimeMs = lead() ?: return
+        val leadTimeMs = lead(true) ?: return
         pulseListener.onHapticPulse(
             bassEnergy = if (isKick) max(normBass, 0.55f) else normBass,
             vocalEnergy = normVocal,
@@ -269,6 +314,31 @@ class MusicHapticsAnalyzer(
             isSharpTransient = isKick && bassRatio > 1.55f,
             leadTimeMs = leadTimeMs,
         )
+    }
+
+    /**
+     * How far ahead of the audible position a buffer may legitimately sit: the
+     * AudioTrack's own depth plus a margin for the renderer's. This used to be a
+     * fixed 5 s, which silently dropped every pulse on a device that buffers
+     * deeper than that (the sink's own comment notes 4.6 s of software gain
+     * behind the AudioTrack buffer), so the bound now follows the sink and a
+     * rejected pulse is reported instead of vanishing.
+     */
+    internal fun leadCeilingMs(bufferDepthUs: Long): Long =
+        if (bufferDepthUs == C.TIME_UNSET || bufferDepthUs <= 0L) {
+            DEFAULT_LEAD_CEILING_MS
+        } else {
+            ((bufferDepthUs / 1000L) + LEAD_CEILING_MARGIN_MS)
+                .coerceIn(DEFAULT_LEAD_CEILING_MS, MAX_LEAD_CEILING_MS)
+        }
+
+    private fun reportDrop(reason: String, leadMs: Long, ceilingMs: Long) {
+        droppedPulses++
+        // First one always, then a sample: a device that drops every pulse would
+        // otherwise write a log line per pulse, which is the whole log.
+        if (droppedPulses == 1L || droppedPulses % DROP_REPORT_EVERY == 0L) {
+            dropReporter?.invoke(reason, leadMs, ceilingMs)
+        }
     }
 
     private fun followFloor(floor: Float, env: Float) =
@@ -317,7 +387,12 @@ class MusicHapticsAnalyzer(
     private companion object {
         const val DECIMATION = 2
         // Tablets buffer ~2.7 s of PCM ahead of the speaker; 1.5 s dropped every pulse.
-        const val MAX_LEAD_MS = 5_000L
+        const val DEFAULT_LEAD_CEILING_MS = 5_000L
+        /** Extra headroom over the measured AudioTrack depth. */
+        const val LEAD_CEILING_MARGIN_MS = 2_000L
+        /** Beyond this a timestamp is bogus, not a deep buffer. */
+        const val MAX_LEAD_CEILING_MS = 20_000L
+        const val DROP_REPORT_EVERY = 100L
         /** A pulse this late still lands within the motor's own spin-up time. */
         const val MAX_LATE_MS = 30L
         const val BASS_COOLDOWN_S = 0.110f

@@ -300,7 +300,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -336,7 +335,7 @@ import kotlin.math.roundToInt
 
 /**
  * Dynamic ambient lyrics background overlay.
- * Derives colors strictly from the track cover-art palette (ambientColor, ambientCompanion, ambientDeep).
+ * Uses the single cover-art accent at different opacities.
  * Slowly modulates the atmospheric orbs line-by-line as lyrics advance, ensuring:
  *  1. Micro-shifts: consecutive lines maintain cohesive color harmony with very subtle, gentle differentiation.
  *  2. Zero visibility issues: controlled luminance and dark base keep synchronized text crisp and clear.
@@ -349,20 +348,18 @@ internal fun LyricsDynamicAmbientBackdrop(
     progressState: StateFlow<PlaybackProgressState>,
     lyricsOffsetMs: Long,
     ambientColor: Color,
-    ambientCompanion: Color,
-    ambientDeep: Color,
     bgWidth: Float,
     bgHeight: Float,
     bgMaxDimension: Float,
     modifier: Modifier = Modifier,
 ) {
-    val lyricsBackdropAlpha by animateFloatAsState(
+    val lyricsBackdropAlphaState = animateFloatAsState(
         targetValue = if (isLyricsTab) 1f else 0f,
         animationSpec = tween(350),
         label = "lyricsBackdropAlpha",
     )
 
-    if (lyricsBackdropAlpha <= 0.001f) return
+    if (!isLyricsTab && lyricsBackdropAlphaState.value <= 0.001f) return
 
     val lines = (lyricsState as? LyricsUiState.Success)?.lines.orEmpty()
     val activeLineState = remember(lines, lyricsOffsetMs) {
@@ -385,87 +382,74 @@ internal fun LyricsDynamicAmbientBackdrop(
     // Micro-modulation strictly bounded within the cover art's palette tone:
     // angle advances gently per line index:
     val lineAngle = activeLine * 0.35f
-    val shiftRatio1 = sin(lineAngle) * 0.05f + 0.06f
-    val shiftRatio2 = cos(lineAngle * 0.70f) * 0.05f + 0.06f
-    val shiftRatio3 = sin(lineAngle * 0.50f + 1f) * 0.04f + 0.05f
-
-    val targetColor1 = lerp(ambientColor, ambientCompanion, shiftRatio1)
-    val targetColor2 = lerp(ambientCompanion, ambientDeep, shiftRatio2)
-    val targetColor3 = lerp(ambientDeep, ambientColor, shiftRatio3)
-
-    val animatedColor1 by animateColorAsState(
-        targetValue = targetColor1,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor1",
-    )
-    val animatedColor2 by animateColorAsState(
-        targetValue = targetColor2,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor2",
-    )
-    val animatedColor3 by animateColorAsState(
-        targetValue = targetColor3,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor3",
-    )
-
     // Gentle spatial drift of the orbs (subtle 2% to 4% offset)
     val targetCenterX1 = 0.25f + sin(lineAngle * 0.45f) * 0.04f
     val targetCenterY1 = 0.22f + cos(lineAngle * 0.45f) * 0.03f
     val targetCenterX2 = 0.86f - cos(lineAngle * 0.55f) * 0.04f
     val targetCenterY2 = 0.67f + sin(lineAngle * 0.55f) * 0.03f
 
-    val animCenterX1 by animateFloatAsState(targetCenterX1, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterX1")
-    val animCenterY1 by animateFloatAsState(targetCenterY1, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterY1")
-    val animCenterX2 by animateFloatAsState(targetCenterX2, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterX2")
-    val animCenterY2 by animateFloatAsState(targetCenterY2, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterY2")
+    val animCenterX1State = animateFloatAsState(targetCenterX1, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterX1")
+    val animCenterY1State = animateFloatAsState(targetCenterY1, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterY1")
+    val animCenterX2State = animateFloatAsState(targetCenterX2, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterX2")
+    val animCenterY2State = animateFloatAsState(targetCenterY2, tween(1400, easing = LinearOutSlowInEasing), label = "lyricCenterY2")
 
     Box(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = lyricsBackdropAlpha }
+            .graphicsLayer { alpha = lyricsBackdropAlphaState.value }
     ) {
         // Dark scrim underlay to protect contrast and eliminate visibility issues
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.36f)))
 
-        // Primary, Secondary, and Deep anchor orbs drawn in drawBehind with identical visuals
+        // Opacity gives the single accent depth without introducing another hue.
+        val orbColors1 = remember(ambientColor) {
+            arrayOf(
+                0f to ambientColor.copy(alpha = 0.50f),
+                0.48f to ambientColor.copy(alpha = 0.18f),
+                1f to Color.Transparent,
+            )
+        }
+        val orbColors2 = remember(ambientColor) {
+            arrayOf(
+                0f to ambientColor.copy(alpha = 0.44f),
+                0.50f to ambientColor.copy(alpha = 0.15f),
+                1f to Color.Transparent,
+            )
+        }
+        val orbBrush3 = remember(ambientColor, bgWidth, bgHeight, bgMaxDimension) {
+            Brush.radialGradient(
+                0f to ambientColor.copy(alpha = 0.36f),
+                0.55f to ambientColor.copy(alpha = 0.12f),
+                1f to Color.Transparent,
+                center = Offset(bgWidth * 0.18f, bgHeight * 0.84f),
+                radius = bgMaxDimension * 0.70f,
+            )
+        }
         Box(
             Modifier
                 .fillMaxSize()
                 .drawBehind {
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor1.copy(alpha = 0.50f),
-                            0.48f to animatedColor1.copy(alpha = 0.18f),
-                            1f to Color.Transparent,
-                            center = Offset(bgWidth * animCenterX1, bgHeight * animCenterY1),
+                            *orbColors1,
+                            center = Offset(bgWidth * animCenterX1State.value, bgHeight * animCenterY1State.value),
                             radius = bgMaxDimension * 0.85f,
                         )
                     )
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor2.copy(alpha = 0.44f),
-                            0.50f to animatedColor2.copy(alpha = 0.15f),
-                            1f to Color.Transparent,
-                            center = Offset(bgWidth * animCenterX2, bgHeight * animCenterY2),
+                            *orbColors2,
+                            center = Offset(bgWidth * animCenterX2State.value, bgHeight * animCenterY2State.value),
                             radius = bgMaxDimension * 0.78f,
                         )
                     )
-                    drawRect(
-                        brush = Brush.radialGradient(
-                            0f to animatedColor3.copy(alpha = 0.36f),
-                            0.55f to animatedColor3.copy(alpha = 0.12f),
-                            1f to Color.Transparent,
-                            center = Offset(bgWidth * 0.18f, bgHeight * 0.84f),
-                            radius = bgMaxDimension * 0.70f,
-                        )
-                    )
+                    drawRect(brush = orbBrush3)
                 }
         )
     }
 }
 
-internal val ambientPaletteCache = androidx.collection.LruCache<String, Triple<Color, Color, Color>>(64)
+internal val ambientPaletteCache = androidx.collection.LruCache<String, Color>(64)
 
 internal val AppleMusicFallbackGradient = listOf(
     Color(0xFF202020),

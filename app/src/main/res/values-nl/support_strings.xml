@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Ondersteuning LastWave</string>
+    <string name="support_eyebrow">Tevreden over LastWay?</string>
+    <string name="support_headline">Ondersteuning van LastWave\'s ontwikkeling!</string>
+    <string name="support_body">LastWave blijft voor altijd gratis. Een ster of elke donatie helpt om muziek te laten stromen. Bedankt om hier te zijn.</string>
+    <string name="support_donate">Doneren</string>
+    <string name="support_star">Ster the repo</string>
+    <string name="support_opt_out">Niet meer weergeven</string>
+    <string name="support_close">Sluit ondersteuningskaart</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Sluit beschikbaar in %1$d seconde</item>
+        <item quantity="other">Sluiten beschikbaar in %1$d seconden</item>
+    </plurals>
+    <string name="support_expand_short">Neem een kijkje</string>
+    <string name="support_donate_title">Laat de golven aankomen</string>
+    <string name="support_donate_body">Kies een manier om LastWave te ondersteunen. Elk beetje betekent veel.</string>
+    <string name="support_back">Terug naar support opties</string>
+    <string name="support_coffee">Koop mij een Koffie</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">USDT alleen. Kies het overeenkomende netwerk voor het verzenden.</string>
+    <string name="support_usdt_network">GEBRUIKT · %1$s</string>
+    <string name="support_copy_address">Kopieer %1$s adres</string>
+    <string name="support_copied">Gekoppeld</string>
+</resources>

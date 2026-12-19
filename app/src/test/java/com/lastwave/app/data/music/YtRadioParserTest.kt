@@ -230,4 +230,18 @@ class YtRadioParserTest {
         assertEquals("radio_cont_token", result.continuationToken)
         assertEquals("RDAMVMchained", result.automixPlaylistId)
     }
+
+    @Test
+    fun parseSongRenderers_skipsCounterpartVideoTwin() {
+        val root = json.parseToJsonElement("""
+            {"contents": [{"playlistPanelVideoWrapperRenderer": {
+                "primaryRenderer": {"playlistPanelVideoRenderer": {
+                    "videoId": "song1", "title": {"runs": [{"text": "This Life"}]}}},
+                "counterpart": [{"counterpartRenderer": {"playlistPanelVideoRenderer": {
+                    "videoId": "omv1", "title": {"runs": [{"text": "This Life (Official Video)"}]}}}}]
+            }}]}
+        """.trimIndent())
+
+        assertEquals(listOf("song1"), api.parseSongRenderers(root).map { it.videoId })
+    }
 }

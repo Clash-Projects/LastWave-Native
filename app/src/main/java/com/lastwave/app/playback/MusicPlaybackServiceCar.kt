@@ -91,7 +91,7 @@ internal fun MusicPlaybackService.setCurrentTrackLiked(liked: Boolean) {
 
 // shortcut: car mode stands for "projecting", same as InternalDirectOutput.currentRoute.
 internal fun MusicPlaybackService.isCarMode(): Boolean = carConnected ||
-    (getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType ==
+    (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
         android.content.res.Configuration.UI_MODE_TYPE_CAR
 
 /** Loads the synced lines of [track] once; the car tick then shows the line being sung. */
@@ -202,7 +202,7 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
      * providers pick the version of the song by it, and without it some
      * return another cut (one with only half the song, for example).
      */
-private suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack): String? {
+internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack): String? {
         val durationMs = withTimeoutOrNull(ORIGIN_OS_DURATION_WAIT_MS) {
             musicPlayer.state.first { state ->
                 state.current?.let(OriginOsMusicCard::trackKeyOf) == OriginOsMusicCard.trackKeyOf(track) &&
@@ -271,6 +271,7 @@ internal fun MusicPlaybackService.demoteIfIdle() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
         isPlaybackForeground = false
+        cancelNotificationOrdered()
     }
 
 internal fun MusicPlaybackService.resolveCarSearchQuery(query: String?, extras: Bundle?): String {

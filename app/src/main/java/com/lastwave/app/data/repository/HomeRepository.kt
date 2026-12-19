@@ -2,8 +2,6 @@ package com.lastwave.app.data.repository
 
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
-import com.lastwave.app.data.model.FriendEntry
-import com.lastwave.app.data.model.FriendsEnvelope
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.model.RecentTracksEnvelope
 import com.lastwave.app.data.model.TopAlbumsEnvelope
@@ -15,6 +13,7 @@ import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmErrors
 import com.lastwave.app.data.network.LastFmException
+import com.lastwave.app.data.network.lastFmBodyOrThrow
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -120,12 +119,7 @@ class HomeRepository @Inject constructor(
 
     private suspend fun fetchStatsBody(params: Map<String, String>): Result<String> = try {
         val response = api.get(params)
-        val body = response.body()?.string()
-        if (body.isNullOrBlank()) {
-            Result.failure(LastFmException("Last.fm HTTP ${response.code()}"))
-        } else {
-            Result.success(body)
-        }
+        Result.success(response.lastFmBodyOrThrow())
     } catch (e: CancellationException) {
         currentCoroutineContext().ensureActive()
         Result.failure(e)
@@ -133,17 +127,7 @@ class HomeRepository @Inject constructor(
         Result.failure(e)
     }
 
-    private fun parseLastFmError(body: String): LastFmException? {
-        if (body.isBlank()) return null
-        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
-        if (!root.containsKey("error")) return null
-        val errCode = root["error"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
-        val errMsg = root["message"]?.jsonPrimitive?.contentOrNull
-        return LastFmException(LastFmErrors.friendlyMessage(errCode, errMsg), errCode)
-    }
-
-    /** Every fetch below takes an optional [username] override for viewing
-     *  a friend's profile (see fetchFriends/§ Home friend-switching). */
+    /** Every fetch below takes an optional [username] override (the selected stats account). */
     suspend fun fetchRecentTracks(
         page: Int = 1,
         limit: Int = 50,
@@ -177,34 +161,8 @@ class HomeRepository @Inject constructor(
         limit: Int,
     ): Result<RecentTracksPage> = try {
         if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
-            val chartResponse = api.get(
-                mapOf(
-                    "method" to "chart.gettoptracks",
-                    "limit" to limit.toString(),
-                    "page" to page.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
-            )
-            val body = chartResponse.body()?.string().orEmpty()
-            val parsed = json.decodeFromString<TopTracksFullEnvelope>(body)
-            val tracks = parsed.toptracks?.track?.tracks.orEmpty().filter { it.name.isNotBlank() }.map {
-                RecentTrack(
-                    name = it.name,
-                    artist = it.artist,
-                    image = it.image,
-                    url = it.url,
-                    date = null,
-                )
-            }
-            Result.success(
-                RecentTracksPage(
-                    nowPlaying = null,
-                    tracks = tracks,
-                    page = page,
-                    totalPages = 10,
-                )
-            )
+            // No account: nothing to list (global charts live on the Feed, from YouTube Music).
+            Result.success(RecentTracksPage(nowPlaying = null, tracks = emptyList(), page = page, totalPages = 1))
         } else {
             val response = api.get(
                 mapOf(
@@ -217,7 +175,7 @@ class HomeRepository @Inject constructor(
                     "format" to "json",
                 )
             )
-            val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
+            val body = response.lastFmBodyOrThrow()
             val parsed = json.decodeFromString<RecentTracksEnvelope>(body)
             if (parsed.error != null || parsed.recenttracks == null) {
                 throw LastFmException(LastFmErrors.friendlyMessage(parsed.error, parsed.message), parsed.error)
@@ -341,14 +299,14 @@ class HomeRepository @Inject constructor(
                     artists?.topartists != null ||
                     albums?.topalbums != null
                 if (!hasValidStats) {
-                    val failure = parseLastFmError(infoBody)
-                        ?: parseLastFmError(tracksBody)
-                        ?: parseLastFmError(artistsBody)
-                        ?: parseLastFmError(albumsBody)
-                        ?: infoResult.exceptionOrNull()
-                        ?: tracksResult.exceptionOrNull()
-                        ?: artistsResult.exceptionOrNull()
-                        ?: albumsResult.exceptionOrNull()
+                    // Prefer a coded Last.fm error from any of the four parallel
+                    // requests over a generic network/HTTP failure, so an error
+                    // like a private profile or rate limit is not hidden by an
+                    // earlier timeout or 5xx.
+                    val failures = listOf(infoResult, tracksResult, artistsResult, albumsResult)
+                        .mapNotNull { it.exceptionOrNull() }
+                    val failure = failures.firstOrNull { it is LastFmException && it.code != null }
+                        ?: failures.firstOrNull()
                         ?: LastFmException("Last.fm stats unavailable")
                     return@coroutineScope Result.failure(failure)
                 }
@@ -384,28 +342,25 @@ class HomeRepository @Inject constructor(
     suspend fun fetchTopTracksForPeriod(period: String = "overall", limit: Int = 50, username: String? = null): Result<List<HomeTrack>> = try {
         val session = requireSession()
         val targetUser = username ?: session.username
-        val response = if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
-            api.get(
-                mapOf(
-                    "method" to "chart.gettoptracks",
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
-            )
-        } else {
-            api.get(
-                mapOf(
-                    "method" to "user.gettoptracks",
-                    "user" to targetUser,
-                    "period" to period,
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
+        if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
+            // No account: the global chart comes from YouTube Music.
+            return Result.success(
+                innerTube.fetchCharts().take(limit).map {
+                    HomeTrack(name = it.title, artist = it.artist, artworkUrl = it.artworkUrl, timestampMillis = null, playCount = 0, videoId = it.videoId)
+                },
             )
         }
-        val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
+        val response = api.get(
+            mapOf(
+                "method" to "user.gettoptracks",
+                "user" to targetUser,
+                "period" to period,
+                "limit" to limit.toString(),
+                "api_key" to session.apiKey,
+                "format" to "json",
+            )
+        )
+        val body = response.lastFmBodyOrThrow()
         val parsed = json.decodeFromString<TopTracksFullEnvelope>(body)
         if (parsed.error != null) {
             throw LastFmException(LastFmErrors.friendlyMessage(parsed.error, parsed.message), parsed.error)
@@ -431,28 +386,19 @@ class HomeRepository @Inject constructor(
     suspend fun fetchTopArtistsForPeriod(period: String = "overall", limit: Int = 30, username: String? = null): Result<List<HomeArtistItem>> = try {
         val session = requireSession()
         val targetUser = username ?: session.username
-        val response = if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
-            api.get(
-                mapOf(
-                    "method" to "chart.gettopartists",
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
+        // No account: no artist chart (YouTube Music has none to offer here).
+        if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) return Result.success(emptyList())
+        val response = api.get(
+            mapOf(
+                "method" to "user.gettopartists",
+                "user" to targetUser,
+                "period" to period,
+                "limit" to limit.toString(),
+                "api_key" to session.apiKey,
+                "format" to "json",
             )
-        } else {
-            api.get(
-                mapOf(
-                    "method" to "user.gettopartists",
-                    "user" to targetUser,
-                    "period" to period,
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
-            )
-        }
-        val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
+        )
+        val body = response.lastFmBodyOrThrow()
         val jsonElem = json.parseToJsonElement(body).jsonObject
         if (jsonElem.containsKey("error")) {
             val errCode = jsonElem["error"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
@@ -507,7 +453,7 @@ class HomeRepository @Inject constructor(
                     "format" to "json",
                 )
             )
-            val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
+            val body = response.lastFmBodyOrThrow()
             val jsonElem = json.parseToJsonElement(body).jsonObject
             if (jsonElem.containsKey("error")) {
                 val errCode = jsonElem["error"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
@@ -611,30 +557,6 @@ class HomeRepository @Inject constructor(
                 Result.success(HomeInitialData(resolvedStats, recent, topTracks))
             }
         }
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    /** user.getfriends — always the SIGNED-IN user's own friends list
-     *  (never a friend-of-a-friend's — Last.fm's `user` param here is
-     *  always the current session's username, unlike every fetch above). */
-    suspend fun fetchFriends(limit: Int = 50): Result<List<FriendEntry>> = try {
-        val session = requireSession()
-        val response = api.get(
-            mapOf(
-                "method" to "user.getfriends",
-                "user" to session.username,
-                "limit" to limit.toString(),
-                "api_key" to session.apiKey,
-                "format" to "json",
-            )
-        )
-        val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
-        val parsed = json.decodeFromString<FriendsEnvelope>(body)
-        if (parsed.error != null) {
-            throw LastFmException(LastFmErrors.friendlyMessage(parsed.error, parsed.message), parsed.error)
-        }
-        Result.success(parsed.friends?.user.orEmpty())
     } catch (e: Exception) {
         Result.failure(e)
     }

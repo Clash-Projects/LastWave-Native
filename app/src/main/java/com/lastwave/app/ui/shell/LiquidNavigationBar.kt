@@ -62,6 +62,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
+import com.lastwave.app.ui.theme.frostedNavigationGlass
+import com.lastwave.app.ui.theme.navigationRailTint
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
 import io.github.fletchmckee.liquid.liquid
@@ -73,6 +75,10 @@ import kotlin.math.roundToInt
 internal data class LiquidNavigationItem(val label: String, val icon: ImageVector)
 internal enum class LiquidNavigationStyle { Tabs, Material3 }
 private val LensShape = CircleShape
+private val LensAmbientShadow = Color.Black.copy(alpha = 0.08f)
+private val LensSpotShadow = Color.Black.copy(alpha = 0.16f)
+private val LensDarkTint = Color.White.copy(alpha = 0.012f)
+private val LensLightTint = Color.White.copy(alpha = 0.018f)
 
 @Composable
 internal fun LiquidNavigationBar(
@@ -116,7 +122,7 @@ private fun LiquidNavigationBarContent(
     var touchY by remember { mutableFloatStateOf(0f) }
     var captionAtPress by remember { mutableIntStateOf(selectedIndex) }
     var releaseGeneration by remember { mutableIntStateOf(0) }
-    val lift by animateFloatAsState(
+    val liftState = animateFloatAsState(
         if (pressed) 1f else 0f,
         spring(dampingRatio = 0.90f, stiffness = 520f),
         label = "liquidDropLift",
@@ -147,7 +153,7 @@ private fun LiquidNavigationBarContent(
     val neutralInk = ink.copy(alpha = 0.92f)
     val pageColor = MaterialTheme.colorScheme.background
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val railTint = railTint(isDark)
+    val railTint = navigationRailTint(isDark)
     val railState = rememberLiquidState()
     val railHeight = if (compact) 60.dp else 64.dp
     val pressedScale = railHeight.value / (railHeight.value - 8f)
@@ -207,7 +213,7 @@ private fun LiquidNavigationBarContent(
                     .padding(20.dp),
             ) {
                 Box(Modifier.matchParentSize().background(surfaceColor, CircleShape)
-                    .navigationRail(pageState, railTint, blurRadius = 1.5.dp))
+                    .frostedNavigationGlass(pageState, CircleShape, railTint, blurRadius = 1.5.dp))
                 NavigationGlyphs(
                     items, selectedIndex, captionIndex, compact, ink, ink,
                     captured = true, onSelect = {}, modifier = Modifier.fillMaxSize().padding(4.dp),
@@ -215,7 +221,7 @@ private fun LiquidNavigationBarContent(
             }
             // A has an opaque theme background. This covers the clearer source copy
             // completely, including the antialiased edges of text and icons.
-            Box(Modifier.matchParentSize().background(surfaceColor, CircleShape).navigationRail(pageState, railTint))
+            Box(Modifier.matchParentSize().background(surfaceColor, CircleShape).frostedNavigationGlass(pageState, CircleShape, railTint))
             Box(
                 Modifier.fillMaxSize().padding(4.dp).selectableGroup()
                     .pointerInput(count, isRtl, lensPx, tabPx) {
@@ -283,7 +289,7 @@ private fun LiquidNavigationBarContent(
                     Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {
                         IntOffset((currentPosition() * tabPx + (tabPx - lensPx) / 2f).roundToInt(), 0)
                     }.width(lensWidth).fillMaxHeight().graphicsLayer {
-                        val amount = lift.coerceIn(0f, 1f)
+                        val amount = liftState.value.coerceIn(0f, 1f)
                         val flow = ((currentPosition() - trailingPosition.value) * 2f).coerceIn(-1f, 1f)
                         // Keep the clearer selection window visible at rest,
                         // as in the first build; never blend doubled glyphs.
@@ -295,12 +301,12 @@ private fun LiquidNavigationBarContent(
                         shape = LensShape
                         clip = false
                         shadowElevation = (1.5.dp.toPx() + 3.5.dp.toPx() * amount)
-                        ambientShadowColor = Color.Black.copy(alpha = 0.08f)
-                        spotShadowColor = Color.Black.copy(alpha = 0.16f)
+                        ambientShadowColor = LensAmbientShadow
+                        spotShadowColor = LensSpotShadow
                     }.testTag("liquid_navigation_lens")
-                        .liquidBubbleHighlight(isDark) { 0.25f + 0.75f * lift.coerceIn(0f, 1f) }
+                        .liquidBubbleHighlight(isDark) { 0.25f + 0.75f * liftState.value.coerceIn(0f, 1f) }
                         .liquid(railState) {
-                            val amount = lift.coerceIn(0f, 1f)
+                            val amount = liftState.value.coerceIn(0f, 1f)
                             shape = LensShape
                             frost = 0.dp
                             refraction = 0.08f + 0.37f * amount
@@ -309,7 +315,7 @@ private fun LiquidNavigationBarContent(
                             // Chromatic separation belongs to manipulation, not rest.
                             dispersion = 0.14f * amount
                             saturation = 1.10f
-                            tint = Color.White.copy(alpha = if (isDark) 0.012f else 0.018f)
+                            tint = if (isDark) LensDarkTint else LensLightTint
                         },
                 )
             }
@@ -329,7 +335,7 @@ internal fun LiquidNavigationPill(
     Box(
         modifier.railShadow()
             .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .navigationRail(liquidState, railTint(isDark))
+            .frostedNavigationGlass(liquidState, CircleShape, navigationRailTint(isDark))
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
@@ -342,9 +348,6 @@ internal fun LiquidNavigationPill(
         )
     }
 }
-
-private fun railTint(isDark: Boolean): Color =
-    if (isDark) Color(0xFF111319).copy(alpha = 0.32f) else Color.White.copy(alpha = 0.30f)
 
 private fun Modifier.railShadow(): Modifier = shadow(
     8.dp, CircleShape, clip = false,
@@ -359,16 +362,4 @@ private fun Modifier.captureHeadroom(padding: Dp): Modifier = layout { measurabl
     val height = constraints.maxHeight
     val placeable = measurable.measure(Constraints.fixed(width + inset * 2, height + inset * 2))
     layout(width, height) { placeable.place(-inset, -inset) }
-}
-
-// 12dp matches the mini player's base glass blur so the docked row reads as one frost.
-private fun Modifier.navigationRail(state: LiquidState, color: Color, blurRadius: Dp = 12.dp): Modifier = liquid(state) {
-    shape = CircleShape
-    frost = blurRadius
-    refraction = 0.07f
-    curve = 0.12f
-    edge = 0.012f
-    saturation = 1.1f
-    dispersion = 0.01f
-    tint = color
 }

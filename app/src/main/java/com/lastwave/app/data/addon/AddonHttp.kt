@@ -14,6 +14,7 @@ internal class AddonHttpResponse(
     val cacheState: String? = null,
     val timingMs: Map<String, Double> = emptyMap(),
     val elapsedMs: Long = 0,
+    val retryAfter: String? = null,
 ) {
     val isSuccessful: Boolean get() = code in 200..299
 }
@@ -45,7 +46,7 @@ internal suspend fun Call.awaitAddonResponse(): AddonHttpResponse = suspendCance
                             val value = match.groupValues[2].toDoubleOrNull()
                             if (name in allowedTimings && value != null && value.isFinite() && value >= 0) name to value else null
                         }.take(16).toMap()
-                    AddonHttpResponse(it.code, body, state, timings, (System.nanoTime() - started) / 1_000_000)
+                    AddonHttpResponse(it.code, body, state, timings, (System.nanoTime() - started) / 1_000_000, it.header("Retry-After"))
                 }
             } catch (e: Exception) {
                 continuation.resumeWithException(e)

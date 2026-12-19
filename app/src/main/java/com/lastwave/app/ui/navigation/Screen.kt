@@ -13,19 +13,19 @@ sealed class Screen(val route: String) {
 
     // Bottom-nav swipeable tabs (Home module wires these + the pager together)
     data object Home : Screen("home")
-    data object Create : Screen("create")
     data object Playlist : Screen("playlist")
 
     // Pushed screens, slide-in from the right (matches PAGE_TRANSITIONS in nav.js)
     data object Discover : Screen("discover")
     data object Genres : Screen("genres")
     data object ListeningStats : Screen("listening_stats")
+    data object Wrapped : Screen("wrapped")
     data object Search : Screen("search?q={q}") {
         fun createRoute(query: String = "") = if (query.isBlank()) "search" else "search?q=${encodeArg(query)}"
     }
     data object Settings : Screen("settings")
+    data object DesktopRemote : Screen("desktop_companion")
     data object Storage : Screen("storage")
-    data object Friends : Screen("friends")
     data object Downloads : Screen("downloads")
     data object ProviderModules : Screen("provider_modules")
     data object HomeSections : Screen("home_sections")
@@ -48,8 +48,10 @@ sealed class Screen(val route: String) {
     data object FeedPlaylistDetail : Screen("feed_playlist/{playlistId}") {
         fun createRoute(playlistId: String) = "feed_playlist/${encodeArg(playlistId)}"
     }
-    data object PlaylistDetail : Screen("playlist_detail/{playlistId}") {
-        fun createRoute(playlistId: Long) = "playlist_detail/$playlistId"
+    data object PlaylistDetail : Screen("playlist_detail/{playlistId}?offlineId={offlineId}") {
+        fun createRoute(playlistId: Long, offlinePlaylistId: String? = null) =
+            if (offlinePlaylistId.isNullOrBlank()) "playlist_detail/$playlistId"
+            else "playlist_detail/$playlistId?offlineId=${encodeArg(offlinePlaylistId)}"
     }
     data object ArtistDetail : Screen("artist_detail/{artistName}?browseId={browseId}") {
         fun createRoute(artistName: String, browseId: String? = null): String {
@@ -64,14 +66,6 @@ sealed class Screen(val route: String) {
             val encArtist = encodeArg(artistName)
             val encBrowseId = if (!browseId.isNullOrBlank()) encodeArg(browseId) else ""
             return "album_detail/$encTitle?artistName=$encArtist&browseId=$encBrowseId"
-        }
-    }
-    data object FriendProfile : Screen("friend_profile/{username}?displayName={displayName}&avatarUrl={avatarUrl}") {
-        fun createRoute(username: String, displayName: String? = null, avatarUrl: String? = null): String {
-            val encName = encodeArg(username)
-            val encDisplay = if (!displayName.isNullOrBlank()) encodeArg(displayName) else ""
-            val encAvatar = if (!avatarUrl.isNullOrBlank()) encodeArg(avatarUrl) else ""
-            return "friend_profile/$encName?displayName=$encDisplay&avatarUrl=$encAvatar"
         }
     }
 

@@ -9,6 +9,7 @@ import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.data.artwork.ArtworkRepository
 import com.lastwave.app.data.artwork.DeferredArtworkLookup
 import com.lastwave.app.data.local.AccentMode
+import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.data.local.MiscSettings
@@ -51,6 +52,7 @@ data class ThemeUiState(
     /** Settings' "Use Application Font" toggle — see ui/theme/Type.kt for
      *  what turning it off falls back to. */
     val useCustomFont: Boolean = true,
+    val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
     val useBoldFont: Boolean = false,
     /** Experimental liquid-glass materials (Settings → Experimental). When
      *  true, container roles in [colorScheme] are semi-translucent and the
@@ -78,7 +80,6 @@ class ThemeRepository @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
     private val paletteExtractor: NowPlayingPaletteExtractor,
     private val artworkRepository: ArtworkRepository,
-    private val homeRepository: HomeRepository,
     private val applicationScope: CoroutineScope,
 ) {
     /** Hex captured from the device wallpaper, when accentMode == DYNAMIC and
@@ -135,8 +136,11 @@ class ThemeRepository @Inject constructor(
         // disk cache), so this recomputes automatically the moment a
         // result lands, rather than needing a one-shot synchronous URL.
         applicationScope.launch {
-            combine(nowPlayingTrackKey, nowPlayingArtworkUrl, artworkRepository.resolved) { key, direct, resolvedMap ->
-                key?.let { direct ?: resolvedMap[it] }
+            // Off: no full-cover decode per track, and the accent stays null so the
+            // theme below is not rebuilt (whole-app recompose) on every track change.
+            val enabled = settingsPreferences.settings.map { it.dynamicNowPlayingEnabled }.distinctUntilChanged()
+            combine(nowPlayingTrackKey, nowPlayingArtworkUrl, artworkRepository.resolved, enabled) { key, direct, resolvedMap, on ->
+                key?.takeIf { on }?.let { direct ?: resolvedMap[it] }
             }.distinctUntilChanged().collect { url ->
                 nowPlayingAccent.value = if (url.isNullOrBlank()) {
                     null
@@ -244,7 +248,7 @@ class ThemeRepository @Inject constructor(
         dynamicHex,
         nowPlayingAccent,
         settingsPreferences.settings.distinctUntilChangedBy {
-            Triple(it.dynamicNowPlayingEnabled, it.useCustomFont, it.useBoldFont)
+            listOf(it.dynamicNowPlayingEnabled, it.useCustomFont, it.appFont, it.useBoldFont)
         },
     ) { prefs: ThemePrefs, dynamic: String?, nowPlaying: ArtworkAccent?, misc: MiscSettings ->
         val isAmoled = prefs.amoled
@@ -287,7 +291,7 @@ class ThemeRepository @Inject constructor(
         // The cover owns the palette while there is one: blended 40% into the
         // wallpaper theme and muted, every song ended up the same generic tint.
         val (darkScheme, lightScheme) = if (nowPlayingActive) {
-            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, nowPlaying.second, isAmoled, useLegacy)
+            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
         } else {
             baseDark to baseLight
         }
@@ -300,6 +304,7 @@ class ThemeRepository @Inject constructor(
             mode = prefs.accentMode,
             accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
             useCustomFont = misc.useCustomFont,
+            appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,
@@ -383,28 +388,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
 
-    /** Turning this on used to just flip the DataStore flag and wait for
-     *  Home's own poll loop to eventually call updateNowPlayingArtwork() —
-     *  if the user was sitting on Settings (as anyone testing the toggle
-     *  would be) that could mean no visible change until they next visited
-     *  Home. Now enabling it also fetches the current now-playing status
-     *  directly, so the accent updates right away wherever the toggle was
-     *  flipped from, same as Home's own poll cycle would produce. */
-    suspend fun setDynamicNowPlaying(enabled: Boolean) {
-        settingsPreferences.setDynamicNowPlaying(enabled)
-        if (enabled) refreshNowPlayingImmediately()
-    }
-
-    private suspend fun refreshNowPlayingImmediately() {
-        try {
-            val page = homeRepository.fetchRecentTracks(page = 1, limit = 1).getOrNull()
-            val track = page?.nowPlaying
-            updateNowPlayingArtwork(track?.name, track?.artist?.displayName)
-        } catch (e: Exception) {
-            // Best-effort only — the regular Home poll loop will catch up
-            // once the user visits Home, same as before this method existed.
-        }
-    }
+    suspend fun setDynamicNowPlaying(enabled: Boolean) = settingsPreferences.setDynamicNowPlaying(enabled)
 
     fun refreshWallpaperAccent() {
         dynamicHex.value = getSystemWallpaperColorHex()

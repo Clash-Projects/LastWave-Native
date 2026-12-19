@@ -46,7 +46,10 @@ class SearchHistoryRepository @Inject constructor(
 
     private fun loadHistory(): List<String> {
         val raw = prefs.getString(KEY_HISTORY, null) ?: return emptyList()
-        return runCatching { json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
+        val history = runCatching { json.decodeFromString<List<String>>(raw) }.getOrDefault(emptyList())
+        val capped = history.take(MAX_HISTORY_ITEMS)
+        if (capped.size != history.size) saveHistory(capped)
+        return capped
     }
 
     private fun saveHistory(list: List<String>) {
@@ -57,6 +60,6 @@ class SearchHistoryRepository @Inject constructor(
     companion object {
         private const val PREFS_NAME = "lastwave_search_history"
         private const val KEY_HISTORY = "recent_queries"
-        private const val MAX_HISTORY_ITEMS = 25
+        private const val MAX_HISTORY_ITEMS = 10
     }
 }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">अपने पीसी के साथ प्लेलिस्ट, पसंद किए गए गाने और सुनने का इतिहास मर्ज करें। किसी भी डिवाइस पर मौजूद ट्रैक को सिंक के दौरान वापस जोड़ा जा सकता है।</string>
+    <string name="companion_library_sync">लाइब्रेरी सिंक करें</string>
+    <string name="companion_library_syncing">लाइब्रेरी सिंक हो रही है...</string>
+    <string name="companion_library_done">पुस्तकालय समन्वयित हुए।</string>
+    <string name="companion_library_disabled">अपने पीसी पर डेस्कटॉप रिमोट सेटिंग्स में लाइब्रेरी सिंक सक्षम करें।</string>
+    <string name="companion_library_too_large">इस सिंक के लिए लाइब्रेरी बहुत बड़ी है.</string>
+    <string name="companion_library_failed">लाइब्रेरी को सिंक नहीं किया जा सका. दोनों ऐप्स कनेक्ट होने पर पुनः प्रयास करें।</string>
+    <string name="companion_title">डेस्कटॉप रिमोट</string>
+    <string name="companion_settings_subtitle">अपने स्थानीय नेटवर्क पर LastWave डेस्कटॉप को नियंत्रित करें</string>
+    <string name="companion_back">वापस</string>
+    <string name="companion_connected">%1$s से जुड़ा</string>
+    <string name="companion_connecting">%1$s से कनेक्ट हो रहा है</string>
+    <string name="companion_forget">डेस्कटॉप भूल जाओ</string>
+    <string name="companion_pair_instructions">अपने कंप्यूटर पर, LastWave सेटिंग्स → इंटीग्रेशन → डेस्कटॉप रिमोट खोलें और पेयरिंग क्यूआर कोड दिखाएं। दोनों डिवाइस को एक ही नेटवर्क से कनेक्ट करें।</string>
+    <string name="companion_scan">QR कोड स्कैन करें</string>
+    <string name="companion_scan_prompt">LastWave डेस्कटॉप पर दिखाए गए QR कोड को स्कैन करें</string>
+    <string name="companion_manual_pair">कोड को मैन्युअल रूप से दर्ज करें</string>
+    <string name="companion_code">युग्मन कोड</string>
+    <string name="companion_pair">जोड़ी</string>
+    <string name="companion_pairing">जोड़ी बनाना...</string>
+    <string name="companion_invalid_code">अपने डेस्कटॉप पर दिखाया गया संपूर्ण पेयरिंग कोड दर्ज करें।</string>
+    <string name="companion_expired_code">यह कोड अमान्य है या समाप्त हो चुका है. अपने डेस्कटॉप पर एक नया बनाएं.</string>
+    <string name="companion_pairing_revoked">डेस्कटॉप ने इस युग्मन को निरस्त कर दिया. पुन: कनेक्ट करने के लिए एक नया युग्मन कोड बनाएं।</string>
+    <string name="companion_desktop_unreachable">LastWave डेस्कटॉप तक नहीं पहुंच सका. सुनिश्चित करें कि यह खुला है और दोनों डिवाइस एक ही नेटवर्क पर हैं।</string>
+    <string name="companion_certificate_changed">डेस्कटॉप पहचान युग्मन से मेल नहीं खाती. पता जांचें और अपने डेस्कटॉप से ​​दोबारा जोड़ें।</string>
+    <string name="companion_selection_changed">यह चयन डेस्कटॉप पर बदल गया. अद्यतन कतार से पुनः प्रयास करें या खोजें।</string>
+    <string name="companion_up_next">आगे</string>
+    <string name="companion_queue_empty">डेस्कटॉप कतार खाली है.</string>
+    <string name="companion_add_tracks">ट्रैक जोड़ें</string>
+    <string name="companion_search_label">डेस्कटॉप पर ट्रैक खोजें</string>
+    <string name="companion_search">खोजें</string>
+    <string name="companion_search_empty">कोई ट्रैक नहीं मिला.</string>
+    <string name="companion_queue_add">जोड़ें</string>
+    <string name="companion_seek">प्लेबैक स्थिति</string>
+    <string name="companion_volume">डेस्कटॉप वॉल्यूम</string>
+    <string name="companion_no_track">डेस्कटॉप पर कुछ भी नहीं चल रहा है</string>
+    <string name="companion_buffering">बफ़रिंग...</string>
+    <string name="companion_previous">पिछला ट्रैक</string>
+    <string name="companion_next">अगला ट्रैक</string>
+    <string name="companion_play">खेलो</string>
+    <string name="companion_pause">विराम</string>
+</resources>

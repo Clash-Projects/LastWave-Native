@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Flet afspilningslister, lide sange, og lyttehistorik med din pc. Spor, der findes på begge enheder kan tilføjes tilbage under en synkronisering.</string>
+    <string name="companion_library_sync">Synkroniser bibliotek</string>
+    <string name="companion_library_syncing">Synkroniserer bibliotek…</string>
+    <string name="companion_library_done">Biblioteker synkroniseret.</string>
+    <string name="companion_library_disabled">Aktiver bibliotek synkronisering i Desktop fjernindstillinger på din pc.</string>
+    <string name="companion_library_too_large">Biblioteket er for stort til denne synkronisering.</string>
+    <string name="companion_library_failed">Kunne ikke synkronisere biblioteket. Prøv igen, når begge apps er tilsluttet.</string>
+    <string name="companion_title">Desktop fjernbetjening</string>
+    <string name="companion_settings_subtitle">Kontroller LastWave Desktop på dit lokale netværk</string>
+    <string name="companion_back">Tilbage</string>
+    <string name="companion_connected">Forbundet til %1$s</string>
+    <string name="companion_connecting">Forbinder til %1$s</string>
+    <string name="companion_forget">Glem skrivebordet</string>
+    <string name="companion_pair_instructions">På din computer, åbne LastWave indstillinger → Integrationer → Skrivebord fjernbetjening og vise parring QR kode. Tilslut begge enheder til det samme netværk.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Scan QR-koden som vises på LastWave Desktop</string>
+    <string name="companion_manual_pair">Indtast koden manuelt</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Par</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Indtast hele parringskoden som vises på dit skrivebord.</string>
+    <string name="companion_expired_code">Denne kode er ugyldig eller udløbet. Opret en ny på skrivebordet.</string>
+    <string name="companion_pairing_revoked">desktoppen tilbagekaldte dette par. Opret en ny parringskode for at genoprette forbindelsen.</string>
+    <string name="companion_desktop_unreachable">Kunne ikke nå LastWave Desktop. Sørg for at den er åben og begge enheder er på det samme netværk.</string>
+    <string name="companion_certificate_changed">Skrivebordsidentiteten matcher ikke parret. Tjek adressen og parret igen fra dit eget skrivebord.</string>
+    <string name="companion_selection_changed">Dette valg er ændret på skrivebordet. Prøv igen fra den opdaterede kø eller søgning.</string>
+    <string name="companion_up_next">Op næste</string>
+    <string name="companion_queue_empty">Skrivebordskø er tom.</string>
+    <string name="companion_add_tracks">Tilføj spor</string>
+    <string name="companion_search_label">Søg spor på skrivebordet</string>
+    <string name="companion_search">Søg</string>
+    <string name="companion_search_empty">Ingen spor fundet.</string>
+    <string name="companion_queue_add">Tilføj</string>
+    <string name="companion_seek">Afspilnings position</string>
+    <string name="companion_volume">Skrivebords lydstyrke</string>
+    <string name="companion_no_track">Intet at spille på skrivebordet</string>
+    <string name="companion_buffering">Buffering…</string>
+    <string name="companion_previous">Forrige nummer</string>
+    <string name="companion_next">Næste nummer</string>
+    <string name="companion_play">Afspil</string>
+    <string name="companion_pause">Pause</string>
+</resources>

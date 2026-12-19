@@ -98,3 +98,9 @@ plan.md
 
 .agents/
 builds/
+
+.impeccable/
+scratch/
+
+# Wrapped web prototype (reference only, do not commit)
+wrapped-prototype/

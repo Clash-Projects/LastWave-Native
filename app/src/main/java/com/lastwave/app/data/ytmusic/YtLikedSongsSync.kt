@@ -236,8 +236,15 @@ class YtLikedSongsSync @Inject constructor(
             // connecting alone imported every YouTube like and liked every local song.
             // Hearts tapped meanwhile stay in the journal and go once it is turned on.
             if (!preferences.syncEnabled.first()) return@sync
+            val pendingForAccount = initial.pending.filter { it.account == account }
+            if (pendingForAccount.isNotEmpty()) {
+                com.lastwave.app.playback.PlaybackDiagnostics.event(
+                    "YtSync",
+                    "pending=${pendingForAccount.size} likes=${pendingForAccount.count { it.liked }} unlikes=${pendingForAccount.count { !it.liked }}",
+                )
+            }
             val submitted = mutableSetOf<Long>()
-            for (change in initial.pending.filter { it.account == account }) {
+            for (change in pendingForAccount) {
                 if (auth.connection.value != connection) return@sync
                 var track = change.track.toGenerated()
                 var videoId = track.youtubeVideoIdOrNull()
@@ -269,7 +276,13 @@ class YtLikedSongsSync @Inject constructor(
             if (auth.connection.value != connection) return@sync
             val result = innerTube.fetchPlaylist("LM") ?: return@sync
             // A missing continuation page is never evidence of an unlike.
-            if (!result.isComplete || auth.connection.value != connection) return@sync
+            if (!result.isComplete || auth.connection.value != connection) {
+                com.lastwave.app.playback.PlaybackDiagnostics.event(
+                    "YtSync",
+                    "lm-incomplete count=${result.tracks.size} submitted=${submitted.size} complete=${result.isComplete}",
+                )
+                return@sync
+            }
             val remote = result.tracks.map { song ->
                 GeneratedTrack(song.title, song.artist, song.artworkUrl,
                     "https://music.youtube.com/watch?v=${song.videoId}", album = song.album)

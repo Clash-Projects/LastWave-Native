@@ -66,7 +66,6 @@ internal fun retainFeedSections(
         heavyRotation = fresh.heavyRotation.ifEmpty { previous.heavyRotation },
         becauseYouListenTo = fresh.becauseYouListenTo?.takeIf { it.items.isNotEmpty() } ?: previous.becauseYouListenTo,
         freshFinds = fresh.freshFinds.ifEmpty { previous.freshFinds },
-        friends = fresh.friends.ifEmpty { previous.friends },
         podcastShows = fresh.podcastShows.ifEmpty { previous.podcastShows },
         podcastShelfTitle = if (fresh.podcastShows.isEmpty()) previous.podcastShelfTitle else fresh.podcastShelfTitle,
     ) to newPaged

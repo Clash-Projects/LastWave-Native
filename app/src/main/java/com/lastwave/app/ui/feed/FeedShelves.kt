@@ -152,7 +152,6 @@ import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
-import com.lastwave.app.data.model.FriendEntry
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YouTubePlaylistSummary
@@ -169,7 +168,6 @@ import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMiniTrayData
 import com.lastwave.app.ui.common.TrackMiniTraySheet
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.WindowSizeClass
 import com.lastwave.app.ui.common.rememberWindowSizeClass
 import com.lastwave.app.ui.common.TrackMenuCapabilities
@@ -279,14 +277,7 @@ internal fun HomeShelfCard(
                 content = {
                     itemsIndexed(
                         shelf.items,
-                        key = { _, item ->
-                            when (item) {
-                                is HomeShelfItem.Track -> "t_${item.track.videoId}"
-                                is HomeShelfItem.Playlist -> "p_${item.playlist.id}"
-                                is HomeShelfItem.PodcastEpisode -> "e_${item.videoId}"
-                                is HomeShelfItem.PodcastShow -> "s_${item.browseId}"
-                            }
-                        },
+                        key = { index, _ -> uniqueShelfItemKey(shelf.items, index) },
                         contentType = { _, item -> item::class.java.simpleName },
                     ) { _, shelfItem ->
                         Box(Modifier.animateItem()) {
@@ -767,59 +758,6 @@ internal fun ArtistAvatarCard(
 }
 
 @Composable
-internal fun FriendAvatarCard(
-    friend: FriendEntry,
-    onClick: () -> Unit = {},
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .width(80.dp)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick,
-            ),
-    ) {
-        Surface(
-            onClick = onClick,
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            modifier = Modifier.size(60.dp),
-        ) {
-            if (!friend.avatarUrl.isNullOrBlank()) {
-                AsyncImage(
-                    model = friend.avatarUrl,
-                    contentDescription = friend.displayName,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = friend.displayName.take(1).uppercase(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            text = friend.displayName,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 2.dp),
-        )
-    }
-}
-
-@Composable
 internal fun HomeContainerSection(
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(0.dp),
@@ -931,4 +869,17 @@ internal fun FeedSectionHeader(
             }
         }
     }
+}
+
+/** Lazy keys must be unique: a shelf can list the same video twice, which crashed the row. */
+internal fun uniqueShelfItemKey(items: List<HomeShelfItem>, index: Int): String {
+    val key = shelfItemKey(items[index])
+    return if (items.indexOfFirst { shelfItemKey(it) == key } == index) key else "${key}#$index"
+}
+
+private fun shelfItemKey(item: HomeShelfItem): String = when (item) {
+    is HomeShelfItem.Track -> "t_${item.track.videoId}"
+    is HomeShelfItem.Playlist -> "p_${item.playlist.id}"
+    is HomeShelfItem.PodcastEpisode -> "e_${item.videoId}"
+    is HomeShelfItem.PodcastShow -> "s_${item.browseId}"
 }

@@ -5,6 +5,9 @@ import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.Test
 
 class ZeroVolumePlaybackObserverTest {
@@ -42,7 +45,7 @@ class ZeroVolumePlaybackObserverTest {
     }
 
     @Test
-    fun `attempting to press Play while volume is zero and pauseOnZeroVolume enabled blocks playback and emits snackbar event`() {
+    fun `attempting to press Play while volume is zero and pauseOnZeroVolume enabled blocks playback and emits snackbar event`() = runTest {
         var enabled = true
         val currentVolume = 0
 
@@ -59,8 +62,8 @@ class ZeroVolumePlaybackObserverTest {
         val shouldBlock = observer.shouldBlockPlayAction()
 
         assertThat(shouldBlock).isTrue()
-        val emitted = observer.snackbarEvent.replayCache.firstOrNull()
-        assertThat(emitted).isEqualTo("Increase volume idiot !")
+        assertThat(observer.snackbarEvent.first()).isEqualTo(Unit)
+        assertThat(withTimeoutOrNull(100) { observer.snackbarEvent.first() }).isNull()
     }
 
     @Test
@@ -128,7 +131,7 @@ class ZeroVolumePlaybackObserverTest {
     }
 
     @Test
-    fun `when disabled pressing Play at zero volume works normally without blocking or snackbar`() {
+    fun `when disabled pressing Play at zero volume works normally without blocking or snackbar`() = runTest {
         var enabled = false
 
         val observer = ZeroVolumePlaybackObserver(
@@ -144,7 +147,7 @@ class ZeroVolumePlaybackObserverTest {
         val shouldBlock = observer.shouldBlockPlayAction()
 
         assertThat(shouldBlock).isFalse()
-        assertThat(observer.snackbarEvent.replayCache).isEmpty()
+        assertThat(withTimeoutOrNull(100) { observer.snackbarEvent.first() }).isNull()
     }
 
     @Test
@@ -288,5 +291,76 @@ class ZeroVolumePlaybackObserverTest {
         assertThat(resumeCalled).isFalse()
         assertThat(observer.pausedByZeroVolume).isFalse()
         assertThat(observer.lastKnownVolume).isEqualTo(1)
+    }
+
+    @Test
+    fun `releasing player cancels any pending auto resume`() {
+        var resumes = 0
+        val observer = ZeroVolumePlaybackObserver(
+            isPauseOnZeroVolumeEnabled = { true },
+            isPlaying = { true },
+            onPausePlayback = {},
+            onResumePlayback = { resumes++ },
+            initialVolume = 6,
+        )
+        observer.onVolumeChanged(0, false)
+        observer.unregister()
+        observer.onVolumeChanged(6, false)
+        assertThat(resumes).isEqualTo(0)
+    }
+
+    @Test
+    fun `disabling setting clears pausedByZeroVolume and blocks auto-resume`() {
+        var enabled = true
+        var isPlaying = true
+        var resumeCalled = false
+
+        val observer = ZeroVolumePlaybackObserver(
+            context = null,
+            audioManager = null,
+            isPauseOnZeroVolumeEnabled = { enabled },
+            isPlaying = { isPlaying },
+            onPausePlayback = { isPlaying = false },
+            onResumePlayback = { resumeCalled = true },
+            initialVolume = 10,
+        )
+
+        observer.onVolumeChanged(currentVolume = 0, isMuted = false)
+        assertThat(observer.pausedByZeroVolume).isTrue()
+
+        enabled = false
+        observer.onVolumeChanged(currentVolume = 5, isMuted = false)
+
+        assertThat(resumeCalled).isFalse()
+        assertThat(observer.pausedByZeroVolume).isFalse()
+        assertThat(observer.lastKnownVolume).isEqualTo(5)
+    }
+
+    @Test
+    fun `register refreshes lastKnownVolume from AudioManager when no initialVolume is supplied`() {
+        val audioManager = mockk<AudioManager>(relaxed = true)
+        every { audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) } returns 7
+
+        var enabled = false
+        var pauseCalled = false
+
+        val observer = ZeroVolumePlaybackObserver(
+            context = null,
+            audioManager = audioManager,
+            isPauseOnZeroVolumeEnabled = { enabled },
+            isPlaying = { true },
+            onPausePlayback = { pauseCalled = true },
+            onResumePlayback = {},
+        )
+
+        assertThat(observer.lastKnownVolume).isEqualTo(0)
+
+        enabled = true
+        observer.register()
+        assertThat(observer.lastKnownVolume).isEqualTo(7)
+
+        observer.onVolumeChanged(currentVolume = 0, isMuted = false)
+        assertThat(pauseCalled).isTrue()
+        assertThat(observer.pausedByZeroVolume).isTrue()
     }
 }

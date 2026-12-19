@@ -46,16 +46,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -110,6 +107,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
@@ -120,7 +118,6 @@ import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.PlaylistCover
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -134,20 +131,19 @@ import java.util.Locale
 /**
  * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
- * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * rendering, export bottom sheet (CSV/M3U) and delete — plus the shared track context
  * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
 
-private enum class PlaylistFilter(val label: String) {
-    ALL("All"),
-    LIKED("Liked"),
-    GENERATED("Generated"),
-    YTMUSIC("YT Music"),
-    SPOTIFY("Spotify"),
-    IMPORTED("Imported"),
-    PINNED("Pinned"),
+private enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: Int) {
+    ALL(R.string.pl_filter_all),
+    LIKED(R.string.wave_widget_playlist_liked),
+    GENERATED(R.string.pl_filter_generated),
+    YTMUSIC(R.string.pl_filter_ytmusic),
+    SPOTIFY(R.string.pl_filter_spotify),
+    IMPORTED(R.string.pl_filter_imported),
+    PINNED(R.string.pl_filter_pinned),
 }
 
 private val GENERATED_MODES = setOf(
@@ -194,10 +190,12 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
 fun PlaylistScreen(
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit = {},
-    onOpenGenerator: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val offlinePlaylists by viewModel.offlinePlaylists.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -217,9 +215,14 @@ fun PlaylistScreen(
         }
         coverPickerPlaylistId = null
     }
+    // M3U8 export goes through the system document picker so the user picks
+    // where the file lands; prepareM3u8Export supplies the suggested name.
+    val m3u8ExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        viewModel.completeM3u8Export(uri)
+    }
 
     // Re-reads from Room whenever this tab regains visibility — this is how
-    // a playlist just saved by Generate shows up here without polling.
+    // a playlist just saved elsewhere shows up here without polling.
     LifecycleResumeEffect(Unit) {
         viewModel.load()
         onPauseOrDispose { }
@@ -228,6 +231,8 @@ fun PlaylistScreen(
     var menuTarget by remember { mutableStateOf<Pair<Long, GeneratedTrack>?>(null) }
     var selectedPlaylists by remember { mutableStateOf(setOf<Long>()) }
     var showMultipleDeleteConfirm by remember { mutableStateOf(false) }
+    var renamingOfflinePlaylist by remember { mutableStateOf<LocalOfflineRepository.OfflinePlaylist?>(null) }
+    var deletingOfflinePlaylist by remember { mutableStateOf<LocalOfflineRepository.OfflinePlaylist?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -242,10 +247,13 @@ fun PlaylistScreen(
                 subtitle = if (selectedPlaylists.isNotEmpty()) {
                     stringResource(R.string.pl_select_more_hint)
                 } else {
-                    val totalPlaylistsCount = state.playlists.size + (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0)
+                    val totalPlaylistsCount = state.playlists.size +
+                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0) +
+                        offlinePlaylists.size
                     // A playlist whose remote count is still unknown adds 0 rather than hiding the whole total.
                     val totalTracks = state.playlists.sumOf { it.remoteTrackCount ?: it.tracks.size } +
-                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0)
+                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0) +
+                        offlinePlaylists.sumOf { it.trackUrls.size }
                     stringResource(R.string.pl_count_tracks, totalPlaylistsCount, totalTracks)
                 },
                 actions = {
@@ -378,7 +386,7 @@ fun PlaylistScreen(
                         modifier = Modifier.height(38.dp),
                     ) {
                         Text(
-                            text = filter.label,
+                            text = stringResource(filter.labelRes),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
@@ -387,7 +395,7 @@ fun PlaylistScreen(
                 }
             }
 
-            // Search Bar + Generator button matching Downloads tab design
+            // Search bar matching Downloads tab design
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -400,18 +408,18 @@ fun PlaylistScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            "Search playlists...",
+                            textContext.getString(R.string.pl_search_playlists),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                         )
                     },
                     leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search", modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.wave_widget_search), modifier = Modifier.size(20.dp))
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Clear, contentDescription = textContext.getString(R.string.search_clear_cd), modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -427,26 +435,6 @@ fun PlaylistScreen(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                 )
-
-                FilledTonalButton(
-                    onClick = onOpenGenerator,
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 52.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = "Generator",
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Generator",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
             }
 
             val localSongsPlaylist = remember(state.playlists, searchQuery, selectedFilter) {
@@ -463,7 +451,7 @@ fun PlaylistScreen(
                     .filter { pl ->
                         when (selectedFilter) {
                             PlaylistFilter.ALL -> true
-                            PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals("Liked Songs", ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
+                            PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals(textContext.getString(R.string.spotify_liked_songs_title), ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
                             PlaylistFilter.GENERATED -> pl.mode in GENERATED_MODES || pl.discoverSignature != null
                             PlaylistFilter.YTMUSIC -> pl.isYouTubeOnly || pl.remotePlaylistId != null
                             PlaylistFilter.SPOTIFY -> false
@@ -488,6 +476,22 @@ fun PlaylistScreen(
                 }
             }
 
+            val localSongsPlaylistRecord = remember(state.playlists) {
+                state.playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }
+            }
+            val localTracksByNormUrl = remember(localSongsPlaylistRecord) {
+                localSongsPlaylistRecord?.tracks
+                    ?.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
+                    .orEmpty()
+            }
+            val filteredOfflinePlaylists = remember(offlinePlaylists, searchQuery, selectedFilter) {
+                if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED) {
+                    offlinePlaylists.filter { pl ->
+                        searchQuery.isBlank() || pl.name.contains(searchQuery, ignoreCase = true)
+                    }
+                } else emptyList()
+            }
+
             val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
             // Downloads lives here now (it left the Home/Stats headers): always
@@ -498,7 +502,7 @@ fun PlaylistScreen(
 
             val hasHeroRow = localSongsPlaylist != null || showDownloadsCard
             val heroCardCount = (if (localSongsPlaylist != null) 1 else 0) + (if (showDownloadsCard) 1 else 0)
-            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size
+            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size + filteredOfflinePlaylists.size
             val hasItemsBelow = totalPlaylistCount > 0
 
             Box(
@@ -507,15 +511,18 @@ fun PlaylistScreen(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
                 when {
-                    state.isLoading && state.playlists.isEmpty() && !state.isGenerating -> LoadingState()
-                    !hasHeroRow && filteredPlaylists.isEmpty() && !state.isGenerating &&
-                        effectiveSpotify.isEmpty() -> EmptyState()
+                    state.isLoading && state.playlists.isEmpty() -> LoadingState()
+                    !hasHeroRow && filteredPlaylists.isEmpty() &&
+                        effectiveSpotify.isEmpty() && filteredOfflinePlaylists.isEmpty() -> EmptyState()
                     else -> LazyColumn(
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = FloatingNavDefaults.contentBottomPadding()),
+                        // Keep the header gap fixed instead of scrolling extra top padding away.
+                        contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(TopCurvedSectionClipShape(horizontalInset = 16.dp, cornerRadius = 28.dp)),
+                            .padding(horizontal = 16.dp)
+                            // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
+                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {
@@ -566,12 +573,6 @@ fun PlaylistScreen(
                             }
                         }
 
-                        if (state.isGenerating) {
-                            item(key = "generationProgress", contentType = "generationProgress") {
-                                com.lastwave.app.ui.common.GenerationProgressCard(message = state.generatingMessage)
-                            }
-                        }
-
                         if (state.justSavedBannerVisible) {
                             item(key = "banner") {
                                 LaunchedEffect(state.justSavedBannerVisible) {
@@ -584,7 +585,7 @@ fun PlaylistScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
-                                        "Playlist saved!",
+                                        textContext.getString(R.string.pl_playlist_saved),
                                         modifier = Modifier.padding(14.dp),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         fontWeight = FontWeight.Medium,
@@ -627,7 +628,6 @@ fun PlaylistScreen(
                                     playlist = playlist,
                                     isNewest = isNewest,
                                     position = playlistGroupPosition(globalIndex),
-                                    isRegenerating = state.regeneratingId == playlist.id,
                                     currentTrack = playbackState.current,
                                     isPlaying = playbackState.isPlaying,
                                     playbackSource = playbackState.sourceLabel,
@@ -643,11 +643,6 @@ fun PlaylistScreen(
                                     onEditCover = { coverEditorPlaylistId = playlist.id },
                                     onTogglePin = { viewModel.togglePinned(playlist.id) },
                                     onDownload = { viewModel.downloadPlaylist(playlist.id) },
-                                    onRegenerate = {
-                                        viewModel.regenerate(playlist.id) { newId ->
-                                            onOpenPlaylist(newId)
-                                        }
-                                    },
                                     onDelete = { viewModel.requestDelete(playlist.id) },
                                     onMakeLocal = { viewModel.makeLocal(playlist.id) },
                                     onPlay = {
@@ -662,6 +657,32 @@ fun PlaylistScreen(
                                         selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
                                     },
                                 )
+                            }
+                        }
+
+                        if (filteredOfflinePlaylists.isNotEmpty()) {
+                            itemsIndexed(
+                                items = filteredOfflinePlaylists,
+                                key = { _, pl -> "offline_pl_${pl.id}" },
+                            ) { index, offlinePl ->
+                                val globalIndex = effectiveSpotify.size + filteredPlaylists.size + index
+                                val firstTrack = offlinePl.trackUrls.firstNotNullOfOrNull {
+                                    localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
+                                }
+                                Box(Modifier.animateItem()) {
+                                    OfflinePlaylistCard(
+                                        playlist = offlinePl,
+                                        firstTrack = firstTrack,
+                                        position = playlistGroupPosition(globalIndex),
+                                        onClick = {
+                                            localSongsPlaylistRecord?.id?.let { localId ->
+                                                viewModel.openOfflinePlaylist(localId, offlinePl.id)
+                                            }
+                                        },
+                                        onRename = { renamingOfflinePlaylist = offlinePl },
+                                        onDelete = { deletingOfflinePlaylist = offlinePl },
+                                    )
+                                }
                             }
                         }
                     }
@@ -715,6 +736,14 @@ fun PlaylistScreen(
             onSaveM3u = { viewModel.exportSave(id, ExportFormat.M3U) },
             onShareCsv = { viewModel.exportShare(id, ExportFormat.CSV) },
             onShareM3u = { viewModel.exportShare(id, ExportFormat.M3U) },
+            onSaveM3u8 = {
+                viewModel.prepareM3u8Export(id)?.let { filename ->
+                    if (!com.lastwave.app.ui.common.launchSafely(m3u8ExportLauncher, filename, context)) {
+                        viewModel.cancelPendingM3u8Export()
+                    }
+                }
+            },
+            onShareM3u8 = { viewModel.exportShare(id, ExportFormat.M3U8) },
         )
     }
 
@@ -800,7 +829,7 @@ fun PlaylistScreen(
                         onClick = {
                             coverPickerPlaylistId = playlist.id
                             coverEditorPlaylistId = null
-                            coverPicker.launch(arrayOf("image/*"))
+                            com.lastwave.app.ui.common.launchSafely(coverPicker, arrayOf("image/*"), context)
                         },
                     ) {
                         Text(if (playlist.customCoverUri.isNullOrBlank()) stringResource(R.string.pl_choose_image) else stringResource(R.string.pl_change_image))
@@ -829,6 +858,53 @@ fun PlaylistScreen(
             title = { Text(stringResource(R.string.pl_scrobble_auth_title)) },
             text = { Text(stringResource(R.string.pl_scrobble_auth_text)) },
             confirmButton = { TextButton(onClick = viewModel::dismissDeleteScrobbleAuthRequired) { Text(stringResource(R.string.pl_scrobble_auth_ok)) } },
+        )
+    }
+
+    renamingOfflinePlaylist?.let { target ->
+        var title by remember(target.id) { mutableStateOf(target.name) }
+        AlertDialog(
+            onDismissRequest = { renamingOfflinePlaylist = null },
+            title = { Text(stringResource(R.string.local_rename_playlist)) },
+            text = {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.pl_name_label)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.renameOfflinePlaylist(target.id, title)
+                        renamingOfflinePlaylist = null
+                    },
+                    enabled = title.isNotBlank(),
+                ) { Text(stringResource(R.string.common_rename)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingOfflinePlaylist = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
+
+    deletingOfflinePlaylist?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deletingOfflinePlaylist = null },
+            title = { Text(stringResource(R.string.local_delete_playlist)) },
+            text = { Text(stringResource(R.string.pl_delete_undone)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteOfflinePlaylist(target.id)
+                        deletingOfflinePlaylist = null
+                    },
+                ) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingOfflinePlaylist = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
         )
     }
 

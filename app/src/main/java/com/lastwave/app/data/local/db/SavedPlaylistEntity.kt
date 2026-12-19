@@ -2,10 +2,20 @@ package com.lastwave.app.data.local.db
 
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+
+internal val COMPANION_PLAYLIST_MIGRATION = object : Migration(16, 17) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL("ALTER TABLE saved_playlists ADD COLUMN companionId TEXT")
+        database.execSQL("CREATE UNIQUE INDEX index_saved_playlists_companionId ON saved_playlists (companionId)")
+    }
+}
 
 /**
  * Port of the original's `lw_playlists` localStorage array (playlist.js's
@@ -20,7 +30,7 @@ import androidx.room.Upsert
  * order-preserving track-set signature, used to detect "this exact Discover
  * feed is already saved" — see _discTrackSignature in the original).
  */
-@Entity(tableName = "saved_playlists")
+@Entity(tableName = "saved_playlists", indices = [Index(value = ["companionId"], unique = true)])
 data class SavedPlaylistEntity(
     @PrimaryKey val id: Long,
     val title: String,
@@ -31,6 +41,7 @@ data class SavedPlaylistEntity(
     val discoverSignature: String? = null,
     val customCoverUri: String? = null,
     val isPinned: Boolean = false,
+    val companionId: String? = null,
 )
 
 // Android's CursorWindow caps a single query row at ~2 MB, throwing
@@ -42,7 +53,7 @@ private const val HEADER_COLUMNS =
     "id, title, subtitle, mode, " +
         "CASE WHEN LENGTH(tracksJson) <= 100000 THEN tracksJson ELSE NULL END AS inlineTracksJson, " +
         "COALESCE(LENGTH(tracksJson), 0) AS tracksLength, " +
-        "createdAtMillis, discoverSignature, customCoverUri, isPinned"
+        "createdAtMillis, discoverSignature, customCoverUri, isPinned, companionId"
 
 data class SavedPlaylistHeaderRow(
     val id: Long,
@@ -55,6 +66,7 @@ data class SavedPlaylistHeaderRow(
     val discoverSignature: String? = null,
     val customCoverUri: String? = null,
     val isPinned: Boolean = false,
+    val companionId: String? = null,
 )
 
 @Dao
@@ -88,6 +100,9 @@ interface SavedPlaylistDao {
 
     @Upsert
     suspend fun upsert(entity: SavedPlaylistEntity)
+
+    @Query("UPDATE saved_playlists SET companionId = :companionId WHERE id = :id AND companionId IS NULL")
+    suspend fun assignCompanionId(id: Long, companionId: String)
 
     @Query("UPDATE saved_playlists SET tracksJson = :tracksJson WHERE id = :id AND tracksJson = :expectedTracksJson")
     suspend fun updateTracksIfUnchanged(id: Long, expectedTracksJson: String, tracksJson: String): Int
@@ -147,5 +162,6 @@ private suspend fun SavedPlaylistDao.hydrate(header: SavedPlaylistHeaderRow): Sa
         discoverSignature = header.discoverSignature,
         customCoverUri = header.customCoverUri,
         isPinned = header.isPinned,
+        companionId = header.companionId,
     )
 }

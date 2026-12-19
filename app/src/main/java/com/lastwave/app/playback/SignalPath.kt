@@ -50,6 +50,8 @@ data class UsbDacInfo(
 /** Raw inputs for [evaluateSignalPath]; snapshot on the main thread. */
 data class SignalPathInput(
     val sourceLabel: String,
+    /** Where the stream came from: "YouTube Music", "JioSaavn" or the addon's name. */
+    val streamSource: String? = null,
     val sourceRateHz: Int?,
     val sourceBitDepth: Int?,
     val isLossless: Boolean,
@@ -114,6 +116,7 @@ data class SignalPathReport(
     val checks: List<PathCheck>,
     val bitPerfect: Boolean,
     val sourceLabel: String,
+    val streamSource: String? = null,
     val sourceRateHz: Int?,
     val sourceBitDepth: Int? = null,
     val appRateHz: Int,
@@ -312,7 +315,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
 
     // 5 — App gain staging (fades, ducking and software volume all scale here).
     // Under Poweramp definition, volume override does not fail bit-perfect.
-    if (i.usbExclusiveActive && i.exclusiveHardwareVolume) {
+    if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume) {
         checks += PathCheck(
             R.string.signal_label_appvol,
             R.string.signal_detail_usb_hw_vol,
@@ -335,7 +338,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
 
     // 6 — System gain staging (digital attenuation happens before the DAC,
     // unless the route uses fixed/hardware volume, which never scales PCM).
-    if (i.usbExclusiveActive && i.exclusiveHardwareVolume) {
+    if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume) {
         checks += PathCheck(
             R.string.signal_label_sysvol,
             R.string.signal_detail_usb_hw_vol,
@@ -650,6 +653,7 @@ private fun finishReport(
         checks = checks,
         bitPerfect = isBp,
         sourceLabel = i.sourceLabel,
+        streamSource = i.streamSource,
         sourceRateHz = src,
         sourceBitDepth = i.sourceBitDepth,
         appRateHz = app ?: 0,

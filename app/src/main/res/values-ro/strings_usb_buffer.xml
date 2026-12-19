@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Tampon USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Resetare la valorile implicite</string>
+    <string name="set_usb_buffer_description">Controlează cât de mult audio LastWave se află la coadă pentru ieșire exclusivă USB. Un tampon mai mare poate ajuta la prevenirea abandonurilor, dar o pauză și o căutare poate răspunde mai încet. Implicit este %1$d ms.</string>
+</resources>

@@ -10,7 +10,11 @@ import io.mockk.mockk
 import io.mockk.Runs
 import io.mockk.verify
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
@@ -113,6 +117,41 @@ class ScrobblerClientsTest {
         assertThat(response).isNull()
     }
 
+    @Test fun concurrentMetadataReadsShareWorkWhenOneScreenLeaves() = runBlocking {
+        withTimeout(5_000L) {
+            val started = CompletableDeferred<Unit>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val requests = java.util.concurrent.atomic.AtomicInteger()
+            val client = ListenBrainzClient(http(200, "{}") {
+                requests.incrementAndGet()
+                started.complete(Unit)
+                release.await(3, java.util.concurrent.TimeUnit.SECONDS)
+            }, prefs)
+            val request = Request.Builder().url("https://api.listenbrainz.org/1/metadata/artist/?artist_mbids=test")
+                .header("Authorization", "Token first").build()
+            val firstScreen = async { client.call(request) }
+            started.await()
+            val secondScreen = async { client.call(request) }
+            yield()
+            firstScreen.cancelAndJoin()
+            release.countDown()
+            assertThat(secondScreen.await()?.successful).isTrue()
+            assertThat(client.call(request)?.successful).isTrue()
+            assertThat(requests.get()).isEqualTo(1)
+            assertThat(client.call(request.newBuilder().header("Authorization", "Token second").build())?.successful).isTrue()
+            assertThat(requests.get()).isEqualTo(2)
+        }
+    }
+
+    @Test fun unsuccessfulMetadataReadsAreNotCached() = runBlocking {
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val client = ListenBrainzClient(http(404, "{}") { requests.incrementAndGet() }, prefs)
+        val request = Request.Builder().url("https://api.listenbrainz.org/1/metadata/artist/?artist_mbids=missing").build()
+        assertThat(client.call(request)?.code).isEqualTo(404)
+        assertThat(client.call(request)?.code).isEqualTo(404)
+        assertThat(requests.get()).isEqualTo(2)
+    }
+
     @Test fun libreFmUsesMobileAuthHashAndStoresOnlySession() = runBlocking {
         var request: Request? = null
         val client = LibreFmClient(http(200, """{"session":{"name":"Mixed","key":"session"}}""") { request = it }, prefs)
@@ -158,63 +197,5 @@ class ScrobblerClientsTest {
         job.cancelAndJoin()
         verify(exactly = 1) { call.cancel() }
         coVerify(exactly = 0) { prefs.save(any(), any()) }
-    }
-
-    @Test fun artistTagsBatchParsesListenBrainzJsonArrayResponseAndGenreArtists() = runBlocking<Unit> {
-        val requests = mutableListOf<Request>()
-        val client = ListenBrainzClient(
-            http(
-                200,
-                """[{"artist_mbid":"11111111-1111-1111-1111-111111111111","name":"Daft Punk","tag":{"artist":[{"tag":"electronic","count":40},{"tag":"french house","count":25}]}}]""",
-            ) { requests += it },
-            prefs,
-        )
-        val tagsByArtist = client.artistTagsBatch(
-            listOf("Daft Punk" to "11111111-1111-1111-1111-111111111111"),
-            ScrobblerAccount("token", "listener"),
-        )
-        assertThat(tagsByArtist["daft punk"]).containsExactly("electronic", "french house").inOrder()
-        assertThat(requests.single().url.encodedPath).isEqualTo("/1/metadata/artist/")
-    }
-
-    @Test fun artistTagsBatchUsesTrackHintsWithoutMusicBrainzAndParsesCfRecommendations() = runBlocking<Unit> {
-        val requests = mutableListOf<Request>()
-        val client = ListenBrainzClient(
-            mockk<OkHttpClient>(relaxed = true).apply {
-                every { newCall(any()) } answers {
-                    val req = firstArg<Request>()
-                    requests += req
-                    val bodyJson = when {
-                        req.url.encodedPath.endsWith("/1/metadata/lookup/") ->
-                            """{"recording_name":"One More Time","artist_name":"Daft Punk","tag":{"artist":[{"tag":"house","count":50}]}}"""
-                        req.url.encodedPath.endsWith("/1/cf/recommendation/user/listener/recording") ->
-                            """{"payload":{"mbids":[{"recording_mbid":"rec-1","score":1.0}]}}"""
-                        req.url.encodedPath.endsWith("/1/metadata/recording/") ->
-                            """{"rec-1":{"recording":{"name":"Digital Love"},"artist":{"artists":[{"name":"Daft Punk"}]}}}"""
-                        else -> "{}"
-                    }
-                    val resp = Response.Builder()
-                        .request(req)
-                        .protocol(Protocol.HTTP_1_1)
-                        .code(200)
-                        .message("OK")
-                        .body(bodyJson.toResponseBody())
-                        .build()
-                    mockk<Call>(relaxed = true) {
-                        every { enqueue(any()) } answers {
-                            firstArg<okhttp3.Callback>().onResponse(this@mockk, resp)
-                        }
-                    }
-                }
-            },
-            prefs,
-        )
-        val account = ScrobblerAccount("token", "listener")
-        val hinted = client.artistTagsBatch(listOf("Daft Punk" to null), account, mapOf("daft punk" to "One More Time"))
-        assertThat(hinted["daft punk"]).containsExactly("house")
-        assertThat(requests.none { it.url.host.contains("musicbrainz.org") }).isTrue()
-
-        val recs = client.userRecommendations(account, 10)
-        assertThat(recs).containsExactly("Digital Love" to "Daft Punk")
     }
 }

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">دعم لاست ويڤ</string>
+    <string name="support_eyebrow">هل يعجبك لاست ويڤ؟</string>
+    <string name="support_headline">ادعم تطوير لاست ويڤ!</string>
+    <string name="support_body">سيبقى لاست ويڤ مجانيًا للأبد. نجمة أو أي تبرع يساعد على استمرار تدفق الموسيقى. شكرًا لوجودك هنا.</string>
+    <string name="support_donate">تبرّع</string>
+    <string name="support_star">امنح المستودع نجمة</string>
+    <string name="support_opt_out">عدم العرض مرة أخرى</string>
+    <string name="support_close">إغلاق بطاقة الدعم</string>
+    <plurals name="support_close_countdown">
+        <item quantity="zero">يمكن الإغلاق بعد %1$d ثانية</item>
+        <item quantity="one">يمكن الإغلاق بعد %1$d ثانية</item>
+        <item quantity="two">يمكن الإغلاق بعد %1$d ثانيتين</item>
+        <item quantity="few">يمكن الإغلاق بعد %1$d ثوانٍ</item>
+        <item quantity="many">يمكن الإغلاق بعد %1$d ثانية</item>
+        <item quantity="other">يمكن الإغلاق بعد %1$d ثانية</item>
+    </plurals>
+    <string name="support_expand_short">ألقِ نظرة</string>
+    <string name="support_donate_title">لتستمر الأمواج</string>
+    <string name="support_donate_body">اختر طريقة لدعم لاست ويڤ. كل مساهمة صغيرة تعني الكثير.</string>
+    <string name="support_back">العودة إلى خيارات الدعم</string>
+    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_crypto">العملات الرقمية</string>
+    <string name="support_crypto_network_hint">USDT فقط. اختر الشبكة المطابقة قبل الإرسال.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">نسخ عنوان %1$s</string>
+    <string name="support_copied">تم النسخ</string>
+</resources>

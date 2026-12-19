@@ -82,14 +82,16 @@ fun CanvasArtworkPlayer(
 ) {
     val appContext = LocalContext.current
 
-    var activeUrl by remember(canvas) { mutableStateOf(canvas.url) }
-    var frameRendered by remember(canvas) { mutableStateOf(false) }
-    var videoAspect by remember(canvas) { mutableFloatStateOf(0f) }
+    // The retained player and TextureView callbacks must keep the same state delegates across songs.
+    var activeUrl by remember { mutableStateOf(canvas.url) }
+    var frameRendered by remember { mutableStateOf(false) }
+    var videoAspect by remember { mutableFloatStateOf(0f) }
     var containerBounds by remember { mutableStateOf(IntSize.Zero) }
-    var videoSurfaceView by remember(canvas) { mutableStateOf<TextureView?>(null) }
-    var frameCounter by remember(canvas) { mutableIntStateOf(0) }
-    var surfaceEpoch by remember(canvas) { mutableIntStateOf(0) }
+    var videoSurfaceView by remember { mutableStateOf<TextureView?>(null) }
+    var frameCounter by remember { mutableIntStateOf(0) }
+    var surfaceEpoch by remember { mutableIntStateOf(0) }
 
+    val latestCanvas by rememberUpdatedState(canvas)
     val latestMode by rememberUpdatedState(contentMode)
     val latestPinTop by rememberUpdatedState(alignPortraitTop)
     val latestRevealSize by rememberUpdatedState(portraitRevealBounds)
@@ -99,6 +101,16 @@ fun CanvasArtworkPlayer(
     val notifyCover by rememberUpdatedState(onCoverChanged)
 
     val exoPlayer = remember { buildCanvasExoPlayer(appContext) }
+
+    val motionSource = LocalCanvasMotionSource.current
+    val currentCanvasLoaded = activeUrl == canvas.url || activeUrl == canvas.fallbackUrl
+    DisposableEffect(motionSource, videoSurfaceView, frameRendered, currentCanvasLoaded) {
+        val surface = videoSurfaceView?.takeIf { frameRendered && currentCanvasLoaded }
+        if (surface != null) motionSource?.surface = surface
+        onDispose {
+            if (motionSource != null && motionSource.surface === surface) motionSource.surface = null
+        }
+    }
 
     DisposableEffect(exoPlayer) {
         val playbackListener = object : Player.Listener {
@@ -118,7 +130,7 @@ fun CanvasArtworkPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                val backupUrl = canvas.fallbackUrl
+                val backupUrl = latestCanvas.fallbackUrl
                 if (backupUrl != null && backupUrl != activeUrl) {
                     Log.d(LOG_TAG, "Primary canvas error, falling back to: $backupUrl")
                     activeUrl = backupUrl
@@ -133,6 +145,10 @@ fun CanvasArtworkPlayer(
             exoPlayer.removeListener(playbackListener)
             exoPlayer.release()
         }
+    }
+
+    LaunchedEffect(canvas) {
+        activeUrl = canvas.url
     }
 
     // Defer ExoPlayer prepare() while the player sheet is still morphing open so hardware
@@ -267,18 +283,15 @@ fun CanvasArtworkPlayer(
         },
         update = { container ->
             val surfaceView = container.getChildAt(0) as TextureView
+            videoSurfaceView = surfaceView
             surfaceView.alpha = if (contentMode == CanvasContentMode.FIT_PORTRAIT && videoAspect <= 0f) {
                 0f
             } else {
                 revealAlpha * presentationAlpha()
             }
-            if (container.needsMatrixUpdate(videoAspect, contentMode, alignPortraitTop, surfaceView.width, surfaceView.height)) {
-                surfaceView.updateScaleMatrix(videoAspect, contentMode, alignPortraitTop)
-            }
+            surfaceView.updateScaleMatrix(videoAspect, contentMode, alignPortraitTop)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                if (container.needsFadeUpdate(bottomFade, containerBounds, bottomFadeEndPx)) {
-                    surfaceView.applyApi31BottomFade(bottomFade, containerBounds, bottomFadeEndPx)
-                }
+                surfaceView.applyApi31BottomFade(bottomFade, containerBounds, bottomFadeEndPx)
             } else {
                 container.fadeRatio = bottomFade
                 container.fadeLimitPx = bottomFadeEndPx
@@ -359,46 +372,6 @@ private fun TextureView.applyApi31BottomFade(
 }
 
 private class MaskContainerView(context: Context) : FrameLayout(context) {
-    private var lastAspect: Float = Float.NaN
-    private var lastMode: CanvasContentMode? = null
-    private var lastPinTop: Boolean = false
-    private var lastViewWidth: Int = -1
-    private var lastViewHeight: Int = -1
-
-    private var lastFadeRatio: Float = Float.NaN
-    private var lastFadeBounds: IntSize = IntSize(-1, -1)
-    private var lastFadeLimitPx: Float? = null
-
-    fun needsMatrixUpdate(
-        aspect: Float,
-        mode: CanvasContentMode,
-        pinTop: Boolean,
-        viewW: Int,
-        viewH: Int,
-    ): Boolean {
-        if (aspect == lastAspect && mode == lastMode && pinTop == lastPinTop &&
-            viewW == lastViewWidth && viewH == lastViewHeight
-        ) {
-            return false
-        }
-        lastAspect = aspect
-        lastMode = mode
-        lastPinTop = pinTop
-        lastViewWidth = viewW
-        lastViewHeight = viewH
-        return true
-    }
-
-    fun needsFadeUpdate(ratio: Float, bounds: IntSize, limitPx: Float?): Boolean {
-        if (ratio == lastFadeRatio && bounds == lastFadeBounds && limitPx == lastFadeLimitPx) {
-            return false
-        }
-        lastFadeRatio = ratio
-        lastFadeBounds = bounds
-        lastFadeLimitPx = limitPx
-        return true
-    }
-
     var fadeRatio: Float = 0f
         set(value) {
             val normalized = value.coerceIn(0f, 1f)

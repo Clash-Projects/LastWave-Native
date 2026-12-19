@@ -67,7 +67,7 @@ Automix transitions, lossless addons, and Bit-Perfect USB DAC output).
   `AndroidAutoMediaLibrary`, `OriginOsMusicCard`.
 - **`ui/`** — Compose screens/components by feature (`feed/`, `home/`,
   `playlist/`, `player/`, `search/`, `settings/`, `shell/`, `theme/`, `common/`,
-  plus detail, import, auth, discover, genres, generate, podcast, jam).
+  plus detail, import, auth, discover, genres, podcast, jam).
 - **`di/`** (`AppModule`, `DatabaseModule`, `DataStoreModule`, `NetworkModule`),
   **`presence/`** (`DiscordPresenceManager`), **`widget/`** (Glance widgets +
   `widget/wave/`), **`diagnostics/`** (`Diagnostics`, `CrashRecorder`,

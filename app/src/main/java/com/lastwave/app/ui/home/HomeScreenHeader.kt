@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -100,8 +101,8 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.animation.expandVertically
 
 import androidx.compose.animation.fadeIn
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateDpAsState
+import com.lastwave.app.ui.common.ExpressiveMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -142,22 +143,17 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun HeaderRow(
     displayUsername: String,
-    isViewingFriend: Boolean,
-    onClick: () -> Unit,
     viewModel: HomeViewModel,
-    friendsEnabled: Boolean = true,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Surface(
-            onClick = onClick,
-            enabled = friendsEnabled,
             modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
             shape = BadgePillShape,
-            color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -167,19 +163,10 @@ internal fun HeaderRow(
                     displayUsername.ifBlank { "—" },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (isViewingFriend) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        Icons.Rounded.People,
-                        contentDescription = stringResource(R.string.home_switch_profile_cd),
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
             }
         }
 
@@ -194,17 +181,7 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
     val listenElapsedSeconds = if (LocalAmbientAnimationsActive.current) {
         viewModel.listenElapsedSeconds.collectAsStateWithLifecycle().value
     } else 0
-    val stats = uiState.stats
-    val estimatedFromScrobbles = (stats?.scrobbles ?: 0L) * 210L
-    val baseSeconds = when {
-        stats == null -> 0L
-        (stats.knownListeningSeconds ?: 0L) > 0L &&
-            (stats.scrobbles <= 0L || (stats.knownListeningSeconds ?: 0L) >= estimatedFromScrobbles / 2L) ->
-            stats.knownListeningSeconds!!
-        stats.scrobbles > 0L -> estimatedFromScrobbles
-        else -> stats.timerBaseSeconds
-    }
-    val totalSeconds = baseSeconds + listenElapsedSeconds.toLong()
+    val totalSeconds = homeListeningTimeSeconds(uiState.stats, uiState.isLocalStatsMode, listenElapsedSeconds)
     val isPlaying = uiState.nowPlaying != null
 
     Surface(
@@ -318,25 +295,25 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
 internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) -> Unit) {
     var menuOpen by remember { mutableStateOf(false) }
     val haptics = LocalHapticFeedback.current
-    // Real, felt tactile feedback: haptic now fires the instant the pill is
-    // pressed (finger down), not only after the click completes — firing it
-    // solely inside onClick meant it landed at the same moment the dropdown
-    // menu opened and covered the pill, which could read as "nothing
-    // happened" since the press-scale's own short spring had barely started
-    // by then. A dedicated LaunchedEffect on the raw pressed state decouples
-    // the haptic from whatever the click itself goes on to do.
     val pillInteractionSource = remember { MutableInteractionSource() }
     val pillPressed by pillInteractionSource.collectIsPressedAsState()
     LaunchedEffect(pillPressed) {
         if (pillPressed) haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
     }
-    // A more pronounced dip than the shared rememberGroupPressScale (tuned
-    // for full-width group rows) — a small pill needs a bigger relative
-    // shrink to actually read as a press at this size.
     val pillScale by animateFloatAsState(
-        targetValue = if (pillPressed) 0.90f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        targetValue = if (pillPressed) 0.96f else 1f,
+        animationSpec = ExpressiveMotion.spatialFast(),
         label = "sortPillPressScale",
+    )
+    val pillCorner by animateDpAsState(
+        targetValue = if (menuOpen || pillPressed) 16.dp else 28.dp,
+        animationSpec = ExpressiveMotion.spatialFast(),
+        label = "sortPillCorner",
+    )
+    val arrowRotation by animateFloatAsState(
+        targetValue = if (menuOpen) 180f else 0f,
+        animationSpec = ExpressiveMotion.spatialFast(),
+        label = "sortPillArrow",
     )
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
@@ -347,14 +324,16 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
             "List",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.CenterVertically),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
-        Box {
+        Box(Modifier.widthIn(max = 240.dp)) {
             Surface(
                 onClick = { menuOpen = true },
-                shape = BadgePillShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                tonalElevation = 1.dp,
+                shape = RoundedCornerShape(pillCorner),
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 interactionSource = pillInteractionSource,
                 modifier = Modifier
                     .heightIn(min = 34.dp)
@@ -371,21 +350,21 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                         iconForSortMode(sortMode),
                         contentDescription = null,
                         modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
                         sortModeLabel(sortMode),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(
                         Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(15.dp).graphicsLayer { rotationZ = arrowRotation },
                     )
                 }
             }
@@ -394,40 +373,16 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                 onDismissRequest = { menuOpen = false },
                 shape = RoundedCornerShape(24.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                // Lowered from 10dp: a heavy shadowElevation on a popup
-                // paints a mostly-rectangular drop shadow around the
-                // rounded card (the shadow's own corner falloff is much
-                // subtler than the card's actual corner radius), which is
-                // exactly what read as "squarish" — a light shadow plus a
-                // bit more tonalElevation for legibility fixes that
-                // without losing depth entirely.
                 tonalElevation = 3.dp,
                 shadowElevation = 3.dp,
-                modifier = Modifier.padding(vertical = 4.dp),
+                modifier = Modifier.widthIn(min = 220.dp),
             ) {
-                SortOption(Icons.Rounded.Schedule, "Recent", sortMode == HomeSortMode.RECENT) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSortModeChange(HomeSortMode.RECENT); menuOpen = false
-                }
-                SortOption(Icons.Rounded.BarChart, "Most Played", sortMode == HomeSortMode.MOST_PLAYED) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSortModeChange(HomeSortMode.MOST_PLAYED); menuOpen = false
-                }
-                SortOption(Icons.Rounded.DateRange, "Last 7 Days", sortMode == HomeSortMode.LAST_7_DAYS) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSortModeChange(HomeSortMode.LAST_7_DAYS); menuOpen = false
-                }
-                SortOption(Icons.Rounded.CalendarMonth, "Last 30 Days", sortMode == HomeSortMode.LAST_30_DAYS) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSortModeChange(HomeSortMode.LAST_30_DAYS); menuOpen = false
-                }
-                SortOption(Icons.Rounded.People, "Top Artists", sortMode == HomeSortMode.TOP_ARTISTS) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSortModeChange(HomeSortMode.TOP_ARTISTS); menuOpen = false
-                }
-                SortOption(Icons.Rounded.Album, "Top Albums", sortMode == HomeSortMode.TOP_ALBUMS) {
-                    haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-                    onSortModeChange(HomeSortMode.TOP_ALBUMS); menuOpen = false
+                HomeSortMode.entries.forEach { mode ->
+                    SortOption(iconForSortMode(mode), sortModeLabel(mode), sortMode == mode) {
+                        haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                        onSortModeChange(mode)
+                        menuOpen = false
+                    }
                 }
             }
         }
@@ -465,28 +420,28 @@ internal fun SortOption(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                color = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             )
         },
         leadingIcon = {
             Icon(
                 icon,
                 contentDescription = null,
-                tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         },
         trailingIcon = {
-            if (active) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            if (active) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         },
         onClick = onClick,
         modifier = if (active) {
             Modifier
                 .padding(horizontal = 6.dp)
-                .height(40.dp)
+                .heightIn(min = 48.dp)
                 .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f))
+                .background(MaterialTheme.colorScheme.primaryContainer)
         } else {
-            Modifier.padding(horizontal = 6.dp).height(40.dp)
+            Modifier.padding(horizontal = 6.dp).heightIn(min = 48.dp)
         },
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp),
     )

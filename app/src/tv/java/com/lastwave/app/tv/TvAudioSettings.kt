@@ -32,7 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.autoeq.AutoEqTargets
 import com.lastwave.app.data.autoeq.PeqFilterType
 import com.lastwave.app.data.autoeq.PeqSettings
-import com.lastwave.app.data.local.DsdOutputMode
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPresets
@@ -40,8 +39,6 @@ import com.lastwave.app.data.local.MAX_USER_EQ_PRESETS
 import com.lastwave.app.data.local.eqBandLabel
 import com.lastwave.app.data.local.eqPresetNameProblem
 import com.lastwave.app.playback.LoudnessMode
-import com.lastwave.app.playback.usb.UsbExclusivePrefs
-import com.lastwave.app.playback.usb.UsbVolumeMode
 import com.lastwave.app.ui.settings.SettingsViewModel
 import com.lastwave.app.ui.settings.autoeq.AutoEqViewModel
 import com.lastwave.app.util.FileExportHelper
@@ -71,31 +68,14 @@ fun TvAudioSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewM
 @Composable
 private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String) -> Unit) {
     val misc by viewModel.misc.collectAsStateWithLifecycle()
-    val usb by viewModel.usbExclusiveEnabled.collectAsStateWithLifecycle()
-    val buffer by viewModel.usbBufferDurationMs.collectAsStateWithLifecycle()
-    val direct by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
-    val volume by viewModel.usbVolumeMode.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    val player = LocalTvPlayerViewModel.current?.player
-    var signal by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("Audio output") }
-        item { TvButton("Signal path and USB device access", { signal = true }, Modifier.fillMaxWidth()) }
-        item { TvButton("Bit-perfect: ${enabled(misc.isBitPerfectEnabled)}", { viewModel.setBitPerfectEnabled(!misc.isBitPerfectEnabled) }, Modifier.fillMaxWidth()) }
-        item { TvButton("USB exclusive: ${enabled(usb)}", { viewModel.setUsbExclusiveEnabled(!usb) }, Modifier.fillMaxWidth()) }
-        item { TvNumberControl("USB buffer", buffer.toDouble(), 40.0, 480.0, UsbExclusivePrefs.BUFFER_STEP_MS.toDouble(), "ms") { viewModel.setUsbBufferDuration(it.toInt()) } }
-        item { TvButton("Internal direct output: ${enabled(direct)}", { viewModel.setInternalDirectEnabled(!direct) }, Modifier.fillMaxWidth()) }
-        UsbVolumeMode.entries.forEach { mode -> item {
-            TvButton("${if (mode == volume) "Selected · " else ""}${mode.title}", { viewModel.setUsbVolumeMode(mode) }, Modifier.fillMaxWidth())
-        } }
         item { TvButton("Studio Master clarity: ${enabled(misc.isStudioMasterClarityEnabled)}", { viewModel.setStudioMasterClarity(!misc.isStudioMasterClarityEnabled) }, Modifier.fillMaxWidth()) }
         item { TvButton("Clarity preset: ${listOf("Reference", "Speaker", "Headphone", "DAC")[misc.clarityPreset.coerceIn(0, 3)]}", { viewModel.setClarityPreset((misc.clarityPreset + 1) % 4) }, Modifier.fillMaxWidth()) }
         item { TvButton("Clarity spatial bypass: ${enabled(misc.clarityAtmosBypass)}", { viewModel.setClarityAtmosBypass(!misc.clarityAtmosBypass) }, Modifier.fillMaxWidth()) }
         item { TvButton("System audio effects: ${enabled(misc.systemEffectsMode)}", { viewModel.setSystemEffectsMode(!misc.systemEffectsMode) }, Modifier.fillMaxWidth()) }
-        DsdOutputMode.entries.forEach { mode -> item {
-            TvButton("DSD: ${mode.name}", { viewModel.setDsdOutputMode(mode) }, Modifier.fillMaxWidth())
-        } }
         LoudnessMode.entries.forEach { mode -> item {
             TvButton("Loudness: ${mode.name}${if (mode == loudness.mode) " · Selected" else ""}", { viewModel.setLoudnessMode(mode) }, Modifier.fillMaxWidth())
         } }
@@ -103,7 +83,6 @@ private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String
         item { TvButton("Automix and crossfade", { onNavigate("tv_automix") }, Modifier.fillMaxWidth()) }
         ui.toastMessage?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
     }
-    if (signal && player != null) TvPlayerSignalPathDialog(player) { signal = false }
 }
 
 @Composable

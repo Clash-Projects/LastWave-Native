@@ -6,16 +6,20 @@ import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.model.AuthState
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmErrors
+import com.lastwave.app.data.network.LastFmKeyHealth
 import com.lastwave.app.data.network.LastFmException
 import com.lastwave.app.data.network.LastFmSigner
+import com.lastwave.app.data.network.lastFmBodyOrThrow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
@@ -26,6 +30,7 @@ import javax.inject.Singleton
 class AuthRepository @Inject constructor(
     private val api: LastFmApiService,
     private val sessionPreferences: SessionPreferences,
+    private val lastFmKeyHealth: LastFmKeyHealth,
     externalScope: kotlinx.coroutines.CoroutineScope,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -52,6 +57,49 @@ class AuthRepository @Inject constructor(
             LastFmSigner.normalizeKey(apiKey),
             LastFmSigner.normalizeKey(apiSecret),
         )
+        lastFmKeyHealth.clear()
+    }
+
+    /**
+     * Asks Last.fm whether it accepts [apiKey] before it is saved, so a rejected
+     * key is refused while the user is still looking at the field instead of
+     * quietly breaking every Last.fm-backed feature later.
+     *
+     * Returns null when the answer is not a verdict on the key (no network, a
+     * server error), and the save goes ahead on that: being offline must not stop
+     * someone from storing their own credentials.
+     */
+    suspend fun verifyApiKey(apiKey: String): String? {
+        val key = LastFmSigner.normalizeKey(apiKey)
+        if (key.isBlank()) return null
+        val response = try {
+            api.get(
+                mapOf(
+                    // A public method: it exercises the key without needing a
+                    // signature, which is exactly what a key check must not depend on.
+                    "method" to "chart.getTopArtists",
+                    "api_key" to key,
+                    "format" to "json",
+                ),
+            )
+        } catch (error: Exception) {
+            // No network, or Last.fm is down: not a verdict on the key. Cancelling
+            // the check is not a verdict either, so it still propagates.
+            currentCoroutineContext().ensureActive()
+            return null
+        }
+        // The body decides, not the status line: Last.fm also answers a rejected
+        // key with HTTP 200 and an error object, and a failed response keeps its
+        // body in errorBody().
+        val body = (if (response.isSuccessful) response.body() else response.errorBody())?.string()
+        val parsed = body?.takeIf { it.isNotBlank() }
+            ?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
+        val code = (parsed?.get("error") as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        val keyRefused = code != null && code in LastFmKeyHealth.KEY_ERROR_CODES
+        if (!keyRefused && response.code() !in 401..403) return null
+        lastFmKeyHealth.markRejected(key)
+        val rawMessage = (parsed?.get("message") as? JsonPrimitive)?.contentOrNull
+        return LastFmErrors.friendlyMessage(code, rawMessage)
     }
 
     /**
@@ -94,13 +142,8 @@ class AuthRepository @Inject constructor(
             val sig = LastFmSigner.sign(signParams, apiSecret)
             val body = signParams + mapOf("api_sig" to sig, "format" to "json")
             val response = api.post(body)
-            val text = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
+            val text = response.lastFmBodyOrThrow()
             val parsed = json.parseToJsonElement(text).jsonObject
-            val errorCode = (parsed["error"] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
-            if (errorCode != null) {
-                val rawMessage = (parsed["message"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-                throw LastFmException(LastFmErrors.friendlyMessage(errorCode, rawMessage), errorCode)
-            }
             val sessionObj = parsed["session"]?.jsonObject
             val sessionKey = sessionObj?.get("key")?.jsonPrimitive?.content
             val username = sessionObj?.get("name")?.jsonPrimitive?.content
@@ -163,13 +206,8 @@ class AuthRepository @Inject constructor(
                     "format" to "json",
                 )
             )
-            val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
+            val body = response.lastFmBodyOrThrow()
             val parsed = json.parseToJsonElement(body).jsonObject
-            val errorCode = (parsed["error"] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
-            if (errorCode != null) {
-                val rawMessage = (parsed["message"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-                throw LastFmException(LastFmErrors.friendlyMessage(errorCode, rawMessage), errorCode)
-            }
             val confirmedUsername = parsed["user"]?.jsonObject?.get("name")?.jsonPrimitive?.content ?: usernameNorm
 
             sessionPreferences.saveSession(
@@ -225,13 +263,8 @@ class AuthRepository @Inject constructor(
             val sig = LastFmSigner.sign(signParams, session.apiSecret)
             val body = signParams + mapOf("api_sig" to sig, "format" to "json")
             val response = api.post(body)
-            val text = response.body()?.string() ?: return SessionKeyResult.Failed("Empty response from Last.fm")
+            val text = response.lastFmBodyOrThrow()
             val parsed = json.parseToJsonElement(text).jsonObject
-            val errorCode = (parsed["error"] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
-            if (errorCode != null) {
-                val rawMessage = (parsed["message"] as? kotlinx.serialization.json.JsonPrimitive)?.content
-                return SessionKeyResult.Failed(LastFmErrors.friendlyMessage(errorCode, rawMessage))
-            }
             val key = parsed["session"]?.jsonObject?.get("key")?.jsonPrimitive?.content
             if (key.isNullOrBlank()) return SessionKeyResult.Failed("Last.fm didn't return a session key")
             sessionPreferences.setSessionKey(key)
@@ -291,15 +324,8 @@ class AuthRepository @Inject constructor(
             val sig = LastFmSigner.sign(signParams, session.apiSecret)
             val body = signParams + mapOf("api_sig" to sig, "format" to "json")
             val response = api.post(body)
-            val text = response.body()?.string() ?: return DeleteScrobbleResult.Failed("Empty response from Last.fm")
-            val parsed = json.parseToJsonElement(text).let { it as? JsonObject }
-            val error = parsed?.get("error")
-            if (error != null) {
-                val code = (error as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
-                DeleteScrobbleResult.Failed(LastFmErrors.friendlyMessage(code, null))
-            } else {
-                DeleteScrobbleResult.Success
-            }
+            response.lastFmBodyOrThrow()
+            DeleteScrobbleResult.Success
         } catch (e: Exception) {
             DeleteScrobbleResult.Failed(e.message ?: "Could not delete scrobble")
         }

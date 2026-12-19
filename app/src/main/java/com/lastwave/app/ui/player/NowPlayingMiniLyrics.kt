@@ -126,6 +126,9 @@ internal fun NowPlayingMiniLyrics(
     key(trackKey) {
         val lines = eligibleSyncedLines(lyricsState, trackKey)
         val stage = remember(lines) { lines?.let(::buildLyricsStage) }
+        val hasWordSynced = remember(stage) {
+            stage?.items?.any { it is LyricLineGroup && it.isWordSynced } == true
+        }
 
         val clock = remember(progressState, stage) {
             LyricsPlaybackClock(progressState.value.positionMs, System.nanoTime())
@@ -136,21 +139,21 @@ internal fun NowPlayingMiniLyrics(
         val clockActiveState by rememberUpdatedState(clockActive)
         val speedState by rememberUpdatedState(playbackSpeed)
         val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(clock, progressState, lifecycleOwner) {
+        LaunchedEffect(clock, progressState, lifecycleOwner, hasWordSynced) {
             if (stage == null) return@LaunchedEffect
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 progressState.collect { sample ->
                     val now = System.nanoTime()
                     clock.setPlayback(clockActiveState, speedState, now)
                     clock.observe(sample.positionMs, now)
-                    if (!clockActiveState) framePositionMs.longValue = clock.frame(now)
+                    if (!clockActiveState || !hasWordSynced) framePositionMs.longValue = clock.frame(now)
                 }
             }
         }
-        LaunchedEffect(clock, clockActive, playbackSpeed) {
+        LaunchedEffect(clock, clockActive, playbackSpeed, hasWordSynced) {
             val now = System.nanoTime()
             clock.setPlayback(clockActive, playbackSpeed, now)
-            if (!clockActive) {
+            if (!clockActive || !hasWordSynced) {
                 framePositionMs.longValue = clock.frame(now)
                 return@LaunchedEffect
             }
@@ -316,18 +319,31 @@ private fun MiniLyricsText(
             }
         }
         if (vocal.isWordSynced) {
-            KaraokeVocal(
-                vocal = vocal,
-                lit = true,
-                currentPositionMs = currentPositionMs,
-                style = fittedStyle,
-                textAlign = textAlign,
-                emphasis = textColor.alpha,
-                glow = true,
-                motionScale = 0.75f,
-                completionMs = completionMs,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+                com.lastwave.app.ui.player.oldlyrics.KaraokeVocal(
+                    vocal = vocal,
+                    lit = true,
+                    currentPositionMs = currentPositionMs,
+                    style = fittedStyle,
+                    textAlign = textAlign,
+                    emphasis = textColor.alpha,
+                    glow = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                KaraokeVocal(
+                    vocal = vocal,
+                    lit = true,
+                    currentPositionMs = currentPositionMs,
+                    style = fittedStyle,
+                    textAlign = textAlign,
+                    emphasis = textColor.alpha,
+                    glow = true,
+                    motionScale = 0.75f,
+                    completionMs = completionMs,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         } else {
             Text(
                 text = vocal.text,

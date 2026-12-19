@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Yeni çıkan müzikler</string>
+    <string name="release_notifications_description">YouTube Music yeni çıkanlar akışınızdan taze müzikler</string>
+    <string name="release_notifications_title">Yeni müzikler çıktı</string>
+</resources>

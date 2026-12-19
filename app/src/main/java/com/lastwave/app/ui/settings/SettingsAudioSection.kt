@@ -116,7 +116,6 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FilterTiltShift
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Apps
@@ -130,7 +129,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
-import com.lastwave.app.data.local.RecommendationSource
 import com.lastwave.app.ui.player.LyricsOffsetDialog
 import com.lastwave.app.ui.player.LyricsSizeDialog
 import androidx.compose.material.icons.rounded.FormatSize
@@ -186,7 +184,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -258,6 +255,10 @@ import com.lastwave.app.data.local.eqBandLabel
 import com.lastwave.app.ui.common.ConnectedButtonGroup
 import com.lastwave.app.ui.common.ConnectedButtonItem
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
@@ -386,9 +387,10 @@ internal fun AutoMixControlsCard(
     settings: com.lastwave.app.playback.automix.api.AutoMixSettings,
     onDurationModeChange: (com.lastwave.app.playback.automix.api.TransitionDurationMode) -> Unit,
     onSecondsChange: (Int) -> Unit,
-    onSpectralSweepsChange: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
+    val textContext = LocalContext.current
+
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val shape = groupShape(position)
 
@@ -432,16 +434,15 @@ internal fun AutoMixControlsCard(
                     .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.Rounded.Tune,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+                IconBadge(
+                    icon = Icons.Rounded.Tune,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Transition Duration",
+                        textContext.getString(R.string.set_transition_duration),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
@@ -470,7 +471,7 @@ internal fun AutoMixControlsCard(
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse transition duration" else "Expand transition duration",
+                        contentDescription = if (isExpanded) textContext.getString(R.string.set_collapse_transition_duration) else textContext.getString(R.string.set_expand_transition_duration),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
@@ -524,60 +525,11 @@ internal fun AutoMixControlsCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Auto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("20s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("30s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(textContext.getString(R.string.video_quality_auto), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(textContext.getString(R.string.set_20s), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(textContext.getString(R.string.set_30s), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                     }
                 }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSpectralSweepsChange(!settings.spectralFilterSweepsEnabled) }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.FilterTiltShift,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Bass swap",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "Hands the low end over on the beat so basslines never stack",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Switch(
-                    checked = settings.spectralFilterSweepsEnabled,
-                    onCheckedChange = onSpectralSweepsChange,
-                    colors = lastWaveSwitchColors(),
-                    thumbContent = {
-                        Icon(
-                            imageVector = if (settings.spectralFilterSweepsEnabled) Icons.Rounded.Check else Icons.Rounded.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
-                        )
-                    },
-                )
             }
         }
     }
@@ -595,6 +547,8 @@ internal fun MusicHapticsControlsCard(
     onBatterySaverChange: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
+    val textContext = LocalContext.current
+
     val shape = groupShape(position)
 
     Card(
@@ -620,7 +574,7 @@ internal fun MusicHapticsControlsCard(
                     ) {
                         Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Paused while Bit-Perfect USB DAC bypass is active",
+                            text = textContext.getString(R.string.haptics_paused),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -629,7 +583,7 @@ internal fun MusicHapticsControlsCard(
 
             // 1. Mode Selector Chips
             Text(
-                text = "Haptic Mode",
+                text = textContext.getString(R.string.set_haptic_mode),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -666,7 +620,7 @@ internal fun MusicHapticsControlsCard(
 
             // 2. Intensity Segmented Button Chips
             Text(
-                text = "Vibration Intensity",
+                text = textContext.getString(R.string.set_vibration_intensity),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -693,9 +647,9 @@ internal fun MusicHapticsControlsCard(
             }
             Text(
                 text = when (config.intensity) {
-                    MusicHapticsIntensity.LIGHT -> "Subtle 35% pulse for relaxed listening"
-                    MusicHapticsIntensity.MEDIUM -> "Balanced 65% pulse tuned for standard rhythm"
-                    MusicHapticsIntensity.STRONG -> "Full 100% kick for heavy bass drops & transients"
+                    MusicHapticsIntensity.LIGHT -> textContext.getString(R.string.set_haptics_light_sub)
+                    MusicHapticsIntensity.MEDIUM -> textContext.getString(R.string.haptics_medium_sub)
+                    MusicHapticsIntensity.STRONG -> textContext.getString(R.string.haptics_strong_sub)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -707,7 +661,7 @@ internal fun MusicHapticsControlsCard(
 
             // 3. Engine Routing Selector
             Text(
-                text = "Engine Routing",
+                text = textContext.getString(R.string.set_engine_routing),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -726,9 +680,9 @@ internal fun MusicHapticsControlsCard(
                         label = {
                             Text(
                                 when (engine) {
-                                    MusicHapticsEngineMode.AUTO -> "Auto"
-                                    MusicHapticsEngineMode.DSP_PRECISION -> "DSP"
-                                    MusicHapticsEngineMode.HARDWARE_NATIVE -> "Hardware"
+                                    MusicHapticsEngineMode.AUTO -> textContext.getString(R.string.video_quality_auto)
+                                    MusicHapticsEngineMode.DSP_PRECISION -> textContext.getString(R.string.sig_node_dsp)
+                                    MusicHapticsEngineMode.HARDWARE_NATIVE -> textContext.getString(R.string.set_hardware)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -739,9 +693,9 @@ internal fun MusicHapticsControlsCard(
                 }
             }
             val engineDesc = when (config.engineMode) {
-                MusicHapticsEngineMode.AUTO -> if (isHardwareAvailable) "Hardware HapticGenerator for Whole Song; DSP for filtered modes" else "Precision Media3 DSP engine active"
-                MusicHapticsEngineMode.DSP_PRECISION -> "Precision Media3 transient analyzer (consistent across all devices)"
-                MusicHapticsEngineMode.HARDWARE_NATIVE -> if (isHardwareAvailable) "Android 12+ hardware HapticGenerator coupled to audio HAL" else "Unavailable on this hardware (falling back to DSP)"
+                MusicHapticsEngineMode.AUTO -> if (isHardwareAvailable) textContext.getString(R.string.haptics_auto_sub) else textContext.getString(R.string.set_haptics_dsp)
+                MusicHapticsEngineMode.DSP_PRECISION -> textContext.getString(R.string.haptics_dsp_sub)
+                MusicHapticsEngineMode.HARDWARE_NATIVE -> if (isHardwareAvailable) textContext.getString(R.string.haptics_native_sub) else textContext.getString(R.string.haptics_fallback)
             }
             Text(
                 text = engineDesc,
@@ -761,12 +715,12 @@ internal fun MusicHapticsControlsCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Pause on Battery Saver",
+                        textContext.getString(R.string.set_pause_on_battery_saver),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        "Preserves battery when Android Power Saver is active",
+                        textContext.getString(R.string.haptics_battery_sub),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -881,52 +835,28 @@ internal fun LoudnessModeDialog(
     onSelect: (LoudnessMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_loud_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.set_loud_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val context = LocalContext.current
+    val modes = LoudnessMode.entries
+
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_loud_title),
+        subtitle = stringResource(R.string.set_loud_desc),
+        icon = Icons.Rounded.VolumeUp,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            modes.forEachIndexed { index, mode ->
+                ExpressiveSegmentedOptionRow(
+                    selected = mode == current,
+                    position = groupPositionFor(index, modes.size),
+                    title = loudnessModeTitle(context, mode),
+                    subtitle = loudnessModeSubtitle(context, mode),
+                    onClick = { onSelect(mode) },
                 )
-                Spacer(Modifier.height(4.dp))
-                LoudnessMode.entries.forEach { mode ->
-                    val selected = mode == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(mode) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                loudnessModeTitle(LocalContext.current, mode),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                loudnessModeSubtitle(LocalContext.current, mode),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -935,107 +865,58 @@ internal fun DsdOutputModeDialog(
     onSelect: (DsdOutputMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("DSD Output Mode") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    "Choose how 1-bit DSD audio streams to your playback device:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val textContext = LocalContext.current
+    val modes = DsdOutputMode.entries
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_dsd_output_mode),
+        subtitle = textContext.getString(R.string.dsd_mode_hint),
+        icon = Icons.Rounded.GraphicEq,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            modes.forEachIndexed { index, mode ->
+                ExpressiveSegmentedOptionRow(
+                    selected = mode == current,
+                    position = groupPositionFor(index, modes.size),
+                    title = mode.title,
+                    subtitle = mode.subtitle,
+                    onClick = { onSelect(mode) },
                 )
-                Spacer(Modifier.height(4.dp))
-                DsdOutputMode.entries.forEach { mode ->
-                    val selected = mode == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(mode) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                mode.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                mode.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ClarityPresetDialog(
     currentIndex: Int,
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_clarity_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    "Tunes the Studio Master Clarity chain to the output. Reference is the unmodified shipping curve.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val textContext = LocalContext.current
+    val presets = ClarityPresets.ALL
+
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_clarity_title),
+        subtitle = textContext.getString(R.string.set_clarity_desc),
+        icon = Icons.Rounded.Tune,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            presets.forEachIndexed { index, preset ->
+                ExpressiveSegmentedOptionRow(
+                    selected = preset.index == currentIndex,
+                    position = groupPositionFor(index, presets.size),
+                    title = clarityPresetName(preset),
+                    subtitle = clarityPresetDescription(preset),
+                    onClick = { onSelect(preset.index) },
                 )
-                Spacer(Modifier.height(4.dp))
-                ClarityPresets.ALL.forEach { preset ->
-                    val selected = preset.index == currentIndex
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(preset.index) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(preset.index) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                clarityPresetName(preset),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                clarityPresetDescription(preset),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -1044,50 +925,75 @@ internal fun UsbVolumeModeDialog(
     onSelect: (com.lastwave.app.playback.usb.UsbVolumeMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("USB DAC Volume Mode") },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    "Choose how volume is controlled during Exclusive USB playback:",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val textContext = LocalContext.current
+    val modes = com.lastwave.app.playback.usb.UsbVolumeMode.entries
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_usb_dac_volume_mode),
+        subtitle = textContext.getString(R.string.usb_volume_hint),
+        icon = Icons.Rounded.Usb,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            modes.forEachIndexed { index, mode ->
+                ExpressiveSegmentedOptionRow(
+                    selected = mode == current,
+                    position = groupPositionFor(index, modes.size),
+                    title = mode.title,
+                    subtitle = mode.subtitle,
+                    onClick = { onSelect(mode) },
                 )
-                Spacer(Modifier.height(4.dp))
-                com.lastwave.app.playback.usb.UsbVolumeMode.entries.forEach { mode ->
-                    val selected = mode == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(mode) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                mode.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                mode.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
+}
+
+@Composable
+internal fun BitPerfectDriverDialog(
+    current: com.lastwave.app.playback.usb.UsbBitPerfectDriver,
+    onSelect: (com.lastwave.app.playback.usb.UsbBitPerfectDriver) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val textContext = LocalContext.current
+    val drivers = com.lastwave.app.playback.usb.UsbBitPerfectDriver.entries
+    val supportsAndroidMixer = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    val supportsUsbDevfs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_usb_driver_title),
+        subtitle = textContext.getString(R.string.usb_driver_dialog_hint),
+        icon = Icons.Rounded.Usb,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            drivers.forEachIndexed { index, driver ->
+                val supported = when (driver) {
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS -> supportsUsbDevfs
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.ANDROID_MIXER -> supportsAndroidMixer
+                }
+                val subtitle = when {
+                    driver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS && !supportsUsbDevfs ->
+                        textContext.getString(R.string.set_usb_old)
+                    driver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.ANDROID_MIXER && !supportsAndroidMixer ->
+                        textContext.getString(R.string.toast_usb_android_mixer_old)
+                    else -> driver.subtitle
+                }
+                val badge = when (driver) {
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS -> "DEFAULT"
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.ANDROID_MIXER -> "ANDROID 14+"
+                }
+                ExpressiveSegmentedOptionRow(
+                    selected = driver == current,
+                    position = groupPositionFor(index, drivers.size),
+                    title = driver.title,
+                    subtitle = subtitle,
+                    badge = badge,
+                    enabled = supported,
+                    onClick = { onSelect(driver) },
+                )
+            }
+        }
+    }
 }

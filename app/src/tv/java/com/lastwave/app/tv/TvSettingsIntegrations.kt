@@ -50,8 +50,6 @@ import com.lastwave.app.ui.settings.ExternalPlaylistImportViewModel
 import com.lastwave.app.ui.settings.YouTubePlaylistImportViewModel
 import com.lastwave.app.ui.settings.ImportTab
 import com.lastwave.app.ui.home.HomeViewModel
-import com.lastwave.app.ui.home.FriendProfileTab
-import com.lastwave.app.ui.home.FriendProfileViewModel
 import com.lastwave.app.playback.PlayableTrack
 
 @Composable
@@ -412,80 +410,3 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
     }
 }
 
-@Composable
-internal fun TvFriendsScreen(onNavigate: (String) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.openFriendsSheet() }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item(key = "title") { TvHeading("Friends") }
-        if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "retry") { TvButton("Retry loading friends", viewModel::openFriendsSheet) }
-        if (state.isLoadingFriends) item(key = "loading") { TvMessage("Loading friends…") }
-        if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "empty") { TvMessage("Connect Last.fm to see your friends and their music.") }
-        items(state.sortedFriends, key = { it.name }) { friend ->
-            TvTrackRow(friend.displayName, friend.name, friend.avatarUrl, {
-                onNavigate(Screen.FriendProfile.createRoute(friend.name, friend.displayName, friend.avatarUrl))
-            }, trailing = { TvButton(if (friend.name in state.pinnedFriends) "Unpin" else "Pin", { viewModel.toggleFriendPinned(friend.name) }) })
-        }
-    }
-}
-
-@Composable
-internal fun TvFriendProfileScreen(
-    username: String,
-    displayName: String?,
-    avatarUrl: String?,
-    onNavigate: (String) -> Unit,
-    viewModel: FriendProfileViewModel = hiltViewModel(),
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(username) { viewModel.loadFriend(username, displayName, avatarUrl) }
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(lifecycle, viewModel) {
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.pollNowPlaying() }
-    }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item(key = "title") { TvHeading(state.displayName) }
-        item(key = "controls") {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { TvButton("Refresh", viewModel::refresh) }
-                item { TvButton(if (state.isPinned) "Unpin friend" else "Pin friend", viewModel::togglePinned) }
-                items(FriendProfileTab.entries, key = { it.name }) { tab -> TvButton(stringResource(tab.labelRes), { viewModel.setTab(tab) }) }
-            }
-        }
-        if (state.isLoading || state.isRefreshing) item(key = "loading") { TvMessage("Loading profile…") }
-        state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
-        state.stats?.let { stats -> item(key = "stats") { TvMessage("${stats.scrobbles} scrobbles · ${stats.trackCount} tracks · ${stats.artistCount} artists") } }
-        state.nowPlaying?.let { track -> item(key = "now_playing") {
-            TvTrackRow("Now playing · ${track.name}", track.artist, track.artworkUrl, {
-                viewModel.playTrack(track)
-                onNavigate("tv_player")
-            })
-        } }
-        if (state.selectedTab == FriendProfileTab.TOP_TRACKS) item(key = "periods") {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(listOf("7day" to "Past week", "1month" to "Past month", "overall" to "All time")) { (period, label) ->
-                    TvButton((if (state.selectedPeriod == period) "✓ " else "") + label, { viewModel.setPeriod(period) })
-                }
-            }
-        }
-        if (state.selectedTab == FriendProfileTab.TOP_ARTISTS) {
-            itemsIndexed(state.topArtists, key = { index, artist -> "$index:${artist.name}" }) { _, artist ->
-                TvTrackRow(artist.name, null, artist.artworkUrl, { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) })
-            }
-        } else {
-            val tracks = if (state.selectedTab == FriendProfileTab.RECENT) state.recentTracks else when (state.selectedPeriod) {
-                "7day" -> state.topTracks7Days
-                "1month" -> state.topTracks30Days
-                else -> state.topTracksOverall
-            }
-            itemsIndexed(tracks, key = { index, track -> "$index:${track.name}:${track.artist}" }) { index, track ->
-                TvTrackRow(track.name, track.artist, track.artworkUrl, {
-                    viewModel.playQueue(tracks, index)
-                    onNavigate("tv_player")
-                }, trailing = {
-                    TvTrackActionsButton(PlayableTrack(track.name, track.artist, artworkUrl = track.artworkUrl, videoId = track.videoId))
-                })
-            }
-        }
-    }
-}

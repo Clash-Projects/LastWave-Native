@@ -16,6 +16,7 @@ import android.os.VibratorManager
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.lastwave.app.playback.PlaybackDiagnostics
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,10 +51,15 @@ class MusicHapticsController @Inject constructor(
 
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
 
-    private val hapticThread = HandlerThread("LastWave-MusicHaptics", Thread.NORM_PRIORITY).apply {
-        start()
+    @Volatile private var hapticThreadStarted = false
+    @Volatile private var hapticThread: HandlerThread? = null
+    private val hapticHandler: Handler by lazy {
+        val thread = HandlerThread("LastWave-MusicHaptics", Thread.NORM_PRIORITY).apply { start() }
+        hapticThread = thread
+        hapticThreadStarted = true
+        Handler(thread.looper)
     }
-    private val hapticHandler = Handler(hapticThread.looper)
+    @Volatile private var vibratorMayBeActive = false
 
     /**
      * Every tap ever created, held weakly so released players drop out.
@@ -83,6 +89,9 @@ class MusicHapticsController @Inject constructor(
     private var isUsbExclusiveActive: Boolean = false
     private var isCastingOrAuto: Boolean = false
     private var sessionStabilizeJob: Job? = null
+    private var lastEngineStateLogged: String? = null
+    /** The user's app volume. A deck's own volume dips to 0 on every fade. */
+    @Volatile private var appVolume: Float = 1f
 
     private val _config = MutableStateFlow(MusicHapticsConfig())
     val config: StateFlow<MusicHapticsConfig> = _config.asStateFlow()
@@ -116,7 +125,17 @@ class MusicHapticsController @Inject constructor(
 
     /** Creates a fresh analyser for one player audio sink. */
     fun createAnalyzer(): MusicHapticsAnalyzer =
-        MusicHapticsAnalyzer(this).also { allTaps.add(it) }
+        MusicHapticsAnalyzer(this).also { tap ->
+            // A pulse dropped for its lead time is the one failure this engine can
+            // have without a symptom: no vibration, no error. Surface it.
+            tap.dropReporter = { reason, leadMs, ceilingMs ->
+                PlaybackDiagnostics.event(
+                    "Haptics",
+                    "dropped a pulse: $reason (lead ${leadMs}ms, window ${ceilingMs}ms)",
+                )
+            }
+            allTaps.add(tap)
+        }
 
     /** Associates the taps installed in [player]'s sinks with that player. */
     fun registerPlayerTaps(player: Player, taps: List<MusicHapticsAnalyzer>) {
@@ -156,7 +175,7 @@ class MusicHapticsController @Inject constructor(
         activeTaps = tapsByPlayer[player].orEmpty()
         clearPendingPulses()
         currentAudioSessionId = (player as? ExoPlayer)?.audioSessionId ?: C.AUDIO_SESSION_ID_UNSET
-        isPlayerPlaying = player.isPlaying && player.volume > 0f
+        isPlayerPlaying = player.isPlaying
         reconcileEngineState()
     }
 
@@ -172,17 +191,50 @@ class MusicHapticsController @Inject constructor(
         }
     }
 
-    fun onIsPlayingChanged(isPlaying: Boolean, playerVolume: Float = 1f) {
-        isPlayerPlaying = isPlaying && playerVolume > 0f
+    /**
+     * The user's app volume, which is what "muted" means. A deck's own volume
+     * drops to 0 at every fade-in and crossfade, so it cannot be the gate; this
+     * can.
+     */
+    fun setAppVolume(volume: Float) {
+        if (appVolume == volume) return
+        appVolume = volume
         reconcileEngineState()
     }
 
-    private fun shouldRunHaptics(): Boolean {
+    fun onIsPlayingChanged(isPlaying: Boolean) {
+        // Deliberately not gated on the player volume: every track fades in from
+        // 0, so a volume gate switched the engine off (and cancelled the motor)
+        // for the opening of every song. A muted deck cannot fire pulses anyway,
+        // because only the active player's taps are marked live.
+        isPlayerPlaying = isPlaying
+        reconcileEngineState()
+    }
+
+    /**
+     * Why the engine cannot run right now, or null when it can. The engine used to
+     * fail every one of these gates silently, so "music haptics does nothing" had
+     * no answer anywhere in the app; each blocked reason is now logged once per
+     * transition.
+     */
+    private fun blockedReason(): String? {
         val cfg = _config.value
-        if (!cfg.enabled || !isDeviceHapticsCapable()) return false
-        if (!isPlayerPlaying || isUsbExclusiveActive || isCastingOrAuto) return false
-        if (cfg.pauseOnBatterySaver && powerManager?.isPowerSaveMode == true) return false
-        return true
+        if (!cfg.enabled) return "the setting is off"
+        if (!isDeviceHapticsCapable()) return "this device reports no vibrator"
+        if (!isPlayerPlaying) return "playback is not running"
+        if (appVolume <= 0f) return "the app volume is muted"
+        if (isUsbExclusiveActive) return "USB exclusive output owns the audio"
+        if (isCastingOrAuto) return "casting or Android Auto"
+        if (cfg.pauseOnBatterySaver && powerManager?.isPowerSaveMode == true) return "battery saver"
+        return null
+    }
+
+    /** One line per engine transition, so the next report of silence is diagnosable. */
+    private fun logEngineState(active: Boolean, reason: String) {
+        val line = if (active) "engine on: $reason" else "engine off: $reason"
+        if (line == lastEngineStateLogged) return
+        lastEngineStateLogged = line
+        PlaybackDiagnostics.event("Haptics", line)
     }
 
     private fun shouldUseHardwareGenerator(): Boolean {
@@ -210,23 +262,32 @@ class MusicHapticsController @Inject constructor(
     }
 
     private fun clearPendingPulses() {
-        hapticHandler.removeCallbacksAndMessages(pulseToken)
+        if (hapticThreadStarted) {
+            hapticHandler.removeCallbacksAndMessages(pulseToken)
+        }
     }
 
     @Synchronized
     private fun reconcileEngineState() {
-        val active = shouldRunHaptics()
+        val blocked = blockedReason()
+        val active = blocked == null
         if (!active) {
+            logEngineState(false, blocked.orEmpty())
             setDspActive(false)
             disableHardwareGenerator()
-            runCatching { vibrator?.cancel() }
+            if (vibratorMayBeActive && hapticThreadStarted) {
+                vibratorMayBeActive = false
+                hapticHandler.post { runCatching { vibrator?.cancel() } }
+            }
             return
         }
 
         if (shouldUseHardwareGenerator()) {
+            logEngineState(true, "Android native haptic generator")
             setDspActive(false)
             enableHardwareGenerator(currentAudioSessionId)
         } else {
+            logEngineState(true, "precision DSP")
             disableHardwareGenerator()
             setDspActive(true)
         }
@@ -329,6 +390,7 @@ class MusicHapticsController @Inject constructor(
         intensity: MusicHapticsIntensity
     ) {
         val vib = vibrator ?: return
+        vibratorMayBeActive = true
         try {
             if (hasAmplitudeControl) {
                 // Shaped, full-range pulses (SpatialFlow-style): long and strong
@@ -407,9 +469,14 @@ class MusicHapticsController @Inject constructor(
         sessionStabilizeJob?.cancel()
         setDspActive(false)
         releaseHardwareGenerator()
-        runCatching { vibrator?.cancel() }
+        if (vibratorMayBeActive && hapticThreadStarted) {
+            vibratorMayBeActive = false
+            hapticHandler.post { runCatching { vibrator?.cancel() } }
+        }
         runCatching { context.unregisterReceiver(powerSaveReceiver) }
-        hapticThread.quitSafely()
+        if (hapticThreadStarted) {
+            hapticThread?.quitSafely()
+        }
     }
 
     private companion object {

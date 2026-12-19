@@ -166,7 +166,6 @@ fun HomeScreen(
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit = {},
     onOpenListeningStats: () -> Unit = {},
-    onOpenFriends: () -> Unit,
     onOpenDownloads: () -> Unit = {},
     avatarUrl: String? = null,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -190,7 +189,7 @@ fun HomeScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ExpressiveHeader(
-                title = "Statistics",
+                title = stringResource(R.string.nav_stats),
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
@@ -204,8 +203,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
                 HeaderRow(
                     displayUsername = uiState.username.ifBlank { "On this device" },
-                    isViewingFriend = false, onClick = onOpenFriends, viewModel = viewModel,
-                    friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
+                    viewModel = viewModel,
                 )
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
@@ -231,34 +229,16 @@ fun HomeScreen(
             ) {
             HeaderRow(
                 displayUsername = when {
-                    uiState.isViewingFriend -> uiState.viewingUsername
                     uiState.username.isNotBlank() -> uiState.username
                     uiState.isLocalStatsMode -> "On this device"
                     else -> uiState.username
                 },
-                isViewingFriend = uiState.isViewingFriend,
-                onClick = onOpenFriends,
                 viewModel = viewModel,
-                friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
             )
-            Spacer(Modifier.height(2.dp))
-
-            val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend &&
-                (uiState.statsSource == HomeStatsSource.LAST_FM || uiState.statsSources.size == 1)
-            val localBanner: @Composable () -> Unit = {
-                LocalStatsBanner(
-                    isOfflineFallback = uiState.isLastFmConnected,
-                    onClick = if (uiState.isLastFmConnected) viewModel::refresh else onOpenSettings,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
-                )
-            }
-
             val stats = uiState.stats
-            if (stats == null) {
-                if (showLocalBanner) localBanner()
-            } else {
+            if (stats != null) {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode && !uiState.isViewingFriend) "Plays" else "Scrobbles"
+                val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
                 // Banner and card condense into one row as the list scrolls up,
                 // and open again when the list is scrolled back to its top.
                 CollapsingStatsHeader(
@@ -266,7 +246,6 @@ fun HomeScreen(
                     listState = listState,
                     expanded = {
                         Column {
-                            if (showLocalBanner) localBanner()
                             StatsCard(
                                 scrobbles = stats.scrobbles,
                                 trackCount = stats.trackCount,

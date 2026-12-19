@@ -3,7 +3,6 @@ package com.lastwave.app.playback
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -91,7 +90,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -182,6 +180,7 @@ internal data class PersistedPlaybackSession(
     val positionMs: Long,
     val sourceLabel: String = "LastWave",
     val isEndlessQueue: Boolean = false,
+    val isExplicitMix: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val speed: Float = 1f,
@@ -213,6 +212,10 @@ data class MusicPlayerState(
     val isLossless: Boolean = false,
     val bitDepth: Int? = null,
     val samplingRateKHz: Double? = null,
+    /** Resolved download-compatible tier (`LosslessMusicApi.QUALITY_*`) for the active stream. */
+    val playingQualityTier: Int? = null,
+    /** True while [MusicPlayer.scheduleQualityUpgrade] has an active upgrade resolution job. */
+    val isQualityUpgradePending: Boolean = false,
     val sleepTimerRemainingMs: Long? = null,
     val error: String? = null,
     val isJamActive: Boolean = false,
@@ -280,6 +283,7 @@ internal fun MusicPlayerState.withSubsystemStateFrom(live: MusicPlayerState): Mu
         deckBlendTelemetry = live.deckBlendTelemetry,
         isCrossfading = live.isCrossfading,
         qualitySwitch = live.qualitySwitch,
+        isQualityUpgradePending = live.isQualityUpgradePending,
         isJamActive = live.isJamActive,
         appVolume = live.appVolume,
         isCasting = live.isCasting,

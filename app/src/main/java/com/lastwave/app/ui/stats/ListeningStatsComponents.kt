@@ -35,6 +35,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import com.lastwave.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -122,160 +124,6 @@ fun SummaryStatCard(
                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = 28.sp),
                 fontWeight = FontWeight.Black,
                 color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
-}
-
-@Composable
-fun ListeningStatsBarChart(
-    bars: List<TimelineBar>,
-    modifier: Modifier = Modifier,
-    height: Dp = 180.dp,
-    barColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    highlightColor: Color = MaterialTheme.colorScheme.primary,
-) {
-    if (bars.isEmpty()) return
-
-    val animationProgress = remember { Animatable(0f) }
-    LaunchedEffect(bars) {
-        animationProgress.snapTo(0f)
-        animationProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(durationMillis = 750, easing = FastOutSlowInEasing),
-        )
-    }
-
-    var selectedIndex by remember { mutableStateOf<Int?>(null) }
-    val textMeasurer = rememberTextMeasurer()
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val calloutColor = MaterialTheme.colorScheme.onSurface
-    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = labelColor)
-    val calloutStyle = MaterialTheme.typography.labelMedium.copy(color = calloutColor, fontWeight = FontWeight.Bold)
-
-    Canvas(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(height)
-            .pointerInput(bars) {
-                detectTapGestures { offset ->
-                    val totalBars = bars.size
-                    val slotWidth = size.width / totalBars
-                    val idx = (offset.x / slotWidth).toInt().coerceIn(0, totalBars - 1)
-                    selectedIndex = if (selectedIndex == idx) null else idx
-                }
-            },
-    ) {
-        val totalBars = bars.size
-        val bottomMargin = 28.dp.toPx()
-        val topMargin = 28.dp.toPx()
-        val chartHeight = size.height - bottomMargin - topMargin
-        val slotWidth = size.width / totalBars
-        val barWidth = (slotWidth * 0.6f).coerceAtMost(48.dp.toPx())
-
-        bars.forEachIndexed { index, item ->
-            val isHighlighted = (selectedIndex == index) || (selectedIndex == null && item.isPeak)
-            val barH = chartHeight * item.value * animationProgress.value
-            val left = (index * slotWidth) + (slotWidth - barWidth) / 2f
-            val top = topMargin + (chartHeight - barH)
-
-            // Rounded top corners on bar
-            drawRoundRect(
-                color = if (isHighlighted) highlightColor else barColor,
-                topLeft = Offset(left, top),
-                size = Size(barWidth, barH),
-                cornerRadius = CornerRadius(barWidth / 2f, barWidth / 2f),
-            )
-
-            // Callout value text above highlighted/peak bar
-            if (isHighlighted) {
-                val calloutLayout = textMeasurer.measure(item.valueLabel, calloutStyle)
-                val calloutLeft = (left + barWidth / 2f - calloutLayout.size.width / 2f)
-                    .coerceIn(0f, (size.width - calloutLayout.size.width).coerceAtLeast(0f))
-                val calloutTop = (top - calloutLayout.size.height - 6.dp.toPx()).coerceAtLeast(0f)
-                drawText(
-                    textMeasurer = textMeasurer,
-                    text = item.valueLabel,
-                    topLeft = Offset(calloutLeft, calloutTop),
-                    style = calloutStyle,
-                )
-            }
-
-            val labelStep = kotlin.math.ceil(totalBars / 7.0).toInt().coerceAtLeast(1)
-            if (index % labelStep == 0 || selectedIndex == index) {
-                val textLayout = textMeasurer.measure(item.label, labelStyle)
-                val textLeft = (left + (barWidth - textLayout.size.width) / 2f)
-                    .coerceIn(0f, (size.width - textLayout.size.width).coerceAtLeast(0f))
-                val textTop = size.height - bottomMargin + 6.dp.toPx()
-                drawText(textMeasurer = textMeasurer, text = item.label,
-                    topLeft = Offset(textLeft, textTop), style = labelStyle)
-            }
-        }
-    }
-}
-
-@Composable
-fun DonutConcentrationChart(
-    percentage: Int,
-    modifier: Modifier = Modifier,
-    trackColor: Color = MaterialTheme.colorScheme.surfaceVariant,
-    accentColor: Color = MaterialTheme.colorScheme.primary,
-) {
-    val animProgress = remember { Animatable(0f) }
-    LaunchedEffect(percentage) {
-        animProgress.snapTo(0f)
-        animProgress.animateTo(
-            targetValue = percentage / 100f,
-            animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing),
-        )
-    }
-
-    Box(
-        modifier = modifier.size(150.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Canvas(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-            val strokeWidth = 14.dp.toPx()
-            val diameter = size.minDimension - strokeWidth
-            val arcSize = Size(diameter, diameter)
-            val topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f)
-
-            // Background full track circle
-            drawArc(
-                color = trackColor,
-                startAngle = 0f,
-                sweepAngle = 360f,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-            )
-
-            // Highlight arc
-            drawArc(
-                color = accentColor,
-                startAngle = -90f,
-                sweepAngle = 360f * animProgress.value,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = strokeWidth, cap = StrokeCap.Round),
-            )
-        }
-
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "${percentage}%",
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = 26.sp),
-                fontWeight = FontWeight.Black,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "Top 3 share",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -530,7 +378,7 @@ fun PersonalRecordsCard(records: PersonalRecordsData) {
     ) {
         Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(
-                text = "Personal records",
+                text = stringResource(R.string.stats_records),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -539,29 +387,29 @@ fun PersonalRecordsCard(records: PersonalRecordsData) {
                 icon = Icons.Rounded.Star,
                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                title = "Best day",
-                value = if (records.bestDayPlays > 0) "${records.bestDayPlays} plays (${records.bestDayDurationLabel})" else "0 plays",
+                title = stringResource(R.string.stats_best_day),
+                value = if (records.bestDayPlays > 0) "${records.bestDayPlays} plays (${records.bestDayDurationLabel})" else stringResource(R.string.details_zero_plays),
                 subtitle = records.bestDayDate,
             )
             PersonalRecordRow(
                 icon = Icons.Rounded.AutoAwesome,
                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                title = "Best week",
-                value = if (records.bestWeekPlays > 0) "${records.bestWeekPlays} plays (${records.bestWeekDurationLabel})" else "0 plays",
+                title = stringResource(R.string.stats_best_week),
+                value = if (records.bestWeekPlays > 0) "${records.bestWeekPlays} plays (${records.bestWeekDurationLabel})" else stringResource(R.string.details_zero_plays),
             )
             PersonalRecordRow(
                 icon = Icons.Rounded.CalendarMonth,
                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                title = "Best month",
-                value = if (records.bestMonthPlays > 0) "${records.bestMonthPlays} plays (${records.bestMonthDurationLabel})" else "0 plays",
+                title = stringResource(R.string.stats_best_month),
+                value = if (records.bestMonthPlays > 0) "${records.bestMonthPlays} plays (${records.bestMonthDurationLabel})" else stringResource(R.string.details_zero_plays),
             )
             PersonalRecordRow(
                 icon = Icons.Rounded.Bolt,
                 iconContainer = MaterialTheme.colorScheme.errorContainer,
                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
-                title = "Longest streak",
+                title = stringResource(R.string.stats_longest_streak),
                 value = "${records.longestStreakDays} days",
             )
         }
@@ -629,7 +477,7 @@ fun WeeklyRhythmCard(rhythm: WeeklyRhythmData) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Weekly rhythm",
+                text = stringResource(R.string.stats_weekly_rhythm),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -645,7 +493,7 @@ fun WeeklyRhythmCard(rhythm: WeeklyRhythmData) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Weekday average",
+                        text = stringResource(R.string.stats_weekday_avg),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -659,7 +507,7 @@ fun WeeklyRhythmCard(rhythm: WeeklyRhythmData) {
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Weekend average",
+                        text = stringResource(R.string.stats_weekend_avg),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -678,7 +526,7 @@ fun MonthComparisonCard(comparison: MonthComparisonData) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "This month vs last",
+                text = stringResource(R.string.stats_month_compare),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
@@ -690,7 +538,7 @@ fun MonthComparisonCard(comparison: MonthComparisonData) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "This month",
+                    text = stringResource(R.string.stats_this_month),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -725,159 +573,13 @@ fun MonthComparisonCard(comparison: MonthComparisonData) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = "Last month",
+                    text = stringResource(R.string.stats_last_month),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text = comparison.lastMonthLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun HourlyRhythmChart(bars: List<HourlyRhythmBar>) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Hourly rhythm",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "Listening frequency by hour across all recorded sessions.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(18.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(80.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                bars.forEach { bar ->
-                    val barColor = if (bar.isPeak) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight(bar.fraction)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
-                            .background(barColor),
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(8.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                listOf("00", "06", "12", "18", "24").forEach { hourLabel ->
-                    Text(
-                        text = hourLabel,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ActivityHeatmapGrid(days: List<HeatmapDay>) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Text(
-                text = "Last 12 weeks",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = "Daily listening activity across the past 3 months.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(18.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                for (w in 0 until 12) {
-                    val weekDays = days.filter { it.weekIndex == w }
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        for (d in 0 until 7) {
-                            val day = weekDays.firstOrNull { it.dayOfWeek == d }
-                            val intensity = day?.intensity ?: 0
-                            val dotColor = when (intensity) {
-                                0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                                1 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                2 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                                3 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                                else -> MaterialTheme.colorScheme.primary
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(14.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(dotColor),
-                            )
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "Less",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.width(6.dp))
-                listOf(0, 1, 2, 3, 4).forEach { level ->
-                    val color = when (level) {
-                        0 -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
-                        1 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                        2 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
-                        3 -> MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)
-                        else -> MaterialTheme.colorScheme.primary
-                    }
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 2.dp)
-                            .size(10.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(color),
-                    )
-                }
-                Spacer(Modifier.width(6.dp))
-                Text(
-                    text = "More",
-                    style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -917,13 +619,13 @@ fun ConsistencyScoreCard(
             ) {
                 Column {
                     Text(
-                        text = "Rhythm & Consistency",
+                        text = stringResource(R.string.stats_consistency),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
                     Text(
-                        text = "Sleep tracker inspired flow analysis",
+                        text = stringResource(R.string.stats_consistency_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -989,7 +691,7 @@ fun ConsistencyScoreCard(
                             color = MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
-                            text = "Score",
+                            text = stringResource(R.string.stats_score),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1011,7 +713,7 @@ fun ConsistencyScoreCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Avg. Session", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.stats_avg_session_title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${data.avgSessionMinutes}m", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -1025,7 +727,7 @@ fun ConsistencyScoreCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Streak", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.stats_streak), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${data.streakDays} days", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -1039,7 +741,7 @@ fun ConsistencyScoreCard(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
-                            Text("Active Days", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(R.string.stats_active_days_title), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("${data.activeDaysThisWeek} / 7", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -1073,13 +775,13 @@ fun ListeningStagesCard(
         ) {
             Column {
                 Text(
-                    text = "Listening Stages",
+                    text = stringResource(R.string.stats_stages),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
-                    text = "Deep focus vs. daily flow vs. discovery",
+                    text = stringResource(R.string.stats_stages_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

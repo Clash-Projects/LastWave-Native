@@ -64,6 +64,7 @@ import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -407,6 +408,7 @@ private fun PlaylistContent(
                 onClick = { onPlay(displayedTracks, index) },
                 onLongClick = { miniTrayIndex = index },
                 modifier = Modifier.padding(horizontal = 16.dp),
+                queueTrack = { track.toPlayableTrack() },
                 leading = {
                     ArtworkImage(
                         name = track.title,

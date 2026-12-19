@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Buffer USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Restableix els valors predeterminats</string>
+    <string name="set_usb_buffer_description">Controla quantes cues d\'àudio LastWave per a la sortida exclusiva USB. Un buffer més gran pot ajudar a prevenir l\'abandonament, però la pausa i la recerca poden respondre més lentament. El valor predeterminat és %1$d ms.</string>
+</resources>

@@ -356,6 +356,7 @@ class LocalMusicFeaturesTest {
 
             // Re-open repository against same filesDir to verify disk persistence
             val reloaded = LocalOfflineRepository(ctx)
+            reloaded.awaitLoaded()
             assertThat(reloaded.isLiked("/music/a.flac")).isTrue()
             val reloadedPl = reloaded.playlists.value.single()
             assertThat(reloadedPl.name).isEqualTo("Master DSD")

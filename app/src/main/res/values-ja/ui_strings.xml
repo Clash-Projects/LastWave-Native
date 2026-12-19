@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"統計タブで使用するソースを選択します。"</string>
+    <string name="set_video_crop_sub" formatted="false">"音楽ビデオをトリミングして、アートワークの下に柔らかいぼかしで埋めます"</string>
+    <string name="ui_follows_player_1_s">"再生中のフォロー • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"全画面ミュージックビデオ"</string>
+    <string name="ui_importing_listening_history" formatted="false">"リスニング履歴のインポート"</string>
+    <string name="listenbrainz_local_history" formatted="false">"このデバイスでのListenBrainz履歴"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"歌詞の背景"</string>
+    <string name="ui_resume_import" formatted="false">"インポートを再開"</string>
+    <string name="stats_history_sub" formatted="false">"オフラインのローカル統計のためにあなたの完全なリスニング履歴を保存します。元の日付は保存されます。同期は重複をスキップします。"</string>
+    <string name="set_stats_provider" formatted="false">"統計情報 プロバイダー"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"履歴をローカルに同期"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"この画像を読み取ることができません"</string>
+    <string name="set_display_and_offline">"&amp; オフラインで表示"</string>
+    <string name="set_bg_and_colors">"背景 &amp; 色"</string>
+    <string name="player_value_selected">"%1$s が選択されました"</string>
+    <string name="set_library_sub">"%1$s 曲ダウンロード• インポート、ホームレイアウト"</string>
+    <string name="player_value_already_added">"%1$s • 既に追加されました"</string>
+    <string name="player_value_checking_contents">"%1$s • 内容を確認しています..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"シンガーサイドで配置"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"中央揃えの歌詞"</string>
+    <string name="set_centered_on_screen" formatted="false">"画面中央揃え"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"ダウンロードする前に品質を選択してください"</string>
+    <string name="dsd_mode_hint" formatted="false">"再生デバイスに1ビットのDSDオーディオストリームをどのように再生するかを選択します。"</string>
+    <string name="usb_volume_hint" formatted="false">"排他的なUSB再生中に音量を制御する方法を選択してください:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"クラシックボトム再生カード"</string>
+    <string name="set_collaboration_and_social" formatted="false">"コラボレーション &amp; ソーシャル"</string>
+    <string name="set_collapse_app_icons" formatted="false">"アプリのアイコンを閉じる"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"遷移時間を折りたたむ"</string>
+    <string name="set_controls_and_layout" formatted="false">"&amp; レイアウト"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD 出力モード"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"32ビットの浮動小数点数に合わせる"</string>
+    <string name="usb_direct_sub" formatted="false">"USB DACへのビット完璧なストリーム"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"全画面表示の歌詞を終了"</string>
+    <string name="set_expand_app_icons" formatted="false">"アプリアイコンを展開"</string>
+    <string name="set_expand_transition_duration" formatted="false">"拡張トランジション時間"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"フローティングボタンモードが有効な• カードを非表示にする"</string>
+    <string name="set_home_and_organization" formatted="false">"ホーム &amp; 組織"</string>
+    <string name="search_local_match" formatted="false">"ローカルの一致"</string>
+    <string name="player_lyrics" formatted="false">"歌詞"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"行ごとに同期された歌詞"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"歌詞のサイズ: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"プレイヤーを最小化する"</string>
+    <string name="set_monet_color_presets" formatted="false">"モネカラープリセット"</string>
+    <string name="set_monet_color" formatted="false">"モネの動的色"</string>
+    <string name="set_mono" formatted="false">"モノラル"</string>
+    <string name="common_player_heading" formatted="false">"今プレイ中"</string>
+    <string name="set_bg_style" formatted="false">"バックグラウンド再生中"</string>
+    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
+    <string name="player_playing_queue" formatted="false">"プレイ中のクイズ"</string>
+    <string name="set_sync_status">"プレイリストがアカウントにミラーされています。• %1$s が同期されました"</string>
+    <string name="set_karaoke_sub" formatted="false">"リアルタイム音節同期 &amp; カラオケハイライト"</string>
+    <string name="player_repeat_all" formatted="false">"すべて繰り返す"</string>
+    <string name="player_repeat_off" formatted="false">"繰り返しオフ"</string>
+    <string name="player_repeat_one" formatted="false">"1回繰り返す"</string>
+    <string name="player_shuffle_off" formatted="false">"シャッフル オフ"</string>
+    <string name="player_shuffle_on" formatted="false">"シャッフル"</string>
+    <string name="search_top_album" formatted="false">"トップALBUM"</string>
+    <string name="search_top_artist" formatted="false">"トップアーティスト"</string>
+    <string name="search_top_playlist" formatted="false">"プレイリスト"</string>
+    <string name="search_top_podcast" formatted="false">"トップポイントキャスト"</string>
+    <string name="search_top_song" formatted="false">"トップ曲"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DACボリュームモード"</string>
+    <string name="search_user" formatted="false">"USER"</string>
+    <string name="set_about_sub">"v%1$s • 言語、コミュニティ、ソース コード"</string>
+    <string name="set_player_design">再生ボタンのスタイル</string>
+    <string name="profile_picture_change">プロフィール画像を変更する</string>
+    <string name="player_minimize_video_to_16_9">ビデオを16:9に最小化</string>
+    <string name="set_accent_color_label">アクセントカラー</string>
+    <string name="set_color_sub">%1$s · プリセットとカスタムカラー</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">ListenBrainzにLast.fmスクラブをインポート</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s アルバム • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • スムーズな同期に最適です"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • ロスレス &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s が次のキューに追加されました"</string>
+    <string name="common_value_songs">"%1$s 曲"</string>
+    <string name="common_value_tracks">"%1$s トラック"</string>
+    <string name="common_1_song" formatted="false">"1曲"</string>
+    <string name="common_1_track" formatted="false">"1トラック"</string>
+    <string name="set_active_custom_dj_blend_value_s">"アクティブ • カスタムDJブレンド（%1$s秒）"</string>
+    <string name="set_automix_auto" formatted="false">"アクティブ • フレーズ一致トランジション（自動）"</string>
+    <string name="set_auto_quality_sub" formatted="false">"接続・Wi-Fi品質に合わせる"</string>
+    <string name="player_add" formatted="false">"追加"</string>
+    <string name="mod_add_server_sub" formatted="false">"同時ストリーミングアドオンを追加する"</string>
+    <string name="player_add_another_copy" formatted="false">"別のコピーを追加"</string>
+    <string name="set_add_key" formatted="false">"キーを追加"</string>
+    <string name="set_add_streaming_addon" formatted="false">"ストリーミングアドオンを追加"</string>
+    <string name="player_add_to_value">"%1$s に追加"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"いいね！したYouTubeに追加"</string>
+    <string name="auth_api_key_hint" formatted="false">"最初にAPIキーを追加し、次に接続します。"</string>
+    <string name="pl_added_value_tracks">"%1$s トラックを追加しました"</string>
+    <string name="player_alignment" formatted="false">"配置"</string>
+    <string name="player_already_liked" formatted="false">"すでにいいね！"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12 以上のハードウェアHapticGeneratorをオーディオ HALに連結しています"</string>
+    <string name="player_android_native_haptics" formatted="false">"Androidネイティブハプティックス"</string>
+    <string name="profile_settings_sub" formatted="false">"アプリの設定と音声オプション"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"ブラウザで承認します。いつでも切断できます — 統計はローカルで動作し続けます。"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music、Tidal、コミュニティアートワークの前にSpotifyに聞いてみましょう"</string>
+    <string name="player_audio_controls" formatted="false">"オーディオコントロール"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"同様の曲を自動再生する"</string>
+    <string name="player_back_to_player" formatted="false">"プレイヤーに戻る"</string>
+    <string name="haptics_medium_sub" formatted="false">"標準リズム用にチューニングされた65%パルスのバランス"</string>
+    <string name="haptics_balanced_sub" formatted="false">"日常聴くためのバランスの取れたパルス。"</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"バス：-18dBカット"</string>
+    <string name="player_bass_18db_duck" formatted="false">"バッス：-18dB アヒルです"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"ベース &amp; ビート（ビート）"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass：くそったれ"</string>
+    <string name="set_automix_sub" formatted="false">"曲が許可されているときにビートにマッチしたミックス、クリーニングされていないときにフェードが消えます"</string>
+    <string name="set_button_player" formatted="false">"再生中のボタン"</string>
+    <string name="dl_cd_quality" formatted="false">"CD ロスレス (16 ビット / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"モバイルストリーミングの品質"</string>
+    <string name="player_center" formatted="false">"中央揃え"</string>
+    <string name="set_change" formatted="false">"変更"</string>
+    <string name="player_checking" formatted="false">"確認中"</string>
+    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"別のビデオを選択"</string>
+    <string name="player_choose_a_video" formatted="false">"ビデオを選択"</string>
+    <string name="pl_choose" formatted="false">"1つ以上のプレイリストを選択してください"</string>
+    <string name="set_quality_hint" formatted="false">"この接続に適した品質を選択してください"</string>
+    <string name="player_choose_video" formatted="false">"動画を選択"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegram で @clashprojects"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects サポート"</string>
+    <string name="player_close_video" formatted="false">"ビデオを閉じる"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"ビデオを閉じる、アルバムアートを表示"</string>
+    <string name="profile_community_and_discussions" formatted="false">"コミュニティ &amp; ディスカッション"</string>
+    <string name="set_connect_an_account_first" formatted="false">"最初にアカウントを接続する"</string>
+    <string name="set_account" formatted="false">"Spotifyアカウントに接続"</string>
+    <string name="mod_connect_sub" formatted="false">"個人またはカスタムアドオンサーバーのURLに接続します"</string>
+    <string name="profile_connect_with_us" formatted="false">"私たちとつながります"</string>
+    <string name="set_connected" formatted="false">"接続しました"</string>
+    <string name="set_connected_sp_dc" formatted="false">"接続済み (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Connecting to Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"関連するトラックが見つかりませんでした"</string>
+    <string name="player_cue_value_ms">"キュー: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"キュー：ビート1"</string>
+    <string name="set_current_version_value">"現在のバージョン： %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"データセーバー (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Deep bass &amp; ドラムヒット · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"デバイスのオーディオ"</string>
+    <string name="set_disabled" formatted="false">"無効"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Spotifyを切断しますか？"</string>
+    <string name="player_dismiss_error" formatted="false">"却下エラー"</string>
+    <string name="set_atmos_sub" formatted="false">"ドルビーアトモス（空間没入型音声）"</string>
+    <string name="profile_do_not_show_again" formatted="false">"今後表示しない"</string>
+    <string name="common_downloads" formatted="false">"ダウンロード"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"ストリーミングアドオンを編集"</string>
+    <string name="set_enabled" formatted="false">"有効"</string>
+    <string name="player_engine_routing" formatted="false">"エンジンルーティング"</string>
+    <string name="set_engine_routing" formatted="false">"エンジンルーティング"</string>
+    <string name="mod_service_url_hint" formatted="false">"個人用アドオンサービスのURLを入力してください（例：http://10.0.2.2:8787/a/&lt;token&gt;/ またはカスタムホスト）："</string>
+    <string name="player_exit_fullscreen" formatted="false">"全画面表示を終了"</string>
+    <string name="set_canvas_sub" formatted="false">"Spotifyのループ映像をバックグラウンドで取得して再生"</string>
+    <string name="player_find_the_right_video" formatted="false">"適切なビデオを探す"</string>
+    <string name="player_finding_related">"Finding similar songs for %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"フォーカスモード"</string>
+    <string name="player_free" formatted="false">"無料"</string>
+    <string name="haptics_strong_sub" formatted="false">"ヘビーベースドロップ &amp; トランジェントのための完全な100% キック。"</string>
+    <string name="player_full_hd" formatted="false">"フル HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"フルレンジのタップとリズミカルなテクスチャです"</string>
+    <string name="haptics_strong_pulses" formatted="false">"低音ドロップ用のフル強度パルス。"</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"全画面表示の歌詞"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"より良いおすすめを入手する"</string>
+    <string name="set_community_support_sub" formatted="false">"リアルタイムの支援、バグの報告、新しいリリースの発見、開発者コミュニティと直接つながりましょう。"</string>
+    <string name="set_haptic_mode" formatted="false">"Haptic Mode"</string>
+    <string name="haptics_usb_paused" formatted="false">"ビットパーフェクトUSB DACバイパスがアクティブ中にハプティクスが一時停止されます"</string>
+    <string name="set_hardware" formatted="false">"ハードウェア"</string>
+    <string name="haptics_auto_sub" formatted="false">"Whole Song用ハードウェアHapticGenerator; フィルタモード用 DSP"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"ハードウェアが利用できません。· DSP を使用しています。"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"ハイレス・オーディオ"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"ハイレゾオーディオ (最大)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"高解像度ロスレス"</string>
+    <string name="set_hide" formatted="false">"非表示"</string>
+    <string name="player_high_definition" formatted="false">"高定義"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="set_token" formatted="false">"sp_dcトークンをインポート"</string>
+    <string name="set_import_sub" formatted="false">"Spotifyのプレイリストといいね！した曲をこのアプリのライブラリにインポート"</string>
+    <string name="player_in_app_volume" formatted="false">"アプリ内ボリューム"</string>
+    <string name="set_jam_session_info">"セッション: #%1$s • %2$s が一緒にリスニング中"</string>
+    <string name="player_pitch_sub" formatted="false">"独立したテンポとピッチのストレッチ"</string>
+    <string name="set_india" formatted="false">"インド"</string>
+    <string name="player_intensity" formatted="false">"強度"</string>
+    <string name="profile_join_support" formatted="false">"サポートに参加"</string>
+    <string name="set_sync_library_sub" formatted="false">"YT Music ライブラリを LastWave と同期してください"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm は署名されたセッションを通してのみscrobbling を許可し、ブラウザなしで得る唯一の方法はあなたのパスワードである。 HTTPS経由でLast.fmに直接送信され、保存されることはありません。"</string>
+    <string name="set_sync_retry" formatted="false">"最終パスに失敗しました — 自動的に再試行されます"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"リードボーカルフレーズ· 300–3,200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • おそらく一致する"</string>
+    <string name="player_linked" formatted="false">"リンク"</string>
+    <string name="jam_listen_together" formatted="false">"トーゲザーを再生"</string>
+    <string name="common_listening_stats" formatted="false">"統計を聴いています"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"YouTubeの音楽にログインするか、無料のアカウントを作成して、パーソナライズされた曲やキューを取得します。"</string>
+    <string name="set_data_saver_sub" formatted="false">"モバイルデータ使用量を減らすための低ビットレートオーディオ"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"歌詞のオプション"</string>
+    <string name="common_lyrics_style" formatted="false">"歌詞のスタイル"</string>
+    <string name="profile_material_you_apps" formatted="false">"あなたのアプリの素材"</string>
+    <string name="profile_material_you_channel" formatted="false">"自分のチャンネルの素材"</string>
+    <string name="player_minimize_to_player" formatted="false">"再生中に最小化する"</string>
+    <string name="set_more_from_us" formatted="false">"私たちからもっと見る"</string>
+    <string name="common_music_haptics" formatted="false">"音楽ハプティックス"</string>
+    <string name="haptics_native_filters" formatted="false">"全曲用ネイティブ; フィルタ用 DSP"</string>
+    <string name="profile_browser_hint" formatted="false">"リンクを開くためのブラウザがありません"</string>
+    <string name="profile_no_browser" formatted="false">"ブラウザまたはTelegramアプリが利用できません"</string>
+    <string name="video_no_match_hint" formatted="false">"一致する可能性がありません。上記のYouTubeリンクを貼り付けてください。"</string>
+    <string name="pl_create_hint" formatted="false">"プレイリストはまだありません。以下に最初のプレイリストを作成してください。"</string>
+    <string name="profile_ok_thanks" formatted="false">"ありがとうございます"</string>
+    <string name="set_local_stats_sub" formatted="false">"オプション• 統計情報は切断時にローカルリスニングを使用します"</string>
+    <string name="player_origin" formatted="false">"原点："</string>
+    <string name="set_token_sub" formatted="false">"ここにサインインする代わりに、ブラウザからセッション Cookie を貼り付けます"</string>
+    <string name="video_link_hint" formatted="false">"YouTubeのリンクまたは11文字のビデオIDを貼り付け"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"バッテリーセーバー時に一時停止"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"バッテリーセーバーで一時停止"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"一時停止（USB DAC Exclusive active）"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"ビットパーフェクトが有効になっている間一時停止します。"</string>
+    <string name="haptics_paused" formatted="false">"ビットパーフェクトUSB DACバイパスがアクティブ中に一時停止します"</string>
+    <string name="haptics_sub" formatted="false">"触覚モーターを介した物理リズム同期"</string>
+    <string name="set_haptics_sub" formatted="false">"携帯電話の触覚モーターを介した物理リズム同期"</string>
+    <string name="set_haptics_active" formatted="false">"携帯電話の触覚モーターを介した物理リズム同期（アクティブ）"</string>
+    <string name="video_pick_hint">"%1$sの正しいアップロードを選択してください。選択した曲はこの曲に保存されます。"</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="player_play_music" formatted="false">"音楽を再生"</string>
+    <string name="player_playback_speed" formatted="false">"再生速度"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"再生開始"</string>
+    <string name="set_playback_and_ui" formatted="false">"再生 &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"プレイリストを保存しました！"</string>
+    <string name="player_precision_dsp_active" formatted="false">"精密DSPが有効です"</string>
+    <string name="set_haptics_dsp" formatted="false">"精度 Media3 DSP エンジン アクティブ"</string>
+    <string name="haptics_dsp_sub" formatted="false">"精度 Media3 トランジェントアナライザ(すべてのデバイスで一貫性)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Spotifyキャンバスを優先"</string>
+    <string name="haptics_battery_sub" formatted="false">"Android Power Saverがアクティブな場合はバッテリーを保持します"</string>
+    <string name="player_quad_hd_2k" formatted="false">"クワッド HD 2K"</string>
+    <string name="player_queue_mix_count">"キューは %1$s 曲のミックスに切り替わりました"</string>
+    <string name="common_quick_actions" formatted="false">"クイックアクション"</string>
+    <string name="set_rejected_value">"拒否: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"YouTubeいいね！から削除"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"スピードとピッチをリセット"</string>
+    <string name="set_restore_backup" formatted="false">"バックアップを復元しますか？"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"ダウンロードしたアルバムを検索..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"ダウンロードしたアーティストを検索..."</string>
+    <string name="search_search_for_value">"\"%1$s\" を検索"</string>
+    <string name="pl_search_playlists" formatted="false">"プレイリストを検索..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"楽曲、アーティスト、アルバムを検索..."</string>
+    <string name="player_searching_youtube_for_value">"Searching YouTube for %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Select offline audio resolution &amp; bit depth"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"選択したプレイリストは、アカウントに24時間365日ミラーリングされます"</string>
+    <string name="set_services_and_add_ons" formatted="false">"サービス &amp; アドオン"</string>
+    <string name="set_session_token" formatted="false">"セッショントークン"</string>
+    <string name="set_account_sub" formatted="false">"サインインして公式Spotifyキャンバスビデオループ &amp; ライブラリの同期を有効にする"</string>
+    <string name="set_crossfade_time">"トラック間のスムーズなトランジション • %1$s 秒"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"空間没入型オーディオ • マスターオーディオ"</string>
+    <string name="player_speed_and_pitch" formatted="false">"スピード &amp; ピッチ"</string>
+    <string name="set_spotify_account" formatted="false">"Spotifyアカウント"</string>
+    <string name="set_canvas" formatted="false">"Spotifyキャンバス（背景ビデオをループさせる）"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"標準 (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"標準の定義"</string>
+    <string name="set_standard_quality" formatted="false">"標準品質"</string>
+    <string name="player_standby_deck_empty" formatted="false">"スタンバイデッキが空です"</string>
+    <string name="common_statistics" formatted="false">"統計情報"</string>
+    <string name="set_radio_off_sub" formatted="false">"キューが終了したときに停止します。何も自動的に追加されません。"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"テレビやスピーカーにストリーミング"</string>
+    <string name="set_streaming_addons" formatted="false">"ストリーミングアドオン"</string>
+    <string name="set_haptics_light_sub" formatted="false">"リラックスしたリスニングのために35%のパルスを加えてください"</string>
+    <string name="haptics_light_pulses" formatted="false">"リラックスしたリスニングのための微妙なパルス。"</string>
+    <string name="haptics_battery_hint" formatted="false">"電源を節約するためにハプティクスを中断"</string>
+    <string name="player_sync_offset" formatted="false">"同期オフセット"</string>
+    <string name="set_sync_playlist_json" formatted="false">"プレイリストJSONを同期しますか？"</string>
+    <string name="set_sync_playlist_progress">"%1$s/%2$s • %3$s を同期中"</string>
+    <string name="set_system_and_about" formatted="false">"システム &amp; について"</string>
+    <string name="player_tail_55_freeze" formatted="false">"テール：55% フリーズ"</string>
+    <string name="player_tail_dry" formatted="false">"テール：ドライ"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"YT Musicにログインする"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"個人またはコミュニティのアドオンサービスから直接リクエストを取ります。複数の有効化されたアドオンのクエリが同時に最高のオーディオストリームに対応します。"</string>
+    <string name="set_tap_to_download_value">"タップして %1$s をダウンロード"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"タップして新しいバージョンをダウンロード"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"タップしてセッションを管理する"</string>
+    <string name="player_tap_to_retry" formatted="false">"タップして再試行する"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram サポート"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"テンポ &amp; ピッチがリンクされました"</string>
+    <string name="player_text_size" formatted="false">"文字サイズ"</string>
+    <string name="pl_merge_confirm">"これはローカルJSONファイルから %1$s プレイリストをマージし、自動同期を再接続します。"</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Spotifyはセッションを削除してログアウトします。Spotifyはキャンバスループと同期プレイリストは再接続するまで無効になります。"</string>
+    <string name="set_backup_replace_confirmation">"現在のデータは %1$s プレイリストとバックアップファイルのすべての設定に置き換えられます。"</string>
+    <string name="player_track_count_unavailable" formatted="false">"トラック数が利用できません"</string>
+    <string name="set_transition_duration" formatted="false">"トランジション時間"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"このハードウェアでは使用できません（DSPに戻ります）"</string>
+    <string name="pl_unknown_album" formatted="false">"不明なアルバム"</string>
+    <string name="pl_unknown_artist" formatted="false">"不明なアーティスト"</string>
+    <string name="set_unreachable_value">"到達不能： %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"24 ビット / 192 kHz • 無損失FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"24 ビット / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"最大320 kbps・MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"アップデートが利用可能です！"</string>
+    <string name="set_update_available_value_v_value">"利用可能なアップデート (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"アップデート準備完了 (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"このリンクを使用する"</string>
+    <string name="set_version_value">"バージョン %1$s"</string>
+    <string name="update_install_ready">"バージョン %1$s はインストールの準備ができています"</string>
+    <string name="set_vibration_intensity" formatted="false">"振動の強さ"</string>
+    <string name="player_video" formatted="false">"ビデオ"</string>
+    <string name="player_video_id_value">"ビデオ ID: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"動画の検索に失敗しました"</string>
+    <string name="player_vocals_only" formatted="false">"ボーカルのみ"</string>
+    <string name="player_audio_sub" formatted="false">"ボリューム、シームレスなトランジション &amp; スピード"</string>
+    <string name="auth_browser_wait" formatted="false">"Waiting for approval in the browser…"</string>
+    <string name="set_radio_on_sub" formatted="false">"キューが終了したら、同じような曲を再生し続けます"</string>
+    <string name="player_whole_song" formatted="false">"全曲"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fiストリーミングの品質"</string>
+    <string name="set_import" formatted="false">"Spotifyのプレイリスト"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"あなたのトップアーティストは、 &amp; リキャップを追跡します"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube音楽アカウント"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTubeの音楽は、厳密にそのままダウンロードされます(アップグレードはありません)。Dolby Atmosが選択されたときにのみダウンロードされます。そうでなければ、ダウンロードされません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。 Hi-Resは下位階層に、そしてYouTubeが続きます。"</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTubeの音楽は厳密にはそのまま再生されます(アップグレードはありません)。ドルビーアトモスは選択されたときにのみ再生されます。そうでなければ再生されません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。Hi-Resは低ロスレス層へ、そしてYouTubeは長続きします。"</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube ビデオリンクまたは ID"</string>
+    <string name="pl_value_folders">"%1$s フォルダ"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s 曲 • %2$s アーティスト • %3$s"</string>
+    <string name="set_20s">"20秒"</string>
+    <string name="set_30s">"30秒"</string>
+    <string name="addon_active_connected">アクティブと接続</string>
+    <string name="addon_active_connected_info">アクティブで接続済み• %1$s</string>
+    <string name="lyrics_contribute">歌詞を投稿する</string>
+    <string name="lyrics_contribute_on">アプリが見つけた同期した歌詞と曲コードをLastWave Lyricsと共有する</string>
+    <string name="lyrics_contribute_off">何も共有されていません</string>
+    <string name="jiosaavn_enabled_sub">有効化された • ネイティブの JioSaavn フォールバック</string>
+    <string name="jiosaavn_disabled_sub">無効 • JioSaavn は使用されません</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">統計情報を更新</string>
+    <string name="stats_loading">リスニング履歴を読んでいます</string>
+    <string name="stats_retry">もう一度やり直してください</string>
+    <string name="stats_plays">再生</string>
+    <string name="stats_recorded_time">記録した時間</string>
+    <string name="stats_active_days">有効な日数</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">ListenBrainz -&gt; ローカルデータ</string>
+    <string name="stats_import_hint">ListenBrainzをローカル統計に直接インポートします。</string>
+    <string name="stats_empty">次のリスニングはストーリーを開始します</string>
+    <string name="stats_empty_local">LastWaveで音楽を再生するか、設定からListenBrainzの履歴を保存します -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">この範囲には日付がありません。すべての時間を試すか、別のソースを選択してください。</string>
+    <string name="stats_timeline">タイムラインを再生中</string>
+    <string name="stats_bar_hint">バーをタップして値を表示</string>
+    <string name="stats_sessions_title">セッションの洞察</string>
+    <string name="stats_sessions">セッション</string>
+    <string name="stats_avg_session">平均セッション</string>
+    <string name="stats_longest">Longest</string>
+    <string name="stats_best_day">最高の日</string>
+    <string name="stats_rotation">回転フォーカス</string>
+    <string name="stats_on_repeat">繰り返し時</string>
+    <string name="stats_provider">統計情報プロバイダを選択</string>
+    <string name="stats_top_share">トップ3シェア</string>
+    <string name="stats_records">個人記録</string>
+    <string name="stats_best_week">ベスト 週</string>
+    <string name="stats_best_month">ベスト 月</string>
+    <string name="stats_longest_streak">連続長</string>
+    <string name="stats_weekly_rhythm">週間リズム</string>
+    <string name="stats_weekday_avg">平日平均</string>
+    <string name="stats_weekend_avg">週末の平均</string>
+    <string name="stats_month_compare">今月vslast</string>
+    <string name="stats_this_month">今月の</string>
+    <string name="stats_last_month">Last month</string>
+    <string name="stats_hourly_rhythm">1時間あたりのリズム数</string>
+    <string name="stats_hourly_hint">録音されたすべてのセッションで、時間単位で頻度を聞いています。</string>
+    <string name="stats_heatmap">過去 12 週間</string>
+    <string name="stats_heatmap_hint">過去3ヶ月間の毎日のリスニング活動。</string>
+    <string name="stats_less">少なく</string>
+    <string name="stats_more">もっと見る</string>
+    <string name="stats_consistency">リズム &amp; 整合性</string>
+    <string name="stats_consistency_hint">スリープトラッカーインスパイアされたフロー分析</string>
+    <string name="stats_score">スコア</string>
+    <string name="stats_avg_session_title">平均セッション</string>
+    <string name="stats_streak">連続記録</string>
+    <string name="stats_active_days_title">有効日数</string>
+    <string name="stats_stages">リスニングステージ</string>
+    <string name="stats_stages_hint">ディープフォーカス対デイリーフロー対発見</string>
+    <string name="stats_session_rate">%1$d (%2$s/日)</string>
+    <string name="stats_rotation_count">%1$d track · %2$s avg 再生</string>
+    <string name="stats_top_track">トップトラック (%1$d%%)</string>
+    <string name="stats_no_songs">この範囲で利用可能な曲のランキングはありません。</string>
+    <string name="stats_no_artists">この範囲で利用可能なアーティストランキングはありません。</string>
+    <string name="stats_no_albums">この範囲で利用可能なアルバムランキングはありません。</string>
+    <string name="stats_no_genres">この範囲で利用可能なジャンルランキングはありません。</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">ムード &amp; ジャンル</string>
+    <string name="moods_open_all">すべての気分とジャンルを閲覧する</string>
+    <string name="moods_load_failed">このページを読み込めませんでした。もう一度やり直してください。</string>
+    <string name="moods_empty">現在ここには何もありません。後でもう一度お試しください。</string>
+    <string name="moods_retry">再試行する</string>
+    <string name="moods_loading">気分とジャンルを読み込み中</string>
+</resources>

@@ -1,15 +1,13 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,7 +68,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SwapVert
@@ -125,11 +122,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
-import com.lastwave.app.data.generate.isLocalFile
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.playback.toPlayableTrack
+import com.lastwave.app.ui.common.AnimatedTopBarSurface
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.GroupGap
@@ -154,11 +151,11 @@ import java.util.Locale
 import javax.inject.Inject
 
 enum class PlaylistTrackSort(val labelRes: Int) {
-    CUSTOM(com.lastwave.app.R.string.pd_sort_custom),
-    DATE_ADDED(com.lastwave.app.R.string.pd_sort_date),
-    NAME(com.lastwave.app.R.string.pd_sort_name),
-    ARTIST(com.lastwave.app.R.string.pd_sort_artist),
-    PLAY_TIME(com.lastwave.app.R.string.pd_sort_playtime),
+    CUSTOM(R.string.pd_sort_custom),
+    DATE_ADDED(R.string.pd_sort_date),
+    NAME(R.string.pd_sort_name),
+    ARTIST(R.string.pd_sort_artist),
+    PLAY_TIME(R.string.pd_sort_playtime),
 }
 
 /**
@@ -191,14 +188,22 @@ internal object PlaylistSortMemory {
 fun PlaylistDetailScreen(
     playlistId: Long,
     onBack: () -> Unit,
-    onOpenPlaylist: ((Long) -> Unit)? = null,
+    initialOfflinePlaylistId: String? = null,
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
+
+    // M3U8 export goes through the system document picker so the user picks
+    // where the file lands; prepareM3u8Export supplies the suggested name.
+    val m3u8ExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        viewModel.completeM3u8Export(uri)
+    }
 
     LaunchedEffect(playlistId) {
         viewModel.loadDetail(playlistId)
@@ -224,7 +229,7 @@ fun PlaylistDetailScreen(
     if (playlist == null) {
         if (state.isDetailLoading) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                ExpressiveLoadingIndicator(message = stringResource(com.lastwave.app.R.string.pd_loading))
+                ExpressiveLoadingIndicator(message = stringResource(R.string.pd_loading))
             }
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -233,12 +238,12 @@ fun PlaylistDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     Text(
-                        stringResource(com.lastwave.app.R.string.pd_empty),
+                        stringResource(R.string.pd_empty),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     androidx.compose.material3.Button(onClick = onBack) {
-                        Text(stringResource(com.lastwave.app.R.string.pd_back_cd))
+                        Text(stringResource(R.string.pd_back_cd))
                     }
                 }
             }
@@ -248,7 +253,7 @@ fun PlaylistDetailScreen(
 
     if (state.isDetailLoading && playlist.tracks.isEmpty()) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            ExpressiveLoadingIndicator(message = stringResource(com.lastwave.app.R.string.pd_loading))
+            ExpressiveLoadingIndicator(message = stringResource(R.string.pd_loading))
         }
         return
     }
@@ -256,6 +261,7 @@ fun PlaylistDetailScreen(
     if (playlist.mode == LOCAL_SONGS_MODE) {
         LocalMusicHub(
             playlist = playlist,
+            initialOfflinePlaylistId = initialOfflinePlaylistId,
             onBack = onBack,
         )
         return
@@ -296,7 +302,7 @@ fun PlaylistDetailScreen(
     androidx.activity.compose.BackHandler(enabled = selectedKeys != null) { selectedKeys = null }
 
     val isLikedPlaylist = playlist.mode == LIKED_SONGS_MODE ||
-        playlist.title.equals("Liked Songs", ignoreCase = true) ||
+        playlist.title.equals(textContext.getString(R.string.spotify_liked_songs_title), ignoreCase = true) ||
         playlist.remotePlaylistId?.let(com.lastwave.app.data.playlist.PlaylistImportManager::isYtLikedId) == true
     val displayTrackIndices = remember(playlist.tracks, playlist.remotePlaylistId, playlist.mode, currentSort, sortAscending, searchQuery) {
         playlistTrackDisplayIndices(
@@ -454,9 +460,9 @@ fun PlaylistDetailScreen(
                     // Metadata line (tracks count & date)
                     Text(
                         text = if (playlist.isYouTubeOnly) {
-                            playlist.remoteTrackCount?.let { stringResource(com.lastwave.app.R.string.pd_yt_subtitle, "$it") } ?: stringResource(com.lastwave.app.R.string.pd_yt_only)
+                            playlist.remoteTrackCount?.let { stringResource(R.string.pd_yt_subtitle, "$it") } ?: stringResource(R.string.pd_yt_only)
                         } else {
-                            stringResource(com.lastwave.app.R.string.pd_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
+                            stringResource(R.string.pd_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
@@ -513,7 +519,7 @@ fun PlaylistDetailScreen(
                             ),
                             modifier = Modifier.size(50.dp),
                         ) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.pd_shuffle_cd), modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(R.string.pd_shuffle_cd), modifier = Modifier.size(22.dp))
                         }
                         // Prominent Center Play / Playing Pill Button with M3 Expressive shape-morphing
                         Button(
@@ -544,7 +550,7 @@ fun PlaylistDetailScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                if (isThisPlaylistPlaying) stringResource(com.lastwave.app.R.string.pd_playing) else stringResource(com.lastwave.app.R.string.pd_play),
+                                if (isThisPlaylistPlaying) stringResource(R.string.pd_playing) else stringResource(R.string.pd_play),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -567,7 +573,7 @@ fun PlaylistDetailScreen(
                             ),
                             modifier = Modifier.size(50.dp),
                         ) {
-                            Icon(Icons.Rounded.MyLocation, contentDescription = stringResource(com.lastwave.app.R.string.pd_locate_cd), modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.MyLocation, contentDescription = stringResource(R.string.pd_locate_cd), modifier = Modifier.size(22.dp))
                         }
                     }
 
@@ -673,9 +679,9 @@ fun PlaylistDetailScreen(
                         ) {
                             Text(
                                 if (playlist.isYouTubeOnly) {
-                                    playlist.remoteTrackCount?.let { stringResource(com.lastwave.app.R.string.pd_track_count, it) } ?: stringResource(com.lastwave.app.R.string.pd_tracks_label)
+                                    playlist.remoteTrackCount?.let { stringResource(R.string.pd_track_count, it) } ?: stringResource(R.string.pd_tracks_label)
                                 } else {
-                                    stringResource(com.lastwave.app.R.string.pd_track_count, playlist.tracks.size)
+                                    stringResource(R.string.pd_track_count, playlist.tracks.size)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -690,7 +696,7 @@ fun PlaylistDetailScreen(
                             ) {
                                 Icon(
                                     imageVector = if (isReorderLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                    contentDescription = if (isReorderLocked) stringResource(com.lastwave.app.R.string.pd_reorder_locked_cd) else stringResource(com.lastwave.app.R.string.pd_reorder_unlocked_cd),
+                                    contentDescription = if (isReorderLocked) stringResource(R.string.pd_reorder_locked_cd) else stringResource(R.string.pd_reorder_unlocked_cd),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp),
                                 )
@@ -706,12 +712,12 @@ fun PlaylistDetailScreen(
                         androidx.compose.material3.OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            placeholder = { Text(stringResource(com.lastwave.app.R.string.pd_search_hint)) },
+                            placeholder = { Text(stringResource(R.string.pd_search_hint)) },
                             leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
                                     IconButton(onClick = { searchQuery = "" }) {
-                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(com.lastwave.app.R.string.pd_clear_search_cd))
+                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pd_clear_search_cd))
                                     }
                                 }
                             },
@@ -743,10 +749,10 @@ fun PlaylistDetailScreen(
                         contentAlignment = Alignment.Center,
                     ) {
                         if (state.isDetailLoading) {
-                            ExpressiveLoadingIndicator(message = stringResource(com.lastwave.app.R.string.pd_loading))
+                            ExpressiveLoadingIndicator(message = stringResource(R.string.pd_loading))
                         } else {
                             Text(
-                                stringResource(com.lastwave.app.R.string.pd_empty),
+                                stringResource(R.string.pd_empty),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -758,8 +764,8 @@ fun PlaylistDetailScreen(
                     item(key = "reorder_sort_hint", contentType = "hint") {
                         Text(
                             stringResource(
-                                if (searchQuery.isNotBlank()) com.lastwave.app.R.string.playlist_rearrange_clear_search
-                                else com.lastwave.app.R.string.pd_reorder_hint,
+                                if (searchQuery.isNotBlank()) R.string.playlist_rearrange_clear_search
+                                else R.string.pd_reorder_hint,
                             ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
@@ -851,7 +857,7 @@ fun PlaylistDetailScreen(
                                 {
                                     Icon(
                                         Icons.Rounded.DragHandle,
-                                        stringResource(com.lastwave.app.R.string.queue_drag_hint),
+                                        stringResource(R.string.queue_drag_hint),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.6f),
                                         modifier = Modifier
                                             .padding(start = 4.dp)
@@ -950,21 +956,10 @@ fun PlaylistDetailScreen(
         }
 
         // 2. Floating Top Bar with Frosted Glass styling & Smooth Scrolled Header
-        val topBarBg by animateColorAsState(
-            targetValue = if (showScrolledHeader) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f) else Color.Transparent,
-            animationSpec = tween(260),
-            label = "topBarBg",
-        )
-        val topBarElevation by animateDpAsState(
-            targetValue = if (showScrolledHeader) 6.dp else 0.dp,
-            animationSpec = tween(260),
-            label = "topBarElevation",
-        )
-
-        Surface(
-            color = topBarBg,
-            tonalElevation = topBarElevation,
-            shadowElevation = topBarElevation,
+        AnimatedTopBarSurface(
+            color = if (showScrolledHeader) MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.98f) else Color.Transparent,
+            elevation = if (showScrolledHeader) 6.dp else 0.dp,
+            durationMillis = 260,
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.TopCenter),
@@ -993,7 +988,7 @@ fun PlaylistDetailScreen(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(com.lastwave.app.R.string.pd_back_cd),
+                        contentDescription = stringResource(R.string.pd_back_cd),
                         tint = if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                         modifier = Modifier.size(22.dp),
                     )
@@ -1054,7 +1049,7 @@ fun PlaylistDetailScreen(
                         ),
                         modifier = Modifier.size(38.dp),
                     ) {
-                        Icon(Icons.Rounded.MyLocation, contentDescription = stringResource(com.lastwave.app.R.string.pd_locate_cd), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.MyLocation, contentDescription = stringResource(R.string.pd_locate_cd), modifier = Modifier.size(16.dp))
                     }
                 }
 
@@ -1076,7 +1071,7 @@ fun PlaylistDetailScreen(
                         ) {
                             Icon(
                                 Icons.Rounded.Search,
-                                contentDescription = stringResource(com.lastwave.app.R.string.pd_search_cd),
+                                contentDescription = stringResource(R.string.pd_search_cd),
                                 tint = if (isSearchActive) MaterialTheme.colorScheme.primary else if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                             )
                         }
@@ -1090,7 +1085,7 @@ fun PlaylistDetailScreen(
                             ) {
                                 Icon(
                                     Icons.Rounded.MoreVert,
-                                    contentDescription = stringResource(com.lastwave.app.R.string.pd_options_cd),
+                                    contentDescription = stringResource(R.string.pd_options_cd),
                                     tint = if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                                 )
                             }
@@ -1105,7 +1100,7 @@ fun PlaylistDetailScreen(
                         ) {
                             if (!playlist.isYouTubeOnly) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(com.lastwave.app.R.string.playlist_rearrange_songs)) },
+                                    text = { Text(stringResource(R.string.playlist_rearrange_songs)) },
                                     leadingIcon = { Icon(Icons.Rounded.DragHandle, contentDescription = null) },
                                     enabled = playlist.tracks.size > 1,
                                     onClick = {
@@ -1121,7 +1116,7 @@ fun PlaylistDetailScreen(
                                 )
                             }
                             if (canMoveTracks && playlist.tracks.isNotEmpty()) DropdownMenuItem(
-                                text = { Text(stringResource(com.lastwave.app.R.string.pd_select_songs)) },
+                                text = { Text(stringResource(R.string.pd_select_songs)) },
                                 leadingIcon = { Icon(Icons.Rounded.Checklist, contentDescription = null) },
                                 onClick = {
                                     selectedKeys = emptySet()
@@ -1129,7 +1124,7 @@ fun PlaylistDetailScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(if (playlist.isPinned) stringResource(com.lastwave.app.R.string.pd_unpin) else stringResource(com.lastwave.app.R.string.pd_pin_top)) },
+                                text = { Text(if (playlist.isPinned) stringResource(R.string.pd_unpin) else stringResource(R.string.pd_pin_top)) },
                                 leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
                                 onClick = {
                                     viewModel.togglePinned(playlistId)
@@ -1137,7 +1132,7 @@ fun PlaylistDetailScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(com.lastwave.app.R.string.pl_download_all)) },
+                                text = { Text(stringResource(R.string.pl_download_all)) },
                                 leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -1146,7 +1141,7 @@ fun PlaylistDetailScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(com.lastwave.app.R.string.pd_cancel_downloads)) },
+                                text = { Text(stringResource(R.string.pd_cancel_downloads)) },
                                 leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null) },
                                 onClick = {
                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -1156,7 +1151,7 @@ fun PlaylistDetailScreen(
                             )
                             if (playlist.isYouTubeOnly) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(com.lastwave.app.R.string.pl_make_local)) },
+                                    text = { Text(stringResource(R.string.pl_make_local)) },
                                     leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, contentDescription = null) },
                                     onClick = {
                                         viewModel.makeLocal(playlistId)
@@ -1164,33 +1159,8 @@ fun PlaylistDetailScreen(
                                     },
                                 )
                             } else {
-                                if (playlist.mode != LIKED_SONGS_MODE) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (state.regeneratingId == playlistId) stringResource(com.lastwave.app.R.string.pl_regenerating)
-                                                else stringResource(com.lastwave.app.R.string.pd_regenerate_playlist),
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                Icons.Rounded.Refresh,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                            )
-                                        },
-                                        enabled = state.regeneratingId == null,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                            viewModel.regenerate(playlistId) { newId ->
-                                                onOpenPlaylist?.invoke(newId)
-                                            }
-                                            overflowMenuOpen = false
-                                        },
-                                    )
-                                }
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(com.lastwave.app.R.string.pd_change_cover)) },
+                                    text = { Text(stringResource(R.string.pd_change_cover)) },
                                     leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
                                     onClick = {
                                         coverEditorOpen = true
@@ -1199,7 +1169,7 @@ fun PlaylistDetailScreen(
                                 )
                                 if (playlist.mode != LIKED_SONGS_MODE) {
                                     DropdownMenuItem(
-                                        text = { Text(stringResource(com.lastwave.app.R.string.pl_rename_title)) },
+                                        text = { Text(stringResource(R.string.pl_rename_title)) },
                                         leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                                         onClick = {
                                             viewModel.requestRename(playlistId)
@@ -1209,7 +1179,7 @@ fun PlaylistDetailScreen(
                                 }
                             }
                             DropdownMenuItem(
-                                text = { Text(stringResource(com.lastwave.app.R.string.pd_export_share)) },
+                                text = { Text(stringResource(R.string.pd_export_share)) },
                                 leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
                                 onClick = {
                                     viewModel.openExportSheet(playlistId)
@@ -1219,7 +1189,7 @@ fun PlaylistDetailScreen(
                             if (!playlist.isYouTubeOnly) {
                                 val isSyncedToYt = syncedPlaylistIds == null || playlistId in (syncedPlaylistIds ?: emptySet())
                                 DropdownMenuItem(
-                                    text = { Text(if (isSyncedToYt) stringResource(com.lastwave.app.R.string.pd_syncing_yt) else stringResource(com.lastwave.app.R.string.pd_sync_yt)) },
+                                    text = { Text(if (isSyncedToYt) stringResource(R.string.pd_syncing_yt) else stringResource(R.string.pd_sync_yt)) },
                                     leadingIcon = {
                                         Icon(
                                             Icons.Rounded.CloudSync,
@@ -1235,7 +1205,7 @@ fun PlaylistDetailScreen(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text(stringResource(com.lastwave.app.R.string.pd_delete_item), color = MaterialTheme.colorScheme.error) },
+                                text = { Text(stringResource(R.string.pd_delete_item), color = MaterialTheme.colorScheme.error) },
                                 leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                 onClick = {
                                     viewModel.requestDelete(playlistId)
@@ -1267,53 +1237,21 @@ fun PlaylistDetailScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     IconButton(onClick = { selectedKeys = null }) {
-                        Icon(Icons.Rounded.Close, contentDescription = stringResource(com.lastwave.app.R.string.common_cancel))
+                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.common_cancel))
                     }
                     Text(
-                        stringResource(com.lastwave.app.R.string.pl_selected_count, picked.size),
+                        stringResource(R.string.pl_selected_count, picked.size),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f),
                     )
                     val allPicked = displayKeys.isNotEmpty() && picked.containsAll(displayKeys)
                     TextButton(onClick = { selectedKeys = if (allPicked) picked - displayKeys.toSet() else picked + displayKeys }) {
-                        Text(stringResource(if (allPicked) com.lastwave.app.R.string.ytimp_deselect_all else com.lastwave.app.R.string.ytimp_select_all))
+                        Text(stringResource(if (allPicked) R.string.ytimp_deselect_all else R.string.ytimp_select_all))
                     }
                     Button(onClick = { moveDialogOpen = true }, enabled = picked.isNotEmpty()) {
-                        Text(stringResource(com.lastwave.app.R.string.pd_move_songs))
+                        Text(stringResource(R.string.pd_move_songs))
                     }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = state.regeneratingId == playlistId,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = FloatingNavDefaults.contentBottomPadding() + 12.dp),
-        ) {
-            Surface(
-                shape = ExpressivePillShape,
-                color = MaterialTheme.colorScheme.inverseSurface,
-                shadowElevation = 8.dp,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator(
-                        size = 20.dp,
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        strokeWidth = 2.dp,
-                    )
-                    Text(
-                        stringResource(com.lastwave.app.R.string.pd_building),
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
                 }
             }
         }
@@ -1346,7 +1284,7 @@ fun PlaylistDetailScreen(
     if (coverEditorOpen) {
         AlertDialog(
             onDismissRequest = { coverEditorOpen = false },
-            title = { Text(stringResource(com.lastwave.app.R.string.pl_cover_title)) },
+            title = { Text(stringResource(R.string.pl_cover_title)) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
@@ -1356,9 +1294,9 @@ fun PlaylistDetailScreen(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         if (playlist.customCoverUri.isNullOrBlank()) {
-                            stringResource(com.lastwave.app.R.string.pl_cover_auto_desc)
+                            stringResource(R.string.pl_cover_auto_desc)
                         } else {
-                            stringResource(com.lastwave.app.R.string.pl_cover_custom_desc)
+                            stringResource(R.string.pl_cover_custom_desc)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1371,10 +1309,10 @@ fun PlaylistDetailScreen(
                     onClick = {
                         coverPickerPending = true
                         coverEditorOpen = false
-                        coverPicker.launch(arrayOf("image/*"))
+                        com.lastwave.app.ui.common.launchSafely(coverPicker, arrayOf("image/*"), context)
                     },
                 ) {
-                    Text(if (playlist.customCoverUri.isNullOrBlank()) stringResource(com.lastwave.app.R.string.pl_choose_image) else stringResource(com.lastwave.app.R.string.pl_change_image))
+                    Text(if (playlist.customCoverUri.isNullOrBlank()) stringResource(R.string.pl_choose_image) else stringResource(R.string.pl_change_image))
                 }
             },
             dismissButton = {
@@ -1385,9 +1323,9 @@ fun PlaylistDetailScreen(
                                 viewModel.setCustomCover(playlistId, null)
                                 coverEditorOpen = false
                             },
-                        ) { Text(stringResource(com.lastwave.app.R.string.pl_use_automatic)) }
+                        ) { Text(stringResource(R.string.pl_use_automatic)) }
                     }
-                    TextButton(onClick = { coverEditorOpen = false }) { Text(stringResource(com.lastwave.app.R.string.common_done)) }
+                    TextButton(onClick = { coverEditorOpen = false }) { Text(stringResource(R.string.common_done)) }
                 }
             },
         )
@@ -1400,7 +1338,7 @@ fun PlaylistDetailScreen(
             .sortedByDescending { it.mode == LIKED_SONGS_MODE }
         AlertDialog(
             onDismissRequest = { moveDialogOpen = false },
-            title = { Text(stringResource(com.lastwave.app.R.string.pd_move_to)) },
+            title = { Text(stringResource(R.string.pd_move_to)) },
             text = {
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(targets, key = { it.id }) { target ->
@@ -1426,7 +1364,7 @@ fun PlaylistDetailScreen(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { moveDialogOpen = false }) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) } },
+            dismissButton = { TextButton(onClick = { moveDialogOpen = false }) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
@@ -1434,15 +1372,15 @@ fun PlaylistDetailScreen(
     if (state.deleteConfirmForPlaylistId != null) {
         AlertDialog(
             onDismissRequest = viewModel::dismissDeleteConfirm,
-            title = { Text(stringResource(com.lastwave.app.R.string.pd_delete_title)) },
-            text = { Text(stringResource(com.lastwave.app.R.string.pd_delete_text, playlist.title)) },
+            title = { Text(stringResource(R.string.pd_delete_title)) },
+            text = { Text(stringResource(R.string.pd_delete_text, playlist.title)) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.confirmDelete()
                     onBack()
-                }) { Text(stringResource(com.lastwave.app.R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+                }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismissDeleteConfirm) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissDeleteConfirm) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
@@ -1451,20 +1389,20 @@ fun PlaylistDetailScreen(
         var title by remember(id) { mutableStateOf(playlist.title) }
         AlertDialog(
             onDismissRequest = viewModel::dismissRename,
-            title = { Text(stringResource(com.lastwave.app.R.string.pl_rename_title)) },
+            title = { Text(stringResource(R.string.pl_rename_title)) },
             text = {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    label = { Text(stringResource(com.lastwave.app.R.string.pl_name_label)) },
+                    label = { Text(stringResource(R.string.pl_name_label)) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                 )
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.renamePlaylist(title) }, enabled = title.isNotBlank()) { Text(stringResource(com.lastwave.app.R.string.common_save)) }
+                TextButton(onClick = { viewModel.renamePlaylist(title) }, enabled = title.isNotBlank()) { Text(stringResource(R.string.common_save)) }
             },
-            dismissButton = { TextButton(onClick = viewModel::dismissRename) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) } },
+            dismissButton = { TextButton(onClick = viewModel::dismissRename) { Text(stringResource(R.string.common_cancel)) } },
         )
     }
 
@@ -1476,6 +1414,14 @@ fun PlaylistDetailScreen(
             onSaveM3u = { viewModel.exportSave(id, ExportFormat.M3U) },
             onShareCsv = { viewModel.exportShare(id, ExportFormat.CSV) },
             onShareM3u = { viewModel.exportShare(id, ExportFormat.M3U) },
+            onSaveM3u8 = {
+                viewModel.prepareM3u8Export(id)?.let { filename ->
+                    if (!com.lastwave.app.ui.common.launchSafely(m3u8ExportLauncher, filename, context)) {
+                        viewModel.cancelPendingM3u8Export()
+                    }
+                }
+            },
+            onShareM3u8 = { viewModel.exportShare(id, ExportFormat.M3U8) },
         )
     }
 
@@ -1484,8 +1430,8 @@ fun PlaylistDetailScreen(
         TrackContextMenuSheet(
             target = TrackMenuTarget.Track(track.name, track.artist, track.url),
             capabilities = TrackMenuCapabilities(showDeleteScrobble = true, showRecommendationExclusion = true),
-            // Keep the file path so menu actions play / add the local copy.
-            playableTrack = track.takeIf { it.isLocalFile() }?.toPlayableTrack(),
+            // Keep the file path or video id so menu actions use this exact copy.
+            playableTrack = track.toPlayableTrack(),
             playbackSourceLabel = playlist.title,
             onDismiss = { menuTarget = null },
             onRemoveFromPlaylist = {
@@ -1529,6 +1475,8 @@ private fun NativeTrackRow(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,
+        // Off while selecting songs.
+        queueTrack = if (selected != null) null else ({ track.toPlayableTrack() }),
         leading = {
             Box(modifier = Modifier.size(52.dp)) {
                 ArtworkImage(

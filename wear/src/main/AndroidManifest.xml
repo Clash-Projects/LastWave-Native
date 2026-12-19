@@ -4,11 +4,13 @@
     <uses-feature android:name="android.hardware.type.watch" android:required="true" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- The platform ambient callback requires this permission; no wake lock is acquired. -->
+    <!-- Needed for ExoPlayer C.WAKE_MODE_NETWORK and platform ambient mode callback. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".WearApp"
@@ -17,6 +19,8 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
+        <!-- Sentry starts from the Application so it can honour the Settings switch. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
 
         <uses-library android:name="com.google.android.wearable" android:required="false" />
 

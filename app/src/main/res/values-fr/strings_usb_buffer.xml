@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Tampon USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Revenir à la valeur par défaut</string>
+    <string name="set_usb_buffer_description">Contrôle combien de files d\'attente audio LastWave pour sortie exclusive USB. Un plus grand tampon peut aider à prévenir les décrochages, mais une pause et une recherche peuvent répondre plus lentement. La valeur par défaut est %1$d ms.</string>
+</resources>

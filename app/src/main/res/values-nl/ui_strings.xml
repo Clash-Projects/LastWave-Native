@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Kies welke bron bepaalt het tabblad Statistieken."</string>
+    <string name="set_video_crop_sub" formatted="false">"Voeg muziek video's bij om de speler te vullen, met een zachte vervaging onder de bestanden"</string>
+    <string name="ui_follows_player_1_s">"Volgt nu afspelen • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Volledig Scherm Muziek Video"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Afluistergeschiedenis importeren"</string>
+    <string name="listenbrainz_local_history" formatted="false">"LuisterBrainz geschiedenis op dit apparaat"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Songtekst achtergrond"</string>
+    <string name="ui_resume_import" formatted="false">"Import hervatten"</string>
+    <string name="stats_history_sub" formatted="false">"Sla uw volledige luistergeschiedenis op voor offline lokale statistieken. Oorspronkelijke datums blijven bewaard; opnieuw synchroniseren slaat duplicaten over."</string>
+    <string name="set_stats_provider" formatted="false">"Aanbieder van statistieken"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Geschiedenis synchroniseren met lokale"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Kan deze afbeelding niet lezen"</string>
+    <string name="set_display_and_offline">"Weergave &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Achtergrond &amp; Kleuren"</string>
+    <string name="player_value_selected">"%1$s selected"</string>
+    <string name="set_library_sub">"%1$s nummers gedownload • Importeren, Home-layout"</string>
+    <string name="player_value_already_added">"%1$s • Al toegevoegd"</string>
+    <string name="player_value_checking_contents">"%1$s • Inhoud controleren..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Uitgelijnd door zangeres zijde"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Centraal uitgelijnd songteksten"</string>
+    <string name="set_centered_on_screen" formatted="false">"Gecentreerd op scherm"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Kies een kwaliteit voor elke download"</string>
+    <string name="dsd_mode_hint" formatted="false">"Kies hoe 1-bit DSD audio streams naar uw afspeelapparaat:"</string>
+    <string name="usb_volume_hint" formatted="false">"Kies hoe volume wordt aangestuurd tijdens het Exclusieve USB-afspelen:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klassieke onderkant nu afspeelkaart"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Samenwerking &amp; Sociaal"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Apppictogrammen inklappen"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Overgangstijd samenvouwen"</string>
+    <string name="set_controls_and_layout" formatted="false">"Regeling &amp; Lay-out"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD Uitgangsmodus"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Decimeer naar 32-bit Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Directe bit-perfecte stream naar USB DAC's"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Verlaat volledig scherm songteksten"</string>
+    <string name="set_expand_app_icons" formatted="false">"App-pictogrammen uitklappen"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Overgangsduur uitvouwen"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Zwevende knop modus actief • Kaart verborgen"</string>
+    <string name="set_home_and_organization" formatted="false">"Thuis &amp; Organisatie"</string>
+    <string name="search_local_match" formatted="false">"LOKALE SPEL"</string>
+    <string name="player_lyrics" formatted="false">"SONGTEKSTEN"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Gesynchroniseerde songteksten regel"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Songteksten &amp; Synchronisatie"</string>
+    <string name="player_lyrics_size_value_percent">"Songtekst grootte: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Speler minimaliseren"</string>
+    <string name="set_monet_color_presets" formatted="false">"Monet kleur voorinstellingen"</string>
+    <string name="set_monet_color" formatted="false">"Monet Dynamische Kleur"</string>
+    <string name="set_mono" formatted="false">"Monochroom"</string>
+    <string name="common_player_heading" formatted="false">"NU SPELEN"</string>
+    <string name="set_bg_style" formatted="false">"Nu speelt achtergrond"</string>
+    <string name="set_output_and_loudness" formatted="false">"Uitvoer &amp; Lucht"</string>
+    <string name="player_playing_queue" formatted="false">"SPELEN KWEUE"</string>
+    <string name="set_sync_status">"Afspeellijsten spiegel naar je account • gesynchroniseerd %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Real-time syllable sync &amp; karaoke markering"</string>
+    <string name="player_repeat_all" formatted="false">"Alles herhalen"</string>
+    <string name="player_repeat_off" formatted="false">"Herhalen uit"</string>
+    <string name="player_repeat_one" formatted="false">"Eén herhalen"</string>
+    <string name="player_shuffle_off" formatted="false">"Shuffle uit"</string>
+    <string name="player_shuffle_on" formatted="false">"Shuffle aan"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"TOP SPELENT"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC Volume Modus"</string>
+    <string name="search_user" formatted="false">"GEBRUIKER"</string>
+    <string name="set_about_sub">"v%1$s • Taal, Gemeenschap, broncode"</string>
+    <string name="set_player_design">Stijl Afspelen Knop</string>
+    <string name="profile_picture_change">Profielfoto wijzigen</string>
+    <string name="player_minimize_video_to_16_9">Minimaliseer video naar 16:9</string>
+    <string name="set_accent_color_label">Accent kleur</string>
+    <string name="set_color_sub">%1$s · voorinstellingen en aangepaste kleuren</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importeer Last.fm scrobbles in ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Het beste voor een soepele synchronisatie"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Verlies &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s queued next"</string>
+    <string name="common_value_songs">"%1$s nummers"</string>
+    <string name="common_value_tracks">"%1$s nummers"</string>
+    <string name="common_1_song" formatted="false">"1 nummer"</string>
+    <string name="common_1_track" formatted="false">"1 nummer"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Actief • Aangepaste DJ mix (%1$s)"</string>
+    <string name="set_automix_auto" formatted="false">"Actieve • Phrase-match transitie (Auto)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Aanpassen aan uw verbinding • Tot aan uw wifi-kwaliteit"</string>
+    <string name="player_add" formatted="false">"Toevoegen"</string>
+    <string name="mod_add_server_sub" formatted="false">"Voeg een andere gelijktijdige streaming addon server toe"</string>
+    <string name="player_add_another_copy" formatted="false">"Nog een kopie toevoegen"</string>
+    <string name="set_add_key" formatted="false">"Sleutel toevoegen"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Stream Addon toevoegen"</string>
+    <string name="player_add_to_value">"Toevoegen aan %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Toevoegen aan Youtube Liked"</string>
+    <string name="auth_api_key_hint" formatted="false">"Voeg eerst je API-sleutel toe en maak daarna verbinding."</string>
+    <string name="pl_added_value_tracks">"Toegevoegd %1$s tracks"</string>
+    <string name="player_alignment" formatted="false">"Uitlijning"</string>
+    <string name="player_already_liked" formatted="false">"Al leuk gevonden"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12+ hardware HapticGenerator gekoppeld aan audio HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android native haptics"</string>
+    <string name="profile_settings_sub" formatted="false">"App voorkeuren en audio opties"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Goedkeuren in uw browser. U kunt op elk moment de verbinding verbreken - Statistieken blijven lokaal werken."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Vraag Spotify eerst voordat Apple Music, Tidal en community bestandswerk"</string>
+    <string name="player_audio_controls" formatted="false">"Audio besturing"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Soortgelijke nummers automatisch afspelen"</string>
+    <string name="player_back_to_player" formatted="false">"Terug naar speler"</string>
+    <string name="haptics_medium_sub" formatted="false">"Gebalanceerde 65% puls afgestemd op standaard ritme"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Gebalanceerde pulsen om dagelijks te luisteren."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Eenheid"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bass: -18dB Knippen"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bass: -18dB Eend"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bass &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass: Geend"</string>
+    <string name="set_automix_sub" formatted="false">"Pas bijpassende mengsels aan wanneer de nummers fades toestaan, schonen indien niet"</string>
+    <string name="set_button_player" formatted="false">"Knop nu aan het spelen"</string>
+    <string name="dl_cd_quality" formatted="false">"CD Lossless (16-bit / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Mobiele streamingkwaliteit"</string>
+    <string name="player_center" formatted="false">"Gecentreerd"</string>
+    <string name="set_change" formatted="false">"Veranderen"</string>
+    <string name="player_checking" formatted="false">"Controleren"</string>
+    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Kies een andere video"</string>
+    <string name="player_choose_a_video" formatted="false">"Kies een video"</string>
+    <string name="pl_choose" formatted="false">"Kies een of meer afspeellijsten"</string>
+    <string name="set_quality_hint" formatted="false">"Kies de gewenste kwaliteit voor deze verbinding"</string>
+    <string name="player_choose_video" formatted="false">"Kies video"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashProjecten op Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjecten Ondersteuning"</string>
+    <string name="player_close_video" formatted="false">"Video sluiten"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Sluit video, toon albumhoes"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussies"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Verbind eerst een account"</string>
+    <string name="set_account" formatted="false">"Verbind Spotify-account"</string>
+    <string name="mod_connect_sub" formatted="false">"Verbind met uw persoonlijke of aangepaste Addon server URL"</string>
+    <string name="profile_connect_with_us" formatted="false">"Verbind met ons"</string>
+    <string name="set_connected" formatted="false">"Verbonden"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Verbonden (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Verbinden met Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Kon geen gerelateerde nummers vinden"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Kup: Knuppel 1"</string>
+    <string name="set_current_version_value">"Huidige versie: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Databesparing (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Diepe bass &amp; trommeltreffers · 40-130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Apparaat audio"</string>
+    <string name="set_disabled" formatted="false">"Uitgeschakeld"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Spotify loskoppelen?"</string>
+    <string name="player_dismiss_error" formatted="false">"Fout bij negeren"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Ruimtelijk Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Niet meer weergeven"</string>
+    <string name="common_downloads" formatted="false">"downloads"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO GRATIS TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Bewerk streaming add-on"</string>
+    <string name="set_enabled" formatted="false">"Ingeschakeld"</string>
+    <string name="player_engine_routing" formatted="false">"Motor routering"</string>
+    <string name="set_engine_routing" formatted="false">"Motor routering"</string>
+    <string name="mod_service_url_hint" formatted="false">"Voer de URL in van uw persoonlijke Addon-service (bijv. http://10.0.2.2:8787/a/&lt;token&gt;/ of aangepaste host):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Volledig scherm afsluiten"</string>
+    <string name="set_canvas_sub" formatted="false">"Ophalen en afspelen van visuele video's van Spotify's op de achtergrond"</string>
+    <string name="player_find_the_right_video" formatted="false">"Zoek de juiste video"</string>
+    <string name="player_finding_related">"Vind vergelijkbare nummers voor %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Focus modus"</string>
+    <string name="player_free" formatted="false">"Vrij"</string>
+    <string name="haptics_strong_sub" formatted="false">"Full 100% kick for heavy bass drops &amp; transients"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Volledig bereik tikken en ritmische texturen"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Full-strength pulseert voor basstromen."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Volledig scherm songteksten"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Betere aanbevelingen verkrijgen"</string>
+    <string name="set_community_support_sub" formatted="false">"Krijg real-time bijstand, rapporteer bugs, ontdek nieuwe releases en maak rechtstreeks verbinding met de developer community."</string>
+    <string name="set_haptic_mode" formatted="false">"Haptische modus"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptics geschorst terwijl Bit-Perfect USB DAC bypass actief is"</string>
+    <string name="set_hardware" formatted="false">"Hardware"</string>
+    <string name="haptics_auto_sub" formatted="false">"Hardware HapticGenerator voor het hele nummer; DSP voor gefilterde modi"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Hardware niet beschikbaar · gebruik van DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res Audio"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res Audio (Max)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Verlies"</string>
+    <string name="set_hide" formatted="false">"Verbergen"</string>
+    <string name="player_high_definition" formatted="false">"Hoge Resolutie"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="set_token" formatted="false">"Importeer sp_dc token"</string>
+    <string name="set_import_sub" formatted="false">"Importeer je Spotify-afspeellijsten en Liked Nummers in de bibliotheek van deze app"</string>
+    <string name="player_in_app_volume" formatted="false">"In-App Volume"</string>
+    <string name="set_jam_session_info">"In de sessie: #%1$s • %2$s luisteren samen"</string>
+    <string name="player_pitch_sub" formatted="false">"Onafhankelijk tempo en toonhoogte stretch"</string>
+    <string name="set_india" formatted="false">"Indië"</string>
+    <string name="player_intensity" formatted="false">"Intensiteit"</string>
+    <string name="profile_join_support" formatted="false">"Aansluiten bij ondersteuning"</string>
+    <string name="set_sync_library_sub" formatted="false">"Houd je YT Music bibliotheek gesynchroniseerd met LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm kan alleen scrobben door een ondertekende sessie, en de enige manier om er een te krijgen zonder een browser is met uw wachtwoord. Het wordt eenmaal verzonden, rechtstreeks naar Last.fm boven HTTPS, en nooit opgeslagen."</string>
+    <string name="set_sync_retry" formatted="false">"Laatste pas mislukt - zal automatisch opnieuw proberen"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Leadzangfrasering · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • waarschijnlijke wedstrijd"</string>
+    <string name="player_linked" formatted="false">"Gekoppeld"</string>
+    <string name="jam_listen_together" formatted="false">"LIJKE TOGETHER"</string>
+    <string name="common_listening_stats" formatted="false">"Luistert naar statistieken"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Log in op YouTube-muziek of maak een gratis account aan om gepersonaliseerde nummers en wachtrijen te krijgen."</string>
+    <string name="set_data_saver_sub" formatted="false">"Laag bitrate audio om mobiel gegevensgebruik te verminderen"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"Songtekst opties"</string>
+    <string name="common_lyrics_style" formatted="false">"Songtekst stijl"</string>
+    <string name="profile_material_you_apps" formatted="false">"Materiaal U Apps"</string>
+    <string name="profile_material_you_channel" formatted="false">"Materiaal uw kanaal"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimaliseer naar nu aan het spelen"</string>
+    <string name="set_more_from_us" formatted="false">"Meer van ons"</string>
+    <string name="common_music_haptics" formatted="false">"Muziek captieken"</string>
+    <string name="haptics_native_filters" formatted="false">"Oorspronkelijk voor het hele nummer; DSP voor filters"</string>
+    <string name="profile_browser_hint" formatted="false">"Geen browser beschikbaar om link te openen"</string>
+    <string name="profile_no_browser" formatted="false">"Geen browser of Telegram app beschikbaar"</string>
+    <string name="video_no_match_hint" formatted="false">"Geen waarschijnlijke overeenkomsten gevonden. Plak de exacte YouTube-link hierboven."</string>
+    <string name="pl_create_hint" formatted="false">"Nog geen afspeellijsten. Maak hieronder je eerste afspeellijst."</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, bedankt"</string>
+    <string name="set_local_stats_sub" formatted="false">"Optionele • Statistieken gebruiken lokaal luisteren wanneer verbinding verbroken wordt"</string>
+    <string name="player_origin" formatted="false">"Oorsprong"</string>
+    <string name="set_token_sub" formatted="false">"Een sessiecookie van uw browser plakken in plaats van hier in te loggen"</string>
+    <string name="video_link_hint" formatted="false">"Plak een YouTube-link of een video ID van 11 tekens"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Pauzeren bij batterijbesparing"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Pauzeer bij energiebesparing"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Onderbroken (USB DAC Exclusief actief)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Onderbroken terwijl Bit-Perfect is ingeschakeld"</string>
+    <string name="haptics_paused" formatted="false">"Onderbroken terwijl Bit-Perfect USB DAC bypass actief is"</string>
+    <string name="haptics_sub" formatted="false">"Fysieke ritme synchronisatie via de haptische motor"</string>
+    <string name="set_haptics_sub" formatted="false">"Fysieke ritme synchronisatie via de haptische motor van de telefoon"</string>
+    <string name="set_haptics_active" formatted="false">"Fysieke ritme synchronisatie via de haptische motor van de telefoon (actief)"</string>
+    <string name="video_pick_hint">"Kies de juiste upload voor %1$s. Je keuze is opgeslagen voor dit nummer."</string>
+    <string name="player_pitch" formatted="false">"Toonhoogte"</string>
+    <string name="player_play_music" formatted="false">"Muziek afspelen"</string>
+    <string name="player_playback_speed" formatted="false">"Afspeel snelheid"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Start afspelen"</string>
+    <string name="set_playback_and_ui" formatted="false">"Afspelen &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Afspeellijst opgeslagen!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precisie DSP actief"</string>
+    <string name="set_haptics_dsp" formatted="false">"Precisie Media3 DSP engine actief"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precisie Media3 transient analyzer (consistent op alle apparaten)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Voorkeur voor Spotify Canvas"</string>
+    <string name="haptics_battery_sub" formatted="false">"Energie behouden wanneer Android energiebesparing actief is"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Wachtrij is overgeschakeld naar een mix van %1$s nummers"</string>
+    <string name="common_quick_actions" formatted="false">"Snelle acties"</string>
+    <string name="set_rejected_value">"Afgewezen: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Verwijderen van YouTube als leuk"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Reset snelheid en toonhoogte"</string>
+    <string name="set_restore_backup" formatted="false">"Back-up terugzetten?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Gedownloade albums zoeken..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Zoek gedownloade artiesten"</string>
+    <string name="search_search_for_value">"Zoeken naar \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Doorzoek afspeellijsten..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Zoek nummers, artiesten, albums..."</string>
+    <string name="player_searching_youtube_for_value">"Zoeken naar YouTube naar %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Selecteer offline audio resolutie &amp; bit diepte"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Geselecteerde afspeellijsten weerspiegelen uw account, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Diensten &amp; Add-ons"</string>
+    <string name="set_session_token" formatted="false">"Sessie Token"</string>
+    <string name="set_account_sub" formatted="false">"Log in om officiële Spotify Canvas video-lussen &amp; bibliotheek synchronisatie te activeren"</string>
+    <string name="set_crossfade_time">"Vloeiende overgang tussen nummers • %1$s sec"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Ruimtelijk Immersive Audio • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Snelheid &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify account"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Lusende achtergrondvideo's)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standaard (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standaard definitie"</string>
+    <string name="set_standard_quality" formatted="false">"Standaard Kwaliteit"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Stand-by dek leeg"</string>
+    <string name="common_statistics" formatted="false">"Statistieken"</string>
+    <string name="set_radio_off_sub" formatted="false">"Stop wanneer de wachtrij eindigt; er wordt niets automatisch toegevoegd"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream naar TV of luidspreker"</string>
+    <string name="set_streaming_addons" formatted="false">"Streaming Addons"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Subtle 35% puls voor ontspannen luisteren"</string>
+    <string name="haptics_light_pulses" formatted="false">"Subtiele pulsen om ontspannen te luisteren."</string>
+    <string name="haptics_battery_hint" formatted="false">"Formulieren onderbreken om energie te besparen"</string>
+    <string name="player_sync_offset" formatted="false">"Synchroniseer verschuiving"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Synchroniseer afspeellijst JSON?"</string>
+    <string name="set_sync_playlist_progress">"Synchroniseren %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Systeem &amp; Over"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Tail: 55% bevriezing"</string>
+    <string name="player_tail_dry" formatted="false">"Tijd: Droog"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Breng me naar YT Music login"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Neem aanvragen rechtstreeks van persoonlijke of gemeenschap Addon-diensten. Meerdere add-ons zijn gelijktijdig ingeschakeld voor de beste audio-stream."</string>
+    <string name="set_tap_to_download_value">"Tik om %1$s te downloaden"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Tik om nieuwe versie te downloaden"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Tik om sessie te beheren"</string>
+    <string name="player_tap_to_retry" formatted="false">"Tik om opnieuw te proberen"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram Ondersteuning"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch gekoppeld"</string>
+    <string name="player_text_size" formatted="false">"Tekst grootte"</string>
+    <string name="pl_merge_confirm">"Dit zal %1$s afspeellijst(en) samenvoegen van het lokale JSON-bestand en opnieuw verbinden met automatische synchronisatie."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Dit zal je Spotify sessie verwijderen en je uitloggen. Spotify Canvas lussen en gesynchroniseerde afspeellijsten worden uitgeschakeld totdat je opnieuw verbinding maakt."</string>
+    <string name="set_backup_replace_confirmation">"Dit zal je huidige data vervangen door %1$s afspeellijst(s) en alle instellingen uit het back-upbestand."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Nummer aantal niet beschikbaar"</string>
+    <string name="set_transition_duration" formatted="false">"Transitie Duur"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Niet beschikbaar op deze hardware (terugvallen naar DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Onbekend album"</string>
+    <string name="pl_unknown_artist" formatted="false">"Onbekende artiest"</string>
+    <string name="set_unreachable_value">"Onbereikbaar: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Tot 24-bit / 192 kHz • Verlies FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Tot 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Tot 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Update beschikbaar!"</string>
+    <string name="set_update_available_value_v_value">"Update beschikbaar (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Update klaar (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Gebruik deze link"</string>
+    <string name="set_version_value">"Versie %1$s"</string>
+    <string name="update_install_ready">"Versie %1$s is klaar om te installeren"</string>
+    <string name="set_vibration_intensity" formatted="false">"Vibratie intensiteit"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"Video-ID: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Video zoeken mislukt"</string>
+    <string name="player_vocals_only" formatted="false">"Alleen vakken"</string>
+    <string name="player_audio_sub" formatted="false">"Volume, naadloze overgangen &amp; snelheid"</string>
+    <string name="auth_browser_wait" formatted="false">"Wachten op goedkeuring in de browser…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Wanneer de wachtrij eindigt, blijf gelijkaardige nummers afspelen"</string>
+    <string name="player_whole_song" formatted="false">"Hele nummer"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Kwaliteit wifi-streaming"</string>
+    <string name="set_import" formatted="false">"Jouw Spotify Afspeellijsten"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Je top artiesten, tracks &amp; recaps"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Muziek Account"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Muziek downloadt strikt als-is (nooit upgrades). Dolby Atmos downloadt alleen als het geselecteerd is — anders wordt het nooit gedownload. Atmo's vallen terug naar Hi-Res → CD → 320 kbps → YouTube. Hi-Res naar beneden naar lagere niveaus en daarna YouTube als laatste."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music speelt strikt as-is (nooit upgrades). Dolby Atmos speelt alleen wanneer geselecteerd — anders speelt het nooit af. Atmo's vallen terug naar Hi-Res → CD → 320 kbps → YouTube. Hi-Res naar beneden om verlieslagen en dan YouTube als laatste."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube-video link of ID"</string>
+    <string name="pl_value_folders">"%1$s mappen"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s nummers • %2$s artiesten • %3$s"</string>
+    <string name="set_20s">"20 seconden"</string>
+    <string name="set_30s">"30 sec."</string>
+    <string name="addon_active_connected">Actief en verbonden</string>
+    <string name="addon_active_connected_info">Actief en verbonden • %1$s</string>
+    <string name="lyrics_contribute">Songtekst bijdragen</string>
+    <string name="lyrics_contribute_on">Deel gesynchroniseerde songteksten en nummer codes die de app vondst met LastWave Lyrics</string>
+    <string name="lyrics_contribute_off">Er wordt niets gedeeld</string>
+    <string name="jiosaavn_enabled_sub">Ingeschakeld • native JioSaavn fallback</string>
+    <string name="jiosaavn_disabled_sub">Uitgeschakeld • JioSaavn zal niet worden gebruikt</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Statistieken vernieuwen</string>
+    <string name="stats_loading">Lees je luistergeschiedenis</string>
+    <string name="stats_retry">Opnieuw proberen</string>
+    <string name="stats_plays">Speelt</string>
+    <string name="stats_recorded_time">Opgenomen tijd</string>
+    <string name="stats_active_days">Actieve dagen</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">LuisterBrainz -&gt; Lokale gegevens</string>
+    <string name="stats_import_hint">Importeer uw luisterBrainz rechtstreeks naar lokale statistieken.</string>
+    <string name="stats_empty">Je volgende luister begint het verhaal</string>
+    <string name="stats_empty_local">Speel muziek af in LastWave, of sla je ListenBrainz geschiedenis op vanuit Instellingen -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Er is geen datum, die luistert in dit bereik. Probeer de hele tijd of kies een andere bron.</string>
+    <string name="stats_timeline">Luisterings tijdlijn</string>
+    <string name="stats_bar_hint">Tik op een balk om de waarde ervan te zien</string>
+    <string name="stats_sessions_title">Sessie inzichten</string>
+    <string name="stats_sessions">Sessies</string>
+    <string name="stats_avg_session">Gem. sessie</string>
+    <string name="stats_longest">Langste</string>
+    <string name="stats_best_day">Beste dag</string>
+    <string name="stats_rotation">Rotatie focus</string>
+    <string name="stats_on_repeat">Bij herhalen</string>
+    <string name="stats_provider">Kies statistiekaanbieder</string>
+    <string name="stats_top_share">Delen Top 3</string>
+    <string name="stats_records">Persoonlijke gegevens</string>
+    <string name="stats_best_week">Beste week</string>
+    <string name="stats_best_month">Beste maand</string>
+    <string name="stats_longest_streak">Langste reeks</string>
+    <string name="stats_weekly_rhythm">Wekelijks ritme</string>
+    <string name="stats_weekday_avg">Weekdag gemiddelde</string>
+    <string name="stats_weekend_avg">Weekend gemiddelde</string>
+    <string name="stats_month_compare">Deze maand versus de laatste maand</string>
+    <string name="stats_this_month">Deze maand</string>
+    <string name="stats_last_month">Vorige maand</string>
+    <string name="stats_hourly_rhythm">Ritme per uur</string>
+    <string name="stats_hourly_hint">Frequentie per uur luisteren tussen alle opgenomen sessies.</string>
+    <string name="stats_heatmap">Afgelopen 12 weken</string>
+    <string name="stats_heatmap_hint">Dagelijkse luisteractiviteit over de afgelopen 3 maanden.</string>
+    <string name="stats_less">minder</string>
+    <string name="stats_more">Meer</string>
+    <string name="stats_consistency">Ritme &amp; Consistentie</string>
+    <string name="stats_consistency_hint">Slaap tracker geïnspireerde flow analyse</string>
+    <string name="stats_score">Beoordeling</string>
+    <string name="stats_avg_session_title">Gem. sessie</string>
+    <string name="stats_streak">Reeks</string>
+    <string name="stats_active_days_title">Actieve dagen</string>
+    <string name="stats_stages">Luisterende fases</string>
+    <string name="stats_stages_hint">Diep focus versus dagelijkse stroom tegen ontdekking</string>
+    <string name="stats_session_rate">%1$d (%2$s/dag)</string>
+    <string name="stats_rotation_count">%1$d nummers · %2$s gem. afgespeeld</string>
+    <string name="stats_top_track">Toptrack (%1$d%%)</string>
+    <string name="stats_no_songs">Geen songtekst beschikbaar voor dit bereik.</string>
+    <string name="stats_no_artists">Geen artiest ranglijsten beschikbaar voor dit bereik.</string>
+    <string name="stats_no_albums">Geen albumklassen beschikbaar voor dit bereik.</string>
+    <string name="stats_no_genres">Geen genre ranglijsten beschikbaar voor dit bereik.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; genres</string>
+    <string name="moods_open_all">Blader door alle stemmingen en genres</string>
+    <string name="moods_load_failed">Kon deze pagina niet laden. Probeer het opnieuw.</string>
+    <string name="moods_empty">Niets hier op dit moment. Probeer het later opnieuw.</string>
+    <string name="moods_retry">Opnieuw</string>
+    <string name="moods_loading">Geluiden en genres laden</string>
+</resources>

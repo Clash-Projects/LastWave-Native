@@ -104,7 +104,6 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
                         SearchTab.ARTISTS -> onNavigate(Screen.ArtistDetail.createRoute(result.name, result.entityId))
                         SearchTab.ALBUMS -> onNavigate(Screen.AlbumDetail.createRoute(result.name, result.artist.orEmpty(), result.entityId))
                         SearchTab.PLAYLISTS -> result.entityId?.let { onNavigate(Screen.FeedPlaylistDetail.createRoute(it)) }
-                        SearchTab.USERS -> onNavigate(Screen.FriendProfile.createRoute(result.name))
                         else -> { viewModel.playResult(result); onNavigate("tv_player") }
                     }
                 }, trailing = {

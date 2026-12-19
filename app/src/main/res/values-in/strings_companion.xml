@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Gabungkan daftar putar, lagu yang disukai, dan riwayat mendengarkan dengan PC Anda. Lagu yang ada di perangkat mana pun dapat ditambahkan kembali selama sinkronisasi.</string>
+    <string name="companion_library_sync">Sinkronkan perpustakaan</string>
+    <string name="companion_library_syncing">Menyinkronkan perpustakaan…</string>
+    <string name="companion_library_done">Perpustakaan disinkronkan.</string>
+    <string name="companion_library_disabled">Aktifkan sinkronisasi perpustakaan di pengaturan jarak jauh Desktop di PC Anda.</string>
+    <string name="companion_library_too_large">Pustaka terlalu besar untuk sinkronisasi ini.</string>
+    <string name="companion_library_failed">Tidak dapat menyinkronkan perpustakaan. Coba lagi ketika kedua aplikasi terhubung.</string>
+    <string name="companion_title">Jarak jauh desktop</string>
+    <string name="companion_settings_subtitle">Kontrol Desktop LastWave di jaringan lokal Anda</string>
+    <string name="companion_back">Kembali</string>
+    <string name="companion_connected">Terhubung ke %1$s</string>
+    <string name="companion_connecting">Menghubungkan ke %1$s</string>
+    <string name="companion_forget">Lupakan desktop</string>
+    <string name="companion_pair_instructions">Di komputer Anda, buka Pengaturan LastWave → Integrasi → Remote desktop dan tampilkan kode QR pasangan. Hubungkan kedua perangkat ke jaringan yang sama.</string>
+    <string name="companion_scan">Pindai kode QR</string>
+    <string name="companion_scan_prompt">Pindai kode QR yang ditampilkan di Desktop LastWave</string>
+    <string name="companion_manual_pair">Masukkan kode secara manual</string>
+    <string name="companion_code">Kode berpasangan</string>
+    <string name="companion_pair">Pasangkan</string>
+    <string name="companion_pairing">Memasangkan…</string>
+    <string name="companion_invalid_code">Masukkan seluruh kode penyandingan yang ditampilkan di desktop Anda.</string>
+    <string name="companion_expired_code">Kode ini tidak valid atau kedaluwarsa. Buat yang baru di desktop Anda.</string>
+    <string name="companion_pairing_revoked">Desktop mencabut pemasangan ini. Buat kode penyandingan baru untuk menyambung kembali.</string>
+    <string name="companion_desktop_unreachable">Tidak dapat menjangkau Desktop LastWave. Pastikan terbuka dan kedua perangkat berada di jaringan yang sama.</string>
+    <string name="companion_certificate_changed">Identitas desktop tidak cocok dengan pasangannya. Periksa alamatnya dan pasangkan lagi dari desktop Anda sendiri.</string>
+    <string name="companion_selection_changed">Pilihan ini berubah di desktop. Coba lagi dari antrean atau penelusuran yang diperbarui.</string>
+    <string name="companion_up_next">Selanjutnya</string>
+    <string name="companion_queue_empty">Antrian desktop kosong.</string>
+    <string name="companion_add_tracks">Tambahkan trek</string>
+    <string name="companion_search_label">Cari trek di desktop</string>
+    <string name="companion_search">Cari</string>
+    <string name="companion_search_empty">Tidak ada jejak yang ditemukan.</string>
+    <string name="companion_queue_add">Tambahkan</string>
+    <string name="companion_seek">Posisi pemutaran</string>
+    <string name="companion_volume">Volume desktop</string>
+    <string name="companion_no_track">Tidak ada yang diputar di desktop</string>
+    <string name="companion_buffering">Penyangga…</string>
+    <string name="companion_previous">Lagu sebelumnya</string>
+    <string name="companion_next">Lagu berikutnya</string>
+    <string name="companion_play">Mainkan</string>
+    <string name="companion_pause">Jeda</string>
+</resources>

@@ -68,7 +68,6 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -115,7 +114,6 @@ import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.GroupOuterRadius
 import com.lastwave.app.ui.common.PlaylistCover
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -129,8 +127,7 @@ import java.util.Locale
 /**
  * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
- * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * rendering, export bottom sheet (CSV/M3U) and delete — plus the shared track context
  * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
@@ -141,7 +138,6 @@ internal fun PlaylistCard(
     playlist: SavedPlaylist,
     isNewest: Boolean,
     position: com.lastwave.app.ui.common.GroupPosition,
-    isRegenerating: Boolean,
     currentTrack: com.lastwave.app.playback.PlayableTrack?,
     isPlaying: Boolean,
     playbackSource: String,
@@ -151,7 +147,6 @@ internal fun PlaylistCard(
     onEditCover: () -> Unit,
     onTogglePin: () -> Unit,
     onDownload: () -> Unit,
-    onRegenerate: () -> Unit,
     onDelete: () -> Unit,
     onMakeLocal: () -> Unit,
     onPlay: () -> Unit,
@@ -225,20 +220,6 @@ internal fun PlaylistCard(
                     com.lastwave.app.ui.player.PlayingWaveBars(
                         Modifier.align(Alignment.BottomEnd).padding(4.dp).size(24.dp, 18.dp),
                     )
-                }
-                if (isRegenerating) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.scrim.copy(alpha = 0.62f),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator(
-                                size = 26.dp,
-                                color = androidx.compose.ui.graphics.Color.White,
-                            )
-                        }
-                    }
                 }
             }
             Spacer(Modifier.width(14.dp))
@@ -338,14 +319,6 @@ internal fun PlaylistCard(
                             onClick = { onMakeLocal(); menuExpanded = false },
                         )
                     } else {
-                        if (playlist.mode != LIKED_SONGS_MODE && !isLocalSongs) {
-                            DropdownMenuItem(
-                                text = { Text(if (isRegenerating) stringResource(R.string.pl_regenerating) else stringResource(R.string.pl_regenerate)) },
-                                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
-                                enabled = !isRegenerating,
-                                onClick = { onRegenerate(); menuExpanded = false },
-                            )
-                        }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.pl_change_cover)) },
                             leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
@@ -627,6 +600,114 @@ internal fun SpotifyPlaylistCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun OfflinePlaylistCard(
+    playlist: com.lastwave.app.data.localmusic.LocalOfflineRepository.OfflinePlaylist,
+    firstTrack: GeneratedTrack?,
+    position: com.lastwave.app.ui.common.GroupPosition,
+    onClick: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val cardScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.975f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
+        label = "offlineCardScale",
+    )
+    var menuExpanded by remember { mutableStateOf(false) }
+
+    Card(
+        shape = com.lastwave.app.ui.common.groupShape(position),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            },
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
+                        onClick()
+                    },
+                )
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ArtworkImage(
+                name = firstTrack?.name ?: playlist.name,
+                artist = firstTrack?.artist ?: "",
+                embeddedUrl = firstTrack?.artworkUrl,
+                fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(RoundedCornerShape(14.dp)),
+            )
+
+            Spacer(Modifier.width(14.dp))
+
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = playlist.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = "Offline • ${stringResource(R.string.pl_yt_tracks, playlist.trackUrls.size)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreVert,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                DropdownMenu(
+                    expanded = menuExpanded,
+                    onDismissRequest = { menuExpanded = false },
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.local_rename_playlist)) },
+                        leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
+                        onClick = {
+                            menuExpanded = false
+                            onRename()
+                        },
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.local_delete_playlist), color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                        onClick = {
+                            menuExpanded = false
+                            onDelete()
+                        },
+                    )
+                }
             }
         }
     }

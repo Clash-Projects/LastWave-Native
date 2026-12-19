@@ -3,6 +3,7 @@ package com.lastwave.app.playback
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.google.common.truth.Truth.assertThat
@@ -10,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -256,5 +258,56 @@ class NativeProcessingAudioSinkFallbackTest {
 
         assertThat(sink.handleBuffer(pcmFloat, 0L, 1)).isTrue()
         assertThat(configuredRates).containsExactly(192_000, 96_000).inOrder()
+    }
+
+    @Test
+    fun `internal output opens only after the regular AudioTrack is released`() {
+        val fallback = normalSpeedSink()
+        var mixerHoldsSlot = true
+        every { fallback.flush() } answers { mixerHoldsSlot = false }
+        val internal = internalOutput { !mixerHoldsSlot }
+
+        val sink = NativeProcessingAudioSink(mockk(relaxed = true), fallback, unavailableProcessor(), internalDirect = internal)
+        sink.syncInternalDirect(true)
+        sink.configure(rawFormat(channels = 2, sampleRate = 44_100), 0, null)
+
+        assertThat(sink.isInternalDirectActive()).isTrue()
+    }
+
+    @Test
+    fun `a refused internal output keeps playing normally and is tried again on the next song`() {
+        val fallback = normalSpeedSink()
+        var free = false
+        val internal = internalOutput { free }
+        val flac = rawFormat(channels = 2, sampleRate = 44_100)
+
+        val sink = NativeProcessingAudioSink(mockk(relaxed = true), fallback, unavailableProcessor(), internalDirect = internal)
+        sink.syncInternalDirect(true)
+        sink.play()
+        sink.configure(flac, 0, null)
+
+        assertThat(sink.isInternalDirectActive()).isFalse()
+        verifyOrder {
+            fallback.pause()
+            fallback.configure(flac, 0, null)
+            fallback.play()
+        }
+
+        free = true
+        sink.configure(flac, 0, null)
+        assertThat(sink.isInternalDirectActive()).isTrue()
+    }
+
+    private fun normalSpeedSink(): DefaultAudioSink = mockk(relaxed = true) {
+        every { playbackParameters } returns PlaybackParameters.DEFAULT
+    }
+
+    private fun internalOutput(slotFree: () -> Boolean): InternalDirectOutput = mockk(relaxed = true) {
+        every { configure(any(), any(), any()) } answers {
+            thirdArg<() -> Unit>().invoke()
+            slotFree()
+        }
+        every { requiresResampling() } returns false
+        every { play() } returns true
     }
 }

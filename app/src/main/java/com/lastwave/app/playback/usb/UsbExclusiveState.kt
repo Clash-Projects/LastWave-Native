@@ -94,7 +94,8 @@ class UsbExclusiveState @Inject constructor(
     /** Re-checks USB bus presence; safe to call from anywhere. */
     fun refresh() {
         val attached = runCatching {
-            val manager = context.getSystemService(Context.USB_SERVICE) as android.hardware.usb.UsbManager
+            val manager = context.getSystemService(Context.USB_SERVICE) as? android.hardware.usb.UsbManager
+                ?: return@runCatching false
             manager.deviceList.values.any { dev ->
                 (0 until dev.interfaceCount).any {
                     dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO

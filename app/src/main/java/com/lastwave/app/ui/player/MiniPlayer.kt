@@ -306,7 +306,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -442,6 +441,7 @@ internal fun MiniPlayer(
     onClose: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     edgeToEdge: Boolean,
+    timelineEnabled: Boolean = false,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
@@ -454,16 +454,31 @@ internal fun MiniPlayer(
     val windowActive = rememberPlayerWindowActive()
     // Haptics for every mini-player control and swipe gesture.
     val miniHaptic = LocalHapticFeedback.current
+    val rawOnToggle by rememberUpdatedState(onToggle)
+    val rawOnNext by rememberUpdatedState(onNext)
+    val rawOnPrevious by rememberUpdatedState(onPrevious)
+    val rawOnExpand by rememberUpdatedState(onExpand)
+    val rawOnClose by rememberUpdatedState(onClose)
     @Suppress("NAME_SHADOWING")
-    val onToggle: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggle() }
+    val onToggle: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnToggle() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onNext: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onNext() }
+    val onNext: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnNext() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onPrevious: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onPrevious() }
+    val onPrevious: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnPrevious() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onExpand: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onExpand() }
+    val onExpand: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnExpand() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onClose: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); onClose() }
+    val onClose: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); rawOnClose() }
+    }
     val latestOnExpand by rememberUpdatedState(onExpand)
     val latestOnPrevious by rememberUpdatedState(onPrevious)
     val latestOnNext by rememberUpdatedState(onNext)
@@ -486,7 +501,9 @@ internal fun MiniPlayer(
     val density = LocalDensity.current
     val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
-    val shape = if (edgeToEdge && !isTablet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(100)
+    val shape = remember(edgeToEdge, isTablet) {
+        if (edgeToEdge && !isTablet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(100)
+    }
     val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
         modifier.fillMaxWidth()
     } else {
@@ -708,10 +725,11 @@ internal fun MiniPlayer(
             }
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
-            val m3ArtworkCornerPercent by animateIntAsState(
-                targetValue = if (state.isPlaying) 50 else 28,
+            val timelineTrackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}"
+            val m3ArtworkScale = animateFloatAsState(
+                targetValue = if (state.isPlaying) 1f else 0.92f,
                 animationSpec = ExpressiveMotion.spatialDefault(),
-                label = "m3MiniArtworkCorner",
+                label = "m3MiniArtworkScale",
             )
             val m3PlayPauseCornerPercent by animateIntAsState(
                 targetValue = if (state.isPlaying) 32 else 50,
@@ -727,7 +745,7 @@ internal fun MiniPlayer(
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .collapseHeight(72.dp, 56.dp, compactProgress)
+                    .collapseHeight(68.dp, 56.dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Row(
@@ -741,7 +759,11 @@ internal fun MiniPlayer(
                     Box(
                         modifier = Modifier
                             .collapseSquare(54.dp, 40.dp, compactProgress)
-                            .clip(RoundedCornerShape(percent = m3ArtworkCornerPercent))
+                            .graphicsLayer {
+                                scaleX = m3ArtworkScale.value
+                                scaleY = scaleX
+                            }
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -782,22 +804,27 @@ internal fun MiniPlayer(
                     }
 
                     // Solid vibrant play/pause button matching the theme primary color
-                    Surface(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    Box(
                         modifier = Modifier.size(42.dp).collapseScale(0.9f, compactProgress),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (state.isBuffering) {
-                                ExpressiveInlineLoadingIndicator(
-                                    size = 20.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                        Surface(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (state.isBuffering) {
+                                    ExpressiveInlineLoadingIndicator(
+                                        size = 20.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
@@ -825,6 +852,15 @@ internal fun MiniPlayer(
                         )
                     }
                 }
+            }
+            if (timelineEnabled) {
+                MiniPlayerTimeline(
+                    progressState = progressState,
+                    trackKey = timelineTrackKey,
+                    fallbackDurationMs = track.durationMs ?: 0L,
+                    isPlaying = state.isPlaying && !state.isBuffering,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
     }

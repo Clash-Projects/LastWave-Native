@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"İstatistikler sekmesinin hangi kaynaktan besleneceğini seçin."</string>
+    <string name="set_video_crop_sub" formatted="false">"Müzik videolarını oynatıcıyı dolduracak şekilde kırpın, kapak görselinin altında yumuşak bir bulanıklıkla"</string>
+    <string name="ui_follows_player_1_s">"Şimdi Çalınanı Takip Eder • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Tam Ekran Müzik Videosu"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Dinleme geçmişi içe aktarılıyor"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Bu cihazdaki ListenBrainz geçmişi"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Şarkı Sözü Arka Planı"</string>
+    <string name="ui_resume_import" formatted="false">"İçe aktarmayı sürdür"</string>
+    <string name="stats_history_sub" formatted="false">"Çevrimdışı Yerel istatistikler için tüm dinleme geçmişinizi kaydedin. Orijinal tarihler korunur; tekrar senkronize edildiğinde kopyalar atlanır."</string>
+    <string name="set_stats_provider" formatted="false">"İstatistik sağlayıcı"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Geçmişi Yerel ile senkronize et"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Bu resim okunamıyor"</string>
+    <string name="set_display_and_offline">"&amp;'i Çevrimdışı Görüntüle"</string>
+    <string name="set_bg_and_colors">"Arka Plan &amp; Renkleri"</string>
+    <string name="player_value_selected">"%1$s seçildi"</string>
+    <string name="set_library_sub">"%1$s şarkıları indirildi • İçe aktarma, Ana sayfa düzeni"</string>
+    <string name="player_value_already_added">"%1$s • Zaten eklenmiş"</string>
+    <string name="player_value_checking_contents">"%1$s • İçerik kontrol ediliyor..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Şarkıcı tarafına göre hizalanmış"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Ortaya hizalanmış şarkı sözleri"</string>
+    <string name="set_centered_on_screen" formatted="false">"Ekranda ortalanmış"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Her indirmeden önce bir kalite seçin"</string>
+    <string name="dsd_mode_hint" formatted="false">"1 bit DSD sesin oynatma cihazınıza nasıl aktarılacağını seçin:"</string>
+    <string name="usb_volume_hint" formatted="false">"Özel USB oynatma sırasında ses seviyesinin nasıl kontrol edileceğini seçin:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klasik alt şimdi oyun kartı"</string>
+    <string name="set_collaboration_and_social" formatted="false">"İşbirliği &amp; Sosyal"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Uygulama simgelerini daralt"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Geçiş süresini daralt"</string>
+    <string name="set_controls_and_layout" formatted="false">"&amp; Düzenini Kontrol Eder"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD Çıkış Modu"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"32-bit Float PCM'e azaltın"</string>
+    <string name="usb_direct_sub" formatted="false">"USB DAC'lere doğrudan mükemmel akış"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Tam ekran şarkı sözlerinden çık"</string>
+    <string name="set_expand_app_icons" formatted="false">"Uygulama simgelerini genişlet"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Geçiş süresini genişlet"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Kayan düğme modu etkin • Kart gizli"</string>
+    <string name="set_home_and_organization" formatted="false">"Ana Sayfa &amp; Organizasyonu"</string>
+    <string name="search_local_match" formatted="false">"YEREL MAÇ"</string>
+    <string name="player_lyrics" formatted="false">"şarkı sözleri"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Satır satır senkronize şarkı sözleri"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Şarkı Sözleri &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"Şarkı sözü boyutu: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Oyuncuyu simge durumuna küçült"</string>
+    <string name="set_monet_color_presets" formatted="false">"Monet Renk Ön Ayarları"</string>
+    <string name="set_monet_color" formatted="false">"Monet Dinamik Renk"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"ŞİMDİ OYNANIYOR"</string>
+    <string name="set_bg_style" formatted="false">"Şimdi Arka Planda Çalınıyor"</string>
+    <string name="set_output_and_loudness" formatted="false">"Çıkış &amp; Ses Yüksekliği"</string>
+    <string name="player_playing_queue" formatted="false">"OYNAMA SIRASI"</string>
+    <string name="set_sync_status">"Çalma listeleri hesabınıza yansıtılır • senkronize %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Gerçek zamanlı hece senkronizasyonu &amp; karaoke vurgusu"</string>
+    <string name="player_repeat_all" formatted="false">"Tümünü tekrarla"</string>
+    <string name="player_repeat_off" formatted="false">"Tekrarla"</string>
+    <string name="player_repeat_one" formatted="false">"Birini tekrarla"</string>
+    <string name="player_shuffle_off" formatted="false">"Karıştırma kapalı"</string>
+    <string name="player_shuffle_on" formatted="false">"Karıştır açık"</string>
+    <string name="search_top_album" formatted="false">"EN İYİ ALBÜM"</string>
+    <string name="search_top_artist" formatted="false">"EN İYİ SANATÇI"</string>
+    <string name="search_top_playlist" formatted="false">"EN İYİ OYNATMA LİSTESİ"</string>
+    <string name="search_top_podcast" formatted="false">"EN İYİ PODCAST"</string>
+    <string name="search_top_song" formatted="false">"EN İYİ ŞARKI"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC Ses Modu"</string>
+    <string name="search_user" formatted="false">"KULLANICI"</string>
+    <string name="set_about_sub">"v%1$s • Dil, Topluluk, Kaynak kodu"</string>
+    <string name="set_player_design">Oynatma Düğmesi Stili</string>
+    <string name="profile_picture_change">Profil resmini değiştir</string>
+    <string name="player_minimize_video_to_16_9">Videoyu 16:9\'a küçültün</string>
+    <string name="set_accent_color_label">Vurgu rengi</string>
+    <string name="set_color_sub">%1$s · ön ayarlar ve özel renkler</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Last.fm scrobble\'larını ListenBrainz\'e aktar</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s dk</string>
+    <string name="pl_artist_album_track_count">"%1$s albümleri • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Sorunsuz senkronizasyon için en iyisi"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Kayıpsız &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s sonraki sıraya alındı"</string>
+    <string name="common_value_songs">"%1$s şarkıları"</string>
+    <string name="common_value_tracks">"%1$s parçaları"</string>
+    <string name="common_1_song" formatted="false">"1 şarkı"</string>
+    <string name="common_1_track" formatted="false">"1 parça"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Aktif • Özel DJ karışımı (%1$s'ler)"</string>
+    <string name="set_automix_auto" formatted="false">"Etkin • Sıralı eşlemeli geçiş (Otomatik)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Bağlantınıza uyum sağlar • Wi-Fi kalitenize göre"</string>
+    <string name="player_add" formatted="false">"Ekle"</string>
+    <string name="mod_add_server_sub" formatted="false">"Başka bir eşzamanlı akış eklenti sunucusu ekleyin"</string>
+    <string name="player_add_another_copy" formatted="false">"Başka bir kopya ekle"</string>
+    <string name="set_add_key" formatted="false">"Anahtar ekle"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Akış Eklentisi Ekle"</string>
+    <string name="player_add_to_value">"%1$s'e ekle"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"YouTube Beğenilenlere Ekle"</string>
+    <string name="auth_api_key_hint" formatted="false">"Önce aşağıya API anahtarınızı ekleyin, ardından bağlanın."</string>
+    <string name="pl_added_value_tracks">"%1$s parçaları eklendi"</string>
+    <string name="player_alignment" formatted="false">"Hizalama"</string>
+    <string name="player_already_liked" formatted="false">"Zaten beğenildi"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12+ donanım HapticGenerator ses HAL'sine bağlı"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android yerel dokunsal özellikleri"</string>
+    <string name="profile_settings_sub" formatted="false">"Uygulama tercihleri ve ses seçenekleri"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Tarayıcınızda onaylayın. Bağlantıyı istediğiniz zaman kesebilirsiniz — İstatistikler yerel olarak çalışmaya devam eder."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal ve topluluk çizimlerinden önce Spotify'e sorun"</string>
+    <string name="player_audio_controls" formatted="false">"Ses kontrolleri"</string>
+    <string name="set_automix" formatted="false">"Otomatik Karıştırma"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Benzer şarkıları otomatik oynat"</string>
+    <string name="player_back_to_player" formatted="false">"Oyuncuya geri dön"</string>
+    <string name="haptics_medium_sub" formatted="false">"Dengeli 65% pulse standart ritim için ayarlandı"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Günlük dinleme için dengeli darbeler."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bas: 0dB Yumruk!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bas: 0dB Birlik"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bas: -18dB Kesim"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bas: -18dB Ördek"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bas &amp; Vuruşlar"</string>
+    <string name="player_bass_ducked" formatted="false">"Bas: Ördek"</string>
+    <string name="set_automix_sub" formatted="false">"Şarkılar izin verdiğinde ritim uyumlu miksler, izin verilmediğinde temiz soluklaşma"</string>
+    <string name="set_button_player" formatted="false">"Düğme Şimdi oynatılıyor"</string>
+    <string name="dl_cd_quality" formatted="false">"CD Kayıpsız (16 bit / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Hücresel akış kalitesi"</string>
+    <string name="player_center" formatted="false">"Merkez"</string>
+    <string name="set_change" formatted="false">"Değiştir"</string>
+    <string name="player_checking" formatted="false">"Kontrol ediliyor"</string>
+    <string name="set_checking_github_releases" formatted="false">"GitHub sürümleri kontrol ediliyor..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Farklı bir video seçin"</string>
+    <string name="player_choose_a_video" formatted="false">"Bir video seçin"</string>
+    <string name="pl_choose" formatted="false">"Bir veya daha fazla oynatma listesi seçin"</string>
+    <string name="set_quality_hint" formatted="false">"Bu bağlantı için tercih edilen kaliteyi seçin"</string>
+    <string name="player_choose_video" formatted="false">"Videoyu seçin"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegram'da @clashprojects"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Desteği"</string>
+    <string name="player_close_video" formatted="false">"Videoyu kapat"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Videoyu kapat, albüm resmini göster"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Topluluk &amp; tartışmaları"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Önce bir hesap bağlayın"</string>
+    <string name="set_account" formatted="false">"Spotify Hesabını Bağlayın"</string>
+    <string name="mod_connect_sub" formatted="false">"Kişisel veya özel Eklenti sunucusu URL'nize bağlanın"</string>
+    <string name="profile_connect_with_us" formatted="false">"Bizimle iletişime geçin"</string>
+    <string name="set_connected" formatted="false">"Bağlı"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Bağlandı (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Last.fm'e bağlanılıyor…"</string>
+    <string name="player_no_related" formatted="false">"İlgili parçalar bulunamadı"</string>
+    <string name="player_cue_value_ms">"İpucu: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"İpucu: 1. Vuruş"</string>
+    <string name="set_current_version_value">"Güncel sürüm: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Veri Tasarrufu (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Derin bas &amp; davul vuruşları · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Cihaz Sesi"</string>
+    <string name="set_disabled" formatted="false">"Devre dışı"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Spotify'in bağlantısı kesilsin mi?"</string>
+    <string name="player_dismiss_error" formatted="false">"Hatayı reddet"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Uzamsal Sürükleyici Ses)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Bir daha gösterme"</string>
+    <string name="common_downloads" formatted="false">"İndirilenler"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO DONDURMA KUYRUK"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Akış Eklentisini Düzenle"</string>
+    <string name="set_enabled" formatted="false">"Etkin"</string>
+    <string name="player_engine_routing" formatted="false">"Motor yönlendirme"</string>
+    <string name="set_engine_routing" formatted="false">"Motor Yönlendirme"</string>
+    <string name="mod_service_url_hint" formatted="false">"Kişisel Eklenti hizmetinizin URL'sini girin (ör. http://10.0.2.2:8787/a/&lt;token&gt;/ veya özel ana bilgisayar):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Tam Ekrandan Çık"</string>
+    <string name="set_canvas_sub" formatted="false">"Spotify'in döngüsel görsel videolarını arka planda alın ve oynatın"</string>
+    <string name="player_find_the_right_video" formatted="false">"Doğru videoyu bulun"</string>
+    <string name="player_finding_related">"%1$s için benzer şarkılar bulunuyor…"</string>
+    <string name="player_focus_mode" formatted="false">"Odaklanma modu"</string>
+    <string name="player_free" formatted="false">"Ücretsiz"</string>
+    <string name="haptics_strong_sub" formatted="false">"Ağır bas düşüşleri için tam 100% kick &amp; geçişleri"</string>
+    <string name="player_full_hd" formatted="false">"Tam HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Tam kapsamlı dokunuşlar ve ritmik dokular"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Bas düşüşleri için tam güçlü darbeler."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Tam ekran şarkı sözleri"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Daha iyi öneriler alın"</string>
+    <string name="set_community_support_sub" formatted="false">"Gerçek zamanlı yardım alın, hataları bildirin, yeni sürümleri keşfedin ve geliştirici topluluğuyla doğrudan bağlantı kurun."</string>
+    <string name="set_haptic_mode" formatted="false">"Dokunsal Mod"</string>
+    <string name="haptics_usb_paused" formatted="false">"Bit-Perfect USB DAC bypass etkinken haptikler askıya alındı"</string>
+    <string name="set_hardware" formatted="false">"Donanım"</string>
+    <string name="haptics_auto_sub" formatted="false">"Şarkının Tamamı için Donanım HapticGenerator; Filtrelenmiş modlar için DSP"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Donanım kullanılamıyor · DSP kullanılıyor"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24 bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24 bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res Ses"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res Ses (Maks.)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Kayıpsız"</string>
+    <string name="set_hide" formatted="false">"Gizle"</string>
+    <string name="player_high_definition" formatted="false">"Yüksek Çözünürlük"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Eklentisi"</string>
+    <string name="set_token" formatted="false">"Sp_dc jetonunu içe aktar"</string>
+    <string name="set_import_sub" formatted="false">"Spotify çalma listelerinizi ve Beğendiğiniz Şarkıları bu uygulamanın kitaplığına aktarın"</string>
+    <string name="player_in_app_volume" formatted="false">"Uygulama İçi Hacim"</string>
+    <string name="set_jam_session_info">"Oturumda: #%1$s • %2$s birlikte dinliyor"</string>
+    <string name="player_pitch_sub" formatted="false">"Bağımsız tempo ve perde genişletme"</string>
+    <string name="set_india" formatted="false">"Hindistan"</string>
+    <string name="player_intensity" formatted="false">"Yoğunluk"</string>
+    <string name="profile_join_support" formatted="false">"Desteğe Katılın"</string>
+    <string name="set_sync_library_sub" formatted="false">"YT Music kitaplığınızı LastWave ile senkronize tutun"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm yalnızca imzalı bir oturumda skroplamaya izin verir ve tarayıcı olmadan oturum açmanın tek yolu şifrenizi kullanmaktır. HTTPS üzerinden doğrudan Last.fm'e bir kez gönderilir ve hiçbir zaman saklanmaz."</string>
+    <string name="set_sync_retry" formatted="false">"Son geçiş başarısız oldu; otomatik olarak yeniden denenecek"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Ana vokal cümleleri · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • muhtemel eşleşme"</string>
+    <string name="player_linked" formatted="false">"Bağlantılı"</string>
+    <string name="jam_listen_together" formatted="false">"BİRLİKTE DİNLEYİN"</string>
+    <string name="common_listening_stats" formatted="false">"Dinleme istatistikleri"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Kişiselleştirilmiş şarkılara ve sıralara ulaşmak için YouTube Music'te oturum açın veya ücretsiz bir hesap oluşturun."</string>
+    <string name="set_data_saver_sub" formatted="false">"Mobil veri kullanımını azaltmak için düşük bit hızlı ses"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Açık"</string>
+    <string name="player_lyrics_options" formatted="false">"Şarkı sözü seçenekleri"</string>
+    <string name="common_lyrics_style" formatted="false">"Şarkı sözü stili"</string>
+    <string name="profile_material_you_apps" formatted="false">"Materyal Siz Uygulamaları"</string>
+    <string name="profile_material_you_channel" formatted="false">"Kanalınızdaki Malzeme"</string>
+    <string name="player_minimize_to_player" formatted="false">"Şimdi Yürütülüyor için Küçült"</string>
+    <string name="set_more_from_us" formatted="false">"Bizden daha fazlası"</string>
+    <string name="common_music_haptics" formatted="false">"Müzik Dokunuşu"</string>
+    <string name="haptics_native_filters" formatted="false">"Şarkının tamamı için yerel; Filtreler için DSP"</string>
+    <string name="profile_browser_hint" formatted="false">"Bağlantıyı açacak tarayıcı yok"</string>
+    <string name="profile_no_browser" formatted="false">"Tarayıcı veya Telegram uygulaması yok"</string>
+    <string name="video_no_match_hint" formatted="false">"Olası eşleşme bulunamadı. Tam YouTube bağlantısını yukarıya yapıştırın."</string>
+    <string name="pl_create_hint" formatted="false">"Henüz oynatma listesi yok. Aşağıda ilk çalma listenizi oluşturun."</string>
+    <string name="profile_ok_thanks" formatted="false">"Tamam, teşekkürler"</string>
+    <string name="set_local_stats_sub" formatted="false">"İsteğe bağlı • İstatistikler, bağlantı kesildiğinde yerel dinlemeyi kullanır"</string>
+    <string name="player_origin" formatted="false">"Menşei"</string>
+    <string name="set_token_sub" formatted="false">"Burada oturum açmak yerine tarayıcınızdan bir oturum çerezi yapıştırın"</string>
+    <string name="video_link_hint" formatted="false">"Bir YouTube bağlantısı veya 11 karakterlik video kimliği yapıştırın"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Pil tasarrufunda duraklat"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Pil Tasarrufunu Duraklat"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Duraklatıldı (USB DAC'e Özel etkin)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Bit-Perfect etkinken duraklatıldı"</string>
+    <string name="haptics_paused" formatted="false">"Bit-Perfect USB DAC bypass etkinken duraklatıldı"</string>
+    <string name="haptics_sub" formatted="false">"Dokunsal motor aracılığıyla fiziksel ritim senkronizasyonu"</string>
+    <string name="set_haptics_sub" formatted="false">"Telefonun dokunsal motoru aracılığıyla fiziksel ritim senkronizasyonu"</string>
+    <string name="set_haptics_active" formatted="false">"Telefonun dokunsal motoru aracılığıyla fiziksel ritim senkronizasyonu (Aktif)"</string>
+    <string name="video_pick_hint">"%1$s için doğru yüklemeyi seçin. Seçiminiz bu şarkı için kaydedildi."</string>
+    <string name="player_pitch" formatted="false">"Saha"</string>
+    <string name="player_play_music" formatted="false">"Müzik çal"</string>
+    <string name="player_playback_speed" formatted="false">"Oynatma Hızı"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Oynatma başlangıcı"</string>
+    <string name="set_playback_and_ui" formatted="false">"Oynatma &amp; kullanıcı arayüzü"</string>
+    <string name="pl_playlist_saved" formatted="false">"Oynatma listesi kaydedildi!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Hassas DSP etkin"</string>
+    <string name="set_haptics_dsp" formatted="false">"Precision Media3 DSP motoru etkin"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precision Media3 geçici analizörü (tüm cihazlarda tutarlı)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Spotify Canvas'ı tercih edin"</string>
+    <string name="haptics_battery_sub" formatted="false">"Android Güç Tasarrufu etkinken pili korur"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Dörtlü HD 2K"</string>
+    <string name="player_queue_mix_count">"Sırada %1$s şarkılarının karışımı yer aldı"</string>
+    <string name="common_quick_actions" formatted="false">"Hızlı Eylemler"</string>
+    <string name="set_rejected_value">"Reddedildi: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"YouTube Beğenilenlerden kaldır"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Hızı ve eğimi sıfırla"</string>
+    <string name="set_restore_backup" formatted="false">"Yedekleme geri yüklensin mi?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"İndirilen albümleri ara..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"İndirilen sanatçıları arayın..."</string>
+    <string name="search_search_for_value">"\"%1$s\"i arayın"</string>
+    <string name="pl_search_playlists" formatted="false">"Çalma listelerinde ara..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Şarkıları, sanatçıları, albümleri arayın..."</string>
+    <string name="player_searching_youtube_for_value">"YouTube'da %1$s aranıyor…"</string>
+    <string name="set_download_format_sub" formatted="false">"Çevrimdışı ses çözünürlüğünü seçin &amp; bit derinliği"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Seçilen oynatma listeleri 7/24 hesabınıza yansıtılır"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Hizmetler &amp; Eklentileri"</string>
+    <string name="set_session_token" formatted="false">"Oturum Jetonu"</string>
+    <string name="set_account_sub" formatted="false">"Resmi Spotify Canvas video döngüleri &amp; kitaplık senkronizasyonunu etkinleştirmek için oturum açın"</string>
+    <string name="set_crossfade_time">"Parçalar arasında yumuşak geçiş • %1$s sn"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Mekansal Sürükleyici Ses • Ana Ses"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Hız &amp; Aralığı"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify Hesabı"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Arka plan videolarını döngüye sokma)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standart (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standart Tanım"</string>
+    <string name="set_standard_quality" formatted="false">"Standart Kalite"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Bekleme Güvertesi Boş"</string>
+    <string name="common_statistics" formatted="false">"İstatistikler"</string>
+    <string name="set_radio_off_sub" formatted="false">"Kuyruk bittiğinde durun; hiçbir şey otomatik olarak eklenmez"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"TV'ye veya hoparlöre aktarın"</string>
+    <string name="set_streaming_addons" formatted="false">"Akış Eklentileri"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Rahat dinleme için zarif 35% pulse"</string>
+    <string name="haptics_light_pulses" formatted="false">"Rahat dinleme için ince darbeler."</string>
+    <string name="haptics_battery_hint" formatted="false">"Güçten tasarruf etmek için dokunma duyusunu askıya alın"</string>
+    <string name="player_sync_offset" formatted="false">"Senkronizasyon ofseti"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Çalma listesi JSON senkronize edilsin mi?"</string>
+    <string name="set_sync_playlist_progress">"%1$s/%2$s'i senkronize etme • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Sistem &amp; Hakkında"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Kuyruk: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Kuyruk: Kuru"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Beni YT Music girişine götür"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"İstekleri doğrudan kişisel veya topluluk Eklenti hizmetlerinden alın. En iyi ses akışı için birden fazla etkin eklenti aynı anda sorgulanır."</string>
+    <string name="set_tap_to_download_value">"%1$s'i indirmek için dokunun"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Yeni sürümü indirmek için dokunun"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Oturumu yönetmek için dokunun"</string>
+    <string name="player_tap_to_retry" formatted="false">"Yeniden denemek için dokunun"</string>
+    <string name="profile_telegram_support" formatted="false">"Telgraf Desteği"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; perde bağlantılı"</string>
+    <string name="player_text_size" formatted="false">"Metin boyutu"</string>
+    <string name="pl_merge_confirm">"Bu, yerel JSON dosyasındaki %1$s çalma listelerini birleştirecek ve otomatik senkronizasyonu yeniden bağlayacaktır."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Bu, Spotify oturumunuzu kaldıracak ve oturumunuzu kapatacaktır. Spotify Canvas döngüleri ve senkronize edilmiş çalma listeleri, siz yeniden bağlanana kadar devre dışı bırakılacaktır."</string>
+    <string name="set_backup_replace_confirmation">"Bu, mevcut verilerinizi %1$s çalma listeleri ve yedekleme dosyasındaki tüm ayarlarla değiştirecektir."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Parça sayısı kullanılamıyor"</string>
+    <string name="set_transition_duration" formatted="false">"Geçiş Süresi"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Bu donanımda kullanılamıyor (DSP'ye geri dönüyoruz)"</string>
+    <string name="pl_unknown_album" formatted="false">"Bilinmeyen Albüm"</string>
+    <string name="pl_unknown_artist" formatted="false">"Bilinmeyen Sanatçı"</string>
+    <string name="set_unreachable_value">"Ulaşılamıyor: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"24 bit / 192 kHz'e kadar • Kayıpsız FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"24 bit / 192 kHz'e kadar • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"320 kbps'ye kadar • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Güncelleme Mevcut!"</string>
+    <string name="set_update_available_value_v_value">"Güncelleme Mevcut (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Güncelleme Hazır (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Bu bağlantıyı kullan"</string>
+    <string name="set_version_value">"Sürüm %1$s"</string>
+    <string name="update_install_ready">"Sürüm %1$s kuruluma hazır"</string>
+    <string name="set_vibration_intensity" formatted="false">"Titreşim Yoğunluğu"</string>
+    <string name="player_video" formatted="false">"video"</string>
+    <string name="player_video_id_value">"Video kimliği: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Video araması başarısız oldu"</string>
+    <string name="player_vocals_only" formatted="false">"Yalnızca vokal"</string>
+    <string name="player_audio_sub" formatted="false">"Hacim, kusursuz geçişler &amp; hızı"</string>
+    <string name="auth_browser_wait" formatted="false">"Tarayıcıda onay bekleniyor…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Sıra bittiğinde benzer şarkıları çalmaya devam edin"</string>
+    <string name="player_whole_song" formatted="false">"Bütün şarkı"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi akış kalitesi"</string>
+    <string name="set_import" formatted="false">"Spotify Çalma Listeleriniz"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"En iyi sanatçılarınız, &amp; özetlerini takip ediyor"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music Hesabı"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music tamamen olduğu gibi indirilir (asla yükseltme yapılmaz). Dolby Atmos yalnızca seçildiğinde indirilir; aksi halde hiçbir zaman indirilmez. Atmos, Hi-Res → CD → 320 kbps → YouTube'a geri dönüyor. Hi-Res daha düşük seviyelere geçiyor, ardından YouTube en sonda yer alıyor."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music olduğu gibi oynatılır (asla yükseltilmez). Dolby Atmos yalnızca seçildiğinde oynatılır; aksi halde hiçbir zaman oynatılmaz. Atmos, Hi-Res → CD → 320 kbps → YouTube'a geri dönüyor. Hi-Res daha düşük kayıpsız katmanlara geçiş yapıyor ve ardından YouTube en son sırada yer alıyor."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video bağlantısı veya kimliği"</string>
+    <string name="pl_value_folders">"%1$s klasörleri"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s şarkıları • %2$s sanatçıları • %3$s"</string>
+    <string name="set_20s">"20'li yaşlar"</string>
+    <string name="set_30s">"30'lar"</string>
+    <string name="addon_active_connected">Aktif ve bağlı</string>
+    <string name="addon_active_connected_info">Etkin ve bağlı • %1$s</string>
+    <string name="lyrics_contribute">Şarkı sözlerine katkıda bulunun</string>
+    <string name="lyrics_contribute_on">Uygulamanın bulduğu senkronize şarkı sözlerini ve şarkı kodlarını LastWave Şarkı Sözleri ile paylaşın</string>
+    <string name="lyrics_contribute_off">Hiçbir şey paylaşılmıyor</string>
+    <string name="jiosaavn_enabled_sub">Etkinleştirildi • yerel JioSaavn yedeği</string>
+    <string name="jiosaavn_disabled_sub">Devre Dışı • JioSaavn kullanılmayacak</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">İstatistikleri yenile</string>
+    <string name="stats_loading">Dinleme geçmişinizi okuma</string>
+    <string name="stats_retry">Tekrar dene</string>
+    <string name="stats_plays">Oynatmalar</string>
+    <string name="stats_recorded_time">Kaydedilen süre</string>
+    <string name="stats_active_days">Aktif günler</string>
+    <string name="stats_syncing">ListenBrainz geçmişini senkronize etme</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Yerel veriler</string>
+    <string name="stats_import_hint">ListenBrainz dinlemelerinizi doğrudan Yerel istatistiklere aktarın.</string>
+    <string name="stats_empty">Bir sonraki dinlemeniz hikayeyi başlatır</string>
+    <string name="stats_empty_local">LastWave\'te müzik çalın veya Ayarlar -&gt; Scrobblers -&gt; ListenBrainz\'ten ListenBrainz geçmişinizi kaydedin.</string>
+    <string name="stats_empty_remote">Bu aralıkta tarihli dinleme yok. Tüm Zamanları Deneyin veya başka bir kaynak seçin.</string>
+    <string name="stats_timeline">Dinleme zaman çizelgesi</string>
+    <string name="stats_bar_hint">Değerini görmek için bir çubuğa dokunun</string>
+    <string name="stats_sessions_title">Oturum bilgileri</string>
+    <string name="stats_sessions">Oturumlar</string>
+    <string name="stats_avg_session">Ortalama oturum</string>
+    <string name="stats_longest">En uzun</string>
+    <string name="stats_best_day">En iyi gün</string>
+    <string name="stats_rotation">Döndürme odağı</string>
+    <string name="stats_on_repeat">Tekrarda</string>
+    <string name="stats_provider">İstatistik sağlayıcısını seçin</string>
+    <string name="stats_top_share">İlk 3 paylaşım</string>
+    <string name="stats_records">Kişisel kayıtlar</string>
+    <string name="stats_best_week">En iyi hafta</string>
+    <string name="stats_best_month">En iyi ay</string>
+    <string name="stats_longest_streak">En uzun seri</string>
+    <string name="stats_weekly_rhythm">Haftalık ritim</string>
+    <string name="stats_weekday_avg">Hafta içi ortalaması</string>
+    <string name="stats_weekend_avg">Hafta sonu ortalaması</string>
+    <string name="stats_month_compare">Bu ay vs geçen ay</string>
+    <string name="stats_this_month">Bu ay</string>
+    <string name="stats_last_month">Geçen ay</string>
+    <string name="stats_hourly_rhythm">Saatlik ritim</string>
+    <string name="stats_hourly_hint">Kaydedilen tüm oturumlarda saat bazında dinleme sıklığı.</string>
+    <string name="stats_heatmap">Son 12 hafta</string>
+    <string name="stats_heatmap_hint">Son 3 aydaki günlük dinleme etkinliği.</string>
+    <string name="stats_less">Daha az</string>
+    <string name="stats_more">Daha Fazla</string>
+    <string name="stats_consistency">Ritim &amp; Tutarlılığı</string>
+    <string name="stats_consistency_hint">Uyku izleyiciden ilham alan akış analizi</string>
+    <string name="stats_score">Puan</string>
+    <string name="stats_avg_session_title">Ortalama Oturum</string>
+    <string name="stats_streak">Çizgi</string>
+    <string name="stats_active_days_title">Aktif Günler</string>
+    <string name="stats_stages">Dinleme Aşamaları</string>
+    <string name="stats_stages_hint">Derin odaklanma, günlük akış ve keşif karşılaştırması</string>
+    <string name="stats_session_rate">%1$d (%2$s/gün)</string>
+    <string name="stats_rotation_count">%1$d parçaları · %2$s ortalama oynatma sayısı</string>
+    <string name="stats_top_track">En iyi parça (%1$d%%)</string>
+    <string name="stats_no_songs">Bu aralık için şarkı sıralaması mevcut değil.</string>
+    <string name="stats_no_artists">Bu aralık için sanatçı sıralaması mevcut değil.</string>
+    <string name="stats_no_albums">Bu aralık için albüm sıralaması yok.</string>
+    <string name="stats_no_genres">Bu aralık için tür sıralaması mevcut değil.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Ruh halleri &amp; türleri</string>
+    <string name="moods_open_all">Tüm ruh hallerine ve türlere göz atın</string>
+    <string name="moods_load_failed">Bu sayfa yüklenemedi. Tekrar deneyin.</string>
+    <string name="moods_empty">Şu anda burada hiçbir şey yok. Daha sonra tekrar deneyin.</string>
+    <string name="moods_retry">Yeniden dene</string>
+    <string name="moods_loading">Ruh halleri ve türler yükleniyor</string>
+</resources>

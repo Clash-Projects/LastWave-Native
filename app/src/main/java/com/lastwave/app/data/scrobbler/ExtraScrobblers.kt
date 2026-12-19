@@ -2,6 +2,8 @@ package com.lastwave.app.data.scrobbler
 
 import android.util.Log
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.lyrics.LrclibLyricsApi
+import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.network.LastFmSigner
 import java.io.IOException
 import java.net.URLEncoder
@@ -13,11 +15,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -149,12 +151,43 @@ class ListenBrainzClient @Inject constructor(
     private val readGate = Semaphore(6)
     private val rateLimitUntilMs = AtomicLong(0L)
     private val mbNextCallAtMs = AtomicLong(0L)
-    private val artistTagsCache = ConcurrentHashMap<String, List<String>>()
-    private val mbidTagsCache = ConcurrentHashMap<String, List<String>>()
-    private val genreArtistsCache = ConcurrentHashMap<String, List<String>>()
+
+    private data class ReadKey(val url: String, val authorization: String?)
+    private data class CachedRead(val response: ApiResponse, val expiresAtMs: Long)
+    private val readCache = ConcurrentHashMap<ReadKey, CachedRead>()
+    private val pendingReads = ConcurrentHashMap<ReadKey, Deferred<ApiResponse?>>()
+    private val pendingReadMutex = Mutex()
+    private val readScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    internal suspend fun call(request: Request): ApiResponse? {
+        val path = request.url.encodedPath
+        val cacheable = request.method == "GET" &&
+            "/metadata/" in path
+        if (!cacheable) return sendRequest(request)
+        val key = ReadKey(request.url.toString(), request.header("Authorization"))
+        val now = System.nanoTime() / 1_000_000L
+        readCache[key]?.takeIf { it.expiresAtMs > now }?.let { return it.response }
+        val pending = pendingReadMutex.withLock {
+            readCache[key]?.takeIf { it.expiresAtMs > System.nanoTime() / 1_000_000L }?.let { return it.response }
+            pendingReads[key]?.takeUnless { it.isCompleted } ?: readScope.async(start = CoroutineStart.LAZY) {
+                withTimeoutOrNull(10_000L) { sendRequest(request) }?.also { response ->
+                    if (response.successful) {
+                        val finished = System.nanoTime() / 1_000_000L
+                        readCache.entries.removeAll { it.value.expiresAtMs <= finished }
+                        if (readCache.size >= 200) readCache.keys.firstOrNull()?.let(readCache::remove)
+                        readCache[key] = CachedRead(response, finished + 120_000L)
+                    }
+                }
+            }.also { deferred ->
+                pendingReads[key] = deferred
+                deferred.invokeOnCompletion { pendingReads.remove(key, deferred) }
+            }
+        }
+        return pending.await()
+    }
 
     // Honor explicit server rate limits while letting normal read requests burst concurrently.
-    internal suspend fun call(request: Request): ApiResponse? {
+    private suspend fun sendRequest(request: Request): ApiResponse? {
         val waitRateLimit = suspend {
             val nowMs = System.nanoTime() / 1_000_000L
             val until = rateLimitUntilMs.get()
@@ -216,61 +249,6 @@ class ListenBrainzClient @Inject constructor(
     override suspend fun nowPlaying(listen: Listen, account: ScrobblerAccount) = post("playing_now", listen, account)
     override suspend fun submit(listen: Listen, account: ScrobblerAccount) = post("single", listen, account)
 
-    private fun extractTagsFromElement(root: JsonElement?): List<String> {
-        if (root == null) return emptyList()
-        val scored = linkedMapOf<String, Int>()
-        fun addTag(raw: String?, weight: Int) {
-            val clean = raw?.trim().orEmpty()
-            if (clean.isBlank() || clean.equals("seen live", ignoreCase = true)) return
-            val key = clean.lowercase(Locale.ROOT)
-            scored[key] = maxOf(scored[key] ?: 0, weight)
-        }
-        val displayNames = hashMapOf<String, String>()
-        fun record(raw: String?, count: Int = 1) {
-            val clean = raw?.trim().orEmpty()
-            if (clean.isBlank() || clean.equals("seen live", ignoreCase = true)) return
-            val key = clean.lowercase(Locale.ROOT)
-            displayNames.putIfAbsent(key, clean)
-            addTag(clean, count.coerceAtLeast(1))
-        }
-        fun collectTag(element: JsonElement) {
-            when (element) {
-                is JsonObject -> {
-                    val count = (element["count"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 1
-                    val label = (element["tag"] as? JsonPrimitive)?.contentOrNull
-                        ?: (element["name"] as? JsonPrimitive)?.contentOrNull
-                    if (label != null) record(label, count)
-                    element["tag"]?.let { if (it !is JsonPrimitive) collectTag(it) }
-                    element["tags"]?.let(::collectTag)
-                    element["artist"]?.let(::collectTag)
-                    element["genres"]?.let(::collectTag)
-                }
-                is JsonArray -> element.forEach(::collectTag)
-                is JsonPrimitive -> element.contentOrNull?.let { record(it) }
-                else -> Unit
-            }
-        }
-        fun findTags(element: JsonElement) {
-            when (element) {
-                is JsonObject -> element.forEach { (key, value) ->
-                    if (key.equals("tag", true) || key.equals("tags", true) ||
-                        key.equals("genre", true) || key.equals("genres", true)) {
-                        collectTag(value)
-                    } else {
-                        findTags(value)
-                    }
-                }
-                is JsonArray -> element.forEach(::findTags)
-                else -> Unit
-            }
-        }
-        findTags(root)
-        return scored.entries
-            .sortedByDescending { it.value }
-            .mapNotNull { displayNames[it.key] }
-            .take(8)
-    }
-
     private suspend fun musicBrainzRequest(url: String): ApiResponse? = mbMutex.withLock {
         val nowMs = System.nanoTime() / 1_000_000L
         val nextAllowed = mbNextCallAtMs.get()
@@ -281,343 +259,126 @@ class ListenBrainzClient @Inject constructor(
         resp
     }
 
-    private suspend fun lookupMetadataByMbids(
-        mbids: List<String>,
-        account: ScrobblerAccount = ScrobblerAccount(),
-    ): Map<String, List<String>> {
-        val clean = mbids.map { it.trim() }.filter { it.isNotBlank() && !mbidTagsCache.containsKey(it) }.distinct()
-        if (clean.isEmpty()) return emptyMap()
-        val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return emptyMap()
-        val resolved = hashMapOf<String, List<String>>()
-        for (chunk in clean.chunked(25)) {
-            val url = base.newBuilder()
-                .addPathSegments("1/metadata/artist/")
-                .addQueryParameter("artist_mbids", chunk.joinToString(","))
-                .addQueryParameter("inc", "tag")
-                .build()
-            val req = Request.Builder().url(url).apply {
-                if (account.connected) header("Authorization", "Token ${account.credential}")
-            }.build()
-            val response = call(req) ?: continue
-            if (!response.successful) continue
-            val entries = when (val el = response.element) {
-                is JsonArray -> el.mapNotNull { it as? JsonObject }
-                is JsonObject -> (el["payload"] as? JsonArray)?.mapNotNull { it as? JsonObject }
-                    ?: (el["artists"] as? JsonArray)?.mapNotNull { it as? JsonObject }
-                    ?: listOf(el)
-                else -> emptyList()
-            }
-            for (obj in entries) {
-                val mbid = (obj["artist_mbid"] as? JsonPrimitive)?.contentOrNull?.trim()
-                val tags = extractTagsFromElement(obj)
-                if (!mbid.isNullOrBlank() && tags.isNotEmpty()) {
-                    mbidTagsCache[mbid] = tags
-                    resolved[mbid] = tags
-                }
-                val name = (obj["name"] as? JsonPrimitive)?.contentOrNull?.trim()?.lowercase(Locale.ROOT)
-                if (!name.isNullOrBlank() && tags.isNotEmpty()) {
-                    artistTagsCache[name] = tags
-                }
-            }
-        }
-        return resolved
-    }
+    internal data class MusicBrainzRecordingRelease(
+        val recordingMbid: String?,
+        val title: String,
+        val firstReleaseDate: String?,
+        val earliestNonCompilationDate: String?,
+        val hadNetworkFailure: Boolean = false,
+    )
 
-    /**
-     * Resolves artist genres from ListenBrainz metadata (MBID batch endpoint or
-     * recording+artist lookup) and MusicBrainz artist tags, without requiring a
-     * Last.fm API key.
-     */
-    suspend fun artistTags(
+    internal suspend fun lookupListenBrainzRecordingMbid(
+        title: String,
         artist: String,
         account: ScrobblerAccount = ScrobblerAccount(),
-        mbid: String? = null,
-        trackName: String? = null,
-    ): List<String> = serviceResult({ emptyList() }) {
+    ): String? {
+        val cleanTitle = title.trim()
         val cleanArtist = artist.trim()
-        if (cleanArtist.isBlank()) return@serviceResult emptyList()
-        val cacheKey = cleanArtist.lowercase(Locale.ROOT)
-        artistTagsCache[cacheKey]?.takeIf { it.isNotEmpty() }?.let { return@serviceResult it }
-
-        val cleanMbid = mbid?.trim()?.takeIf { it.isNotBlank() }
-        if (cleanMbid != null) {
-            mbidTagsCache[cleanMbid]?.takeIf { it.isNotEmpty() }?.let { cached ->
-                artistTagsCache[cacheKey] = cached
-                return@serviceResult cached
-            }
-            lookupMetadataByMbids(listOf(cleanMbid), account)[cleanMbid]?.takeIf { it.isNotEmpty() }?.let { tags ->
-                artistTagsCache[cacheKey] = tags
-                return@serviceResult tags
-            }
-        }
-
-        val cleanTrack = trackName?.trim()?.takeIf { it.isNotBlank() }
-        if (cleanTrack != null) {
-            val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull()
-            if (base != null) {
-                val lookupUrl = base.newBuilder()
-                    .addPathSegments("1/metadata/lookup/")
-                    .addQueryParameter("artist_name", cleanArtist)
-                    .addQueryParameter("recording_name", cleanTrack)
-                    .addQueryParameter("metadata", "true")
-                    .addQueryParameter("inc", "artist")
-                    .build()
-                val req = Request.Builder().url(lookupUrl).apply {
-                    if (account.connected) header("Authorization", "Token ${account.credential}")
-                }.build()
-                val response = call(req)
-                if (response?.successful == true) {
-                    val directTags = extractTagsFromElement(response.element)
-                    if (directTags.isNotEmpty()) {
-                        artistTagsCache[cacheKey] = directTags
-                        return@serviceResult directTags
-                    }
-                    val lookupMbids = (response.body?.get("artist_mbids") as? JsonArray)
-                        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }
-                        .orEmpty()
-                    if (lookupMbids.isNotEmpty()) {
-                        val mbidTags = lookupMetadataByMbids(lookupMbids, account).values.firstOrNull().orEmpty()
-                        if (mbidTags.isNotEmpty()) {
-                            artistTagsCache[cacheKey] = mbidTags
-                            return@serviceResult mbidTags
-                        }
-                    }
-                }
-            }
-        }
-
-        // MusicBrainz artist search directly returns community genre tags and the artist MBID.
-        val encoded = URLEncoder.encode("artist:\"$cleanArtist\"", StandardCharsets.UTF_8.name())
-        val mbResp = musicBrainzRequest("https://musicbrainz.org/ws/2/artist/?query=$encoded&limit=3&fmt=json")
-        val mbArtists = (mbResp?.body?.get("artists") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-        val match = mbArtists.firstOrNull { candidate ->
-            val candName = (candidate["name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-            candName.equals(cleanArtist, ignoreCase = true) ||
-                ((candidate["score"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0) >= 90
-        } ?: mbArtists.firstOrNull { candidate ->
-            ((candidate["score"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0) >= 80
-        }
-        if (match != null) {
-            val mbTags = extractTagsFromElement(match)
-            if (mbTags.isNotEmpty()) {
-                artistTagsCache[cacheKey] = mbTags
-                return@serviceResult mbTags
-            }
-            val matchedMbid = (match["id"] as? JsonPrimitive)?.contentOrNull?.trim()
-            if (!matchedMbid.isNullOrBlank()) {
-                val lbTags = lookupMetadataByMbids(listOf(matchedMbid), account)[matchedMbid].orEmpty()
-                if (lbTags.isNotEmpty()) {
-                    artistTagsCache[cacheKey] = lbTags
-                    return@serviceResult lbTags
-                }
-            }
-        }
-        emptyList()
-    }
-
-    /** Batch-resolves tags for many artists at once using ListenBrainz MBID metadata + MusicBrainz search. */
-    suspend fun artistTagsBatch(
-        artists: List<Pair<String, String?>>,
-        account: ScrobblerAccount = ScrobblerAccount(),
-    ): Map<String, List<String>> = artistTagsBatch(artists, account, emptyMap())
-
-    suspend fun artistTagsBatch(
-        artists: List<Pair<String, String?>>,
-        account: ScrobblerAccount = ScrobblerAccount(),
-        trackHints: Map<String, String>,
-    ): Map<String, List<String>> = serviceResult({ emptyMap() }) {
-        if (artists.isEmpty()) return@serviceResult emptyMap()
-        val result = linkedMapOf<String, List<String>>()
-        val pendingByMbid = mutableListOf<Pair<String, String>>()
-        val pendingNames = mutableListOf<Pair<String, String?>>()
-
-        for ((rawName, rawMbid) in artists) {
-            val name = rawName.trim()
-            if (name.isBlank()) continue
-            val key = name.lowercase(Locale.ROOT)
-            val cached = artistTagsCache[key] ?: rawMbid?.trim()?.let { mbidTagsCache[it] }
-            if (!cached.isNullOrEmpty()) {
-                result[key] = cached
-            } else {
-                val mbid = rawMbid?.trim()?.takeIf { it.isNotBlank() }
-                if (mbid != null) pendingByMbid += key to mbid
-                else pendingNames += name to null
-            }
-        }
-
-        if (pendingByMbid.isNotEmpty()) {
-            val resolvedMbids = lookupMetadataByMbids(pendingByMbid.map { it.second }, account)
-            for ((key, mbid) in pendingByMbid) {
-                val tags = resolvedMbids[mbid] ?: mbidTagsCache[mbid]
-                if (!tags.isNullOrEmpty()) {
-                    artistTagsCache[key] = tags
-                    result[key] = tags
-                } else {
-                    pendingNames += key to mbid
-                }
-            }
-        }
-
-        val dedupedPending = pendingNames.distinctBy { it.first.lowercase(Locale.ROOT) }
-        val hinted = dedupedPending.filter { !trackHints[it.first.lowercase(Locale.ROOT)].isNullOrBlank() }
-        val remainingAfterHints = mutableListOf<Pair<String, String?>>()
-
-        if (hinted.isNotEmpty()) {
-            coroutineScope {
-                hinted.take(12).map { (name, mbid) ->
-                    val key = name.lowercase(Locale.ROOT)
-                    async(Dispatchers.IO) {
-                        val tags = lookupTagsByHint(name, trackHints[key].orEmpty(), account, mbid)
-                        Triple(name, mbid, tags)
-                    }
-                }.awaitAll().forEach { (name, mbid, tags) ->
-                    val key = name.lowercase(Locale.ROOT)
-                    if (tags.isNotEmpty()) {
-                        artistTagsCache[key] = tags
-                        result[key] = tags
-                    } else {
-                        remainingAfterHints += name to mbid
-                    }
-                }
-            }
-        }
-
-        val unhinted = dedupedPending.filter { trackHints[it.first.lowercase(Locale.ROOT)].isNullOrBlank() }
-        val needMusicBrainz = (unhinted + remainingAfterHints).distinctBy { it.first.lowercase(Locale.ROOT) }
-        if (needMusicBrainz.isNotEmpty()) {
-            withTimeoutOrNull(4_500L) {
-                coroutineScope {
-                    needMusicBrainz.take(4).map { (name, mbid) ->
-                        async(Dispatchers.IO) {
-                            name.lowercase(Locale.ROOT) to artistTags(name, account, mbid, trackHints[name.lowercase(Locale.ROOT)])
-                        }
-                    }.awaitAll().forEach { (key, tags) ->
-                        if (tags.isNotEmpty()) result[key] = tags
-                    }
-                }
-            }
-        }
-        result
-    }
-
-    private suspend fun lookupTagsByHint(
-        artist: String,
-        trackName: String,
-        account: ScrobblerAccount,
-        mbid: String?,
-    ): List<String> {
-        val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return emptyList()
-        val lookupUrl = base.newBuilder()
+        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+        val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return null
+        val url = base.newBuilder()
             .addPathSegments("1/metadata/lookup/")
-            .addQueryParameter("artist_name", artist.trim())
-            .addQueryParameter("recording_name", trackName.trim())
+            .addQueryParameter("recording_name", cleanTitle)
+            .addQueryParameter("artist_name", cleanArtist)
             .addQueryParameter("metadata", "true")
-            .addQueryParameter("inc", "artist")
             .build()
-        val req = Request.Builder().url(lookupUrl).apply {
+        val req = Request.Builder().url(url).apply {
             if (account.connected) header("Authorization", "Token ${account.credential}")
         }.build()
-        val response = call(req) ?: return emptyList()
-        if (!response.successful) return emptyList()
-        val directTags = extractTagsFromElement(response.element)
-        if (directTags.isNotEmpty()) return directTags
-        val lookupMbids = (response.body?.get("artist_mbids") as? JsonArray)
-            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.trim() }
-            .orEmpty()
-            .ifEmpty { listOfNotNull(mbid?.takeIf(String::isNotBlank)) }
-        if (lookupMbids.isNotEmpty()) {
-            val mbidTags = lookupMetadataByMbids(lookupMbids, account).values.firstOrNull().orEmpty()
-            if (mbidTags.isNotEmpty()) return mbidTags
+        val resp = call(req) ?: return null
+        if (!resp.successful) return null
+        val body = resp.body ?: return null
+        val mbid = (body["recording_mbid"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+            ?: return null
+        val matchedName = ((body["metadata"] as? JsonObject)?.get("recording") as? JsonObject)
+            ?.get("name")?.let { (it as? JsonPrimitive)?.contentOrNull }
+        // Never adopt an MBID if ListenBrainz mapped a remaster/remix/live query onto a different version.
+        if (!matchedName.isNullOrBlank() && !LrclibLyricsApi.sameVersion(cleanTitle, matchedName)) {
+            return null
         }
-        return emptyList()
+        return mbid
     }
 
-    /** Personal CF recording recommendations `(title, artist)` from ListenBrainz. */
-    suspend fun userRecommendations(
-        account: ScrobblerAccount,
-        count: Int = 40,
-    ): List<Pair<String, String>> = serviceResult({ emptyList() }) {
-        if (!account.connected) return@serviceResult emptyList()
-        val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return@serviceResult emptyList()
-        val user = URLEncoder.encode(account.user.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20")
-        val url = base.newBuilder()
-            .addPathSegments("1/cf/recommendation/user/$user/recording")
-            .addQueryParameter("count", count.coerceIn(1, 100).toString())
-            .build()
-        val recResp = call(Request.Builder().url(url).header("Authorization", "Token ${account.credential}").build())
-        val payload = recResp?.body?.get("payload") as? JsonObject ?: return@serviceResult emptyList()
-        val mbids = (payload["mbids"] as? JsonArray)
-            ?.mapNotNull { (it as? JsonObject)?.get("recording_mbid")?.let { el -> (el as? JsonPrimitive)?.contentOrNull?.trim() } }
-            ?.filter { it.isNotBlank() }
-            ?.distinct()
-            .orEmpty()
-        if (mbids.isEmpty()) return@serviceResult emptyList()
-        val resolved = mutableListOf<Pair<String, String>>()
-        for (chunk in mbids.take(50).chunked(25)) {
-            val metaUrl = base.newBuilder()
-                .addPathSegments("1/metadata/recording/")
-                .addQueryParameter("recording_mbids", chunk.joinToString(","))
-                .addQueryParameter("inc", "artist")
-                .build()
-            val metaResp = call(Request.Builder().url(metaUrl).header("Authorization", "Token ${account.credential}").build())
-            val obj = metaResp?.body ?: continue
-            for (mbid in chunk) {
-                val entry = obj[mbid] as? JsonObject ?: continue
-                val recording = entry["recording"] as? JsonObject
-                val artistObj = entry["artist"] as? JsonObject
-                val title = (recording?.get("name") as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-                val artist = (artistObj?.get("name") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotBlank() }
-                    ?: ((artistObj?.get("artists") as? JsonArray)?.firstOrNull() as? JsonObject)
-                        ?.get("name")?.let { (it as? JsonPrimitive)?.contentOrNull?.trim() }.orEmpty()
-                if (title.isNotBlank() && artist.isNotBlank()) {
-                    resolved += title to artist
-                }
+    internal suspend fun lookupMusicBrainzRecordingRelease(mbid: String): MusicBrainzRecordingRelease? {
+        val clean = mbid.trim()
+        if (clean.isBlank()) return null
+        val resp = musicBrainzRequest(
+            "https://musicbrainz.org/ws/2/recording/$clean?inc=releases+release-groups&fmt=json",
+        ) ?: return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        if (resp.code == 429 || resp.code >= 500) {
+            return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        }
+        if (!resp.successful) return null
+        val body = resp.body ?: return null
+        return parseMusicBrainzRecording(body, fallbackMbid = clean)
+    }
+
+    internal suspend fun searchMusicBrainzRecordingRelease(
+        title: String,
+        artist: String,
+    ): MusicBrainzRecordingRelease? {
+        val cleanTitle = LrclibLyricsApi.cleanTrackTitle(title).replace("\"", "").trim()
+        val cleanArtist = ArtistHelper.primaryArtist(artist).ifBlank { artist }.replace("\"", "").trim()
+        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+        val q = URLEncoder.encode("recording:\"$cleanTitle\" AND artist:\"$cleanArtist\"", StandardCharsets.UTF_8.name())
+        val resp = musicBrainzRequest(
+            "https://musicbrainz.org/ws/2/recording/?query=$q&limit=5&fmt=json",
+        ) ?: return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        if (resp.code == 429 || resp.code >= 500) {
+            return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        }
+        if (!resp.successful) return null
+        val recordings = (resp.body?.get("recordings") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val matched = recordings.firstOrNull { cand ->
+            val score = (cand["score"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+            val candTitle = (cand["title"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            if (score < 85 || candTitle.isBlank()) return@firstOrNull false
+            if (!LrclibLyricsApi.sameVersion(title, candTitle)) return@firstOrNull false
+            val candClean = LrclibLyricsApi.cleanTrackTitle(candTitle)
+            val titleMatch = candClean.equals(cleanTitle, ignoreCase = true) ||
+                LrclibLyricsApi.isSimilar(candClean, cleanTitle)
+            if (!titleMatch) return@firstOrNull false
+            val credits = (cand["artist-credit"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+            credits.any { c ->
+                val cName = (c["name"] as? JsonPrimitive)?.contentOrNull
+                    ?: ((c["artist"] as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull.orEmpty()
+                cName.equals(cleanArtist, ignoreCase = true) ||
+                    ArtistHelper.primaryArtist(cName).equals(cleanArtist, ignoreCase = true) ||
+                    cName.contains(cleanArtist, ignoreCase = true)
+            }
+        } ?: return null
+        return parseMusicBrainzRecording(matched, fallbackMbid = null)
+    }
+
+    private fun parseMusicBrainzRecording(
+        obj: JsonObject,
+        fallbackMbid: String?,
+    ): MusicBrainzRecordingRelease {
+        val mbid = (obj["id"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank) ?: fallbackMbid
+        val recTitle = (obj["title"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+        val firstRelease = (obj["first-release-date"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+        val releases = (obj["releases"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        var earliestDate: String? = null
+        for (rel in releases) {
+            val rg = rel["release-group"] as? JsonObject
+            val secondaryTypes = (rg?.get("secondary-types") as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercase(Locale.ROOT) }
+                .orEmpty()
+            // Do not let Greatest Hits/compilations override original studio/single dates.
+            if ("compilation" in secondaryTypes || "dj-mix" in secondaryTypes) continue
+            val candDate = (rg?.get("first-release-date") as? JsonPrimitive)?.contentOrNull?.trim()
+                ?.takeIf(String::isNotBlank)
+                ?: (rel["date"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+            if (candDate != null && (earliestDate == null || candDate < earliestDate)) {
+                earliestDate = candDate
             }
         }
-        resolved
-    }
-
-    /** Personal loved recordings `(title, artist)` from ListenBrainz feedback API. */
-    suspend fun userLovedTracks(
-        account: ScrobblerAccount,
-        count: Int = 100,
-    ): List<Pair<String, String>> = serviceResult({ emptyList() }) {
-        if (!account.connected) return@serviceResult emptyList()
-        val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return@serviceResult emptyList()
-        val user = URLEncoder.encode(account.user.trim(), StandardCharsets.UTF_8.name()).replace("+", "%20")
-        val url = base.newBuilder()
-            .addPathSegments("1/feedback/user/$user/get-feedback")
-            .addQueryParameter("score", "1")
-            .addQueryParameter("count", count.coerceIn(1, 200).toString())
-            .addQueryParameter("metadata", "true")
-            .build()
-        val resp = call(Request.Builder().url(url).header("Authorization", "Token ${account.credential}").build())
-        val items = (resp?.body?.get("feedback") as? JsonArray).orEmpty()
-        items.mapNotNull { el ->
-            val meta = (el as? JsonObject)?.get("track_metadata") as? JsonObject ?: return@mapNotNull null
-            val title = (meta["track_name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-            val artist = (meta["artist_name"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
-            if (title.isNotBlank() && artist.isNotBlank()) title to artist else null
-        }
-    }
-
-    /** Returns top artists tagged with [genre] via MusicBrainz tag search (works without Last.fm). */
-    suspend fun genreArtists(genre: String, limit: Int = 20): List<String> = serviceResult({ emptyList() }) {
-        val clean = genre.trim()
-        if (clean.isBlank()) return@serviceResult emptyList()
-        val cacheKey = "${clean.lowercase(Locale.ROOT)}:$limit"
-        genreArtistsCache[cacheKey]?.let { return@serviceResult it }
-        val encoded = URLEncoder.encode("tag:\"$clean\"", StandardCharsets.UTF_8.name())
-        val resp = musicBrainzRequest(
-            "https://musicbrainz.org/ws/2/artist/?query=$encoded&limit=${limit.coerceIn(1, 50)}&fmt=json",
+        return MusicBrainzRecordingRelease(
+            recordingMbid = mbid,
+            title = recTitle,
+            firstReleaseDate = firstRelease,
+            earliestNonCompilationDate = earliestDate,
         )
-        val artists = (resp?.body?.get("artists") as? JsonArray)
-            ?.mapNotNull { obj -> (obj as? JsonObject)?.get("name")?.let { (it as? JsonPrimitive)?.contentOrNull?.trim() } }
-            ?.filter { it.isNotBlank() }
-            ?.distinctBy { it.lowercase(Locale.ROOT) }
-            .orEmpty()
-        if (artists.isNotEmpty()) genreArtistsCache[cacheKey] = artists
-        artists
     }
 
     private suspend fun post(type: String, listen: Listen, account: ScrobblerAccount): Boolean = serviceResult({ false }) {

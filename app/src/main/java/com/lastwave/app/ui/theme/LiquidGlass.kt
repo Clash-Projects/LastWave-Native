@@ -35,6 +35,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -72,14 +73,82 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
+import io.github.fletchmckee.liquid.LiquidState
+import io.github.fletchmckee.liquid.liquid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.sign
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.kyant.backdrop.backdrops.layerBackdrop as nativeBackdrop
 
+/** Which physical screen edge has its horizontal glass rim masked. */
+enum class GlassEdge { Top, Bottom }
+
+private val SideRimColor = Color.White.copy(alpha = 0.20f)
+private val PressGlowColors = listOf(Color.White.copy(alpha = 0.18f), Color.Transparent)
+private val HeaderSheenDark = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.07f),
+    0.55f to Color.Transparent,
+)
+private val HeaderSheenLight = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.16f),
+    0.55f to Color.Transparent,
+)
+
+@Volatile
+private var cachedLowRamDevice: Boolean? = null
+
+internal fun isLowRamDeviceCached(context: Context): Boolean {
+    cachedLowRamDevice?.let { return it }
+    val appCtx = context.applicationContext ?: context
+    val am = runCatching { appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
+    val lowRam = am?.isLowRamDevice == true
+    cachedLowRamDevice = lowRam
+    return lowRam
+}
+
+/**
+ * Masks only the horizontal highlight at the phone's outer edge while retaining
+ * the side rails and the inner edge of the glass surface.
+ */
+fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val edgeMask = 2.dp.toPx()
+        // Mask the horizontal rim at the physical edge only.
+        drawRect(
+            color = backgroundColor,
+            topLeft = Offset(0f, if (edge == GlassEdge.Top) 0f else size.height - edgeMask),
+            size = Size(size.width, edgeMask),
+        )
+        // Keep both vertical rails and let them extend into screen content.
+        val extension = 112.dp.toPx()
+        val yStart = if (edge == GlassEdge.Top) 0f else -extension
+        val yEnd = if (edge == GlassEdge.Top) size.height + extension else size.height
+        val strokeWidth = 1.dp.toPx()
+        drawLine(
+            color = SideRimColor,
+            start = Offset(0f, yStart),
+            end = Offset(0f, yEnd),
+            strokeWidth = strokeWidth,
+        )
+        drawLine(
+            color = SideRimColor,
+            start = Offset(size.width, yStart),
+            end = Offset(size.width, yEnd),
+            strokeWidth = strokeWidth,
+        )
+    }
+
 /** Shared opt-in flag for Settings > Experimental > Liquid Glass. */
 val LocalLiquidGlass = staticCompositionLocalOf { false }
+
+/** Floating player controls keep the live media visible through the lens. */
+val LocalLiquidGlassClearControls = staticCompositionLocalOf { false }
+
+/** Moving media stays visible beneath glass without capturing every video frame. */
+val LocalLiquidGlassMediaBackdrop = compositionLocalOf { false }
 
 /** Shared toggle for classic Material 3 full-width bottom navigation bar. */
 val LocalMd3NavBar = staticCompositionLocalOf { false }
@@ -357,7 +426,7 @@ fun LiquidGlassSurface(
 
 // ── Interactive liquid glass core ──────────────────────────────────────────────
 // No custom RuntimeShader, no ambient infiniteTransition, no haptics,
-// no progressive blur, no always-on chromatic aberration.
+// no progressive blur or chromatic dispersion over moving media.
 // Effect stack is drawInteractiveGlass.
 
 @Composable
@@ -367,10 +436,7 @@ fun isDeviceGlassCapable(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
     if (!view.isHardwareAccelerated) return false
     val context = LocalContext.current
-    val am = remember(context) {
-        runCatching { context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
-    }
-    if (am?.isLowRamDevice == true) return false
+    if (isLowRamDeviceCached(context)) return false
     return true
 }
 
@@ -393,7 +459,7 @@ fun liquidGlassContainerColor(
     enabled: Boolean = LocalLiquidGlass.current,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
 ): Color = if (enabled && isLiquidGlassBackdropSupported() && backdrop != null) {
-    if (color.isSpecified && color.alpha < 0.95f) color else Color.Transparent
+    if (!LocalLiquidGlassClearControls.current && color.isSpecified && color.alpha < 0.95f) color else Color.Transparent
 } else color
 
 @Composable
@@ -476,61 +542,68 @@ fun Modifier.drawInteractiveGlass(
     blurScale: Float = 1f,
     minScrim: Float = GlassRecipe.MIN_SCRIM,
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
-): Modifier =
-    this
+    chromaticAberration: Boolean = false,
+    backdropAlpha: Float = 1f,
+    shadow: Shadow? = Shadow.Default,
+): Modifier {
+    val safeShape = lensSafeGlassShape(shape)
+    val baseScrim = if (isDark) Color.Black else Color.White
+    return this
         .drawBackdrop(
             backdrop = backdrop,
-            shape = { lensSafeGlassShape(shape) },
+            shape = { safeShape },
             highlight = { highlight },
+            shadow = shadow?.let { { it } },
             effects = {
-                val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
                 colorControls(
                     brightness = GlassRecipe.BRIGHTNESS,
                     contrast = GlassRecipe.CONTRAST,
                     saturation = GlassRecipe.SATURATION,
                 )
-                blur(
-                    (
-                        if (l > 0f) {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_BRIGHT_DP.dp.toPx(),
-                                l,
-                            )
-                        } else {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_DARK_DP.dp.toPx(),
-                                -l,
-                            )
-                        }
-                    ) * blurScale + GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
-                )
+                val baseBlurPx = if (luminanceAnimation == 0.5f) {
+                    GlassRecipe.BLUR_BASE_DP.dp.toPx()
+                } else {
+                    val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
+                    if (l > 0f) {
+                        lerp(GlassRecipe.BLUR_BASE_DP.dp.toPx(), GlassRecipe.BLUR_BRIGHT_DP.dp.toPx(), l)
+                    } else {
+                        lerp(GlassRecipe.BLUR_BASE_DP.dp.toPx(), GlassRecipe.BLUR_DARK_DP.dp.toPx(), -l)
+                    }
+                }
+                val pressBlurPx = if (press > 0f) GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press else 0f
+                blur(baseBlurPx * blurScale + pressBlurPx)
                 lens(
-                    size.minDimension / GlassRecipe.LENS_DIVISOR +
-                        GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
+                    size.minDimension / GlassRecipe.LENS_DIVISOR + pressBlurPx,
                     size.minDimension / 2f,
-                    false,
+                    depthEffect = false,
+                    chromaticAberration = chromaticAberration,
                 )
             },
             onDrawBackdrop = { drawBackdrop ->
                 drawBackdrop()
+                if (backdropAlpha < 1f) {
+                    // This dedicated layer contains only the sampled backdrop, never the icons.
+                    drawRect(
+                        color = Color.White.copy(alpha = backdropAlpha),
+                        topLeft = Offset(-size.width, -size.height),
+                        size = Size(size.width * 3f, size.height * 3f),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
             },
             onDrawSurface = {
                 val darken = lerp(minScrim, maxScrim, ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f))
-                drawRect((if (isDark) Color.Black else Color.White).copy(alpha = darken))
+                drawRect(baseScrim.copy(alpha = darken))
                 val press = interaction?.pressProgress ?: 0f
                 if (press > 0f) {
                     drawRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.18f * press),
-                                Color.Transparent,
-                            ),
+                            colors = PressGlowColors,
                             center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
                             radius = size.minDimension * 1.2f,
                         ),
+                        alpha = press,
                         blendMode = BlendMode.Plus,
                     )
                 }
@@ -552,6 +625,7 @@ fun Modifier.drawInteractiveGlass(
                 Modifier
             },
         )
+}
 
 /**
  * Top app bar glass. The pill recipe above is tuned for small floating
@@ -573,9 +647,16 @@ fun Modifier.headerLiquidGlass(
 ): Modifier {
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
     val isDark = LocalIsDarkTheme.current
+    val safeShape = remember(shape) { lensSafeGlassShape(shape) }
+    val tintColor = remember(isDark) {
+        (if (isDark) Color.Black else Color.White).copy(
+            alpha = if (isDark) HeaderGlassRecipe.TINT_DARK else HeaderGlassRecipe.TINT_LIGHT,
+        )
+    }
+    val sheenBrush = if (isDark) HeaderSheenDark else HeaderSheenLight
     return this.drawBackdrop(
         backdrop = backdrop,
-        shape = { lensSafeGlassShape(shape) },
+        shape = { safeShape },
         highlight = { HeaderGlassRecipe.RIM },
         effects = {
             colorControls(
@@ -592,18 +673,9 @@ fun Modifier.headerLiquidGlass(
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
         onDrawSurface = {
-            drawRect(
-                (if (isDark) Color.Black else Color.White).copy(
-                    alpha = if (isDark) HeaderGlassRecipe.TINT_DARK else HeaderGlassRecipe.TINT_LIGHT,
-                ),
-            )
+            drawRect(tintColor)
             // Sheen: light catching the top of the pane.
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.16f),
-                    0.55f to Color.Transparent,
-                ),
-            )
+            drawRect(brush = sheenBrush)
         },
     )
 }
@@ -618,6 +690,41 @@ private object HeaderGlassRecipe {
     const val LENS_HEIGHT_DP = 14f
     const val LENS_AMOUNT_DP = 28f
     val RIM = Highlight(width = 1.dp)
+}
+
+/**
+ * Translucent rail tint used by the floating navigation bar's frosted glass section.
+ */
+internal fun navigationRailTint(
+    isDark: Boolean,
+    alpha: Float = if (isDark) 0.32f else 0.30f,
+): Color = if (isDark) Color(0xFF111319).copy(alpha = alpha) else Color.White.copy(alpha = alpha)
+
+/**
+ * Frosted liquid-glass recipe shared between the floating navigation bar's frosted rail
+ * (behind Stats and Playlists) and Card 09 Glass Archive, powered by fletchmckee.liquid.
+ */
+internal fun Modifier.frostedNavigationGlass(
+    state: LiquidState,
+    shape: Shape = CircleShape,
+    tint: Color,
+    blurRadius: Dp = 12.dp,
+    refraction: Float = 0.07f,
+    curve: Float = 0.12f,
+    edge: Float = 0.012f,
+    saturation: Float = 1.1f,
+    dispersion: Float = 0.01f,
+    contrast: Float = 1f,
+): Modifier = liquid(state) {
+    this.shape = shape
+    frost = blurRadius
+    this.refraction = refraction
+    this.curve = curve
+    this.edge = edge
+    this.saturation = saturation
+    this.dispersion = dispersion
+    this.contrast = contrast
+    this.tint = tint
 }
 
 /**
@@ -639,6 +746,8 @@ fun Modifier.liquidGlass(
     interactive: Boolean = true,
     highlight: Highlight = Highlight.Default,
     forceDark: Boolean = false,
+    clear: Boolean = false,
+    mediaBackdrop: Boolean = false,
 ): Modifier {
     if (!LocalLiquidGlass.current) {
         return this
@@ -651,14 +760,22 @@ fun Modifier.liquidGlass(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
     val isDark = forceDark || LocalIsDarkTheme.current
-    val interaction = rememberGlassInteraction()
+    val interaction = if (interactive) rememberGlassInteraction() else null
     return this.drawInteractiveGlass(
         isDark = isDark,
         backdrop = backdrop,
         luminanceAnimation = 0.5f,
         shape = shape,
-        interaction = if (interactive) interaction else null,
+        interaction = interaction,
         highlight = highlight,
+        blurScale = if (clear) 0.45f else 1f,
+        minScrim = if (clear) 0f else if (mediaBackdrop) 0.06f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (clear) 0f else if (mediaBackdrop) 0.12f else GlassRecipe.MAX_SCRIM,
+        chromaticAberration = false,
+        // A translucent static lens lets video show through without re-blurring it every frame.
+        backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
+        // The backdrop library adds its own black shadow even when Material elevation is zero.
+        shadow = if (clear) null else Shadow.Default,
     )
 }
 
@@ -680,13 +797,13 @@ fun Modifier.liquidGlass(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
     val isDark = forceDark || LocalIsDarkTheme.current
-    val interaction = rememberGlassInteraction()
+    val interaction = if (interactive) rememberGlassInteraction() else null
     return this.drawInteractiveGlass(
         isDark = isDark,
         backdrop = backdrop,
         luminanceAnimation = luminanceAnimation,
         shape = shape,
-        interaction = if (interactive) interaction else null,
+        interaction = interaction,
         pressedScale = 1.04f,
         blurScale = blurScale,
         minScrim = minScrim,
@@ -840,7 +957,7 @@ fun Modifier.liquidGlassChrome(
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     interactionSource: MutableInteractionSource? = null,
     exportedBackdrop: LayerBackdrop? = null,
-    ambientMotion: Boolean = false,
+    ambientMotion: Boolean = LocalLiquidGlassMediaBackdrop.current,
     contentBrightness: Float = 0f,
     onPointerPosition: ((Offset?) -> Unit)? = null,
     forceDark: Boolean = false,
@@ -848,17 +965,18 @@ fun Modifier.liquidGlassChrome(
     if (!enabled || !preset.isGlassTarget() || backdrop == null || !isLiquidGlassBackdropSupported()) {
         return this
     }
-    // PlayerControls and FloatingControls in Now Playing always use dark-glass
-    // styling matching dark mode so they remain crisp and legible against immersive media backdrops.
-    val shouldForceDark = forceDark ||
-        preset == LiquidGlassPreset.PlayerControls ||
+    val playerControls = preset == LiquidGlassPreset.PlayerControls ||
         preset == LiquidGlassPreset.FloatingControls
+    val clear = LocalLiquidGlassClearControls.current && playerControls
+    val shouldForceDark = forceDark || playerControls
     return this.liquidGlass(
         backdrop = backdrop,
         shape = shape,
         interactive = preset != LiquidGlassPreset.BottomNavigation && preset != LiquidGlassPreset.Header,
         highlight = Highlight.Default,
         forceDark = shouldForceDark,
+        clear = clear,
+        mediaBackdrop = playerControls && ambientMotion,
     )
 }
 

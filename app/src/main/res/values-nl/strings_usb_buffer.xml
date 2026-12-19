@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB-buffer</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Standaardinstellingen herstellen</string>
+    <string name="set_usb_buffer_description">Bepaalt hoeveel audio LastWave wachtrijen voor USB Exclusieve Output. Een grotere buffer kan uitzetsels voorkomen, maar pauzeren en zoeken kan langzamer reageren. De standaard is %1$d ms.</string>
+</resources>

@@ -37,20 +37,26 @@ class LogQueue(private val capacity: Int) {
     }
 
     /**
-     * Parks the calling thread until a record is queued, without removing it,
-     * so [drain] stays the only step that takes records (under the writer's lock).
+     * Parks the calling thread until a record is queued or [shouldWake] returns true,
+     * without removing records so [drain] stays the only step that takes them
+     * (under the writer's lock).
      */
     @Throws(InterruptedException::class)
-    fun awaitRecords() {
+    fun awaitRecords(shouldWake: () -> Boolean = { false }) {
         waiter = Thread.currentThread()
         try {
-            while (queue.isEmpty()) {
+            while (queue.isEmpty() && !shouldWake()) {
                 LockSupport.park(this)
                 if (Thread.interrupted()) throw InterruptedException()
             }
         } finally {
             waiter = null
         }
+    }
+
+    /** Wakes a thread parked in [awaitRecords], if any. */
+    fun wake() {
+        waiter?.let(LockSupport::unpark)
     }
 
     /**

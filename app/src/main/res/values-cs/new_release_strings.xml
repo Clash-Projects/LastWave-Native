@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Nové hudební verze</string>
+    <string name="release_notifications_description">Čerstvá hudba z vaší YouTube Music nové verze</string>
+    <string name="release_notifications_title">Nová hudba je mimo</string>
+</resources>

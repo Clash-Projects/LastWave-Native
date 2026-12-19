@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB bufer</string>
+    <string name="set_usb_buffer_ms">%1$d milodiy</string>
+    <string name="set_usb_buffer_reset">Standart holatga qaytarish</string>
+    <string name="set_usb_buffer_description">USB eksklyuziv chiqishi uchun qancha audio LastWave navbatini boshqaradi. Kattaroq bufer darsni tashlab ketishning oldini olishga yordam beradi, ammo pauza va qidiruv sekinroq javob berishi mumkin. Standart %1$d ms.</string>
+</resources>

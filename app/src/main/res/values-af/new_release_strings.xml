@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Nuwe musiekvrystellings</string>
+    <string name="release_notifications_description">Vars musiek van jou YouTube Musiek nuwe musiekstroom</string>
+    <string name="release_notifications_title">Nuwe musiekvrystellings</string>
+</resources>

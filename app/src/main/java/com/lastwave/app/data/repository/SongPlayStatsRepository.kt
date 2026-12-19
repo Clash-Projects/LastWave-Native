@@ -9,7 +9,7 @@ private fun trackKeyOf(title: String, artist: String) = "${title.trim()}|${artis
 
 /**
  * Local listening-behavior tracker: real accumulated listened time per track
- * plus how often it gets skipped. This is the signal LocalTasteSuggestionEngine
+ * plus how often it gets skipped. This is the signal TasteProfileProvider
  * scores on, independent of any Last.fm/YouTube account. MusicPlayer calls
  * [recordListenedMs] on every track transition and [recordSkip] when a track
  * is abandoned early.

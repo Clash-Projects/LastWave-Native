@@ -5,6 +5,7 @@ import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
@@ -23,6 +24,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 private const val TAG = "CsvImport"
+private const val MAX_IMPORT_BYTES = 16 * 1024 * 1024
 
 data class CsvRawTrack(
     val title: String,
@@ -349,7 +351,7 @@ class CsvPlaylistImporter @Inject constructor(
     }
 
     private fun decodeText(inputStream: InputStream): String {
-        val bytes = inputStream.readBytes()
+        val bytes = readBoundedBytes(inputStream, MAX_IMPORT_BYTES)
         if (bytes.size >= 2 && bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte()) {
             return String(bytes, Charsets.UTF_16LE).removePrefix("\uFEFF")
         }
@@ -367,29 +369,54 @@ class CsvPlaylistImporter @Inject constructor(
         return (utf8String ?: String(bytes, Charsets.ISO_8859_1)).removePrefix("\uFEFF")
     }
 
+    private fun readBoundedBytes(inputStream: InputStream, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = inputStream.read(buf)
+            if (read <= 0) break
+            total += read
+            require(total <= maxBytes) {
+                "Playlist file is too large to import (max ${maxBytes / (1024 * 1024)} MB)."
+            }
+            out.write(buf, 0, read)
+        }
+        return out.toByteArray()
+    }
+
     internal fun parseTracks(text: String, filename: String): List<CsvRawTrack> {
-        val lines = text.lineSequence().map(String::trim).filter(String::isNotBlank).toList()
-        if (lines.isEmpty()) return emptyList()
-        if (filename.endsWith(".m3u", true) || filename.endsWith(".m3u8", true) || lines.first().equals("#EXTM3U", true)) {
+        val firstLine = text.lineSequence().map(String::trim).firstOrNull(String::isNotBlank)
+            ?: return emptyList()
+        if (filename.endsWith(".m3u", true) || filename.endsWith(".m3u8", true) || firstLine.equals("#EXTM3U", true)) {
             return parseM3u(text.lineSequence().map(String::trim).toList())
         }
-        if (filename.endsWith(".txt", true) && lines.none { '\t' in it } &&
-            lines.first().split(',', ';').map(::normalize).all { it in TITLE_HEADERS || it in ARTIST_HEADERS || it in URL_HEADERS }.not()) {
-            return lines.filterNot { it.startsWith('#') || it.startsWith("//") }.map(::parseTextTrack)
+        if (filename.endsWith(".txt", true) && text.lineSequence().none { '\t' in it } &&
+            firstLine.split(',', ';').map(::normalize).all { it in TITLE_HEADERS || it in ARTIST_HEADERS || it in URL_HEADERS }.not()) {
+            return text.lineSequence()
+                .map(String::trim)
+                .filter { it.isNotBlank() && !it.startsWith('#') && !it.startsWith("//") }
+                .map(::parseTextTrack)
+                .toList()
         }
 
         // Drop comment or separator directive lines at the top of CSV files (e.g. Exportify, Soundiiz, Excel)
-        val cleanedLines = text.lineSequence()
-            .map(String::trim)
-            .filter { line ->
-                line.isNotBlank() &&
+        val cleanedText = buildString {
+            var first = true
+            text.lineSequence().forEach { rawLine ->
+                val line = rawLine.trim()
+                if (line.isNotBlank() &&
                     !line.startsWith('#') &&
                     !line.startsWith("//") &&
                     !line.startsWith("sep=", ignoreCase = true)
+                ) {
+                    if (!first) append('\n')
+                    first = false
+                    append(line)
+                }
             }
-            .toList()
-        if (cleanedLines.isEmpty()) return emptyList()
-        val cleanedText = cleanedLines.joinToString("\n")
+        }
+        if (cleanedText.isEmpty()) return emptyList()
 
         val delimiter = detectDelimiter(cleanedText)
         val records = repairCollapsedRows(parseRecords(cleanedText, delimiter), delimiter)
@@ -429,7 +456,9 @@ class CsvPlaylistImporter @Inject constructor(
         val hasHeader = first.size >= 2 &&
             !first.any { it.trim().all(Char::isDigit) && it.trim().isNotEmpty() } &&
             (titleIndex >= 0 || artistIndex >= 0 || albumIndex >= 0 || urlIndex >= 0)
-        if (first.size == 1 && !hasHeader) return cleanedLines.map(::parseTextTrack)
+        if (first.size == 1 && !hasHeader) {
+            return cleanedText.lineSequence().map(::parseTextTrack).toList()
+        }
 
         val titleColumn = if (hasHeader && titleIndex >= 0) {
             titleIndex
@@ -527,7 +556,7 @@ class CsvPlaylistImporter @Inject constructor(
         var best = DELIMITER_CANDIDATES.first()
         var bestScore = Int.MIN_VALUE
         for (candidate in DELIMITER_CANDIDATES) {
-            val rows = parseRecords(text, candidate).take(DELIMITER_SAMPLE_ROWS)
+            val rows = parseRecords(text, candidate, maxRecords = DELIMITER_SAMPLE_ROWS)
             if (rows.isEmpty()) continue
             val modal = rows.groupingBy { it.size }.eachCount()
                 .filterKeys { it >= 2 }
@@ -603,7 +632,11 @@ class CsvPlaylistImporter @Inject constructor(
         return GeneratedTrack(name = "", artist = "", artworkUrl = null, url = value).youtubeVideoIdOrNull()
     }
 
-    private fun parseRecords(text: String, delimiter: Char): List<List<String>> {
+    private fun parseRecords(
+        text: String,
+        delimiter: Char,
+        maxRecords: Int = Int.MAX_VALUE,
+    ): List<List<String>> {
         val records = mutableListOf<List<String>>()
         val row = mutableListOf<String>()
         val field = StringBuilder()
@@ -618,7 +651,7 @@ class CsvPlaylistImporter @Inject constructor(
             if (row.any(String::isNotBlank)) records += row.toList()
             row.clear()
         }
-        while (index < text.length) {
+        while (index < text.length && records.size < maxRecords) {
             val char = text[index]
             when {
                 char == '"' && quoted && text.getOrNull(index + 1) == '"' -> {
@@ -638,7 +671,7 @@ class CsvPlaylistImporter @Inject constructor(
         // A hand-edited or truncated file can leave a quote open. Treating end
         // of input as the closing quote keeps every row before it importable
         // instead of discarding the whole playlist.
-        if (quoted || field.isNotEmpty() || row.isNotEmpty()) finishRow()
+        if (records.size < maxRecords && (quoted || field.isNotEmpty() || row.isNotEmpty())) finishRow()
         return records
     }
 

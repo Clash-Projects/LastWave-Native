@@ -72,7 +72,7 @@ class LastFmTransferService : Service() {
 
     private fun notification(state: LastFmTransferState) = NotificationCompat.Builder(this, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_launcher_logo)
-        .setContentTitle("Transferring Last.fm scrobbles to ListenBrainz")
+        .setContentTitle("Copying your Last.fm scrobbles")
         .setContentText(state.message)
         .setProgress(state.total, state.imported + state.skipped, state.total == 0)
         .setContentIntent(packageManager.getLaunchIntentForPackage(packageName)?.let {

@@ -21,6 +21,7 @@ import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtSyncState
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -72,6 +73,8 @@ class SettingsClearAllDataTest {
     private val scrobblerPreferences = mockk<com.lastwave.app.data.local.ScrobblerPreferences>(relaxed = true)
     private val extraScrobblerPreferences = mockk<com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
     private val listenBrainzHistoryImport = mockk<com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
+    private val tasteProfileProvider = mockk<com.lastwave.app.data.generate.TasteProfileProvider>(relaxed = true)
+    private val lastFmTransfer = mockk<com.lastwave.app.data.scrobbler.LastFmTransfer>(relaxed = true)
     private val listenBrainzClient = mockk<com.lastwave.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
     private val libreFmClient = mockk<com.lastwave.app.data.scrobbler.LibreFmClient>(relaxed = true)
     private val discordPresencePreferences = mockk<com.lastwave.app.presence.DiscordPresencePreferences>(relaxed = true)
@@ -131,6 +134,7 @@ class SettingsClearAllDataTest {
         coEvery { sessionPreferences.clearAll() } coAnswers { order += "session" }
         viewModel = SettingsViewModel(
             authRepository = authRepository,
+            lastFmKeyHealth = com.lastwave.app.data.network.LastFmKeyHealth(),
             authCallback = authCallback,
             homeRepository = homeRepository,
             sessionPreferences = sessionPreferences,
@@ -147,6 +151,8 @@ class SettingsClearAllDataTest {
             scrobblerPreferences = scrobblerPreferences,
             extraScrobblerPreferences = extraScrobblerPreferences,
             listenBrainzHistoryImport = listenBrainzHistoryImport,
+            lastFmTransfer = lastFmTransfer,
+            tasteProfileProvider = tasteProfileProvider,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
             discordPresencePreferences = discordPresencePreferences,
@@ -177,6 +183,17 @@ class SettingsClearAllDataTest {
     }
 
     @Test
+    fun clearAllData_stopsTheLastFmTransferAndDropsTheCachedTasteProfile() {
+        viewModel.confirmClearAllData { }
+
+        coVerifyOrder {
+            lastFmTransfer.cancelAndJoin()
+            listenBrainzHistoryImport.clear()
+            tasteProfileProvider.invalidate()
+        }
+    }
+
+    @Test
     fun clearAllData_waitsForPendingScrobblerAuthenticationBeforeWipingCredentials() {
         val authentication = CompletableDeferred<Unit>()
         coEvery { listenBrainzClient.connect("token", "") } coAnswers {
@@ -194,11 +211,42 @@ class SettingsClearAllDataTest {
 
         authentication.complete(Unit)
 
+        // Connecting starts the history import; the reset must still clear it afterwards.
+        coVerifyOrder {
+            listenBrainzHistoryImport.start(any())
+            listenBrainzHistoryImport.clear()
+        }
+
         com.lastwave.app.data.scrobbler.ExtraService.entries.forEach { service ->
             coVerify(exactly = 1) { extraScrobblerPreferences.clear(service) }
         }
         coVerify(exactly = 1) { sessionPreferences.clearAll() }
         assertThat(completed).isEqualTo(1)
+    }
+
+    @Test
+    fun clearAllData_dropsAKeySaveThatWasStillChecking() {
+        // The save outlives the screen, so it can still be in the key check when
+        // the user clears everything. Its write must not put the key back.
+        val check = CompletableDeferred<String?>()
+        coEvery { authRepository.verifyApiKey(any()) } coAnswers { check.await() }
+
+        viewModel.saveApiCredentials("a".repeat(20), "b".repeat(20))
+        viewModel.confirmClearAllData { }
+
+        check.complete(null)
+
+        coVerify(exactly = 0) { authRepository.saveApiCredentials(any(), any()) }
+        coVerify(exactly = 1) { sessionPreferences.clearAll() }
+    }
+
+    @Test
+    fun aKeySaveWithoutAReset_stillWrites() {
+        coEvery { authRepository.verifyApiKey(any()) } returns null
+
+        viewModel.saveApiCredentials("a".repeat(20), "b".repeat(20))
+
+        coVerify(exactly = 1) { authRepository.saveApiCredentials("a".repeat(20), "b".repeat(20)) }
     }
 
     @Test
