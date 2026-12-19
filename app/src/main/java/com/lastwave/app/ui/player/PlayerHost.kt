@@ -517,12 +517,14 @@ fun PlayerHost(
         }
     }
     val onDismissDragEnd = remember(dismissFlingThresholdPx) {
-        { velocityYPx: Float ->
+        { velocityYPx: Float, completed: Boolean ->
             val current = playerExpansion.value
-            val shouldCollapse = velocityYPx > dismissFlingThresholdPx ||
-                (velocityYPx >= -dismissFlingThresholdPx && current < 0.72f)
+            val shouldCollapse = completed && (
+                velocityYPx > dismissFlingThresholdPx ||
+                    (velocityYPx >= -dismissFlingThresholdPx && current < 0.72f)
+                )
             val height = hostHeightPx.coerceAtLeast(1f)
-            pendingReleaseVelocity[0] = (-velocityYPx / height).coerceIn(-8f, 8f)
+            pendingReleaseVelocity[0] = if (completed) (-velocityYPx / height).coerceIn(-8f, 8f) else 0f
             isSheetDismissDragging = false
             if (shouldCollapse) {
                 expanded = false
@@ -864,7 +866,7 @@ internal fun ExpandedPlayer(
     onDragStatusChange: (Boolean) -> Unit = {},
     onDismissDragStart: (() -> Unit)? = null,
     onDismissDragDelta: ((Float) -> Float)? = null,
-    onDismissDragEnd: ((Float) -> Unit)? = null,
+    onDismissDragEnd: ((Float, Boolean) -> Unit)? = null,
     isOpen: Boolean = true,
 ) {
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()

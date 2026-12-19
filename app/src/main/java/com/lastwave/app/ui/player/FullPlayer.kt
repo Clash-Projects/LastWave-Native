@@ -411,7 +411,7 @@ internal fun FullPlayer(
     onDragStatusChange: (Boolean) -> Unit = {},
     onDismissDragStart: (() -> Unit)? = null,
     onDismissDragDelta: ((Float) -> Float)? = null,
-    onDismissDragEnd: ((Float) -> Unit)? = null,
+    onDismissDragEnd: ((Float, Boolean) -> Unit)? = null,
     isOpen: Boolean = true,
     lyricsProviderStatuses: Map<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType> = emptyMap(),
     onProbeLyricsProviders: (() -> Unit)? = null,
@@ -820,6 +820,7 @@ internal fun FullPlayer(
             var slopY = 0f
             var dragging = false
             var drivingHostDismiss = false
+            var completed = false
             val directDismissStart = latestOnDismissDragStart
             val directDismissDelta = latestOnDismissDragDelta
             val directDismissEnd = latestOnDismissDragEnd
@@ -830,8 +831,11 @@ internal fun FullPlayer(
                     // Final pass: a child that scrolled with this move (the lyrics list)
                     // has consumed it by now, and then the gesture stays the child's.
                     val change = awaitPointerEvent(PointerEventPass.Final).changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
                     velocityTracker.addPointerInputChange(change)
+                    if (!change.pressed) {
+                        completed = true
+                        break
+                    }
                     val delta = change.positionChange()
                     val dy = delta.y
                     if (!dragging) {
@@ -868,20 +872,23 @@ internal fun FullPlayer(
                 }
             } finally {
                 if (drivingHostDismiss) {
-                    directDismissEnd?.invoke(velocityTracker.calculateVelocity().y)
+                    // Cancelled drags (e.g. track/tab change mid-gesture) must settle open without firing release actions.
+                    directDismissEnd?.invoke(if (completed) velocityTracker.calculateVelocity().y else 0f, completed)
                 } else if (dragging) {
                     isDismissDragging = false
-                    val velocityY = velocityTracker.calculateVelocity().y
-                    val fastDown = velocityY > dismissFlingVelocity
                     var collapsing = false
-                    when {
-                        currentTab == FullPlayerTab.QUEUE && (dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f)) ->
-                            latestOnTabChange(FullPlayerTab.NOW_PLAYING)
-                        currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold ->
-                            latestOnTabChange(FullPlayerTab.QUEUE)
-                        dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f) -> {
-                            collapsing = true
-                            latestOnCollapse()
+                    if (completed) {
+                        val velocityY = velocityTracker.calculateVelocity().y
+                        val fastDown = velocityY > dismissFlingVelocity
+                        when {
+                            currentTab == FullPlayerTab.QUEUE && (dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f)) ->
+                                latestOnTabChange(FullPlayerTab.NOW_PLAYING)
+                            currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold ->
+                                latestOnTabChange(FullPlayerTab.QUEUE)
+                            dismissDragY > swipeThreshold || (fastDown && dismissDragY > 0f) -> {
+                                collapsing = true
+                                latestOnCollapse()
+                            }
                         }
                     }
                     // Collapsing keeps the dragged offset: the close morph carries
