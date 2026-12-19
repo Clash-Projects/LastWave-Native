@@ -257,10 +257,10 @@ android {
                 "https://a963185e8e3e4de25d31bff6dc10b1c9@o4512566880501760.ingest.de.sentry.io/4512572919709776"
             }
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
-        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
+        minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: if (androidTv) 28 else 29
         targetSdk = 35
-        versionCode = 42
-        versionName = "5.4.1"
+        versionCode = 43
+        versionName = "5.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
