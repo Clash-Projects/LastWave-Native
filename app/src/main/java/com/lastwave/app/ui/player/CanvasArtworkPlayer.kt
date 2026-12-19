@@ -135,7 +135,11 @@ fun CanvasArtworkPlayer(
         }
     }
 
-    LaunchedEffect(activeUrl) {
+    // Defer ExoPlayer prepare() while the player sheet is still morphing open so hardware
+    // video decoding and TextureView allocation don't compete with the transition frames.
+    var preparedUrl by remember(canvas) { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeUrl, pausedForTransition) {
+        if (preparedUrl == activeUrl || pausedForTransition) return@LaunchedEffect
         frameRendered = false
         videoAspect = 0f
         notifyAspect(0f)
@@ -144,6 +148,7 @@ fun CanvasArtworkPlayer(
         detectMimeType(activeUrl)?.let { mime -> mediaBuilder.setMimeType(mime) }
         exoPlayer.setMediaItem(mediaBuilder.build())
         exoPlayer.prepare()
+        preparedUrl = activeUrl
     }
 
     // Paused music or the shade over the player: stop decoding the Canvas video too.
@@ -267,9 +272,13 @@ fun CanvasArtworkPlayer(
             } else {
                 revealAlpha * presentationAlpha()
             }
-            surfaceView.updateScaleMatrix(videoAspect, contentMode, alignPortraitTop)
+            if (container.needsMatrixUpdate(videoAspect, contentMode, alignPortraitTop, surfaceView.width, surfaceView.height)) {
+                surfaceView.updateScaleMatrix(videoAspect, contentMode, alignPortraitTop)
+            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                surfaceView.applyApi31BottomFade(bottomFade, containerBounds, bottomFadeEndPx)
+                if (container.needsFadeUpdate(bottomFade, containerBounds, bottomFadeEndPx)) {
+                    surfaceView.applyApi31BottomFade(bottomFade, containerBounds, bottomFadeEndPx)
+                }
             } else {
                 container.fadeRatio = bottomFade
                 container.fadeLimitPx = bottomFadeEndPx
@@ -350,6 +359,46 @@ private fun TextureView.applyApi31BottomFade(
 }
 
 private class MaskContainerView(context: Context) : FrameLayout(context) {
+    private var lastAspect: Float = Float.NaN
+    private var lastMode: CanvasContentMode? = null
+    private var lastPinTop: Boolean = false
+    private var lastViewWidth: Int = -1
+    private var lastViewHeight: Int = -1
+
+    private var lastFadeRatio: Float = Float.NaN
+    private var lastFadeBounds: IntSize = IntSize(-1, -1)
+    private var lastFadeLimitPx: Float? = null
+
+    fun needsMatrixUpdate(
+        aspect: Float,
+        mode: CanvasContentMode,
+        pinTop: Boolean,
+        viewW: Int,
+        viewH: Int,
+    ): Boolean {
+        if (aspect == lastAspect && mode == lastMode && pinTop == lastPinTop &&
+            viewW == lastViewWidth && viewH == lastViewHeight
+        ) {
+            return false
+        }
+        lastAspect = aspect
+        lastMode = mode
+        lastPinTop = pinTop
+        lastViewWidth = viewW
+        lastViewHeight = viewH
+        return true
+    }
+
+    fun needsFadeUpdate(ratio: Float, bounds: IntSize, limitPx: Float?): Boolean {
+        if (ratio == lastFadeRatio && bounds == lastFadeBounds && limitPx == lastFadeLimitPx) {
+            return false
+        }
+        lastFadeRatio = ratio
+        lastFadeBounds = bounds
+        lastFadeLimitPx = limitPx
+        return true
+    }
+
     var fadeRatio: Float = 0f
         set(value) {
             val normalized = value.coerceIn(0f, 1f)

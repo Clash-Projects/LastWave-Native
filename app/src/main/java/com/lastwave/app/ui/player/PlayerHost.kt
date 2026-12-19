@@ -501,6 +501,8 @@ fun PlayerHost(
     // The full player is heavy to compose. Mount it (invisible, expansion still 0) and let it
     // finish its first composition/measure before the spring starts, so that cost lands before
     // the animation instead of inside its first frames (the open stutter/freeze).
+    val hostScope = rememberCoroutineScope()
+    val collapseStartTop = remember { Animatable(0f) }
     var playerMounted by remember { mutableStateOf(expanded && state.current != null) }
     LaunchedEffect(expansionTarget) {
         if (expansionTarget == 1f) {
@@ -509,16 +511,30 @@ fun PlayerHost(
                 withFrameNanos { }
                 withFrameNanos { }
             }
+            if (collapseStartTop.value != 0f) {
+                if (playerExpansion.value <= 0.01f) {
+                    collapseStartTop.snapTo(0f)
+                } else {
+                    // Smoothly return any mid-collapse drag offset to 0f if reopened before landing.
+                    launch {
+                        collapseStartTop.animateTo(0f, PlayerSheetOpenSpec)
+                    }
+                }
+            }
         }
         playerExpansion.animateTo(
             targetValue = expansionTarget,
             animationSpec = if (expansionTarget == 1f) PlayerSheetOpenSpec else PlayerSheetCloseSpec,
         )
-        if (expansionTarget == 0f) playerMounted = false
+        if (expansionTarget == 0f) {
+            playerMounted = false
+            collapseStartTop.snapTo(0f)
+        }
     }
 
     var isPlayerDragging by remember { mutableStateOf(false) }
     val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
+    val isPlayerTransitioning by remember { derivedStateOf { playerExpansion.value < 0.99f } }
     val contentCovered by remember { derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging } }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
     val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
@@ -600,7 +616,7 @@ fun PlayerHost(
                     }
                 }
             }
-            if (miniPlayerInUse && showMiniPlayer) {
+            if (miniPlayerInUse) {
                 MiniPlayer(
                     state = state,
                     progressState = viewModel.miniProgressState,
@@ -621,6 +637,14 @@ fun PlayerHost(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .zIndex(if (miniOnTop || chromeDocking) 1f else 0f)
+                        // Keep composed while FullPlayer is open so crossing 0.45f on collapse
+                        // does not rebuild MiniPlayer and its glass layer mid-animation.
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (showMiniPlayer) placeable.place(0, 0)
+                            }
+                        }
                         .graphicsLayer {
                             val p = playerExpansion.value.coerceIn(0f, 1f)
                             alpha = (1f - p * 2.2f).coerceIn(0f, 1f)
@@ -672,7 +696,7 @@ fun PlayerHost(
                                 ?: androidx.compose.ui.geometry.Rect(0f, size.height, size.width, size.height)
                             val left = androidx.compose.ui.util.lerp(start.left, 0f, p)
                             val right = androidx.compose.ui.util.lerp(start.right, size.width, p)
-                            val top = androidx.compose.ui.util.lerp(start.top, 0f, p)
+                            val top = androidx.compose.ui.util.lerp(start.top, collapseStartTop.value, p)
                             val bottom = androidx.compose.ui.util.lerp(start.bottom, size.height, p)
                             val startRadius = minOf(start.height / 2f, PLAYER_SHEET_CORNER_RADIUS.toPx() + 8.dp.toPx())
                             // Content is anchored to the card's top edge and clipped to the card.
@@ -713,41 +737,46 @@ fun PlayerHost(
                                 onPlayerLyricsChange = { playerLyrics = it },
                                 onRetryLyrics = viewModel::retryLyrics,
                                 onCollapse = { expanded = false },
+                                onCollapseFromDrag = { offset ->
+                                    hostScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                                        collapseStartTop.snapTo(offset)
+                                    }
+                                    expanded = false
+                                },
                                 onOpenArtist = { artist ->
                                     expanded = false
                                     viewModel.openArtist(artist)
                                 },
                                 onDragStatusChange = { isPlayerDragging = it },
                                 isOpen = expanded,
+                                isTransitioning = isPlayerTransitioning,
                             )
                         }
                     }
                 }
             }
 
-            if (showBottomNav) {
-                Box(
-                    Modifier
-                        .fillMaxSize()
-                        // Kept composed off Home and only left unplaced: rebuilding the bar was
-                        // most of the work in the first frame back.
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            layout(placeable.width, placeable.height) {
-                                if (hasBottomNavigation) placeable.place(0, 0)
-                            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // Kept composed off Home and while FullPlayer is open: rebuilding the bar
+                    // mid-collapse caused a frame hitch when crossing showBottomNav.
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            if (hasBottomNavigation && showBottomNav) placeable.place(0, 0)
                         }
-                        .graphicsLayer {
-                            val p = if (state.current == null) 1f else (1f - playerExpansion.value * 1.6f).coerceIn(0f, 1f)
-                            val e = if (state.current == null) 0f else playerExpansion.value.coerceIn(0f, 1f)
-                            alpha = p
-                            // Nav bar sinks off the bottom as the player card grows.
-                            translationY = e * 96.dp.toPx()
-                        },
-                ) {
-                    CompositionLocalProvider(LocalMd3NavBar provides material3NavigationEnabled) {
-                        bottomNavSlot.value(material3NavigationEnabled)
                     }
+                    .graphicsLayer {
+                        val p = if (state.current == null) 1f else (1f - playerExpansion.value * 1.6f).coerceIn(0f, 1f)
+                        val e = if (state.current == null) 0f else playerExpansion.value.coerceIn(0f, 1f)
+                        alpha = p
+                        // Nav bar sinks off the bottom as the player card grows.
+                        translationY = e * 96.dp.toPx()
+                    },
+            ) {
+                CompositionLocalProvider(LocalMd3NavBar provides material3NavigationEnabled) {
+                    bottomNavSlot.value(material3NavigationEnabled)
                 }
             }
             
@@ -793,9 +822,11 @@ internal fun ExpandedPlayer(
     onPlayerLyricsChange: (Boolean) -> Unit,
     onRetryLyrics: () -> Unit,
     onCollapse: () -> Unit,
+    onCollapseFromDrag: (Float) -> Unit = { onCollapse() },
     onOpenArtist: (String) -> Unit,
     onDragStatusChange: (Boolean) -> Unit = {},
     isOpen: Boolean = true,
+    isTransitioning: Boolean = false,
 ) {
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
@@ -846,6 +877,7 @@ internal fun ExpandedPlayer(
         onPlayerLyricsChange = onPlayerLyricsChange,
         onRetryLyrics = onRetryLyrics,
         onCollapse = onCollapse,
+        onCollapseFromDrag = onCollapseFromDrag,
         onOpenArtist = onOpenArtist,
         isLiked = isLiked,
         // One saved state drives the heart and YouTube sync.
@@ -855,6 +887,7 @@ internal fun ExpandedPlayer(
         onToggleYouTubeLike = { currentTrack?.let(viewModel::toggleYouTubeLike) },
         onDragStatusChange = onDragStatusChange,
         isOpen = isOpen,
+        isTransitioning = isTransitioning,
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,
     )
@@ -914,14 +947,14 @@ internal fun PlayableTrack.isImportedLocalFile(): Boolean =
 // -- Player open/close presentation (PixelMusic-style bottom sheet transition) ---
 
 internal val PlayerSheetOpenSpec = spring<Float>(
-    dampingRatio = 0.88f,
-    stiffness = 110f,
-    visibilityThreshold = 0.001f,
+    dampingRatio = 0.90f,
+    stiffness = 420f,
+    visibilityThreshold = 0.002f,
 )
 internal val PlayerSheetCloseSpec = spring<Float>(
     dampingRatio = 0.92f,
-    stiffness = 95f,
-    visibilityThreshold = 0.001f,
+    stiffness = 460f,
+    visibilityThreshold = 0.002f,
 )
 
 /** Top corner radius of the sliding sheet in collapsed/transit state. */

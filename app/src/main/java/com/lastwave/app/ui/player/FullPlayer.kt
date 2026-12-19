@@ -147,6 +147,8 @@ import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.FullscreenExit
@@ -390,6 +392,7 @@ internal fun FullPlayer(
     onPlayerLyricsChange: (Boolean) -> Unit = {},
     onRetryLyrics: () -> Unit,
     onCollapse: () -> Unit,
+    onCollapseFromDrag: (Float) -> Unit = { onCollapse() },
     onOpenArtist: (String) -> Unit = {},
     isLiked: Boolean = false,
     onToggleLiked: () -> Unit = {},
@@ -398,6 +401,7 @@ internal fun FullPlayer(
     onToggleYouTubeLike: () -> Unit = {},
     onDragStatusChange: (Boolean) -> Unit = {},
     isOpen: Boolean = true,
+    isTransitioning: Boolean = false,
     lyricsProviderStatuses: Map<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType> = emptyMap(),
     onProbeLyricsProviders: (() -> Unit)? = null,
     onSelectLyricsProvider: ((com.lastwave.app.data.local.LyricsProvider) -> Unit)? = null,
@@ -504,11 +508,18 @@ internal fun FullPlayer(
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
     var headerControlsVisible by remember(track.videoId, track.title, currentTab) { mutableStateOf(true) }
     var headerControlsInteraction by remember(track.videoId, track.title, currentTab) { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val accessibilityManager = remember(context) {
+        context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
+    }
     LaunchedEffect(track.videoId, track.title, currentTab, state.isPlaying, headerControlsInteraction) {
         if (currentTab == FullPlayerTab.NOW_PLAYING) {
             headerControlsVisible = true
-            delay(5_000L)
-            headerControlsVisible = false
+            // Keep header actions reachable for touch-exploration / switch-access users.
+            if (accessibilityManager?.isTouchExplorationEnabled != true) {
+                delay(5_000L)
+                headerControlsVisible = false
+            }
         }
     }
     val view = LocalView.current
@@ -568,7 +579,7 @@ internal fun FullPlayer(
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
-    var dismissDragY by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
+    val dismissDragY = remember(track.videoId, track.title) { Animatable(0f) }
     var isDismissDragging by remember { mutableStateOf(false) }
     var seekOverlayDirection by remember(track.videoId, track.title) { mutableStateOf<SeekDirection?>(null) }
     var seekOverlaySeconds by remember(track.videoId, track.title) { mutableIntStateOf(0) }
@@ -582,24 +593,19 @@ internal fun FullPlayer(
         animationSpec = if (isArtworkDragging) snap() else ExpressiveMotion.spatialDefault(),
         label = "fullPlayerArtworkX",
     )
-    val shownDismissY by animateFloatAsState(
-        targetValue = dismissDragY,
-        animationSpec = if (isDismissDragging) snap() else ExpressiveMotion.spatialSpring(),
-        label = "fullPlayerDismissY",
-    )
+    // Read in derivedStateOf so dragging does not recompose the entire FullPlayer on every pixel.
+    val isDismissing by remember(dismissDragY) { derivedStateOf { isDismissDragging || dismissDragY.value > 1f } }
+    val pauseCanvasForTransition = isTransitioning || isDismissing || currentTab != FullPlayerTab.NOW_PLAYING
     // The host stops drawing the shell while the player covers it. After the finger
     // lifts the sheet is still offset while it springs back, so report until it lands.
-    val sheetMoving by remember { derivedStateOf { isDismissDragging || shownDismissY > 0.5f } }
+    val sheetMoving by remember(dismissDragY) { derivedStateOf { isDismissDragging || dismissDragY.value > 0.5f } }
     LaunchedEffect(sheetMoving) { onDragStatusChange(sheetMoving) }
-    // A swipe-close keeps its offset for the close morph; reopening before that
-    // morph ends kept it too and left the player parked at the bottom.
-    LaunchedEffect(isOpen) { if (isOpen) dismissDragY = 0f }
+    LaunchedEffect(isOpen) { if (isOpen) dismissDragY.snapTo(0f) }
     val swipeThreshold = with(LocalDensity.current) { 88.dp.toPx() }
 
     // Dominant cover-art color for the ambient background glow. Extracted
     // once per track through the shared Coil loader (normally a cache hit)
     // with Palette; any failure leaves the standard surface gradient.
-    val context = LocalContext.current
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val artworkKey = remember(track.title, track.artist) { ArtworkNormalizer.cacheKey(track.title, track.artist) }
     val onlineAmbientUrl by remember(artworkKey) {
@@ -693,6 +699,7 @@ internal fun FullPlayer(
             val down = awaitFirstDown(requireUnconsumed = false)
             var slopY = 0f
             var dragging = false
+            var currentDragY = dismissDragY.value
             while (true) {
                 // Final pass: a child that scrolled with this move (the lyrics list)
                 // has consumed it by now, and then the gesture stays the child's.
@@ -707,27 +714,35 @@ internal fun FullPlayer(
                     isDismissDragging = true
                 }
                 val updatedDrag = if (currentTab != FullPlayerTab.NOW_PLAYING) {
-                    (dismissDragY + dy).coerceAtLeast(0f)
+                    (currentDragY + dy).coerceAtLeast(0f)
                 } else {
-                    dismissDragY + dy
+                    currentDragY + dy
                 }
-                if (updatedDrag != dismissDragY) change.consume()
-                dismissDragY = updatedDrag
+                if (updatedDrag != currentDragY) change.consume()
+                currentDragY = updatedDrag
+                coroutineScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    dismissDragY.snapTo(currentDragY)
+                }
             }
             if (!dragging) return@awaitEachGesture
             isDismissDragging = false
             var collapsing = false
             when {
-                currentTab == FullPlayerTab.QUEUE && dismissDragY > swipeThreshold -> onTabChange(FullPlayerTab.NOW_PLAYING)
-                currentTab == FullPlayerTab.NOW_PLAYING && dismissDragY < -swipeThreshold -> onTabChange(FullPlayerTab.QUEUE)
-                dismissDragY > swipeThreshold -> {
+                currentTab == FullPlayerTab.QUEUE && currentDragY > swipeThreshold -> onTabChange(FullPlayerTab.NOW_PLAYING)
+                currentTab == FullPlayerTab.NOW_PLAYING && currentDragY < -swipeThreshold -> onTabChange(FullPlayerTab.QUEUE)
+                currentDragY > swipeThreshold -> {
                     collapsing = true
-                    onCollapse()
+                    // Hand the dragged offset to PlayerHost so the morph card starts
+                    // right where the finger released, without double-translating.
+                    onCollapseFromDrag(currentDragY.coerceAtLeast(0f))
+                    coroutineScope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                        dismissDragY.snapTo(0f)
+                    }
                 }
             }
-            // Collapsing keeps the dragged offset: the close morph carries
-            // the player away from there instead of it springing back first.
-            if (!collapsing) dismissDragY = 0f
+            if (!collapsing) {
+                coroutineScope.launch { dismissDragY.animateTo(0f, ExpressiveMotion.spatialSpring()) }
+            }
         }
     }
 
@@ -768,13 +783,21 @@ internal fun FullPlayer(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                translationY = shownDismissY.coerceAtLeast(0f)
+                val dragY = dismissDragY.value.coerceAtLeast(0f)
+                translationY = dragY
                 val playerHeight = size.height.coerceAtLeast(1f)
-                alpha = (1f - shownDismissY.coerceAtLeast(0f) / (playerHeight * 1.5f)).coerceIn(0.72f, 1f)
+                alpha = (1f - dragY / (playerHeight * 1.5f)).coerceIn(0.72f, 1f)
             }
             // Lyrics too: its list claims vertical drags first, so swiping down
             // anywhere else (art pane, empty state, controls) closes the player.
             .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE)
+            .onFocusChanged {
+                if (it.hasFocus && currentTab == FullPlayerTab.NOW_PLAYING) headerControlsInteraction++
+            }
+            .onPreviewKeyEvent {
+                if (currentTab == FullPlayerTab.NOW_PLAYING) headerControlsInteraction++
+                false
+            }
             .pointerInput(track.videoId, track.title, currentTab) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -1071,7 +1094,7 @@ internal fun FullPlayer(
                                 presentationAlpha = { heroAlpha },
                                 onCoverChanged = { canvasCover = it },
                                 onAspectRatioChanged = { canvasAspect = it },
-                                pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                pausedForTransition = pauseCanvasForTransition,
                                 modifier = Modifier.fillMaxSize().then(lyricsArtBlurModifier),
                             )
                         } else {
@@ -1090,7 +1113,7 @@ internal fun FullPlayer(
                                     presentationAlpha = { heroAlpha },
                                     onCoverChanged = { canvasCover = it },
                                     onAspectRatioChanged = { canvasAspect = it },
-                                    pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                    pausedForTransition = pauseCanvasForTransition,
                                     modifier = Modifier.fillMaxSize().then(lyricsArtBlurModifier),
                                 )
                             }
@@ -1212,11 +1235,16 @@ internal fun FullPlayer(
                                     modifier = Modifier.size(26.dp),
                                 )
                             }
+                            val rightButtonsWidth = 44.dp +
+                                (if (currentTab == FullPlayerTab.LYRICS && onSetLyricsOffsetMs != null) 52.dp else 0.dp) +
+                                (if (currentTab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo) 52.dp else 0.dp) +
+                                (if (showVideoAction) 56.dp else 0.dp)
+                            val headerHorizontalPadding = maxOf(64.dp, rightButtonsWidth + 8.dp)
                             Column(
                                 Modifier
                                     .align(Alignment.Center)
                                     .fillMaxWidth()
-                                    .padding(horizontal = 96.dp),
+                                    .padding(horizontal = headerHorizontalPadding),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(
@@ -1330,7 +1358,7 @@ internal fun FullPlayer(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(4.dp))
                     }
                 }
 
@@ -1403,7 +1431,7 @@ internal fun FullPlayer(
                                         canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
                                         onDoubleTapLike = onArtworkLike,
-                                        shownDismissY = shownDismissY,
+                                        pausedForTransition = pauseCanvasForTransition,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
                                         onCloseVideo = {
@@ -1513,7 +1541,7 @@ internal fun FullPlayer(
                                     onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
                                     onTabChange = onTabChange,
-                                    shownDismissY = shownDismissY,
+                                    pausedForTransition = pauseCanvasForTransition,
                                     swipeThreshold = swipeThreshold,
                                     onOpenSignalPath = openBadge,
                                     autoMixUi = autoMixUi,
@@ -1785,7 +1813,7 @@ internal fun FullPlayer(
                                                     corner = 22.dp,
                                                     canvas = if (showSleeveCanvas) canvas else null,
                                                     isPlaying = state.isPlaying,
-                                                    pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                                    pausedForTransition = pauseCanvasForTransition,
                                                     onAspectRatioChanged = { canvasAspect = it },
                                                 )
                                             }
@@ -2103,7 +2131,7 @@ internal fun FullPlayer(
                                         onClick = openBadge,
                                         modifier = Modifier.offset(y = (-8).dp),
                                     )
-                                    Spacer(Modifier.height(6.dp))
+                                    Spacer(Modifier.height(4.dp))
                                     MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed, design = nowPlayingDesign)
                                     }
                                     Spacer(Modifier.height(14.dp))
