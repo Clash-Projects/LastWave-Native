@@ -46,7 +46,9 @@ private val lastFmResponseJson = Json { ignoreUnknownKeys = true }
  * Retrofit leaves body() null on non-2xx responses and puts Last.fm's error payload
  * (`{"error": 17, "message": "..."}`) in errorBody(), so both must be read. A Last.fm
  * error object becomes a friendly [LastFmException] carrying its code; any other
- * non-2xx response falls back to the HTTP status, and a blank 2xx body says it was empty.
+ * non-2xx response falls back to the HTTP status, a blank 2xx body says it was empty,
+ * and a 2xx body that is not a JSON object is rejected as unexpected (so a malformed
+ * write response can never be reported as success).
  */
 fun Response<ResponseBody>.lastFmBodyOrThrow(): String {
     val payload = (if (isSuccessful) body() else errorBody())?.use { it.string() }.orEmpty()
@@ -59,5 +61,6 @@ fun Response<ResponseBody>.lastFmBodyOrThrow(): String {
     }
     if (!isSuccessful) throw LastFmException("Last.fm HTTP ${code()}")
     if (payload.isBlank()) throw LastFmException("Empty response from Last.fm")
+    if (parsed == null) throw LastFmException("Last.fm returned an unexpected response")
     return payload
 }

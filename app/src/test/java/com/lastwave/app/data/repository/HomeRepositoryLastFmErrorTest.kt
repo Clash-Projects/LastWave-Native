@@ -9,6 +9,7 @@ import com.lastwave.app.data.network.LastFmException
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody
@@ -89,6 +90,32 @@ class HomeRepositoryLastFmErrorTest {
         assertThat(error.code).isEqualTo(17)
         assertThat(error.message).contains("private")
         assertThat(error.message).doesNotContain("Empty response")
+    }
+
+    @Test
+    fun statsPrefersCodedLastFmErrorOverEarlierNetworkFailure() = runTest {
+        coEvery { api.get(any()) } answers {
+            val method = firstArg<Map<String, String>>()["method"]
+            if (method == "user.getinfo") throw IOException("timeout")
+            Response.error(403, """{"error":17,"message":"You don't have permission"}""".toResponseBody())
+        }
+
+        val error = repository.fetchStats(username = "friend", forceRefresh = true)
+            .exceptionOrNull() as LastFmException
+
+        assertThat(error.code).isEqualTo(17)
+        assertThat(error.message).contains("private")
+    }
+
+    @Test
+    fun statsReportsHttpStatusWhenAllRequestsFailWithoutJsonError() = runTest {
+        failNextGet(503, "<html>Service Unavailable</html>")
+
+        val error = repository.fetchStats(username = "friend", forceRefresh = true)
+            .exceptionOrNull() as LastFmException
+
+        assertThat(error.code).isNull()
+        assertThat(error.message).isEqualTo("Last.fm HTTP 503")
     }
 
     @Test

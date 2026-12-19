@@ -89,6 +89,16 @@ class LastFmHttpErrorTest {
     }
 
     @Test
+    fun malformedSuccessfulBodyIsRejected() {
+        assertThat(thrown(successResponse("<html>login page</html>")).message)
+            .isEqualTo("Last.fm returned an unexpected response")
+        assertThat(thrown(successResponse("""{"session":{"key":""") ).message)
+            .isEqualTo("Last.fm returned an unexpected response")
+        assertThat(thrown(successResponse("[1,2,3]")).message)
+            .isEqualTo("Last.fm returned an unexpected response")
+    }
+
+    @Test
     fun friendlyMessageFallsBackWhenRawMessageIsBlank() {
         assertThat(LastFmErrors.friendlyMessage(null, "  "))
             .isEqualTo("Auth error (code unknown)")

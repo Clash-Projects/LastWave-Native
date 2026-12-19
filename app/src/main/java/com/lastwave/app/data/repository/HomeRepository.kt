@@ -127,15 +127,6 @@ class HomeRepository @Inject constructor(
         Result.failure(e)
     }
 
-    private fun parseLastFmError(body: String): LastFmException? {
-        if (body.isBlank()) return null
-        val root = runCatching { json.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
-        if (!root.containsKey("error")) return null
-        val errCode = root["error"]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
-        val errMsg = root["message"]?.jsonPrimitive?.contentOrNull
-        return LastFmException(LastFmErrors.friendlyMessage(errCode, errMsg), errCode)
-    }
-
     /** Every fetch below takes an optional [username] override (the selected stats account). */
     suspend fun fetchRecentTracks(
         page: Int = 1,
@@ -308,14 +299,14 @@ class HomeRepository @Inject constructor(
                     artists?.topartists != null ||
                     albums?.topalbums != null
                 if (!hasValidStats) {
-                    val failure = parseLastFmError(infoBody)
-                        ?: parseLastFmError(tracksBody)
-                        ?: parseLastFmError(artistsBody)
-                        ?: parseLastFmError(albumsBody)
-                        ?: infoResult.exceptionOrNull()
-                        ?: tracksResult.exceptionOrNull()
-                        ?: artistsResult.exceptionOrNull()
-                        ?: albumsResult.exceptionOrNull()
+                    // Prefer a coded Last.fm error from any of the four parallel
+                    // requests over a generic network/HTTP failure, so an error
+                    // like a private profile or rate limit is not hidden by an
+                    // earlier timeout or 5xx.
+                    val failures = listOf(infoResult, tracksResult, artistsResult, albumsResult)
+                        .mapNotNull { it.exceptionOrNull() }
+                    val failure = failures.firstOrNull { it is LastFmException && it.code != null }
+                        ?: failures.firstOrNull()
                         ?: LastFmException("Last.fm stats unavailable")
                     return@coroutineScope Result.failure(failure)
                 }

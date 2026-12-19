@@ -67,6 +67,20 @@ class ScrobbleRepositoryHttpErrorTest {
     }
 
     @Test
+    fun malformedSuccessBodyIsNotReportedAsSuccess() = runTest {
+        coEvery { api.post(any()) } answers {
+            Response.success("<html>login page</html>".toResponseBody())
+        }
+
+        val result = repository.updateNowPlaying("Artist", "Song", null)
+
+        assertThat(result).isEqualTo(
+            ScrobbleRepository.Result.Failed("Last.fm returned an unexpected response")
+        )
+        verify(exactly = 0) { rateGuard.onRequestSucceeded() }
+    }
+
+    @Test
     fun nonJsonErrorBodyFallsBackToHttpStatus() = runTest {
         coEvery { api.post(any()) } answers {
             Response.error(503, "<html>Service Unavailable</html>".toResponseBody())
