@@ -438,7 +438,7 @@ jobs:
     name: Wear OS API 34 Emulator Smoke
     needs: wear-tests
     if: ${{ needs.wear-tests.result == 'success' }}
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 25
     steps:
       - name: Checkout code
