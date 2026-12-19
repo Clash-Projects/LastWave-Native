@@ -645,20 +645,15 @@ private fun StackedLyricSubLines(
             )
         }
         if (!secondarySubLine.isNullOrBlank()) {
-            val secondaryStyle = if (!subLine.isNullOrBlank() && subLineStyle.fontSize.isSpecified) {
-                subLineStyle.copy(
-                    fontSize = subLineStyle.fontSize * 0.88f,
-                    lineHeight = if (subLineStyle.lineHeight.isSpecified) subLineStyle.lineHeight * 0.88f else subLineStyle.lineHeight,
-                )
-            } else subLineStyle
             LyricSubLine(
                 text = secondarySubLine,
-                style = secondaryStyle,
+                style = subLineStyle,
                 isActive = isActive,
                 reveal = secondaryReveal,
                 textAlign = textAlign,
                 themeSpec = themeSpec,
                 parentStyle = parentStyle,
+                compactProgress = if (!subLine.isNullOrBlank()) reveal else { { 0f } },
             )
         }
     }
@@ -934,13 +929,23 @@ internal fun LyricSubLine(
     textAlign: TextAlign = TextAlign.Start,
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
+    compactProgress: () -> Float = { 0f },
 ) {
+    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val pivotX = when (textAlign) {
+        TextAlign.Center -> 0.5f
+        TextAlign.Right -> 1f
+        TextAlign.Left -> 0f
+        TextAlign.End -> if (isRtl) 0f else 1f
+        else -> if (isRtl) 1f else 0f
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val height = (placeable.height * reveal()).roundToInt().coerceIn(0, placeable.height)
+                val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                val height = (placeable.height * reveal() * scale).roundToInt().coerceIn(0, placeable.height)
                 layout(placeable.width, height) { placeable.place(0, 0) }
             },
     ) {
@@ -976,8 +981,12 @@ internal fun LyricSubLine(
                 .padding(top = 4.dp)
                 .graphicsLayer {
                     val open = reveal()
+                    val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(pivotX, 0f)
                     alpha = open * open
-                    translationY = -size.height * (1f - open) * 0.5f
+                    translationY = -size.height * scale * (1f - open) * 0.5f
                 },
         )
     }

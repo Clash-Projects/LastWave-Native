@@ -123,14 +123,10 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
     }
 
     private fun publishLines() {
-        val (primary, secondary) = when (displayMode) {
-            LyricsDisplayMode.Both -> romanizedLines to translatedLines
-            LyricsDisplayMode.Romanized -> romanizedLines to null
-            LyricsDisplayMode.Translated -> translatedLines to null
-            LyricsDisplayMode.Original -> null to null
-        }
-        subLines = primary
-        secondarySubLines = secondary
+        // Keep romanization and translation in dedicated slots so toggling one
+        // never swaps text into the other slot while it is already open.
+        subLines = if (displayMode.showsRomanization) romanizedLines else null
+        secondarySubLines = if (displayMode.showsTranslation) translatedLines else null
     }
 
     fun toggle(target: LyricsDisplayMode) {

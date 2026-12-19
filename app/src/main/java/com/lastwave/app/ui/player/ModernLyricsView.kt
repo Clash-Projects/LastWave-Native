@@ -274,15 +274,13 @@ fun ModernLyricsPanel(
         romanizationReady = embedded
     }
 
-    val romLines = if (displayMode.showsRomanization) {
+    // Romanization always owns the top slot (subLines/subReveal) and translation
+    // always owns the bottom slot (secondarySubLines/secondarySubReveal), so
+    // toggling either script never swaps text inside an already-open slot.
+    val targetPrimary = if (displayMode.showsRomanization) {
         romanizationReady ?: translatableLines?.map { it.transliteration }
     } else null
-    val (targetPrimary, targetSecondary) = when (displayMode) {
-        LyricsDisplayMode.Both -> romLines to translationReady
-        LyricsDisplayMode.Romanized -> romLines to null
-        LyricsDisplayMode.Translated -> translationReady to null
-        LyricsDisplayMode.Original -> null to null
-    }
+    val targetSecondary = if (displayMode.showsTranslation) translationReady else null
     // Animate primary and secondary sub-lines independently so adding/removing
     // one script while the other is visible never jumps row height.
     LaunchedEffect(targetPrimary) {

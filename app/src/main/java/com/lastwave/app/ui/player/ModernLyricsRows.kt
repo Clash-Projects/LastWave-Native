@@ -539,7 +539,7 @@ internal fun LyricGroupRow(
                         textAlign = textAlign,
                         themeSpec = rowTheme,
                         parentStyle = normalStyle,
-                        sizeScale = if (!subLine.isNullOrBlank()) 0.88f else 1f,
+                        compactProgress = if (!subLine.isNullOrBlank()) subReveal else { { 0f } },
                     )
                 }
             }
@@ -774,15 +774,24 @@ internal fun LyricSubLine(
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
     activation: () -> Float = { if (isActive) 1f else 0f },
-    sizeScale: Float = 1f,
+    compactProgress: () -> Float = { 0f },
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val pivotX = when (textAlign) {
+        TextAlign.Center -> 0.5f
+        TextAlign.Right -> 1f
+        TextAlign.Left -> 0f
+        TextAlign.End -> if (isRtl) 0f else 1f
+        else -> if (isRtl) 1f else 0f
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val height = (placeable.height * reveal()).roundToInt().coerceIn(0, placeable.height)
+                val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                val height = (placeable.height * reveal() * scale).roundToInt().coerceIn(0, placeable.height)
                 layout(placeable.width, height) { placeable.place(0, 0) }
             },
     ) {
@@ -795,20 +804,14 @@ internal fun LyricSubLine(
         } else style
         val resolvedStyle = when {
             themeSpec?.subLineScaleMultiplier != null && parentStyle?.fontSize?.isSpecified == true -> {
-                val size = parentStyle.fontSize * themeSpec.subLineScaleMultiplier * sizeScale
+                val size = parentStyle.fontSize * themeSpec.subLineScaleMultiplier
                 baseStyle.copy(
                     fontSize = size,
                     lineHeight = size * themeSpec.lineHeightMultiplier,
                 )
             }
             themeSpec?.smallerTranslatedSize == true && style.fontSize.isSpecified -> {
-                baseStyle.copy(fontSize = style.fontSize * 0.9f * sizeScale)
-            }
-            sizeScale != 1f && baseStyle.fontSize.isSpecified -> {
-                baseStyle.copy(
-                    fontSize = baseStyle.fontSize * sizeScale,
-                    lineHeight = if (baseStyle.lineHeight.isSpecified) baseStyle.lineHeight * sizeScale else baseStyle.lineHeight,
-                )
+                baseStyle.copy(fontSize = style.fontSize * 0.9f)
             }
             else -> baseStyle
         }
@@ -822,8 +825,12 @@ internal fun LyricSubLine(
                 .padding(top = 4.dp)
                 .graphicsLayer {
                     val open = reveal()
+                    val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                    scaleX = scale
+                    scaleY = scale
+                    transformOrigin = TransformOrigin(pivotX, 0f)
                     alpha = open * open * (inactiveAlpha + (activeAlpha - inactiveAlpha) * activation())
-                    translationY = -size.height * (1f - open) * 0.5f
+                    translationY = -size.height * scale * (1f - open) * 0.5f
                 },
         )
     }
