@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">使用壁纸颜色</string>
     <string name="settings_dynamic_now_playing">动态正在播放</string>
     <string name="settings_dynamic_now_playing_sub">跟随播放封面取色</string>
-    <string name="settings_app_font">使用应用字体</string>
     <string name="settings_app_font_sub">全应用统一的定制外观</string>
     <string name="settings_bold_font">粗体文本</string>
     <string name="settings_bold_font_sub">使所有字体更粗，包含歌词</string>
