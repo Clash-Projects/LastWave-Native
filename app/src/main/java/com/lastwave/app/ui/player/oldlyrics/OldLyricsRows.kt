@@ -98,6 +98,8 @@ internal fun ModernSyncedLyricsList(
     modifier: Modifier = Modifier,
     /** Aligned sub-line per source row index ([LyricsTranslation] output), or null. */
     subLines: List<String?>? = null,
+    /** Optional second sub-line (translation) rendered below romanization when both are on. */
+    secondarySubLines: List<String?>? = null,
     /** Shared 0..1 reveal for every sub-line; read per frame, not recomposed. */
     subReveal: () -> Float = { 0f },
     subLineStyle: TextStyle? = null,
@@ -268,9 +270,10 @@ internal fun ModernSyncedLyricsList(
                 )
                 is LyricLineGroup -> {
                     val subLine = subLines?.getOrNull(item.subLineIndex)
-                        ?: if (displayMode == LyricsDisplayMode.Romanized) {
+                        ?: if (displayMode.showsRomanization) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
+                    val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
                     LyricGroupRow(
                         group = item,
                         index = index,
@@ -284,6 +287,7 @@ internal fun ModernSyncedLyricsList(
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
+                        secondarySubLine = secondarySubLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
                         onSeek = onSeek,
@@ -341,6 +345,7 @@ internal fun LyricGroupRow(
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
     subLine: String?,
+    secondarySubLine: String? = null,
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
     onSeek: (Long) -> Unit,
@@ -449,15 +454,33 @@ internal fun LyricGroupRow(
                         .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
                 )
             }
-            if (!subLine.isNullOrBlank() && subLineStyle != null) {
-                Box(Modifier.fillMaxWidth(widthFraction)) {
-                    LyricSubLine(
-                        text = subLine,
-                        style = subLineStyle,
-                        isActive = lit,
-                        reveal = subReveal,
-                        textAlign = textAlign,
-                    )
+            if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
+                Column(Modifier.fillMaxWidth(widthFraction)) {
+                    if (!subLine.isNullOrBlank()) {
+                        LyricSubLine(
+                            text = subLine,
+                            style = subLineStyle,
+                            isActive = lit,
+                            reveal = subReveal,
+                            textAlign = textAlign,
+                        )
+                    }
+                    if (!secondarySubLine.isNullOrBlank()) {
+                        LyricSubLine(
+                            text = secondarySubLine,
+                            style = subLineStyle.let {
+                                if (!subLine.isNullOrBlank() && it.fontSize.isSpecified) {
+                                    it.copy(
+                                        fontSize = it.fontSize * 0.88f,
+                                        lineHeight = if (it.lineHeight.isSpecified) it.lineHeight * 0.88f else it.lineHeight,
+                                    )
+                                } else it
+                            },
+                            isActive = lit,
+                            reveal = subReveal,
+                            textAlign = textAlign,
+                        )
+                    }
                 }
             }
         }
@@ -595,17 +618,37 @@ internal fun LyricGroupRow(
                     themeSpec = themeSpec,
                 )
             }
-            if (!subLine.isNullOrBlank() && subLineStyle != null) {
-                Box(Modifier.fillMaxWidth(widthFraction)) {
-                    LyricSubLine(
-                        text = subLine,
-                        style = subLineStyle,
-                        isActive = lit,
-                        reveal = subReveal,
-                        textAlign = textAlign,
-                        themeSpec = themeSpec,
-                        parentStyle = normalStyle,
-                    )
+            if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
+                Column(Modifier.fillMaxWidth(widthFraction)) {
+                    if (!subLine.isNullOrBlank()) {
+                        LyricSubLine(
+                            text = subLine,
+                            style = subLineStyle,
+                            isActive = lit,
+                            reveal = subReveal,
+                            textAlign = textAlign,
+                            themeSpec = themeSpec,
+                            parentStyle = normalStyle,
+                        )
+                    }
+                    if (!secondarySubLine.isNullOrBlank()) {
+                        LyricSubLine(
+                            text = secondarySubLine,
+                            style = subLineStyle.let {
+                                if (!subLine.isNullOrBlank() && it.fontSize.isSpecified) {
+                                    it.copy(
+                                        fontSize = it.fontSize * 0.88f,
+                                        lineHeight = if (it.lineHeight.isSpecified) it.lineHeight * 0.88f else it.lineHeight,
+                                    )
+                                } else it
+                            },
+                            isActive = lit,
+                            reveal = subReveal,
+                            textAlign = textAlign,
+                            themeSpec = themeSpec,
+                            parentStyle = normalStyle,
+                        )
+                    }
                 }
             }
         }

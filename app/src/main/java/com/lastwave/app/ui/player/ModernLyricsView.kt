@@ -248,6 +248,7 @@ fun ModernLyricsPanel(
     var translationJob by remember { mutableStateOf<Job?>(null) }
     var romanizationJob by remember { mutableStateOf<Job?>(null) }
     var visibleSubLines by remember { mutableStateOf<List<String?>?>(null) }
+    var visibleSecondarySubLines by remember { mutableStateOf<List<String?>?>(null) }
     val subReveal = remember { Animatable(0f) }
     val targetLanguage = remember(translationLanguage) { translationWireTarget(translationLanguage) }
 
@@ -263,6 +264,7 @@ fun ModernLyricsPanel(
         translationReady = null
         displayMode = LyricsDisplayMode.Original
         visibleSubLines = null
+        visibleSecondarySubLines = null
         subReveal.snapTo(0f)
         val embedded = translatableLines?.takeIf { list ->
             list.any { !it.transliteration.isNullOrBlank() }
@@ -270,23 +272,25 @@ fun ModernLyricsPanel(
         romanizationReady = embedded
     }
 
-    // A script switch closes the old sub-lines first, then grows the new ones
-    // in, so a Romanized -> Translated flip reads as one motion instead of a
-    // text swap.
+    // Animate sub-lines in/out while supporting romanization, translation, or both stacked.
     LaunchedEffect(displayMode, romanizationReady, translationReady) {
         if (displayMode == LyricsDisplayMode.Original) {
-            if (subReveal.value > 0f || visibleSubLines != null) {
+            if (subReveal.value > 0f || visibleSubLines != null || visibleSecondarySubLines != null) {
                 subReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
                 visibleSubLines = null
+                visibleSecondarySubLines = null
             }
         } else {
-            val targetSubLines = when (displayMode) {
-                LyricsDisplayMode.Romanized -> romanizationReady ?: translatableLines?.map { it.transliteration }
-                LyricsDisplayMode.Translated -> translationReady
-                LyricsDisplayMode.Original -> null
+            val romLines = romanizationReady ?: translatableLines?.map { it.transliteration }
+            val (targetPrimary, targetSecondary) = when (displayMode) {
+                LyricsDisplayMode.Both -> romLines to translationReady
+                LyricsDisplayMode.Romanized -> romLines to null
+                LyricsDisplayMode.Translated -> translationReady to null
+                LyricsDisplayMode.Original -> null to null
             }
-            if (targetSubLines != null) {
-                visibleSubLines = targetSubLines
+            if (targetPrimary != null || targetSecondary != null) {
+                visibleSubLines = targetPrimary
+                visibleSecondarySubLines = targetSecondary
                 subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
             }
         }
@@ -312,25 +316,30 @@ fun ModernLyricsPanel(
         val lines = translatableLines
         when {
             lines == null -> Unit
-            displayMode == LyricsDisplayMode.Translated -> {
-                // Turning the mode off abandons the other mode's in-flight
-                // load too: the user has moved on from both scripts.
-                cancelRomanizationLoad()
-                displayMode = LyricsDisplayMode.Original
+            displayMode.showsTranslation -> {
+                cancelTranslationLoad()
+                displayMode = LyricsDisplayMode.of(
+                    romanization = displayMode.showsRomanization,
+                    translation = false,
+                )
             }
             translationReady != null -> {
-                cancelRomanizationLoad()
-                displayMode = LyricsDisplayMode.Translated
+                displayMode = LyricsDisplayMode.of(
+                    romanization = displayMode.showsRomanization,
+                    translation = true,
+                )
             }
             !translationLoading -> {
-                cancelRomanizationLoad()
                 translationLoading = true
                 translationJob = translationScope.launch {
                     try {
                         when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
                             is LyricsTranslation.Result.Translated -> {
                                 translationReady = result.subLines
-                                displayMode = LyricsDisplayMode.Translated
+                                displayMode = LyricsDisplayMode.of(
+                                    romanization = displayMode.showsRomanization,
+                                    translation = true,
+                                )
                             }
                             is LyricsTranslation.Result.SameLanguage -> showLyricsToast(
                                 translationContext.getString(
@@ -357,23 +366,30 @@ fun ModernLyricsPanel(
         val lines = translatableLines
         when {
             lines == null -> Unit
-            displayMode == LyricsDisplayMode.Romanized -> {
-                cancelTranslationLoad()
-                displayMode = LyricsDisplayMode.Original
+            displayMode.showsRomanization -> {
+                cancelRomanizationLoad()
+                displayMode = LyricsDisplayMode.of(
+                    romanization = false,
+                    translation = displayMode.showsTranslation,
+                )
             }
             romanizationReady != null -> {
-                cancelTranslationLoad()
-                displayMode = LyricsDisplayMode.Romanized
+                displayMode = LyricsDisplayMode.of(
+                    romanization = true,
+                    translation = displayMode.showsTranslation,
+                )
             }
             !romanizationLoading -> {
-                cancelTranslationLoad()
                 romanizationLoading = true
                 romanizationJob = translationScope.launch {
                     try {
                         when (val result = LyricsTranslation.romanize(translationTrackKey, lines)) {
                             is LyricsTranslation.RomanizationResult.Romanized -> {
                                 romanizationReady = result.subLines
-                                displayMode = LyricsDisplayMode.Romanized
+                                displayMode = LyricsDisplayMode.of(
+                                    romanization = true,
+                                    translation = displayMode.showsTranslation,
+                                )
                             }
                             LyricsTranslation.RomanizationResult.AlreadyRomanized -> showLyricsToast(
                                 translationContext.getString(R.string.ly_toast_already_romanized),
@@ -526,6 +542,7 @@ fun ModernLyricsPanel(
                                         accompanimentStyle = karaokeAccompanimentStyle,
                                         subLineStyle = subLineStyle,
                                         subLines = visibleSubLines,
+                                        secondarySubLines = visibleSecondarySubLines,
                                         subReveal = { subReveal.value },
                                         displayMode = displayMode,
                                         progressFlow = progressFlow,

@@ -28,6 +28,7 @@ internal fun SyncedLyricsProgressHost(
     player: MusicPlayer,
     lyricsOffsetMs: Long = 0L,
     subLines: List<String?>? = null,
+    secondarySubLines: List<String?>? = null,
     subReveal: () -> Float = { 0f },
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
@@ -46,6 +47,7 @@ internal fun SyncedLyricsProgressHost(
             player = player,
             lyricsOffsetMs = lyricsOffsetMs,
             subLines = subLines,
+            secondarySubLines = secondarySubLines,
             subReveal = subReveal,
             subLineStyle = subLineStyle,
             displayMode = displayMode,
@@ -106,6 +108,7 @@ internal fun SyncedLyricsProgressHost(
             player.seekTo(target)
         },
         subLines = subLines,
+        secondarySubLines = secondarySubLines,
         subReveal = subReveal,
         subLineStyle = subLineStyle,
         displayMode = displayMode,

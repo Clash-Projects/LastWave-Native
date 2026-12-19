@@ -36,6 +36,7 @@ internal fun OldSyncedLyricsProgressHost(
     player: MusicPlayer,
     lyricsOffsetMs: Long = 0L,
     subLines: List<String?>? = null,
+    secondarySubLines: List<String?>? = null,
     subReveal: () -> Float = { 0f },
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
@@ -134,6 +135,7 @@ internal fun OldSyncedLyricsProgressHost(
             player.seekTo((lineTimeMs - lyricsOffsetMs).coerceAtLeast(0L))
         },
         subLines = subLines,
+        secondarySubLines = secondarySubLines,
         subReveal = subReveal,
         subLineStyle = subLineStyle,
         displayMode = displayMode,

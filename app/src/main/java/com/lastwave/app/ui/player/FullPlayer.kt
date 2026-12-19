@@ -2045,6 +2045,7 @@ internal fun FullPlayer(
                                                 lyricsOffsetMs = lyricsOffsetMs,
                                                 fontScale = playerLyricsUi.fontScale,
                                                 subLines = playerLyricsUi.subLines,
+                                                secondarySubLines = playerLyricsUi.secondarySubLines,
                                                 displayMode = playerLyricsUi.displayMode,
                                                 onRetry = onRetryLyrics,
                                                 modifier = Modifier.fillMaxSize(),

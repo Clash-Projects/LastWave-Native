@@ -94,60 +94,110 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
         private set
     var subLines by mutableStateOf<List<String?>?>(null)
         private set
+    var secondarySubLines by mutableStateOf<List<String?>?>(null)
+        private set
     var fontScale by mutableFloatStateOf(1f)
     var lines by mutableStateOf<List<LyricLine>?>(null)
         private set
     var shareRequestLineIndex by mutableStateOf<Int?>(null)
     private var trackKey = ""
     private var targetLanguage = ""
-    private var job: Job? = null
+    private var romanizedLines: List<String?>? = null
+    private var translatedLines: List<String?>? = null
+    private var translationJob: Job? = null
+    private var romanizationJob: Job? = null
 
     fun bind(trackKey: String, lines: List<LyricLine>?, translationLanguage: String) {
-        job?.cancel()
-        job = null
+        translationJob?.cancel()
+        romanizationJob?.cancel()
+        translationJob = null
+        romanizationJob = null
         this.trackKey = trackKey
         this.lines = lines
         targetLanguage = translationWireTarget(translationLanguage)
+        romanizedLines = lines?.takeIf { list -> list.any { !it.transliteration.isNullOrBlank() } }?.map { it.transliteration }
+        translatedLines = null
         displayMode = LyricsDisplayMode.Original
         subLines = null
+        secondarySubLines = null
+    }
+
+    private fun publishLines() {
+        val (primary, secondary) = when (displayMode) {
+            LyricsDisplayMode.Both -> romanizedLines to translatedLines
+            LyricsDisplayMode.Romanized -> romanizedLines to null
+            LyricsDisplayMode.Translated -> translatedLines to null
+            LyricsDisplayMode.Original -> null to null
+        }
+        subLines = primary
+        secondarySubLines = secondary
     }
 
     fun toggle(target: LyricsDisplayMode) {
         val lines = lines ?: return
-        job?.cancel()
-        job = null
-        if (displayMode == target) {
-            displayMode = LyricsDisplayMode.Original
-            subLines = null
-            return
-        }
         val key = trackKey
         val language = targetLanguage
-        job = scope.launch {
-            val result = when (target) {
-                LyricsDisplayMode.Translated -> when (val r = LyricsTranslation.translate(key, lines, language)) {
-                    is LyricsTranslation.Result.Translated -> r.subLines
-                    is LyricsTranslation.Result.SameLanguage -> toast(
-                        context.getString(
-                            R.string.ly_toast_already_language,
-                            translationLanguageName(r.language, Locale.getDefault()),
-                        ),
-                    )
-                    LyricsTranslation.Result.Unavailable -> toast(context.getString(R.string.ly_toast_translation_unavailable))
+        when (target) {
+            LyricsDisplayMode.Translated -> {
+                if (displayMode.showsTranslation) {
+                    translationJob?.cancel()
+                    translationJob = null
+                    displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, false)
+                    publishLines()
+                    return
                 }
-                LyricsDisplayMode.Romanized ->
-                    lines.takeIf { list -> list.any { !it.transliteration.isNullOrBlank() } }?.map { it.transliteration }
-                        ?: when (val r = LyricsTranslation.romanize(key, lines)) {
-                            is LyricsTranslation.RomanizationResult.Romanized -> r.subLines
-                            LyricsTranslation.RomanizationResult.AlreadyRomanized -> toast(context.getString(R.string.ly_toast_already_romanized))
-                            LyricsTranslation.RomanizationResult.Unavailable -> toast(context.getString(R.string.ly_toast_romanization_unavailable))
-                        }
-                LyricsDisplayMode.Original -> null
+                if (translatedLines != null) {
+                    displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
+                    publishLines()
+                    return
+                }
+                translationJob?.cancel()
+                translationJob = scope.launch {
+                    val result = when (val r = LyricsTranslation.translate(key, lines, language)) {
+                        is LyricsTranslation.Result.Translated -> r.subLines
+                        is LyricsTranslation.Result.SameLanguage -> toast(
+                            context.getString(
+                                R.string.ly_toast_already_language,
+                                translationLanguageName(r.language, Locale.getDefault()),
+                            ),
+                        )
+                        LyricsTranslation.Result.Unavailable -> toast(context.getString(R.string.ly_toast_translation_unavailable))
+                    }
+                    if (result != null) {
+                        translatedLines = result
+                        displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
+                        publishLines()
+                    }
+                }
             }
-            if (result != null) {
-                subLines = result
-                displayMode = target
+            LyricsDisplayMode.Romanized -> {
+                if (displayMode.showsRomanization) {
+                    romanizationJob?.cancel()
+                    romanizationJob = null
+                    displayMode = LyricsDisplayMode.of(false, displayMode.showsTranslation)
+                    publishLines()
+                    return
+                }
+                if (romanizedLines != null) {
+                    displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+                    publishLines()
+                    return
+                }
+                romanizationJob?.cancel()
+                romanizationJob = scope.launch {
+                    val result = when (val r = LyricsTranslation.romanize(key, lines)) {
+                        is LyricsTranslation.RomanizationResult.Romanized -> r.subLines
+                        LyricsTranslation.RomanizationResult.AlreadyRomanized -> toast(context.getString(R.string.ly_toast_already_romanized))
+                        LyricsTranslation.RomanizationResult.Unavailable -> toast(context.getString(R.string.ly_toast_romanization_unavailable))
+                    }
+                    if (result != null) {
+                        romanizedLines = result
+                        displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+                        publishLines()
+                    }
+                }
             }
+            else -> Unit
         }
     }
 
@@ -193,19 +243,24 @@ internal fun PlayerInlineLyrics(
     displayMode: LyricsDisplayMode,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    secondarySubLines: List<String?>? = null,
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onLongClickShare: ((Int) -> Unit)? = null,
 ) {
     val track = state.current ?: return
     // Sub-lines grow in and out together, as on the lyrics screen.
-    val subReveal = remember { Animatable(if (subLines != null) 1f else 0f) }
+    val hasAnySubLines = subLines != null || secondarySubLines != null
+    val subReveal = remember { Animatable(if (hasAnySubLines) 1f else 0f) }
     var shownSubLines by remember { mutableStateOf(subLines) }
-    LaunchedEffect(subLines) {
-        if (subLines == null) {
+    var shownSecondarySubLines by remember { mutableStateOf(secondarySubLines) }
+    LaunchedEffect(subLines, secondarySubLines) {
+        if (subLines == null && secondarySubLines == null) {
             subReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
             shownSubLines = null
+            shownSecondarySubLines = null
         } else {
             shownSubLines = subLines
+            shownSecondarySubLines = secondarySubLines
             subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
         }
     }
@@ -281,6 +336,7 @@ internal fun PlayerInlineLyrics(
                             accompanimentStyle = accompanimentStyle,
                             subLineStyle = subLineStyle,
                             subLines = shownSubLines,
+                            secondarySubLines = shownSecondarySubLines,
                             subReveal = { subReveal.value },
                             displayMode = displayMode,
                             progressFlow = progressState,

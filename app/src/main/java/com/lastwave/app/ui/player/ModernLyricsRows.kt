@@ -71,6 +71,8 @@ internal fun ModernSyncedLyricsList(
     modifier: Modifier = Modifier,
     /** Aligned sub-line per source row index ([LyricsTranslation] output), or null. */
     subLines: List<String?>? = null,
+    /** Optional second sub-line (translation) rendered below romanization when both are on. */
+    secondarySubLines: List<String?>? = null,
     /** Shared 0..1 reveal for every sub-line; read per frame, not recomposed. */
     subReveal: () -> Float = { 0f },
     subLineStyle: TextStyle? = null,
@@ -228,9 +230,10 @@ internal fun ModernSyncedLyricsList(
                 )
                 is LyricLineGroup -> {
                     val subLine = subLines?.getOrNull(item.subLineIndex)
-                        ?: if (displayMode == LyricsDisplayMode.Romanized) {
+                        ?: if (displayMode.showsRomanization) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
+                    val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
                     val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
                         val wave = lyricsStyle == LyricsStyle.WAVE
                         listOf(item.lead?.takeIf { wave || !it.isWordSynced }
@@ -259,6 +262,7 @@ internal fun ModernSyncedLyricsList(
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
+                        secondarySubLine = secondarySubLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
                         onSeek = seek,
@@ -348,6 +352,7 @@ internal fun LyricGroupRow(
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
     subLine: String?,
+    secondarySubLine: String? = null,
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
     onSeek: (Long) -> Unit,
@@ -507,18 +512,33 @@ internal fun LyricGroupRow(
                 completionMs = waveEndMs.getOrNull(i + 1),
             )
         }
-        if (!subLine.isNullOrBlank() && subLineStyle != null) {
-            Box(Modifier.fillMaxWidth(widthFraction)) {
-                LyricSubLine(
-                    text = subLine,
-                    style = subLineStyle,
-                    isActive = lit,
-                    activation = activation,
-                    reveal = subReveal,
-                    textAlign = textAlign,
-                    themeSpec = rowTheme,
-                    parentStyle = normalStyle,
-                )
+        if ((!subLine.isNullOrBlank() || !secondarySubLine.isNullOrBlank()) && subLineStyle != null) {
+            Column(Modifier.fillMaxWidth(widthFraction)) {
+                if (!subLine.isNullOrBlank()) {
+                    LyricSubLine(
+                        text = subLine,
+                        style = subLineStyle,
+                        isActive = lit,
+                        activation = activation,
+                        reveal = subReveal,
+                        textAlign = textAlign,
+                        themeSpec = rowTheme,
+                        parentStyle = normalStyle,
+                    )
+                }
+                if (!secondarySubLine.isNullOrBlank()) {
+                    LyricSubLine(
+                        text = secondarySubLine,
+                        style = subLineStyle,
+                        isActive = lit,
+                        activation = activation,
+                        reveal = subReveal,
+                        textAlign = textAlign,
+                        themeSpec = rowTheme,
+                        parentStyle = normalStyle,
+                        sizeScale = if (!subLine.isNullOrBlank()) 0.88f else 1f,
+                    )
+                }
             }
         }
     }
@@ -751,6 +771,7 @@ internal fun LyricSubLine(
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
     activation: () -> Float = { if (isActive) 1f else 0f },
+    sizeScale: Float = 1f,
 ) {
     val playerForeground = LocalPlayerForeground.current
     Box(
@@ -771,14 +792,20 @@ internal fun LyricSubLine(
         } else style
         val resolvedStyle = when {
             themeSpec?.subLineScaleMultiplier != null && parentStyle?.fontSize?.isSpecified == true -> {
-                val size = parentStyle.fontSize * themeSpec.subLineScaleMultiplier
+                val size = parentStyle.fontSize * themeSpec.subLineScaleMultiplier * sizeScale
                 baseStyle.copy(
                     fontSize = size,
                     lineHeight = size * themeSpec.lineHeightMultiplier,
                 )
             }
             themeSpec?.smallerTranslatedSize == true && style.fontSize.isSpecified -> {
-                baseStyle.copy(fontSize = style.fontSize * 0.9f)
+                baseStyle.copy(fontSize = style.fontSize * 0.9f * sizeScale)
+            }
+            sizeScale != 1f && baseStyle.fontSize.isSpecified -> {
+                baseStyle.copy(
+                    fontSize = baseStyle.fontSize * sizeScale,
+                    lineHeight = if (baseStyle.lineHeight.isSpecified) baseStyle.lineHeight * sizeScale else baseStyle.lineHeight,
+                )
             }
             else -> baseStyle
         }
