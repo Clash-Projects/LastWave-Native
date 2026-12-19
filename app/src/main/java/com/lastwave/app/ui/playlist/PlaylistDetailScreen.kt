@@ -188,6 +188,7 @@ internal object PlaylistSortMemory {
 fun PlaylistDetailScreen(
     playlistId: Long,
     onBack: () -> Unit,
+    initialOfflinePlaylistId: String? = null,
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -260,6 +261,7 @@ fun PlaylistDetailScreen(
     if (playlist.mode == LOCAL_SONGS_MODE) {
         LocalMusicHub(
             playlist = playlist,
+            initialOfflinePlaylistId = initialOfflinePlaylistId,
             onBack = onBack,
         )
         return

@@ -48,8 +48,10 @@ sealed class Screen(val route: String) {
     data object FeedPlaylistDetail : Screen("feed_playlist/{playlistId}") {
         fun createRoute(playlistId: String) = "feed_playlist/${encodeArg(playlistId)}"
     }
-    data object PlaylistDetail : Screen("playlist_detail/{playlistId}") {
-        fun createRoute(playlistId: Long) = "playlist_detail/$playlistId"
+    data object PlaylistDetail : Screen("playlist_detail/{playlistId}?offlineId={offlineId}") {
+        fun createRoute(playlistId: Long, offlinePlaylistId: String? = null) =
+            if (offlinePlaylistId.isNullOrBlank()) "playlist_detail/$playlistId"
+            else "playlist_detail/$playlistId?offlineId=${encodeArg(offlinePlaylistId)}"
     }
     data object ArtistDetail : Screen("artist_detail/{artistName}?browseId={browseId}") {
         fun createRoute(artistName: String, browseId: String? = null): String {

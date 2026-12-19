@@ -78,6 +78,7 @@ class PlaylistMoveTracksTest {
         trackDownloadManager = mockk(relaxed = true),
         routeNavigator = mockk(relaxed = true),
         localMusicLibrary = mockk(relaxed = true),
+        localOfflineRepository = mockk(relaxed = true),
         spotifyPlaylistImporter = mockk(relaxed = true),
         spotifyPreferences = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),

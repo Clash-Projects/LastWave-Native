@@ -86,6 +86,7 @@ class PlaylistM3u8ExportViewModelTest {
         trackDownloadManager = mockk(relaxed = true),
         routeNavigator = mockk(relaxed = true),
         localMusicLibrary = mockk(relaxed = true),
+        localOfflineRepository = mockk(relaxed = true),
         spotifyPlaylistImporter = mockk(relaxed = true),
         spotifyPreferences = spotify,
         settingsPreferences = settings,
