@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Użyj kolorów tapety</string>
     <string name="settings_dynamic_now_playing">Dynamiczne odtwarzanie</string>
     <string name="settings_dynamic_now_playing_sub">Dopasuj gracza</string>
-    <string name="settings_app_font">Użyj czcionki aplikacji</string>
     <string name="settings_app_font_sub">Niestandardowy wygląd całej aplikacji</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Sprawia, że cały tekst staje się grubszy, teksty piosenek dołączone</string>
