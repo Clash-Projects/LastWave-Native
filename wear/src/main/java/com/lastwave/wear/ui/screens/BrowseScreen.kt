@@ -118,12 +118,9 @@ fun BrowseScreen(
             item { WatchAction("Sync issue", syncError, spec, onRefresh) }
         }
         when {
-            playlists.isEmpty() && isSyncing -> item { WatchMessage("Loading playlists from phone...", spec) }
+            playlists.isEmpty() && isSyncing -> item { WatchMessage("Loading playlists from phone...") }
             playlists.isEmpty() && syncError == null -> item {
-                WatchMessage(
-                    "No playlists synced yet. Choose playlists in LastWave phone settings > Wear OS",
-                    spec,
-                )
+                WatchMessage("No playlists synced yet. Choose playlists in LastWave phone settings > Wear OS")
             }
         }
         items(playlists, key = { it.id }) { playlist ->
@@ -253,10 +250,7 @@ internal fun TransformingLazyColumnItemScope.WatchAction(
 }
 
 @Composable
-internal fun TransformingLazyColumnItemScope.WatchMessage(
-    text: String,
-    @Suppress("UNUSED_PARAMETER") transformationSpec: TransformationSpec,
-) {
+internal fun WatchMessage(text: String) {
     Text(
         text = text,
         textAlign = TextAlign.Center,

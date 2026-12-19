@@ -69,7 +69,7 @@ fun QueueScreen(
                 item { WatchAction("Phone not connected", "Retry connection", transformationSpec, onRetry) }
             }
             if (queue.tracks.isEmpty()) {
-                item { WatchMessage("Nothing in queue", transformationSpec) }
+                item { WatchMessage("Nothing in queue") }
             } else {
                 itemsIndexed(queue.tracks, key = { idx, t -> "${idx}_${t.id}" }) { index, track ->
                     val isCurrent = index == queue.currentIndex

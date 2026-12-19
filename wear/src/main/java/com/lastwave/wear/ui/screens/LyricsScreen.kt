@@ -73,21 +73,20 @@ fun LyricsScreen(
                 item { WatchAction("Phone not connected", "Retry connection", transformationSpec, onRetry) }
             }
             when {
-                state.songId == null -> item { WatchMessage("Nothing playing", transformationSpec) }
+                state.songId == null -> item { WatchMessage("Nothing playing") }
                 lyrics == null && !connected -> item {
                     WatchMessage(
                         if (outputOnWatch) "Connect phone to load lyrics" else "Waiting for phone connection",
-                        transformationSpec,
                     )
                 }
                 lyrics == null -> item {
                     if (timedOut) {
                         WatchAction("Lyrics unavailable", "Retry", transformationSpec) { onRequestLyrics(position) }
                     } else {
-                        WatchMessage("Loading lyrics...", transformationSpec)
+                        WatchMessage("Loading lyrics...")
                     }
                 }
-                lyrics.isInstrumental -> item { WatchMessage("Instrumental", transformationSpec) }
+                lyrics.isInstrumental -> item { WatchMessage("Instrumental") }
                 lines.isNotEmpty() -> itemsIndexed(lines, key = { index, _ -> lyrics.startIndex + index }) { index, line ->
                     Text(
                         text = line.text,
@@ -115,7 +114,7 @@ fun LyricsScreen(
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
-                else -> item { WatchMessage("No lyrics found", transformationSpec) }
+                else -> item { WatchMessage("No lyrics found") }
             }
         }
     }

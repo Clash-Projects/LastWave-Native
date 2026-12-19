@@ -101,19 +101,19 @@ fun PlaylistDetailScreen(
                     item { WatchAction("Phone not connected", "Retry connection", transformationSpec, onRetry) }
                 }
                 tracks == null && isLoading -> {
-                    item { WatchMessage("Loading tracks...", transformationSpec) }
+                    item { WatchMessage("Loading tracks...") }
                 }
                 tracks == null && syncError != null -> {
                     item { WatchAction(syncError, "Tap to retry", transformationSpec, onLoadTracks) }
                 }
                 tracks == null && standalone -> {
-                    item { WatchMessage("Tracks are not synced to this watch yet", transformationSpec) }
+                    item { WatchMessage("Tracks are not synced to this watch yet") }
                 }
                 tracks == null -> {
                     item { WatchAction("Load tracks", "Tap to retry", transformationSpec, onLoadTracks) }
                 }
                 tracks.isEmpty() -> {
-                    item { WatchMessage("No tracks available", transformationSpec) }
+                    item { WatchMessage("No tracks available") }
                 }
                 else -> {
                     itemsIndexed(tracks, key = { idx, t -> "${idx}_${t.id}" }) { index, track ->
