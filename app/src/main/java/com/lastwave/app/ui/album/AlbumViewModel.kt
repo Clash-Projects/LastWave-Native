@@ -216,7 +216,8 @@ class AlbumViewModel @Inject constructor(
 
     private fun recomputeDownloadState(snapshot: Map<String, DownloadProgress> = trackDownloadManager.downloads.value) {
         val tracks = eligibleTracks()
-        val keys = tracks.map { downloadKey(it) }
+        // Duplicate rows on one release map to a single download key and count once.
+        val keys = tracks.map { downloadKey(it) }.distinct()
         if (keys.isEmpty()) {
             _downloadUiState.value = _downloadUiState.value.copy(
                 totalCount = 0,
@@ -227,9 +228,9 @@ class AlbumViewModel @Inject constructor(
             )
             return
         }
-        val activeByKey = tracks.mapNotNull { track ->
-            snapshot[downloadKey(track)]?.takeIf { !it.isFinished && it.error == null }
-        }.associateBy { it.key }
+        val activeByKey = snapshot.values
+            .filter { !it.isFinished && it.error == null && it.key in keys }
+            .associateBy { it.key }
         val downloadedCount = keys.count { it in downloadedKeys }
         val activeCount = keys.count { it in activeByKey }
         val percent = keys.sumOf { key ->

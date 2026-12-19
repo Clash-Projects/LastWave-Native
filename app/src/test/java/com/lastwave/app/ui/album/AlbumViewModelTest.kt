@@ -134,6 +134,21 @@ class AlbumViewModelTest {
     }
 
     @Test
+    fun duplicateAlbumRowsShareOneDownloadRequest() {
+        createLoadedViewModel(album(track("One"), track("One"), track("Two")))
+        waitUntil { viewModel.downloadUiState.value.totalCount == 2 }
+
+        viewModel.downloadAlbum()
+
+        verify(exactly = 1) {
+            downloadManager.downloadTrack("One", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+        }
+        verify(exactly = 1) {
+            downloadManager.downloadTrack("Two", "Artist", "Test Album", "https://art/x.jpg", null, null, null, null)
+        }
+    }
+
+    @Test
     fun downloadAlbumSkipsTracksAlreadyTransferring() {
         every { downloadManager.isDownloading("One", "Artist") } returns true
         createLoadedViewModel(album(track("One"), track("Two")))
