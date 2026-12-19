@@ -206,6 +206,14 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Sleep", rawTitle = "Sleep", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
 )
 
+/**
+ * True when every toggleable Home section is hidden ("Hide all"). The greeting
+ * and Infinite Radio rows are permanent, so Home shows them only while at
+ * least one toggleable section is enabled.
+ */
+fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id in hiddenIds }
+
 @HiltViewModel
 class HomeSectionsViewModel @Inject constructor(
     private val settingsPreferences: SettingsPreferences,

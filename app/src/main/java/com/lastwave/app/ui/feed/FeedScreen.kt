@@ -147,6 +147,7 @@ import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
+import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.HomeChip
@@ -440,6 +441,9 @@ fun FeedScreen(
                 val allHiddenIds = remember(hiddenSections, ytHidden) {
                     hiddenSections + ytHidden.map { "yt:$it" }.toSet()
                 }
+                val allSectionsHidden = remember(allHiddenIds) {
+                    areAllHomeSectionsHidden(allHiddenIds)
+                }
 
                 fun isShelfTitleHidden(title: String): Boolean {
                     val t = title.trim().lowercase()
@@ -550,13 +554,20 @@ fun FeedScreen(
                     completedFeed?.let(::feedNewReleases) ?: combinedNewReleases
                 }
 
-                val remainingNativeShelves = remember(state.feedData.nativeShelves, ytNewReleasesShelf, ytQuickPicksShelf, allHiddenIds, ytHidden) {
-                    state.feedData.nativeShelves.filter { shelf ->
-                        shelf !== ytNewReleasesShelf &&
-                            shelf !== ytQuickPicksShelf &&
-                            shelf.items.isNotEmpty() &&
-                            !isSectionIdHidden("yt:${shelf.title}") &&
-                            !isShelfTitleHidden(shelf.title)
+                val remainingNativeShelves = remember(
+                    state.feedData.nativeShelves, ytNewReleasesShelf, ytQuickPicksShelf,
+                    allHiddenIds, ytHidden, allSectionsHidden,
+                ) {
+                    if (allSectionsHidden) {
+                        emptyList()
+                    } else {
+                        state.feedData.nativeShelves.filter { shelf ->
+                            shelf !== ytNewReleasesShelf &&
+                                shelf !== ytQuickPicksShelf &&
+                                shelf.items.isNotEmpty() &&
+                                !isSectionIdHidden("yt:${shelf.title}") &&
+                                !isShelfTitleHidden(shelf.title)
+                        }
                     }
                 }
 
@@ -692,8 +703,10 @@ fun FeedScreen(
                     sections to winners.associateWith { key -> ytShelf(key)!! }
                 }
 
-                val visiblePagedShelfKeys = remember(state.pagedShelves, allHiddenIds, ytHidden, state.isChipActive) {
-                    if (state.isChipActive) emptyList()
+                val visiblePagedShelfKeys = remember(
+                    state.pagedShelves, allHiddenIds, ytHidden, state.isChipActive, allSectionsHidden,
+                ) {
+                    if (state.isChipActive || allSectionsHidden) emptyList()
                     else {
                         state.pagedShelves.mapIndexedNotNull { shelfIndex, shelf ->
                             val pagedKey = "yt:${shelf.title}"
@@ -712,7 +725,9 @@ fun FeedScreen(
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
-                val isInfiniteRadioVisible = showSynthetic && (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
+                val isHeroGreetingVisible = showSynthetic && !allSectionsHidden
+                val isInfiniteRadioVisible = showSynthetic && !allSectionsHidden &&
+                    (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
                 val hasSectionsBelowQuickTiles = allContainerKeys.isNotEmpty()
@@ -747,7 +762,7 @@ fun FeedScreen(
                     }
                 }
 
-                val hasAnyFeedSections = showSynthetic || allContainerKeys.isNotEmpty()
+                val hasAnyFeedSections = if (allSectionsHidden) false else showSynthetic || allContainerKeys.isNotEmpty()
 
                 LazyColumn(
                     state = listState,
@@ -917,7 +932,7 @@ fun FeedScreen(
                             }
                         }
                     } else {
-                        if (showSynthetic) {
+                        if (isHeroGreetingVisible) {
                             item(key = "hero_greeting", contentType = "hero_greeting") {
                                 ExpressiveGreetingHeader(
                                     greeting = greeting,
