@@ -1914,6 +1914,7 @@ class TrackDownloadManager internal constructor(
                 .takeIf { it in 1L..Int.MAX_VALUE.toLong() }
                 ?.toInt(),
             year = year,
+            album = resolvedAlbum,
         )
 
         val metadataEmbedded = audioTagWriter.embedMetadata(

@@ -4,6 +4,7 @@ import com.lastwave.app.data.network.ITunesSearchClient
 import com.lastwave.app.data.network.ITunesSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
 
 private val ISO_DATE_PREFIX = Regex("""^(\d{4})-(\d{2})-(\d{2})(?:$|[T\s])""")
 private val YEAR_ONLY = Regex("""^(\d{4})$""")
@@ -37,7 +38,9 @@ internal data class DownloadTagMetadata(
 /**
  * Resolves tags for a finished download. Prefers iTunes' matched song genre,
  * then its artist genre, and degrades to a year-only date when the lookup
- * fails, times out, or is cancelled by an outer cancellation.
+ * fails or times out. Outer cancellation is rethrown. Track number and date
+ * from a matched song are kept when the optional artist genre lookup then
+ * fails or times out.
  */
 internal suspend fun resolveDownloadTagMetadata(
     iTunesSearchClient: ITunesSearchClient,
@@ -45,16 +48,20 @@ internal suspend fun resolveDownloadTagMetadata(
     artist: String,
     durationSeconds: Int?,
     year: String?,
+    album: String? = null,
     timeoutMs: Long = ITUNES_TAG_LOOKUP_TIMEOUT_MS,
 ): DownloadTagMetadata {
+    var matched: DownloadTagMetadata? = null
     val resolved = try {
         withTimeoutOrNull(timeoutMs) {
             val song = iTunesSearchClient.searchBestMatch(
                 title = title,
                 artist = artist,
                 durationSeconds = durationSeconds,
+                album = album,
             )
             val base = DownloadTagMetadata.from(song, year)
+            matched = base
             if (base.genre != null) {
                 base
             } else {
@@ -69,13 +76,13 @@ internal suspend fun resolveDownloadTagMetadata(
     } catch (_: Exception) {
         null
     }
-    return resolved ?: DownloadTagMetadata.from(null, year)
+    return resolved ?: matched ?: DownloadTagMetadata.from(null, year)
 }
 
 /**
  * Normalizes iTunes release dates ("2019-04-12T07:00:00Z") and user/album
- * years into "YYYY-MM-DD" or "YYYY". Unrecognized text is ignored rather
- * than written into a tag.
+ * years into "YYYY-MM-DD" or "YYYY". Impossible calendar dates keep only the
+ * year, and unrecognized text is ignored rather than written into a tag.
  */
 internal fun normalizeTagDate(raw: String?): String? {
     val value = raw?.trim().orEmpty()
@@ -84,14 +91,15 @@ internal fun normalizeTagDate(raw: String?): String? {
         val year = match.groupValues[1]
         val month = match.groupValues[2].toInt()
         val day = match.groupValues[3].toInt()
-        if (month in 1..12 && day in 1..31) {
-            return "$year-${match.groupValues[2]}-${match.groupValues[3]}"
+        val realDate = runCatching { LocalDate.of(year.toInt(), month, day) }.isSuccess
+        return if (realDate) {
+            "$year-${match.groupValues[2]}-${match.groupValues[3]}"
+        } else {
+            year
         }
-        return year
     }
     YEAR_ONLY.find(value)?.let { return it.groupValues[1] }
-    val leadingYear = value.take(4)
-    return leadingYear.takeIf { it.length == 4 && it.all(Char::isDigit) }
+    return null
 }
 
 /** Four-digit year of a normalized date, or null when none is present. */

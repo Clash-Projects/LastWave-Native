@@ -69,4 +69,42 @@ class ITunesArtistGenreTest {
         assertThat(resolver.resolve("Creep", "Radiohead")).isEqualTo("Rock")
         assertThat(resolver.resolve("Unreleased Demo", "Radiohead")).isEqualTo("Alternative")
     }
+
+    @Test
+    fun bestMatchPrefersTheRequestedAlbumRelease() = runBlocking {
+        val iTunes = client(
+            "song:Dreams Fleetwood Mac" to listOf(
+                """{"trackId":1,"trackName":"Dreams","artistName":"Fleetwood Mac","collectionName":"Greatest Hits","trackTimeMillis":257000,"trackNumber":1,"releaseDate":"1988-01-01T00:00:00Z"}""",
+                """{"trackId":2,"trackName":"Dreams","artistName":"Fleetwood Mac","collectionName":"Rumours","trackTimeMillis":256000,"trackNumber":7,"releaseDate":"1977-02-04T00:00:00Z"}""",
+            ).joinToString(","),
+        )
+
+        val match = iTunes.searchBestMatch(
+            title = "Dreams",
+            artist = "Fleetwood Mac",
+            durationSeconds = 257,
+            album = "Rumours",
+        )
+
+        assertThat(match?.trackId).isEqualTo(2L)
+        assertThat(match?.collectionName).isEqualTo("Rumours")
+    }
+
+    @Test
+    fun bestMatchWithoutAlbumKeepsTheClosestDuration() = runBlocking {
+        val iTunes = client(
+            "song:Dreams Fleetwood Mac" to listOf(
+                """{"trackId":1,"trackName":"Dreams","artistName":"Fleetwood Mac","collectionName":"Greatest Hits","trackTimeMillis":257000,"trackNumber":1,"releaseDate":"1988-01-01T00:00:00Z"}""",
+                """{"trackId":2,"trackName":"Dreams","artistName":"Fleetwood Mac","collectionName":"Rumours","trackTimeMillis":256000,"trackNumber":7,"releaseDate":"1977-02-04T00:00:00Z"}""",
+            ).joinToString(","),
+        )
+
+        val match = iTunes.searchBestMatch(
+            title = "Dreams",
+            artist = "Fleetwood Mac",
+            durationSeconds = 257,
+        )
+
+        assertThat(match?.trackId).isEqualTo(1L)
+    }
 }
