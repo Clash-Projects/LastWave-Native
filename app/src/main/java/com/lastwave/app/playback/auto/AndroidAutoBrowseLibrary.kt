@@ -69,13 +69,16 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         pages.get(cacheKey)?.let { return@withContext it }
         val items = when (parentId) {
             LIBRARY_ID -> AutoBrowseContract.page(libraryItems(), page, pageSize)
+            AutoBrowseContract.PLAYLISTS -> AutoBrowseContract.page(playlistItems(), page, pageSize)
+            AutoBrowseContract.ALBUMS -> AutoBrowseContract.page(albumItems(), page, pageSize)
+            AutoBrowseContract.ARTISTS -> AutoBrowseContract.page(artistItems(), page, pageSize)
             SPEED_DIAL_ID -> AutoBrowseContract.page(speedDialItems(), page, pageSize)
             PODCASTS_ID -> AutoBrowseContract.page(podcastItems(), page, pageSize)
             else -> AutoBrowseContract.page(collectionTracks(parentId), page, pageSize).map { track ->
                 trackItem(trackId(parentId, track), track)
             }
         }
-        pages.put(cacheKey, items)
+        if (items.isNotEmpty()) pages.put(cacheKey, items)
         items
     }
 
@@ -156,21 +159,26 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         folder(id, labels.first, labels.second)
     }
 
-    private suspend fun libraryItems(): List<MediaBrowserCompat.MediaItem> {
-        val all = mergedPlaylists()
-        val tracks = songs(all)
-        return buildList {
-            add(folder(AutoBrowseContract.SONGS, "Songs", "Saved and offline music", group = "Songs"))
-            add(folder(AutoBrowseContract.DOWNLOADS, "Downloads", "Available offline", group = "Songs"))
-            tracks.filter { !it.album.isNullOrBlank() }.distinctBy(::albumKey).forEach { track ->
-                add(folder("auto:album:${albumKey(track)}", track.album.orEmpty(), track.artist, track.artworkUrl, "Albums"))
-            }
-            tracks.distinctBy { it.artist.lowercase() }.forEach { track ->
-                add(folder("auto:artist:${AutoBrowseContract.key(track.artist.lowercase())}", track.artist, "Saved songs", track.artworkUrl, "Artists"))
-            }
-            all.filterNot { it.mode == LOCAL_SONGS_MODE }.forEach { add(playlistItem(it)) }
+    private fun libraryItems(): List<MediaBrowserCompat.MediaItem> = listOf(
+        folder(AutoBrowseContract.SONGS, "Songs", "Saved and offline music"),
+        folder(AutoBrowseContract.DOWNLOADS, "Downloads", "Available offline"),
+        folder(AutoBrowseContract.PLAYLISTS, "Playlists", "Your saved and YouTube Music playlists"),
+        folder(AutoBrowseContract.ALBUMS, "Albums", "Albums from your library"),
+        folder(AutoBrowseContract.ARTISTS, "Artists", "Artists from your library"),
+    )
+
+    private suspend fun playlistItems(): List<MediaBrowserCompat.MediaItem> =
+        mergedPlaylists().filterNot { it.mode == LOCAL_SONGS_MODE }.map(::playlistItem)
+
+    private suspend fun albumItems(): List<MediaBrowserCompat.MediaItem> =
+        songs().filter { !it.album.isNullOrBlank() }.distinctBy(::albumKey).map { track ->
+            folder("auto:album:${albumKey(track)}", track.album.orEmpty(), track.artist, track.artworkUrl)
         }
-    }
+
+    private suspend fun artistItems(): List<MediaBrowserCompat.MediaItem> =
+        songs().distinctBy { it.artist.lowercase() }.map { track ->
+            folder("auto:artist:${AutoBrowseContract.key(track.artist.lowercase())}", track.artist, "Saved songs", track.artworkUrl)
+        }
 
     private suspend fun speedDialItems(): List<MediaBrowserCompat.MediaItem> = buildList {
         val liked = playlists.get().getLikedSongs()
@@ -181,9 +189,13 @@ class AndroidAutoBrowseLibrary @Inject constructor(
     private suspend fun mergedPlaylists(): List<SavedPlaylist> {
         val local = playlists.get().getAll()
         val remote = youtubeLibrary.get().playlists.value
-        val linked = local.mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
-        return (local + remote.filterNot { playlist -> playlist.remotePlaylistId?.removePrefix("VL")?.let(linked::contains) == true })
-            .distinctBy { it.id }
+        val filteredRemote = remote.filterNot { r ->
+            local.any { l ->
+                (l.remotePlaylistId != null && l.remotePlaylistId.removePrefix("VL") == r.remotePlaylistId?.removePrefix("VL")) ||
+                    l.title.equals(r.title, ignoreCase = true)
+            }
+        }
+        return (local + filteredRemote).distinctBy { it.id }.sortedByDescending { it.createdAtMillis }
     }
 
     private suspend fun songs(): List<PlayableTrack> = songs(playlists.get().getAll())
@@ -316,6 +328,11 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         const val ROOT_ID = AutoBrowseContract.ROOT
         const val RECENT_ID = AutoBrowseContract.RECENT
         const val LIBRARY_ID = AutoBrowseContract.LIBRARY
+        const val SONGS_ID = AutoBrowseContract.SONGS
+        const val DOWNLOADS_ID = AutoBrowseContract.DOWNLOADS
+        const val PLAYLISTS_ID = AutoBrowseContract.PLAYLISTS
+        const val ALBUMS_ID = AutoBrowseContract.ALBUMS
+        const val ARTISTS_ID = AutoBrowseContract.ARTISTS
         const val SPEED_DIAL_ID = AutoBrowseContract.SPEED_DIAL
         const val PODCASTS_ID = AutoBrowseContract.PODCASTS
     }
