@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Brug din tapet farver</string>
     <string name="settings_dynamic_now_playing">Dynamisk Nu Afspilning</string>
     <string name="settings_dynamic_now_playing_sub">Match afspiller illustrationer</string>
-    <string name="settings_app_font">Brug Programskrifttype</string>
     <string name="settings_app_font_sub">Et brugerdefineret udseende på tværs af hele appen</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Gør al tekst tykkere og sangtekster inkluderet</string>
