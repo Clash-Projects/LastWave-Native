@@ -736,17 +736,20 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.app_font",
                     title = "App Font",
-                    subtitle = "Toggle between system font and custom typography",
+                    subtitle = "Choose from 20 bundled fonts with live preview",
                     keywords = listOf(
                         "font", "typeface", "typography", "text style", "custom font", "app font",
-                        "lettering", "outfit font"
+                        "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
+                        "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
+                        "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
+                        "system font", "roboto"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(
