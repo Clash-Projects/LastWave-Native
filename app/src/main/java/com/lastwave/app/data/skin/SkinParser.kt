@@ -175,8 +175,8 @@ object SkinParser {
         else -> null
     }
 
-    private fun elements(element: JsonElement?): List<SkinElement> =
-        (element as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let(::element) } ?: emptyList()
+    private fun elements(list: JsonElement?): List<SkinElement> =
+        (list as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let { o -> element(o) } } ?: emptyList()
 
     private fun element(o: JsonObject): SkinElement? {
         val type = part(o.string("type"))?.takeIf { it != SkinPlayerElement.SPACER } ?: return null
