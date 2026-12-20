@@ -20,7 +20,7 @@ import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton

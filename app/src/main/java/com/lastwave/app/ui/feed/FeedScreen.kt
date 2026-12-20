@@ -66,7 +66,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -362,7 +362,7 @@ fun FeedScreen(
         // Without glass (or on the transparent Podcasts hero) the list keeps
         // starting below the header exactly as before.
         val feedGlass = com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported() && !isPodcastsActive
-        val feedBackgroundColor = MaterialTheme.colorScheme.background
+        val feedBackgroundColor = MaterialTheme.colorScheme.background.copy(alpha = 1f)
         val feedBackdrop = com.lastwave.app.ui.theme.rememberLayerBackdrop {
             drawRect(feedBackgroundColor)
             drawContent()
@@ -1657,7 +1657,7 @@ fun FeedScreen(
 
             // Glass header on top of the feed, with the pinned YTM chip row
             // under it in its original opaque style (not part of the glass).
-            val chipStripColor = MaterialTheme.colorScheme.background
+            val chipStripColor = MaterialTheme.colorScheme.background.copy(alpha = 1f)
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
