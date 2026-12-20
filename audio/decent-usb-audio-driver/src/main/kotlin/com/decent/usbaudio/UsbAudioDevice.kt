@@ -203,18 +203,19 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private var cachedDeviceInfo: UsbAudioDeviceInfo? = null
 
     fun openDevice(device: UsbDevice): UsbAudioDeviceInfo? {
-        // Return cached info if already open with valid connection
+        // Return cached info if already open for this exact device with a valid connection
         val cached = cachedDeviceInfo
-        if (cached != null && connection != null) {
+        if (cached != null && connection != null &&
+            currentDevice?.vendorId == device.vendorId &&
+            currentDevice?.productId == device.productId
+        ) {
             Log.i(TAG, "Device already open, reusing fd=${cached.fd}")
             return cached
         }
-        // Close any stale connection before opening new without churning snd-usb-audio
-        // if we are immediately re-claiming the same device.
+        // Close any stale connection before opening new, always reattaching the kernel driver
+        // so a failed reopen can never leave a DAC stranded without snd-usb-audio.
         if (connection != null || claimedInterface != null || claimedControlInterface != null) {
-            val sameDevice = currentDevice?.vendorId == device.vendorId &&
-                currentDevice?.productId == device.productId
-            closeDevice(reattachKernelDriver = !sameDevice)
+            closeDevice()
         }
         lastOpenError = null
         val manager = usbManager
@@ -855,7 +856,13 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private fun isPlaybackId(interfaceNumber: Int): Boolean =
         playbackInterfaceId < 0 || interfaceNumber == playbackInterfaceId
 
-    fun closeDevice(reattachKernelDriver: Boolean = true) {
+    fun isOpenFor(device: UsbDevice): Boolean =
+        cachedDeviceInfo != null &&
+            connection != null &&
+            currentDevice?.vendorId == device.vendorId &&
+            currentDevice?.productId == device.productId
+
+    fun closeDevice() {
         cachedDeviceInfo = null
         clockSourceRateMap.clear()
         parsedClockSourceIds = emptyList()
@@ -885,7 +892,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         controlIface?.let { iface ->
             runCatching { conn?.releaseInterface(iface) }
         }
-        if (reattachKernelDriver && fd >= 0) {
+        if (fd >= 0) {
             val controlAttachRet = controlIface?.let { iface ->
                 runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(fd, iface.id) }.getOrDefault(-1)
             } ?: 0
@@ -903,7 +910,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         playbackInterfaceId = -1
         audioControlInterfaceId = 0
         if (hadOpenDevice) {
-            Log.i(TAG, "USB device closed (reattachKernelDriver=$reattachKernelDriver)")
+            Log.i(TAG, "USB device closed")
         }
     }
 

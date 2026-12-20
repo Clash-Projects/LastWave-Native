@@ -582,17 +582,21 @@ class ExclusiveUsbOutput @Inject constructor(
             Log.w(TAG, "reuse rejected: DAC clock is ${reported}Hz, track needs ${sampleRate}Hz")
         }
 
-        val reopeningSameDevice = connection != null && currentDeviceKey == deviceKey
-        stopStreamLocked(reattachKernelDriver = !reopeningSameDevice)
-        if (connection != null) {
-            usbAudio.closeDevice(reattachKernelDriver = !reopeningSameDevice)
-        }
-        cachedHwRatesHz = emptyList()
-        connection = null
-        currentDeviceKey = deviceKey
-        if (!reopeningSameDevice) {
+        stopStreamLocked()
+        // When switching sample rate/format on the same already-claimed DAC, keep the
+        // existing UsbDeviceConnection open and park at alt=0 instead of closing and
+        // churning snd-usb-audio (USBDEVFS_CONNECT -> USBDEVFS_DISCONNECT). If the
+        // connection was closed (e.g. drain failure or different DAC), reopen cleanly.
+        val reusingConnection = currentDeviceKey == deviceKey && usbAudio.isOpenFor(usbDevice)
+        if (reusingConnection) {
+            runCatching { usbAudio.setAltSetting(0) }
+        } else {
+            usbAudio.closeDevice()
+            cachedHwRatesHz = emptyList()
+            connection = null
             waitForAndroidAudioIdle()
         }
+        currentDeviceKey = deviceKey
         val info = usbAudio.openDevice(usbDevice)
             ?: return failLocked("openDevice failed" + (usbAudio.lastOpenError?.let { ": $it" } ?: ""))
         connection = info.connection
@@ -861,7 +865,7 @@ class ExclusiveUsbOutput @Inject constructor(
             bufferMs = initialBufferMs,
         )
         if (!created.isReady) {
-            created.release { usbAudio.closeDevice(reattachKernelDriver = true) }
+            created.release(usbAudio::closeDevice)
             return failLocked("decent USB start failed")
         }
         connection = info.connection
@@ -894,7 +898,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
         lastPcmGain = softwareGain()
         if (!created.start()) {
-            created.release { usbAudio.closeDevice(reattachKernelDriver = true) }
+            created.release(usbAudio::closeDevice)
             return failLocked("decent USB start failed")
         }
         stream = created
@@ -1110,7 +1114,7 @@ class ExclusiveUsbOutput @Inject constructor(
         target.writeRaw(bytes, chunk.encoding)
     }
 
-    private fun stopStreamLocked(reattachKernelDriver: Boolean = true) {
+    private fun stopStreamLocked() {
         val running = stream
         // Stop the native stream FIRST. This flips running=false so a write()
         // blocked on a full URB ring returns (the native reap loop wakes roughly
@@ -1121,7 +1125,7 @@ class ExclusiveUsbOutput @Inject constructor(
         stopWriterLocked()
         // The writer thread is now guaranteed dead, so releasing native state is
         // safe. Releasing it while the writer was still alive was a use-after-free.
-        running?.release { usbAudio.closeDevice(reattachKernelDriver = reattachKernelDriver) }
+        running?.release(usbAudio::closeDevice)
         if (running != null) cachedHwRatesHz = emptyList()
         stream = null
         isDsdStream = false
@@ -1131,10 +1135,10 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     private fun teardownLocked(closeDevice: Boolean) {
-        stopStreamLocked(reattachKernelDriver = closeDevice)
+        stopStreamLocked()
         if (closeDevice) {
             volumeController.clearFeatureVolume(parkUnity = true)
-            runCatching { usbAudio.closeDevice(reattachKernelDriver = true) }
+            runCatching { usbAudio.closeDevice() }
             cachedHwRatesHz = emptyList()
             connection = null
         } else {

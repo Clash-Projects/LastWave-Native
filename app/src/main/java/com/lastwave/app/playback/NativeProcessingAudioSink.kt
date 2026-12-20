@@ -742,12 +742,22 @@ class NativeProcessingAudioSink(
             exclusiveUsb?.setPaused(false)
             return
         }
+        // Resume an already-active Internal Direct output first: maybeAdoptExclusiveUsb()
+        // intentionally defers taking over from a running Internal Direct track until the
+        // next configure(), so pausing/resuming after toggling USB Exclusive on must still
+        // resume Internal Direct instead of returning early.
+        if (internalActive) {
+            if (internalDirect?.play() == true) return
+            Log.w(TAG, "Internal direct start failed; falling back to the mixer path")
+            internalStartFailed = true
+            leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
+        }
         // When USB Exclusive is wanted (e.g. resuming after a pause-release), do NOT
         // start an Android AudioTrack on the USB ALSA HAL before USB Exclusive is
         // re-claimed: detaching snd-usb-audio while AudioTrack is starting/releasing
         // deadlocks the kernel USB audio driver on Qualcomm/Android devices.
         if (exclusiveWanted && !exclusiveStartFailed) {
-            if (hasConfigured && !internalActive) {
+            if (hasConfigured) {
                 maybeAdoptExclusiveUsb()
                 if (usbExclusive) {
                     exclusiveUsb?.setPaused(false)
@@ -757,12 +767,6 @@ class NativeProcessingAudioSink(
                 // configure() / handleBuffer() will adopt Exclusive USB next.
                 return
             }
-        }
-        if (internalActive) {
-            if (internalDirect?.play() == true) return
-            Log.w(TAG, "Internal direct start failed; falling back to the mixer path")
-            internalStartFailed = true
-            leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
         }
         // If Android reconfiguration was deferred while paused (e.g. USB Exclusive was
         // toggled off while paused, or exclusive re-open just failed above), wait until

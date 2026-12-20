@@ -453,6 +453,41 @@ class NativeProcessingAudioSinkFallbackTest {
         verify(exactly = 1) { fallback.play() }
     }
 
+    @Test
+    fun `resuming an active internal direct track still plays even if exclusive USB was enabled mid-track`() {
+        val enhanced = normalSpeedSink()
+        val fallback = normalSpeedSink()
+        val internal = internalOutput { true }
+        val usb = mockk<ExclusiveUsbOutput>(relaxed = true) {
+            every { canOpen() } returns true
+            every { configure(any(), any(), any(), any()) } returns true
+            every { currentRateHz() } returns 48_000
+        }
+        val format = rawFormat(channels = 2, sampleRate = 48_000)
+        val sink = NativeProcessingAudioSink(
+            enhancedDelegate = enhanced,
+            fallbackDelegate = fallback,
+            processor = unavailableProcessor(),
+            exclusiveUsb = usb,
+            internalDirect = internal,
+        )
+
+        // Start playing on Internal Direct (Exclusive USB off).
+        sink.syncInternalDirect(true)
+        sink.configure(format, 0, null)
+        sink.play()
+        assertThat(sink.isInternalDirectActive()).isTrue()
+
+        // User enables Exclusive USB mid-track, then pauses and resumes before next track.
+        sink.syncExclusiveUsb(true)
+        sink.pause()
+        sink.play()
+
+        // Internal Direct must still resume instead of staying paused.
+        verify(exactly = 2) { internal.play() }
+        verify(exactly = 0) { usb.configure(any(), any(), any(), any()) }
+    }
+
     private fun normalSpeedSink(): DefaultAudioSink = mockk(relaxed = true) {
         every { playbackParameters } returns PlaybackParameters.DEFAULT
     }
