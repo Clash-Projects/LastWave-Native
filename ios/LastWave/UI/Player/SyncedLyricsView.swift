@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 public struct SyncedLyricsView: View {
     @Environment(PlayerStore.self) private var player
@@ -15,10 +15,11 @@ public struct SyncedLyricsView: View {
     }
 
     private var controlsBar: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 8) {
             if case .loaded(let payload) = player.lyrics, let src = payload.source {
                 Text(src.uppercased())
-                    .font(.system(size: 10, weight: .bold))
+                    .font(.system(size: 9, weight: .bold))
+                    .lineLimit(1)
                     .padding(.horizontal, 8).padding(.vertical, 4)
                     .background(.white.opacity(0.14), in: Capsule())
             }
@@ -38,10 +39,19 @@ public struct SyncedLyricsView: View {
                     .foregroundStyle(settings.autoTranslate ? theme.accent.contrastingForeground : .white)
             }
             Button { UIHaptics.selection(); player.adjustLyricsOffset(byMs: -250) } label: {
-                Text("-0.25s").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                Text("-").font(.caption.bold()).frame(width: 22, height: 22).background(.white.opacity(0.12), in: Circle())
+            }
+            Button {
+                UIHaptics.selection()
+                settings.lyricsOffsetMs = 0
+            } label: {
+                let sec = Double(settings.lyricsOffsetMs) / 1000.0
+                Text(settings.lyricsOffsetMs == 0 ? "0.0s" : String(format: "%+.2fs", sec))
+                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                    .foregroundStyle(settings.lyricsOffsetMs == 0 ? .white.opacity(0.75) : theme.accent)
             }
             Button { UIHaptics.selection(); player.adjustLyricsOffset(byMs: 250) } label: {
-                Text("+0.25s").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+                Text("+").font(.caption.bold()).frame(width: 22, height: 22).background(.white.opacity(0.12), in: Circle())
             }
             Button { UIHaptics.tap(); onShareSelected() } label: {
                 Image(systemName: "square.and.arrow.up")
@@ -64,7 +74,7 @@ public struct SyncedLyricsView: View {
                 .foregroundStyle(.white.opacity(0.8))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
-            ContentUnavailableView("No Lyrics", systemImage: "text.quote", description: Text("LRCLIB had no lyrics for this track."))
+            ContentUnavailableView("No Lyrics", systemImage: "text.quote", description: Text("No lyrics were found across available providers for this track."))
                 .foregroundStyle(.white.opacity(0.85))
         case .error(let msg):
             ContentUnavailableView("Lyrics Unavailable", systemImage: "exclamationmark.triangle", description: Text(msg))
@@ -81,11 +91,16 @@ public struct SyncedLyricsView: View {
                     ScrollView(showsIndicators: false) {
                         LazyVStack(alignment: payload.isRTL ? .trailing : .leading, spacing: 18) {
                             ForEach(Array(payload.lines.enumerated()), id: \.element.id) { idx, line in
-                                lyricRow(line, isActive: payload.isSynced && idx == player.activeLyricIndex, isPast: payload.isSynced && idx < player.activeLyricIndex)
-                                    .id(idx)
-                                    .onTapGesture {
-                                        if payload.isSynced { UIHaptics.tap(); player.seek(toMs: line.timeMs) }
-                                    }
+                                lyricRow(
+                                    line,
+                                    isActive: payload.isSynced && idx == player.activeLyricIndex,
+                                    isPast: payload.isSynced && idx < player.activeLyricIndex,
+                                    syncedPosMs: player.state.positionMs + Int64(settings.lyricsOffsetMs)
+                                )
+                                .id(idx)
+                                .onTapGesture {
+                                    if payload.isSynced { UIHaptics.tap(); player.seek(toMs: line.timeMs) }
+                                }
                             }
                             Spacer(minLength: 140)
                         }
@@ -114,16 +129,24 @@ public struct SyncedLyricsView: View {
         }
     }
 
-    private func lyricRow(_ line: LyricLine, isActive: Bool, isPast: Bool) -> some View {
-        VStack(alignment: line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading), spacing: 4) {
-            Text(line.text)
-                .font(.system(size: isActive ? 26 : 21, weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold, design: .rounded))
-                .foregroundStyle(isActive ? Color.white : Color.white.opacity(isPast ? 0.36 : 0.48))
-                .shadow(color: isActive ? theme.accent.opacity(0.65) : .clear, radius: isActive ? 14 : 0)
-                .scaleEffect(isActive ? 1.02 : 1.0, anchor: line.isRTL ? .trailing : .leading)
-                .blur(radius: isActive ? 0 : 0.7)
-                .multilineTextAlignment(line.isRTL ? .trailing : .leading)
-                .animation(ExpressiveMotion.spring, value: isActive)
+    private func lyricRow(_ line: LyricLine, isActive: Bool, isPast: Bool, syncedPosMs: Int64) -> some View {
+        let align: HorizontalAlignment = line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading)
+        return VStack(alignment: align, spacing: 4) {
+            Group {
+                if isActive && line.hasSyllables {
+                    Text(karaokeAttributed(line: line, positionMs: syncedPosMs))
+                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                } else {
+                    Text(line.text)
+                        .font(.system(size: isActive ? 26 : 21, weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold, design: .rounded))
+                        .foregroundStyle(isActive ? Color.white : Color.white.opacity(isPast ? 0.36 : 0.48))
+                }
+            }
+            .shadow(color: isActive ? theme.accent.opacity(0.60) : .clear, radius: isActive ? 14 : 0)
+            .scaleEffect(isActive ? 1.02 : 1.0, anchor: line.isRTL ? .trailing : .leading)
+            .blur(radius: isActive ? 0 : 0.7)
+            .multilineTextAlignment(line.isRTL ? .trailing : .leading)
+            .animation(ExpressiveMotion.spring, value: isActive)
 
             if settings.autoRomanize, let rom = line.transliteration, !rom.isEmpty {
                 Text(rom)
@@ -137,5 +160,27 @@ public struct SyncedLyricsView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading))
+    }
+
+    private func karaokeAttributed(line: LyricLine, positionMs: Int64) -> AttributedString {
+        var result = AttributedString()
+        for (idx, syl) in line.syllables.enumerated() {
+            if idx > 0 && !syl.appendToPrevious {
+                var space = AttributedString(" ")
+                space.foregroundColor = .white.opacity(0.5)
+                result.append(space)
+            }
+            var chunk = AttributedString(syl.text)
+            let endMs = syl.timeMs + max(80, syl.durationMs)
+            if positionMs >= endMs {
+                chunk.foregroundColor = .white
+            } else if positionMs >= syl.timeMs {
+                chunk.foregroundColor = theme.accent
+            } else {
+                chunk.foregroundColor = .white.opacity(0.42)
+            }
+            result.append(chunk)
+        }
+        return result
     }
 }

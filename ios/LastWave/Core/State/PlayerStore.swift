@@ -18,6 +18,8 @@ public final class PlayerStore {
     public var jamState = JamRoomState()
 
     public var homeShelves: [HomeShelfModel] = []
+    public var homeMoodChips: [InnerTubeAPI.HomeMoodChip] = []
+    public var selectedMoodChip: InnerTubeAPI.HomeMoodChip?
     public var isLoadingHome = false
     public var homeError: String?
     public var searchResults = SearchResultsModel()
@@ -216,6 +218,7 @@ public final class PlayerStore {
                 await refreshLyrics()
                 await refreshCanvas()
                 await prefetchNextTrack()
+                lastLiveActivitySync = Date()
                 await syncLiveActivityAndWidgets()
             } catch {
                 state.isBuffering = false; state.error = error.localizedDescription; showToast(error.localizedDescription)
@@ -225,6 +228,7 @@ public final class PlayerStore {
 
     public func togglePlayPause() {
         if state.isPlaying { engine.pause() } else { engine.resume() }
+        lastLiveActivitySync = Date()
         Task {
             await syncLiveActivityAndWidgets()
             await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
@@ -262,6 +266,14 @@ public final class PlayerStore {
     public func playQueueIndex(_ idx: Int) { guard state.queue.indices.contains(idx) else { return }; playTrack(state.queue[idx], queue: state.queue, sourceLabel: state.sourceLabel) }
     public func moveQueueItem(from: IndexSet, to: Int) { state.queue.move(fromOffsets: from, toOffset: to) }
     public func removeQueueItem(at idx: Int) { guard state.queue.indices.contains(idx) else { return }; state.queue.remove(at: idx) }
+    public func clearQueue() {
+        if let cur = state.current {
+            state.queue = [cur]; state.currentIndex = 0
+        } else {
+            state.queue = []; state.currentIndex = -1
+        }
+        showToast("Queue cleared")
+    }
     public func addToQueueNext(_ track: PlayableTrack) { state.queue.insert(track, at: min(state.queue.count, max(0, state.currentIndex + 1))); showToast("Playing next: \(track.title)") }
     public func appendToQueue(_ track: PlayableTrack) { state.queue.append(track); showToast("Added to queue") }
 
@@ -277,14 +289,22 @@ public final class PlayerStore {
 
     public func setSleepTimer(minutes: Int) {
         cancelSleepTimer()
+        let savedVolume = state.appVolume
         var rem = Int64(minutes * 60 * 1000)
         state.sleepTimerRemainingMs = rem; state.sleepAtEndOfTrack = false
         sleepTimerTask = Task {
             while rem > 0 && !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 rem -= 1000; state.sleepTimerRemainingMs = max(0, rem)
+                if rem <= 10_000 && rem > 0 {
+                    engine.setVolume(savedVolume * Float(Double(rem) / 10_000.0))
+                }
             }
-            if !Task.isCancelled { state.sleepTimerRemainingMs = nil; engine.pause() }
+            if !Task.isCancelled {
+                state.sleepTimerRemainingMs = nil
+                engine.pause()
+                engine.setVolume(savedVolume)
+            }
         }
     }
 
@@ -375,8 +395,16 @@ public final class PlayerStore {
 
     public func refreshHome() async {
         isLoadingHome = true; homeError = nil; defer { isLoadingHome = false }
-        do { homeShelves = try await InnerTubeAPI.shared.fetchHomeShelves() }
-        catch { homeError = error.localizedDescription }
+        do {
+            let page = try await InnerTubeAPI.shared.fetchHomePage(chip: selectedMoodChip)
+            homeShelves = page.shelves
+            if selectedMoodChip == nil && !page.chips.isEmpty { homeMoodChips = page.chips }
+        } catch { homeError = error.localizedDescription }
+    }
+
+    public func selectMoodChip(_ chip: InnerTubeAPI.HomeMoodChip?) {
+        selectedMoodChip = chip
+        Task { await refreshHome() }
     }
 
     public func search(query: String, params: String? = nil) async {

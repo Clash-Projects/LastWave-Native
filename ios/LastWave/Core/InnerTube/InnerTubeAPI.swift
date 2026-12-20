@@ -116,10 +116,60 @@ public actor InnerTubeAPI {
         return obj
     }
 
+    public struct HomeMoodChip: Identifiable, Hashable, Sendable {
+        public var id: String { "\(title)|\(params)" }
+        public let title: String
+        public let params: String
+        public let browseId: String?
+    }
+
+    public struct HomePageResult: Sendable {
+        public let shelves: [HomeShelfModel]
+        public let chips: [HomeMoodChip]
+    }
+
     public func fetchHomeShelves() async throws -> [HomeShelfModel] {
+        try await fetchHomePage(chip: nil).shelves
+    }
+
+    public func fetchHomePage(chip: HomeMoodChip? = nil) async throws -> HomePageResult {
         let authed = await auth.isConnected()
-        let root = try await post(endpoint: "browse", body: ["browseId": InnerTubeConstants.homeBrowseID], authenticated: authed)
-        return Self.parseHomeShelves(from: root)
+        var body: [String: Any] = ["browseId": (chip?.browseId?.isEmpty == false ? chip!.browseId! : InnerTubeConstants.homeBrowseID)]
+        if let params = chip?.params, !params.isEmpty { body["params"] = params }
+        let root: [String: Any]
+        do {
+            root = try await post(endpoint: "browse", body: body, authenticated: authed)
+        } catch {
+            if authed { root = try await post(endpoint: "browse", body: body, authenticated: false) }
+            else { throw error }
+        }
+        return HomePageResult(
+            shelves: Self.parseHomeShelves(from: root),
+            chips: chip == nil ? Self.parseHomeChips(from: root) : []
+        )
+    }
+
+    private static func parseHomeChips(from root: Any) -> [HomeMoodChip] {
+        var chipArrays: [[[String: Any]]] = []
+        walkDictionaries(root) { d in
+            if let cloud = d["chipCloudRenderer"] as? [String: Any],
+               let chips = cloud["chips"] as? [[String: Any]] {
+                chipArrays.append(chips)
+            }
+        }
+        guard let list = chipArrays.first else { return [] }
+        var out: [HomeMoodChip] = []
+        var seen: Set<String> = []
+        for entry in list {
+            guard let renderer = entry["chipCloudChipRenderer"] as? [String: Any],
+                  let title = runsText(renderer["text"])?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !title.isEmpty,
+                  let ep = (renderer["navigationEndpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any],
+                  let params = ep["params"] as? String, !params.isEmpty,
+                  seen.insert(title).inserted else { continue }
+            out.append(HomeMoodChip(title: title, params: params, browseId: ep["browseId"] as? String))
+        }
+        return out
     }
 
     public func search(query: String, params: String? = nil) async throws -> SearchResultsModel {

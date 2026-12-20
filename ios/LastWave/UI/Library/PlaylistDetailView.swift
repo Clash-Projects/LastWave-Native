@@ -42,6 +42,22 @@ public struct PlaylistDetailView: View {
                     .buttonStyle(.plain)
                 }
                 .listRowBackground(Color.clear)
+
+                let pending = tracks.filter { !library.isDownloaded($0) }
+                if !pending.isEmpty {
+                    Button {
+                        UIHaptics.firmTap()
+                        for t in pending { library.downloadTrack(t) }
+                        player.showToast("Downloading \(pending.count) tracks")
+                    } label: {
+                        Label("Download All (\(pending.count))", systemImage: "arrow.down.circle")
+                            .frame(maxWidth: .infinity, minHeight: 40)
+                            .background(theme.surfaceElevated.opacity(0.7), in: Capsule())
+                            .foregroundStyle(theme.accent)
+                    }
+                    .buttonStyle(.plain)
+                    .listRowBackground(Color.clear)
+                }
             }
 
             ForEach(Array(tracks.enumerated()), id: \.offset) { idx, track in

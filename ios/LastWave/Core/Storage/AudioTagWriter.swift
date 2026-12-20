@@ -92,7 +92,10 @@ public enum AudioTagWriter {
         case .ogg:
             return embedOggOpus(fileURL: fileURL, title: title, artist: artist, album: album, lyrics: lyrics, date: date, genre: genre, trackNumber: trackNumber)
         case .mp4:
-            // Preserve MP4 container integrity; store edited metadata sidecar next to file if box rewrite not safe.
+            if embedMP4Atoms(fileURL: fileURL, title: title, artist: artist, album: album, artworkData: artworkData, lyrics: lyrics, date: date, genre: genre, trackNumber: trackNumber) {
+                return true
+            }
+            // Fragmented MP4 (moof) or unexpected box layout falls back safely to sidecar.
             return writeSidecarMetadata(fileURL: fileURL, title: title, artist: artist, album: album, lyrics: lyrics, date: date, genre: genre, trackNumber: trackNumber)
         case .mp3OrOther:
             return embedID3v23(fileURL: fileURL, title: title, artist: artist, album: album, artworkData: artworkData, lyrics: lyrics, date: date, genre: genre, trackNumber: trackNumber)
@@ -264,6 +267,186 @@ public enum AudioTagWriter {
         appendBE32(0); appendBE32(0); appendBE32(0); appendBE32(0); appendBE32(0)
         appendBE32(image.count); out.append(image)
         return out
+    }
+
+
+    // MARK: - MP4 / M4A Binary iTunes `ilst` Atom Writer (with stco/co64 offset repair)
+
+    private struct MP4Box {
+        let type: String
+        let start: Int
+        let headerSize: Int
+        let size: Int
+        var bodyStart: Int { start + headerSize }
+        var end: Int { start + size }
+    }
+
+    private static func readBE32(_ b: [UInt8], at off: Int) -> Int {
+        (Int(b[off]) << 24) | (Int(b[off + 1]) << 16) | (Int(b[off + 2]) << 8) | Int(b[off + 3])
+    }
+
+    private static func readBE64(_ b: [UInt8], at off: Int) -> UInt64 {
+        var v: UInt64 = 0
+        for i in 0..<8 { v = (v << 8) | UInt64(b[off + i]) }
+        return v
+    }
+
+    private static func writeBE32(_ value: Int) -> Data {
+        let u = UInt32(bitPattern: Int32(clamping: value))
+        return Data([UInt8((u >> 24) & 0xFF), UInt8((u >> 16) & 0xFF), UInt8((u >> 8) & 0xFF), UInt8(u & 0xFF)])
+    }
+
+    private static func writeBE64(_ value: UInt64) -> Data {
+        Data((0..<8).reversed().map { UInt8((value >> ($0 * 8)) & 0xFF) })
+    }
+
+    private static func makeMP4Box(_ fourCC: [UInt8], body: Data) -> Data {
+        var out = writeBE32(8 + body.count)
+        out.append(contentsOf: fourCC)
+        out.append(body)
+        return out
+    }
+
+    private static func makeIlstTextAtom(_ fourCC: [UInt8], value: String) -> Data? {
+        guard !value.isEmpty else { return nil }
+        var dataBody = Data([0, 0, 0, 1, 0, 0, 0, 0]) // type 1 = UTF-8
+        dataBody.append(Data(value.utf8))
+        return makeMP4Box(fourCC, body: makeMP4Box(Array("data".utf8), body: dataBody))
+    }
+
+    private static func makeIlstCoverAtom(_ image: Data) -> Data? {
+        guard !image.isEmpty else { return nil }
+        let isPNG = image.starts(with: [0x89, 0x50, 0x4E, 0x47])
+        let typeByte: UInt8 = isPNG ? 14 : 13 // 13=JPEG, 14=PNG
+        var dataBody = Data([0, 0, 0, typeByte, 0, 0, 0, 0])
+        dataBody.append(image)
+        return makeMP4Box(Array("covr".utf8), body: makeMP4Box(Array("data".utf8), body: dataBody))
+    }
+
+    private static func parseMP4Children(_ b: [UInt8], start: Int, end: Int) -> [MP4Box]? {
+        var out: [MP4Box] = []
+        var off = start
+        while off + 8 <= end {
+            var size = readBE32(b, at: off)
+            let typeBytes = Array(b[(off + 4)..<(off + 8)])
+            let type = String(bytes: typeBytes, encoding: .isoLatin1) ?? ""
+            var headerSize = 8
+            if size == 1 {
+                guard off + 16 <= end else { return nil }
+                let s64 = readBE64(b, at: off + 8)
+                guard s64 >= 16, s64 <= UInt64(end - off) else { return nil }
+                size = Int(s64)
+                headerSize = 16
+            } else if size == 0 {
+                size = end - off
+            }
+            guard size >= headerSize, off + size <= end else { return nil }
+            out.append(MP4Box(type: type, start: off, headerSize: headerSize, size: size))
+            off += size
+        }
+        return out
+    }
+
+    private static func shiftChunkOffsets(in moovBytes: inout [UInt8], rangeStart: Int, rangeEnd: Int, delta: Int) -> Bool {
+        guard delta != 0, let children = parseMP4Children(moovBytes, start: rangeStart, end: rangeEnd) else { return delta == 0 }
+        let containers: Set<String> = ["trak", "mdia", "minf", "stbl"]
+        for box in children {
+            if containers.contains(box.type) {
+                if !shiftChunkOffsets(in: &moovBytes, rangeStart: box.bodyStart, rangeEnd: box.end, delta: delta) { return false }
+            } else if box.type == "stco", box.bodyStart + 8 <= box.end {
+                let count = readBE32(moovBytes, at: box.bodyStart + 4)
+                var p = box.bodyStart + 8
+                for _ in 0..<count {
+                    guard p + 4 <= box.end else { return false }
+                    let oldVal = Int64(readBE32(moovBytes, at: p))
+                    let newVal = oldVal + Int64(delta)
+                    guard newVal >= 0 && newVal <= Int64(UInt32.max) else { return false }
+                    let enc = Array(writeBE32(Int(newVal)))
+                    moovBytes[p] = enc[0]; moovBytes[p + 1] = enc[1]; moovBytes[p + 2] = enc[2]; moovBytes[p + 3] = enc[3]
+                    p += 4
+                }
+            } else if box.type == "co64", box.bodyStart + 8 <= box.end {
+                let count = readBE32(moovBytes, at: box.bodyStart + 4)
+                var p = box.bodyStart + 8
+                for _ in 0..<count {
+                    guard p + 8 <= box.end else { return false }
+                    let oldVal = readBE64(moovBytes, at: p)
+                    let signed = Int64(oldVal) + Int64(delta)
+                    guard signed >= 0 else { return false }
+                    let enc = Array(writeBE64(UInt64(signed)))
+                    for i in 0..<8 { moovBytes[p + i] = enc[i] }
+                    p += 8
+                }
+            }
+        }
+        return true
+    }
+
+    private static func embedMP4Atoms(fileURL: URL, title: String, artist: String, album: String?, artworkData: Data?, lyrics: String?, date: String?, genre: String?, trackNumber: Int?) -> Bool {
+        guard let raw = try? Data(contentsOf: fileURL, options: .mappedIfSafe), raw.count >= 16 else { return false }
+        let bytes = Array(raw)
+        guard let top = parseMP4Children(bytes, start: 0, end: bytes.count),
+              !top.contains(where: { $0.type == "moof" }),
+              let moovBox = top.first(where: { $0.type == "moov" }),
+              moovBox.headerSize == 8,
+              let moovChildren = parseMP4Children(bytes, start: moovBox.bodyStart, end: moovBox.end) else {
+            return false
+        }
+
+        // Build fresh ilst -> meta -> hdlr + ilst -> udta
+        var ilstBody = Data()
+        if let a = makeIlstTextAtom([0xA9, 0x6E, 0x61, 0x6D], value: title) { ilstBody.append(a) }
+        if let a = makeIlstTextAtom([0xA9, 0x41, 0x52, 0x54], value: artist) { ilstBody.append(a) }
+        if let a = makeIlstTextAtom(Array("aART".utf8), value: artist) { ilstBody.append(a) }
+        if let album, let a = makeIlstTextAtom([0xA9, 0x61, 0x6C, 0x62], value: album) { ilstBody.append(a) }
+        if let genre, let a = makeIlstTextAtom([0xA9, 0x67, 0x65, 0x6E], value: genre) { ilstBody.append(a) }
+        if let date, let a = makeIlstTextAtom([0xA9, 0x64, 0x61, 0x79], value: date) { ilstBody.append(a) }
+        if let lyrics, let a = makeIlstTextAtom([0xA9, 0x6C, 0x79, 0x72], value: lyrics) { ilstBody.append(a) }
+        if let tn = trackNumber, tn > 0 {
+            let trknData = Data([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, UInt8((tn >> 8) & 0xFF), UInt8(tn & 0xFF), 0, 0, 0, 0])
+            ilstBody.append(makeMP4Box(Array("trkn".utf8), body: makeMP4Box(Array("data".utf8), body: trknData)))
+        }
+        if let artworkData, let covr = makeIlstCoverAtom(artworkData) { ilstBody.append(covr) }
+
+        var hdlrBody = Data([0, 0, 0, 0, 0, 0, 0, 0]) // version/flags + pre_defined
+        hdlrBody.append(contentsOf: Array("mdirappl".utf8))
+        hdlrBody.append(contentsOf: [0, 0, 0, 0, 0, 0, 0, 0, 0])
+        var metaBody = Data([0, 0, 0, 0]) // FullBox version/flags
+        metaBody.append(makeMP4Box(Array("hdlr".utf8), body: hdlrBody))
+        metaBody.append(makeMP4Box(Array("ilst".utf8), body: ilstBody))
+        let newUdta = makeMP4Box(Array("udta".utf8), body: makeMP4Box(Array("meta".utf8), body: metaBody))
+
+        // Rebuild moov without old udta, then append new udta
+        var newMoovBody = Data()
+        for child in moovChildren where child.type != "udta" {
+            newMoovBody.append(contentsOf: bytes[child.start..<child.end])
+        }
+        newMoovBody.append(newUdta)
+        let newMoovData = makeMP4Box(Array("moov".utf8), body: newMoovBody)
+        var newMoovBytes = Array(newMoovData)
+        let delta = newMoovBytes.count - moovBox.size
+
+        // If any mdat sits after moov, repair all stco / co64 chunk offsets by delta
+        let mdatAfterMoov = top.contains { $0.type == "mdat" && $0.start > moovBox.start }
+        if mdatAfterMoov && delta != 0 {
+            if !shiftChunkOffsets(in: &newMoovBytes, rangeStart: 8, rangeEnd: newMoovBytes.count, delta: delta) {
+                return false
+            }
+        }
+
+        var out = Data()
+        out.append(contentsOf: bytes[0..<moovBox.start])
+        out.append(contentsOf: newMoovBytes)
+        out.append(contentsOf: bytes[moovBox.end..<bytes.count])
+
+        let tmp = fileURL.appendingPathExtension("mp4tmp")
+        do {
+            try out.write(to: tmp, options: .atomic)
+            return replaceAtomically(original: fileURL, temp: tmp)
+        } catch {
+            try? FileManager.default.removeItem(at: tmp)
+            return false
+        }
     }
 
     // MARK: - Ogg CRC-32 & Sidecar

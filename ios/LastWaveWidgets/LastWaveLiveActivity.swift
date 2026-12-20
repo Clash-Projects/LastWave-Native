@@ -1,4 +1,4 @@
-﻿import ActivityKit
+import ActivityKit
 import AppIntents
 import SwiftUI
 import WidgetKit
@@ -9,8 +9,16 @@ import WidgetKit
 struct LastWaveLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: LastWavePlaybackAttributes.self) { context in
+            let wash = Color(widgetHex: context.state.accentHex)
             lockScreenNowPlaying(state: context.state)
-                .activityBackgroundTint(.black.opacity(0.32))
+                .background(
+                    LinearGradient(
+                        colors: [wash.opacity(context.state.isPlaying ? 0.22 : 0.08), .clear],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .activityBackgroundTint(.black.opacity(0.36))
                 .activitySystemActionForegroundColor(.white)
                 .widgetURL(URL(string: "lastwave://player"))
         } dynamicIsland: { context in
@@ -119,6 +127,9 @@ struct LastWaveLiveActivity: Widget {
             HStack(spacing: 12) {
                 SharedArtworkThumbnail(fileName: state.artworkFileName, cornerRadius: 10)
                     .frame(width: 48, height: 48)
+                    .id(state.artworkFileName ?? state.trackId)
+                    .transition(.opacity)
+                    .animation(.easeInOut(duration: 0.35), value: state.trackId)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(state.title)

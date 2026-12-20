@@ -327,6 +327,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             state.isLossless = isLossless
             state.audioCodec = streamMeta.codec ?? (ext.isEmpty ? "aac" : ext)
         }
+        estimateAndApplyLoudness(from: localURL)
         haptics.setPlaybackActive(true)
         emitState()
         updateNowPlayingInfo()
@@ -587,6 +588,29 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         let (appVol, rg, pre, rgOn) = stateLock.withLock { (state.appVolume, replayGainDb, eqPreampDb, replayGainEnabled) }
         let linear = min(1.0, LoudnessNormalizer.linearGain(trackGainDb: rg, preampDb: pre, enabled: rgOn))
         return min(1.0, max(0.0, appVol * linear))
+    }
+
+    private func estimateAndApplyLoudness(from url: URL) {
+        let enabled = stateLock.withLock { replayGainEnabled }
+        guard enabled else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            guard let self,
+                  let probeFile = try? AVAudioFile(forReading: url),
+                  probeFile.length > 0 else { return }
+            let sr = probeFile.processingFormat.sampleRate
+            let maxFrames = min(Int(probeFile.length), Int(sr * 2.5))
+            guard maxFrames > 256,
+                  let buf = AVAudioPCMBuffer(pcmFormat: probeFile.processingFormat, frameCapacity: AVAudioFrameCount(maxFrames)) else { return }
+            // Sample near 15% into the track to avoid quiet intros.
+            probeFile.framePosition = AVAudioFramePosition(Double(probeFile.length) * 0.15)
+            do {
+                try probeFile.read(into: buf, frameCount: AVAudioFrameCount(maxFrames))
+                guard let ch0 = buf.floatChannelData?[0], buf.frameLength > 0 else { return }
+                let samples = Array(UnsafeBufferPointer(start: ch0, count: Int(buf.frameLength)))
+                let gainDb = LoudnessNormalizer.estimateGainDb(from: samples)
+                self.setReplayGain(trackGainDb: gainDb, enabled: self.stateLock.withLock { self.replayGainEnabled })
+            } catch {}
+        }
     }
 
     private func applyLoudnessGain() {

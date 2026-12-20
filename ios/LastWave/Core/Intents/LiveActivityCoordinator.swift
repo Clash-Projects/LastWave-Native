@@ -8,6 +8,7 @@ public final class LiveActivityCoordinator {
     private var currentActivityID: String?
     private var cachedArtworkTrackId: String?
     private var cachedArtworkFileName: String?
+    private var lastWidgetReloadSignature: String?
 
     private init() {}
 
@@ -55,7 +56,11 @@ public final class LiveActivityCoordinator {
             updatedAtEpochMs: Int64(now.timeIntervalSince1970 * 1000)
         )
         SharedStateStore.writeSnapshot(snapshot)
-        WidgetCenter.shared.reloadAllTimelines()
+        let nextSig = "\(track.id)|\(playerState.isPlaying)|\(isFavorite)|\(musicHapticsEnabled)|\(snapshot.nextTracks.map(\.trackId).joined(separator: ","))"
+        if nextSig != lastWidgetReloadSignature {
+            lastWidgetReloadSignature = nextSig
+            WidgetCenter.shared.reloadAllTimelines()
+        }
 
         guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let contentState = LastWavePlaybackAttributes.ContentState(

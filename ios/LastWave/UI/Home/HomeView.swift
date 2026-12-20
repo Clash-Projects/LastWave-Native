@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 public struct HomeView: View {
     @Environment(PlayerStore.self) private var player
@@ -74,7 +74,7 @@ public struct HomeView: View {
     }
 
     private var filteredShelves: [HomeShelfModel] {
-        guard selectedMood != "All" else { return player.homeShelves }
+        guard player.selectedMoodChip == nil, selectedMood != "All" else { return player.homeShelves }
         let kw = selectedMood.lowercased()
         let hits = player.homeShelves.filter {
             $0.title.lowercased().contains(kw) ||
@@ -86,20 +86,49 @@ public struct HomeView: View {
     private var moodFilterRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(moods, id: \.self) { mood in
-                    let active = selectedMood == mood
+                if !player.homeMoodChips.isEmpty {
+                    let allActive = player.selectedMoodChip == nil
                     Button {
-                        if selectedMood != mood { UIHaptics.selection() }
-                        withAnimation(ExpressiveMotion.snappy) { selectedMood = mood }
+                        UIHaptics.selection()
+                        withAnimation(ExpressiveMotion.snappy) { selectedMood = "All" }
+                        player.selectMoodChip(nil)
                     } label: {
-                        Text(mood)
+                        Text("All")
                             .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
-                            .background(active ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
+                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .foregroundStyle(allActive ? theme.accent.contrastingForeground : .primary)
+                            .background(allActive ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
                     }
                     .buttonStyle(.plain)
+                    ForEach(player.homeMoodChips) { chip in
+                        let active = player.selectedMoodChip?.id == chip.id
+                        Button {
+                            UIHaptics.selection()
+                            player.selectMoodChip(active ? nil : chip)
+                        } label: {
+                            Text(chip.title)
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
+                                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } else {
+                    ForEach(moods, id: \.self) { mood in
+                        let active = selectedMood == mood
+                        Button {
+                            if selectedMood != mood { UIHaptics.selection() }
+                            withAnimation(ExpressiveMotion.snappy) { selectedMood = mood }
+                        } label: {
+                            Text(mood)
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
+                                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
                 }
             }
         }

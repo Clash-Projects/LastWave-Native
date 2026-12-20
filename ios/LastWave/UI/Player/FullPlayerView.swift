@@ -25,12 +25,17 @@ public struct FullPlayerView: View {
 
     public var body: some View {
         ZStack {
-            MeshArtworkBackground(
-                paletteHexes: player.artworkPaletteHexes,
-                pulseLevel: player.rhythmBassLevel,
-                amoled: settings.amoledPureBlack
-            )
-            .ignoresSafeArea()
+            Color.black.ignoresSafeArea()
+
+            if !isCanvasShowing {
+                MeshArtworkBackground(
+                    paletteHexes: player.artworkPaletteHexes,
+                    pulseLevel: player.rhythmBassLevel,
+                    amoled: settings.amoledPureBlack
+                )
+                .ignoresSafeArea()
+                .transition(.opacity)
+            }
 
             if isCanvasShowing, let videoURL = player.canvasVideoURL {
                 CanvasVideoBackgroundView(url: videoURL)
