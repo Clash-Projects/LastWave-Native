@@ -214,7 +214,7 @@ private fun PartControls(element: SkinElement, onChange: (String, JsonElement) -
             if (onRemove != null) TextButton(onClick = onRemove) { Text(stringResource(R.string.skin_ed_remove)) }
         }
         if (element.type == SkinPlayerElement.TEXT) {
-            var text by remember { mutableStateOf(element.text) }
+            var text by remember(element.text) { mutableStateOf(element.text) }
             LaunchedEffect(text) {
                 // Each save restyles the app, so it waits for a pause in typing.
                 delay(TYPING_PAUSE_MS)
