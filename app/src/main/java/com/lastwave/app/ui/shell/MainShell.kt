@@ -431,6 +431,8 @@ fun MainShell(
             AmbientAnimationsGate(visible = { pageShown && isCurrent() }) {
                 PredictiveBackScreen(
                     enabled = isCurrent && tabs[page] != MainTab.FEED,
+                    backgroundColor = Color.Transparent,
+                    resetKey = pagerState.currentPage,
                     onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },
                 ) {
                     when (tabs[page]) {

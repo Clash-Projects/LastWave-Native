@@ -1,6 +1,6 @@
 package com.lastwave.app.ui.feed
 
-import androidx.activity.compose.BackHandler
+import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -215,9 +215,6 @@ fun FeedScreen(
             .map { it.track }
             .toList()
     }
-    BackHandler(enabled = state.selectedChip != null) {
-        viewModel.selectChip(null)
-    }
     val discoveryTracks by viewModel.discoveryTracks.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, viewModel) {
@@ -356,6 +353,12 @@ fun FeedScreen(
         }
     }
 
+    PredictiveBackScreen(
+        enabled = state.selectedChip != null,
+        backgroundColor = Color.Transparent,
+        resetKey = state.selectedChip,
+        onBack = { viewModel.selectChip(null) },
+    ) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -1722,6 +1725,7 @@ fun FeedScreen(
                 .safeHorizontalContentPadding()
                 .padding(bottom = FloatingNavDefaults.contentBottomPadding()),
         )
+    }
     }
 
 
