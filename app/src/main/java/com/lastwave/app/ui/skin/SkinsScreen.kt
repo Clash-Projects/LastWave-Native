@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -45,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -145,6 +148,20 @@ fun SkinsScreen(
                     skin = skin,
                     onDelete = { pendingDelete = skin },
                 )
+                if (active?.id == skin.id) {
+                    skin.options.forEach { option ->
+                        val toggle = { on: Boolean -> viewModel.setOption(skin.id, option.id, on); Unit }
+                        ListItem(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .toggleable(value = option.on, role = Role.Switch, onValueChange = toggle)
+                                .padding(start = 40.dp),
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                            headlineContent = { Text(option.name) },
+                            trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
+                        )
+                    }
+                }
             }
             if (installed.isEmpty()) {
                 item(key = "empty") {

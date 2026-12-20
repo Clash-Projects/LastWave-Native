@@ -21,6 +21,7 @@ data class Skin(
     val mini: SkinMini? = null,
     /** Picture shown in the Skins list. */
     val preview: String? = null,
+    val options: List<SkinOption> = emptyList(),
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -30,6 +31,9 @@ data class Skin(
         return file.takeIf { it.canonicalPath.startsWith(root) && it.isFile }
     }
 }
+
+/** A switch the skin offers under its name in the Skins list. */
+data class SkinOption(val id: String, val name: String, val on: Boolean)
 
 /** ARGB colour as a Long so the model stays free of Compose and Android types. */
 @JvmInline

@@ -8,6 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
@@ -65,6 +66,20 @@ class SkinStore @Inject constructor(
         _active.value = id?.let { key -> _installed.value.firstOrNull { it.id == key } ?: load(key) }
     }
 
+    suspend fun setOption(skinId: String, option: String, on: Boolean) = withContext(Dispatchers.IO) {
+        prefs.edit().putBoolean(optionKey(skinId, option), on).apply()
+        reload(skinId)
+    }
+
+    /** Re-reads one skin after its manifest or options changed, and restyles the app if it is on. */
+    private fun reload(id: String) {
+        val skin = load(id) ?: return
+        _installed.update { list -> list.map { if (it.id == id) skin else it } }
+        _active.update { if (it?.id == id) skin else it }
+    }
+
+    private fun optionKey(skinId: String, option: String) = "option/$skinId/$option"
+
     /** Unpacks a skin zip, replacing an installed skin with the same id. */
     suspend fun import(uri: Uri): Skin = withContext(Dispatchers.IO) {
         root.mkdirs()
@@ -77,7 +92,8 @@ class SkinStore @Inject constructor(
             val target = File(root, parsed.id)
             target.deleteRecursively()
             if (!skinDir.renameTo(target)) throw IOException("could not install skin ${parsed.id}")
-            val skin = parsed.copy(dir = target, stamp = File(target, SkinParser.MANIFEST).lastModified())
+            // Read again in place: it picks up the options chosen for an earlier version of this skin.
+            val skin = load(parsed.id) ?: throw IOException("could not read skin ${parsed.id}")
             refresh()
             if (_active.value?.id == skin.id) _active.value = skin
             skin
@@ -89,16 +105,22 @@ class SkinStore @Inject constructor(
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         if (_active.value?.id == id) setActive(null)
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith(optionKey(id, "")) }.forEach(::remove) }.apply()
         refresh()
     }
 
     private fun load(id: String): Skin? {
         val dir = File(root, SkinParser.safeId(id) ?: return null)
         val manifest = File(dir, SkinParser.MANIFEST).takeIf { it.isFile } ?: return null
-        return runCatching { SkinParser.parse(manifest.readText(), dir, id).copy(id = dir.name, stamp = manifest.lastModified()) }
+        return runCatching { parseInstalled(manifest, dir, id).copy(id = dir.name, stamp = manifest.lastModified()) }
             .onFailure { Log.w(TAG, "skin $id unreadable", it) }
             .getOrNull()
     }
+
+    private fun parseInstalled(manifest: File, dir: File, id: String) =
+        SkinParser.parse(manifest.readText(), dir, id) { option ->
+            optionKey(dir.name, option).takeIf(prefs::contains)?.let { prefs.getBoolean(it, true) }
+        }
 
     // skin.json at the zip's root, or inside its one top folder (how most zip tools pack a folder).
     private fun manifestDir(dir: File): File? {

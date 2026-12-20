@@ -111,6 +111,24 @@ class SkinParserTest {
         ).inOrder()
     }
 
+    @Test fun optionsSwitchPartsOfTheSkin() {
+        val text = """
+            { "name": "Opt", "theme": { "corners": "square", "screenShader": "fx/crt.agsl" },
+              "options": [
+                { "id": "crt", "name": "CRT", "off": { "theme": { "screenShader": null } } },
+                { "id": "round", "default": false, "on": { "theme": { "corners": "round" } } }
+              ] }
+        """.trimIndent()
+        val defaults = SkinParser.parse(text, dir, "x")
+        assertThat(defaults.options).containsExactly(SkinOption("crt", "CRT", true), SkinOption("round", "round", false)).inOrder()
+        assertThat(defaults.theme.screenShader).isNotNull()
+        assertThat(defaults.theme.corners).isEqualTo(SkinCorners.SQUARE)
+
+        val flipped = SkinParser.parse(text, dir, "x") { it == "round" }
+        assertThat(flipped.theme.screenShader).isNull()
+        assertThat(flipped.theme.corners).isEqualTo(SkinCorners.ROUND)
+    }
+
     @Test fun refusesBrokenOrFutureSkins() {
         assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("not json", dir, "x") }
         assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("""{ "id": "x" }""", dir, "x") }

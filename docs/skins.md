@@ -132,6 +132,19 @@ Leave it out to keep LastWave's bar. Swipes, docking and the opening animation s
 
 Its buttons use the pictures in `player.controls.icons`.
 
+## `options`: switches for the user
+
+Up to 16 switches shown under the skin in **Settings > Appearance > Skins** while it is on.
+`on` and `off` hold any part of `skin.json`; the one that applies is merged over the rest,
+and a `null` removes a key. Lists are replaced whole. `default` is `true` unless you say otherwise.
+
+```json
+"options": [
+  { "id": "crt", "name": "CRT screen", "off": { "theme": { "screenShader": null } } },
+  { "id": "big", "name": "Big titles", "default": false, "on": { "player": { "info": { "titleSize": 40 } } } }
+]
+```
+
 ## Shaders
 
 Shaders are AGSL and run on Android 13 and newer; on older phones they are skipped.

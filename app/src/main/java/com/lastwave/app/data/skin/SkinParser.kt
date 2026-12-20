@@ -3,6 +3,7 @@ package com.lastwave.app.data.skin
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -24,9 +25,18 @@ object SkinParser {
 
     class InvalidSkin(message: String) : Exception(message)
 
-    fun parse(text: String, dir: File, fallbackId: String): Skin {
-        val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
+    /** [choice] is what the user picked for an option, null for the skin's own default. */
+    fun parse(text: String, dir: File, fallbackId: String, choice: (String) -> Boolean? = { null }): Skin {
+        val manifest = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
             ?: throw InvalidSkin("skin.json is not a JSON object")
+        val options = ((manifest["options"] as? JsonArray)?.take(16) ?: emptyList()).mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val id = safeId(o.string("id")) ?: return@mapNotNull null
+            val on = choice(id) ?: o.bool("default") ?: true
+            o to SkinOption(id, o.string("name")?.take(48)?.takeIf { it.isNotBlank() } ?: id, on)
+        }.distinctBy { it.second.id }
+        // Each option changes the manifest before it is read, so it can switch anything a skin can say.
+        val root = options.fold(manifest) { merged, (o, option) -> merge(merged, o.obj(if (option.on) "on" else "off")) }
         val format = root.float("format")?.toInt() ?: FORMAT
         if (format > FORMAT) throw InvalidSkin("skin needs a newer LastWave (format $format)")
         val name = root.string("name")?.take(48)?.takeIf { it.isNotBlank() }
@@ -41,7 +51,22 @@ object SkinParser {
             player = (root["player"] as? JsonObject)?.let(::player),
             mini = (root["miniPlayer"] as? JsonObject)?.let(::mini),
             preview = root.path("preview"),
+            options = options.map { it.second },
         )
+    }
+
+    /** JSON Merge Patch: objects merge, null removes, anything else replaces. */
+    fun merge(base: JsonObject, patch: JsonObject?): JsonObject {
+        if (patch == null) return base
+        val merged = base.toMutableMap()
+        for ((key, value) in patch) {
+            when (value) {
+                JsonNull -> merged.remove(key)
+                is JsonObject -> merged[key] = merge(merged[key] as? JsonObject ?: JsonObject(emptyMap()), value)
+                else -> merged[key] = value
+            }
+        }
+        return JsonObject(merged)
     }
 
     /** Lower-case letters, digits, dot, dash and underscore only, so an id is always a safe folder name. */

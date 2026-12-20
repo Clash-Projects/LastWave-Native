@@ -48,6 +48,8 @@ class SkinsViewModel @Inject constructor(
 
     fun apply(id: String?) = store.setActive(id)
 
+    fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
+
     // A half-deleted folder would linger if the screen closed mid-delete.
     fun delete(id: String) = viewModelScope.launch {
         withContext(NonCancellable) { store.delete(id) }
