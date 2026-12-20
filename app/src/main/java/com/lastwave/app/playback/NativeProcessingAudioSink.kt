@@ -1975,8 +1975,12 @@ class NativeProcessingAudioSink(
         }
         if (!configureAndroid) return
         // DefaultAudioSink.configure() throws if called off ExoPlayer's playback looper,
-        // and while paused we must not open an Android AudioTrack on the USB HAL at all.
-        if (!playing || (expectedLooper != null && Looper.myLooper() != expectedLooper)) {
+        // while paused we must not open an Android AudioTrack on the USB HAL at all, and
+        // while an async USB teardown is still in flight we must wait for it to finish.
+        if (!playing ||
+            exclusiveUsb?.isAwaitingTeardown(2_500L) == true ||
+            (expectedLooper != null && Looper.myLooper() != expectedLooper)
+        ) {
             pendingAndroidReconfigure = true
             return
         }
