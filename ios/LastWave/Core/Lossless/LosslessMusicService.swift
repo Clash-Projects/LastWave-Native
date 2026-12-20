@@ -22,12 +22,12 @@ public actor LosslessMusicService {
         "urdu", "english", "spanish", "french", "german", "italian", "portuguese", "japanese", "korean",
         "chinese", "mandarin", "cantonese", "arabic", "turkish", "russian", "indonesian", "malay", "thai",
     ]
-    private static let versionWords: Set<String> = [
+    private static let versionWords: Set<String> = Set([
         "remix", "remixes", "rmx", "refix", "flip", "bootleg", "mashup", "live", "concert", "unplugged",
         "acoustic", "instrumental", "karaoke", "acapella", "acappella", "backing", "stems", "tribute",
         "cover", "demo", "reprise", "extended", "edit", "version", "mix", "dub", "vip", "session",
         "sped", "slowed", "reverb", "nightcore", "lofi", "orchestral", "symphonic", "atmos", "dolby", "spatial",
-    ].union(languageTokens)
+    ]).union(languageTokens)
     private static let severeMismatchVariants: Set<String> = [
         "instrumental", "karaoke", "tribute", "cover", "acapella", "backing", "8d", "orchestral",
     ]

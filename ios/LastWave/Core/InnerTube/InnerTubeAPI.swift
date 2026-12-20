@@ -355,8 +355,9 @@ public actor InnerTubeAPI {
         h["Accept"] = "*/*"
         h["Accept-Language"] = "\(hl)-\(gl),\(hl);q=0.9,en;q=0.8"
         if signedIn && client.loginSupported {
-            let cookie = await auth.cookieHeaderValue()
-            if !cookie.isEmpty { h["Cookie"] = cookie }
+            if let cookie = await auth.cookieHeaderValue(), !cookie.isEmpty {
+                h["Cookie"] = cookie
+            }
         }
         return h
     }
