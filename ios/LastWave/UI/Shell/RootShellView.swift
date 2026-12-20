@@ -1,6 +1,6 @@
 import SwiftUI
 
-public enum MainTab: String, CaseIterable, Identifiable {
+public enum MainTab: String, CaseIterable, Identifiable, Sendable {
     case home, search, library
     public var id: String { rawValue }
     public var label: String {
