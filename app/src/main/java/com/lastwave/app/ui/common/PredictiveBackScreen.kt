@@ -6,8 +6,6 @@ import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,18 +13,24 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.Lifecycle
@@ -35,38 +39,61 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 
 /**
- * Wraps a pushed screen (Settings / Search / Discover / Genres — any
- * NavHost destination reached by navigating on top of MainShell) with
- * Android's Predictive Back visuals: as the user drags the system back
- * gesture in from the edge, this screen scales down and its corners round
- * off — the same "lifting off the stack" treatment modern Google apps use.
- * Releasing past the gesture's commit point finishes the animation and
- * calls [onBack] (pop the stack); releasing early cancels and the screen
- * springs back to full size.
- *
- * Anchored to the edge the gesture actually started from, not the screen's
- * center: BackEventCompat reports which edge (LEFT/RIGHT) and how far down
- * the screen (touchY) the drag began, and the shrink's pivot is set to
- * that exact point via TransformOrigin. That's what makes it read as
- * "shrinking away from the corner/edge you dragged from" instead of
- * uniformly shrinking toward the middle of the screen — the same
- * touch-anchored feel the system's own predictive back uses, and it also
- * nudges the screen a few dp further toward that edge as it shrinks, on
- * top of the scale, for the same reason.
- *
- * This animates the CURRENT (exiting) screen only — since NavHost here
- * only keeps the active back-stack entry composed, there's no destination
- * screen underneath to reveal/blur during the gesture. A blurred preview
- * of the previous screen would need it kept composed alongside this one
- * (e.g. via a two-pane Crossfade or navigation-compose 2.8+'s built-in
- * predictive-back transitions) — noted as a follow-up if that fuller
- * effect is wanted; this still gives real, system-driven progress-based
- * animation rather than a canned pop transition.
- *
- * Falls back gracefully pre-Android 13 / wherever predictive back isn't
- * available: PredictiveBackHandler's Flow simply completes without
- * meaningful per-frame progress, so [onBack] still fires correctly — just
- * without the scale/round animation playing first.
+ * Optional host callback provided by parent containers (such as LastWaveNavHost)
+ * so underlying destinations stay placed while a predictive back drag is active.
+ */
+val LocalPredictiveBackProgressSink = compositionLocalOf<((Float) -> Unit)?> { null }
+val LocalPredictiveBackCommitSink = compositionLocalOf<((Boolean) -> Unit)?> { null }
+
+internal data class PredictiveBackTransform(
+    val scale: Float,
+    val translationX: Float,
+    val translationY: Float,
+    val cornerRadius: Dp,
+)
+
+/**
+ * Computes Predictive Back container transform parameters:
+ * - Scales down to 92% around the center.
+ * - Shifts in the swipe direction (right for EDGE_LEFT, left for EDGE_RIGHT) so
+ *   the underlying screen is clearly visible in the opened edge gap.
+ * - Gently tracks vertical drag origin without pushing the card off-screen.
+ */
+internal fun computePredictiveBackTransform(
+    progress: Float,
+    swipeEdge: Int,
+    touchYFraction: Float,
+    widthPx: Float,
+    heightPx: Float,
+    edgeMarginPx: Float,
+): PredictiveBackTransform {
+    val p = progress.coerceIn(0f, 1f)
+    if (p <= 0f) {
+        return PredictiveBackTransform(
+            scale = 1f,
+            translationX = 0f,
+            translationY = 0f,
+            cornerRadius = 0.dp,
+        )
+    }
+    val scale = 1f - 0.08f * p
+    val maxShiftX = (0.16f * widthPx.coerceAtLeast(1f) - edgeMarginPx).coerceAtLeast(0f)
+    val swipeDir = if (swipeEdge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+    val maxShiftY = (0.05f * heightPx.coerceAtLeast(1f) - edgeMarginPx).coerceAtLeast(0f)
+    val verticalBias = ((touchYFraction - 0.5f) * 2f).coerceIn(-1f, 1f)
+    return PredictiveBackTransform(
+        scale = scale,
+        translationX = swipeDir * maxShiftX * p,
+        translationY = verticalBias * maxShiftY * 0.5f * p,
+        cornerRadius = lerp(0.dp, 28.dp, p),
+    )
+}
+
+/**
+ * Wraps a pushed screen or overlay with Material 3 Predictive Back visuals:
+ * as the user drags from either screen edge, the surface scales down toward 90%,
+ * rounds its corners to 28dp, and shifts away from the swiped edge while dimming
+ * a scrim over whatever sits underneath.
  */
 @Composable
 fun PredictiveBackScreen(
@@ -74,47 +101,100 @@ fun PredictiveBackScreen(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.background,
+    cardBackgroundColor: Color = Color.Unspecified,
+    resetKey: Any? = Unit,
+    animateCommitExit: Boolean = true,
+    onProgress: ((Float) -> Unit)? = null,
+    onPredictiveCommit: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
+    val commitExit = remember { Animatable(0f) }
     val gestureScope = rememberCoroutineScope()
     var resetJob by remember { mutableStateOf<Job?>(null) }
+    var committing by remember { mutableStateOf(false) }
 
-    // Which edge the gesture started from (BackEventCompat.EDGE_LEFT/RIGHT)
-    // and how far down the screen, as a 0..1 fraction of height — together
-    // these place the shrink's pivot at the actual corner the finger is
-    // dragging from, instead of a fixed corner or the screen center.
     var edge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
     var touchYFraction by remember { mutableFloatStateOf(0.5f) }
     var containerHeightPx by remember { mutableFloatStateOf(1f) }
 
-    // This is the ONLY back handler for the wrapped screen: every pushed
-    // destination must NOT register its own BackHandler on top of this one.
-    // Two handlers for one press made back behavior order-dependent (double
-    // pops that skipped destinations, or presses that appeared to do
-    // nothing) — see the detail screens, whose toolbar buttons still pop
-    // directly while the gesture path lives here.
+    val latestOnBack by rememberUpdatedState(onBack)
+    val latestOnProgress by rememberUpdatedState(onProgress)
+    val latestOnPredictiveCommit by rememberUpdatedState(onPredictiveCommit)
+    val progressSink = LocalPredictiveBackProgressSink.current
+    val latestSink by rememberUpdatedState(progressSink)
+    val commitSink = LocalPredictiveBackCommitSink.current
+    val latestCommitSink by rememberUpdatedState(commitSink)
+
+    val notifyProgress: (Float) -> Unit = { value ->
+        latestOnProgress?.invoke(value)
+        latestSink?.invoke(value)
+    }
+
+    LaunchedEffect(enabled, resetKey) {
+        if (!committing && (!enabled || progress.value > 0f || commitExit.value > 0f)) {
+            progress.snapTo(0f)
+            commitExit.snapTo(0f)
+            notifyProgress(0f)
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            notifyProgress(0f)
+        }
+    }
+
     PredictiveBackHandler(enabled = enabled) { backEvents ->
         resetJob?.cancelAndJoin()
         resetJob = null
+        committing = false
+        commitExit.snapTo(0f)
+        var committed = false
+        var hadDragProgress = false
         try {
             backEvents.collect { event ->
+                if (event.progress > 0f) hadDragProgress = true
                 edge = event.swipeEdge
                 touchYFraction = (event.touchY / containerHeightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
                 progress.snapTo(event.progress)
+                notifyProgress(event.progress)
             }
-            // Gesture committed (or a legacy button press, whose flow simply
-            // completes with no per-frame events) — reset the visuals, then
-            // pop exactly once.
-            progress.snapTo(0f)
-            onBack()
+            committed = true
+            // Skip the predictive exit slide when Back completed without drag progress
+            // (e.g. three-button navigation) so hosts never animate over a blank background.
+            if (animateCommitExit && hadDragProgress) {
+                // Smoothly slide the opaque rounded card all the way off-screen before popping
+                // so the underlying page is revealed cleanly without fading or flashing.
+                committing = true
+                commitExit.animateTo(1f, ExpressiveMotion.effectsDefault())
+                latestCommitSink?.invoke(true)
+                latestOnPredictiveCommit?.invoke()
+                latestOnBack()
+                // Run the reset in gestureScope so flipping enabled = false in latestOnBack()
+                // does not cancel the 2-frame hold and strand commitExit at 1f.
+                gestureScope.launch {
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    progress.snapTo(0f)
+                    commitExit.snapTo(0f)
+                    notifyProgress(0f)
+                    committing = false
+                }
+            } else {
+                latestOnBack()
+                progress.snapTo(0f)
+                commitExit.snapTo(0f)
+                notifyProgress(0f)
+                committing = false
+            }
         } finally {
-            // Gesture cancelled mid-drag: the handler coroutine is cancelled
-            // here, so the spring-back runs in the screen's own scope instead
-            // of suspending inside a cancelled one.
-            if (progress.value > 0f) {
+            if (!committed && progress.value > 0f) {
                 resetJob = gestureScope.launch {
-                    progress.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow))
+                    progress.animateTo(0f, ExpressiveMotion.spatialSlow()) {
+                        notifyProgress(value)
+                    }
+                    notifyProgress(0f)
                 }
             }
         }
@@ -126,28 +206,68 @@ fun PredictiveBackScreen(
             .then(if (backgroundColor != Color.Transparent) Modifier.background(backgroundColor) else Modifier)
             .onGloballyPositioned { coords -> containerHeightPx = coords.size.height.toFloat() },
     ) {
+        if (backgroundColor == Color.Transparent) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val p = progress.value
+                        val exit = commitExit.value
+                        val ramp = (p * 4f).coerceIn(0f, 1f)
+                        alpha = if (p > 0f) ramp * 0.22f * (1f - p) * (1f - exit) else 0f
+                    }
+                    .background(Color.Black),
+            )
+        }
+        val resolvedCardBg = when {
+            cardBackgroundColor != Color.Unspecified -> cardBackgroundColor
+            backgroundColor != Color.Transparent -> backgroundColor
+            else -> Color.Transparent
+        }
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     val p = progress.value
-                    val pivotX = if (edge == BackEventCompat.EDGE_RIGHT) 1f else 0f
-                    val edgeSign = if (edge == BackEventCompat.EDGE_RIGHT) 1f else -1f
-                    val scale = 1f - 0.12f * p
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(pivotX, touchYFraction)
-                    translationX = edgeSign * 28.dp.toPx() * p
-                    alpha = 1f - 0.25f * p
-                    shape = RoundedCornerShape(lerp(0.dp, 32.dp, p))
-                    // Clipping a full-screen LazyColumn at rest forces extra GPU
-                    // work on every frame. It is only visually needed while a
-                    // predictive-back gesture has actually rounded the corners.
-                    clip = p > 0f
-                    shadowElevation = if (p > 0f) 24f else 0f
-                },
+                    val exit = commitExit.value
+                    if (p > 0f || exit > 0f) {
+                        val transform = computePredictiveBackTransform(
+                            progress = p,
+                            swipeEdge = edge,
+                            touchYFraction = touchYFraction,
+                            widthPx = size.width,
+                            heightPx = size.height,
+                            edgeMarginPx = 8.dp.toPx(),
+                        )
+                        val swipeDir = if (edge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+                        val targetExitX = swipeDir * size.width * 1.05f
+                        scaleX = transform.scale
+                        scaleY = transform.scale
+                        transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        translationX = transform.translationX + (targetExitX - transform.translationX) * exit
+                        translationY = transform.translationY * (1f - exit)
+                        alpha = 1f
+                        shape = RoundedCornerShape(transform.cornerRadius.coerceAtLeast(28.dp * exit))
+                        clip = true
+                        shadowElevation = 24f
+                    } else {
+                        scaleX = 1f
+                        scaleY = 1f
+                        translationX = 0f
+                        translationY = 0f
+                        alpha = 1f
+                        clip = false
+                        shadowElevation = 0f
+                    }
+                }
+                .then(if (resolvedCardBg != Color.Transparent) Modifier.background(resolvedCardBg) else Modifier),
         ) {
-            content()
+            CompositionLocalProvider(
+                LocalPredictiveBackProgressSink provides null,
+                LocalPredictiveBackCommitSink provides null,
+            ) {
+                content()
+            }
         }
     }
 }
@@ -155,19 +275,6 @@ fun PredictiveBackScreen(
 /**
  * Suppresses back handlers inside [content] while [suppressed] is true by routing them
  * to a disconnected [OnBackPressedDispatcher] that is never attached to the window.
- *
- * Background destinations in NavHost attach their callbacks to each NavBackStackEntry
- * lifecycle, while overlays above NavHost attach to the Activity lifecycle. On
- * ON_STOP then ON_START, the Activity re-adds overlay callbacks before NavHost re-adds
- * the active NavBackStackEntry callback, inverting LIFO order so Back pops the screen
- * behind the overlay. Activity recreation with the overlay restored open, and navigation
- * during an overlay close animation, trigger the same inversion. This also isolates
- * NavHost's own internal BackHandler, which cannot be disabled by a screen-level flag.
- *
- * Uses a single CompositionLocalProvider call site so toggling [suppressed] never
- * tears down or recreates [content]. When [suppressed] flips back to false, [content]
- * receives the real owner again and its DisposableEffects re-register in composition
- * order (outer before inner).
  */
 @Composable
 fun BackDispatchGate(

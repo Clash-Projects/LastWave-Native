@@ -4,6 +4,7 @@ package com.lastwave.app.ui.settings
 
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -251,6 +252,8 @@ fun DownloadsScreen(
 
     PredictiveBackScreen(
         enabled = subViewStack.size > 1,
+        backgroundColor = if (subViewStack.size > 1) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
+        resetKey = subViewStack.size,
         onBack = { popSubView() },
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {

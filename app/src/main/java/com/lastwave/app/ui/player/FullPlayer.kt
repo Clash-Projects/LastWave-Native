@@ -23,7 +23,6 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
-import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
@@ -916,19 +915,25 @@ internal fun FullPlayer(
         isDeviceGlassCapable()
 
     if (videoFullscreenActive) {
-        BackHandler(enabled = isOpen) { isVideoFullscreen = false }
-        SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
-        FullscreenLandscapeVideoStage(
-            track = track,
-            musicPlayer = player,
-            onMinimize = { isVideoFullscreen = false },
-            onCloseVideo = {
-                isVideoFullscreen = false
-                videoFullBleedOverride = null
-                syncedVideoVm.setVideoActive(false)
-            },
-            modifier = Modifier.fillMaxSize(),
-        )
+        PredictiveBackScreen(
+            enabled = isOpen,
+            backgroundColor = Color.Transparent,
+            resetKey = videoFullscreenActive,
+            onBack = { isVideoFullscreen = false },
+        ) {
+            SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
+                FullscreenLandscapeVideoStage(
+                    track = track,
+                    musicPlayer = player,
+                    onMinimize = { isVideoFullscreen = false },
+                    onCloseVideo = {
+                        isVideoFullscreen = false
+                        videoFullBleedOverride = null
+                        syncedVideoVm.setVideoActive(false)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
         return
     }
@@ -1665,6 +1670,7 @@ internal fun FullPlayer(
                             PredictiveBackScreen(
                                 enabled = isOpen && currentTab == FullPlayerTab.LYRICS,
                                 backgroundColor = Color.Transparent,
+                                resetKey = currentTab to lyricsFullscreen,
                                 onBack = {
                                     if (lyricsFullscreen) {
                                         lyricsFullscreen = false
@@ -1796,6 +1802,7 @@ internal fun FullPlayer(
                             PredictiveBackScreen(
                                 enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
                                 backgroundColor = Color.Transparent,
+                                resetKey = currentTab,
                                 onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
                             ) {
                                 QueuePanel(

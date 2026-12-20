@@ -553,10 +553,16 @@ fun PlayerHost(
         if (expansionTarget == 0f) playerMounted = false
     }
 
+    var playerPredictiveProgress by remember { mutableFloatStateOf(0f) }
     val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
     val playerSettled by remember { derivedStateOf { playerExpansion.value >= 1f } }
     val contentCovered by remember {
-        derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging && !isSheetDismissDragging }
+        derivedStateOf {
+            playerExpansion.value >= 1f &&
+                !isPlayerDragging &&
+                !isSheetDismissDragging &&
+                playerPredictiveProgress <= 0f
+        }
     }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
     val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
@@ -644,7 +650,9 @@ fun PlayerHost(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = if (contentCovered) 0f else 0.45f * playerExpansion.value.coerceIn(0f, 1f)
+                        alpha = if (contentCovered) 0f else {
+                            0.45f * playerExpansion.value.coerceIn(0f, 1f) * (1f - 0.55f * playerPredictiveProgress)
+                        }
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
                     .background(Color.Black),
@@ -765,7 +773,11 @@ fun PlayerHost(
                     ) {
                         PredictiveBackScreen(
                             enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING,
-                            // The player's only back handler: leave Player Lyrics first, then close.
+                            backgroundColor = Color.Transparent,
+                            resetKey = playerOpen to playerLyrics,
+                            animateCommitExit = false,
+                            onProgress = { playerPredictiveProgress = it },
+                            // The player's only back handler: leave Player Lyrics first, then slide down into miniplayer.
                             onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
                         ) {
                             ExpandedPlayer(

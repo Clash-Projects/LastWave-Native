@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -413,14 +414,8 @@ fun LocalMusicHub(
     val runningImport = importState is LocalMusicLibrary.ImportState.Scanning ||
         importState is LocalMusicLibrary.ImportState.Copying
 
-    BackHandler(enabled = selectionActive || detailRoute != null) {
-        if (selectionActive) {
-            selectedUrls = emptySet()
-        } else {
-            detailRoute = null
-            searchQuery = ""
-            isSearchActive = false
-        }
+    BackHandler(enabled = selectionActive) {
+        selectedUrls = emptySet()
     }
 
     val selectedTracks = remember(selectedUrls, playlist.tracks) {
@@ -445,6 +440,18 @@ fun LocalMusicHub(
         }
     }
 
+    PredictiveBackScreen(
+        enabled = !selectionActive && detailRoute != null,
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        resetKey = detailRoute,
+        // Overview and detail share a single list, so keep the parent from sliding off to a blank surface.
+        animateCommitExit = false,
+        onBack = {
+            detailRoute = null
+            searchQuery = ""
+            isSearchActive = false
+        },
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1405,6 +1412,7 @@ fun LocalMusicHub(
                 }
             }
         }
+    }
     }
 
     // Track Context Menu Sheet
