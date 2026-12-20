@@ -6,10 +6,6 @@ import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -155,19 +151,23 @@ fun PredictiveBackScreen(
         committing = false
         commitExit.snapTo(0f)
         var committed = false
+        var hadDragProgress = false
         try {
             backEvents.collect { event ->
+                if (event.progress > 0f) hadDragProgress = true
                 edge = event.swipeEdge
                 touchYFraction = (event.touchY / containerHeightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
                 progress.snapTo(event.progress)
                 notifyProgress(event.progress)
             }
             committed = true
-            if (animateCommitExit) {
+            // Skip the predictive exit slide when Back completed without drag progress
+            // (e.g. three-button navigation) so hosts never animate over a blank background.
+            if (animateCommitExit && hadDragProgress) {
                 // Smoothly slide the opaque rounded card all the way off-screen before popping
                 // so the underlying page is revealed cleanly without fading or flashing.
                 committing = true
-                commitExit.animateTo(1f, tween(durationMillis = 240, easing = FastOutSlowInEasing))
+                commitExit.animateTo(1f, ExpressiveMotion.effectsDefault())
                 latestCommitSink?.invoke(true)
                 latestOnPredictiveCommit?.invoke()
                 latestOnBack()
@@ -191,7 +191,7 @@ fun PredictiveBackScreen(
         } finally {
             if (!committed && progress.value > 0f) {
                 resetJob = gestureScope.launch {
-                    progress.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) {
+                    progress.animateTo(0f, ExpressiveMotion.spatialSlow()) {
                         notifyProgress(value)
                     }
                     notifyProgress(0f)

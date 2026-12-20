@@ -444,6 +444,8 @@ fun LocalMusicHub(
         enabled = !selectionActive && detailRoute != null,
         backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         resetKey = detailRoute,
+        // Overview and detail share a single list, so keep the parent from sliding off to a blank surface.
+        animateCommitExit = false,
         onBack = {
             detailRoute = null
             searchQuery = ""

@@ -5,6 +5,7 @@ import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
 
 import androidx.compose.ui.layout.layout
+import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedContent
@@ -12,8 +13,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -63,7 +62,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -2994,15 +2992,11 @@ fun SettingsScreen(
                             (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
                             ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
                         if (isForward) {
-                            slideInHorizontally(tween(220)) { width -> width }.togetherWith(
-                                slideOutHorizontally(tween(220)) { width -> -width / 4 },
-                            )
+                            ExpressiveMotion.forwardEnter().togetherWith(ExpressiveMotion.forwardExit())
                         } else if (isBack) {
-                            slideInHorizontally(tween(220)) { width -> -width / 4 }.togetherWith(
-                                slideOutHorizontally(tween(220)) { width -> width },
-                            )
+                            ExpressiveMotion.backEnter().togetherWith(ExpressiveMotion.backExit())
                         } else {
-                            fadeIn(tween(150)).togetherWith(fadeOut(tween(120)))
+                            fadeIn(ExpressiveMotion.effectsFast()).togetherWith(fadeOut(ExpressiveMotion.effectsFast()))
                         }
                     }
                 },
