@@ -51,6 +51,8 @@ object SkinParser {
             mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
             options = options.map { it.second },
+            pages = SkinPagesParser.pages(root["pages"]),
+            startup = SkinPagesParser.startup(root.obj("startup")),
         )
     }
 
@@ -271,7 +273,7 @@ object SkinParser {
         )
     }
 
-    private fun background(o: JsonObject?): SkinBackground {
+    internal fun background(o: JsonObject?): SkinBackground {
         if (o == null) return SkinBackground()
         val type = when (o.string("type")?.lowercase()) {
             "color" -> SkinBackgroundType.COLOR
