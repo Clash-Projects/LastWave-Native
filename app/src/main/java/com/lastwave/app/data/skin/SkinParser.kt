@@ -6,7 +6,6 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
 import java.io.File
@@ -384,10 +383,4 @@ object SkinParser {
         SkinPlayerElement.CONTROLS,
         SkinPlayerElement.ACTIONS,
     )
-
-    private fun JsonObject.obj(key: String) = this[key] as? JsonObject
-    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
-    private fun JsonObject.float(key: String) = (this[key] as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }
-    private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.booleanOrNull
-    private fun JsonObject.path(key: String) = sanitizePath(string(key))
 }
