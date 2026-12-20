@@ -1,0 +1,176 @@
+import Foundation
+import Observation
+
+@MainActor
+@Observable
+public final class AppSettingsStore {
+    public static let shared = AppSettingsStore()
+
+    private let defaults: UserDefaults
+
+    // Theme
+    public var themeMode: ThemeMode { didSet { defaults.set(themeMode.rawValue, forKey: "lw_themeMode") } }
+    public var amoledPureBlack: Bool { didSet { defaults.set(amoledPureBlack, forKey: "lw_amoled") } }
+    public var accentMode: AccentMode { didSet { defaults.set(accentMode.rawValue, forKey: "lw_accentMode") } }
+    public var selectedPaletteID: String { didSet { defaults.set(selectedPaletteID, forKey: "lw_palette_id") } }
+    public var customAccentHex: String { didSet { defaults.set(customAccentHex, forKey: "lw_accent_hex") } }
+    public var liquidGlassEnabled: Bool { didSet { defaults.set(liquidGlassEnabled, forKey: "lw_liquidGlass") } }
+    public var uiHapticsEnabled: Bool { didSet { defaults.set(uiHapticsEnabled, forKey: "lw_ui_haptics") } }
+
+    // Audio
+    public var crossfadeSeconds: Double { didSet { defaults.set(crossfadeSeconds, forKey: "lw_crossfade") } }
+    public var automixEnabled: Bool { didSet { defaults.set(automixEnabled, forKey: "lw_automix") } }
+    public var mixShape: MixShape { didSet { defaults.set(mixShape.rawValue, forKey: "lw_mix_shape") } }
+    public var skipSilenceEnabled: Bool { didSet { defaults.set(skipSilenceEnabled, forKey: "lw_skip_silence") } }
+    public var replayGainEnabled: Bool { didSet { defaults.set(replayGainEnabled, forKey: "lw_replay_gain") } }
+    public var preferredHiResOutput: Bool { didSet { defaults.set(preferredHiResOutput, forKey: "lw_hires_output") } }
+    public var sponsorBlockEnabled: Bool { didSet { defaults.set(sponsorBlockEnabled, forKey: "lw_sponsorblock") } }
+    public var canvasVideoEnabled: Bool { didSet { defaults.set(canvasVideoEnabled, forKey: "lw_canvas_video") } }
+    public var canvasOnCellular: Bool { didSet { defaults.set(canvasOnCellular, forKey: "lw_canvas_cellular") } }
+
+    // Haptics
+    public var musicHaptics: MusicHapticsConfig { didSet { saveCodable(musicHaptics, key: "lw_music_haptics") } }
+
+    // Equalizer
+    public var equalizer: EqualizerSettings { didSet { saveCodable(equalizer, key: "lw_eq_settings") } }
+
+    // Lyrics
+    public var lyricsOffsetMs: Int { didSet { defaults.set(lyricsOffsetMs, forKey: "lw_lyrics_offset") } }
+    public var autoRomanize: Bool { didSet { defaults.set(autoRomanize, forKey: "lw_auto_romanize") } }
+    public var autoTranslate: Bool { didSet { defaults.set(autoTranslate, forKey: "lw_auto_translate") } }
+    public var translationTargetLanguage: String { didSet { defaults.set(translationTargetLanguage, forKey: "lw_trans_lang") } }
+    public var boldLyricsFont: Bool { didSet { defaults.set(boldLyricsFont, forKey: "lw_bold_lyrics") } }
+
+    // Integrations
+    public var ytAccountName: String?
+    public var ytChannelHandle: String?
+    public var ytIsConnected: Bool = false
+    public var lastFmUsername: String? { didSet { defaults.set(lastFmUsername, forKey: "lw_lastfm_user") } }
+    public var lastFmIsConnected: Bool = false
+    public var spotifyIsConnected: Bool = false
+    public var listenBrainzToken: String { didSet { KeychainHelper.set(listenBrainzToken, account: "listenbrainz_token") } }
+    public var discordPresenceEnabled: Bool { didSet { defaults.set(discordPresenceEnabled, forKey: "lw_discord_enabled") } }
+    public var discordShowWhenPaused: Bool { didSet { defaults.set(discordShowWhenPaused, forKey: "lw_discord_paused") } }
+    public var discordIsConnected: Bool = false
+    public var jamServerURL: String { didSet { defaults.set(jamServerURL, forKey: "lw_jam_server") } }
+    public var jamDisplayName: String { didSet { defaults.set(jamDisplayName, forKey: "lw_jam_name") } }
+
+    public init() {
+        let d = UserDefaults(suiteName: SharedConstants.appGroupID) ?? .standard
+        self.defaults = d
+        self.themeMode = ThemeMode(rawValue: d.string(forKey: "lw_themeMode") ?? "") ?? .dark
+        self.amoledPureBlack = d.bool(forKey: "lw_amoled")
+        self.accentMode = AccentMode(rawValue: d.string(forKey: "lw_accentMode") ?? "") ?? .dynamic
+        self.selectedPaletteID = d.string(forKey: "lw_palette_id") ?? "lastwave"
+        self.customAccentHex = d.string(forKey: "lw_accent_hex") ?? "#C9FB00"
+        self.liquidGlassEnabled = d.object(forKey: "lw_liquidGlass") as? Bool ?? true
+        self.uiHapticsEnabled = d.object(forKey: "lw_ui_haptics") as? Bool ?? true
+        self.crossfadeSeconds = d.object(forKey: "lw_crossfade") as? Double ?? 6.0
+        self.automixEnabled = d.object(forKey: "lw_automix") as? Bool ?? true
+        self.mixShape = MixShape(rawValue: d.string(forKey: "lw_mix_shape") ?? "") ?? .equalPower
+        self.skipSilenceEnabled = d.bool(forKey: "lw_skip_silence")
+        self.replayGainEnabled = d.object(forKey: "lw_replay_gain") as? Bool ?? true
+        self.preferredHiResOutput = d.object(forKey: "lw_hires_output") as? Bool ?? true
+        self.sponsorBlockEnabled = d.object(forKey: "lw_sponsorblock") as? Bool ?? true
+        self.canvasVideoEnabled = d.object(forKey: "lw_canvas_video") as? Bool ?? true
+        self.canvasOnCellular = d.bool(forKey: "lw_canvas_cellular")
+        self.musicHaptics = Self.loadCodable(MusicHapticsConfig.self, key: "lw_music_haptics", from: d) ?? MusicHapticsConfig()
+        self.equalizer = Self.loadCodable(EqualizerSettings.self, key: "lw_eq_settings", from: d) ?? EqualizerSettings()
+        self.lyricsOffsetMs = d.integer(forKey: "lw_lyrics_offset")
+        self.autoRomanize = d.bool(forKey: "lw_auto_romanize")
+        self.autoTranslate = d.bool(forKey: "lw_auto_translate")
+        self.translationTargetLanguage = d.string(forKey: "lw_trans_lang") ?? "en"
+        self.boldLyricsFont = d.bool(forKey: "lw_bold_lyrics")
+        self.lastFmUsername = d.string(forKey: "lw_lastfm_user")
+        self.listenBrainzToken = KeychainHelper.get(account: "listenbrainz_token") ?? ""
+        self.discordPresenceEnabled = d.bool(forKey: "lw_discord_enabled")
+        self.discordShowWhenPaused = d.bool(forKey: "lw_discord_paused")
+        self.jamServerURL = d.string(forKey: "lw_jam_server") ?? JamClient.defaultWSURL
+        self.jamDisplayName = d.string(forKey: "lw_jam_name") ?? "Listener"
+        self.spotifyIsConnected = !(KeychainHelper.get(account: "spotify_personal_token") ?? "").isEmpty
+        self.lastFmIsConnected = !(KeychainHelper.get(account: "lastfm_session_key") ?? "").isEmpty
+        Task { await refreshAuthStatuses() }
+    }
+
+    public func refreshAuthStatuses() async {
+        let conn = await InnerTubeAuthManager.shared.currentConnection()
+        ytIsConnected = conn.isConnected
+        ytAccountName = conn.isConnected ? conn.accountName : nil
+        ytChannelHandle = conn.channelHandle
+        discordIsConnected = await DiscordPresenceClient.shared.connectionStatus()
+    }
+
+    public func selectPalette(_ id: String, accentHex: String? = nil) {
+        selectedPaletteID = id
+        accentMode = .manual
+        if let hex = accentHex { customAccentHex = hex }
+    }
+
+    public func toggleMusicHaptics() {
+        var cfg = musicHaptics
+        cfg.enabled.toggle()
+        musicHaptics = cfg
+    }
+
+    public func updateEqualizer(_ settings: EqualizerSettings) {
+        equalizer = settings
+    }
+
+    public func saveUserEqPreset(name: String) -> Bool {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, clean.count <= EqualizerConstants.maxPresetNameLength,
+              equalizer.userPresets.count < EqualizerConstants.maxUserPresets else { return false }
+        var next = equalizer
+        next.userPresets.removeAll { $0.name.lowercased() == clean.lowercased() }
+        next.userPresets.append(EqPreset(name: clean, gainsDb: next.gainsDb))
+        next.presetName = clean
+        equalizer = next
+        return true
+    }
+
+    public func deleteUserEqPreset(name: String) {
+        var next = equalizer
+        next.userPresets.removeAll { $0.name == name }
+        if next.presetName == name { next.presetName = EqualizerConstants.customName }
+        equalizer = next
+    }
+
+    public func applyAutoEq(name: String, peq: PeqSettings) {
+        var next = equalizer
+        next.enabled = true
+        next.activeAutoEqName = name
+        next.presetName = name
+        next.peqFilters = peq.filters
+        next.preampDb = Float(peq.preampDb)
+        next.gainsDb = PeqMath.fitTo15Bands(peq)
+        equalizer = next
+    }
+
+    public func saveSpotifyToken(_ token: String) {
+        let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { KeychainHelper.delete(account: "spotify_personal_token"); spotifyIsConnected = false }
+        else { KeychainHelper.set(trimmed, account: "spotify_personal_token"); spotifyIsConnected = true }
+    }
+
+    public func spotifyToken() -> String? { KeychainHelper.get(account: "spotify_personal_token") }
+
+    public func saveLastFmCredentials(apiKey: String, apiSecret: String, sessionKey: String, username: String) async {
+        await LastFmClient.shared.saveCredentials(apiKey: apiKey, apiSecret: apiSecret, sessionKey: sessionKey)
+        lastFmUsername = username
+        lastFmIsConnected = !sessionKey.isEmpty
+    }
+
+    public func saveDiscordToken(_ token: String) async {
+        await DiscordPresenceClient.shared.saveToken(token)
+        discordIsConnected = await DiscordPresenceClient.shared.connectionStatus()
+    }
+
+    private func saveCodable<T: Encodable>(_ value: T, key: String) {
+        if let data = try? JSONEncoder().encode(value) { defaults.set(data, forKey: key) }
+    }
+
+    private static func loadCodable<T: Decodable>(_ type: T.Type, key: String, from defaults: UserDefaults) -> T? {
+        guard let data = defaults.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(T.self, from: data)
+    }
+}

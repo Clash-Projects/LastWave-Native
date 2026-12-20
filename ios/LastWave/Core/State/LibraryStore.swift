@@ -1,0 +1,229 @@
+import Foundation
+import Observation
+import SwiftData
+
+@MainActor
+@Observable
+public final class LibraryStore {
+    public static let shared = LibraryStore()
+
+    public var playlists: [SavedPlaylistDTO] = []
+    public var likedTracks: [PlayableTrack] = []
+    public var downloads: [DownloadedTrackDTO] = []
+    public var history: [ListeningHistoryDTO] = []
+    public var stats = ListeningStatsDTO()
+    public var searchHistory: [String] = []
+    public var activeDownloads: [String: Double] = [:]
+    public var isSyncingYTM = false
+    public var lastError: String?
+
+    private var container: ModelContainer?
+    private let defaults = UserDefaults(suiteName: SharedConstants.appGroupID) ?? .standard
+
+    public init() {
+        self.searchHistory = defaults.stringArray(forKey: "lw_search_history") ?? []
+        self.likedTracks = (defaults.data(forKey: "lw_liked_tracks").flatMap { try? JSONDecoder().decode([PlayableTrack].self, from: $0) }) ?? []
+        self.container = try? LastWaveDatabase.makeContainer()
+        reload()
+    }
+
+    public func attachContainer(_ container: ModelContainer) {
+        self.container = container
+        reload()
+    }
+
+    public func reload() {
+        guard let ctx = container?.mainContext else { return }
+        let plDesc = FetchDescriptor<SavedPlaylistModel>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        playlists = ((try? ctx.fetch(plDesc)) ?? []).map { $0.toDTO() }
+        let dlDesc = FetchDescriptor<DownloadedTrackModel>(sortBy: [SortDescriptor(\.downloadedAt, order: .reverse)])
+        downloads = ((try? ctx.fetch(dlDesc)) ?? []).map { $0.toDTO() }
+        let hiDesc = FetchDescriptor<ListeningHistoryModel>(sortBy: [SortDescriptor(\.listenedAt, order: .reverse)])
+        history = Array(((try? ctx.fetch(hiDesc)) ?? []).prefix(200).map { $0.toDTO() })
+        let stDesc = FetchDescriptor<SongPlayStatsModel>(sortBy: [SortDescriptor(\.totalPlayTimeMs, order: .reverse)])
+        let statRows = ((try? ctx.fetch(stDesc)) ?? []).prefix(50).map {
+            TrackStatRow(id: $0.trackKey, title: $0.title, artist: $0.artist, artworkURL: $0.artworkURL, playCount: $0.playCount, totalPlayTimeMs: $0.totalPlayTimeMs)
+        }
+        let totalMs = statRows.reduce(Int64(0)) { $0 + $1.totalPlayTimeMs }
+        stats = ListeningStatsDTO(totalScrobbles: history.count, estimatedMinutes: Int(totalMs / 60_000), topTracks: Array(statRows), recentListens: history)
+    }
+
+    public func isLiked(_ track: PlayableTrack) -> Bool {
+        likedTracks.contains { $0.id == track.id || $0.normalizedKey == track.normalizedKey }
+    }
+
+    public func toggleLike(_ track: PlayableTrack) {
+        let nowLiked: Bool
+        if let idx = likedTracks.firstIndex(where: { $0.id == track.id || $0.normalizedKey == track.normalizedKey }) {
+            likedTracks.remove(at: idx); nowLiked = false
+        } else {
+            likedTracks.insert(track, at: 0); nowLiked = true
+        }
+        if let data = try? JSONEncoder().encode(likedTracks) { defaults.set(data, forKey: "lw_liked_tracks") }
+        if let vid = track.videoId {
+            Task { _ = await InnerTubeAPI.shared.setVideoLike(videoId: vid, liked: nowLiked) }
+        }
+    }
+
+    public func createPlaylist(title: String, subtitle: String = "", mode: String = "custom", tracks: [PlayableTrack] = []) {
+        guard let ctx = container?.mainContext else { return }
+        let json = (try? JSONEncoder().encode(tracks)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let model = SavedPlaylistModel(title: title, subtitle: subtitle, mode: mode, tracksJSON: json)
+        ctx.insert(model); try? ctx.save(); reload()
+    }
+
+    public func deletePlaylist(id: String) {
+        guard let ctx = container?.mainContext else { return }
+        let desc = FetchDescriptor<SavedPlaylistModel>(predicate: #Predicate { $0.playlistId == id })
+        if let found = try? ctx.fetch(desc) { for m in found { ctx.delete(m) }; try? ctx.save(); reload() }
+    }
+
+    public func addTrack(_ track: PlayableTrack, toPlaylistId id: String) {
+        guard let ctx = container?.mainContext else { return }
+        let desc = FetchDescriptor<SavedPlaylistModel>(predicate: #Predicate { $0.playlistId == id })
+        guard let model = (try? ctx.fetch(desc))?.first else { return }
+        var current = model.toDTO().tracks
+        if !current.contains(where: { $0.id == track.id }) { current.append(track) }
+        model.tracksJSON = (try? JSONEncoder().encode(current)).flatMap { String(data: $0, encoding: .utf8) } ?? model.tracksJSON
+        try? ctx.save(); reload()
+    }
+
+    public func removeTrack(at index: Int, fromPlaylistId id: String) {
+        guard let ctx = container?.mainContext else { return }
+        let desc = FetchDescriptor<SavedPlaylistModel>(predicate: #Predicate { $0.playlistId == id })
+        guard let model = (try? ctx.fetch(desc))?.first else { return }
+        var current = model.toDTO().tracks
+        guard current.indices.contains(index) else { return }
+        current.remove(at: index)
+        model.tracksJSON = (try? JSONEncoder().encode(current)).flatMap { String(data: $0, encoding: .utf8) } ?? model.tracksJSON
+        try? ctx.save(); reload()
+    }
+
+    public func recordListen(track: PlayableTrack, durationMs: Int64) {
+        guard let ctx = container?.mainContext else { return }
+        let key = track.normalizedKey
+        let eventId = HTTPClient.sha256Hex("local|\(key)|\(Int(Date().timeIntervalSince1970))")
+        ctx.insert(ListeningHistoryModel(eventId: eventId, trackKey: key, title: track.title, artist: track.artist, album: track.album ?? "", listenedAt: Date(), durationMs: durationMs))
+        let stDesc = FetchDescriptor<SongPlayStatsModel>(predicate: #Predicate { $0.trackKey == key })
+        if let existing = (try? ctx.fetch(stDesc))?.first {
+            existing.playCount += 1; existing.totalPlayTimeMs += max(0, durationMs); existing.lastPlayedAt = Date()
+        } else {
+            ctx.insert(SongPlayStatsModel(trackKey: key, title: track.title, artist: track.artist, videoId: track.videoId, artworkURL: track.artworkURL, totalPlayTimeMs: max(0, durationMs), playCount: 1, lastPlayedAt: Date()))
+        }
+        try? ctx.save(); reload()
+    }
+
+    public func isDownloaded(_ track: PlayableTrack) -> Bool {
+        downloads.contains { $0.trackKey == track.normalizedKey }
+    }
+
+    public func localDownload(for track: PlayableTrack) -> DownloadedTrackDTO? {
+        downloads.first { $0.trackKey == track.normalizedKey }
+    }
+
+    public func downloadTrack(_ track: PlayableTrack) {
+        let key = track.normalizedKey
+        guard activeDownloads[key] == nil else { return }
+        activeDownloads[key] = 0.01
+        Task {
+            do {
+                let dto = try await DownloadManager.shared.download(track: track) { prog in
+                    Task { @MainActor in LibraryStore.shared.activeDownloads[key] = prog }
+                }
+                activeDownloads.removeValue(forKey: key)
+                if let ctx = container?.mainContext {
+                    ctx.insert(DownloadedTrackModel(
+                        trackKey: dto.trackKey, title: dto.title, artist: dto.artist, album: dto.album,
+                        artworkURL: dto.artworkURL, filePath: dto.filePath, fileSizeBytes: dto.fileSizeBytes,
+                        formatBadge: dto.formatBadge, durationMs: dto.durationMs, bitrateKbps: dto.bitrateKbps,
+                        isLossless: dto.isLossless, syncedLyrics: dto.syncedLyrics, plainLyrics: dto.plainLyrics
+                    ))
+                    try? ctx.save()
+                }
+                reload()
+            } catch {
+                activeDownloads.removeValue(forKey: key)
+                lastError = error.localizedDescription
+            }
+        }
+    }
+
+    public func deleteDownload(trackKey: String) {
+        guard let ctx = container?.mainContext else { return }
+        let desc = FetchDescriptor<DownloadedTrackModel>(predicate: #Predicate { $0.trackKey == trackKey })
+        if let found = try? ctx.fetch(desc) {
+            for m in found {
+                let path = m.filePath
+                Task { await DownloadManager.shared.deleteFile(at: path) }
+                ctx.delete(m)
+            }
+            try? ctx.save(); reload()
+        }
+    }
+
+    public func saveEditedTags(_ tags: AudioTagData) async -> Bool {
+        let url = URL(fileURLWithPath: tags.filePath)
+        let ok = AudioTagWriter.embedMetadata(
+            fileURL: url, title: tags.title, artist: tags.artist, album: tags.album,
+            lyrics: tags.lyrics, date: tags.date, genre: tags.genre, trackNumber: Int(tags.trackNumber)
+        )
+        if ok, let ctx = container?.mainContext {
+            let path = tags.filePath
+            let desc = FetchDescriptor<DownloadedTrackModel>(predicate: #Predicate { $0.filePath == path })
+            if let model = (try? ctx.fetch(desc))?.first {
+                model.title = tags.title; model.artist = tags.artist; model.album = tags.album
+                model.syncedLyrics = tags.lyrics.contains("[") ? tags.lyrics : model.syncedLyrics
+                model.plainLyrics = tags.lyrics
+                try? ctx.save(); reload()
+            }
+        }
+        return ok
+    }
+
+    public func importSpotifyPlaylist(urlOrId: String, onProgress: @escaping @Sendable (MatchProgress) -> Void) async throws -> ExternalImportResult {
+        let preview = try await PlaylistImporters.shared.fetchSpotifyPlaylist(urlOrId: urlOrId, personalToken: AppSettingsStore.shared.spotifyToken())
+        let res = await PlaylistImporters.shared.matchRows(preview, onProgress: onProgress)
+        if !res.tracks.isEmpty { createPlaylist(title: res.suggestedTitle, subtitle: "Imported from Spotify", mode: "imported", tracks: res.tracks) }
+        return res
+    }
+
+    public func importAppleMusicPlaylist(urlOrId: String, onProgress: @escaping @Sendable (MatchProgress) -> Void = { _ in }) async throws -> ExternalImportResult {
+        let preview = try await PlaylistImporters.shared.fetchAppleMusicPlaylist(urlOrId: urlOrId)
+        let res = await PlaylistImporters.shared.matchRows(preview, onProgress: onProgress)
+        if !res.tracks.isEmpty { createPlaylist(title: res.suggestedTitle, subtitle: "Imported from Apple Music", mode: "imported", tracks: res.tracks) }
+        return res
+    }
+
+    public func importCSVPlaylist(title: String, csv: String) async -> ExternalImportResult {
+        let preview = PlaylistImporters.parseCSV(title: title, csv: csv)
+        let res = await PlaylistImporters.shared.matchRows(preview)
+        if !res.tracks.isEmpty { createPlaylist(title: title, subtitle: "Imported from CSV", mode: "imported", tracks: res.tracks) }
+        return res
+    }
+
+    public func syncWithYouTubeMusic() async {
+        guard await InnerTubeAuthManager.shared.isConnected() else { return }
+        isSyncingYTM = true; defer { isSyncingYTM = false }
+        let remote = await InnerTubeAPI.shared.fetchLibraryPlaylists()
+        for entity in remote.prefix(12) {
+            guard let pl = try? await InnerTubeAPI.shared.fetchPlaylist(entity.browseId, maxTracks: 100) else { continue }
+            if !playlists.contains(where: { $0.title == pl.title }) {
+                createPlaylist(title: pl.title, subtitle: "YouTube Music", mode: "ytm_sync", tracks: pl.tracks)
+            }
+        }
+    }
+
+    public func recordSearchQuery(_ q: String) {
+        let t = q.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        searchHistory.removeAll { $0.lowercased() == t.lowercased() }
+        searchHistory.insert(t, at: 0)
+        searchHistory = Array(searchHistory.prefix(15))
+        defaults.set(searchHistory, forKey: "lw_search_history")
+    }
+
+    public func clearSearchHistory() {
+        searchHistory = []
+        defaults.removeObject(forKey: "lw_search_history")
+    }
+}

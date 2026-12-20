@@ -1,0 +1,141 @@
+import SwiftUI
+
+public struct SyncedLyricsView: View {
+    @Environment(PlayerStore.self) private var player
+    @Environment(AppSettingsStore.self) private var settings
+
+    let theme: ResolvedTheme
+    var onShareSelected: () -> Void
+
+    public var body: some View {
+        VStack(spacing: 8) {
+            controlsBar
+            content
+        }
+    }
+
+    private var controlsBar: some View {
+        HStack(spacing: 10) {
+            if case .loaded(let payload) = player.lyrics, let src = payload.source {
+                Text(src.uppercased())
+                    .font(.system(size: 10, weight: .bold))
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(.white.opacity(0.14), in: Capsule())
+            }
+            Spacer()
+            Button { player.toggleRomanization() } label: {
+                Text("ROM")
+                    .font(.system(size: 10, weight: .bold))
+                    .padding(.horizontal, 8).padding(.vertical, 5)
+                    .background(settings.autoRomanize ? theme.accent : .white.opacity(0.12), in: Capsule())
+                    .foregroundStyle(settings.autoRomanize ? theme.accent.contrastingForeground : .white)
+            }
+            Button { player.toggleTranslation() } label: {
+                Image(systemName: "translate")
+                    .font(.caption.weight(.semibold))
+                    .padding(6)
+                    .background(settings.autoTranslate ? theme.accent : .white.opacity(0.12), in: Circle())
+                    .foregroundStyle(settings.autoTranslate ? theme.accent.contrastingForeground : .white)
+            }
+            Button { player.adjustLyricsOffset(byMs: -250) } label: {
+                Text("-0.25s").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+            }
+            Button { player.adjustLyricsOffset(byMs: 250) } label: {
+                Text("+0.25s").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
+            }
+            Button(action: onShareSelected) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.caption.weight(.semibold))
+                    .padding(6)
+                    .background(.white.opacity(0.12), in: Circle())
+                    .foregroundStyle(.white)
+            }
+            .accessibilityLabel("Share Lyric Card")
+        }
+        .padding(.horizontal, 20)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch player.lyrics {
+        case .idle, .loading:
+            ProgressView("Fetching lyrics...")
+                .tint(.white)
+                .foregroundStyle(.white.opacity(0.8))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        case .empty:
+            ContentUnavailableView("No Lyrics", systemImage: "text.quote", description: Text("LRCLIB had no lyrics for this track."))
+                .foregroundStyle(.white.opacity(0.85))
+        case .error(let msg):
+            ContentUnavailableView("Lyrics Unavailable", systemImage: "exclamationmark.triangle", description: Text(msg))
+                .foregroundStyle(.white.opacity(0.85))
+        case .loaded(let payload):
+            if payload.isInstrumental {
+                VStack(spacing: 10) {
+                    Image(systemName: "music.quarternote.3").font(.largeTitle).foregroundStyle(theme.accent)
+                    Text("Instrumental").font(.title3.bold()).foregroundStyle(.white)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView(showsIndicators: false) {
+                        LazyVStack(alignment: payload.isRTL ? .trailing : .leading, spacing: 18) {
+                            ForEach(Array(payload.lines.enumerated()), id: \.element.id) { idx, line in
+                                lyricRow(line, isActive: payload.isSynced && idx == player.activeLyricIndex, isPast: payload.isSynced && idx < player.activeLyricIndex)
+                                    .id(idx)
+                                    .onTapGesture {
+                                        if payload.isSynced { player.seek(toMs: line.timeMs) }
+                                    }
+                            }
+                            Spacer(minLength: 140)
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 28)
+                    }
+                    .mask(
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0),
+                                .init(color: .black, location: 0.12),
+                                .init(color: .black, location: 0.88),
+                                .init(color: .clear, location: 1),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .onChange(of: player.activeLyricIndex) { _, newIdx in
+                        withAnimation(ExpressiveMotion.gentle) {
+                            proxy.scrollTo(newIdx, anchor: .center)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func lyricRow(_ line: LyricLine, isActive: Bool, isPast: Bool) -> some View {
+        VStack(alignment: line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading), spacing: 4) {
+            Text(line.text)
+                .font(.system(size: isActive ? 26 : 21, weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold, design: .rounded))
+                .foregroundStyle(isActive ? Color.white : Color.white.opacity(isPast ? 0.36 : 0.48))
+                .shadow(color: isActive ? theme.accent.opacity(0.65) : .clear, radius: isActive ? 14 : 0)
+                .scaleEffect(isActive ? 1.02 : 1.0, anchor: line.isRTL ? .trailing : .leading)
+                .blur(radius: isActive ? 0 : 0.7)
+                .multilineTextAlignment(line.isRTL ? .trailing : .leading)
+                .animation(ExpressiveMotion.spring, value: isActive)
+
+            if settings.autoRomanize, let rom = line.transliteration, !rom.isEmpty {
+                Text(rom)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(theme.accent.opacity(isActive ? 0.92 : 0.50))
+            }
+            if settings.autoTranslate, let tr = line.translation, !tr.isEmpty {
+                Text(tr)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.white.opacity(isActive ? 0.82 : 0.42))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading))
+    }
+}

@@ -1,0 +1,109 @@
+import AppIntents
+import Foundation
+import WidgetKit
+
+/// Shared AppIntents compiled into BOTH `LastWave` and `LastWaveWidgets`.
+/// Main-app singletons are guarded with `#if !WIDGET_EXTENSION` so the widget
+/// extension compiles cleanly and routes actions via the App Group command queue.
+
+public struct PlayPauseIntent: AudioPlaybackIntent {
+    public static let title: LocalizedStringResource = "Play or Pause"
+    public static let description = IntentDescription("Toggle LastWave playback.")
+    public static let openAppWhenRun = false
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        await MainActor.run { PlayerStore.shared.togglePlayPause() }
+        #else
+        var snap = SharedStateStore.readSnapshot()
+        snap.isPlaying.toggle()
+        snap.updatedAtEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
+        SharedStateStore.writeSnapshot(snap)
+        SharedStateStore.enqueueCommand(WidgetPendingCommand(kind: .playPause))
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+        return .result()
+    }
+}
+
+public struct NextTrackIntent: AudioPlaybackIntent {
+    public static let title: LocalizedStringResource = "Next Track"
+    public static let description = IntentDescription("Skip to the next track in LastWave.")
+    public static let openAppWhenRun = false
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        await MainActor.run { PlayerStore.shared.skipNext() }
+        #else
+        SharedStateStore.enqueueCommand(WidgetPendingCommand(kind: .nextTrack))
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+        return .result()
+    }
+}
+
+public struct PreviousTrackIntent: AudioPlaybackIntent {
+    public static let title: LocalizedStringResource = "Previous Track"
+    public static let description = IntentDescription("Return to the previous track in LastWave.")
+    public static let openAppWhenRun = false
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        await MainActor.run { PlayerStore.shared.skipPrevious() }
+        #else
+        SharedStateStore.enqueueCommand(WidgetPendingCommand(kind: .previousTrack))
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+        return .result()
+    }
+}
+
+public struct ToggleFavoriteIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Toggle Favorite"
+    public static let description = IntentDescription("Like or unlike the current LastWave track.")
+    public static let openAppWhenRun = false
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        await MainActor.run { PlayerStore.shared.toggleFavoriteCurrent() }
+        #else
+        var snap = SharedStateStore.readSnapshot()
+        snap.isLiked.toggle()
+        snap.updatedAtEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
+        SharedStateStore.writeSnapshot(snap)
+        SharedStateStore.enqueueCommand(WidgetPendingCommand(kind: .toggleFavorite))
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+        return .result()
+    }
+}
+
+public struct ToggleMusicHapticsIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Toggle Music Haptics"
+    public static let description = IntentDescription("Enable or disable beat-synced Music Haptics in LastWave.")
+    public static let openAppWhenRun = false
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        #if !WIDGET_EXTENSION
+        await MainActor.run { PlayerStore.shared.toggleMusicHaptics() }
+        #else
+        var snap = SharedStateStore.readSnapshot()
+        snap.musicHapticsEnabled.toggle()
+        snap.updatedAtEpochMs = Int64(Date().timeIntervalSince1970 * 1000)
+        SharedStateStore.writeSnapshot(snap)
+        SharedStateStore.enqueueCommand(WidgetPendingCommand(kind: .toggleMusicHaptics))
+        WidgetCenter.shared.reloadAllTimelines()
+        #endif
+        return .result()
+    }
+}

@@ -1,0 +1,469 @@
+import Foundation
+
+public actor InnerTubeAPI {
+    public static let shared = InnerTubeAPI()
+    private let http: HTTPClient
+    private let auth: InnerTubeAuthManager
+
+    private struct WebConfig: Sendable {
+        let apiKey: String
+        let clientVersion: String
+        let visitorData: String?
+        let fetchedAt: Date
+    }
+    private struct CachedStream: Sendable {
+        let stream: YouTubeAudioStream
+        let cachedAtMs: Int64
+    }
+
+    private var webConfig: WebConfig?
+    private var lastConfigAttempt: Date?
+    private var streamCache: [String: CachedStream] = [:]
+    private var failedClientsUntil: [String: Int64] = [:]
+    private var lastSuccessfulClientID: String?
+
+    private static let legacyLangCodes = ["in": "id", "iw": "he", "ji": "yi"]
+    private static let pseudoRegions: Set<String> = ["XA", "XB", "XC", "ZZ"]
+    private static let unsupportedRegions: Set<String> = ["CN", "RU", "IR", "KP", "CU", "SY", "BY"]
+
+    public init(http: HTTPClient = .shared, auth: InnerTubeAuthManager = .shared) {
+        self.http = http
+        self.auth = auth
+    }
+
+    public func effectiveHlGl() -> (hl: String, gl: String) {
+        let locale = Locale.current
+        let rawLang = (locale.language.languageCode?.identifier ?? "en").lowercased()
+        let mapped = Self.legacyLangCodes[rawLang] ?? rawLang
+        let hl = (mapped.count >= 2 && mapped.count <= 3 && mapped.allSatisfy(\.isASCII)) ? mapped : "en"
+        let rawRegion = (locale.region?.identifier ?? "US").uppercased()
+        let gl: String
+        if rawRegion.count == 2 && rawRegion.allSatisfy({ $0.isASCII && $0.isLetter })
+            && !Self.pseudoRegions.contains(rawRegion) && !Self.unsupportedRegions.contains(rawRegion) {
+            gl = rawRegion
+        } else { gl = "US" }
+        return (hl, gl)
+    }
+
+    private func ensureWebConfig() async -> WebConfig {
+        if let cfg = webConfig, Date().timeIntervalSince(cfg.fetchedAt) < 1800,
+           let vd = cfg.visitorData, vd.count > 10 { return cfg }
+        if let last = lastConfigAttempt, Date().timeIntervalSince(last) < 30, let cfg = webConfig { return cfg }
+        lastConfigAttempt = Date()
+        let headers = ["User-Agent": InnerTubeConstants.webUserAgent, "Accept-Language": "en-US,en;q=0.9"]
+        if let url = URL(string: InnerTubeConstants.musicOrigin),
+           let (_, html) = try? await http.string(url: url, headers: headers) {
+            let apiKey = Self.firstMatch(in: html, pattern: #""INNERTUBE_API_KEY":"([^"]+)""#) ?? InnerTubeConstants.fallbackWebKey
+            let version = Self.firstMatch(in: html, pattern: #""INNERTUBE_CLIENT_VERSION":"([^"]+)""#) ?? InnerTubeConstants.fallbackWebVersion
+            let visitor = Self.firstMatch(in: html, pattern: #""VISITOR_DATA":"([^"]+)""#)
+            let cfg = WebConfig(apiKey: apiKey, clientVersion: version, visitorData: visitor, fetchedAt: Date())
+            webConfig = cfg
+            return cfg
+        }
+        let fb = WebConfig(apiKey: InnerTubeConstants.fallbackWebKey, clientVersion: InnerTubeConstants.fallbackWebVersion, visitorData: webConfig?.visitorData, fetchedAt: Date())
+        webConfig = fb
+        return fb
+    }
+
+    private func buildContext(client: PlayerClient, visitorData: String?, authenticated: Bool, onBehalfOfUser: String?) -> [String: Any] {
+        let (hl, gl) = effectiveHlGl()
+        var c: [String: Any] = ["clientName": client.name, "clientVersion": client.version, "hl": hl, "gl": gl]
+        if let vd = visitorData, !vd.isEmpty { c["visitorData"] = vd }
+        if let v = client.osName { c["osName"] = v }
+        if let v = client.osVersion { c["osVersion"] = v }
+        if let v = client.deviceMake { c["deviceMake"] = v }
+        if let v = client.deviceModel { c["deviceModel"] = v }
+        if let sdk = client.androidSdkVersion, let i = Int(sdk) { c["androidSdkVersion"] = i }
+        if let v = client.platform { c["platform"] = v }
+        if client.includeUserAgentInContext { c["userAgent"] = client.userAgent }
+        var ctx: [String: Any] = ["client": c]
+        if authenticated {
+            var u: [String: Any] = ["lockedSafetyMode": false]
+            if let d = onBehalfOfUser, !d.isEmpty { u["onBehalfOfUser"] = d }
+            ctx["user"] = u
+        }
+        return ctx
+    }
+
+    private func post(endpoint: String, base: String = InnerTubeConstants.musicAPI, body: [String: Any], client: PlayerClient? = nil, authenticated: Bool = false) async throws -> [String: Any] {
+        let cfg = await ensureWebConfig()
+        let key = client?.apiKey ?? cfg.apiKey
+        guard let url = URL(string: "\(base)/\(endpoint)?prettyPrint=false&key=\(key)") else { throw InnerTubeError.invalidResponse }
+        let conn = await auth.currentConnection()
+        let useAuth = authenticated && conn.isConnected
+        var payload = body
+        if payload["context"] == nil {
+            let webClient = PlayerClient(name: "WEB_REMIX", version: cfg.clientVersion, apiKey: cfg.apiKey, userAgent: InnerTubeConstants.webUserAgent, loginSupported: true)
+            payload["context"] = buildContext(client: client ?? webClient, visitorData: cfg.visitorData, authenticated: useAuth, onBehalfOfUser: conn.onBehalfOfUser)
+        }
+        var headers: [String: String] = [
+            "Content-Type": "application/json; charset=utf-8",
+            "User-Agent": client?.userAgent ?? InnerTubeConstants.webUserAgent,
+            "X-Youtube-Client-Name": client?.name == "ANDROID_MUSIC" ? "21" : "67",
+            "X-Youtube-Client-Version": client?.version ?? cfg.clientVersion,
+            "Origin": InnerTubeConstants.musicOrigin,
+            "Referer": "\(InnerTubeConstants.musicOrigin)/",
+        ]
+        if let vd = cfg.visitorData, !vd.isEmpty { headers["X-Goog-Visitor-Id"] = vd }
+        if useAuth { for (k, v) in await auth.authHeaders() { headers[k] = v } }
+        let data = try JSONSerialization.data(withJSONObject: payload)
+        let (code, text) = try await http.string(url: url, method: "POST", headers: headers, body: data, allowErrorStatus: true)
+        guard (200...299).contains(code) else { throw InnerTubeError.httpError(code) }
+        guard let jsonData = text.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any] else { throw InnerTubeError.invalidResponse }
+        return obj
+    }
+
+    public func fetchHomeShelves() async throws -> [HomeShelfModel] {
+        let authed = await auth.isConnected()
+        let root = try await post(endpoint: "browse", body: ["browseId": InnerTubeConstants.homeBrowseID], authenticated: authed)
+        return Self.parseHomeShelves(from: root)
+    }
+
+    public func search(query: String, params: String? = nil) async throws -> SearchResultsModel {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return SearchResultsModel() }
+        var body: [String: Any] = ["query": q]
+        if let params, !params.isEmpty { body["params"] = params }
+        return Self.parseSearchResults(from: try await post(endpoint: "search", body: body))
+    }
+
+    public func searchSongs(query: String, limit: Int = 20) async throws -> [PlayableTrack] {
+        let res = try await search(query: query, params: InnerTubeConstants.songSearchFilter)
+        if !res.songs.isEmpty { return Array(res.songs.prefix(limit)) }
+        let broad = try await search(query: query)
+        return Array((broad.songs + broad.videos).prefix(limit))
+    }
+
+    public func findBestMatch(title: String, artist: String) async -> PlayableTrack? {
+        let q = "\(artist) \(title)".trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty, let cands = try? await searchSongs(query: q, limit: 8), !cands.isEmpty else { return nil }
+        let tt = Self.normalizeMatch(title), ta = Self.normalizeMatch(artist)
+        return cands.max { Self.matchScore(track: $0, targetTitle: tt, targetArtist: ta) < Self.matchScore(track: $1, targetTitle: tt, targetArtist: ta) }
+    }
+
+    public func fetchRadio(videoId: String, limit: Int = 25) async throws -> [PlayableTrack] {
+        let root = try await post(endpoint: "next", body: ["videoId": videoId, "playlistId": "RDAMVM\(videoId)", "isAudioOnly": true, "enablePersistentPlaylistPanel": true])
+        var seen: Set<String> = [videoId]; var out: [PlayableTrack] = []
+        for t in Self.parseSongs(from: root) {
+            guard let id = t.videoId, seen.insert(id).inserted else { continue }
+            out.append(t)
+            if out.count >= limit { break }
+        }
+        return out
+    }
+
+    public func extractPlaylistId(from input: String) -> String {
+        let c = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let r = c.range(of: "list=") { return String(c[r.upperBound...].prefix { $0 != "&" && $0 != "#" }) }
+        if let r = c.range(of: "playlist/") { return String(c[r.upperBound...].prefix { $0 != "?" && $0 != "/" }) }
+        return c
+    }
+
+    public func fetchPlaylist(_ idOrURL: String, maxTracks: Int? = nil) async throws -> YouTubePlaylistResult {
+        let rawId = extractPlaylistId(from: idOrURL)
+        let browseId = (rawId == "LM" || rawId == "VLLM") ? InnerTubeConstants.likedBrowseID : (rawId.hasPrefix("VL") || rawId.hasPrefix("FE") ? rawId : "VL\(rawId)")
+        let authed = await auth.isConnected()
+        let root = try await post(endpoint: "browse", body: ["browseId": browseId], authenticated: authed)
+        var tracks = Self.parseSongs(from: root)
+        let title = Self.extractHeaderTitle(from: root) ?? (browseId == InnerTubeConstants.likedBrowseID ? "Liked Music" : "YouTube Playlist")
+        var token = Self.findContinuationToken(in: root)
+        var seenTokens: Set<String> = []; var pages = 0; var complete = true
+        while let tok = token, !tok.isEmpty, pages < InnerTubeConstants.maxContinuationPages {
+            if let maxTracks, tracks.count >= maxTracks { break }
+            if !seenTokens.insert(tok).inserted { complete = false; break }
+            do {
+                let page = try await post(endpoint: "browse", body: ["continuation": tok], authenticated: authed)
+                let ids = Set(tracks.compactMap(\.videoId))
+                tracks.append(contentsOf: Self.parseSongs(from: page).filter { t in guard let id = t.videoId else { return true }; return !ids.contains(id) })
+                token = Self.findContinuationToken(in: page); pages += 1
+            } catch { complete = false; break }
+        }
+        if let maxTracks { tracks = Array(tracks.prefix(maxTracks)) }
+        return YouTubePlaylistResult(id: rawId, title: title, author: nil, artworkURL: tracks.first?.artworkURL, trackCount: tracks.count, tracks: tracks, isComplete: complete)
+    }
+
+    public func fetchAccountInfo() async -> YtAccountInfo? {
+        guard await auth.isConnected(), let root = try? await post(endpoint: "account/account_menu", body: [:], authenticated: true),
+              let name = Self.findFirstString(in: root, key: "accountName") else { return nil }
+        let info = YtAccountInfo(accountName: name, channelHandle: Self.findFirstString(in: root, key: "channelHandle"), photoURL: Self.extractThumbnailURL(from: root))
+        await auth.updateAccountInfo(info); return info
+    }
+
+    public func setVideoLike(videoId: String, liked: Bool) async -> Bool {
+        guard await auth.isConnected() else { return false }
+        return (try? await post(endpoint: liked ? "like/like" : "like/removelike", body: ["target": ["videoId": videoId]], authenticated: true)) != nil
+    }
+
+    public func fetchLibraryPlaylists() async -> [BrowseEntity] {
+        guard await auth.isConnected(), let root = try? await post(endpoint: "browse", body: ["browseId": InnerTubeConstants.libraryPlaylistsBrowseID], authenticated: true) else { return [] }
+        return Self.parseEntities(from: root, defaultKind: .playlist)
+    }
+
+    // MARK: - Stream Resolution (VISIONOS -> ANDROID_VR -> TVHTML5_SIMPLY -> ANDROID_MUSIC -> TVHTML5)
+
+    public func resolveAudioStream(videoId: String, maxBitrateBps: Int? = nil) async throws -> YouTubeAudioStream {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        let authed = await auth.isConnected()
+        let scope = authed ? "auth" : "anon"
+        let cacheKey = "\(videoId)|\(scope)|\(maxBitrateBps ?? 0)"
+        if let cached = streamCache[cacheKey], cached.stream.isFresh(cachedAtMs: cached.cachedAtMs, nowMs: nowMs) {
+            return cached.stream
+        }
+        let cfg = await ensureWebConfig()
+        var ordered = PlayerClient.audioCatalog.filter { c in
+            if c.name == "WEB_REMIX" && !authed { return false }
+            if let until = failedClientsUntil["\(videoId)|\(c.key)"], until > nowMs { return false }
+            return true
+        }
+        if let last = lastSuccessfulClientID { ordered.sort { ($0.key == last ? 0 : 1) < ($1.key == last ? 0 : 1) } }
+        let conn = await auth.currentConnection()
+        var lastError: Error = InnerTubeError.noPlayableStream(videoId)
+
+        for client in ordered {
+            let base = client.useMusicPlayerEndpoint ? InnerTubeConstants.musicAPI : InnerTubeConstants.youtubeAPI
+            let body: [String: Any] = [
+                "videoId": videoId,
+                "context": buildContext(client: client, visitorData: cfg.visitorData, authenticated: authed && client.loginSupported, onBehalfOfUser: conn.onBehalfOfUser),
+                "contentCheckOk": true,
+                "racyCheckOk": true,
+            ]
+            do {
+                let root = try await post(endpoint: "player", base: base, body: body, client: client, authenticated: authed && client.loginSupported)
+                if let playability = root["playabilityStatus"] as? [String: Any],
+                   let status = playability["status"] as? String, status != "OK" {
+                    let reason = (playability["reason"] as? String ?? status).lowercased()
+                    if InnerTubeConstants.confirmedUnavailableReasons.contains(where: { reason.contains($0) }) {
+                        throw InnerTubeError.unplayable(playability["reason"] as? String ?? "Track unavailable")
+                    }
+                    failedClientsUntil["\(videoId)|\(client.key)"] = nowMs + InnerTubeConstants.clientCooldownMs
+                    continue
+                }
+                guard let streaming = root["streamingData"] as? [String: Any] else { continue }
+                let adaptive = streaming["adaptiveFormats"] as? [[String: Any]] ?? []
+                let muxed = streaming["formats"] as? [[String: Any]] ?? []
+                let cands = Self.pickAudioCandidates(adaptive: adaptive, muxed: muxed, maxBitrateBps: maxBitrateBps)
+                let reqHeaders = ["User-Agent": client.userAgent, "Origin": InnerTubeConstants.musicOrigin, "Referer": "\(InnerTubeConstants.musicOrigin)/"]
+                for cand in cands.prefix(4) {
+                    let probe = await http.probeStreamURL(cand.url, headers: reqHeaders)
+                    if probe.ok {
+                        let s = YouTubeAudioStream(
+                            videoId: videoId, url: cand.url, itag: cand.itag, mimeType: cand.mimeType,
+                            codec: cand.codec, bitrate: cand.bitrate, sampleRateHz: cand.sampleRateHz,
+                            durationMs: cand.durationMs, contentLength: cand.contentLength ?? probe.totalLength,
+                            isAdaptive: cand.isAdaptive, clientProfile: client.key, authScope: scope,
+                            requestHeaders: reqHeaders, expiresAtEpochMs: Self.parseExpiryMs(from: cand.url),
+                            userAgent: client.userAgent, isDRC: cand.isDRC
+                        )
+                        streamCache[cacheKey] = CachedStream(stream: s, cachedAtMs: nowMs)
+                        lastSuccessfulClientID = client.key
+                        return s
+                    }
+                }
+                failedClientsUntil["\(videoId)|\(client.key)"] = nowMs + InnerTubeConstants.clientCooldownMs
+            } catch let err as InnerTubeError {
+                lastError = err
+                if case .unplayable = err { throw err }
+            } catch {
+                lastError = error
+                failedClientsUntil["\(videoId)|\(client.key)"] = nowMs + InnerTubeConstants.clientCooldownMs
+            }
+        }
+        throw lastError
+    }
+
+    public func reportPlaybackFailure(videoId: String, stream: YouTubeAudioStream?) {
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        if let stream { failedClientsUntil["\(videoId)|\(stream.clientProfile)"] = nowMs + InnerTubeConstants.clientCooldownMs }
+        streamCache = streamCache.filter { !$0.key.hasPrefix("\(videoId)|") }
+    }
+
+    private struct AudioCandidate {
+        let url: URL; let itag: Int?; let mimeType: String?; let codec: String?
+        let bitrate: Int; let sampleRateHz: Int?; let durationMs: Int64?; let contentLength: Int64?
+        let isAdaptive: Bool; let isDRC: Bool
+    }
+
+    private static func pickAudioCandidates(adaptive: [[String: Any]], muxed: [[String: Any]], maxBitrateBps: Int?) -> [AudioCandidate] {
+        var out: [AudioCandidate] = []
+        for (list, isAdaptive) in [(adaptive, true), (muxed, false)] {
+            for f in list {
+                guard let urlStr = f["url"] as? String, let url = URL(string: urlStr) else { continue }
+                let mime = (f["mimeType"] as? String)?.lowercased() ?? ""
+                guard mime.hasPrefix("audio/") || !isAdaptive else { continue }
+                let bitrate = (f["averageBitrate"] as? Int) ?? (f["bitrate"] as? Int) ?? 0
+                if let maxBitrateBps, bitrate > maxBitrateBps { continue }
+                let codec = firstMatch(in: mime, pattern: #"codecs?=["']([^"']+)["']"#)
+                out.append(AudioCandidate(
+                    url: url, itag: f["itag"] as? Int, mimeType: mime, codec: codec, bitrate: bitrate,
+                    sampleRateHz: (f["audioSampleRate"] as? String).flatMap(Int.init),
+                    durationMs: (f["approxDurationMs"] as? String).flatMap(Int64.init),
+                    contentLength: (f["contentLength"] as? String).flatMap(Int64.init),
+                    isAdaptive: isAdaptive, isDRC: (f["isDrc"] as? Bool) ?? false
+                ))
+            }
+        }
+        return out.sorted { a, b in
+            if a.isDRC != b.isDRC { return !a.isDRC }
+            if a.isAdaptive != b.isAdaptive { return a.isAdaptive }
+            if a.bitrate != b.bitrate { return a.bitrate > b.bitrate }
+            return ((a.mimeType?.contains("mp4") == true) ? 1 : 0) > ((b.mimeType?.contains("mp4") == true) ? 1 : 0)
+        }
+    }
+
+    private static func parseExpiryMs(from url: URL) -> Int64? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "expire" }?.value.flatMap(Int64.init).map { $0 * 1000 }
+    }
+
+    private static func parseHomeShelves(from root: Any) -> [HomeShelfModel] {
+        var shelves: [HomeShelfModel] = []
+        walkDictionaries(root) { dict in
+            if let shelf = dict["musicCarouselShelfRenderer"] as? [String: Any] {
+                let header = (shelf["header"] as? [String: Any])?["musicCarouselShelfBasicHeaderRenderer"] as? [String: Any]
+                let title = runsText(header?["title"]) ?? "Recommended"
+                let items = (shelf["contents"] as? [[String: Any]] ?? []).compactMap(parseHomeItem)
+                if !items.isEmpty { shelves.append(HomeShelfModel(id: "\(title)|\(shelves.count)", title: title, items: items)) }
+            }
+        }
+        return shelves
+    }
+
+    private static func parseHomeItem(from w: [String: Any]) -> HomeCardItem? {
+        if let two = w["musicTwoRowItemRenderer"] as? [String: Any] {
+            let title = runsText(two["title"]) ?? ""
+            guard !title.isEmpty else { return nil }
+            let nav = two["navigationEndpoint"] as? [String: Any]
+            let vid = (nav?["watchEndpoint"] as? [String: Any])?["videoId"] as? String
+            let bid = (nav?["browseEndpoint"] as? [String: Any])?["browseId"] as? String
+            let kind: BrowseEntityKind = vid != nil ? .track : (bid?.hasPrefix("UC") == true ? .artist : (bid?.hasPrefix("MPREb") == true ? .album : .playlist))
+            return HomeCardItem(title: title, subtitle: runsText(two["subtitle"]) ?? "", artworkURL: extractThumbnailURL(from: two), kind: kind, videoId: vid, browseId: bid, playlistId: bid)
+        }
+        if let resp = w["musicResponsiveListItemRenderer"] as? [String: Any], let t = parseResponsiveSong(resp) {
+            return HomeCardItem(title: t.title, subtitle: t.artist, artworkURL: t.artworkURL, kind: .track, videoId: t.videoId, durationSeconds: t.durationMs.map { Int($0 / 1000) })
+        }
+        return nil
+    }
+
+    private static func parseSearchResults(from root: Any) -> SearchResultsModel {
+        let songs = parseSongs(from: root)
+        let ents = parseEntities(from: root, defaultKind: .playlist)
+        return SearchResultsModel(songs: songs, videos: [], artists: ents.filter { $0.kind == .artist }, albums: ents.filter { $0.kind == .album }, playlists: ents.filter { $0.kind == .playlist })
+    }
+
+    private static func parseSongs(from root: Any) -> [PlayableTrack] {
+        var out: [PlayableTrack] = []; var seen: Set<String> = []
+        walkDictionaries(root) { d in
+            if let r = d["musicResponsiveListItemRenderer"] as? [String: Any], let t = parseResponsiveSong(r), let vid = t.videoId, seen.insert(vid).inserted {
+                out.append(t)
+            } else if let p = d["playlistPanelVideoRenderer"] as? [String: Any], let vid = p["videoId"] as? String, !vid.isEmpty, seen.insert(vid).inserted {
+                out.append(PlayableTrack(title: runsText(p["title"]) ?? "", artist: runsText(p["shortBylineText"]) ?? runsText(p["longBylineText"]) ?? "Unknown", artworkURL: extractThumbnailURL(from: p), videoId: vid, durationMs: parseDurationMs(runsText(p["lengthText"]))))
+            }
+        }
+        return out
+    }
+
+    private static func parseResponsiveSong(_ d: [String: Any]) -> PlayableTrack? {
+        var vid = (d["playlistItemData"] as? [String: Any])?["videoId"] as? String
+        if vid == nil {
+            vid = (((d["overlay"] as? [String: Any])?["musicItemThumbnailOverlayRenderer"] as? [String: Any])?["content"] as? [String: Any])
+                .flatMap { ($0["musicPlayButtonRenderer"] as? [String: Any])?["playNavigationEndpoint"] as? [String: Any] }
+                .flatMap { ($0["watchEndpoint"] as? [String: Any])?["videoId"] as? String }
+        }
+        guard let videoId = vid, !videoId.isEmpty else { return nil }
+        let flex = d["flexColumns"] as? [[String: Any]] ?? []
+        let title = flex.first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }.flatMap(runsText) ?? ""
+        guard !title.isEmpty else { return nil }
+        let meta = flex.dropFirst().first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }.flatMap(runsText) ?? ""
+        let parts = meta.components(separatedBy: " • ").map { $0.trimmingCharacters(in: .whitespaces) }
+        let artist = parts.first { !$0.isEmpty && !["Song", "Video", "EP", "Single"].contains($0) } ?? "Unknown artist"
+        return PlayableTrack(title: title, artist: artist, album: parts.count >= 3 ? parts[1] : nil, artworkURL: extractThumbnailURL(from: d), videoId: videoId, durationMs: parts.last.flatMap(parseDurationMs))
+    }
+
+    private static func parseEntities(from root: Any, defaultKind: BrowseEntityKind) -> [BrowseEntity] {
+        var out: [BrowseEntity] = []; var seen: Set<String> = []
+        walkDictionaries(root) { d in
+            guard let item = (d["musicTwoRowItemRenderer"] as? [String: Any]) ?? (d["musicResponsiveListItemRenderer"] as? [String: Any]),
+                  let bid = ((item["navigationEndpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any])?["browseId"] as? String,
+                  !bid.isEmpty, seen.insert(bid).inserted else { return }
+            let name = runsText(item["title"]) ?? (item["flexColumns"] as? [[String: Any]])?.first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }.flatMap(runsText) ?? ""
+            guard !name.isEmpty else { return }
+            let kind: BrowseEntityKind = bid.hasPrefix("UC") ? .artist : (bid.hasPrefix("MPREb") ? .album : defaultKind)
+            out.append(BrowseEntity(kind: kind, name: name, subtitle: runsText(item["subtitle"]), browseId: bid, playlistId: bid, artworkURL: extractThumbnailURL(from: item)))
+        }
+        return out
+    }
+
+    private static func walkDictionaries(_ node: Any, visit: ([String: Any]) -> Void) {
+        if let d = node as? [String: Any] { visit(d); for v in d.values { walkDictionaries(v, visit: visit) } }
+        else if let a = node as? [Any] { for i in a { walkDictionaries(i, visit: visit) } }
+    }
+
+    private static func runsText(_ node: Any?) -> String? {
+        guard let d = node as? [String: Any] else { return nil }
+        if let s = d["simpleText"] as? String { return s }
+        if let runs = d["runs"] as? [[String: Any]] { let j = runs.compactMap { $0["text"] as? String }.joined(); return j.isEmpty ? nil : j }
+        return nil
+    }
+
+    private static func extractThumbnailURL(from node: Any) -> String? {
+        var urls: [(Int, String)] = []
+        walkDictionaries(node) { d in
+            for t in (d["thumbnails"] as? [[String: Any]] ?? []) {
+                if let u = t["url"] as? String, !u.isEmpty { urls.append(((t["width"] as? Int) ?? 0, u.hasPrefix("//") ? "https:\(u)" : u)) }
+            }
+        }
+        return urls.max { $0.0 < $1.0 }?.1
+    }
+
+    private static func extractHeaderTitle(from root: Any) -> String? {
+        var found: String?
+        walkDictionaries(root) { d in
+            if found == nil, let h = (d["musicResponsiveHeaderRenderer"] as? [String: Any]) ?? (d["musicDetailHeaderRenderer"] as? [String: Any]) { found = runsText(h["title"]) }
+        }
+        return found
+    }
+
+    private static func findContinuationToken(in root: Any) -> String? {
+        var found: String?
+        walkDictionaries(root) { d in
+            if found == nil, let n = d["nextContinuationData"] as? [String: Any], let t = n["continuation"] as? String { found = t }
+            else if found == nil, let c = d["continuationCommand"] as? [String: Any], let t = c["token"] as? String { found = t }
+        }
+        return found
+    }
+
+    private static func findFirstString(in root: Any, key: String) -> String? {
+        var found: String?
+        walkDictionaries(root) { d in if found == nil, let v = d[key] { found = (v as? String) ?? runsText(v) } }
+        return found
+    }
+
+    private static func parseDurationMs(_ raw: String?) -> Int64? {
+        guard let raw else { return nil }
+        let p = raw.trimmingCharacters(in: .whitespaces).split(separator: ":").compactMap { Int64($0) }
+        if p.count == 2 { return (p[0] * 60 + p[1]) * 1000 }
+        if p.count == 3 { return (p[0] * 3600 + p[1] * 60 + p[2]) * 1000 }
+        return nil
+    }
+
+    private static func normalizeMatch(_ text: String) -> String {
+        text.lowercased().replacingOccurrences(of: #"[^a-z0-9\s]"#, with: " ", options: .regularExpression).split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private static func matchScore(track: PlayableTrack, targetTitle: String, targetArtist: String) -> Int {
+        let ct = normalizeMatch(track.title), ca = normalizeMatch(track.artist)
+        var s = 0
+        if ct == targetTitle { s += 50 } else if ct.contains(targetTitle) || targetTitle.contains(ct) { s += 30 }
+        if ca == targetArtist { s += 40 } else if ca.contains(targetArtist) || targetArtist.contains(ca) { s += 20 }
+        if track.title.lowercased().contains("official audio") { s += 5 }
+        if track.title.lowercased().contains("cover") || track.title.lowercased().contains("karaoke") { s -= 40 }
+        return s
+    }
+
+    private static func firstMatch(in text: String, pattern: String) -> String? {
+        guard let rx = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+              let m = rx.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+              m.numberOfRanges > 1, let r = Range(m.range(at: 1), in: text) else { return nil }
+        return String(text[r])
+    }
+}

@@ -1,0 +1,103 @@
+name: Build LastWave iOS (Unsigned IPA)
+
+on:
+  push:
+    branches: [ main, master, 'feat/**', 'feature/**' ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios-ipa.yml'
+      - 'IOS_INTERFACES.md'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'ios/**'
+      - '.github/workflows/build-ios-ipa.yml'
+  workflow_dispatch:
+
+jobs:
+  build-unsigned-ipa:
+    name: Build Unsigned IPA (iOS 18+ / Swift 6)
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Select Xcode 16+
+        run: |
+          XCODE_APP=$(ls -d /Applications/Xcode_*.app 2>/dev/null | sort -V | tail -n1 || true)
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
+          fi
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+          xcodegen --version
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate --spec project.yml
+
+      - name: Lint plists and entitlements
+        run: |
+          plutil -lint ios/LastWave/Info.plist
+          plutil -lint ios/LastWaveWidgets/Info.plist
+          plutil -lint ios/LastWave/LastWave.entitlements
+          plutil -lint ios/LastWaveWidgets/LastWaveWidgets.entitlements
+
+      - name: Build Release (unsigned arm64)
+        working-directory: ios
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project LastWave.xcodeproj \
+            -scheme LastWave \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            SWIFT_STRICT_CONCURRENCY=complete \
+            | tee build/xcodebuild.log
+
+      - name: Package LastWave-unsigned.ipa
+        working-directory: ios
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/LastWave.app"
+          test -d "$APP_PATH"
+          ls -la "$APP_PATH/PlugIns" || true
+          rm -rf build/ipa_staging build/LastWave-unsigned.ipa
+          mkdir -p build/ipa_staging/Payload
+          cp -R "$APP_PATH" build/ipa_staging/Payload/LastWave.app
+          cd build/ipa_staging
+          zip -qry ../LastWave-unsigned.ipa Payload
+          ls -lh ../LastWave-unsigned.ipa
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastWave-iOS-build-log
+          path: ios/build/xcodebuild.log
+          if-no-files-found: ignore
+
+      - name: Upload LastWave-unsigned.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: LastWave-unsigned-IPA
+          path: ios/build/LastWave-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,289 @@
+import SwiftUI
+
+public struct FullPlayerView: View {
+    @Environment(PlayerStore.self) private var player
+    @Environment(LibraryStore.self) private var library
+    @Environment(AppSettingsStore.self) private var settings
+
+    let theme: ResolvedTheme
+    var namespace: Namespace.ID
+    var onOpenEQ: () -> Void
+    var onOpenJam: () -> Void
+    var onDismiss: () -> Void
+
+    @State private var showLyrics = false
+    @State private var showQueue = false
+    @State private var showSignalPath = false
+    @State private var showLyricShare = false
+    @State private var showTagEditor = false
+    @State private var isScrubbing = false
+    @State private var scrubFraction: Double = 0
+
+    public var body: some View {
+        ZStack {
+            // Animated crossfading MeshGradient or Canvas video background
+            MeshArtworkBackground(
+                paletteHexes: player.artworkPaletteHexes,
+                pulseLevel: player.rhythmBassLevel,
+                amoled: settings.amoledPureBlack
+            )
+
+            if settings.canvasVideoEnabled, let canvas = player.canvasArtwork, !showLyrics {
+                CanvasVideoBackgroundView(url: canvas.videoURL)
+                    .opacity(0.62)
+                    .ignoresSafeArea()
+                    .overlay(LinearGradient(colors: [.black.opacity(0.25), .clear, .black.opacity(0.72)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+            }
+
+            VStack(spacing: 16) {
+                topBar
+
+                if showLyrics {
+                    SyncedLyricsView(theme: theme) { showLyricShare = true }
+                        .frame(maxHeight: .infinity)
+                } else {
+                    artworkStage
+                }
+
+                trackInfoAndBadges
+
+                seekBar
+
+                transportControls
+
+                bottomBar
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 24)
+        }
+        .foregroundStyle(.white)
+        .sheet(isPresented: $showQueue) { QueueSheetView(theme: theme) }
+        .sheet(isPresented: $showSignalPath) { SignalPathSheet(theme: theme) }
+        .sheet(isPresented: $showLyricShare) { LyricQuoteShareView(theme: theme) }
+        .sheet(isPresented: $showTagEditor) {
+            if let track = player.state.current, let dl = library.localDownload(for: track) {
+                NavigationStack { TagEditorView(initialFilePath: dl.filePath, theme: theme) }
+            }
+        }
+        .gesture(
+            DragGesture(minimumDistance: 36).onEnded { value in
+                if value.translation.height > 110 { onDismiss() }
+            }
+        )
+    }
+
+    private var topBar: some View {
+        HStack {
+            Button(action: onDismiss) {
+                Image(systemName: "chevron.down")
+                    .font(.title3.weight(.semibold))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Collapse Player")
+
+            Spacer()
+            VStack(spacing: 2) {
+                Text(player.state.sourceLabel.uppercased())
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.7))
+                if player.state.isCrossfading || player.state.deckBlendTelemetry.isActive {
+                    HStack(spacing: 4) {
+                        Image(systemName: "arrow.triangle.merge")
+                        Text("AUTOMIX \(Int(player.state.deckBlendTelemetry.progress * 100))%")
+                    }
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(theme.accent)
+                }
+            }
+            Spacer()
+            Menu {
+                Button("Equalizer & AutoEQ", systemImage: "slider.vertical.3", action: onOpenEQ)
+                Button("Listen Together", systemImage: "person.2.wave.2", action: onOpenJam)
+                Button("Share Lyric Card", systemImage: "square.and.arrow.up") { showLyricShare = true }
+                if let track = player.state.current, library.isDownloaded(track) {
+                    Button("Edit Tags", systemImage: "tag") { showTagEditor = true }
+                } else if let track = player.state.current {
+                    Button("Download Offline", systemImage: "arrow.down.circle") { library.downloadTrack(track) }
+                }
+            } label: {
+                Image(systemName: "ellipsis.circle")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+            }
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private var artworkStage: some View {
+        let track = player.state.current
+        return AsyncImage(url: track?.artworkURL.flatMap(URL.init)) { phase in
+            if let img = phase.image {
+                img.resizable().aspectRatio(contentMode: .fill)
+            } else {
+                RoundedRectangle(cornerRadius: 28).fill(.white.opacity(0.12))
+                    .overlay(Image(systemName: "music.note").font(.system(size: 56)).foregroundStyle(.white.opacity(0.45)))
+            }
+        }
+        .frame(maxWidth: 320, maxHeight: 320)
+        .aspectRatio(1, contentMode: .fit)
+        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .shadow(color: .black.opacity(0.42), radius: 28, x: 0, y: 16)
+        .scaleEffect(player.state.isPlaying ? (1.0 + CGFloat(player.rhythmBassLevel) * 0.025) : 0.92)
+        .animation(ExpressiveMotion.spring, value: player.state.isPlaying)
+        .matchedGeometryEffect(id: "playerArtwork", in: namespace)
+        .frame(maxHeight: .infinity)
+        .padding(.horizontal, 28)
+    }
+
+    private var trackInfoAndBadges: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(player.state.current?.title ?? "Nothing Playing")
+                        .font(.title2.bold())
+                        .lineLimit(1)
+                    Text(player.state.current?.artist ?? "LastWave")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.76))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Button { player.toggleFavoriteCurrent() } label: {
+                    let liked = player.state.current.map { library.isLiked($0) } ?? false
+                    Image(systemName: liked ? "heart.fill" : "heart")
+                        .font(.title2)
+                        .foregroundStyle(liked ? theme.accent : .white)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel("Favorite")
+            }
+
+            HStack(spacing: 8) {
+                Button { showSignalPath = true } label: {
+                    let badge = player.state.qualityBadge
+                    HStack(spacing: 4) {
+                        Image(systemName: badge.isExternalDAC ? "cable.connector" : "waveform")
+                        Text(badge.detailSummary)
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(badge.isHiRes || badge.isLossless ? theme.accent.opacity(0.26) : .white.opacity(0.14), in: Capsule())
+                    .foregroundStyle(badge.isHiRes || badge.isLossless ? theme.accent : .white)
+                }
+
+                Button { player.toggleMusicHaptics() } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: settings.musicHaptics.enabled ? "iphone.radiowaves.left.and.right" : "iphone")
+                        Text("Haptics")
+                    }
+                    .font(.system(size: 10, weight: .bold))
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(settings.musicHaptics.enabled ? theme.accent.opacity(0.26) : .white.opacity(0.14), in: Capsule())
+                    .foregroundStyle(settings.musicHaptics.enabled ? theme.accent : .white)
+                }
+
+                if player.state.sleepTimerRemainingMs != nil || player.state.sleepAtEndOfTrack {
+                    Label("Sleep", systemImage: "moon.zzz.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .background(.white.opacity(0.14), in: Capsule())
+                }
+            }
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var seekBar: some View {
+        VStack(spacing: 6) {
+            Slider(
+                value: Binding(
+                    get: { isScrubbing ? scrubFraction : player.state.progressFraction },
+                    set: { isScrubbing = true; scrubFraction = $0 }
+                ),
+                in: 0...1,
+                onEditingChanged: { editing in
+                    if !editing { player.seek(toFraction: scrubFraction); isScrubbing = false }
+                }
+            )
+            .tint(theme.accent)
+
+            HStack {
+                Text(formatDurationMs(isScrubbing ? Int64(scrubFraction * Double(player.state.durationMs)) : player.state.positionMs))
+                Spacer()
+                Text(formatDurationMs(player.state.durationMs))
+            }
+            .font(.caption.monospacedDigit())
+            .foregroundStyle(.white.opacity(0.7))
+        }
+        .padding(.horizontal, 24)
+    }
+
+    private var transportControls: some View {
+        HStack(spacing: 28) {
+            Button { player.toggleShuffle() } label: {
+                Image(systemName: "shuffle")
+                    .font(.title3)
+                    .foregroundStyle(player.state.shuffleEnabled ? theme.accent : .white.opacity(0.72))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Shuffle")
+
+            Button { player.skipPrevious() } label: {
+                Image(systemName: "backward.fill").font(.title).frame(width: 48, height: 48)
+            }
+            .accessibilityLabel("Previous")
+
+            Button { player.togglePlayPause() } label: {
+                Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
+                    .font(.system(size: 32, weight: .bold))
+                    .foregroundStyle(theme.accent.contrastingForeground)
+                    .frame(width: 72, height: 72)
+                    .background(theme.accent, in: Circle())
+                    .shadow(color: theme.accent.opacity(0.4), radius: 18, y: 6)
+            }
+            .pressScaleFeedback()
+            .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")
+
+            Button { player.skipNext() } label: {
+                Image(systemName: "forward.fill").font(.title).frame(width: 48, height: 48)
+            }
+            .accessibilityLabel("Next")
+
+            Button { player.cycleRepeat() } label: {
+                Image(systemName: player.state.repeatMode.systemImage)
+                    .font(.title3)
+                    .foregroundStyle(player.state.repeatMode != .off ? theme.accent : .white.opacity(0.72))
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Repeat")
+        }
+    }
+
+    private var bottomBar: some View {
+        HStack(spacing: 32) {
+            Button {
+                withAnimation(ExpressiveMotion.spring) { showLyrics.toggle() }
+            } label: {
+                Label("Lyrics", systemImage: showLyrics ? "quote.bubble.fill" : "quote.bubble")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(showLyrics ? .white.opacity(0.24) : .white.opacity(0.10), in: Capsule())
+            }
+
+            Button { showSignalPath = true } label: {
+                Label("Audio", systemImage: "hifispeaker")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(.white.opacity(0.10), in: Capsule())
+            }
+
+            Button { showQueue = true } label: {
+                Label("Queue", systemImage: "list.bullet")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 14).padding(.vertical, 9)
+                    .background(.white.opacity(0.10), in: Capsule())
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+}

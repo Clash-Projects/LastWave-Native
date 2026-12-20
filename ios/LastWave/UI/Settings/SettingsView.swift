@@ -1,0 +1,171 @@
+import SwiftUI
+
+public struct SettingsView: View {
+    @Environment(AppSettingsStore.self) private var settings
+    @Environment(PlayerStore.self) private var player
+    @Environment(\.dismiss) private var dismiss
+
+    let theme: ResolvedTheme
+    @State private var showYTMWebLogin = false
+    @State private var spotifyTokenDraft = ""
+    @State private var discordTokenDraft = ""
+    @State private var lastFmKeyDraft = ""
+    @State private var lastFmSecretDraft = ""
+    @State private var lastFmSessionDraft = ""
+    @State private var lastFmUserDraft = ""
+
+    public var body: some View {
+        Form {
+            Section("Appearance & Liquid Glass") {
+                Picker("Theme", selection: Bindable(settings).themeMode) {
+                    ForEach(ThemeMode.allCases) { m in Text(m.label).tag(m) }
+                }
+                .pickerStyle(.segmented)
+                Toggle("Pure Black AMOLED", isOn: Bindable(settings).amoledPureBlack)
+                Toggle("Liquid Glass Refraction Shader", isOn: Bindable(settings).liquidGlassEnabled)
+                Picker("Accent Source", selection: Bindable(settings).accentMode) {
+                    ForEach(AccentMode.allCases) { m in Text(m.label).tag(m) }
+                }
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("19 Color Palettes").font(.caption.bold()).foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56))], spacing: 10) {
+                        ForEach(LastWavePalette.all19) { palette in
+                            let selected = settings.selectedPaletteID == palette.id && settings.accentMode == .manual
+                            Button {
+                                settings.selectPalette(palette.id, accentHex: palette.accentHex)
+                            } label: {
+                                VStack(spacing: 4) {
+                                    ZStack {
+                                        Circle().fill(palette.surface).frame(width: 38, height: 38)
+                                        Circle().fill(palette.accent).frame(width: 22, height: 22)
+                                        if selected {
+                                            Circle().strokeBorder(.primary, lineWidth: 2.5).frame(width: 44, height: 44)
+                                        }
+                                    }
+                                    Text(palette.name.components(separatedBy: " ").first ?? palette.name)
+                                        .font(.system(size: 9))
+                                        .lineLimit(1)
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("Audio Engine & Hi-Res") {
+                Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
+                Toggle("Automix Transitions", isOn: Bindable(settings).automixEnabled)
+                    .onChange(of: settings.automixEnabled) { _, _ in player.applyAutomixSettings() }
+                Picker("Mix Curve", selection: Bindable(settings).mixShape) {
+                    ForEach(MixShape.allCases) { s in Text(s.displayName).tag(s) }
+                }
+                .onChange(of: settings.mixShape) { _, _ in player.applyAutomixSettings() }
+                VStack(alignment: .leading) {
+                    Text("Crossfade: \(Int(settings.crossfadeSeconds))s")
+                    Slider(value: Bindable(settings).crossfadeSeconds, in: 0...12, step: 1)
+                        .onChange(of: settings.crossfadeSeconds) { _, _ in player.applyAutomixSettings() }
+                }
+                Toggle("RMS Skip Silence", isOn: Bindable(settings).skipSilenceEnabled)
+                    .onChange(of: settings.skipSilenceEnabled) { _, _ in player.applyAutomixSettings() }
+                Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
+                Toggle("SponsorBlock Intro Skip", isOn: Bindable(settings).sponsorBlockEnabled)
+                Toggle("Canvas Video Backgrounds", isOn: Bindable(settings).canvasVideoEnabled)
+                Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
+            }
+
+            Section("Music Haptics (CoreHaptics + vDSP FFT)") {
+                Toggle("Enable Music Haptics", isOn: Bindable(settings).musicHaptics.enabled)
+                    .onChange(of: settings.musicHaptics) { _, cfg in MusicHapticsEngine.shared.updateConfig(cfg) }
+                Picker("Mode", selection: Bindable(settings).musicHaptics.mode) {
+                    ForEach(MusicHapticsMode.allCases) { m in Text(m.label).tag(m) }
+                }
+                Picker("Intensity", selection: Bindable(settings).musicHaptics.intensity) {
+                    ForEach(MusicHapticsIntensity.allCases) { i in Text(i.label).tag(i) }
+                }
+                Toggle("Pause in Low Power Mode", isOn: Bindable(settings).musicHaptics.pauseOnLowPowerMode)
+                Toggle("Prefer iOS 18 System Music Haptics", isOn: Bindable(settings).musicHaptics.preferSystemMusicHaptics)
+                Button("Trigger Preview Pulse") { player.previewMusicHaptics() }
+            }
+
+            Section("Lyrics") {
+                Toggle("Auto-Romanize Non-Latin", isOn: Bindable(settings).autoRomanize)
+                Toggle("Auto-Translate", isOn: Bindable(settings).autoTranslate)
+                TextField("Target language code (e.g. en, es, ja)", text: Bindable(settings).translationTargetLanguage)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                Toggle("Bold Lyrics Typography", isOn: Bindable(settings).boldLyricsFont)
+            }
+
+            Section("YouTube Music Account") {
+                if settings.ytIsConnected {
+                    LabeledContent("Signed in", value: settings.ytAccountName ?? "Connected")
+                    Button("Sign Out", role: .destructive) {
+                        Task {
+                            await InnerTubeAuthManager.shared.signOut()
+                            await settings.refreshAuthStatuses()
+                        }
+                    }
+                } else {
+                    Button("Sign In with YouTube Music") { showYTMWebLogin = true }
+                }
+            }
+
+            Section("Last.fm & ListenBrainz") {
+                LabeledContent("Last.fm", value: settings.lastFmIsConnected ? (settings.lastFmUsername ?? "Connected") : "Not connected")
+                TextField("API Key", text: $lastFmKeyDraft).autocorrectionDisabled().textInputAutocapitalization(.never)
+                SecureField("API Secret", text: $lastFmSecretDraft)
+                SecureField("Session Key", text: $lastFmSessionDraft)
+                TextField("Username", text: $lastFmUserDraft).autocorrectionDisabled().textInputAutocapitalization(.never)
+                Button("Save Last.fm Credentials") {
+                    Task { await settings.saveLastFmCredentials(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft, sessionKey: lastFmSessionDraft, username: lastFmUserDraft) }
+                }
+                SecureField("ListenBrainz User Token", text: Bindable(settings).listenBrainzToken)
+            }
+
+            Section("Spotify Import Token (Optional)") {
+                LabeledContent("Status", value: settings.spotifyIsConnected ? "Token Saved" : "Public Embed Fallback")
+                SecureField("Bearer / Personal Token", text: $spotifyTokenDraft)
+                Button("Save Spotify Token") { settings.saveSpotifyToken(spotifyTokenDraft); spotifyTokenDraft = "" }
+            }
+
+            Section("Discord Rich Presence (Gateway WS)") {
+                Toggle("Enable Rich Presence", isOn: Bindable(settings).discordPresenceEnabled)
+                Toggle("Show When Paused (10m TTL)", isOn: Bindable(settings).discordShowWhenPaused)
+                LabeledContent("Status", value: settings.discordIsConnected ? "Connected" : "Idle")
+                SecureField("Discord Token (stored in Keychain)", text: $discordTokenDraft)
+                Button("Save Token & Connect") {
+                    Task {
+                        await settings.saveDiscordToken(discordTokenDraft)
+                        discordTokenDraft = ""
+                        await DiscordPresenceClient.shared.update(state: player.state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
+                    }
+                }
+            }
+
+            Section("Listen Together Server") {
+                TextField("WebSocket URL", text: Bindable(settings).jamServerURL)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+            }
+
+            Section("About") {
+                LabeledContent("Version", value: "5.2.1 (33)")
+                LabeledContent("Engine", value: "AVAudioEngine Dual-Deck + CoreHaptics vDSP")
+                LabeledContent("Bundle ID", value: "com.lastwave.ios")
+            }
+        }
+        .navigationTitle("Settings")
+        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .sheet(isPresented: $showYTMWebLogin) {
+            NavigationStack {
+                YouTubeSignInView { showYTMWebLogin = false }
+                    .navigationTitle("YouTube Music Sign In")
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showYTMWebLogin = false } } }
+            }
+        }
+    }
+}
