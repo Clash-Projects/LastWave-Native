@@ -74,6 +74,7 @@ import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinAction
 import com.lastwave.app.data.skin.SkinAlign
 import com.lastwave.app.data.skin.SkinArtworkShape
+import com.lastwave.app.data.skin.SkinBackground
 import com.lastwave.app.data.skin.SkinBackgroundType
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinIcon
@@ -87,6 +88,7 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.player.LocalPlayerForeground
+import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.MainControls
 import com.lastwave.app.ui.player.SeekBar
 import com.lastwave.app.ui.player.rememberPlayerWindowActive
@@ -112,6 +114,8 @@ internal fun SkinPlayerScreen(
     onOpenQueue: () -> Unit,
     onCollapse: () -> Unit,
     isOpen: Boolean,
+    lyrics: LyricsUiState = LyricsUiState.Idle,
+    lyricsOffsetMs: Long = 0L,
 ) {
     val track = state.current ?: return
     val foreground = spec.foreground?.toColor() ?: Color.White
@@ -123,15 +127,20 @@ internal fun SkinPlayerScreen(
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
         onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse, toggled,
     )
-    val beat = rememberSkinBeat(page.active, enabled = spec.followsMusic, spectrum = spec.hasVisualizer)
+    val motion = rememberSkinMotionHost(page, isOpen, lyrics, lyricsOffsetMs)
+    val beat = rememberSkinBeat(
+        page.active,
+        enabled = spec.followsMusic || motion.clocks.wantsMusic,
+        spectrum = spec.hasVisualizer || motion.clocks.wantsSpectrum,
+    )
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
     // The host passes fresh lambdas each recomposition; keying the gesture on them would drop a drag mid-swipe.
     val collapse by rememberUpdatedState(onCollapse)
     val openQueue by rememberUpdatedState(onOpenQueue)
-    CompositionLocalProvider(LocalSkinBeat provides beat) {
+    CompositionLocalProvider(LocalSkinBeat provides beat, LocalSkinMotionHost provides motion) {
     Box(Modifier.fillMaxSize()) {
         SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize()) {
-            SkinPlayerBackground(skin, spec, track)
+            SkinMovingBackground(page)
         }
         CompositionLocalProvider(LocalPlayerForeground provides foreground, LocalContentColor provides foreground) {
             val swipes = Modifier
@@ -277,10 +286,15 @@ internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkW
 }
 
 @Composable
-private fun SkinPlayerBackground(skin: Skin, spec: SkinPlayer, track: PlayableTrack) {
-    val bg = spec.background
+internal fun SkinPlayerBackground(
+    skin: Skin,
+    bg: SkinBackground,
+    track: PlayableTrack,
+    modifier: Modifier = Modifier,
+    base: Color = MaterialTheme.colorScheme.background,
+) {
     val fallback = MaterialTheme.colorScheme.background
-    Box(Modifier.fillMaxSize().background(bg.color?.toColor() ?: fallback)) {
+    Box(modifier.fillMaxSize().background(bg.color?.toColor() ?: base)) {
         when (bg.type) {
             SkinBackgroundType.COLOR -> Unit
             SkinBackgroundType.GRADIENT -> {

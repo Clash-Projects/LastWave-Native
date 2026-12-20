@@ -24,6 +24,7 @@ data class Skin(
     val options: List<SkinOption> = emptyList(),
     /** What the user set for each of the skin's settings, by id; a switch reads as "true" or "false". */
     val values: Map<String, String> = emptyMap(),
+    val settings: List<SkinSetting> = emptyList(),
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -158,6 +159,7 @@ data class SkinElement(
     val group: String? = null,
     /** Starts out hidden until something toggles its [group]. */
     val hidden: Boolean = false,
+    val motion: SkinElementMotion? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
@@ -174,6 +176,10 @@ data class SkinBackground(
     val image: String? = null,
     val blur: Float = 0f,
     val dim: Float = 0f,
+    val opacity: Float = 1f,
+    val loop: SkinBackgroundLoop? = null,
+    /** Drawn over [color] instead of this background's own [type]; [dim] covers them all. */
+    val layers: List<SkinBackground> = emptyList(),
 )
 
 enum class SkinArtworkShape { ROUNDED, SQUARE, CIRCLE }
@@ -255,4 +261,6 @@ data class SkinPlayer(
     /** Picture drawn over the whole player, never taking touches. */
     val overlay: String? = null,
     val backgroundShader: SkinShaderRef? = null,
+    /** Keyframe animations by name, for the elements to use. */
+    val animations: Map<String, SkinAnimation> = emptyMap(),
 )
