@@ -442,7 +442,7 @@ public actor InnerTubeAPI {
                 let adaptive = streaming["adaptiveFormats"] as? [[String: Any]] ?? []
                 let muxed = streaming["formats"] as? [[String: Any]] ?? []
                 let hlsRaw = (streaming["hlsManifestUrl"] as? String) ?? (streaming["hlsUrl"] as? String)
-                let cands = await Self.pickAudioCandidates(
+                let cands = await pickAudioCandidates(
                     adaptive: adaptive,
                     muxed: muxed,
                     hlsURL: hlsRaw,
@@ -515,7 +515,7 @@ public actor InnerTubeAPI {
         return 4 // WebM / Opus (not natively decoded by AVPlayer/AVAudioFile)
     }
 
-    private static func pickAudioCandidates(
+    private func pickAudioCandidates(
         adaptive: [[String: Any]],
         muxed: [[String: Any]],
         hlsURL: String?,
@@ -532,9 +532,9 @@ public actor InnerTubeAPI {
                 let hasAudioSampleRate = f["audioSampleRate"] != nil
                 let isProgressiveMP4 = !isAdaptive && mimeBase.hasPrefix("video/mp4") && hasAudioSampleRate
                 guard isAudio || isProgressiveMP4 else { continue }
-                let codec = firstMatch(in: rawMime, pattern: #"codecs?=["']([^"']+)["']"#) ?? ""
+                let codec = Self.firstMatch(in: rawMime, pattern: #"codecs?=["']([^"']+)["']"#) ?? ""
                 if codec.lowercased().contains("vorbis") { continue }
-                let rank = iosCodecRank(mime: mimeBase, codec: codec, isHLS: false)
+                let rank = Self.iosCodecRank(mime: mimeBase, codec: codec, isHLS: false)
                 if rank == 4 && !allowOpusFallback { continue }
 
                 var resolvedURL: URL?
@@ -571,8 +571,8 @@ public actor InnerTubeAPI {
         }
         return out.sorted { a, b in
             if a.isDRC != b.isDRC { return !a.isDRC }
-            let rA = iosCodecRank(mime: a.mimeType ?? "", codec: a.codec ?? "", isHLS: a.isHLS)
-            let rB = iosCodecRank(mime: b.mimeType ?? "", codec: b.codec ?? "", isHLS: b.isHLS)
+            let rA = Self.iosCodecRank(mime: a.mimeType ?? "", codec: a.codec ?? "", isHLS: a.isHLS)
+            let rB = Self.iosCodecRank(mime: b.mimeType ?? "", codec: b.codec ?? "", isHLS: b.isHLS)
             if rA != rB { return rA < rB }
             if a.isAdaptive != b.isAdaptive { return a.isAdaptive }
             return a.bitrate > b.bitrate
