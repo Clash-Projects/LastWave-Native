@@ -107,6 +107,44 @@ object FfmpegCompat {
     }
 
     /**
+     * Media3 1.9 removed `|| super.isReady()` from `MediaCodecAudioRenderer.isReady()`,
+     * leaving only `audioSink.hasPendingData()`. When a backgrounded software codec
+     * (e.g. `c2.android.opus.decoder` under OEM background throttling) transiently lets
+     * a small `AudioTrack` buffer drain while the source still has buffered data,
+     * ExoPlayer flips `STATE_READY <-> STATE_BUFFERING` and calls `AudioTrack.pause()`
+     * / `start()` every ~40 ms. Keeping a `STATE_STARTED` renderer ready while it is
+     * still [isReadyForDecoding] restores pre-1.9 underrun resilience without changing
+     * initial prepare/seek readiness (`STATE_ENABLED`).
+     */
+    internal fun isAudioRendererReady(
+        sinkHasPendingData: Boolean,
+        rendererState: Int,
+        readyForDecoding: Boolean,
+    ): Boolean = sinkHasPendingData || (rendererState == Renderer.STATE_STARTED && readyForDecoding)
+
+    private open class UnderrunResilientMediaCodecAudioRenderer(
+        context: Context,
+        mediaCodecSelector: MediaCodecSelector,
+        enableDecoderFallback: Boolean,
+        eventHandler: Handler,
+        eventListener: AudioRendererEventListener,
+        audioSink: AudioSink,
+    ) : MediaCodecAudioRenderer(
+        context,
+        mediaCodecSelector,
+        enableDecoderFallback,
+        eventHandler,
+        eventListener,
+        audioSink,
+    ) {
+        override fun isReady(): Boolean = isAudioRendererReady(
+            sinkHasPendingData = super.isReady(),
+            rendererState = state,
+            readyForDecoding = isReadyForDecoding(),
+        )
+    }
+
+    /**
      * Registers renderers in a deterministic order across main playback, silent
      * probe players, and transcoding: genuine spatial MediaCodec (when eligible),
      * then FFmpeg software decoding (guaranteed single instance when usable),
@@ -123,7 +161,7 @@ object FfmpegCompat {
         onConfigureSpatialMediaFormat: ((android.media.MediaFormat, Format) -> Unit)? = null,
         superBuild: () -> Unit,
     ) {
-        val spatialRenderer = object : MediaCodecAudioRenderer(
+        val spatialRenderer = object : UnderrunResilientMediaCodecAudioRenderer(
             context,
             mediaCodecSelector,
             enableDecoderFallback,
@@ -161,6 +199,19 @@ object FfmpegCompat {
         out.add(spatialRenderer)
         val beforeSuper = out.size
         superBuild()
+
+        for (index in beforeSuper until out.size) {
+            if (out[index].javaClass == MediaCodecAudioRenderer::class.java) {
+                out[index] = UnderrunResilientMediaCodecAudioRenderer(
+                    context = context,
+                    mediaCodecSelector = mediaCodecSelector,
+                    enableDecoderFallback = enableDecoderFallback,
+                    eventHandler = eventHandler,
+                    eventListener = eventListener,
+                    audioSink = audioSink,
+                )
+            }
+        }
 
         if (isUsable && out.none { it is FfmpegAudioRenderer }) {
             runCatching {
