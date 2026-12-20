@@ -603,6 +603,10 @@ tasks.withType<Test> {
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     maxHeapSize = "2048m"
     if (System.getenv("CI") != null) {
+        // One test JVM kept ~3 of 32 CI cores busy for the whole test run.
+        // A quarter of the cores leaves memory headroom for Robolectric forks
+        // and stays at 1 fork on 4-vCPU fallback runners.
+        maxParallelForks = (Runtime.getRuntime().availableProcessors() / 4).coerceAtLeast(1)
         javaLauncher.set(project.extensions.getByType<org.gradle.jvm.toolchain.JavaToolchainService>().launcherFor {
             languageVersion.set(org.gradle.jvm.toolchain.JavaLanguageVersion.of(System.getenv("TEST_JAVA_VERSION") ?: "17"))
         })
