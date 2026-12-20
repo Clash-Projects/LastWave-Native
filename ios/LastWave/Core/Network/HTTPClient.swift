@@ -88,7 +88,8 @@ public actor HTTPClient {
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
         req.setValue("bytes=0-1", forHTTPHeaderField: "Range")
         do {
-            let (_, http) = try await session.data(for: req)
+            let (_, resp) = try await session.data(for: req)
+            guard let http = resp as? HTTPURLResponse else { return (false, nil) }
             let ok = http.statusCode == 200 || http.statusCode == 206
             let total = parseTotalLength(from: http.value(forHTTPHeaderField: "Content-Range"))
                 ?? http.value(forHTTPHeaderField: "Content-Length").flatMap(Int64.init)

@@ -371,9 +371,11 @@ public actor InnerTubeAPI {
         }
         guard let videoId = vid, !videoId.isEmpty else { return nil }
         let flex = d["flexColumns"] as? [[String: Any]] ?? []
-        let title = flex.first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }.flatMap(runsText) ?? ""
+        let titleNode = flex.first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }
+        let title = runsText(titleNode) ?? ""
         guard !title.isEmpty else { return nil }
-        let meta = flex.dropFirst().first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }.flatMap(runsText) ?? ""
+        let metaNode = flex.dropFirst().first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }
+        let meta = runsText(metaNode) ?? ""
         let parts = meta.components(separatedBy: " • ").map { $0.trimmingCharacters(in: .whitespaces) }
         let artist = parts.first { !$0.isEmpty && !["Song", "Video", "EP", "Single"].contains($0) } ?? "Unknown artist"
         return PlayableTrack(title: title, artist: artist, album: parts.count >= 3 ? parts[1] : nil, artworkURL: extractThumbnailURL(from: d), videoId: videoId, durationMs: parts.last.flatMap(parseDurationMs))
@@ -385,7 +387,8 @@ public actor InnerTubeAPI {
             guard let item = (d["musicTwoRowItemRenderer"] as? [String: Any]) ?? (d["musicResponsiveListItemRenderer"] as? [String: Any]),
                   let bid = ((item["navigationEndpoint"] as? [String: Any])?["browseEndpoint"] as? [String: Any])?["browseId"] as? String,
                   !bid.isEmpty, seen.insert(bid).inserted else { return }
-            let name = runsText(item["title"]) ?? (item["flexColumns"] as? [[String: Any]])?.first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }.flatMap(runsText) ?? ""
+            let nameNode = (item["flexColumns"] as? [[String: Any]])?.first.flatMap { ($0["musicResponsiveListItemFlexColumnRenderer"] as? [String: Any])?["text"] }
+            let name = runsText(item["title"]) ?? runsText(nameNode) ?? ""
             guard !name.isEmpty else { return }
             let kind: BrowseEntityKind = bid.hasPrefix("UC") ? .artist : (bid.hasPrefix("MPREb") ? .album : defaultKind)
             out.append(BrowseEntity(kind: kind, name: name, subtitle: runsText(item["subtitle"]), browseId: bid, playlistId: bid, artworkURL: extractThumbnailURL(from: item)))

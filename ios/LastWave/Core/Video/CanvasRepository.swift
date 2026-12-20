@@ -18,8 +18,12 @@ public actor CanvasRepository {
         if !allowCellular && Self.isCurrentlyOnCellular() { return nil }
 
         // Mirror CanvasRepository.kt order: Apple Music animated artwork -> Tidal -> fallback query
-        let found = await queryAppleMusicAnimatedArtwork(title: title, artist: artist, album: track.album)
-            ?? await queryTidalCanvas(title: title, artist: artist)
+        let found: CanvasArtwork?
+        if let apple = await queryAppleMusicAnimatedArtwork(title: title, artist: artist, album: track.album) {
+            found = apple
+        } else {
+            found = await queryTidalCanvas(title: title, artist: artist)
+        }
         if cache.count >= maxCacheEntries, let first = cache.keys.first { cache.removeValue(forKey: first) }
         cache[key] = .some(found)
         return found

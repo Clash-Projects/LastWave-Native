@@ -39,7 +39,8 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         vDSP_hann_window(&w, vDSP_Length(1024), Int32(vDSP_HANN_NORM))
         self.window = w
         NotificationCenter.default.addObserver(forName: .NSProcessInfoPowerStateDidChange, object: nil, queue: nil) { [weak self] _ in
-            self?.workQueue.async { self?.reconcileEngine() }
+            guard let self else { return }
+            self.workQueue.async { [weak self] in self?.reconcileEngine() }
         }
     }
 

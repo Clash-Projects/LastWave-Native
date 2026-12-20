@@ -53,7 +53,6 @@ public actor DownloadManager {
 
         var syncedLrc: String?
         var plainLyrics: String?
-        var lrcPath: String?
         if case .loaded(let payload) = await lyricsRepo.fetchLyrics(for: track) {
             plainLyrics = payload.plainLyrics
             if payload.isSynced && !payload.lines.isEmpty {
@@ -61,7 +60,6 @@ public actor DownloadManager {
                 syncedLrc = lrc
                 let lrcURL = targetURL.deletingPathExtension().appendingPathExtension("lrc")
                 try? lrc.write(to: lrcURL, atomically: true, encoding: .utf8)
-                lrcPath = lrcURL.path
             }
         }
 

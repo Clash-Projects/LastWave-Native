@@ -50,7 +50,7 @@ public struct ResolvedTheme: Sendable {
     public let isDark: Bool
     public let accentHex: String
 
-    public static func resolve(settings: AppSettingsStore, colorScheme: ColorScheme, artworkDominantHex: String) -> ResolvedTheme {
+    @MainActor public static func resolve(settings: AppSettingsStore, colorScheme: ColorScheme, artworkDominantHex: String) -> ResolvedTheme {
         let isDark: Bool = {
             switch settings.themeMode {
             case .system: return colorScheme == .dark
