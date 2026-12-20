@@ -215,15 +215,15 @@ object SkinParser {
         else -> null
     }
 
-    private fun elements(list: JsonElement?): List<SkinElement> =
-        (list as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let { o -> element(o) } } ?: emptyList()
+    private fun elements(list: JsonElement?): List<SkinElement> = SkinNest().elements(list)
 
     /** A player's free-form pages as written: `pages`, or `elements` as the only one. */
     fun rawPages(player: JsonObject): List<JsonElement> =
         (player["pages"] as? JsonArray)?.take(5) ?: listOfNotNull(player["elements"])
 
-    fun element(o: JsonObject): SkinElement? {
-        val type = part(o.string("type"))?.takeIf { it != SkinPlayerElement.SPACER } ?: return null
+    fun element(o: JsonObject, nest: SkinNest = SkinNest()): SkinElement? {
+        if (!nest.take()) return null
+        val type = (blockType(o) ?: part(o.string("type")))?.takeIf { it != SkinPlayerElement.SPACER || nest.inside } ?: return null
         return SkinElement(
             type = type,
             x = o.float("x")?.coerceIn(-0.5f, 1.5f) ?: 0.5f,
@@ -233,7 +233,7 @@ object SkinParser {
             rotation = o.float("rotation")?.mod(360f) ?: 0f,
             alpha = o.float("alpha")?.coerceIn(0f, 1f) ?: 1f,
             loop = loop(o["animation"]),
-            text = o.string("text")?.take(200).orEmpty(),
+            text = (o.string("text") ?: if (o.string("type")?.lowercase() == "time") "{time}" else "").take(200),
             textSize = o.float("textSize")?.coerceIn(6f, 160f) ?: 16f,
             bold = o.bool("bold") ?: false,
             align = if (o.string("align")?.lowercase() == "start") SkinAlign.START else SkinAlign.CENTER,
@@ -250,10 +250,17 @@ object SkinParser {
             } ?: emptyList(),
             group = o.string("group")?.take(32),
             hidden = o.bool("hidden") ?: false,
+            weight = o.float("weight")?.takeIf { it > 0f }?.coerceIn(0.01f, 100f) ?: if (type == SkinPlayerElement.SPACER) 1f else null,
+            conditions = conditions(o["when"]),
+            block = block(o, type, nest),
         )
     }
 
-    private fun action(name: String?): SkinAction? = SkinAction.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+    /** `add_to_playlist`, `add-to-playlist` and `addToPlaylist` are the same action. */
+    private fun action(name: String?): SkinAction? {
+        val letters = name?.filter { it != '_' && it != '-' } ?: return null
+        return SkinAction.entries.firstOrNull { it.name.replace("_", "").equals(letters, ignoreCase = true) }
+    }
 
     /** The group name in `"toggle:<group>"`. */
     private fun toggle(name: String?): String? =

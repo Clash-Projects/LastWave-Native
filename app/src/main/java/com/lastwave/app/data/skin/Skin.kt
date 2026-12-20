@@ -117,7 +117,11 @@ data class SkinTheme(
 )
 
 /** [TEXT], [IMAGE] and [BOX] only make sense on a free-form page; [SPACER] only in a `layout`. */
-enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX }
+enum class SkinPlayerElement {
+    TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX,
+    /** Free-form pages only, like the three before them; see [SkinBlock]. */
+    ROW, COLUMN, STACK, SCROLL, VOLUME, PROGRESS, BUTTON, VECTOR,
+}
 
 /** [BEAT] follows the music instead of a clock. */
 enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }
@@ -125,7 +129,16 @@ enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }
 /** An element's endless animation; runs only while music plays. */
 data class SkinLoop(val type: SkinLoopType, val seconds: Float = 4f, val amount: Float = 0.5f)
 
-enum class SkinAction { PLAY, NEXT, PREVIOUS, SHUFFLE, REPEAT, LIKE, LYRICS, QUEUE, COLLAPSE }
+enum class SkinAction {
+    PLAY, NEXT, PREVIOUS, SHUFFLE, REPEAT, LIKE, LYRICS, QUEUE, COLLAPSE,
+    BACK_10, FORWARD_10, BACK_30, FORWARD_30, RESTART,
+    VOLUME_UP, VOLUME_DOWN, MUTE,
+    SLEEP_TIMER, SPEED, EQUALIZER, AUTO_EQ, OUTPUT,
+    MENU, SHARE, ADD_TO_PLAYLIST, DOWNLOAD, RADIO, ARTIST, ALBUM, DETAILS, VIDEO, JAM,
+    LYRICS_STYLE, LYRICS_SIZE, LYRICS_OFFSET, LYRICS_SOURCE,
+    ROTATE, CLOSE,
+    HOME, STATS, LIBRARY, SEARCH, SETTINGS, DOWNLOADS, DISCOVER,
+}
 
 /** One thing placed freely on the Now Playing page. Positions and sizes are fractions of the page. */
 data class SkinElement(
@@ -158,6 +171,11 @@ data class SkinElement(
     val group: String? = null,
     /** Starts out hidden until something toggles its [group]. */
     val hidden: Boolean = false,
+    /** Share of the room a row or column has left over; null takes only its own size. */
+    val weight: Float? = null,
+    /** Shows only while all of these hold. */
+    val conditions: List<SkinCondition> = emptyList(),
+    val block: SkinBlock = SkinBlock(),
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
