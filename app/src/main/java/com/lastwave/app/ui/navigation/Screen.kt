@@ -29,6 +29,9 @@ sealed class Screen(val route: String) {
     data object Downloads : Screen("downloads")
     data object ProviderModules : Screen("provider_modules")
     data object Skins : Screen("skins")
+    data object SkinEditor : Screen("skin_edit/{id}") {
+        fun createRoute(id: String) = "skin_edit/${encodeArg(id)}"
+    }
     data object HomeSections : Screen("home_sections")
     data object ExcludedSongs : Screen("excluded_songs")
     data object YouTubeImport : Screen("youtube_import")

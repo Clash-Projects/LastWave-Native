@@ -20,7 +20,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -28,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -63,6 +66,7 @@ import com.lastwave.app.ui.theme.LocalIsDarkTheme
 @Composable
 fun SkinsScreen(
     onBack: () -> Unit,
+    onEdit: (String) -> Unit,
     viewModel: SkinsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -72,6 +76,24 @@ fun SkinsScreen(
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<Skin?>(null) }
+
+    var newName by remember { mutableStateOf<String?>(null) }
+    newName?.let { name ->
+        AlertDialog(
+            onDismissRequest = { newName = null },
+            title = { Text(stringResource(R.string.skin_new)) },
+            text = {
+                OutlinedTextField(name, { newName = it.take(48) }, singleLine = true, label = { Text(stringResource(R.string.skin_name)) })
+            },
+            confirmButton = {
+                TextButton(enabled = name.isNotBlank(), onClick = {
+                    newName = null
+                    viewModel.create(name.trim(), onEdit)
+                }) { Text(stringResource(R.string.common_create)) }
+            },
+            dismissButton = { TextButton(onClick = { newName = null }) { Text(stringResource(R.string.common_cancel)) } },
+        )
+    }
 
     // "*/*": file providers often report a .zip as octet-stream; the store checks the contents.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -115,6 +137,9 @@ fun SkinsScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { newName = "" }) {
+                        Icon(Icons.Rounded.Brush, contentDescription = stringResource(R.string.skin_new))
+                    }
                     if (busy) {
                         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { ExpressiveInlineLoadingIndicator() }
                     } else {
@@ -146,6 +171,7 @@ fun SkinsScreen(
                     selected = active?.id == skin.id,
                     onSelect = { viewModel.apply(skin.id) },
                     skin = skin,
+                    onEdit = { onEdit(skin.id) },
                     onDelete = { pendingDelete = skin },
                 )
                 if (active?.id == skin.id) {
@@ -184,6 +210,7 @@ private fun SkinRow(
     selected: Boolean,
     onSelect: () -> Unit,
     skin: Skin? = null,
+    onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
     ListItem(
@@ -201,6 +228,9 @@ private fun SkinRow(
                     } else {
                         SkinSwatch(it)
                     }
+                }
+                onEdit?.let {
+                    IconButton(onClick = it) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.skin_edit)) }
                 }
                 onDelete?.let {
                     IconButton(onClick = it) {

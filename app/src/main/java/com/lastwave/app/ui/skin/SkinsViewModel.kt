@@ -46,6 +46,12 @@ class SkinsViewModel @Inject constructor(
         _busy.value = false
     }
 
+    fun create(name: String, onCreated: (String) -> Unit) = viewModelScope.launch {
+        runCatching { store.create(name) }
+            .onSuccess(onCreated)
+            .onFailure { _notice.value = ImportNotice.Failed(it.message) }
+    }
+
     fun apply(id: String?) = store.setActive(id)
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }

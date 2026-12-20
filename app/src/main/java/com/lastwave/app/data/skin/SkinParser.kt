@@ -27,7 +27,7 @@ object SkinParser {
 
     /** [choice] is what the user picked for an option, null for the skin's own default. */
     fun parse(text: String, dir: File, fallbackId: String, choice: (String) -> Boolean? = { null }): Skin {
-        val manifest = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
+        val manifest = readManifest(text)
             ?: throw InvalidSkin("skin.json is not a JSON object")
         val options = ((manifest["options"] as? JsonArray)?.take(16) ?: emptyList()).mapNotNull { element ->
             val o = element as? JsonObject ?: return@mapNotNull null
@@ -48,8 +48,8 @@ object SkinParser {
             version = root.string("version")?.take(16),
             dir = dir,
             theme = theme(root["theme"] as? JsonObject),
-            player = (root["player"] as? JsonObject)?.let(::player),
-            mini = (root["miniPlayer"] as? JsonObject)?.let(::mini),
+            player = (root["player"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::player),
+            mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
             options = options.map { it.second },
         )
@@ -68,6 +68,14 @@ object SkinParser {
         }
         return JsonObject(merged)
     }
+
+    /** A patch for [merge] that sets one value, named by its dotted path; `JsonNull` removes it. */
+    fun patchOf(path: String, value: JsonElement): JsonObject =
+        path.split('.').dropLast(1).foldRight(JsonObject(mapOf(path.substringAfterLast('.') to value))) { key, inner ->
+            JsonObject(mapOf(key to inner))
+        }
+
+    fun readManifest(text: String): JsonObject? = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
 
     /** Lower-case letters, digits, dot, dash and underscore only, so an id is always a safe folder name. */
     fun safeId(raw: String?): String? = raw?.lowercase()
@@ -170,8 +178,7 @@ object SkinParser {
         val controls = o.obj("controls")
         return SkinPlayer(
             layout = layout,
-            pages = ((o["pages"] as? JsonArray)?.take(5) ?: listOfNotNull(o["elements"]))
-                .map(::elements).filter { it.isNotEmpty() },
+            pages = if (o.bool("free") == false) emptyList() else rawPages(o).map(::elements).filter { it.isNotEmpty() },
             background = background(o.obj("background")),
             foreground = color(o.string("foreground")),
             accent = color(o.string("accent")),
@@ -212,7 +219,11 @@ object SkinParser {
     private fun elements(list: JsonElement?): List<SkinElement> =
         (list as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let { o -> element(o) } } ?: emptyList()
 
-    private fun element(o: JsonObject): SkinElement? {
+    /** A player's free-form pages as written: `pages`, or `elements` as the only one. */
+    fun rawPages(player: JsonObject): List<JsonElement> =
+        (player["pages"] as? JsonArray)?.take(5) ?: listOfNotNull(player["elements"])
+
+    fun element(o: JsonObject): SkinElement? {
         val type = part(o.string("type"))?.takeIf { it != SkinPlayerElement.SPACER } ?: return null
         return SkinElement(
             type = type,

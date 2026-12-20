@@ -50,6 +50,7 @@ import com.lastwave.app.data.skin.SkinAlign
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinLoop
 import com.lastwave.app.data.skin.SkinLoopType
+import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
 import com.lastwave.app.data.skin.SkinSound
 import kotlinx.coroutines.currentCoroutineContext
@@ -79,11 +80,6 @@ internal fun SkinFreePage(page: SkinPage, elements: List<SkinElement>, modifier:
 
 @Composable
 private fun SkinElementView(element: SkinElement, page: SkinPage) {
-    val width = element.width ?: when (element.type) {
-        SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
-        SkinPlayerElement.ARTWORK -> page.spec.artwork.size
-        else -> 0.88f
-    }
     var menuOpen by remember { mutableStateOf(false) }
     val sounds = LocalSkinSounds.current
     val run: (() -> Unit)? = when {
@@ -96,7 +92,7 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
     val label = element.action?.let { actionLabel(it, page) } ?: element.toggle
     Box(
         Modifier
-            .placeOnPage(element, width)
+            .placeOnPage(element, element.pageWidth(page.spec))
             .skinLoop(element, page.active)
             .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onTap) else Modifier),
         propagateMinConstraints = true,
@@ -141,8 +137,15 @@ internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringRes
     },
 )
 
+/** The element's share of the page's width, or null to fit its content. */
+internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (type) {
+    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
+    SkinPlayerElement.ARTWORK -> player.artwork.size
+    else -> 0.88f
+}
+
 /** Sizes the element as a fraction of the page and centres it on its point; the skin's left is always left. */
-private fun Modifier.placeOnPage(element: SkinElement, width: Float?) = layout { measurable, page ->
+internal fun Modifier.placeOnPage(element: SkinElement, width: Float?) = layout { measurable, page ->
     val w = width?.let { (page.maxWidth * it).roundToInt() }
     val h = element.height?.let { (page.maxHeight * it).roundToInt() }
     val placeable = measurable.measure(

@@ -549,7 +549,16 @@ private fun RootNavHost(navController: NavHostController) {
 
         composable(Screen.Skins.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.skin.SkinsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                com.lastwave.app.ui.skin.SkinsScreen(
+                    onBack = { navController.safePopBackStack(backStackEntry) },
+                    onEdit = { id -> navController.navigate(Screen.SkinEditor.createRoute(id)) },
+                )
+            }
+        }
+
+        composable(Screen.SkinEditor.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.skin.SkinEditorScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

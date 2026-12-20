@@ -4,6 +4,10 @@ A skin restyles the whole app and, if it wants, replaces the Now Playing page.
 It is a `.zip` with a `skin.json` at its root (or inside one top folder) plus any
 pictures, fonts and shaders it names. Import it from **Settings → Appearance → Skins**.
 
+You can also make one in the app: the brush on the Skins page starts a new skin, and the
+pencil edits any installed one. Changes show at once, and the editor's export button saves the zip.
+The editor covers the common settings; shaders, sounds, options, menus and groups are written by hand.
+
 A `preview` picture next to `name` is shown in the Skins list.
 
 Everything is optional except `name`. Anything a skin leaves out keeps LastWave's look.
@@ -76,6 +80,8 @@ from the top bar (or by swiping up). Swiping down closes the player.
 
 | Key | Values |
 |---|---|
+| `enabled` | `false` keeps LastWave's player without deleting this part (also in `miniPlayer`) |
+| `free` | `false` uses `layout` even when there are `elements` or `pages` |
 | `layout` | the order of `topbar`, `artwork`, `info`, `seekbar`, `controls`, `actions`, `visualizer`, `spacer` (spacers share the free height) |
 | `elements` | a free-form page instead of `layout`, see below |
 | `pages` | up to 5 such lists, swiped sideways |

@@ -1,6 +1,8 @@
 package com.lastwave.app.data.skin
 
 import com.google.common.truth.Truth.assertThat
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
@@ -127,6 +129,24 @@ class SkinParserTest {
         val flipped = SkinParser.parse(text, dir, "x") { it == "round" }
         assertThat(flipped.theme.screenShader).isNull()
         assertThat(flipped.theme.corners).isEqualTo(SkinCorners.ROUND)
+    }
+
+    @Test fun patchesSetAndRemoveOneValue() {
+        val base = SkinParser.readManifest("""{ "name": "x", "theme": { "outline": 1, "colors": { "accent": "#fff" } } }""")!!
+        val set = SkinParser.merge(base, SkinParser.patchOf("theme.colors.dark.ink", JsonPrimitive("#000")))
+        val unset = SkinParser.merge(set, SkinParser.patchOf("theme.outline", JsonNull))
+        assertThat(unset).isEqualTo(
+            SkinParser.readManifest("""{ "name": "x", "theme": { "colors": { "accent": "#fff", "dark": { "ink": "#000" } } } }"""),
+        )
+        assertThat(SkinParser.merge(base, SkinParser.patchOf("name", JsonPrimitive("y")))["name"]).isEqualTo(JsonPrimitive("y"))
+    }
+
+    @Test fun switchedOffPlayersKeepTheStockOnes() {
+        val skin = SkinParser.parse(
+            """{ "name": "x", "player": { "enabled": false }, "miniPlayer": { "enabled": false } }""", dir, "x",
+        )
+        assertThat(skin.player).isNull()
+        assertThat(skin.mini).isNull()
     }
 
     @Test fun refusesBrokenOrFutureSkins() {

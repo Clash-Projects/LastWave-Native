@@ -2,17 +2,26 @@ package com.lastwave.app.data.skin
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
+import android.webkit.MimeTypeMap
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -69,6 +78,73 @@ class SkinStore @Inject constructor(
     suspend fun setOption(skinId: String, option: String, on: Boolean) = withContext(Dispatchers.IO) {
         prefs.edit().putBoolean(optionKey(skinId, option), on).apply()
         reload(skinId)
+    }
+
+    /** A new skin that changes nothing yet, for the editor to fill in. */
+    suspend fun create(name: String): String = withContext(Dispatchers.IO) {
+        val base = SkinParser.safeId(name) ?: "skin"
+        val id = generateSequence(1) { it + 1 }.map { if (it == 1) base else "$base-$it" }.first { !File(root, it).exists() }
+        val dir = File(root, id).apply { mkdirs() }
+        write(dir, SkinParser.patchOf("name", JsonPrimitive(name)))
+        refresh()
+        id
+    }
+
+    suspend fun manifest(id: String): JsonObject? = withContext(Dispatchers.IO) { read(id) }
+
+    /** Merges [patch] into the skin's `skin.json`; the app follows at once when the skin is on. */
+    suspend fun edit(id: String, patch: JsonObject) = edits.withLock {
+        withContext(Dispatchers.IO) {
+            val manifest = read(id) ?: throw IOException("skin $id is gone")
+            write(File(root, id), SkinParser.merge(manifest, patch))
+            reload(id)
+        }
+    }
+
+    /** Copies a picked picture or font into the skin as [slot], replacing the last one there; returns its path. */
+    suspend fun addFile(id: String, slot: String, uri: Uri): String = withContext(Dispatchers.IO) {
+        val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+        val kind = name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it in Kinds }
+            ?: MimeTypeMap.getSingleton().getExtensionFromMimeType(context.contentResolver.getType(uri))?.takeIf { it in Kinds }
+            ?: throw SkinParser.InvalidSkin("this kind of file can't be used")
+        val dir = File(File(root, SkinParser.safeId(id) ?: throw IOException("bad id")), EDITOR_DIR).apply { mkdirs() }
+        val incoming = File(dir, "$slot.tmp")
+        try {
+            val input = context.contentResolver.openInputStream(uri) ?: throw IOException("could not open the file")
+            input.use { copyCapped(it, incoming, MAX_FILE_BYTES) }
+            dir.listFiles { f -> f.nameWithoutExtension == slot && f != incoming }.orEmpty().forEach { it.delete() }
+            if (!incoming.renameTo(File(dir, "$slot.$kind"))) throw IOException("could not save the file")
+        } finally {
+            incoming.delete()
+        }
+        "$EDITOR_DIR/$slot.$kind"
+    }
+
+    /** Writes the skin as a zip that [import] reads back. */
+    suspend fun export(id: String, uri: Uri) = withContext(Dispatchers.IO) {
+        val dir = File(root, SkinParser.safeId(id) ?: throw IOException("bad id"))
+        val output = context.contentResolver.openOutputStream(uri) ?: throw IOException("could not open the file")
+        ZipOutputStream(output.buffered()).use { zip ->
+            dir.walkTopDown().filter { it.isFile && it.extension.lowercase() in Kinds }.forEach { file ->
+                zip.putNextEntry(ZipEntry(file.relativeTo(dir).invariantSeparatorsPath))
+                file.inputStream().use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
+    }
+
+    private val edits = Mutex()
+
+    private fun read(id: String): JsonObject? =
+        File(File(root, SkinParser.safeId(id) ?: return null), SkinParser.MANIFEST).takeIf { it.isFile }
+            ?.let { SkinParser.readManifest(it.readText()) }
+
+    // Through a second file: a crash mid-write must not leave half a manifest.
+    private fun write(dir: File, manifest: JsonObject) {
+        val next = File(dir, "${SkinParser.MANIFEST}.tmp")
+        next.writeText(manifest.toString())
+        if (!next.renameTo(File(dir, SkinParser.MANIFEST))) throw IOException("could not save ${dir.name}")
     }
 
     /** Re-reads one skin after its manifest or options changed, and restyles the app if it is on. */
@@ -151,7 +227,7 @@ class SkinStore @Inject constructor(
     }
 
     // Stops a lying or zip-bomb entry before it fills the phone.
-    private fun copyCapped(zip: ZipInputStream, file: File, limit: Long): Long {
+    private fun copyCapped(zip: InputStream, file: File, limit: Long): Long {
         var written = 0L
         val buffer = ByteArray(16 * 1024)
         file.outputStream().use { out ->
@@ -168,6 +244,7 @@ class SkinStore @Inject constructor(
 
     private companion object {
         const val TAG = "SkinStore"
+        const val EDITOR_DIR = "editor"
         const val KEY_ACTIVE = "active"
         const val KEY_UNSTABLE_STARTS = "unstable_starts"
         const val KEY_TURNED_OFF = "turned_off_after_crashes"
