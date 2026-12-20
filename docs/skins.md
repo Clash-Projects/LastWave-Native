@@ -62,11 +62,12 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
 | `press` | `flicker`: a tap flashes and flickers out instead of rippling (plain clickable rows; Material buttons keep their ripple) |
 | `screenShader` | an AGSL pass over the whole app (Android 13+) |
 | `lyrics` | `"terminal"` or `{ "style": "terminal", "header", "prompt", "timestamps", "cursor", "transport" }`: the lyrics page as plain text, the sung line at the prompt; tap a line to jump to it |
+| `queue` | `"tree"` or `{ "style": "tree", "header" }`: the queue as a folder tree of played, playing and next; tap a folder to fold it, a song to play it, `[rm]` to remove it (no drag to reorder) |
 
 ## `player`: the Now Playing page
 
 Leave `player` out to keep LastWave's player with the skin's colours. With it, the
-skin lays out Now Playing itself; the lyrics and queue pages stay LastWave's and open
+skin lays out Now Playing itself; the lyrics and queue pages follow `theme` and open
 from the top bar (or by swiping up). Swiping down closes the player.
 
 | Key | Values |

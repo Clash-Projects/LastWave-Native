@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -178,12 +180,13 @@ private fun TerminalNote(message: String, spec: SkinLyrics, text: TextStyle) {
 }
 
 @Composable
-private fun TerminalButton(label: String, description: String, text: TextStyle, onClick: () -> Unit) {
+internal fun TerminalButton(label: String, description: String, text: TextStyle, onClick: () -> Unit) {
     Text(
         text = label,
         style = text.copy(fontWeight = FontWeight.Bold),
         modifier = Modifier
-            .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description }
             .padding(horizontal = 12.dp, vertical = 14.dp),
     )
 }

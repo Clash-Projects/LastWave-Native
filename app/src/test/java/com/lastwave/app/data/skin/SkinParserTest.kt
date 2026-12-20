@@ -15,7 +15,7 @@ class SkinParserTest {
               "id": "Neon TTY!", "name": "Neon", "author": "me",
               "theme": {
                 "colors": { "accent": "#0f0", "dark": { "background": "#000000" }, "light": { "accent": "#FF112233" } },
-                "corners": "square", "cornerScale": 9, "outline": 9, "glass": false, "motion": "glitch", "motionFps": 99, "press": "flicker", "lyrics": { "style": "terminal", "prompt": "abcdefghijk" },
+                "corners": "square", "cornerScale": 9, "outline": 9, "glass": false, "motion": "glitch", "motionFps": 99, "press": "flicker", "lyrics": { "style": "terminal", "prompt": "abcdefghijk" }, "queue": "tree",
                 "screenShader": { "file": "fx/crt.agsl", "animated": true, "uniforms": { "amount": 0.4, "bad": "x" } }
               },
               "player": {
@@ -42,6 +42,7 @@ class SkinParserTest {
         assertThat(skin.theme.motionFps).isEqualTo(30)
         assertThat(skin.theme.press).isEqualTo(SkinPress.FLICKER)
         assertThat(skin.theme.lyrics).isEqualTo(SkinLyrics(prompt = "abcdefgh"))
+        assertThat(skin.theme.queue).isEqualTo(SkinQueue())
         assertThat(skin.theme.screenShader).isEqualTo(SkinShaderRef("fx/crt.agsl", animated = true, uniforms = mapOf("amount" to 0.4f)))
         val player = skin.player!!
         assertThat(player.layout).containsExactly(

@@ -18,6 +18,9 @@
     <string name="skin_cd_play">Play</string>
     <string name="skin_cd_pause">Pause</string>
     <string name="skin_cd_like">Like</string>
+    <string name="skin_tree_played">played/ (%1$d)</string>
+    <string name="skin_tree_playing">now playing/</string>
+    <string name="skin_tree_next">up next/ (%1$d)</string>
     <string name="skin_term_loading">loading lyrics…</string>
     <string name="skin_term_none">no lyrics for this song</string>
     <string name="skin_term_instrumental">instrumental, no words</string>

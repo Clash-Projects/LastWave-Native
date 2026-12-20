@@ -87,6 +87,7 @@ object SkinParser {
             motionFps = o.float("motionFps")?.toInt()?.coerceIn(4, 30) ?: 12,
             press = if (o.string("press")?.lowercase() == "flicker") SkinPress.FLICKER else SkinPress.DEFAULT,
             lyrics = lyrics(o["lyrics"]),
+            queue = queue(o["queue"]),
             screenShader = shader(o["screenShader"]),
         )
     }
@@ -94,8 +95,7 @@ object SkinParser {
     /** `"terminal"` or `{ "style": "terminal", "header": ..., "prompt": ..., ... }`. */
     private fun lyrics(element: JsonElement?): SkinLyrics? {
         val o = element as? JsonObject
-        val style = (o?.string("style") ?: (element as? JsonPrimitive)?.contentOrNull)?.lowercase()
-        if (style != "terminal") return null
+        if (style(element) != "terminal") return null
         val defaults = SkinLyrics()
         return SkinLyrics(
             header = o?.string("header")?.take(40) ?: defaults.header,
@@ -105,6 +105,16 @@ object SkinParser {
             transport = o?.bool("transport") ?: defaults.transport,
         )
     }
+
+    /** `"tree"` or `{ "style": "tree", "header": ... }`. */
+    private fun queue(element: JsonElement?): SkinQueue? {
+        if (style(element) != "tree") return null
+        return (element as? JsonObject)?.string("header")?.let { SkinQueue(it.take(40)) } ?: SkinQueue()
+    }
+
+    /** A page's style, written alone or as the `style` of an object. */
+    private fun style(element: JsonElement?): String? =
+        ((element as? JsonObject)?.string("style") ?: (element as? JsonPrimitive)?.contentOrNull)?.lowercase()
 
     private fun colors(o: JsonObject?, base: SkinColors = SkinColors()): SkinColors {
         if (o == null) return base

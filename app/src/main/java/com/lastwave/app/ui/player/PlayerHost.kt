@@ -820,7 +820,7 @@ internal fun ExpandedPlayer(
     val isLiked = currentTrack != null && viewModel.isLiked(currentTrack, likedTrackKeys)
     val youTubeLiked by viewModel.youTubeLiked.collectAsStateWithLifecycle()
     val lyricsOffsetMs by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
-    // A skin's own Now Playing page; lyrics and queue stay LastWave's.
+    // A skin's own pages; any it leaves out stay LastWave's.
     val skin = com.lastwave.app.ui.skin.LocalSkin.current
     val skinPlayer = skin?.player
     if (skin != null && skinPlayer != null && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
@@ -854,6 +854,17 @@ internal fun ExpandedPlayer(
                 onPlayerLyricsChange(false)
                 onTabChange(FullPlayerTab.NOW_PLAYING)
             },
+        )
+        return
+    }
+    val skinQueue = skin?.theme?.queue
+    if (skin != null && skinQueue != null && currentTab == FullPlayerTab.QUEUE) {
+        com.lastwave.app.ui.skin.SkinTreeQueue(
+            skin = skin,
+            spec = skinQueue,
+            state = state,
+            player = viewModel.player,
+            onClose = { onTabChange(FullPlayerTab.NOW_PLAYING) },
         )
         return
     }

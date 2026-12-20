@@ -60,6 +60,9 @@ data class SkinLyrics(
     val transport: Boolean = true,
 )
 
+/** The queue as a folder tree: played, playing and next, each of which folds. */
+data class SkinQueue(val header: String = "queue/")
+
 data class SkinShaderRef(
     val file: String,
     /** Re-run every frame with a `time` uniform; off keeps the shader static and free. */
@@ -88,6 +91,8 @@ data class SkinTheme(
     val press: SkinPress = SkinPress.DEFAULT,
     /** The lyrics page: null keeps LastWave's. */
     val lyrics: SkinLyrics? = null,
+    /** The queue page: null keeps LastWave's. */
+    val queue: SkinQueue? = null,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
 )
