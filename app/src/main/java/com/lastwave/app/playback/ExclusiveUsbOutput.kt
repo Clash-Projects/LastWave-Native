@@ -26,6 +26,7 @@ import android.content.Context
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
+import android.media.AudioManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
@@ -510,7 +511,8 @@ class ExclusiveUsbOutput @Inject constructor(
      * Skipped if a newer [setWanted] (`true`) occurred before execution unless [wanted] is false.
      */
     fun resetAsync() {
-        if (!active && teardownPendingCount.get() <= 0) return
+        if (!active && connection == null && stream == null) return
+        if (!wanted && teardownPendingCount.get() > 0) return
         val gen = lifecycleGen.incrementAndGet()
         enqueueTeardown(shouldTeardown = { !wanted || lifecycleGen.get() == gen })
     }
@@ -580,13 +582,20 @@ class ExclusiveUsbOutput @Inject constructor(
             Log.w(TAG, "reuse rejected: DAC clock is ${reported}Hz, track needs ${sampleRate}Hz")
         }
 
-        stopStreamLocked()
-        usbAudio.closeDevice()
+        val reopeningSameDevice = connection != null && currentDeviceKey == deviceKey
+        stopStreamLocked(reattachKernelDriver = !reopeningSameDevice)
+        if (connection != null) {
+            usbAudio.closeDevice(reattachKernelDriver = !reopeningSameDevice)
+        }
         cachedHwRatesHz = emptyList()
         connection = null
         currentDeviceKey = deviceKey
+        if (!reopeningSameDevice) {
+            waitForAndroidAudioIdle()
+        }
         val info = usbAudio.openDevice(usbDevice)
             ?: return failLocked("openDevice failed" + (usbAudio.lastOpenError?.let { ": $it" } ?: ""))
+        connection = info.connection
         val hwRates = if (isDsd) {
             cachedHwRatesHz = emptyList()
             usbAudio.queryRawSupportedSampleRates()
@@ -852,7 +861,7 @@ class ExclusiveUsbOutput @Inject constructor(
             bufferMs = initialBufferMs,
         )
         if (!created.isReady) {
-            created.release(usbAudio::closeDevice)
+            created.release { usbAudio.closeDevice(reattachKernelDriver = true) }
             return failLocked("decent USB start failed")
         }
         connection = info.connection
@@ -885,7 +894,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
         lastPcmGain = softwareGain()
         if (!created.start()) {
-            created.release(usbAudio::closeDevice)
+            created.release { usbAudio.closeDevice(reattachKernelDriver = true) }
             return failLocked("decent USB start failed")
         }
         stream = created
@@ -905,6 +914,26 @@ class ExclusiveUsbOutput @Inject constructor(
             "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback"
         startWriterLocked(created, initialBufferMs)
         return true
+    }
+
+    /**
+     * Waits briefly if Android's mixer still reports active playback (e.g. another app
+     * releasing its AudioTrack after AUDIOFOCUS_LOSS or Media3's async AudioTrack release)
+     * before USBDEVFS_DISCONNECT detaches snd-usb-audio from the kernel.
+     */
+    private fun waitForAndroidAudioIdle() {
+        val manager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return
+        var waitedMs = 0L
+        while (waitedMs < ANDROID_AUDIO_IDLE_WAIT_MS && runCatching { manager.isMusicActive }.getOrDefault(false)) {
+            if (!wanted) return
+            Thread.sleep(ANDROID_AUDIO_IDLE_STEP_MS)
+            waitedMs += ANDROID_AUDIO_IDLE_STEP_MS
+        }
+        if (waitedMs > 0L) {
+            // Allow audioserver/HAL a brief settle window after the last AudioTrack stops.
+            Thread.sleep(ANDROID_AUDIO_SETTLE_MS)
+            Log.i(TAG, "Waited ${waitedMs + ANDROID_AUDIO_SETTLE_MS}ms for Android audio mixer to go idle before USB claim")
+        }
     }
 
     /** Bounded: a DAC that never reports a valid clock still gets the stream. */
@@ -1081,7 +1110,7 @@ class ExclusiveUsbOutput @Inject constructor(
         target.writeRaw(bytes, chunk.encoding)
     }
 
-    private fun stopStreamLocked() {
+    private fun stopStreamLocked(reattachKernelDriver: Boolean = true) {
         val running = stream
         // Stop the native stream FIRST. This flips running=false so a write()
         // blocked on a full URB ring returns (the native reap loop wakes roughly
@@ -1092,7 +1121,7 @@ class ExclusiveUsbOutput @Inject constructor(
         stopWriterLocked()
         // The writer thread is now guaranteed dead, so releasing native state is
         // safe. Releasing it while the writer was still alive was a use-after-free.
-        running?.release(usbAudio::closeDevice)
+        running?.release { usbAudio.closeDevice(reattachKernelDriver = reattachKernelDriver) }
         if (running != null) cachedHwRatesHz = emptyList()
         stream = null
         isDsdStream = false
@@ -1102,10 +1131,10 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     private fun teardownLocked(closeDevice: Boolean) {
-        stopStreamLocked()
+        stopStreamLocked(reattachKernelDriver = closeDevice)
         if (closeDevice) {
             volumeController.clearFeatureVolume(parkUnity = true)
-            runCatching { usbAudio.closeDevice() }
+            runCatching { usbAudio.closeDevice(reattachKernelDriver = true) }
             cachedHwRatesHz = emptyList()
             connection = null
         } else {
@@ -1168,6 +1197,9 @@ class ExclusiveUsbOutput @Inject constructor(
         const val CLOCK_WATCHDOG_MS = 5_000L
         const val CLOCK_SETTLE_TRIES = 10
         const val CLOCK_SETTLE_STEP_MS = 20L
+        const val ANDROID_AUDIO_IDLE_WAIT_MS = 350L
+        const val ANDROID_AUDIO_IDLE_STEP_MS = 25L
+        const val ANDROID_AUDIO_SETTLE_MS = 50L
         const val RAW_PCM16 = 2
         const val RAW_PCM24 = 0x15
         const val RAW_PCM32 = 0x16

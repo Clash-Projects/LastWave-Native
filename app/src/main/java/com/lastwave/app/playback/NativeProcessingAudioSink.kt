@@ -122,6 +122,13 @@ class NativeProcessingAudioSink(
     @Volatile private var playbackLooper: Looper? = null
     @Volatile private var pendingAndroidReconfigure = false
     /**
+     * True while an Android AudioTrack delegate (enhanced or fallback) has been
+     * configured and not yet flushed/reset. Used to avoid unnecessary release-settle
+     * sleeps when claiming Exclusive USB from a paused/idle sink, while still waiting
+     * for Media3's asynchronous AudioTrackReleaseThread when detaching a live track.
+     */
+    private var androidDelegateActive = false
+    /**
      * Same-family fallback target for exclusive USB (e.g. 44.1 kHz for an
      * 88.2 kHz source whose rate the DAC descriptor lacks), pushed per
      * track from routing. Null = native source rate (today's behavior).
@@ -315,6 +322,7 @@ class NativeProcessingAudioSink(
                 ),
             )
             activeDelegate.configure(floatFormat, 0, outputChannels)
+            androidDelegateActive = true
             return
         }
 
@@ -368,6 +376,15 @@ class NativeProcessingAudioSink(
         if (tryConfigureExclusiveUsb(format)) {
             internalActive = false
             bitPerfectAtConfigure = true
+            return
+        }
+        // If USB Exclusive is currently tearing down (draining URBs / re-attaching
+        // snd-usb-audio), defer opening any Android AudioTrack / InternalDirect until
+        // handleBuffer() observes teardown completion.
+        if (!exclusiveWanted && exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
+            internalActive = false
+            pendingAndroidReconfigure = true
+            bitPerfectAtConfigure = false
             return
         }
         // When Bit-Perfect uses Android 14+ platform mixer on a USB DAC, prefer it
@@ -485,6 +502,7 @@ class NativeProcessingAudioSink(
                 enhancedDelegate.configure(delegateFormat, specifiedBufferSize, outputChannels)
                 if (activeDelegate !== enhancedDelegate) safeFlush(fallbackDelegate)
                 activeDelegate = enhancedDelegate
+                androidDelegateActive = true
                 processingActive = false
                 processedFormat = null
                 lastGainBuffer = null
@@ -501,6 +519,7 @@ class NativeProcessingAudioSink(
                 fallbackDelegate.configure(delegateFormat, specifiedBufferSize, outputChannels)
                 if (activeDelegate !== fallbackDelegate) safeFlush(enhancedDelegate)
                 activeDelegate = fallbackDelegate
+                androidDelegateActive = true
                 processingActive = false
                 processedFormat = null
                 lastGainBuffer = null
@@ -579,6 +598,7 @@ class NativeProcessingAudioSink(
                 enhancedDelegate.configure(floatFormat, 0, outputChannels)
                 if (activeDelegate !== enhancedDelegate) safeFlush(fallbackDelegate)
                 activeDelegate = enhancedDelegate
+                androidDelegateActive = true
                 processingActive = true
                 configureUsbOutput(floatFormat, C.ENCODING_PCM_FLOAT, outputChannels)
                 lastGainBuffer = null
@@ -600,6 +620,7 @@ class NativeProcessingAudioSink(
             fallbackDelegate.configure(floatFormat, 0, outputChannels)
             if (activeDelegate !== fallbackDelegate) safeFlush(enhancedDelegate)
             activeDelegate = fallbackDelegate
+            androidDelegateActive = true
             processingActive = true
             configureUsbOutput(floatFormat, C.ENCODING_PCM_16BIT, outputChannels)
             lastGainBuffer = null
@@ -658,6 +679,7 @@ class NativeProcessingAudioSink(
         }
         if (activeDelegate !== fallbackDelegate) safeFlush(enhancedDelegate)
         activeDelegate = fallbackDelegate
+        androidDelegateActive = true
         // Request the mixer format actually sent to AudioTrack (the source
         // encoding here), not a hardcoded PCM16 that can never match a
         // 24-bit direct stream on read-back.
@@ -695,6 +717,7 @@ class NativeProcessingAudioSink(
             fallbackDelegate.configure(stereoFormat, 0, null)
             if (activeDelegate !== fallbackDelegate) safeFlush(enhancedDelegate)
             activeDelegate = fallbackDelegate
+            androidDelegateActive = true
             processingActive = false
             processedFormat = null
             configureUsbOutput(stereoFormat, stereoFormat.pcmEncoding, null)
@@ -719,11 +742,45 @@ class NativeProcessingAudioSink(
             exclusiveUsb?.setPaused(false)
             return
         }
+        // When USB Exclusive is wanted (e.g. resuming after a pause-release), do NOT
+        // start an Android AudioTrack on the USB ALSA HAL before USB Exclusive is
+        // re-claimed: detaching snd-usb-audio while AudioTrack is starting/releasing
+        // deadlocks the kernel USB audio driver on Qualcomm/Android devices.
+        if (exclusiveWanted && !exclusiveStartFailed) {
+            if (hasConfigured && !internalActive) {
+                maybeAdoptExclusiveUsb()
+                if (usbExclusive) {
+                    exclusiveUsb?.setPaused(false)
+                    return
+                }
+            } else {
+                // configure() / handleBuffer() will adopt Exclusive USB next.
+                return
+            }
+        }
         if (internalActive) {
             if (internalDirect?.play() == true) return
             Log.w(TAG, "Internal direct start failed; falling back to the mixer path")
             internalStartFailed = true
             leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
+        }
+        // If Android reconfiguration was deferred while paused (e.g. USB Exclusive was
+        // toggled off while paused, or exclusive re-open just failed above), wait until
+        // teardown finishes before opening AudioTrack.
+        if (pendingAndroidReconfigure) {
+            if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
+            maybeReconfigureAndroidOutput()
+            return
+        }
+        if (!androidDelegateActive && hasConfigured && configuredFormat != null) {
+            // Exclusive open was skipped (e.g. canOpen() == false) without an active
+            // Android delegate; configure Android now if teardown is complete.
+            if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
+                pendingAndroidReconfigure = true
+                return
+            }
+            reconfigureAndroidOutput()
+            return
         }
         if (!processingActive) {
             activeDelegate.play()
@@ -802,10 +859,19 @@ class NativeProcessingAudioSink(
             return false
         }
         dsdFocusPauseRequested = false
-        maybeAdoptInternalDirect()
-        if (pendingAndroidReconfigure && !usbExclusive && !internalActive && exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
-            return false
+        // Never open InternalDirect or Android AudioTrack while USB Exclusive is still
+        // tearing down (draining ISO URBs / re-attaching snd-usb-audio) or while the
+        // player is paused after leaving USB Exclusive. Opening an AudioTrack on the USB
+        // HAL while paused or mid-teardown races with USBDEVFS_CONNECT / DISCONNECT.
+        if (!usbExclusive && !internalActive) {
+            if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
+                return false
+            }
+            if (pendingAndroidReconfigure && !playing) {
+                return false
+            }
         }
+        maybeAdoptInternalDirect()
         maybeReconfigureAndroidOutput()
         var presentationTimeUs = bufferPresentationTimeUs
         if (skipCheckedBuffer !== buffer) {
@@ -1122,6 +1188,7 @@ class NativeProcessingAudioSink(
             fallbackDelegate.flush()
             fallbackDelegate.configure(format, 0, if (downmixToStereo) null else configuredOutputChannels)
             activeDelegate = fallbackDelegate
+            androidDelegateActive = true
             bitPerfectAtConfigure = false
             configureUsbOutput(format, format.pcmEncoding, if (downmixToStereo) null else configuredOutputChannels)
             val usbConfigured = usbOutput?.isConfigured() == true &&
@@ -1591,6 +1658,7 @@ class NativeProcessingAudioSink(
         }
         internalActive = true
         internalEnded = false
+        pendingAndroidReconfigure = false
         pendingInternalFloat = null
         processingActive = false
         processedFormat = null
@@ -1614,6 +1682,7 @@ class NativeProcessingAudioSink(
         runCatching { fallbackDelegate.pause() }
         runCatching { enhancedDelegate.flush() }
         runCatching { fallbackDelegate.flush() }
+        androidDelegateActive = false
     }
 
     /**
@@ -1624,6 +1693,8 @@ class NativeProcessingAudioSink(
      */
     private fun maybeAdoptInternalDirect() {
         if (!internalWanted || internalActive || internalStartFailed || usbExclusive || !hasConfigured) return
+        if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
+        if (pendingAndroidReconfigure && !playing) return
         if (bitPerfectRequested && !exclusiveWanted && usbOutput?.isConfigured() == true) return
         if (pendingOutput != null || endOfStreamQueued) return
         val format = configuredFormat ?: return
@@ -1649,7 +1720,11 @@ class NativeProcessingAudioSink(
     }
 
     private fun maybeReconfigureAndroidOutput() {
-        if (!pendingAndroidReconfigure || usbExclusive || internalActive || exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
+        if (!pendingAndroidReconfigure || usbExclusive || internalActive) return
+        if (exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
+        // Do not open an Android AudioTrack on a paused player just because USB Exclusive
+        // handed the DAC back to Android during pause. Reconfigure only once playback resumes.
+        if (!playing) return
         pendingAndroidReconfigure = false
         reconfigureAndroidOutput()
     }
@@ -1780,11 +1855,14 @@ class NativeProcessingAudioSink(
         if (!session.canOpen()) return false
         // Release AudioTrack before claiming the USB interface. While the
         // mixer still owns the DAC, libusb cannot detach snd-usb-audio and
-        // exclusive start fails closed onto the shared 48 kHz track.
-        runCatching { enhancedDelegate.pause() }
-        runCatching { fallbackDelegate.pause() }
-        runCatching { enhancedDelegate.flush() }
-        runCatching { fallbackDelegate.flush() }
+        // Media3 DefaultAudioSink.flush() releases AudioTrack asynchronously on
+        // ExoPlayer:AudioTrackReleaseThread. Detaching snd-usb-audio (USBDEVFS_DISCONNECT)
+        // while AudioTrack/ALSA is still closing can deadlock the kernel USB audio driver.
+        val hadActiveAndroidTrack = androidDelegateActive
+        releaseMixerTracks()
+        if (hadActiveAndroidTrack) {
+            runCatching { Thread.sleep(AUDIO_TRACK_RELEASE_SETTLE_MS) }
+        }
         // Fallback target: when the DAC descriptor lacks the source rate,
         // open the stream at the supported rate (e.g. 88.2 -> 44.1, 44.1 -> 48 kHz)
         // and convert through native soxr so the DAC receives a supported clock rate.
@@ -1803,8 +1881,13 @@ class NativeProcessingAudioSink(
             exclusiveStartFailed = true
             usbExclusive = false
             clearExclusiveConverter()
-            if (playing) {
-                runCatching { activeDelegate.play() }
+            if (hadActiveAndroidTrack) {
+                androidDelegateActive = true
+                if (playing) {
+                    runCatching { activeDelegate.play() }
+                }
+            } else if (hasConfigured && configuredFormat != null) {
+                pendingAndroidReconfigure = true
             }
             return false
         }
@@ -1824,8 +1907,13 @@ class NativeProcessingAudioSink(
                 exclusiveStartFailed = true
                 usbExclusive = false
                 clearExclusiveConverter()
-                if (playing) {
-                    runCatching { activeDelegate.play() }
+                if (hadActiveAndroidTrack) {
+                    androidDelegateActive = true
+                    if (playing) {
+                        runCatching { activeDelegate.play() }
+                    }
+                } else if (hasConfigured && configuredFormat != null) {
+                    pendingAndroidReconfigure = true
                 }
                 return false
             }
@@ -1869,6 +1957,7 @@ class NativeProcessingAudioSink(
         exclusiveWanted = true
         exclusiveStartFailed = false
         exclusiveEnded = false
+        pendingAndroidReconfigure = false
     }
 
     private fun leaveExclusiveUsb(configureAndroid: Boolean) {
@@ -1885,8 +1974,9 @@ class NativeProcessingAudioSink(
             runCatching { exclusiveUsb?.resetAsync() }
         }
         if (!configureAndroid) return
-        // DefaultAudioSink.configure() throws if called off ExoPlayer's playback looper.
-        if (expectedLooper != null && Looper.myLooper() != expectedLooper) {
+        // DefaultAudioSink.configure() throws if called off ExoPlayer's playback looper,
+        // and while paused we must not open an Android AudioTrack on the USB HAL at all.
+        if (!playing || (expectedLooper != null && Looper.myLooper() != expectedLooper)) {
             pendingAndroidReconfigure = true
             return
         }
@@ -2296,6 +2386,8 @@ class NativeProcessingAudioSink(
         safeReset(enhancedDelegate)
         fallbackDelegate.reset()
         activeDelegate = fallbackDelegate
+        androidDelegateActive = false
+        pendingAndroidReconfigure = false
     }
 
     override fun release() {
@@ -2362,6 +2454,7 @@ class NativeProcessingAudioSink(
             fallbackDelegate.flush()
             fallbackDelegate.configure(floatFormat, 0, outChannels)
             activeDelegate = fallbackDelegate
+            androidDelegateActive = true
             processingActive = true
             configureUsbOutput(floatFormat, C.ENCODING_PCM_16BIT, outChannels)
             notifyPlatformEffectsRequired(false)
@@ -2396,6 +2489,7 @@ class NativeProcessingAudioSink(
                 outChannels,
             )
             activeDelegate = fallbackDelegate
+            androidDelegateActive = true
             notifyPlatformEffectsRequired(true)
             configureUsbOutput(format, format.pcmEncoding, outChannels)
             if (playing) fallbackDelegate.play()
@@ -2573,6 +2667,10 @@ class NativeProcessingAudioSink(
         const val SAFE_FALLBACK_SAMPLE_RATE_HZ = 48_000
         /** Several times the ~500 ms output buffer: a live output always moves sooner. */
         const val INTERNAL_STALL_MS = 3_000L
+        /** Media3 DefaultAudioSink.flush() releases AudioTrack asynchronously on
+         *  ExoPlayer:AudioTrackReleaseThread (~20-50 ms). Wait before USBDEVFS_DISCONNECT
+         *  only when a live Android AudioTrack was actually configured on this sink. */
+        const val AUDIO_TRACK_RELEASE_SETTLE_MS = 120L
         const val MIXER_VERIFY_INTERVAL_MS = 500L
         const val DIRECT_RAMP_FRAMES = 64
         const val DIRECT_RAMP_BLOCK_FRAMES = 32

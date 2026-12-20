@@ -603,6 +603,7 @@ internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String, h
             player.seekToDefaultPosition(index)
         }
         resetRenderWatchdog()
+        reclaimUsbBeforePlay()
         if (player.playbackState == Player.STATE_IDLE) {
             PlaybackStartupLog.prepareStart()
             player.prepare()

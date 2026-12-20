@@ -209,8 +209,13 @@ class UsbAudioDevice private constructor(private val context: Context) {
             Log.i(TAG, "Device already open, reusing fd=${cached.fd}")
             return cached
         }
-        // Close any stale connection before opening new
-        closeDevice()
+        // Close any stale connection before opening new without churning snd-usb-audio
+        // if we are immediately re-claiming the same device.
+        if (connection != null || claimedInterface != null || claimedControlInterface != null) {
+            val sameDevice = currentDevice?.vendorId == device.vendorId &&
+                currentDevice?.productId == device.productId
+            closeDevice(reattachKernelDriver = !sameDevice)
+        }
         lastOpenError = null
         val manager = usbManager
         if (manager == null) {
@@ -850,7 +855,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private fun isPlaybackId(interfaceNumber: Int): Boolean =
         playbackInterfaceId < 0 || interfaceNumber == playbackInterfaceId
 
-    fun closeDevice() {
+    fun closeDevice(reattachKernelDriver: Boolean = true) {
         cachedDeviceInfo = null
         clockSourceRateMap.clear()
         parsedClockSourceIds = emptyList()
@@ -866,6 +871,11 @@ class UsbAudioDevice private constructor(private val context: Context) {
         val streamIface = claimedInterface
         claimedControlInterface = null
         claimedInterface = null
+        // Park the streaming interface at zero-bandwidth alt=0 before releasing it so
+        // xHCI drops ISO bandwidth cleanly before snd-usb-audio probes the device.
+        if (conn != null && streamIface != null) {
+            runCatching { setAltSetting(0) }
+        }
         // Release ALL interfaces BEFORE calling USBDEVFS_CONNECT on AudioControl:
         // snd-usb-audio probes AudioControl and immediately claims all AudioStreaming
         // interfaces; if AudioStreaming is still claimed by us, probe fails with -EBUSY.
@@ -875,7 +885,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         controlIface?.let { iface ->
             runCatching { conn?.releaseInterface(iface) }
         }
-        if (fd >= 0) {
+        if (reattachKernelDriver && fd >= 0) {
             val controlAttachRet = controlIface?.let { iface ->
                 runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(fd, iface.id) }.getOrDefault(-1)
             } ?: 0
@@ -886,12 +896,15 @@ class UsbAudioDevice private constructor(private val context: Context) {
                 runCatching { UsbAudioStream.nativeUsbReset(fd) }
             }
         }
+        val hadOpenDevice = conn != null || controlIface != null || streamIface != null
         runCatching { conn?.close() }
         connection = null
         currentDevice = null
         playbackInterfaceId = -1
         audioControlInterfaceId = 0
-        Log.i(TAG, "USB device closed")
+        if (hadOpenDevice) {
+            Log.i(TAG, "USB device closed (reattachKernelDriver=$reattachKernelDriver)")
+        }
     }
 
     /**

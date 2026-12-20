@@ -3525,6 +3525,7 @@ class MusicPlayer @Inject constructor(
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
         if (anchor == currentIndex) preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
+            reclaimUsbBeforePlay()
             player.seekToDefaultPosition(index)
             player.prepare()
             player.play()
@@ -3553,6 +3554,7 @@ class MusicPlayer @Inject constructor(
                 preloadNextTrack(nextIndex, player.getMediaItemAt(nextIndex).toPlayableTrack())
             }
             if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
+                reclaimUsbBeforePlay()
                 player.seekToDefaultPosition(previousCount)
                 player.prepare()
                 player.play()
@@ -3584,6 +3586,7 @@ class MusicPlayer @Inject constructor(
             val currentIndex = player.currentMediaItemIndex
             enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
             if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
+                reclaimUsbBeforePlay()
                 player.seekToDefaultPosition(previousCount)
                 player.prepare()
                 player.play()
@@ -3744,6 +3747,7 @@ class MusicPlayer @Inject constructor(
             seekTo(0)
             player.prepare()
         }
+        reclaimUsbBeforePlay()
         outgoingPlayer?.play()
         player.play()
         runCatching { autoMixCoordinator.get().setTransportPaused(!player.playWhenReady) }
@@ -4246,6 +4250,7 @@ class MusicPlayer @Inject constructor(
         val snapshot = _state.value
         // If user taps the song currently playing, restart it from 0:00 immediately
         if (index in snapshot.queue.indices && index == snapshot.currentIndex) {
+            reclaimUsbBeforePlay()
             seekTo(0)
             player.play()
             return@onMain
