@@ -17,6 +17,7 @@ public struct FullPlayerView: View {
     @State private var showSignalPath = false
     @State private var showLyricShare = false
     @State private var showTagEditor = false
+    @State private var showAddToPlaylist = false
     @State private var showArtworkOverCanvas = false
 
     private var isCanvasShowing: Bool {
@@ -104,6 +105,11 @@ public struct FullPlayerView: View {
         .sheet(isPresented: $showQueue) { QueueSheetView(theme: theme) }
         .sheet(isPresented: $showSignalPath) { SignalPathSheet(theme: theme) }
         .sheet(isPresented: $showLyricShare) { LyricQuoteShareView(theme: theme) }
+        .sheet(isPresented: $showAddToPlaylist) {
+            if let track = player.state.current {
+                AddToPlaylistSheet(track: track, theme: theme)
+            }
+        }
         .sheet(isPresented: $showTagEditor) {
             if let track = player.state.current, let dl = library.localDownload(for: track) {
                 NavigationStack { TagEditorView(initialFilePath: dl.filePath, theme: theme) }
@@ -156,6 +162,11 @@ public struct FullPlayerView: View {
                     .frame(width: 32, height: 32)
 
                 Menu {
+                    if let track = player.state.current {
+                        Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+                        Button("Add to Playlist", systemImage: "text.badge.plus") { UIHaptics.tap(); showAddToPlaylist = true }
+                    }
+                    Divider()
                     Button("Equalizer & AutoEQ", systemImage: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
                     Button("Listen Together", systemImage: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
                     Button("Share Lyric Card", systemImage: "square.and.arrow.up") { UIHaptics.tap(); showLyricShare = true }
@@ -353,12 +364,20 @@ public struct FullPlayerView: View {
             .accessibilityLabel("Previous")
 
             Button { UIHaptics.firmTap(intensity: 0.96); player.togglePlayPause() } label: {
-                Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
-                    .font(.system(size: 32, weight: .bold))
-                    .foregroundStyle(theme.accent.contrastingForeground)
-                    .frame(width: 72, height: 72)
-                    .background(theme.accent, in: Circle())
-                    .shadow(color: theme.accent.opacity(0.4), radius: 18, y: 6)
+                Group {
+                    if player.state.isBuffering {
+                        ProgressView()
+                            .tint(theme.accent.contrastingForeground)
+                            .scaleEffect(1.2)
+                    } else {
+                        Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
+                            .font(.system(size: 32, weight: .bold))
+                            .foregroundStyle(theme.accent.contrastingForeground)
+                    }
+                }
+                .frame(width: 72, height: 72)
+                .background(theme.accent, in: Circle())
+                .shadow(color: theme.accent.opacity(0.4), radius: 18, y: 6)
             }
             .pressScaleFeedback()
             .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")

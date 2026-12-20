@@ -198,9 +198,27 @@ public struct SettingsView: View {
             Section("Lyrics") {
                 Toggle("Auto-Romanize Non-Latin", isOn: Bindable(settings).autoRomanize)
                 Toggle("Auto-Translate", isOn: Bindable(settings).autoTranslate)
-                TextField("Target language code (e.g. en, es, ja)", text: Bindable(settings).translationTargetLanguage)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
+                Picker("Target Language", selection: Bindable(settings).translationTargetLanguage) {
+                    Text("English").tag("en")
+                    Text("Spanish").tag("es")
+                    Text("French").tag("fr")
+                    Text("German").tag("de")
+                    Text("Italian").tag("it")
+                    Text("Portuguese").tag("pt")
+                    Text("Japanese").tag("ja")
+                    Text("Korean").tag("ko")
+                    Text("Chinese (Simplified)").tag("zh-Hans")
+                    Text("Hindi").tag("hi")
+                    Text("Telugu").tag("te")
+                    Text("Tamil").tag("ta")
+                    Text("Kannada").tag("kn")
+                    Text("Malayalam").tag("ml")
+                    Text("Arabic").tag("ar")
+                    Text("Russian").tag("ru")
+                    Text("Turkish").tag("tr")
+                    Text("Indonesian").tag("id")
+                }
+                .onChange(of: settings.translationTargetLanguage) { _, _ in UIHaptics.selection() }
                 Toggle("Bold Lyrics Typography", isOn: Bindable(settings).boldLyricsFont)
                 Button("Clear Cached Lyrics") {
                     UIHaptics.warning()

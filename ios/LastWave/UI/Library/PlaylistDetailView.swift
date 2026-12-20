@@ -10,6 +10,15 @@ public struct PlaylistDetailView: View {
     let playlistID: String?
     let theme: ResolvedTheme
 
+    @State private var filterText = ""
+    @State private var trackForPlaylist: PlayableTrack?
+
+    private var filteredTracks: [PlayableTrack] {
+        let q = filterText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !q.isEmpty else { return tracks }
+        return tracks.filter { $0.title.lowercased().contains(q) || $0.artist.lowercased().contains(q) }
+    }
+
     public var body: some View {
         List {
             Section {
@@ -60,10 +69,10 @@ public struct PlaylistDetailView: View {
                 }
             }
 
-            ForEach(Array(tracks.enumerated()), id: \.offset) { idx, track in
+            ForEach(Array(filteredTracks.enumerated()), id: \.offset) { idx, track in
                 Button {
                     UIHaptics.tap()
-                    player.playTrack(track, queue: tracks, sourceLabel: title)
+                    player.playTrack(track, queue: filteredTracks, sourceLabel: title)
                 } label: {
                     HStack(spacing: 12) {
                         AsyncImage(url: track.artworkURL.flatMap(URL.init)) { phase in
@@ -84,15 +93,27 @@ public struct PlaylistDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .swipeActions {
-                    if let pid = playlistID {
-                        Button(role: .destructive) { UIHaptics.warning(); library.removeTrack(at: idx, fromPlaylistId: pid) } label: {
+                    if let pid = playlistID, let origIdx = tracks.firstIndex(where: { $0.id == track.id }) {
+                        Button(role: .destructive) { UIHaptics.warning(); library.removeTrack(at: origIdx, fromPlaylistId: pid) } label: {
                             Label("Remove", systemImage: "trash")
                         }
                     }
-                    Button { UIHaptics.tap(); library.downloadTrack(track) } label: {
-                        Label("Download", systemImage: "arrow.down")
+                    if library.isDownloaded(track) {
+                        Button(role: .destructive) { UIHaptics.warning(); library.deleteDownload(trackKey: track.normalizedKey) } label: {
+                            Label("Remove Download", systemImage: "arrow.down.circle.badge.xmark")
+                        }
+                    } else {
+                        Button { UIHaptics.tap(); library.downloadTrack(track) } label: {
+                            Label("Download", systemImage: "arrow.down")
+                        }
+                        .tint(theme.accent)
                     }
-                    .tint(theme.accent)
+                }
+                .contextMenu {
+                    Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
+                    Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+                    Button("Add to Playlist", systemImage: "text.badge.plus") { UIHaptics.tap(); trackForPlaylist = track }
+                    Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
                 }
             }
 
@@ -101,5 +122,9 @@ public struct PlaylistDetailView: View {
         .scrollContentBackground(.hidden)
         .background(theme.background)
         .navigationTitle(title)
+        .searchable(text: $filterText, prompt: "Filter tracks...")
+        .sheet(item: $trackForPlaylist) { t in
+            AddToPlaylistSheet(track: t, theme: theme)
+        }
     }
 }

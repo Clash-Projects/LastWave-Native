@@ -36,6 +36,8 @@ struct LastWaveApp: App {
                     if phase == .active {
                         UIHaptics.prepare()
                         MusicHapticsEngine.shared.prepareIfNeeded()
+                    } else if phase == .background || phase == .inactive {
+                        player.saveSession()
                     }
                 }
                 .task {

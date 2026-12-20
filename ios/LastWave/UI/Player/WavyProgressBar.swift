@@ -15,6 +15,7 @@ public struct WavyProgressBar: View {
     public let sponsorMarkers: [(start: Double, end: Double)]
     public var onSeekFraction: (Double) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isDragging = false
     @State private var dragFraction: Double = 0
     @State private var waveStart = Date()
@@ -48,8 +49,8 @@ public struct WavyProgressBar: View {
     }
 
     public var body: some View {
-        let wavesActive = isPlaying && !isDragging
-        let ampScale: CGFloat = isDragging ? 0.14 : (isPlaying ? 1.0 : 0.18)
+        let wavesActive = isPlaying && !isDragging && !reduceMotion
+        let ampScale: CGFloat = (isDragging || reduceMotion) ? 0.10 : (isPlaying ? 1.0 : 0.18)
 
         VStack(spacing: 6) {
             TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !wavesActive)) { context in

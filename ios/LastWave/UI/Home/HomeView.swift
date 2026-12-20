@@ -26,8 +26,7 @@ public struct HomeView: View {
                 }
 
                 if player.isLoadingHome && player.homeShelves.isEmpty {
-                    ProgressView("Loading Quick Picks...")
-                        .frame(maxWidth: .infinity, minHeight: 180)
+                    homeLoadingSkeletons
                 } else if let err = player.homeError, player.homeShelves.isEmpty {
                     ContentUnavailableView {
                         Label("Unable to load Home", systemImage: "wifi.exclamationmark")
@@ -230,9 +229,60 @@ public struct HomeView: View {
                             .background(theme.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            if let track = item.toPlayableTrack() {
+                                trackContextMenu(track)
+                            }
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private var homeLoadingSkeletons: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            RoundedRectangle(cornerRadius: 8).fill(theme.surfaceElevated.opacity(0.65)).frame(width: 140, height: 22)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHGrid(rows: [GridItem(.fixed(62), spacing: 10), GridItem(.fixed(62), spacing: 10)], spacing: 12) {
+                    ForEach(0..<6, id: \.self) { _ in
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .fill(theme.surfaceElevated.opacity(0.55))
+                            .frame(width: 268, height: 62)
+                    }
+                }
+            }
+            RoundedRectangle(cornerRadius: 8).fill(theme.surfaceElevated.opacity(0.65)).frame(width: 180, height: 22)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    ForEach(0..<4, id: \.self) { _ in
+                        VStack(alignment: .leading, spacing: 8) {
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .fill(theme.surfaceElevated.opacity(0.55))
+                                .frame(width: 148, height: 148)
+                            RoundedRectangle(cornerRadius: 6).fill(theme.surfaceElevated.opacity(0.45)).frame(width: 112, height: 14)
+                            RoundedRectangle(cornerRadius: 6).fill(theme.surfaceElevated.opacity(0.35)).frame(width: 80, height: 11)
+                        }
+                    }
+                }
+            }
+        }
+        .redacted(reason: .placeholder)
+    }
+
+    @ViewBuilder
+    private func trackContextMenu(_ track: PlayableTrack) -> some View {
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
+        Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+        Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+        Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") {
+            if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
+            library.toggleLike(track)
+        }
+        if library.isDownloaded(track) {
+            Button("Remove Download", systemImage: "trash", role: .destructive) { UIHaptics.warning(); library.deleteDownload(trackKey: track.normalizedKey) }
+        } else {
+            Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
         }
     }
 
@@ -274,6 +324,11 @@ public struct HomeView: View {
                             .frame(width: 148, alignment: .leading)
                         }
                         .buttonStyle(.plain)
+                        .contextMenu {
+                            if let track = item.toPlayableTrack() {
+                                trackContextMenu(track)
+                            }
+                        }
                     }
                 }
             }

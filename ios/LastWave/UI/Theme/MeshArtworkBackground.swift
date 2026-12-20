@@ -2,6 +2,7 @@ import SwiftUI
 
 public struct MeshArtworkBackground: View {
     public let paletteHexes: [String]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public var pulseLevel: Float = 0
     public var amoled: Bool = false
 
@@ -13,7 +14,7 @@ public struct MeshArtworkBackground: View {
 
     public var body: some View {
         let colors = normalizedColors()
-        let p = min(0.08, max(0, Float(pulseLevel) * 0.06))
+        let p: Float = reduceMotion ? 0 : min(0.08, max(0, Float(pulseLevel) * 0.06))
         MeshGradient(
             width: 3,
             height: 3,

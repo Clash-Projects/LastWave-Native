@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 public struct SyncedLyricsView: View {
     @Environment(PlayerStore.self) private var player
@@ -6,6 +6,8 @@ public struct SyncedLyricsView: View {
 
     let theme: ResolvedTheme
     var onShareSelected: () -> Void
+    @State private var manualScrollUntil = Date.distantPast
+    @State private var showSyncButton = false
 
     public var body: some View {
         VStack(spacing: 8) {
@@ -119,9 +121,39 @@ public struct SyncedLyricsView: View {
                             endPoint: .bottom
                         )
                     )
+                    .simultaneousGesture(
+                        DragGesture(minimumDistance: 12).onChanged { _ in
+                            manualScrollUntil = Date().addingTimeInterval(4.0)
+                            if !showSyncButton { withAnimation(.easeInOut(duration: 0.2)) { showSyncButton = true } }
+                        }
+                    )
+                    .overlay(alignment: .bottomTrailing) {
+                        if showSyncButton && payload.isSynced {
+                            Button {
+                                UIHaptics.selection()
+                                manualScrollUntil = .distantPast
+                                showSyncButton = false
+                                withAnimation(ExpressiveMotion.gentle) {
+                                    proxy.scrollTo(player.activeLyricIndex, anchor: .center)
+                                }
+                            } label: {
+                                Label("Sync", systemImage: "arrow.triangle.2.circlepath")
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .background(.ultraThinMaterial, in: Capsule())
+                                    .foregroundStyle(.white)
+                            }
+                            .padding(.trailing, 20)
+                            .padding(.bottom, 16)
+                            .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                        }
+                    }
                     .onChange(of: player.activeLyricIndex) { _, newIdx in
-                        withAnimation(ExpressiveMotion.gentle) {
-                            proxy.scrollTo(newIdx, anchor: .center)
+                        if Date() >= manualScrollUntil {
+                            if showSyncButton { withAnimation(.easeInOut(duration: 0.2)) { showSyncButton = false } }
+                            withAnimation(ExpressiveMotion.gentle) {
+                                proxy.scrollTo(newIdx, anchor: .center)
+                            }
                         }
                     }
                 }

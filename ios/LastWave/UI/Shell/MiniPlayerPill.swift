@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 public struct MiniPlayerPill: View {
     @Environment(PlayerStore.self) private var player
@@ -48,9 +48,16 @@ public struct MiniPlayerPill: View {
                         UIHaptics.firmTap()
                         player.togglePlayPause()
                     } label: {
-                        Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.title3.weight(.semibold))
-                            .frame(width: 40, height: 40)
+                        if player.state.isBuffering {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(accent)
+                                .frame(width: 40, height: 40)
+                        } else {
+                            Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.title3.weight(.semibold))
+                                .frame(width: 40, height: 40)
+                        }
                     }
                     .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")
 

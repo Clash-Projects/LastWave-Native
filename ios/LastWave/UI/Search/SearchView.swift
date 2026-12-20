@@ -1,4 +1,4 @@
-﻿import SwiftUI
+import SwiftUI
 
 public struct SearchView: View {
     @Environment(PlayerStore.self) private var player
@@ -91,8 +91,29 @@ public struct SearchView: View {
                 }
             }
             if library.searchHistory.isEmpty {
-                Text("Try searching for an artist, track, album, or playlist.")
+                Text("Explore moods or jump back in:")
                     .font(.subheadline).foregroundStyle(.secondary)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
+                    let seeds: [String] = player.homeMoodChips.isEmpty
+                        ? ["Lo-Fi", "Workout", "Acoustic", "Indie", "Hip-Hop", "Ambient"]
+                        : player.homeMoodChips.prefix(8).map(\.title)
+                    ForEach(seeds, id: \.self) { seed in
+                        Button {
+                            UIHaptics.tap()
+                            query = seed
+                            Task { await player.search(query: seed, params: filters[selectedFilter].1) }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "sparkles").font(.caption2).foregroundStyle(theme.accent)
+                                Text(seed).font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(.primary)
+                            }
+                            .padding(.horizontal, 12).padding(.vertical, 9)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(theme.surfaceElevated, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             } else {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
                     ForEach(library.searchHistory, id: \.self) { item in

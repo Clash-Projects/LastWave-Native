@@ -28,6 +28,7 @@ public final class PlayerStore {
     public var isFullPlayerPresented = false
     public var isQueuePresented = false
     public var hidePlaybackChrome = false
+    public var activeStreamSource: String = ""
     public var pendingDeepLinkRoute: String?
     public var toastMessage: String?
 
@@ -54,6 +55,20 @@ public final class PlayerStore {
     private var skippedSegmentStarts: Set<Int> = []
     private var lastResolvedStream: ResolvedAudioStream?
     private var playbackRetryCount = 0
+    private var restoredColdSession = false
+    private let sessionDefaults = UserDefaults(suiteName: SharedConstants.appGroupID) ?? .standard
+    private static let sessionKey = "lw_last_session_v1"
+
+    private struct SavedPlaybackSession: Codable, Sendable {
+        let current: PlayableTrack
+        let queue: [PlayableTrack]
+        let currentIndex: Int
+        let sourceLabel: String
+        let positionMs: Int64
+        let durationMs: Int64
+        let shuffleEnabled: Bool
+        let repeatMode: Int
+    }
 
     public init(engine: LastWaveAudioEngine = .shared, settings: AppSettingsStore = .shared, library: LibraryStore = .shared) {
         self.engine = engine; self.settings = settings; self.library = library
@@ -63,7 +78,50 @@ public final class PlayerStore {
         engine.setSkipSilenceEnabled(settings.skipSilenceEnabled)
         engine.setAutomix(enabled: settings.automixEnabled, crossfadeSeconds: settings.crossfadeSeconds, mixShape: settings.mixShape)
         MusicHapticsEngine.shared.updateConfig(settings.musicHaptics)
+        restoreSession()
         observeWidgetDarwinNotification()
+    }
+
+    public func saveSession() {
+        guard let current = state.current else {
+            sessionDefaults.removeObject(forKey: Self.sessionKey)
+            return
+        }
+        let cappedQueue = Array(state.queue.prefix(60))
+        let safeIdx = max(0, min(cappedQueue.count - 1, state.currentIndex))
+        let snap = SavedPlaybackSession(
+            current: current,
+            queue: cappedQueue.isEmpty ? [current] : cappedQueue,
+            currentIndex: cappedQueue.isEmpty ? 0 : safeIdx,
+            sourceLabel: state.sourceLabel,
+            positionMs: max(0, state.positionMs),
+            durationMs: max(0, state.durationMs),
+            shuffleEnabled: state.shuffleEnabled,
+            repeatMode: state.repeatMode.rawValue
+        )
+        if let data = try? JSONEncoder().encode(snap) {
+            sessionDefaults.set(data, forKey: Self.sessionKey)
+        }
+    }
+
+    private func restoreSession() {
+        guard let data = sessionDefaults.data(forKey: Self.sessionKey),
+              let snap = try? JSONDecoder().decode(SavedPlaybackSession.self, from: data) else { return }
+        state.current = snap.current
+        state.queue = snap.queue
+        state.currentIndex = max(0, min(snap.queue.count - 1, snap.currentIndex))
+        state.sourceLabel = snap.sourceLabel
+        state.positionMs = snap.positionMs
+        state.durationMs = snap.durationMs
+        state.shuffleEnabled = snap.shuffleEnabled
+        state.repeatMode = RepeatMode(rawValue: snap.repeatMode) ?? .off
+        state.isPlaying = false
+        restoredColdSession = true
+        Task {
+            let pal = await ArtworkPaletteExtractor.extract(from: snap.current.artworkURL)
+            artworkDominantHex = pal.dominant
+            artworkPaletteHexes = pal.mesh
+        }
     }
 
     private func wireCallbacks() {
@@ -152,7 +210,8 @@ public final class PlayerStore {
 
     // MARK: - Transport
 
-    public func playTrack(_ track: PlayableTrack, queue: [PlayableTrack]? = nil, sourceLabel: String = "LastWave") {
+    public func playTrack(_ track: PlayableTrack, queue: [PlayableTrack]? = nil, sourceLabel: String = "LastWave", startAtMs: Int64 = 0) {
+        restoredColdSession = false
         if let queue, !queue.isEmpty {
             state.queue = queue
             state.currentIndex = queue.firstIndex { $0.id == track.id } ?? 0
@@ -166,7 +225,7 @@ public final class PlayerStore {
         activeSponsorSegments = []; skippedSegmentStarts = []; playbackRetryCount = 0
         Task {
             do {
-                var startMs: Int64 = 0
+                var startMs: Int64 = max(0, startAtMs)
                 if settings.sponsorBlockEnabled, let vid = track.videoId {
                     let segs = await SponsorBlockClient.shared.fetchSegments(videoId: vid)
                     activeSponsorSegments = segs
@@ -197,11 +256,13 @@ public final class PlayerStore {
                     )
                 }
                 lastResolvedStream = resolved
+                activeStreamSource = resolved.sourceName
                 state.bitrateKbps = resolved.bitrateKbps
                 state.audioCodec = resolved.codec
                 state.isLossless = resolved.isLossless
                 state.bitDepth = resolved.bitDepth
                 state.samplingRateKHz = resolved.samplingRateKHz
+                saveSession()
 
                 do {
                     try await engine.playResolved(track: track, stream: resolved, startMs: startMs)
@@ -227,7 +288,12 @@ public final class PlayerStore {
     }
 
     public func togglePlayPause() {
+        if !state.isPlaying, restoredColdSession || lastResolvedStream == nil, let cur = state.current {
+            playTrack(cur, queue: state.queue, sourceLabel: state.sourceLabel, startAtMs: state.positionMs)
+            return
+        }
         if state.isPlaying { engine.pause() } else { engine.resume() }
+        saveSession()
         lastLiveActivitySync = Date()
         Task {
             await syncLiveActivityAndWidgets()
@@ -259,8 +325,8 @@ public final class PlayerStore {
 
     public func seek(toMs: Int64) { engine.seek(toMs: toMs); updateActiveLyric(positionMs: toMs + Int64(settings.lyricsOffsetMs)) }
     public func seek(toFraction: Double) { seek(toMs: Int64(Double(state.durationMs) * min(1, max(0, toFraction)))) }
-    public func toggleShuffle() { state.shuffleEnabled.toggle() }
-    public func cycleRepeat() { state.repeatMode.cycle() }
+    public func toggleShuffle() { state.shuffleEnabled.toggle(); saveSession() }
+    public func cycleRepeat() { state.repeatMode.cycle(); saveSession() }
     public func setVolume(_ v: Float) { engine.setVolume(v) }
     public func setSpeedAndPitch(speed: Float, pitch: Float) { engine.setSpeedAndPitch(speed: speed, pitchSemitones: pitch) }
     public func playQueueIndex(_ idx: Int) { guard state.queue.indices.contains(idx) else { return }; playTrack(state.queue[idx], queue: state.queue, sourceLabel: state.sourceLabel) }
@@ -477,6 +543,7 @@ public final class PlayerStore {
                 videoId: vid, maxBitrateBps: settings.qualityTier.maxYouTubeBitrateBps, allowOpusFallback: false
             ).toResolvedAudioStream()
             lastResolvedStream = fallback
+            activeStreamSource = fallback.sourceName
             try await engine.playResolved(track: track, stream: fallback, startMs: max(0, state.positionMs))
         } catch {
             state.isBuffering = false; state.error = error.localizedDescription; showToast(error.localizedDescription)
