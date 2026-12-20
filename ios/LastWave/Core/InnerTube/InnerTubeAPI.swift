@@ -252,6 +252,61 @@ public actor InnerTubeAPI {
         return Self.parseEntities(from: root, defaultKind: .playlist)
     }
 
+    // MARK: - Moods, Genres, New Releases & Podcasts (Ported from Moods.kt)
+
+    public struct MoodTile: Identifiable, Hashable, Sendable {
+        public var id: String { "\(browseId):\(params)" }
+        public let label: String
+        public let colorHex: String
+        public let browseId: String
+        public let params: String
+    }
+
+    public struct MoodGroup: Identifiable, Hashable, Sendable {
+        public var id: String { title }
+        public let title: String
+        public let tiles: [MoodTile]
+    }
+
+    public func fetchMoodsAndGenres() async throws -> [MoodGroup] {
+        let root = try await post(endpoint: "browse", body: ["browseId": "FEmusic_moods_and_genres"], authenticated: false)
+        var groups: [MoodGroup] = []
+        Self.walkDictionaries(root) { d in
+            guard let grid = d["gridRenderer"] as? [String: Any],
+                  let header = (grid["header"] as? [String: Any])?["gridHeaderRenderer"] as? [String: Any],
+                  let title = Self.runsText(header["title"]),
+                  let items = grid["items"] as? [[String: Any]] else { return }
+            var tiles: [MoodTile] = []
+            for item in items {
+                guard let btn = item["musicNavigationButtonRenderer"] as? [String: Any],
+                      let label = Self.runsText(btn["buttonText"]),
+                      let ep = (btn["clickCommand"] as? [String: Any])?["browseEndpoint"] as? [String: Any],
+                      let bid = ep["browseId"] as? String, bid == "FEmusic_moods_and_genres_category",
+                      let params = ep["params"] as? String, !params.isEmpty else { continue }
+                let rawColor = ((btn["solid"] as? [String: Any])?["leftStripeColor"] as? NSNumber)?.uint32Value ?? 0xFF147E70
+                let rgb = rawColor & 0x00FFFFFF
+                tiles.append(MoodTile(label: label, colorHex: String(format: "#%06X", rgb), browseId: bid, params: params))
+            }
+            if !tiles.isEmpty { groups.append(MoodGroup(title: title, tiles: tiles)) }
+        }
+        return groups
+    }
+
+    public func fetchMoodCategory(browseId: String, params: String) async throws -> [HomeShelfModel] {
+        let root = try await post(endpoint: "browse", body: ["browseId": browseId, "params": params], authenticated: false)
+        return Self.parseHomeShelves(from: root)
+    }
+
+    public func fetchNewReleases() async throws -> [HomeShelfModel] {
+        let root = try await post(endpoint: "browse", body: ["browseId": InnerTubeConstants.newReleasesBrowseID], authenticated: false)
+        return Self.parseHomeShelves(from: root)
+    }
+
+    public func fetchPodcasts() async throws -> [HomeShelfModel] {
+        let root = try await post(endpoint: "browse", body: ["browseId": InnerTubeConstants.podcastsBrowseID], authenticated: false)
+        return Self.parseHomeShelves(from: root)
+    }
+
     // MARK: - YouTube Music Lyrics Tab & Timed Captions (Ported from InnerTubeMusicApi.kt)
 
     public struct YouTubeTimedLyricEntry: Sendable, Equatable {

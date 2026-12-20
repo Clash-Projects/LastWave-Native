@@ -9,6 +9,7 @@ public struct SearchView: View {
     @State private var query = ""
     @State private var selectedFilter = 0
     @State private var searchTask: Task<Void, Never>?
+    @State private var showRecognizer = false
 
     private let filters: [(String, String?)] = [
         ("All", nil),
@@ -40,6 +41,15 @@ public struct SearchView: View {
         }
         .background(theme.background)
         .navigationTitle("Search")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { UIHaptics.tap(); showRecognizer = true } label: {
+                    Image(systemName: "waveform.badge.mic")
+                }
+                .accessibilityLabel("Identify Song")
+            }
+        }
+        .sheet(isPresented: $showRecognizer) { SongRecognizerSheet(theme: theme) }
         .searchable(text: $query, prompt: "Songs, artists, albums, playlists")
         .onChange(of: query) { _, newValue in
             searchTask?.cancel()
@@ -81,6 +91,26 @@ public struct SearchView: View {
 
     private var historySection: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                NavigationLink {
+                    MoodsAndReleasesView(theme: theme)
+                } label: {
+                    Label("Moods & Releases", systemImage: "square.grid.2x2.fill")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(.primary)
+                }
+                NavigationLink {
+                    PodcastsView(theme: theme)
+                } label: {
+                    Label("Podcasts", systemImage: "waveform.and.mic")
+                        .font(.caption.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 42)
+                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .foregroundStyle(.primary)
+                }
+            }
             HStack {
                 Text("Recent Searches").font(.headline)
                 Spacer()

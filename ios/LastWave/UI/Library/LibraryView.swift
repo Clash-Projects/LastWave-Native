@@ -1,4 +1,5 @@
-﻿import SwiftUI
+import SwiftUI
+import UniformTypeIdentifiers
 
 public struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
@@ -19,6 +20,7 @@ public struct LibraryView: View {
     @State private var importProgress: MatchProgress?
     @State private var importStatus: String?
     @State private var editingTagTrack: DownloadedTrackDTO?
+    @State private var showLocalFilePicker = false
 
     public var body: some View {
         List {
@@ -26,6 +28,7 @@ public struct LibraryView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         actionChip("Spotify Sync", icon: "music.note.list", highlight: true) { UIHaptics.tap(); showSpotifySync = true }
+                        actionChip("Local Files", icon: "folder.badge.plus") { UIHaptics.tap(); showLocalFilePicker = true }
                         actionChip("Import", icon: "square.and.arrow.down") { UIHaptics.tap(); showImporter = true }
                         actionChip("15-Band EQ", icon: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
                         actionChip("Jam", icon: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
@@ -61,6 +64,23 @@ public struct LibraryView: View {
                 .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
                 .listRowBackground(Color.clear)
 
+                NavigationLink {
+                    StatsWrappedView(theme: theme)
+                } label: {
+                    Label {
+                        VStack(alignment: .leading) {
+                            Text("Stats & Wrapped").font(.headline)
+                            Text("\(library.stats.totalScrobbles) scrobbles · \(library.stats.estimatedMinutes)m").font(.caption).foregroundStyle(.secondary)
+                        }
+                    } icon: {
+                        Image(systemName: "chart.bar.fill").foregroundStyle(theme.accent)
+                    }
+                }
+                NavigationLink {
+                    PodcastsView(theme: theme)
+                } label: {
+                    Label("Podcasts", systemImage: "waveform.and.mic")
+                }
                 NavigationLink {
                     PlaylistDetailView(title: "Liked Songs", tracks: library.likedTracks, playlistID: nil, theme: theme)
                 } label: {
@@ -206,6 +226,22 @@ public struct LibraryView: View {
         .sheet(item: $editingTagTrack) { dl in
             NavigationStack {
                 TagEditorView(initialFilePath: dl.filePath, theme: theme)
+            }
+        }
+        .fileImporter(isPresented: $showLocalFilePicker, allowedContentTypes: [.audio], allowsMultipleSelection: true) { res in
+            guard case .success(let urls) = res else { return }
+            Task {
+                var imported = 0
+                for u in urls {
+                    if await library.importLocalAudioFile(url: u) { imported += 1 }
+                }
+                if imported > 0 {
+                    UIHaptics.success()
+                    player.showToast("Imported \(imported) local file(s)")
+                } else {
+                    UIHaptics.error()
+                    player.showToast(library.lastError ?? "Could not import selected file")
+                }
             }
         }
     }

@@ -1,0 +1,160 @@
+import SwiftUI
+import UIKit
+
+public struct StatsWrappedView: View {
+    @Environment(LibraryStore.self) private var library
+    @Environment(PlayerStore.self) private var player
+    @Environment(AppSettingsStore.self) private var settings
+
+    let theme: ResolvedTheme
+    @State private var renderedPoster: Image?
+    @State private var shareUIImage: UIImage?
+
+    public init(theme: ResolvedTheme) {
+        self.theme = theme
+    }
+
+    private var topArtists: [(name: String, plays: Int, minutes: Int)] {
+        var bucket: [String: (Int, Int64)] = [:]
+        for row in library.stats.topTracks {
+            let cur = bucket[row.artist] ?? (0, 0)
+            bucket[row.artist] = (cur.0 + row.playCount, cur.1 + row.totalPlayTimeMs)
+        }
+        return bucket.map { ($0.key, $0.value.0, Int($0.value.1 / 60_000)) }
+            .sorted { $0.plays > $1.plays }
+            .prefix(5)
+            .map { $0 }
+    }
+
+    public var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                wrappedPosterCard
+
+                if let shareUIImage {
+                    ShareLink(
+                        item: Image(uiImage: shareUIImage),
+                        preview: SharePreview("My LastWave Wrapped", image: Image(uiImage: shareUIImage))
+                    ) {
+                        Label("Share Wrapped Poster", systemImage: "square.and.arrow.up")
+                            .font(.subheadline.weight(.semibold))
+                            .frame(maxWidth: .infinity, minHeight: 46)
+                            .background(theme.accent, in: Capsule())
+                            .foregroundStyle(theme.accent.contrastingForeground)
+                    }
+                }
+
+                if !topArtists.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Top Artists").font(.headline)
+                        ForEach(Array(topArtists.enumerated()), id: \.offset) { idx, artist in
+                            HStack(spacing: 12) {
+                                Text("#\(idx + 1)").font(.caption.bold().monospacedDigit()).foregroundStyle(theme.accent).frame(width: 28)
+                                Text(artist.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                Spacer()
+                                Text("\(artist.plays) plays · \(artist.minutes)m")
+                                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            .padding(12)
+                            .background(theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                }
+
+                if !library.stats.topTracks.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Top Tracks").font(.headline)
+                        ForEach(Array(library.stats.topTracks.prefix(10).enumerated()), id: \.element.id) { idx, row in
+                            HStack(spacing: 12) {
+                                Text("#\(idx + 1)").font(.caption.bold().monospacedDigit()).foregroundStyle(theme.accent).frame(width: 28)
+                                AsyncImage(url: row.artworkURL.flatMap(URL.init)) { phase in
+                                    if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
+                                    else { RoundedRectangle(cornerRadius: 8).fill(theme.surfaceElevated) }
+                                }
+                                .frame(width: 42, height: 42)
+                                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(row.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                                    Text(row.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                Text("\(row.playCount)×").font(.caption.bold().monospacedDigit()).foregroundStyle(.secondary)
+                            }
+                            .padding(10)
+                            .background(theme.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                } else {
+                    ContentUnavailableView("No Listening Stats Yet", systemImage: "chart.bar", description: Text("Play a few tracks and your Top Artists, Tracks & shareable Wrapped poster will appear here."))
+                }
+            }
+            .padding(16)
+        }
+        .background(theme.background)
+        .navigationTitle("Stats & Wrapped")
+        .task { renderPoster() }
+    }
+
+    private var wrappedPosterCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack {
+                Text("LASTWAVE WRAPPED")
+                    .font(.caption.bold())
+                    .tracking(1.6)
+                    .foregroundStyle(theme.accent)
+                Spacer()
+                Image(systemName: "waveform").foregroundStyle(theme.accent)
+            }
+            HStack(spacing: 24) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(library.stats.totalScrobbles)")
+                        .font(.system(size: 38, weight: .black, design: .rounded))
+                        .foregroundStyle(.white)
+                    Text("SCROBBLES").font(.caption2.bold()).foregroundStyle(.white.opacity(0.65))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(library.stats.estimatedMinutes)")
+                        .font(.system(size: 38, weight: .black, design: .rounded))
+                        .foregroundStyle(theme.accent)
+                    Text("MINUTES").font(.caption2.bold()).foregroundStyle(.white.opacity(0.65))
+                }
+            }
+            if let top = library.stats.topTracks.first {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("TOP TRACK").font(.caption2.bold()).foregroundStyle(.white.opacity(0.6))
+                    Text(top.title).font(.headline).foregroundStyle(.white).lineLimit(1)
+                    Text(top.artist).font(.caption).foregroundStyle(.white.opacity(0.75)).lineLimit(1)
+                }
+            }
+            if let topArtist = topArtists.first {
+                Text("#1 Artist: \(topArtist.name)")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(theme.accent)
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [Color(hex: "#08141A"), Color(hex: "#0C2B30"), theme.accent.opacity(0.32)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            ),
+            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                .strokeBorder(.white.opacity(0.18), lineWidth: 1)
+        )
+    }
+
+    @MainActor
+    private func renderPoster() {
+        let renderer = ImageRenderer(content: wrappedPosterCard.frame(width: 340).padding(12).background(Color.black))
+        renderer.scale = 3.0
+        if let ui = renderer.uiImage {
+            shareUIImage = ui
+            renderedPoster = Image(uiImage: ui)
+        }
+    }
+}

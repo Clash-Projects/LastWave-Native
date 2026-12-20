@@ -149,6 +149,9 @@ public final class PlayerStore {
                 self.state.positionMs = posMs; self.state.durationMs = durMs
                 self.updateActiveLyric(positionMs: posMs + Int64(self.settings.lyricsOffsetMs))
                 self.checkSponsorBlockSkip(positionMs: posMs)
+                if self.state.sourceLabel == "Podcasts", durMs > 0, (posMs / 1000) % 5 == 0, let cur = self.state.current {
+                    self.library.savePodcastProgress(episodeId: cur.videoId ?? cur.id, showId: cur.showId ?? "podcast", positionMs: posMs, durationMs: durMs)
+                }
                 if durMs > 15_000, posMs >= min(durMs / 2, 120_000),
                    let track = self.state.current, self.scrobbledTrackId != track.id {
                     self.scrobbledTrackId = track.id

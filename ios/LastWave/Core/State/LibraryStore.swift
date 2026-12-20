@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Observation
 import SwiftData
@@ -174,6 +175,49 @@ public final class LibraryStore {
                 activeDownloads.removeValue(forKey: key)
                 lastError = error.localizedDescription
             }
+        }
+    }
+
+    public func importLocalAudioFile(url: URL) async -> Bool {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        let ext = url.pathExtension.lowercased()
+        guard ["flac", "alac", "m4a", "mp4", "mp3", "wav", "aiff"].contains(ext) else {
+            lastError = "Unsupported audio format: .\(ext)"
+            return false
+        }
+        let dst = DownloadManager.downloadsDirectory().appendingPathComponent(url.lastPathComponent)
+        do {
+            if FileManager.default.fileExists(atPath: dst.path) {
+                try FileManager.default.removeItem(at: dst)
+            }
+            try FileManager.default.copyItem(at: url, to: dst)
+            let tags = await AudioTagWriter.readTags(from: dst)
+            let fallbackTitle = url.deletingPathExtension().lastPathComponent
+            let title = tags.title.isEmpty ? fallbackTitle : tags.title
+            let artist = tags.artist.isEmpty ? "Local Artist" : tags.artist
+            let asset = AVURLAsset(url: dst)
+            let durSec = (try? await asset.load(.duration)).map(CMTimeGetSeconds) ?? 0
+            let durMs = durSec.isFinite && durSec > 0 ? Int64(durSec * 1000.0) : 0
+            let attrs = (try? FileManager.default.attributesOfItem(atPath: dst.path)) ?? [:]
+            let sizeBytes = (attrs[.size] as? NSNumber)?.int64Value ?? 0
+            let isLossless = ["flac", "alac", "wav", "aiff"].contains(ext)
+            let key = "\(artist.lowercased())_\(title.lowercased())"
+            if let ctx = container?.mainContext {
+                ctx.insert(DownloadedTrackModel(
+                    trackKey: key, title: title, artist: artist, album: tags.album,
+                    filePath: dst.path, fileSizeBytes: sizeBytes, formatBadge: ext.uppercased(),
+                    durationMs: durMs, isLossless: isLossless,
+                    syncedLyrics: tags.lyrics.contains("[") ? tags.lyrics : nil,
+                    plainLyrics: tags.lyrics.isEmpty ? nil : tags.lyrics
+                ))
+                try? ctx.save()
+            }
+            reload()
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
         }
     }
 

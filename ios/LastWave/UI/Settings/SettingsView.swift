@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct SettingsView: View {
     @Environment(AppSettingsStore.self) private var settings
@@ -10,6 +11,10 @@ public struct SettingsView: View {
     @State private var showYTMWebLogin = false
     @State private var showSpotifySync = false
     @State private var showEQSheet = false
+    @State private var showBackupExport = false
+    @State private var showBackupImport = false
+    @State private var backupDocument: LastWaveBackupDocument?
+    @State private var backupStatus: String?
     @State private var newAddonName = ""
     @State private var newAddonURL = ""
     @State private var newAddonSecret = ""
@@ -325,6 +330,27 @@ public struct SettingsView: View {
                     .textInputAutocapitalization(.never)
             }
 
+            Section("Backup & Restore (Sideload-Safe)") {
+                Button("Export Library & Settings Backup") {
+                    UIHaptics.tap()
+                    do {
+                        let data = try BackupService.exportData()
+                        backupDocument = LastWaveBackupDocument(data: data)
+                        showBackupExport = true
+                    } catch {
+                        UIHaptics.error()
+                        backupStatus = "Export failed: \(error.localizedDescription)"
+                    }
+                }
+                Button("Restore from Backup JSON") {
+                    UIHaptics.tap()
+                    showBackupImport = true
+                }
+                if let backupStatus {
+                    Text(backupStatus).font(.caption).foregroundStyle(theme.accent)
+                }
+            }
+
             Section("About") {
                 LabeledContent("Version", value: "5.2.1 (33)")
                 LabeledContent("Engine", value: "AVAudioEngine Dual-Deck + CoreHaptics vDSP")
@@ -335,6 +361,31 @@ public struct SettingsView: View {
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .sheet(isPresented: $showEQSheet) {
             NavigationStack { EqualizerView(theme: theme) }
+        }
+        .fileExporter(
+            isPresented: $showBackupExport,
+            document: backupDocument,
+            contentType: .json,
+            defaultFilename: "LastWave-Backup.json"
+        ) { res in
+            switch res {
+            case .success: UIHaptics.success(); backupStatus = "Backup saved successfully."
+            case .failure(let err): UIHaptics.error(); backupStatus = "Save failed: \(err.localizedDescription)"
+            }
+        }
+        .fileImporter(isPresented: $showBackupImport, allowedContentTypes: [.json]) { res in
+            guard case .success(let url) = res else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                let msg = try BackupService.restore(from: data)
+                UIHaptics.success()
+                backupStatus = msg
+            } catch {
+                UIHaptics.error()
+                backupStatus = "Restore failed: \(error.localizedDescription)"
+            }
         }
         .sheet(isPresented: $showSpotifySync) {
             NavigationStack { SpotifyLoginView(theme: theme) }

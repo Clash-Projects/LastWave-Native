@@ -1,4 +1,4 @@
-﻿import AppIntents
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -211,5 +211,31 @@ struct LastWavePlaybackWidget: Widget {
             .accessoryCircular,
             .accessoryInline,
         ])
+    }
+}
+
+
+/// iOS 18 Control Center & Action Button widgets (inside existing extension — no extra App IDs).
+struct LastWavePlayPauseControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.lastwave.ios.control.playpause") {
+            ControlWidgetButton(action: PlayPauseIntent()) {
+                Label("Play / Pause", systemImage: "playpause.fill")
+            }
+        }
+        .displayName("LastWave Play/Pause")
+        .description("Toggle playback from Control Center or the Action Button.")
+    }
+}
+
+struct LastWaveHapticsControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "com.lastwave.ios.control.haptics") {
+            ControlWidgetButton(action: ToggleMusicHapticsIntent()) {
+                Label("Music Haptics", systemImage: "iphone.radiowaves.left.and.right")
+            }
+        }
+        .displayName("LastWave Music Haptics")
+        .description("Toggle beat-synchronized Music Haptics.")
     }
 }

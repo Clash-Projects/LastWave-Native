@@ -107,3 +107,29 @@ public struct ToggleMusicHapticsIntent: AppIntent {
         return .result()
     }
 }
+
+
+#if !WIDGET_EXTENSION
+public struct LastWaveShortcuts: AppShortcutsProvider {
+    public static var appShortcuts: [AppShortcut] {
+        AppShortcut(
+            intent: PlayPauseIntent(),
+            phrases: ["Play or pause \(.applicationName)", "Toggle playback in \(.applicationName)"],
+            shortTitle: "Play / Pause",
+            systemImageName: "playpause.fill"
+        )
+        AppShortcut(
+            intent: NextTrackIntent(),
+            phrases: ["Next track in \(.applicationName)", "Skip song in \(.applicationName)"],
+            shortTitle: "Next Track",
+            systemImageName: "forward.fill"
+        )
+        AppShortcut(
+            intent: ToggleMusicHapticsIntent(),
+            phrases: ["Toggle music haptics in \(.applicationName)"],
+            shortTitle: "Music Haptics",
+            systemImageName: "iphone.radiowaves.left.and.right"
+        )
+    }
+}
+#endif
