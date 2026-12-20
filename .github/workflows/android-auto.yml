@@ -47,7 +47,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/.android/build-cache
           key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
