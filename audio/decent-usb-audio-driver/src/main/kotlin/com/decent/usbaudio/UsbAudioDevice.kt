@@ -203,12 +203,9 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private var cachedDeviceInfo: UsbAudioDeviceInfo? = null
 
     fun openDevice(device: UsbDevice): UsbAudioDeviceInfo? {
-        // Return cached info if already open for this exact device with a valid connection
+        // Return cached info if already open for this exact connected USB device
         val cached = cachedDeviceInfo
-        if (cached != null && connection != null &&
-            currentDevice?.vendorId == device.vendorId &&
-            currentDevice?.productId == device.productId
-        ) {
+        if (cached != null && connection != null && isSameConnectedDevice(device)) {
             Log.i(TAG, "Device already open, reusing fd=${cached.fd}")
             return cached
         }
@@ -856,11 +853,18 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private fun isPlaybackId(interfaceNumber: Int): Boolean =
         playbackInterfaceId < 0 || interfaceNumber == playbackInterfaceId
 
+    private fun isSameConnectedDevice(device: UsbDevice): Boolean {
+        val current = currentDevice ?: return false
+        return current.deviceId == device.deviceId &&
+            current.deviceName == device.deviceName &&
+            current.vendorId == device.vendorId &&
+            current.productId == device.productId
+    }
+
     fun isOpenFor(device: UsbDevice): Boolean =
         cachedDeviceInfo != null &&
             connection != null &&
-            currentDevice?.vendorId == device.vendorId &&
-            currentDevice?.productId == device.productId
+            isSameConnectedDevice(device)
 
     fun closeDevice() {
         cachedDeviceInfo = null
