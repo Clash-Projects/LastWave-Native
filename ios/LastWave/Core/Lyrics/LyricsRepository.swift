@@ -39,6 +39,30 @@ public actor LyricsRepository: LyricsProviding {
         self.container = container
     }
 
+    public func fetchOfflineLyrics(for track: PlayableTrack, localSyncedLrc: String? = nil, localPlain: String? = nil) -> LyricsState {
+        let key = track.id
+        if let local = localSyncedLrc, !local.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let parsed = LRCParser.parseLrc(local)
+            if !parsed.isEmpty {
+                let state = LyricsState.loaded(LyricsPayload(lines: parsed, isSynced: true, isWordSynced: parsed.contains(where: \.hasSyllables), plainLyrics: localPlain, source: "Offline LRC"))
+                cache[key] = state
+                return state
+            }
+        }
+        if let cached = cache[key] { return cached }
+        if let persisted = loadPersistedLyrics(forKey: key) {
+            let state = LyricsState.loaded(persisted)
+            cache[key] = state
+            return state
+        }
+        if let plain = localPlain, !plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let state = LyricsState.loaded(Self.plainPayload(plain, prefix: "local", source: "Offline Lyrics"))
+            cache[key] = state
+            return state
+        }
+        return .error("Offline-Only Mode is enabled and no cached lyrics were found.")
+    }
+
     public func clearCache() {
         cache.removeAll()
         guard let container else { return }

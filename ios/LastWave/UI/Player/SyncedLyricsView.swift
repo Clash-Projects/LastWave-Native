@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public struct SyncedLyricsView: View {
     @Environment(PlayerStore.self) private var player
@@ -103,6 +104,19 @@ public struct SyncedLyricsView: View {
                                 .onTapGesture {
                                     if payload.isSynced { UIHaptics.tap(); player.seek(toMs: line.timeMs) }
                                 }
+                                .contextMenu {
+                                    Button("Copy Line", systemImage: "doc.on.doc") {
+                                        UIPasteboard.general.string = line.text
+                                        UIHaptics.success()
+                                        player.showToast("Copied lyric line")
+                                    }
+                                    Button("Copy Full Lyrics", systemImage: "doc.on.doc.fill") {
+                                        let all = payload.lines.map(\.text).joined(separator: "\n")
+                                        UIPasteboard.general.string = all
+                                        UIHaptics.success()
+                                        player.showToast("Copied full lyrics")
+                                    }
+                                }
                             }
                             Spacer(minLength: 140)
                         }
@@ -163,14 +177,16 @@ public struct SyncedLyricsView: View {
 
     private func lyricRow(_ line: LyricLine, isActive: Bool, isPast: Bool, syncedPosMs: Int64) -> some View {
         let align: HorizontalAlignment = line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading)
+        let activeSize = CGFloat(min(34.0, max(18.0, settings.lyricsFontSize)))
+        let inactiveSize = max(15.0, activeSize - 5.0)
         return VStack(alignment: align, spacing: 4) {
             Group {
                 if isActive && line.hasSyllables {
                     Text(karaokeAttributed(line: line, positionMs: syncedPosMs))
-                        .font(.system(size: 26, weight: .bold, design: .rounded))
+                        .font(.system(size: activeSize, weight: .bold, design: .rounded))
                 } else {
                     Text(line.text)
-                        .font(.system(size: isActive ? 26 : 21, weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold, design: .rounded))
+                        .font(.system(size: isActive ? activeSize : inactiveSize, weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold, design: .rounded))
                         .foregroundStyle(isActive ? Color.white : Color.white.opacity(isPast ? 0.36 : 0.48))
                 }
             }

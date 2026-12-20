@@ -114,6 +114,12 @@ public struct PlaylistDetailView: View {
                     Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
                     Button("Add to Playlist", systemImage: "text.badge.plus") { UIHaptics.tap(); trackForPlaylist = track }
                     Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+                    if let vid = track.videoId, !vid.isEmpty,
+                       let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
+                        ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
+                            Label("Share Song Link", systemImage: "link")
+                        }
+                    }
                 }
             }
 

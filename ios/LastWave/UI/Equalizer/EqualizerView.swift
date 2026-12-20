@@ -16,6 +16,8 @@ public struct EqualizerView: View {
     @State private var newPresetName = ""
     @State private var showImportText = false
     @State private var importText = ""
+    @State private var bundledTargetFile: AutoEqTargetFile?
+    @State private var useInEarTarget = false
 
     public var body: some View {
         ScrollView {
@@ -38,12 +40,19 @@ public struct EqualizerView: View {
 
                 presetsSection
 
+                offlineTargetsSection
+
                 autoEqSection
             }
             .padding(16)
         }
         .background(theme.background)
         .navigationTitle("Equalizer & AutoEQ")
+        .task {
+            if bundledTargetFile == nil {
+                bundledTargetFile = await AutoEqCatalog.shared.loadBundledTargetFile()
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Reset") {
@@ -254,6 +263,62 @@ public struct EqualizerView: View {
                 }
             }
         }
+    }
+
+    private var offlineTargetsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Offline Target Curves").font(.headline)
+                Spacer()
+                Picker("Fit", selection: $useInEarTarget) {
+                    Text("Over-Ear").tag(false)
+                    Text("In-Ear").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 160)
+                .onChange(of: useInEarTarget) { _, _ in UIHaptics.selection() }
+            }
+            if let file = bundledTargetFile, !file.targets.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(file.targets) { target in
+                            let selected = draftEQ.activeAutoEqName == target.name
+                            Button {
+                                UIHaptics.selection()
+                                let deltas = useInEarTarget ? target.deltaInEar : target.deltaOverEar
+                                let bands = AutoEqCatalog.fitTargetTo15Bands(frequencies: file.frequencies, deltas: deltas)
+                                let maxBoost = bands.max() ?? 0
+                                draftEQ.enabled = true
+                                draftEQ.activeAutoEqName = target.name
+                                draftEQ.presetName = target.name
+                                draftEQ.peqFilters = []
+                                draftEQ.gainsDb = bands
+                                draftEQ.preampDb = maxBoost > 0 ? Float(-ceil(Double(maxBoost) * 2.0) / 2.0) : 0
+                                apply()
+                                player.showToast("Target: \(target.name)")
+                            } label: {
+                                Text(target.name)
+                                    .font(.caption.weight(.semibold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .foregroundStyle(selected ? theme.accent.contrastingForeground : .primary)
+                                    .background(selected ? theme.accent : theme.surfaceElevated, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                Text("Applied locally from bundled autoeq_targets.json — works offline.")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("No bundled target curves found.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var autoEqSection: some View {

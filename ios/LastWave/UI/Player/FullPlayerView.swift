@@ -19,6 +19,9 @@ public struct FullPlayerView: View {
     @State private var showTagEditor = false
     @State private var showAddToPlaylist = false
     @State private var showArtworkOverCanvas = false
+    @State private var seekFlashText: String?
+    @State private var seekFlashIsForward = true
+    @State private var seekFlashTask: Task<Void, Never>?
 
     private var isCanvasShowing: Bool {
         settings.canvasVideoEnabled && settings.qualityTier != .dataSaver && player.canvasVideoURL != nil && !showLyrics
@@ -68,6 +71,8 @@ public struct FullPlayerView: View {
                     Spacer(minLength: 16)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
+                        .overlay { doubleTapSeekOverlay(allowCanvasToggle: false) }
+                        .overlay { seekFlashOverlay }
                         .overlay(alignment: .bottomLeading) {
                             floatingCanvasArtworkBadge
                                 .padding(.horizontal, 24)
@@ -102,6 +107,11 @@ public struct FullPlayerView: View {
         }
         .foregroundStyle(.white)
         .animation(.easeInOut(duration: 0.45), value: isCanvasShowing)
+        .onAppear { updateIdleTimer() }
+        .onDisappear { seekFlashTask?.cancel(); UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: showLyrics) { _, _ in updateIdleTimer() }
+        .onChange(of: isCanvasShowing) { _, _ in updateIdleTimer() }
+        .onChange(of: settings.keepScreenAwakeInLyrics) { _, _ in updateIdleTimer() }
         .sheet(isPresented: $showQueue) { QueueSheetView(theme: theme) }
         .sheet(isPresented: $showSignalPath) { SignalPathSheet(theme: theme) }
         .sheet(isPresented: $showLyricShare) { LyricQuoteShareView(theme: theme) }
@@ -127,6 +137,74 @@ public struct FullPlayerView: View {
             guard abs(value.translation.width) > abs(value.translation.height) else { return }
             if value.translation.width < -65 { UIHaptics.firmTap(); player.skipNext() }
             else if value.translation.width > 65 { UIHaptics.firmTap(); player.skipPrevious() }
+        }
+    }
+
+    private func updateIdleTimer() {
+        UIApplication.shared.isIdleTimerDisabled = settings.keepScreenAwakeInLyrics && (showLyrics || isCanvasShowing)
+    }
+
+    private func triggerDoubleTapSeek(deltaMs: Int64) {
+        let dur = player.state.durationMs
+        let raw = player.state.positionMs + deltaMs
+        let target = dur > 0 ? max(0, min(dur, raw)) : max(0, raw)
+        UIHaptics.firmTap()
+        player.seek(toMs: target)
+        seekFlashIsForward = deltaMs >= 0
+        withAnimation(.spring(duration: 0.22)) {
+            seekFlashText = deltaMs >= 0 ? "+10s" : "-10s"
+        }
+        seekFlashTask?.cancel()
+        seekFlashTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.25)) { seekFlashText = nil }
+        }
+    }
+
+    private func doubleTapSeekOverlay(allowCanvasToggle: Bool) -> some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { triggerDoubleTapSeek(deltaMs: -10_000) }
+                .onTapGesture(count: 1) {
+                    if allowCanvasToggle && isCanvasShowing {
+                        UIHaptics.softTap()
+                        withAnimation(ExpressiveMotion.spring) { showArtworkOverCanvas = false }
+                    }
+                }
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { triggerDoubleTapSeek(deltaMs: 10_000) }
+                .onTapGesture(count: 1) {
+                    if allowCanvasToggle && isCanvasShowing {
+                        UIHaptics.softTap()
+                        withAnimation(ExpressiveMotion.spring) { showArtworkOverCanvas = false }
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private var seekFlashOverlay: some View {
+        if let text = seekFlashText {
+            HStack {
+                if seekFlashIsForward { Spacer() }
+                VStack(spacing: 4) {
+                    Image(systemName: seekFlashIsForward ? "goforward.10" : "gobackward.10")
+                        .font(.title2.weight(.bold))
+                    Text(text)
+                        .font(.caption.bold().monospacedDigit())
+                }
+                .foregroundStyle(.white)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .padding(.horizontal, 36)
+                if !seekFlashIsForward { Spacer() }
+            }
+            .allowsHitTesting(false)
+            .transition(.opacity.combined(with: .scale(scale: 0.88)))
         }
     }
 
@@ -169,6 +247,13 @@ public struct FullPlayerView: View {
                     Divider()
                     Button("Equalizer & AutoEQ", systemImage: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
                     Button("Listen Together", systemImage: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
+                    if let track = player.state.current,
+                       let vid = track.videoId, !vid.isEmpty,
+                       let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
+                        ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
+                            Label("Share Song Link", systemImage: "link")
+                        }
+                    }
                     Button("Share Lyric Card", systemImage: "square.and.arrow.up") { UIHaptics.tap(); showLyricShare = true }
                     Divider()
                     Menu("Sleep Timer", systemImage: "moon.zzz") {
@@ -236,16 +321,12 @@ public struct FullPlayerView: View {
             .scaleEffect(player.state.isPlaying ? (1.0 + CGFloat(player.rhythmBassLevel) * 0.025) : 0.92)
             .animation(ExpressiveMotion.spring, value: player.state.isPlaying)
             .matchedGeometryEffect(id: "playerArtwork", in: namespace)
-            .onTapGesture {
-                if isCanvasShowing {
-                    UIHaptics.softTap()
-                    withAnimation(ExpressiveMotion.spring) { showArtworkOverCanvas = false }
-                }
-            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 28)
         .contentShape(Rectangle())
+        .overlay { doubleTapSeekOverlay(allowCanvasToggle: true) }
+        .overlay { seekFlashOverlay }
         .gesture(artworkSwipeSkipGesture)
     }
 

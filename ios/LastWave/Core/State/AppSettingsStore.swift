@@ -17,6 +17,7 @@ public final class AppSettingsStore {
     public var liquidGlassEnabled: Bool { didSet { defaults.set(liquidGlassEnabled, forKey: "lw_liquidGlass") } }
     public var boldUIText: Bool { didSet { defaults.set(boldUIText, forKey: "lw_bold_ui_text") } }
     public var uiHapticsEnabled: Bool { didSet { defaults.set(uiHapticsEnabled, forKey: "lw_ui_haptics") } }
+    public var offlineOnlyMode: Bool { didSet { defaults.set(offlineOnlyMode, forKey: "lw_offline_only") } }
 
     // Audio
     public var qualityTier: AudioQualityTier { didSet { defaults.set(qualityTier.rawValue, forKey: "lw_quality_tier") } }
@@ -45,6 +46,8 @@ public final class AppSettingsStore {
     public var autoTranslate: Bool { didSet { defaults.set(autoTranslate, forKey: "lw_auto_translate") } }
     public var translationTargetLanguage: String { didSet { defaults.set(translationTargetLanguage, forKey: "lw_trans_lang") } }
     public var boldLyricsFont: Bool { didSet { defaults.set(boldLyricsFont, forKey: "lw_bold_lyrics") } }
+    public var keepScreenAwakeInLyrics: Bool { didSet { defaults.set(keepScreenAwakeInLyrics, forKey: "lw_keep_awake_lyrics") } }
+    public var lyricsFontSize: Double { didSet { defaults.set(lyricsFontSize, forKey: "lw_lyrics_font_size") } }
 
     // Integrations
     public var ytAccountName: String?
@@ -71,6 +74,7 @@ public final class AppSettingsStore {
         self.liquidGlassEnabled = d.object(forKey: "lw_liquidGlass") as? Bool ?? true
         self.boldUIText = d.bool(forKey: "lw_bold_ui_text")
         self.uiHapticsEnabled = d.object(forKey: "lw_ui_haptics") as? Bool ?? true
+        self.offlineOnlyMode = d.bool(forKey: "lw_offline_only")
         self.qualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_quality_tier") ?? "") ?? .hiResLossless
         self.addons = Self.loadCodable([AddonConfig].self, key: "lw_addons", from: d) ?? []
         self.addonRaceEnabled = d.object(forKey: "lw_addon_race") as? Bool ?? true
@@ -91,6 +95,8 @@ public final class AppSettingsStore {
         self.autoTranslate = d.bool(forKey: "lw_auto_translate")
         self.translationTargetLanguage = d.string(forKey: "lw_trans_lang") ?? "en"
         self.boldLyricsFont = d.bool(forKey: "lw_bold_lyrics")
+        self.keepScreenAwakeInLyrics = d.object(forKey: "lw_keep_awake_lyrics") as? Bool ?? true
+        self.lyricsFontSize = d.object(forKey: "lw_lyrics_font_size") as? Double ?? 24.0
         self.lastFmUsername = d.string(forKey: "lw_lastfm_user")
         self.listenBrainzToken = KeychainHelper.get(account: "listenbrainz_token") ?? ""
         self.discordPresenceEnabled = d.bool(forKey: "lw_discord_enabled")

@@ -279,6 +279,12 @@ public struct HomeView: View {
             if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
             library.toggleLike(track)
         }
+        if let vid = track.videoId, !vid.isEmpty,
+           let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
+            ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
+                Label("Share Song Link", systemImage: "link")
+            }
+        }
         if library.isDownloaded(track) {
             Button("Remove Download", systemImage: "trash", role: .destructive) { UIHaptics.warning(); library.deleteDownload(trackKey: track.normalizedKey) }
         } else {

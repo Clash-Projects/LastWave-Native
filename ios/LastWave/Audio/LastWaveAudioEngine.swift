@@ -176,8 +176,15 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     private func observeSessionEvents() {
-        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.updateRouteInfo()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] note in
+            guard let self else { return }
+            self.updateRouteInfo()
+            if let reasonVal = note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+               let reason = AVAudioSession.RouteChangeReason(rawValue: reasonVal),
+               reason == .oldDeviceUnavailable,
+               self.stateLock.withLock({ self.state.isPlaying }) {
+                self.pause()
+            }
         }
         NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] note in
             guard let typeVal = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,

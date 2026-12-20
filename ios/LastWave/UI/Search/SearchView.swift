@@ -228,6 +228,12 @@ public struct SearchView: View {
                     Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
                     Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
                     Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
+                    if let vid = track.videoId, !vid.isEmpty,
+                       let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
+                        ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
+                            Label("Share Song Link", systemImage: "link")
+                        }
+                    }
                     Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") {
                         if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
                         library.toggleLike(track)

@@ -328,11 +328,40 @@ public actor AutoEqCatalog {
 
     public init(http: HTTPClient = .shared) { self.http = http }
 
-    public func loadBundledTargets() -> [AutoEqTarget] {
+    public func loadBundledTargetFile() -> AutoEqTargetFile? {
         guard let url = Bundle.main.url(forResource: "autoeq_targets", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let file = try? JSONDecoder().decode(AutoEqTargetFile.self, from: data) else { return [] }
-        return file.targets
+              let file = try? JSONDecoder().decode(AutoEqTargetFile.self, from: data) else { return nil }
+        return file
+    }
+
+    public func loadBundledTargets() -> [AutoEqTarget] {
+        loadBundledTargetFile()?.targets ?? []
+    }
+
+    public static func fitTargetTo15Bands(frequencies: [Double], deltas: [Double]) -> [Float] {
+        guard !frequencies.isEmpty, frequencies.count == deltas.count else {
+            return [Float](repeating: 0, count: EqualizerConstants.bandFrequenciesHz.count)
+        }
+        let logFreqs = frequencies.map { log10(max(1.0, $0)) }
+        return EqualizerConstants.bandFrequenciesHz.map { hz in
+            let targetLog = log10(max(1.0, hz))
+            let val: Double
+            if targetLog <= logFreqs[0] {
+                val = deltas[0]
+            } else if targetLog >= logFreqs[logFreqs.count - 1] {
+                val = deltas[deltas.count - 1]
+            } else if let upper = logFreqs.firstIndex(where: { $0 >= targetLog }), upper > 0 {
+                let lower = upper - 1
+                let span = logFreqs[upper] - logFreqs[lower]
+                let t = span > 0 ? (targetLog - logFreqs[lower]) / span : 0
+                val = deltas[lower] + (deltas[upper] - deltas[lower]) * t
+            } else {
+                val = 0
+            }
+            let clamped = min(Double(EqualizerConstants.maxGainDb), max(Double(-EqualizerConstants.maxGainDb), val))
+            return Float((clamped * 2.0).rounded() / 2.0)
+        }
     }
 
     public func entries() async throws -> [AutoEqEntry] {

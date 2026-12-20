@@ -156,11 +156,13 @@ public final class PlayerStore {
                    let track = self.state.current, self.scrobbledTrackId != track.id {
                     self.scrobbledTrackId = track.id
                     self.library.recordListen(track: track, durationMs: durMs)
-                    let started = self.playbackStartedAt
-                    Task {
-                        await LastFmClient.shared.scrobble(track: track, startedAt: started)
-                        let lb = self.settings.listenBrainzToken
-                        if !lb.isEmpty { await LastFmClient.shared.submitListenBrainz(token: lb, track: track, startedAt: started) }
+                    if !self.settings.offlineOnlyMode {
+                        let started = self.playbackStartedAt
+                        Task {
+                            await LastFmClient.shared.scrobble(track: track, startedAt: started)
+                            let lb = self.settings.listenBrainzToken
+                            if !lb.isEmpty { await LastFmClient.shared.submitListenBrainz(token: lb, track: track, startedAt: started) }
+                        }
                     }
                 }
             }
@@ -229,7 +231,7 @@ public final class PlayerStore {
         Task {
             do {
                 var startMs: Int64 = max(0, startAtMs)
-                if settings.sponsorBlockEnabled, let vid = track.videoId {
+                if !settings.offlineOnlyMode, settings.sponsorBlockEnabled, let vid = track.videoId {
                     let segs = await SponsorBlockClient.shared.fetchSegments(videoId: vid)
                     activeSponsorSegments = segs
                     if let intro = segs.first(where: { $0.category == "music_offtopic" && $0.startSeconds <= 2.5 && $0.endSeconds > $0.startSeconds }) {
@@ -249,6 +251,11 @@ public final class PlayerStore {
                         isLossless: local.isLossless, sourceName: "Offline Download",
                         videoId: track.videoId, isHLS: false, isLocalFile: true
                     )
+                } else if settings.offlineOnlyMode {
+                    state.isBuffering = false
+                    state.error = "Offline-Only Mode is enabled"
+                    showToast("Offline-Only Mode: download this track first")
+                    return
                 } else {
                     resolved = try await LosslessMusicService.shared.resolveBestStream(
                         for: track,
@@ -277,11 +284,13 @@ public final class PlayerStore {
                         throw error
                     }
                 }
-                await LastFmClient.shared.updateNowPlaying(track: track)
-                await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
+                if !settings.offlineOnlyMode {
+                    await LastFmClient.shared.updateNowPlaying(track: track)
+                    await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
+                }
                 await refreshLyrics()
                 await refreshCanvas()
-                await prefetchNextTrack()
+                if !settings.offlineOnlyMode { await prefetchNextTrack() }
                 lastLiveActivitySync = Date()
                 await syncLiveActivityAndWidgets()
             } catch {
@@ -300,7 +309,9 @@ public final class PlayerStore {
         lastLiveActivitySync = Date()
         Task {
             await syncLiveActivityAndWidgets()
-            await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
+            if !settings.offlineOnlyMode {
+                await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
+            }
         }
     }
 
@@ -386,6 +397,10 @@ public final class PlayerStore {
         guard let track = state.current else { lyrics = .idle; return }
         lyrics = .loading
         let local = library.localDownload(for: track)
+        if settings.offlineOnlyMode {
+            lyrics = await LyricsRepository.shared.fetchOfflineLyrics(for: track, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
+            return
+        }
         var fetched = await LyricsRepository.shared.fetchLyrics(for: track, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
         if case .loaded(var payload) = fetched {
             if settings.autoRomanize { payload = await LyricsRepository.shared.applyRomanization(trackId: track.id, payload: payload) }
@@ -426,7 +441,7 @@ public final class PlayerStore {
     }
 
     public func refreshCanvas() async {
-        guard settings.canvasVideoEnabled, let track = state.current else { canvasArtwork = nil; return }
+        guard settings.canvasVideoEnabled, !settings.offlineOnlyMode, let track = state.current else { canvasArtwork = nil; return }
         canvasArtwork = await CanvasRepository.shared.canvasFor(track: track, allowCellular: settings.canvasOnCellular)
     }
 
@@ -529,7 +544,7 @@ public final class PlayerStore {
     }
 
     private func retryWithInnerTubeFallback(track: PlayableTrack, previousError: String) async {
-        guard let vid = track.videoId, !vid.isEmpty else {
+        guard !settings.offlineOnlyMode, let vid = track.videoId, !vid.isEmpty else {
             state.isBuffering = false; state.error = previousError; showToast(previousError); return
         }
         if let prev = lastResolvedStream, prev.sourceName == "YouTube Music" {
@@ -568,6 +583,7 @@ public final class PlayerStore {
     }
 
     private func prefetchNextTrack() async {
+        guard !settings.offlineOnlyMode else { return }
         let nextIdx = state.currentIndex + 1
         guard state.queue.indices.contains(nextIdx) else { return }
         let next = state.queue[nextIdx]

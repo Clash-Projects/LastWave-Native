@@ -27,6 +27,10 @@ public struct SettingsView: View {
     @State private var lastFmSecretDraft = ""
     @State private var lastFmSessionDraft = ""
     @State private var lastFmUserDraft = ""
+    @State private var downloadsBytes: Int64 = 0
+    @State private var streamCacheBytes: Int64 = 0
+    @State private var artworkCacheBytes: Int64 = 0
+    @State private var canvasCacheBytes: Int64 = 0
 
     public var body: some View {
         Form {
@@ -77,6 +81,13 @@ public struct SettingsView: View {
             }
 
             Section("Audio & Bit-Perfect / Lossless Addons") {
+                Toggle("Offline-Only Mode", isOn: Bindable(settings).offlineOnlyMode)
+                    .onChange(of: settings.offlineOnlyMode) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                if settings.offlineOnlyMode {
+                    Text("Skips network streams, Canvas, SponsorBlock, lyrics fetches, and scrobbling. Plays only downloaded tracks and cached lyrics.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Picker("Streaming Quality Tier", selection: Bindable(settings).qualityTier) {
                     ForEach(AudioQualityTier.allCases) { tier in
                         Text(tier.label).tag(tier)
@@ -225,6 +236,19 @@ public struct SettingsView: View {
                 }
                 .onChange(of: settings.translationTargetLanguage) { _, _ in UIHaptics.selection() }
                 Toggle("Bold Lyrics Typography", isOn: Bindable(settings).boldLyricsFont)
+                Toggle("Keep Screen Awake in Lyrics / Canvas", isOn: Bindable(settings).keepScreenAwakeInLyrics)
+                    .onChange(of: settings.keepScreenAwakeInLyrics) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Lyrics Font Size")
+                        Spacer()
+                        Text("\(Int(settings.lyricsFontSize)) pt")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: Bindable(settings).lyricsFontSize, in: 18...34, step: 1)
+                        .onChange(of: settings.lyricsFontSize) { _, _ in UIHaptics.selectionThrottled(minInterval: 0.06) }
+                }
                 Button("Clear Cached Lyrics") {
                     UIHaptics.warning()
                     Task {
@@ -330,6 +354,44 @@ public struct SettingsView: View {
                     .textInputAutocapitalization(.never)
             }
 
+            Section("Storage & Cache Manager") {
+                LabeledContent("Offline Downloads (Kept)", value: formatBytes(downloadsBytes))
+                LabeledContent("Temp Stream Cache", value: formatBytes(streamCacheBytes))
+                LabeledContent("Artwork URLCache", value: formatBytes(artworkCacheBytes))
+                LabeledContent("Canvas Video Cache", value: formatBytes(canvasCacheBytes))
+                Button("Clear Stream Cache") {
+                    UIHaptics.warning()
+                    clearStreamCache()
+                    refreshStorageSizes()
+                    player.showToast("Stream cache cleared")
+                }
+                Button("Clear Artwork Cache") {
+                    UIHaptics.warning()
+                    URLCache.shared.removeAllCachedResponses()
+                    refreshStorageSizes()
+                    player.showToast("Artwork cache cleared")
+                }
+                Button("Clear Canvas Cache") {
+                    UIHaptics.warning()
+                    Task {
+                        await CanvasRepository.shared.clearCache()
+                        refreshStorageSizes()
+                        player.showToast("Canvas cache cleared")
+                    }
+                }
+                Button("Clear All Caches (Keep Downloads)", role: .destructive) {
+                    UIHaptics.warning()
+                    clearStreamCache()
+                    URLCache.shared.removeAllCachedResponses()
+                    Task {
+                        await CanvasRepository.shared.clearCache()
+                        await LyricsRepository.shared.clearCache()
+                        refreshStorageSizes()
+                        player.showToast("All caches cleared")
+                    }
+                }
+            }
+
             Section("Backup & Restore (Sideload-Safe)") {
                 Button("Export Library & Settings Backup") {
                     UIHaptics.tap()
@@ -358,6 +420,7 @@ public struct SettingsView: View {
             }
         }
         .navigationTitle("Settings")
+        .task { refreshStorageSizes() }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         .sheet(isPresented: $showEQSheet) {
             NavigationStack { EqualizerView(theme: theme) }
@@ -398,5 +461,55 @@ public struct SettingsView: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showYTMWebLogin = false } } }
             }
         }
+    }
+
+    private func formatBytes(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(0, bytes), countStyle: .file)
+    }
+
+    private func refreshStorageSizes() {
+        let dlURL = DownloadManager.downloadsDirectory()
+        let streamURL = FileManager.default.temporaryDirectory.appendingPathComponent("LastWaveStreamCache", isDirectory: true)
+        let canvasURL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.appendingPathComponent("LastWaveCanvasCache.json")
+        artworkCacheBytes = Int64(URLCache.shared.currentDiskUsage)
+        Task {
+            let sizes = await Task.detached(priority: .utility) {
+                let dl = Self.storageSize(at: dlURL)
+                let st = Self.storageSize(at: streamURL)
+                let cv = canvasURL.map { Self.storageSize(at: $0) } ?? 0
+                return (dl, st, cv)
+            }.value
+            downloadsBytes = sizes.0
+            streamCacheBytes = sizes.1
+            canvasCacheBytes = sizes.2
+        }
+    }
+
+    private func clearStreamCache() {
+        let fm = FileManager.default
+        let streamURL = fm.temporaryDirectory.appendingPathComponent("LastWaveStreamCache", isDirectory: true)
+        if fm.fileExists(atPath: streamURL.path) {
+            try? fm.removeItem(at: streamURL)
+        }
+    }
+
+    nonisolated private static func storageSize(at url: URL) -> Int64 {
+        let fm = FileManager.default
+        var isDir: ObjCBool = false
+        guard fm.fileExists(atPath: url.path, isDirectory: &isDir) else { return 0 }
+        if !isDir.boolValue {
+            let attrs = try? fm.attributesOfItem(atPath: url.path)
+            return (attrs?[.size] as? NSNumber)?.int64Value ?? 0
+        }
+        guard let enumerator = fm.enumerator(at: url, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey], options: [.skipsHiddenFiles]) else { return 0 }
+        var total: Int64 = 0
+        for case let fileURL as URL in enumerator {
+            if let values = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
+               values.isRegularFile == true,
+               let sz = values.fileSize {
+                total += Int64(sz)
+            }
+        }
+        return total
     }
 }

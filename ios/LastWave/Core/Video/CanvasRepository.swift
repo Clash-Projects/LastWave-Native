@@ -96,6 +96,14 @@ public actor CanvasRepository {
         return cache[key]?.artwork
     }
 
+    public func clearCache() {
+        cache.removeAll()
+        diskLoaded = true
+        if let url = Self.cacheFileURL {
+            try? FileManager.default.removeItem(at: url)
+        }
+    }
+
     // MARK: - Apple Music Animated Artwork (Song + Album)
 
     private func queryAppleMusicAnimatedArtwork(title: String, artist: String, album: String?) async -> CanvasArtwork? {
