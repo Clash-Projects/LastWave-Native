@@ -33,6 +33,8 @@ import com.lastwave.app.ui.skin.FlickerIndication
 import com.lastwave.app.data.skin.SkinPress
 import androidx.compose.foundation.LocalIndication
 import com.lastwave.app.ui.skin.LocalSkinOutline
+import com.lastwave.app.ui.skin.LocalSkinSounds
+import com.lastwave.app.ui.skin.rememberSkinSounds
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.skin.SkinShapes
@@ -173,6 +175,7 @@ fun LastWaveTheme(
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
                 LocalSkin provides skin,
+                LocalSkinSounds provides rememberSkinSounds(skin),
                 LocalSkinOutline provides cardOutline,
             ) {
                 content()

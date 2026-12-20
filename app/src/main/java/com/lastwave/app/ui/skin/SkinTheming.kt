@@ -106,7 +106,7 @@ fun Typography.withFontFamily(family: FontFamily): Typography {
  * app's font, where a lazily loaded one would throw mid-layout on every start.
  */
 @Composable
-fun rememberSkinFont(skin: Skin?, path: String?): FontFamily? = remember(skin?.dir, path) {
+fun rememberSkinFont(skin: Skin?, path: String?): FontFamily? = remember(skin?.dir, skin?.stamp, path) {
     val file = skin?.file(path) ?: return@remember null
     runCatching {
         FontFamily(androidx.compose.ui.text.font.Typeface(android.graphics.Typeface.createFromFile(file)))

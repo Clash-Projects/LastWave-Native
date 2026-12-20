@@ -77,7 +77,7 @@ class SkinStore @Inject constructor(
             val target = File(root, parsed.id)
             target.deleteRecursively()
             if (!skinDir.renameTo(target)) throw IOException("could not install skin ${parsed.id}")
-            val skin = parsed.copy(dir = target)
+            val skin = parsed.copy(dir = target, stamp = File(target, SkinParser.MANIFEST).lastModified())
             refresh()
             if (_active.value?.id == skin.id) _active.value = skin
             skin
@@ -95,7 +95,7 @@ class SkinStore @Inject constructor(
     private fun load(id: String): Skin? {
         val dir = File(root, SkinParser.safeId(id) ?: return null)
         val manifest = File(dir, SkinParser.MANIFEST).takeIf { it.isFile } ?: return null
-        return runCatching { SkinParser.parse(manifest.readText(), dir, id).copy(id = dir.name) }
+        return runCatching { SkinParser.parse(manifest.readText(), dir, id).copy(id = dir.name, stamp = manifest.lastModified()) }
             .onFailure { Log.w(TAG, "skin $id unreadable", it) }
             .getOrNull()
     }
@@ -153,6 +153,6 @@ class SkinStore @Inject constructor(
         const val MAX_FILES = 300
         const val MAX_FILE_BYTES = 24L * 1024 * 1024
         const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
-        val Kinds = setOf("json", "png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "agsl")
+        val Kinds = setOf("json", "png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "agsl", "ogg", "wav", "mp3")
     }
 }

@@ -62,6 +62,8 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
 | `press` | `flicker`: a tap flashes and flickers out instead of rippling (plain clickable rows; Material buttons keep their ripple) |
 | `screenShader` | an AGSL pass over the whole app (Android 13+) |
 | `lyrics` | `"terminal"` or `{ "style": "terminal", "header", "prompt", "timestamps", "cursor", "transport" }`: the lyrics page as plain text, the sung line at the prompt; tap a line to jump to it |
+| `sounds` | sound files by moment: `tap` (the skin's own player, lyrics and queue buttons), `screen` (moving to another screen), `open` and `close` (the player). Up to 1 MB each |
+| `soundVolume` | `0`–`1`, default `0.5` |
 | `queue` | `"tree"` or `{ "style": "tree", "header" }`: the queue as a folder tree of played, playing and next; tap a folder to fold it, a song to play it, `[rm]` to remove it (no drag to reorder) |
 
 ## `player`: the Now Playing page
@@ -72,14 +74,15 @@ from the top bar (or by swiping up). Swiping down closes the player.
 
 | Key | Values |
 |---|---|
-| `layout` | the order of `topbar`, `artwork`, `info`, `seekbar`, `controls`, `actions`, `spacer` (spacers share the free height) |
+| `layout` | the order of `topbar`, `artwork`, `info`, `seekbar`, `controls`, `actions`, `visualizer`, `spacer` (spacers share the free height) |
 | `elements` | a free-form page instead of `layout`, see below |
 | `background.type` | `artwork` (blurred cover), `color`, `gradient`, `image`; plus `color`, `colors` (up to 8), `angle` (degrees, 0 = top to bottom), `image`, `blur` (0–100), `dim` (0–1) |
 | `foreground` / `accent` | text and icon colour / seekbar and active-toggle colour |
-| `artwork` | `shape` (`rounded`, `square`, `circle`), `corner` (0–64), `size` (0.3–1 of the width), `spin`, `spinSeconds` (2–120), `borderWidth` (0–16), `borderColor`, `shadow` (0–48), `frame` (picture drawn over the cover), `shader` |
+| `artwork` | `shape` (`rounded`, `square`, `circle`), `corner` (0–64), `size` (0.3–1 of the width), `spin`, `spinSeconds` (2–120), `borderWidth` (0–16), `borderColor`, `shadow` (0–48), `frame` (picture drawn over the cover), `beat` (0–1, how much it swells with the music), `shader` |
 | `info` | `align` (`center`, `start`), `titleSize` (12–48), `artistSize` (10–32), `font`, `uppercase` |
 | `seekbar` | `default`, `wavy`, `waveform` |
 | `controls` | `size` (48–120), `icons` by role: `play`, `pause`, `next`, `previous`, `shuffle`, `repeat`, `like`, `liked`, `lyrics`, `queue`, `collapse`. Roles without a picture use LastWave's icons. |
+| `visualizer` | `style` (`bars`, `mirror`, `line`, `ring`), `height` (16–320 dp), `color`, `thickness` (0.05–1) |
 | `overlay` | a picture over the whole page that never takes touches |
 | `backgroundShader` | an AGSL pass over the background |
 
@@ -98,7 +101,7 @@ from the top bar (or by swiping up). Swiping down closes the player.
 
 | Key | Values |
 |---|---|
-| `type` | `artwork`, `info`, `seekbar`, `controls`, `actions`, `topbar` (the parts above), `text`, `image`, `box` |
+| `type` | `artwork`, `info`, `seekbar`, `controls`, `actions`, `topbar`, `visualizer` (the parts above), `text`, `image`, `box` |
 | `x`, `y` | where its centre sits, `0`–`1` across and down the page |
 | `width`, `height` | a fraction of the page; leave out to fit the content |
 | `rotation`, `alpha` | degrees, `0`–`1` |
@@ -107,13 +110,14 @@ from the top bar (or by swiping up). Swiping down closes the player.
 | `corner` | `0`–`200`, rounds an `image` or `box` |
 | `image`, `activeImage` | pictures; `activeImage` shows while the action is on (playing, shuffling, repeating, liked) |
 | `action` | makes it a button: `play`, `next`, `previous`, `shuffle`, `repeat`, `like`, `lyrics`, `queue`, `collapse` |
-| `animation` | `spin`, `pulse`, `float`, `sway` or `blink`, or `{ "type", "seconds": 0.2–120, "amount": 0–1 }`; runs while music plays |
+| `animation` | `spin`, `pulse`, `float`, `sway`, `blink` or `beat` (swells with the music), or `{ "type", "seconds": 0.2–120, "amount": 0–1 }`; runs while music plays |
 
 ## Shaders
 
 Shaders are AGSL and run on Android 13 and newer; on older phones they are skipped.
 Name them as a path or as `{ "file", "animated", "uniforms" }`. The content under the
 shader is `content`. LastWave also sets `resolution` and, when `animated` is true, `time` in seconds.
+With `"beat": true` a player shader also gets `beat`, 0 to 1 with the music.
 Leave `animated` off unless the shader moves: an animated shader redraws every frame.
 
 ```glsl
@@ -129,7 +133,7 @@ half4 main(float2 p) {
 
 ## Limits
 
-- Only `json`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `ttf`, `otf` and `agsl` files are kept.
+- Only `json`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `ttf`, `otf`, `agsl`, `ogg`, `wav` and `mp3` files are kept.
 - At most 300 files, 24 MB per file and 64 MB per skin. Shaders can be at most 64 KB.
 - Paths stay inside the skin: `..`, absolute paths and hidden files are ignored.
 - A font or shader that fails to load is skipped, and the rest of the skin still applies.

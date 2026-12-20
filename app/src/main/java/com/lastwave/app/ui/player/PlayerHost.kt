@@ -388,6 +388,10 @@ fun PlayerHost(
     val playbackState by viewModel.player.stateWithoutProgress.collectAsStateWithLifecycle()
     val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
+    com.lastwave.app.ui.skin.SkinSoundOnChange(
+        expanded,
+        if (expanded) com.lastwave.app.data.skin.SkinSound.OPEN else com.lastwave.app.data.skin.SkinSound.CLOSE,
+    )
     var currentTab by rememberSaveable { mutableStateOf(FullPlayerTab.NOW_PLAYING) }
     // Lyrics shown inline on Now Playing. Kept beside currentTab, not as a tab,
     // so the regular lyrics tab returns to it on back.

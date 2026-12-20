@@ -76,6 +76,7 @@ import com.lastwave.app.data.skin.SkinIcon
 import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
 import com.lastwave.app.data.skin.SkinSeekbar
+import com.lastwave.app.data.skin.SkinSound
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
@@ -117,10 +118,12 @@ internal fun SkinPlayerScreen(
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
         onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse,
     )
+    val beat = rememberSkinBeat(page.active, enabled = spec.followsMusic, spectrum = spec.hasVisualizer)
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
     // The host passes fresh lambdas each recomposition; keying the gesture on them would drop a drag mid-swipe.
     val collapse by rememberUpdatedState(onCollapse)
     val openQueue by rememberUpdatedState(onOpenQueue)
+    CompositionLocalProvider(LocalSkinBeat provides beat) {
     Box(Modifier.fillMaxSize()) {
         SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize()) {
             SkinPlayerBackground(skin, spec, track)
@@ -155,6 +158,7 @@ internal fun SkinPlayerScreen(
         remember(skin, spec.overlay) { skin.file(spec.overlay) }?.let { overlay ->
             AsyncImage(model = overlay, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         }
+    }
     }
 }
 
@@ -209,6 +213,7 @@ internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkW
             SkinIconButton(skin, SkinIcon.QUEUE, Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.skin_cd_queue), onOpenQueue)
         }
         SkinPlayerElement.ARTWORK -> SkinArtworkView(page, artworkWidth)
+        SkinPlayerElement.VISUALIZER -> SkinVisualizerView(spec.visualizer, accent)
         SkinPlayerElement.INFO -> SkinTrackInfo(skin, spec, track)
         SkinPlayerElement.SEEKBAR -> SeekBar(
             progressState = progressState,
@@ -301,12 +306,19 @@ private fun SkinArtworkView(page: SkinPage, width: Float) {
         SkinArtworkShape.SQUARE -> RoundedCornerShape(0.dp)
         SkinArtworkShape.ROUNDED -> RoundedCornerShape(art.corner.dp)
     }
+    val beat = LocalSkinBeat.current
     val turn = rememberSkinPhase(art.spin && page.active, art.spinSeconds)
     Box(
         Modifier
             .fillMaxWidth(width)
             .aspectRatio(1f)
-            .graphicsLayer { rotationZ = turn.value * 360f },
+            .graphicsLayer {
+                rotationZ = turn.value * 360f
+                if (art.beat > 0f) {
+                    scaleX = 1f + (beat?.level ?: 0f) * art.beat * BEAT_SWELL
+                    scaleY = scaleX
+                }
+            },
     ) {
         SkinShaderBox(skin, art.shader, Modifier.matchParentSize()) {
             ArtworkImage(
@@ -388,7 +400,8 @@ private fun SkinIconButton(
     size: androidx.compose.ui.unit.Dp = 48.dp,
     tint: Color = LocalContentColor.current,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(maxOf(size, 48.dp))) {
+    val sounds = LocalSkinSounds.current
+    IconButton(onClick = { sounds?.play(SkinSound.TAP); onClick() }, modifier = Modifier.size(maxOf(size, 48.dp))) {
         val image = remember(skin, role) { skin.file(skin.player?.controls?.icons?.get(role)) }
         val glyph = Modifier.size(size * 0.6f)
         if (image != null) {

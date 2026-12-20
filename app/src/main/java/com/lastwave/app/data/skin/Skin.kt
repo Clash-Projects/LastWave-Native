@@ -13,6 +13,8 @@ data class Skin(
     val author: String?,
     val version: String?,
     val dir: File,
+    /** When the manifest was written, so a re-import with the same values still counts as a change. */
+    val stamp: Long = 0L,
     val theme: SkinTheme,
     val player: SkinPlayer?,
 ) {
@@ -60,6 +62,9 @@ data class SkinLyrics(
     val transport: Boolean = true,
 )
 
+/** Moments a skin can give a sound. [TAP] is its own buttons, not every tap in the app. */
+enum class SkinSound { TAP, SCREEN, OPEN, CLOSE }
+
 /** The queue as a folder tree: played, playing and next, each of which folds. */
 data class SkinQueue(val header: String = "queue/")
 
@@ -67,6 +72,8 @@ data class SkinShaderRef(
     val file: String,
     /** Re-run every frame with a `time` uniform; off keeps the shader static and free. */
     val animated: Boolean = false,
+    /** Adds a `beat` uniform, 0 to 1 with the music; only the Now Playing page has one. */
+    val beat: Boolean = false,
     val uniforms: Map<String, Float> = emptyMap(),
 )
 
@@ -93,14 +100,17 @@ data class SkinTheme(
     val lyrics: SkinLyrics? = null,
     /** The queue page: null keeps LastWave's. */
     val queue: SkinQueue? = null,
+    val sounds: Map<SkinSound, String> = emptyMap(),
+    val soundVolume: Float = 0.5f,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
 )
 
 /** [TEXT], [IMAGE] and [BOX] only make sense on a free-form page; [SPACER] only in a `layout`. */
-enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, TEXT, IMAGE, BOX }
+enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX }
 
-enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK }
+/** [BEAT] follows the music instead of a clock. */
+enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }
 
 /** An element's endless animation; runs only while music plays. */
 data class SkinLoop(val type: SkinLoopType, val seconds: Float = 4f, val amount: Float = 0.5f)
@@ -160,10 +170,23 @@ data class SkinArtwork(
     val borderColor: SkinColor? = null,
     val shadow: Float = 0f,
     val frame: String? = null,
+    /** How much the cover swells with the beat. */
+    val beat: Float = 0f,
     val shader: SkinShaderRef? = null,
 )
 
 enum class SkinAlign { START, CENTER }
+
+enum class SkinVisualizerStyle { BARS, MIRROR, LINE, RING }
+
+data class SkinVisualizer(
+    val style: SkinVisualizerStyle = SkinVisualizerStyle.BARS,
+    /** Height in dp when it is part of a `layout`. */
+    val height: Float = 72f,
+    val color: SkinColor? = null,
+    /** Share of each slot a bar fills. */
+    val thickness: Float = 0.6f,
+)
 
 data class SkinInfo(
     val align: SkinAlign = SkinAlign.CENTER,
@@ -194,6 +217,7 @@ data class SkinPlayer(
     val info: SkinInfo = SkinInfo(),
     val seekbar: SkinSeekbar = SkinSeekbar.DEFAULT,
     val controls: SkinControls = SkinControls(),
+    val visualizer: SkinVisualizer = SkinVisualizer(),
     /** Picture drawn over the whole player, never taking touches. */
     val overlay: String? = null,
     val backgroundShader: SkinShaderRef? = null,

@@ -15,14 +15,14 @@ class SkinParserTest {
               "id": "Neon TTY!", "name": "Neon", "author": "me",
               "theme": {
                 "colors": { "accent": "#0f0", "dark": { "background": "#000000" }, "light": { "accent": "#FF112233" } },
-                "corners": "square", "cornerScale": 9, "outline": 9, "glass": false, "motion": "glitch", "motionFps": 99, "press": "flicker", "lyrics": { "style": "terminal", "prompt": "abcdefghijk" }, "queue": "tree",
+                "corners": "square", "cornerScale": 9, "outline": 9, "glass": false, "motion": "glitch", "motionFps": 99, "press": "flicker", "lyrics": { "style": "terminal", "prompt": "abcdefghijk" }, "queue": "tree", "sounds": { "tap": "s/tap.ogg", "open": "/../x.ogg" },
                 "screenShader": { "file": "fx/crt.agsl", "animated": true, "uniforms": { "amount": 0.4, "bad": "x" } }
               },
               "player": {
                 "layout": ["topbar", "cover", "nope", "spacer", "controls"],
                 "artwork": { "shape": "vinyl", "size": 5, "spin": true },
                 "controls": { "icons": { "play": "icons/play.png", "pause": "../escape.png" } },
-                "seekbar": "wavy"
+                "seekbar": "wavy", "visualizer": { "style": "Ring", "height": 1 }
               }
             }
             """.trimIndent(),
@@ -51,6 +51,8 @@ class SkinParserTest {
         assertThat(player.artwork.shape).isEqualTo(SkinArtworkShape.CIRCLE)
         assertThat(player.artwork.size).isEqualTo(1f)
         assertThat(player.controls.icons).containsExactly(SkinIcon.PLAY, "icons/play.png")
+        assertThat(skin.theme.sounds).containsExactly(SkinSound.TAP, "s/tap.ogg")
+        assertThat(player.visualizer).isEqualTo(SkinVisualizer(SkinVisualizerStyle.RING, height = 16f))
         assertThat(player.seekbar).isEqualTo(SkinSeekbar.WAVY)
     }
 

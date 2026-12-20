@@ -35,6 +35,20 @@ object FluidRhythmEngine : HapticPulseListener {
     private val pendingLevels = ArrayDeque<Pair<Long, Float>>()
     private var target = 0f
 
+    /** Set while a skin draws a visualizer. */
+    @Volatile
+    override var wantsSpectrum: Boolean = false
+
+    private val pendingBands = ArrayDeque<Pair<Long, FloatArray>>()
+    private var bandTarget = FloatArray(SpectrumBands.COUNT)
+
+    /** Smoothed bands for drawing; written by [tick], so only read them on the UI thread. */
+    val bands = FloatArray(SpectrumBands.COUNT)
+
+    override fun onSpectrum(bands: FloatArray, leadTimeMs: Long) {
+        synchronized(pendingLevels) { pendingBands.addLast(SystemClock.uptimeMillis() + leadTimeMs to bands) }
+    }
+
     override fun onHapticPulse(
         bassEnergy: Float,
         vocalEnergy: Float,
@@ -47,7 +61,10 @@ object FluidRhythmEngine : HapticPulseListener {
         synchronized(pendingLevels) { pendingLevels.addLast(SystemClock.uptimeMillis() + leadTimeMs to level) }
     }
 
-    override fun onAnalysisFlushed() = synchronized(pendingLevels) { pendingLevels.clear() }
+    override fun onAnalysisFlushed() = synchronized(pendingLevels) {
+        pendingLevels.clear()
+        pendingBands.clear()
+    }
 
     /** Advanced every animation frame by the UI. */
     fun tick(dtSeconds: Float, isPlaying: Boolean): Float {
@@ -55,6 +72,7 @@ object FluidRhythmEngine : HapticPulseListener {
         if (!isEnabled || !isPlaying) {
             onAnalysisFlushed()
             target = 0f
+            bandTarget.fill(0f)
         } else {
             val now = SystemClock.uptimeMillis()
             synchronized(pendingLevels) {
@@ -64,11 +82,16 @@ object FluidRhythmEngine : HapticPulseListener {
                     due = max(due, pendingLevels.removeFirst().second)
                 }
                 if (due >= 0f) target = due
+                while (pendingBands.isNotEmpty() && pendingBands.first().first <= now) {
+                    bandTarget = pendingBands.removeFirst().second
+                }
             }
         }
         val tau = if (target > currentRhythmValue) ATTACK_MS else RELEASE_MS
         currentRhythmValue = (currentRhythmValue + (target - currentRhythmValue) * (1f - exp(-dtMs / tau)))
             .coerceIn(0f, 1f)
+        val fall = exp(-dtMs / RELEASE_MS)
+        for (i in bands.indices) bands[i] = max(bandTarget[i], bands[i] * fall)
         return currentRhythmValue
     }
 }

@@ -88,6 +88,10 @@ object SkinParser {
             press = if (o.string("press")?.lowercase() == "flicker") SkinPress.FLICKER else SkinPress.DEFAULT,
             lyrics = lyrics(o["lyrics"]),
             queue = queue(o["queue"]),
+            sounds = o.obj("sounds")?.let { sounds ->
+                SkinSound.entries.mapNotNull { role -> sounds.path(role.name.lowercase())?.let { role to it } }.toMap()
+            } ?: emptyMap(),
+            soundVolume = o.float("soundVolume")?.coerceIn(0f, 1f) ?: 0.5f,
             screenShader = shader(o["screenShader"]),
         )
     }
@@ -156,6 +160,7 @@ object SkinParser {
                     SkinIcon.entries.mapNotNull { role -> icons.path(role.name.lowercase())?.let { role to it } }.toMap()
                 } ?: emptyMap(),
             ),
+            visualizer = visualizer(o.obj("visualizer")),
             overlay = o.path("overlay"),
             backgroundShader = shader(o["backgroundShader"]),
         )
@@ -169,6 +174,7 @@ object SkinParser {
         "controls", "transport" -> SkinPlayerElement.CONTROLS
         "actions" -> SkinPlayerElement.ACTIONS
         "spacer" -> SkinPlayerElement.SPACER
+        "visualizer" -> SkinPlayerElement.VISUALIZER
         "text" -> SkinPlayerElement.TEXT
         "image" -> SkinPlayerElement.IMAGE
         "box" -> SkinPlayerElement.BOX
@@ -253,7 +259,19 @@ object SkinParser {
             borderColor = color(o.string("borderColor")),
             shadow = o.float("shadow")?.coerceIn(0f, 48f) ?: 0f,
             frame = o.path("frame"),
+            beat = o.float("beat")?.coerceIn(0f, 1f) ?: 0f,
             shader = shader(o["shader"]),
+        )
+    }
+
+    private fun visualizer(o: JsonObject?): SkinVisualizer {
+        if (o == null) return SkinVisualizer()
+        return SkinVisualizer(
+            style = SkinVisualizerStyle.entries.firstOrNull { it.name.equals(o.string("style"), ignoreCase = true) }
+                ?: SkinVisualizerStyle.BARS,
+            height = o.float("height")?.coerceIn(16f, 320f) ?: 72f,
+            color = color(o.string("color")),
+            thickness = o.float("thickness")?.coerceIn(0.05f, 1f) ?: 0.6f,
         )
     }
 
@@ -276,7 +294,7 @@ object SkinParser {
         val uniforms = o?.obj("uniforms")?.entries?.take(16)?.mapNotNull { (key, value) ->
             (value as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }?.let { key.take(32) to it }
         }?.toMap() ?: emptyMap()
-        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, uniforms = uniforms)
+        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, beat = o?.bool("beat") ?: false, uniforms = uniforms)
     }
 
     /** A relative path inside the skin, or null for anything that climbs out of it. */

@@ -44,6 +44,7 @@ import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinLoop
 import com.lastwave.app.data.skin.SkinLoopType
 import com.lastwave.app.data.skin.SkinPlayerElement
+import com.lastwave.app.data.skin.SkinSound
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import java.util.Date
@@ -82,8 +83,13 @@ internal fun SkinFreePage(page: SkinPage, elements: List<SkinElement>, modifier:
 }
 
 @Composable
-private fun actionModifier(action: SkinAction, page: SkinPage): Modifier =
-    Modifier.clickable(role = Role.Button, onClickLabel = actionLabel(action, page)) { page.run(action) }
+private fun actionModifier(action: SkinAction, page: SkinPage): Modifier {
+    val sounds = LocalSkinSounds.current
+    return Modifier.clickable(role = Role.Button, onClickLabel = actionLabel(action, page)) {
+        sounds?.play(SkinSound.TAP)
+        page.run(action)
+    }
+}
 
 @Composable
 internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringResource(
@@ -138,7 +144,8 @@ internal fun rememberSkinPhase(running: Boolean, seconds: Float): State<Float> {
 @Composable
 private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
     val loop = element.loop
-    val phase = rememberSkinPhase(active && loop != null, loop?.seconds ?: 1f)
+    val phase = rememberSkinPhase(active && loop != null && loop.type != SkinLoopType.BEAT, loop?.seconds ?: 1f)
+    val beat = LocalSkinBeat.current
     if (loop == null && element.rotation == 0f && element.alpha == 1f) return this
     return graphicsLayer {
         rotationZ = element.rotation
@@ -151,6 +158,7 @@ private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
             SkinLoopType.FLOAT -> translationY = wave * 24.dp.toPx()
             SkinLoopType.SWAY -> rotationZ += wave * 20f
             SkinLoopType.BLINK -> if (active && phase.value % 1f >= 0.5f) alpha *= 1f - loop.amount
+            SkinLoopType.BEAT -> { scaleX = 1f + (beat?.level ?: 0f) * loop.amount * BEAT_SWELL; scaleY = scaleX }
         }
     }
 }

@@ -45,6 +45,7 @@ import com.lastwave.app.R
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinLyrics
+import com.lastwave.app.data.skin.SkinSound
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackProgressState
@@ -181,11 +182,12 @@ private fun TerminalNote(message: String, spec: SkinLyrics, text: TextStyle) {
 
 @Composable
 internal fun TerminalButton(label: String, description: String, text: TextStyle, onClick: () -> Unit) {
+    val sounds = LocalSkinSounds.current
     Text(
         text = label,
         style = text.copy(fontWeight = FontWeight.Bold),
         modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button, onClick = { sounds?.play(SkinSound.TAP); onClick() })
             .semantics { contentDescription = description }
             .padding(horizontal = 12.dp, vertical = 14.dp),
     )

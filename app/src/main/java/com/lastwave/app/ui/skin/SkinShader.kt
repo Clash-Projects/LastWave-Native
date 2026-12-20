@@ -20,17 +20,18 @@ import com.lastwave.app.data.skin.SkinShaderRef
 /**
  * A modifier that runs a skin's AGSL shader over what it draws, on Android 13+.
  * The shader samples that content as `uniform shader content;` and may read
- * `float2 resolution` and, when animated, `float time` (seconds). Older Android,
+ * `float2 resolution`, when animated `float time` (seconds) and when asked `float beat`. Older Android,
  * no skin, a missing file or a shader that doesn't compile give a plain Modifier.
  */
 @Composable
 fun rememberSkinShader(skin: Skin?, ref: SkinShaderRef?): Modifier {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || skin == null || ref == null) return Modifier
-    val program = remember(skin.dir, ref) { SkinShaders.compile(skin, ref) } ?: return Modifier
+    val program = remember(skin.dir, skin.stamp, ref) { SkinShaders.compile(skin, ref) } ?: return Modifier
+    val beat = if (ref.beat) LocalSkinBeat.current else null
     val time = if (ref.animated) rememberShaderSeconds() else null
     return Modifier.graphicsLayer {
         // Read here, not in composition, so a ticking shader redraws one layer and recomposes nothing.
-        renderEffect = SkinShaders.effect(program, size.width, size.height, time?.value ?: 0f)
+        renderEffect = SkinShaders.effect(program, size.width, size.height, time?.value ?: 0f, beat?.level ?: 0f)
     }
 }
 
@@ -60,9 +61,10 @@ private object SkinShaders {
         }.onFailure { Log.w("SkinShader", "skin shader ${ref.file} did not compile", it) }.getOrNull()
     }
 
-    fun effect(shader: RuntimeShader, width: Float, height: Float, seconds: Float): androidx.compose.ui.graphics.RenderEffect {
+    fun effect(shader: RuntimeShader, width: Float, height: Float, seconds: Float, beat: Float): androidx.compose.ui.graphics.RenderEffect {
         shader.trySet("resolution", width, height)
         shader.trySet("time", seconds)
+        shader.trySet("beat", beat)
         return RenderEffect.createRuntimeShaderEffect(shader, "content").asComposeRenderEffect()
     }
 

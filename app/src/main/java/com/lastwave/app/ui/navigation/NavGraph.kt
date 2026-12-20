@@ -295,6 +295,10 @@ private fun RootNavHost(navController: NavHostController) {
     val skinTheme = com.lastwave.app.ui.skin.LocalSkin.current?.theme
     val skinEnter = com.lastwave.app.ui.skin.SkinTransitions.enter(skinTheme)
     val skinExit = com.lastwave.app.ui.skin.SkinTransitions.exit(skinTheme)
+    com.lastwave.app.ui.skin.SkinSoundOnChange(
+        navController.currentBackStackEntryAsState().value?.destination?.route,
+        com.lastwave.app.data.skin.SkinSound.SCREEN,
+    )
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
