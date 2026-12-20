@@ -35,6 +35,10 @@ public final class PlayerStore {
     private var scrobbledTrackId: String?
     private var lastLiveActivitySync = Date.distantPast
     private var playbackStartedAt = Date()
+    private var activeSponsorSegments: [SponsorSegment] = []
+    private var skippedSegmentStarts: Set<Int> = []
+    private var lastResolvedStream: ResolvedAudioStream?
+    private var playbackRetryCount = 0
 
     public init(engine: LastWaveAudioEngine = .shared, settings: AppSettingsStore = .shared, library: LibraryStore = .shared) {
         self.engine = engine; self.settings = settings; self.library = library
@@ -70,6 +74,7 @@ public final class PlayerStore {
                 guard let self else { return }
                 self.state.positionMs = posMs; self.state.durationMs = durMs
                 self.updateActiveLyric(positionMs: posMs + Int64(self.settings.lyricsOffsetMs))
+                self.checkSponsorBlockSkip(positionMs: posMs)
                 if durMs > 15_000, posMs >= min(durMs / 2, 120_000),
                    let track = self.state.current, self.scrobbledTrackId != track.id {
                     self.scrobbledTrackId = track.id
@@ -98,6 +103,27 @@ public final class PlayerStore {
                 self?.rhythmOverallLevel = overall
             }
         }
+        engine.onRemoteNext = { [weak self] in
+            Task { @MainActor in self?.skipNext() }
+        }
+        engine.onRemotePrevious = { [weak self] in
+            Task { @MainActor in self?.skipPrevious() }
+        }
+        engine.onRemoteToggleFavorite = { [weak self] in
+            Task { @MainActor in self?.toggleFavoriteCurrent() }
+        }
+        engine.onPlaybackFailed = { [weak self] errMsg in
+            Task { @MainActor in
+                guard let self, let cur = self.state.current else { return }
+                if self.playbackRetryCount < 1 {
+                    self.playbackRetryCount += 1
+                    await self.retryWithInnerTubeFallback(track: cur, previousError: errMsg)
+                } else {
+                    self.state.error = errMsg
+                    self.showToast(errMsg)
+                }
+            }
+        }
         Task {
             await JamClient.shared.setCallbacks(
                 onState: { [weak self] s in Task { @MainActor in self?.jamState = s; self?.state.isJamActive = s.isInRoom } },
@@ -121,25 +147,56 @@ public final class PlayerStore {
         }
         state.current = track; state.sourceLabel = sourceLabel; state.isBuffering = true; state.error = nil
         scrobbledTrackId = nil; playbackStartedAt = Date(); activeLyricIndex = 0
+        activeSponsorSegments = []; skippedSegmentStarts = []; playbackRetryCount = 0
         Task {
             do {
-                let startMs: Int64
+                var startMs: Int64 = 0
                 if settings.sponsorBlockEnabled, let vid = track.videoId {
-                    startMs = await SponsorBlockClient.shared.fetchIntroOffsetMs(videoId: vid)
-                } else { startMs = 0 }
+                    let segs = await SponsorBlockClient.shared.fetchSegments(videoId: vid)
+                    activeSponsorSegments = segs
+                    if let intro = segs.first(where: { $0.category == "music_offtopic" && $0.startSeconds <= 2.5 && $0.endSeconds > $0.startSeconds }) {
+                        startMs = Int64((intro.endSeconds - intro.startSeconds) * 1000.0)
+                        skippedSegmentStarts.insert(Int(intro.startSeconds))
+                    }
+                }
 
-                let streamURL: URL; let headers: [String: String]
+                let resolved: ResolvedAudioStream
                 if let local = library.localDownload(for: track), FileManager.default.fileExists(atPath: local.filePath) {
-                    streamURL = URL(fileURLWithPath: local.filePath); headers = [:]
-                } else if let rawURL = track.playbackURL, let parsed = URL(string: rawURL) {
-                    streamURL = parsed; headers = [:]
-                } else if let vid = track.videoId {
-                    let s = try await InnerTubeAPI.shared.resolveAudioStream(videoId: vid)
-                    streamURL = s.url; headers = s.requestHeaders
-                    state.bitrateKbps = s.bitrate / 1000; state.audioCodec = s.codec
-                } else { throw InnerTubeError.noPlayableStream(track.title) }
+                    let url = URL(fileURLWithPath: local.filePath)
+                    let ext = url.pathExtension.lowercased()
+                    resolved = ResolvedAudioStream(
+                        url: url, mimeType: ext == "flac" ? "audio/flac" : "audio/mp4",
+                        codec: ext.isEmpty ? "m4a" : ext, bitrateKbps: local.bitrateKbps,
+                        durationMs: local.durationMs > 0 ? local.durationMs : track.durationMs,
+                        isLossless: local.isLossless, sourceName: "Offline Download",
+                        videoId: track.videoId, isHLS: false, isLocalFile: true
+                    )
+                } else {
+                    resolved = try await LosslessMusicService.shared.resolveBestStream(
+                        for: track,
+                        tier: settings.qualityTier,
+                        addons: settings.addons,
+                        raceMode: settings.addonRaceEnabled,
+                        isDownload: false
+                    )
+                }
+                lastResolvedStream = resolved
+                state.bitrateKbps = resolved.bitrateKbps
+                state.audioCodec = resolved.codec
+                state.isLossless = resolved.isLossless
+                state.bitDepth = resolved.bitDepth
+                state.samplingRateKHz = resolved.samplingRateKHz
 
-                try await engine.play(track: track, streamURL: streamURL, headers: headers, startMs: startMs)
+                do {
+                    try await engine.playResolved(track: track, stream: resolved, startMs: startMs)
+                } catch {
+                    // If Lossless Addon or first InnerTube client fails (e.g., 403/fMP4/WebM), auto-fallback to fresh InnerTube M4A/HLS
+                    if let vid = track.videoId, !vid.isEmpty, !resolved.isLocalFile {
+                        await retryWithInnerTubeFallback(track: track, previousError: error.localizedDescription)
+                    } else {
+                        throw error
+                    }
+                }
                 await LastFmClient.shared.updateNowPlaying(track: track)
                 await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
                 await refreshLyrics()
@@ -354,12 +411,52 @@ public final class PlayerStore {
         }, SharedConstants.darwinCommandNotification as CFString, nil, .deliverImmediately)
     }
 
+    private func retryWithInnerTubeFallback(track: PlayableTrack, previousError: String) async {
+        guard let vid = track.videoId, !vid.isEmpty else {
+            state.isBuffering = false; state.error = previousError; showToast(previousError); return
+        }
+        if let prev = lastResolvedStream, prev.sourceName == "YouTube Music" {
+            let fake = YouTubeAudioStream(
+                videoId: vid, url: prev.url, itag: nil, mimeType: prev.mimeType, codec: prev.codec,
+                bitrate: (prev.bitrateKbps ?? 0) * 1000, sampleRateHz: nil, durationMs: prev.durationMs,
+                contentLength: prev.contentLength, isAdaptive: true, clientProfile: prev.clientProfile,
+                authScope: "anon", requestHeaders: prev.requestHeaders, expiresAtEpochMs: nil, userAgent: "", isDRC: false
+            )
+            await InnerTubeAPI.shared.reportPlaybackFailure(videoId: vid, stream: fake)
+        }
+        do {
+            let fallback = try await InnerTubeAPI.shared.resolveAudioStream(
+                videoId: vid, maxBitrateBps: settings.qualityTier.maxYouTubeBitrateBps, allowOpusFallback: false
+            ).toResolvedAudioStream()
+            lastResolvedStream = fallback
+            try await engine.playResolved(track: track, stream: fallback, startMs: max(0, state.positionMs))
+        } catch {
+            state.isBuffering = false; state.error = error.localizedDescription; showToast(error.localizedDescription)
+        }
+    }
+
+    private func checkSponsorBlockSkip(positionMs: Int64) {
+        guard settings.sponsorBlockEnabled, settings.sponsorBlockSkipSegments, !activeSponsorSegments.isEmpty else { return }
+        let sec = Double(positionMs) / 1000.0
+        for seg in activeSponsorSegments {
+            let key = Int(seg.startSeconds)
+            guard !skippedSegmentStarts.contains(key),
+                  sec >= seg.startSeconds, sec < seg.endSeconds - 0.5 else { continue }
+            skippedSegmentStarts.insert(key)
+            engine.seek(toMs: Int64(seg.endSeconds * 1000.0))
+            showToast("Skipped \(seg.category.replacingOccurrences(of: "_", with: " "))")
+            break
+        }
+    }
+
     private func prefetchNextTrack() async {
         let nextIdx = state.currentIndex + 1
         guard state.queue.indices.contains(nextIdx) else { return }
         let next = state.queue[nextIdx]
-        guard let vid = next.videoId, let s = try? await InnerTubeAPI.shared.resolveAudioStream(videoId: vid) else { return }
-        await engine.queueNext(track: next, streamURL: s.url, headers: s.requestHeaders)
+        guard let resolved = try? await LosslessMusicService.shared.resolveBestStream(
+            for: next, tier: settings.qualityTier, addons: settings.addons, raceMode: settings.addonRaceEnabled
+        ), !resolved.isHLS else { return }
+        await engine.queueNext(track: next, streamURL: resolved.url, headers: resolved.requestHeaders)
     }
 
     public func createJamRoom(name: String, mode: JamRoomMode) {
@@ -396,3 +493,6 @@ public final class PlayerStore {
         }
     }
 }
+
+/// Alias exposing the PlayerManager name for UI bindings.
+public typealias PlayerManager = PlayerStore

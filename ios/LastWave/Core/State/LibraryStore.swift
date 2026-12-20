@@ -65,6 +65,32 @@ public final class LibraryStore {
         }
     }
 
+    public func mergeLikedTracks(_ incoming: [PlayableTrack]) {
+        var added = 0
+        for track in incoming.reversed() {
+            if !likedTracks.contains(where: { $0.id == track.id || $0.normalizedKey == track.normalizedKey }) {
+                likedTracks.insert(track, at: 0)
+                added += 1
+            }
+        }
+        if added > 0, let data = try? JSONEncoder().encode(likedTracks) {
+            defaults.set(data, forKey: "lw_liked_tracks")
+        }
+    }
+
+    public func upsertSyncedPlaylist(title: String, subtitle: String, mode: String, tracks: [PlayableTrack]) {
+        guard !tracks.isEmpty, let ctx = container?.mainContext else { return }
+        let json = (try? JSONEncoder().encode(tracks)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let desc = FetchDescriptor<SavedPlaylistModel>(predicate: #Predicate { $0.title == title && $0.mode == mode })
+        if let existing = (try? ctx.fetch(desc))?.first {
+            existing.tracksJSON = json
+            existing.subtitle = subtitle
+        } else {
+            ctx.insert(SavedPlaylistModel(title: title, subtitle: subtitle, mode: mode, tracksJSON: json))
+        }
+        try? ctx.save(); reload()
+    }
+
     public func createPlaylist(title: String, subtitle: String = "", mode: String = "custom", tracks: [PlayableTrack] = []) {
         guard let ctx = container?.mainContext else { return }
         let json = (try? JSONEncoder().encode(tracks)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
@@ -125,9 +151,12 @@ public final class LibraryStore {
         let key = track.normalizedKey
         guard activeDownloads[key] == nil else { return }
         activeDownloads[key] = 0.01
+        let tier = AppSettingsStore.shared.qualityTier
+        let addons = AppSettingsStore.shared.addons
+        let race = AppSettingsStore.shared.addonRaceEnabled
         Task {
             do {
-                let dto = try await DownloadManager.shared.download(track: track) { prog in
+                let dto = try await DownloadManager.shared.download(track: track, tier: tier, addons: addons, raceMode: race) { prog in
                     Task { @MainActor in LibraryStore.shared.activeDownloads[key] = prog }
                 }
                 activeDownloads.removeValue(forKey: key)
@@ -181,7 +210,8 @@ public final class LibraryStore {
     }
 
     public func importSpotifyPlaylist(urlOrId: String, onProgress: @escaping @Sendable (MatchProgress) -> Void) async throws -> ExternalImportResult {
-        let preview = try await PlaylistImporters.shared.fetchSpotifyPlaylist(urlOrId: urlOrId, personalToken: AppSettingsStore.shared.spotifyToken())
+        let token = await SpotifyAuthManager.shared.validAccessToken()
+        let preview = try await PlaylistImporters.shared.fetchSpotifyPlaylist(urlOrId: urlOrId, personalToken: token ?? AppSettingsStore.shared.spotifyToken())
         let res = await PlaylistImporters.shared.matchRows(preview, onProgress: onProgress)
         if !res.tracks.isEmpty { createPlaylist(title: res.suggestedTitle, subtitle: "Imported from Spotify", mode: "imported", tracks: res.tracks) }
         return res

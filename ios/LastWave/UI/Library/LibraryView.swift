@@ -11,6 +11,7 @@ public struct LibraryView: View {
     @State private var showNewPlaylist = false
     @State private var newPlaylistTitle = ""
     @State private var showImporter = false
+    @State private var showSpotifySync = false
     @State private var importSource: ExternalPlaylistSource = .spotify
     @State private var importInput = ""
     @State private var importProgress: MatchProgress?
@@ -38,6 +39,9 @@ public struct LibraryView: View {
                 }
                 Button { UIHaptics.tap(); onOpenJam() } label: {
                     Label("Listen Together", systemImage: "person.2.wave.2")
+                }
+                Button { UIHaptics.tap(); showSpotifySync = true } label: {
+                    Label("Sync Spotify Library & Liked Songs", systemImage: "music.note.list")
                 }
                 Button { UIHaptics.tap(); showImporter = true } label: {
                     Label("Import from Spotify / Apple Music / CSV", systemImage: "square.and.arrow.down.on.square")
@@ -153,6 +157,9 @@ public struct LibraryView: View {
             Button("Cancel", role: .cancel) { newPlaylistTitle = "" }
         }
         .sheet(isPresented: $showImporter) { importerSheet }
+        .sheet(isPresented: $showSpotifySync) {
+            NavigationStack { SpotifyLoginView(theme: theme) }
+        }
         .sheet(item: $editingTagTrack) { dl in
             NavigationStack {
                 TagEditorView(initialFilePath: dl.filePath, theme: theme)

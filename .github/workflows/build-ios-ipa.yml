@@ -102,6 +102,7 @@ jobs:
           cp -R "$APP_PATH" build/ipa_staging/Payload/LastWave.app
           cd build/ipa_staging
           zip -qry ../LastWave-unsigned.ipa Payload
+          unzip -l ../LastWave-unsigned.ipa | grep "Payload/LastWave.app/Info.plist"
           ls -lh ../LastWave-unsigned.ipa
 
       - name: Upload build log on failure

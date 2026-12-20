@@ -56,8 +56,81 @@ public struct PlayerClient: Sendable, Hashable {
 
     public var key: String { "\(id)@\(version)" }
 
+    /// Exact numeric X-YouTube-Client-Name ID map from InnerTubeMusicModels.kt.
+    public var clientIDHeader: String {
+        Self.clientIDs[name] ?? name
+    }
+
+    public static let clientIDs: [String: String] = [
+        "WEB": "1",
+        "MWEB": "2",
+        "ANDROID": "3",
+        "IOS": "5",
+        "TVHTML5": "7",
+        "ANDROID_CREATOR": "14",
+        "IOS_CREATOR": "15",
+        "ANDROID_KIDS": "18",
+        "ANDROID_MUSIC": "21",
+        "IOS_MUSIC": "26",
+        "ANDROID_VR": "28",
+        "ANDROID_TESTSUITE": "30",
+        "WEB_EMBEDDED_PLAYER": "56",
+        "WEB_CREATOR": "62",
+        "WEB_REMIX": "67",
+        "TVHTML5_SIMPLY": "75",
+        "WEB_KIDS": "76",
+        "TVHTML5_SIMPLY_EMBEDDED_PLAYER": "85",
+        "IOS_PRODUCER": "92",
+        "VISIONOS": "101",
+    ]
+
+    public var isEmbedded: Bool {
+        name == "WEB_EMBEDDED_PLAYER" || name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER"
+    }
+
+    public var requiresCipher: Bool {
+        ["WEB_REMIX", "WEB_CREATOR", "TVHTML5_SIMPLY", "WEB_KIDS", "TVHTML5", "WEB_EMBEDDED_PLAYER", "MWEB"].contains(name)
+    }
+
+    public var needsSignatureTimestamp: Bool {
+        requiresCipher || name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER"
+    }
+
+    public var requiresWebOrigin: Bool {
+        ["WEB_REMIX", "WEB_CREATOR", "TVHTML5", "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "WEB_EMBEDDED_PLAYER", "MWEB", "WEB_KIDS"].contains(name)
+    }
+
+    /// Mirrors Metrolist / Kotlin InnerTubeMusicModels.stripsMediaHeaders:
+    /// VISIONOS, ANDROID_VR, and TVHTML5_SIMPLY reject CDN requests carrying web Origin/Referer.
+    public var stripsMediaHeaders: Bool {
+        name == "VISIONOS" || name == "ANDROID_VR" || name == "TVHTML5_SIMPLY"
+    }
+
+    public var playerApiBase: String {
+        if name == "WEB_REMIX" || useMusicPlayerEndpoint { return InnerTubeConstants.musicAPI }
+        if name == "WEB_CREATOR" { return InnerTubeConstants.studioAPI }
+        if name == "MWEB" { return InnerTubeConstants.mwebAPI }
+        return InnerTubeConstants.youtubeAPI
+    }
+
+    public var origin: String {
+        if name == "WEB_REMIX" || useMusicPlayerEndpoint { return InnerTubeConstants.musicOrigin }
+        if name == "WEB_CREATOR" { return InnerTubeConstants.studioOrigin }
+        if name == "MWEB" { return InnerTubeConstants.mwebOrigin }
+        return InnerTubeConstants.youtubeOrigin
+    }
+
+    public var referer: String {
+        isEmbedded ? "https://www.reddit.com/" : "\(origin)/"
+    }
+
+    public var streamRequestHeaders: [String: String] {
+        guard !stripsMediaHeaders, requiresWebOrigin else { return [:] }
+        return ["Origin": origin, "Referer": referer]
+    }
+
     /// Exact catalog ported from InnerTubeMusicModels.kt.
-    /// IOS-family clients are intentionally excluded from audio resolution per AGENTS.md (GVS token requirement).
+    /// IOS/IOS_MUSIC/IPADOS remain excluded for audio because YouTube gates them behind Apple-attested GVS tokens.
     public static let audioCatalog: [PlayerClient] = [
         PlayerClient(
             name: "VISIONOS",
@@ -133,8 +206,12 @@ public struct PlayerClient: Sendable, Hashable {
 
 public enum InnerTubeConstants {
     public static let musicOrigin = "https://music.youtube.com"
+    public static let studioOrigin = "https://studio.youtube.com"
+    public static let mwebOrigin = "https://m.youtube.com"
     public static let youtubeOrigin = "https://www.youtube.com"
     public static let musicAPI = "https://music.youtube.com/youtubei/v1"
+    public static let studioAPI = "https://studio.youtube.com/youtubei/v1"
+    public static let mwebAPI = "https://m.youtube.com/youtubei/v1"
     public static let youtubeAPI = "https://www.youtube.com/youtubei/v1"
     public static let webUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
     public static let fallbackWebKey = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30"
@@ -185,12 +262,76 @@ public struct YouTubeAudioStream: Sendable, Equatable {
     public let expiresAtEpochMs: Int64?
     public let userAgent: String
     public let isDRC: Bool
+    public let isHLS: Bool
+
+    public init(
+        videoId: String,
+        url: URL,
+        itag: Int?,
+        mimeType: String?,
+        codec: String?,
+        bitrate: Int,
+        sampleRateHz: Int?,
+        durationMs: Int64?,
+        contentLength: Int64?,
+        isAdaptive: Bool,
+        clientProfile: String,
+        authScope: String,
+        requestHeaders: [String: String],
+        expiresAtEpochMs: Int64?,
+        userAgent: String,
+        isDRC: Bool,
+        isHLS: Bool = false
+    ) {
+        self.videoId = videoId
+        self.url = url
+        self.itag = itag
+        self.mimeType = mimeType
+        self.codec = codec
+        self.bitrate = bitrate
+        self.sampleRateHz = sampleRateHz
+        self.durationMs = durationMs
+        self.contentLength = contentLength
+        self.isAdaptive = isAdaptive
+        self.clientProfile = clientProfile
+        self.authScope = authScope
+        self.requestHeaders = requestHeaders
+        self.expiresAtEpochMs = expiresAtEpochMs
+        self.userAgent = userAgent
+        self.isDRC = isDRC
+        self.isHLS = isHLS
+    }
 
     public func isFresh(cachedAtMs: Int64, nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) -> Bool {
         if let exp = expiresAtEpochMs {
             return exp - nowMs > InnerTubeConstants.urlExpiryMarginMs
         }
         return nowMs - cachedAtMs < 5 * 60 * 1000
+    }
+
+    public func toResolvedAudioStream() -> ResolvedAudioStream {
+        let lowerMime = (mimeType ?? "").lowercased()
+        let lowerCodec = (codec ?? "").lowercased()
+        let isLossless = lowerMime.contains("flac") || lowerCodec.contains("flac") || lowerCodec.contains("alac")
+        let rateKHz = sampleRateHz.map { Double($0) / 1000.0 }
+        return ResolvedAudioStream(
+            url: url,
+            mimeType: mimeType ?? (isHLS ? "application/vnd.apple.mpegurl" : "audio/mp4"),
+            codec: codec ?? (isHLS ? "hls" : "mp4a"),
+            bitrateKbps: bitrate > 0 ? bitrate / 1000 : nil,
+            bitDepth: isLossless ? 16 : nil,
+            samplingRateKHz: rateKHz,
+            durationMs: durationMs,
+            contentLength: contentLength,
+            requestHeaders: requestHeaders,
+            isLossless: isLossless,
+            isHiRes: isLossless && (rateKHz ?? 0) > 48.0,
+            sourceName: "YouTube Music",
+            clientProfile: clientProfile,
+            videoId: videoId,
+            isHLS: isHLS,
+            isLocalFile: false
+        )
     }
 }
 

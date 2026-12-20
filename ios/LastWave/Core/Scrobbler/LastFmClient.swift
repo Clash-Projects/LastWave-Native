@@ -29,6 +29,40 @@ public actor LastFmClient: ScrobblingService {
         KeychainHelper.set(sessionKey, account: "lastfm_session_key")
     }
 
+    /// Step 1 of Last.fm desktop/mobile authentication: fetch a short-lived auth token.
+    public func fetchAuthToken(apiKey: String, apiSecret: String) async -> String? {
+        guard !apiKey.isEmpty, !apiSecret.isEmpty else { return nil }
+        let params = ["method": "auth.getToken", "api_key": apiKey]
+        guard let data = await signedGetData(params: params, secret: apiSecret),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return obj["token"] as? String
+    }
+
+    /// Step 2: exchange authorized token for a permanent session key (`sk`) and username.
+    public func exchangeSession(apiKey: String, apiSecret: String, token: String) async -> (sessionKey: String, username: String)? {
+        guard !apiKey.isEmpty, !apiSecret.isEmpty, !token.isEmpty else { return nil }
+        let params = ["method": "auth.getSession", "api_key": apiKey, "token": token]
+        guard let data = await signedGetData(params: params, secret: apiSecret),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let sess = obj["session"] as? [String: Any],
+              let sk = sess["key"] as? String, !sk.isEmpty else { return nil }
+        let name = (sess["name"] as? String) ?? "Last.fm User"
+        saveCredentials(apiKey: apiKey, apiSecret: apiSecret, sessionKey: sk)
+        return (sk, name)
+    }
+
+    private func signedGetData(params: [String: String], secret: String) async -> Data? {
+        var qp = params
+        qp["api_sig"] = Self.sign(params: params, secret: secret)
+        qp["format"] = "json"
+        var comps = URLComponents(string: Self.baseURL)
+        comps?.queryItems = qp.map { URLQueryItem(name: $0.key, value: $0.value) }
+        guard let url = comps?.url,
+              let (code, text) = try? await http.string(url: url, headers: ["User-Agent": "LastWave-iOS/5.2.1"], allowErrorStatus: true),
+              (200...299).contains(code) else { return nil }
+        return text.data(using: .utf8)
+    }
+
     public func clearCredentials() {
         KeychainHelper.delete(account: "lastfm_api_key")
         KeychainHelper.delete(account: "lastfm_api_secret")

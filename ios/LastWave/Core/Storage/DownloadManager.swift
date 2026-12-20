@@ -18,12 +18,33 @@ public actor DownloadManager {
     }
 
     /// Downloads via bounded <= 512 KB HTTP ranges (AGENTS.md googlevideo rule), saves LRC sidecar, and embeds native tags.
-    public func download(track: PlayableTrack, onProgress: @Sendable (Double) -> Void = { _ in }) async throws -> DownloadedTrackDTO {
-        guard let videoId = track.videoId, !videoId.isEmpty else {
-            throw NSError(domain: "LastWaveDownload", code: 1, userInfo: [NSLocalizedDescriptionKey: "Missing video ID for offline download"])
+    public func download(
+        track: PlayableTrack,
+        tier: AudioQualityTier = .standard,
+        addons: [AddonConfig] = [],
+        raceMode: Bool = true,
+        onProgress: @Sendable (Double) -> Void = { _ in }
+    ) async throws -> DownloadedTrackDTO {
+        let stream: ResolvedAudioStream
+        do {
+            stream = try await LosslessMusicService.shared.resolveBestStream(
+                for: track, tier: tier, addons: addons, raceMode: raceMode, isDownload: true
+            )
+        } catch {
+            guard let videoId = track.videoId, !videoId.isEmpty else { throw error }
+            stream = try await innerTube.resolveAudioStream(videoId: videoId, maxBitrateBps: tier.maxYouTubeBitrateBps, allowOpusFallback: false).toResolvedAudioStream()
         }
-        let stream = try await innerTube.resolveAudioStream(videoId: videoId)
-        let ext = Self.fileExtension(for: stream.mimeType)
+
+        let chunk = HTTPClient.youTubeRangeBytes
+        onProgress(0.02)
+        // Fetch chunk 0 first and sniff real magic bytes so we never mislabel WebM/Opus or FLAC.
+        let (firstChunk, firstTotal) = try await http.fetchRange(url: stream.url, start: 0, end: chunk - 1, headers: stream.requestHeaders)
+        guard !firstChunk.isEmpty else { throw HTTPError.emptyBody }
+        let sniff = LastWaveAudioEngine.sniffAudioExtension(data: firstChunk, hintedMime: stream.mimeType, url: stream.url)
+        if let unsupported = sniff.unsupported {
+            throw AudioPlaybackError.unsupportedContainer(unsupported)
+        }
+        let ext = sniff.ext ?? Self.fileExtension(for: stream.mimeType)
         let safeName = Self.sanitizeFilename("\(track.artist) - \(track.title)")
         let targetURL = Self.downloadsDirectory().appendingPathComponent("\(safeName).\(ext)")
         let tempURL = targetURL.appendingPathExtension("part")
@@ -31,21 +52,23 @@ public actor DownloadManager {
         FileManager.default.createFile(atPath: tempURL.path, contents: nil)
         let handle = try FileHandle(forWritingTo: tempURL)
         defer { try? handle.close() }
+        try handle.write(contentsOf: firstChunk)
 
-        var offset: Int64 = 0
-        var totalLength = stream.contentLength ?? 0
-        let chunk = HTTPClient.youTubeRangeBytes
-        onProgress(0.02)
+        var offset = Int64(firstChunk.count)
+        var totalLength = firstTotal ?? stream.contentLength ?? 0
+        if totalLength > 0 { onProgress(min(0.95, Double(offset) / Double(totalLength))) }
 
-        while true {
-            let end = offset + chunk - 1
-            let (data, reportedTotal) = try await http.fetchRange(url: stream.url, start: offset, end: end, headers: stream.requestHeaders)
-            if let rt = reportedTotal, rt > 0 { totalLength = rt }
-            if data.isEmpty { break }
-            try handle.write(contentsOf: data)
-            offset += Int64(data.count)
-            if totalLength > 0 { onProgress(min(0.95, Double(offset) / Double(totalLength))) }
-            if data.count < Int(chunk) || (totalLength > 0 && offset >= totalLength) { break }
+        if firstChunk.count >= Int(chunk) && (totalLength == 0 || offset < totalLength) {
+            while true {
+                let end = offset + chunk - 1
+                let (data, reportedTotal) = try await http.fetchRange(url: stream.url, start: offset, end: end, headers: stream.requestHeaders)
+                if let rt = reportedTotal, rt > 0 { totalLength = rt }
+                if data.isEmpty { break }
+                try handle.write(contentsOf: data)
+                offset += Int64(data.count)
+                if totalLength > 0 { onProgress(min(0.95, Double(offset) / Double(totalLength))) }
+                if data.count < Int(chunk) || (totalLength > 0 && offset >= totalLength) { break }
+            }
         }
         try handle.close()
         if FileManager.default.fileExists(atPath: targetURL.path) { try? FileManager.default.removeItem(at: targetURL) }
@@ -92,8 +115,8 @@ public actor DownloadManager {
             fileSizeBytes: sizeBytes,
             formatBadge: ext.uppercased(),
             durationMs: stream.durationMs ?? track.durationMs ?? 0,
-            bitrateKbps: stream.bitrate > 0 ? stream.bitrate / 1000 : nil,
-            isLossless: ext == "flac" || ext == "alac",
+            bitrateKbps: stream.bitrateKbps,
+            isLossless: stream.isLossless || ext == "flac" || ext == "alac",
             syncedLyrics: syncedLrc,
             plainLyrics: plainLyrics,
             downloadedAt: Date()

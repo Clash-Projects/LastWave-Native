@@ -18,6 +18,10 @@ public final class AppSettingsStore {
     public var uiHapticsEnabled: Bool { didSet { defaults.set(uiHapticsEnabled, forKey: "lw_ui_haptics") } }
 
     // Audio
+    public var qualityTier: AudioQualityTier { didSet { defaults.set(qualityTier.rawValue, forKey: "lw_quality_tier") } }
+    public var addons: [AddonConfig] { didSet { saveCodable(addons, key: "lw_addons") } }
+    public var addonRaceEnabled: Bool { didSet { defaults.set(addonRaceEnabled, forKey: "lw_addon_race") } }
+    public var sponsorBlockSkipSegments: Bool { didSet { defaults.set(sponsorBlockSkipSegments, forKey: "lw_sponsorblock_segments") } }
     public var crossfadeSeconds: Double { didSet { defaults.set(crossfadeSeconds, forKey: "lw_crossfade") } }
     public var automixEnabled: Bool { didSet { defaults.set(automixEnabled, forKey: "lw_automix") } }
     public var mixShape: MixShape { didSet { defaults.set(mixShape.rawValue, forKey: "lw_mix_shape") } }
@@ -65,6 +69,10 @@ public final class AppSettingsStore {
         self.customAccentHex = d.string(forKey: "lw_accent_hex") ?? "#C9FB00"
         self.liquidGlassEnabled = d.object(forKey: "lw_liquidGlass") as? Bool ?? true
         self.uiHapticsEnabled = d.object(forKey: "lw_ui_haptics") as? Bool ?? true
+        self.qualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_quality_tier") ?? "") ?? .hiResLossless
+        self.addons = Self.loadCodable([AddonConfig].self, key: "lw_addons", from: d) ?? []
+        self.addonRaceEnabled = d.object(forKey: "lw_addon_race") as? Bool ?? true
+        self.sponsorBlockSkipSegments = d.object(forKey: "lw_sponsorblock_segments") as? Bool ?? true
         self.crossfadeSeconds = d.object(forKey: "lw_crossfade") as? Double ?? 6.0
         self.automixEnabled = d.object(forKey: "lw_automix") as? Bool ?? true
         self.mixShape = MixShape(rawValue: d.string(forKey: "lw_mix_shape") ?? "") ?? .equalPower
@@ -110,6 +118,25 @@ public final class AppSettingsStore {
         var cfg = musicHaptics
         cfg.enabled.toggle()
         musicHaptics = cfg
+    }
+
+    public func addAddon(name: String, url: String, secret: String? = nil) {
+        let normalized = AddonClient.normalizeBase(url)
+        guard !normalized.isEmpty else { return }
+        let label = name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Lossless Addon" : name.trimmingCharacters(in: .whitespacesAndNewlines)
+        addons.append(AddonConfig(name: label, url: normalized, enabled: true, clientSecret: (secret?.isEmpty == false ? secret : nil)))
+        Task { await LosslessMusicService.shared.invalidateCache() }
+    }
+
+    public func toggleAddon(id: String) {
+        guard let idx = addons.firstIndex(where: { $0.id == id }) else { return }
+        addons[idx].enabled.toggle()
+        Task { await LosslessMusicService.shared.invalidateCache() }
+    }
+
+    public func removeAddon(id: String) {
+        addons.removeAll { $0.id == id }
+        Task { await LosslessMusicService.shared.invalidateCache() }
     }
 
     public func updateEqualizer(_ settings: EqualizerSettings) {

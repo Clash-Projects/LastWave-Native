@@ -80,23 +80,43 @@ public actor HTTPClient {
         return final
     }
 
-    /// Probes googlevideo URLs with a bounded 0-1 byte range using the minting client's User-Agent.
-    public func probeStreamURL(_ url: URL, headers: [String: String]) async -> (ok: Bool, totalLength: Int64?) {
+    /// Probes googlevideo URLs using YouTubePlaybackProbe's 1 MiB auth boundary when `clen` allows,
+    /// capped at <= 512 KB (youTubeRangeBytes) to catch 1 MiB-truncated 403 streams before playback.
+    public func probeStreamURL(_ url: URL, headers: [String: String], isHLS: Bool = false) async -> (ok: Bool, totalLength: Int64?, contentType: String?) {
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
-        req.timeoutInterval = 10
+        req.timeoutInterval = 12
+        req.setValue("audio/*,*/*;q=0.8", forHTTPHeaderField: "Accept")
+        req.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
-        req.setValue("bytes=0-1", forHTTPHeaderField: "Range")
+        if !isHLS {
+            let clen = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "clen" })?.value.flatMap(Int64.init)
+            let boundary: Int64 = 1_048_576
+            let start: Int64 = (clen != nil && clen! > boundary + 16_384) ? boundary : 0
+            let window: Int64 = min(Self.youTubeRangeBytes, 65_536)
+            let end = clen.map { min(start + window - 1, $0 - 1) } ?? (start + window - 1)
+            req.setValue("bytes=\(start)-\(end)", forHTTPHeaderField: "Range")
+        }
         do {
-            let (_, resp) = try await session.data(for: req)
-            guard let http = resp as? HTTPURLResponse else { return (false, nil) }
-            let ok = http.statusCode == 200 || http.statusCode == 206
+            let (data, resp) = try await session.data(for: req)
+            guard let http = resp as? HTTPURLResponse else { return (false, nil, nil) }
+            let ct = http.value(forHTTPHeaderField: "Content-Type")?.lowercased()
+            let playableType = !(ct?.contains("text/html") ?? false)
+                && !(ct?.contains("application/json") ?? false)
+                && !(ct?.contains("text/plain") ?? false)
+            let ok = (http.statusCode == 200 || http.statusCode == 206) && playableType && !data.isEmpty
             let total = parseTotalLength(from: http.value(forHTTPHeaderField: "Content-Range"))
                 ?? http.value(forHTTPHeaderField: "Content-Length").flatMap(Int64.init)
-            return (ok, total)
+            return (ok, total, ct)
         } catch {
-            return (false, nil)
+            return (false, nil, nil)
         }
+    }
+
+    public func probeStreamSimple(_ url: URL, headers: [String: String]) async -> (ok: Bool, totalLength: Int64?) {
+        let res = await probeStreamURL(url, headers: headers)
+        return (res.ok, res.totalLength)
     }
 
     /// Downloads a bounded byte range (`start...end`, always <= 512 KB for googlevideo).

@@ -6,6 +6,9 @@ struct LastWaveApp: App {
     @State private var settings = AppSettingsStore.shared
     @State private var library = LibraryStore.shared
     @State private var player = PlayerStore.shared
+    @State private var spotifyAuth = SpotifyAuthManager.shared
+    @State private var spotifyImporter = SpotifyImportService.shared
+    @State private var eqManager = EQManager.shared
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer?
 
@@ -21,6 +24,9 @@ struct LastWaveApp: App {
                 .environment(settings)
                 .environment(library)
                 .environment(player)
+                .environment(spotifyAuth)
+                .environment(spotifyImporter)
+                .environment(eqManager)
                 .preferredColorScheme(resolvedColorScheme)
                 .onOpenURL { url in player.handleDeepLink(url) }
                 .onChange(of: scenePhase) { _, phase in

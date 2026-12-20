@@ -753,3 +753,124 @@ public protocol ScrobblingService: Sendable {
     func updateNowPlaying(track: PlayableTrack) async
     func scrobble(track: PlayableTrack, startedAt: Date) async
 }
+
+
+// MARK: - Quality Tier & Unified Resolved Stream
+
+public enum AudioQualityTier: String, Codable, CaseIterable, Sendable, Identifiable {
+    case dataSaver
+    case standard
+    case cdLossless
+    case hiResLossless
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .dataSaver: return "Data Saver"
+        case .standard: return "Standard"
+        case .cdLossless: return "CD Lossless"
+        case .hiResLossless: return "Hi-Res Lossless"
+        }
+    }
+
+    public var subtitle: String {
+        switch self {
+        case .dataSaver: return "AAC up to 96 kbps"
+        case .standard: return "AAC 128-256 kbps (YouTube Music)"
+        case .cdLossless: return "16-bit / 44.1 kHz FLAC (Addon -> AAC fallback)"
+        case .hiResLossless: return "24-bit / up to 192 kHz FLAC (Addon -> AAC fallback)"
+        }
+    }
+
+    /// Maps to Kotlin LosslessMusicApi quality constants.
+    public var losslessQualityCode: Int {
+        switch self {
+        case .dataSaver: return 4
+        case .standard: return -1
+        case .cdLossless: return 6
+        case .hiResLossless: return 27
+        }
+    }
+
+    /// Max bitrate cap for InnerTube AAC selection.
+    public var maxYouTubeBitrateBps: Int? {
+        switch self {
+        case .dataSaver: return 96_000
+        case .standard, .cdLossless, .hiResLossless: return nil
+        }
+    }
+
+    public var usesLosslessAddon: Bool {
+        self == .cdLossless || self == .hiResLossless
+    }
+}
+
+public struct ResolvedAudioStream: Sendable, Equatable {
+    public let url: URL
+    public let mimeType: String
+    public let codec: String?
+    public let bitrateKbps: Int?
+    public let bitDepth: Int?
+    public let samplingRateKHz: Double?
+    public let durationMs: Int64?
+    public let contentLength: Int64?
+    public let requestHeaders: [String: String]
+    public let isLossless: Bool
+    public let isHiRes: Bool
+    public let sourceName: String
+    public let clientProfile: String
+    public let videoId: String?
+    public let isHLS: Bool
+    public let isLocalFile: Bool
+
+    public init(
+        url: URL,
+        mimeType: String,
+        codec: String? = nil,
+        bitrateKbps: Int? = nil,
+        bitDepth: Int? = nil,
+        samplingRateKHz: Double? = nil,
+        durationMs: Int64? = nil,
+        contentLength: Int64? = nil,
+        requestHeaders: [String: String] = [:],
+        isLossless: Bool = false,
+        isHiRes: Bool = false,
+        sourceName: String = "YouTube Music",
+        clientProfile: String = "",
+        videoId: String? = nil,
+        isHLS: Bool = false,
+        isLocalFile: Bool = false
+    ) {
+        self.url = url
+        self.mimeType = mimeType
+        self.codec = codec
+        self.bitrateKbps = bitrateKbps
+        self.bitDepth = bitDepth
+        self.samplingRateKHz = samplingRateKHz
+        self.durationMs = durationMs
+        self.contentLength = contentLength
+        self.requestHeaders = requestHeaders
+        self.isLossless = isLossless
+        self.isHiRes = isHiRes
+        self.sourceName = sourceName
+        self.clientProfile = clientProfile
+        self.videoId = videoId
+        self.isHLS = isHLS
+        self.isLocalFile = isLocalFile
+    }
+}
+
+public enum AudioPlaybackError: Error, LocalizedError, Sendable {
+    case unsupportedContainer(String)
+    case streamRejected(Int)
+    case decoderFailed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .unsupportedContainer(let detail): return "Unsupported iOS audio format: \(detail)"
+        case .streamRejected(let code): return "Audio CDN rejected stream (HTTP \(code))"
+        case .decoderFailed(let detail): return "Audio playback failed: \(detail)"
+        }
+    }
+}

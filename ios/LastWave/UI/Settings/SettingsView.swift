@@ -6,7 +6,15 @@ public struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     let theme: ResolvedTheme
+    @Environment(\.openURL) private var openURL
     @State private var showYTMWebLogin = false
+    @State private var showSpotifySync = false
+    @State private var newAddonName = ""
+    @State private var newAddonURL = ""
+    @State private var newAddonSecret = ""
+    @State private var addonTestStatus: String?
+    @State private var lastFmPendingToken: String?
+    @State private var lastFmAuthStatus: String?
     @State private var spotifyTokenDraft = ""
     @State private var discordTokenDraft = ""
     @State private var lastFmKeyDraft = ""
@@ -60,6 +68,66 @@ public struct SettingsView: View {
                 .padding(.vertical, 4)
             }
 
+            Section("Audio Quality & Lossless Addons") {
+                Picker("Streaming Quality Tier", selection: Bindable(settings).qualityTier) {
+                    ForEach(AudioQualityTier.allCases) { tier in
+                        Text(tier.label).tag(tier)
+                    }
+                }
+                .onChange(of: settings.qualityTier) { _, _ in UIHaptics.selection() }
+                Text(settings.qualityTier.subtitle).font(.caption).foregroundStyle(.secondary)
+
+                Toggle("Race Enabled Addons in Parallel", isOn: Bindable(settings).addonRaceEnabled)
+                    .onChange(of: settings.addonRaceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+
+                ForEach(settings.addons) { addon in
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(addon.name).font(.subheadline.weight(.semibold))
+                            Text(addon.url).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                        Spacer()
+                        Button("Test") {
+                            UIHaptics.tap()
+                            Task {
+                                let res = await AddonClient(config: addon).health()
+                                switch res {
+                                case .ok(let info): addonTestStatus = "\(addon.name): \(info)"; UIHaptics.success()
+                                case .unreachable(let r): addonTestStatus = "\(addon.name) unreachable: \(r)"; UIHaptics.error()
+                                case .rejected(let r): addonTestStatus = "\(addon.name) rejected: \(r)"; UIHaptics.error()
+                                }
+                            }
+                        }
+                        .font(.caption.bold())
+                        Toggle("", isOn: Binding(
+                            get: { addon.enabled },
+                            set: { _ in UIHaptics.toggle(isOn: !addon.enabled); settings.toggleAddon(id: addon.id) }
+                        )).labelsHidden()
+                    }
+                    .swipeActions {
+                        Button(role: .destructive) {
+                            UIHaptics.warning()
+                            settings.removeAddon(id: addon.id)
+                        } label: { Label("Delete", systemImage: "trash") }
+                    }
+                }
+                if let addonTestStatus {
+                    Text(addonTestStatus).font(.caption).foregroundStyle(theme.accent)
+                }
+                TextField("Addon Name (e.g. clashflac)", text: $newAddonName)
+                TextField("Addon URL (https://...)", text: $newAddonURL)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+                SecureField("Client Secret (Optional HMAC)", text: $newAddonSecret)
+                Button("Add HTTP Lossless Addon") {
+                    UIHaptics.success()
+                    settings.addAddon(name: newAddonName, url: newAddonURL, secret: newAddonSecret)
+                    newAddonName = ""; newAddonURL = ""; newAddonSecret = ""
+                }
+                .disabled(newAddonURL.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+
             Section("Audio Engine & Hi-Res") {
                 Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
                 Toggle("Automix Transitions", isOn: Bindable(settings).automixEnabled)
@@ -77,6 +145,9 @@ public struct SettingsView: View {
                     .onChange(of: settings.skipSilenceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
                 Toggle("SponsorBlock Intro Skip", isOn: Bindable(settings).sponsorBlockEnabled)
+                    .onChange(of: settings.sponsorBlockEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                Toggle("Skip Mid-Track Sponsor Segments", isOn: Bindable(settings).sponsorBlockSkipSegments)
+                    .onChange(of: settings.sponsorBlockSkipSegments) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Toggle("Canvas Video Backgrounds", isOn: Bindable(settings).canvasVideoEnabled)
                 Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
             }
@@ -132,6 +203,39 @@ public struct SettingsView: View {
                 SecureField("API Secret", text: $lastFmSecretDraft)
                 SecureField("Session Key", text: $lastFmSessionDraft)
                 TextField("Username", text: $lastFmUserDraft).autocorrectionDisabled().textInputAutocapitalization(.never)
+                Button("Authorize Last.fm in Browser") {
+                    UIHaptics.tap()
+                    Task {
+                        if let tok = await LastFmClient.shared.fetchAuthToken(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft),
+                           let url = URL(string: "https://www.last.fm/api/auth/?api_key=\(lastFmKeyDraft)&token=\(tok)") {
+                            lastFmPendingToken = tok
+                            lastFmAuthStatus = "Approve in browser, then tap Complete Last.fm Login."
+                            openURL(url)
+                        } else {
+                            UIHaptics.error()
+                            lastFmAuthStatus = "Could not fetch Last.fm auth token. Check API key/secret."
+                        }
+                    }
+                }
+                if let pendingTok = lastFmPendingToken {
+                    Button("Complete Last.fm Login") {
+                        UIHaptics.tap()
+                        Task {
+                            if let res = await LastFmClient.shared.exchangeSession(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft, token: pendingTok) {
+                                await settings.saveLastFmCredentials(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft, sessionKey: res.sessionKey, username: res.username)
+                                lastFmPendingToken = nil
+                                lastFmAuthStatus = "Connected as \(res.username)"
+                                UIHaptics.success()
+                            } else {
+                                lastFmAuthStatus = "Authorization not completed yet."
+                                UIHaptics.error()
+                            }
+                        }
+                    }
+                }
+                if let lastFmAuthStatus {
+                    Text(lastFmAuthStatus).font(.caption).foregroundStyle(.secondary)
+                }
                 Button("Save Last.fm Credentials") {
                     UIHaptics.success()
                     Task { await settings.saveLastFmCredentials(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft, sessionKey: lastFmSessionDraft, username: lastFmUserDraft) }
@@ -139,10 +243,19 @@ public struct SettingsView: View {
                 SecureField("ListenBrainz User Token", text: Bindable(settings).listenBrainzToken)
             }
 
-            Section("Spotify Import Token (Optional)") {
-                LabeledContent("Status", value: settings.spotifyIsConnected ? "Token Saved" : "Public Embed Fallback")
-                SecureField("Bearer / Personal Token", text: $spotifyTokenDraft)
-                Button("Save Spotify Token") { UIHaptics.success(); settings.saveSpotifyToken(spotifyTokenDraft); spotifyTokenDraft = "" }
+            Section("Spotify Account & Library Sync") {
+                LabeledContent("Status", value: SpotifyAuthManager.shared.isConnected ? SpotifyAuthManager.shared.authMode.label : "Not connected")
+                Button("Open Spotify Login & Library Sync") {
+                    UIHaptics.tap()
+                    showSpotifySync = true
+                }
+                SecureField("Quick Bearer Token Paste (Optional)", text: $spotifyTokenDraft)
+                Button("Save Spotify Token") {
+                    UIHaptics.success()
+                    SpotifyAuthManager.shared.saveBearerToken(spotifyTokenDraft)
+                    settings.saveSpotifyToken(spotifyTokenDraft)
+                    spotifyTokenDraft = ""
+                }
             }
 
             Section("Discord Rich Presence (Gateway WS)") {
@@ -174,6 +287,9 @@ public struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .sheet(isPresented: $showSpotifySync) {
+            NavigationStack { SpotifyLoginView(theme: theme) }
+        }
         .sheet(isPresented: $showYTMWebLogin) {
             NavigationStack {
                 YouTubeSignInView { showYTMWebLogin = false }

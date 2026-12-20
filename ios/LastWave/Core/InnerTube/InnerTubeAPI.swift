@@ -96,13 +96,15 @@ public actor InnerTubeAPI {
             let webClient = PlayerClient(name: "WEB_REMIX", version: cfg.clientVersion, apiKey: cfg.apiKey, userAgent: InnerTubeConstants.webUserAgent, loginSupported: true)
             payload["context"] = buildContext(client: client ?? webClient, visitorData: cfg.visitorData, authenticated: useAuth, onBehalfOfUser: conn.onBehalfOfUser)
         }
+        let effectiveOrigin = client?.origin ?? InnerTubeConstants.musicOrigin
+        let effectiveReferer = client?.referer ?? "\(InnerTubeConstants.musicOrigin)/"
         var headers: [String: String] = [
             "Content-Type": "application/json; charset=utf-8",
             "User-Agent": client?.userAgent ?? InnerTubeConstants.webUserAgent,
-            "X-Youtube-Client-Name": client?.name == "ANDROID_MUSIC" ? "21" : "67",
-            "X-Youtube-Client-Version": client?.version ?? cfg.clientVersion,
-            "Origin": InnerTubeConstants.musicOrigin,
-            "Referer": "\(InnerTubeConstants.musicOrigin)/",
+            "X-YouTube-Client-Name": client?.clientIDHeader ?? "67",
+            "X-YouTube-Client-Version": client?.version ?? cfg.clientVersion,
+            "Origin": effectiveOrigin,
+            "Referer": effectiveReferer,
         ]
         if let vd = cfg.visitorData, !vd.isEmpty { headers["X-Goog-Visitor-Id"] = vd }
         if useAuth { for (k, v) in await auth.authHeaders() { headers[k] = v } }
@@ -200,36 +202,91 @@ public actor InnerTubeAPI {
         return Self.parseEntities(from: root, defaultKind: .playlist)
     }
 
-    // MARK: - Stream Resolution (VISIONOS -> ANDROID_VR -> TVHTML5_SIMPLY -> ANDROID_MUSIC -> TVHTML5)
+    // MARK: - Stream Resolution (Exact Kotlin client order + iOS-native M4A/AAC/HLS priority + Cipher Deobfuscation)
 
-    public func resolveAudioStream(videoId: String, maxBitrateBps: Int? = nil) async throws -> YouTubeAudioStream {
+    public func mediaStreamHeaders(client: PlayerClient, signedIn: Bool) async -> [String: String] {
+        if client.stripsMediaHeaders {
+            return [:]
+        }
+        let (hl, gl) = effectiveHlGl()
+        var h = client.streamRequestHeaders
+        h["User-Agent"] = client.userAgent
+        h["Accept"] = "*/*"
+        h["Accept-Language"] = "\(hl)-\(gl),\(hl);q=0.9,en;q=0.8"
+        if signedIn && client.loginSupported {
+            let cookie = await auth.cookieHeaderValue()
+            if !cookie.isEmpty { h["Cookie"] = cookie }
+        }
+        return h
+    }
+
+    public func resolveAudioStream(videoId: String, maxBitrateBps: Int? = nil, allowOpusFallback: Bool = false) async throws -> YouTubeAudioStream {
+        do {
+            return try await resolveAudioStreamDirect(videoId: videoId, maxBitrateBps: maxBitrateBps, allowOpusFallback: allowOpusFallback)
+        } catch let err as InnerTubeError {
+            // Mirror Metrolist/Kotlin navigation/resolve_url fallback for re-released catalog video IDs.
+            if let replacement = await resolveCanonicalCatalogVideoId(videoId: videoId) {
+                return try await resolveAudioStreamDirect(videoId: replacement, maxBitrateBps: maxBitrateBps, allowOpusFallback: allowOpusFallback)
+            }
+            throw err
+        }
+    }
+
+    private func resolveAudioStreamDirect(videoId: String, maxBitrateBps: Int?, allowOpusFallback: Bool) async throws -> YouTubeAudioStream {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
         let authed = await auth.isConnected()
         let scope = authed ? "auth" : "anon"
-        let cacheKey = "\(videoId)|\(scope)|\(maxBitrateBps ?? 0)"
+        let cacheKey = "\(videoId)|\(scope)|\(maxBitrateBps ?? 0)|\(allowOpusFallback)"
         if let cached = streamCache[cacheKey], cached.stream.isFresh(cachedAtMs: cached.cachedAtMs, nowMs: nowMs) {
             return cached.stream
         }
         let cfg = await ensureWebConfig()
-        var ordered = PlayerClient.audioCatalog.filter { c in
+        var ordered = PlayerClient.audioCatalog.map { c -> PlayerClient in
+            if c.name == "WEB_REMIX" {
+                return PlayerClient(
+                    name: c.name, version: cfg.clientVersion, apiKey: cfg.apiKey,
+                    userAgent: c.userAgent, loginSupported: c.loginSupported
+                )
+            }
+            return c
+        }.filter { c in
             if c.name == "WEB_REMIX" && !authed { return false }
             if let until = failedClientsUntil["\(videoId)|\(c.key)"], until > nowMs { return false }
             return true
         }
-        if let last = lastSuccessfulClientID { ordered.sort { ($0.key == last ? 0 : 1) < ($1.key == last ? 0 : 1) } }
+        if let last = lastSuccessfulClientID {
+            ordered.sort { a, b in
+                let rankA = a.id == "VISIONOS" ? 0 : (a.key == last ? 1 : 2)
+                let rankB = b.id == "VISIONOS" ? 0 : (b.key == last ? 1 : 2)
+                return rankA < rankB
+            }
+        }
         let conn = await auth.currentConnection()
         var lastError: Error = InnerTubeError.noPlayableStream(videoId)
 
         for client in ordered {
-            let base = client.useMusicPlayerEndpoint ? InnerTubeConstants.musicAPI : InnerTubeConstants.youtubeAPI
-            let body: [String: Any] = [
+            let signedIn = authed && client.loginSupported
+            let cipherCtx: PlayerCipherContext? = client.requiresCipher
+                ? await InnerTubeCipherService.shared.fetchContext(videoId: videoId, allowReuse: true)
+                : nil
+            var body: [String: Any] = [
                 "videoId": videoId,
-                "context": buildContext(client: client, visitorData: cfg.visitorData, authenticated: authed && client.loginSupported, onBehalfOfUser: conn.onBehalfOfUser),
+                "context": buildContext(client: client, visitorData: cfg.visitorData, authenticated: signedIn, onBehalfOfUser: conn.onBehalfOfUser),
                 "contentCheckOk": true,
                 "racyCheckOk": true,
             ]
+            if !client.useMusicPlayerEndpoint { body["videoCheckOk"] = true }
+            if let sts = cipherCtx?.signatureTimestamp, sts > 0 {
+                var cpc: [String: Any] = ["signatureTimestamp": sts]
+                if !client.useMusicPlayerEndpoint { cpc["html5Preference"] = "HTML5_PREF_WANTS" }
+                body["playbackContext"] = ["contentPlaybackContext": cpc]
+            }
+            if client.isEmbedded {
+                body["thirdParty"] = ["embedUrl": "https://www.reddit.com/"]
+            }
+
             do {
-                let root = try await post(endpoint: "player", base: base, body: body, client: client, authenticated: authed && client.loginSupported)
+                let root = try await post(endpoint: "player", base: client.playerApiBase, body: body, client: client, authenticated: signedIn)
                 if let playability = root["playabilityStatus"] as? [String: Any],
                    let status = playability["status"] as? String, status != "OK" {
                     let reason = (playability["reason"] as? String ?? status).lowercased()
@@ -242,10 +299,18 @@ public actor InnerTubeAPI {
                 guard let streaming = root["streamingData"] as? [String: Any] else { continue }
                 let adaptive = streaming["adaptiveFormats"] as? [[String: Any]] ?? []
                 let muxed = streaming["formats"] as? [[String: Any]] ?? []
-                let cands = Self.pickAudioCandidates(adaptive: adaptive, muxed: muxed, maxBitrateBps: maxBitrateBps)
-                let reqHeaders = ["User-Agent": client.userAgent, "Origin": InnerTubeConstants.musicOrigin, "Referer": "\(InnerTubeConstants.musicOrigin)/"]
+                let hlsRaw = (streaming["hlsManifestUrl"] as? String) ?? (streaming["hlsUrl"] as? String)
+                let cands = await Self.pickAudioCandidates(
+                    adaptive: adaptive,
+                    muxed: muxed,
+                    hlsURL: hlsRaw,
+                    cipherContext: cipherCtx,
+                    maxBitrateBps: maxBitrateBps,
+                    allowOpusFallback: allowOpusFallback
+                )
+                let reqHeaders = await mediaStreamHeaders(client: client, signedIn: signedIn)
                 for cand in cands.prefix(4) {
-                    let probe = await http.probeStreamURL(cand.url, headers: reqHeaders)
+                    let probe = await http.probeStreamURL(cand.url, headers: reqHeaders, isHLS: cand.isHLS)
                     if probe.ok {
                         let s = YouTubeAudioStream(
                             videoId: videoId, url: cand.url, itag: cand.itag, mimeType: cand.mimeType,
@@ -253,7 +318,7 @@ public actor InnerTubeAPI {
                             durationMs: cand.durationMs, contentLength: cand.contentLength ?? probe.totalLength,
                             isAdaptive: cand.isAdaptive, clientProfile: client.key, authScope: scope,
                             requestHeaders: reqHeaders, expiresAtEpochMs: Self.parseExpiryMs(from: cand.url),
-                            userAgent: client.userAgent, isDRC: cand.isDRC
+                            userAgent: client.userAgent, isDRC: cand.isDRC, isHLS: cand.isHLS
                         )
                         streamCache[cacheKey] = CachedStream(stream: s, cachedAtMs: nowMs)
                         lastSuccessfulClientID = client.key
@@ -272,42 +337,103 @@ public actor InnerTubeAPI {
         throw lastError
     }
 
+    private func resolveCanonicalCatalogVideoId(videoId: String) async -> String? {
+        let body: [String: Any] = ["url": "\(InnerTubeConstants.musicOrigin)/watch?v=\(videoId)"]
+        guard let root = try? await post(endpoint: "navigation/resolve_url", body: body, authenticated: false),
+              let nextId = ((root["endpoint"] as? [String: Any])?["watchEndpoint"] as? [String: Any])?["videoId"] as? String,
+              nextId != videoId, nextId.count == 11 else { return nil }
+        return nextId
+    }
+
     public func reportPlaybackFailure(videoId: String, stream: YouTubeAudioStream?) {
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
-        if let stream { failedClientsUntil["\(videoId)|\(stream.clientProfile)"] = nowMs + InnerTubeConstants.clientCooldownMs }
+        if let stream {
+            failedClientsUntil["\(videoId)|\(stream.clientProfile)"] = nowMs + InnerTubeConstants.clientCooldownMs
+            if stream.clientProfile.hasPrefix("WEB_REMIX") {
+                Task { await InnerTubeCipherService.shared.invalidateCache() }
+            }
+        }
         streamCache = streamCache.filter { !$0.key.hasPrefix("\(videoId)|") }
     }
 
     private struct AudioCandidate {
         let url: URL; let itag: Int?; let mimeType: String?; let codec: String?
         let bitrate: Int; let sampleRateHz: Int?; let durationMs: Int64?; let contentLength: Int64?
-        let isAdaptive: Bool; let isDRC: Bool
+        let isAdaptive: Bool; let isDRC: Bool; let isHLS: Bool
     }
 
-    private static func pickAudioCandidates(adaptive: [[String: Any]], muxed: [[String: Any]], maxBitrateBps: Int?) -> [AudioCandidate] {
+    /// iOS playback codec priority: FLAC/ALAC > M4A/AAC (mp4a) > MP3 > HLS > WebM/Opus (fallback only).
+    /// Prevents iOS AVPlayer/AVAudioFile from silently failing on raw WebM/Opus streams.
+    private static func iosCodecRank(mime: String, codec: String, isHLS: Bool) -> Int {
+        let m = mime.lowercased(); let c = codec.lowercased()
+        if m.contains("flac") || c.contains("flac") || c.contains("alac") { return 0 }
+        if c.contains("mp4a") || c.contains("aac") || m.contains("audio/mp4") || m.contains("audio/m4a") { return 1 }
+        if m.contains("audio/mpeg") || c.contains("mp3") { return 2 }
+        if isHLS || m.contains("mpegurl") { return 3 }
+        return 4 // WebM / Opus (not natively decoded by AVPlayer/AVAudioFile)
+    }
+
+    private static func pickAudioCandidates(
+        adaptive: [[String: Any]],
+        muxed: [[String: Any]],
+        hlsURL: String?,
+        cipherContext: PlayerCipherContext?,
+        maxBitrateBps: Int?,
+        allowOpusFallback: Bool
+    ) async -> [AudioCandidate] {
         var out: [AudioCandidate] = []
         for (list, isAdaptive) in [(adaptive, true), (muxed, false)] {
             for f in list {
-                guard let urlStr = f["url"] as? String, let url = URL(string: urlStr) else { continue }
-                let mime = (f["mimeType"] as? String)?.lowercased() ?? ""
-                guard mime.hasPrefix("audio/") || !isAdaptive else { continue }
+                let rawMime = (f["mimeType"] as? String)?.lowercased() ?? ""
+                let mimeBase = rawMime.components(separatedBy: ";").first?.trimmingCharacters(in: .whitespaces) ?? rawMime
+                let isAudio = mimeBase.hasPrefix("audio/")
+                let hasAudioSampleRate = f["audioSampleRate"] != nil
+                let isProgressiveMP4 = !isAdaptive && mimeBase.hasPrefix("video/mp4") && hasAudioSampleRate
+                guard isAudio || isProgressiveMP4 else { continue }
+                let codec = firstMatch(in: rawMime, pattern: #"codecs?=["']([^"']+)["']"#) ?? ""
+                if codec.lowercased().contains("vorbis") { continue }
+                let rank = iosCodecRank(mime: mimeBase, codec: codec, isHLS: false)
+                if rank == 4 && !allowOpusFallback { continue }
+
+                var resolvedURL: URL?
+                if let direct = f["url"] as? String, !direct.isEmpty, !direct.lowercased().hasPrefix("sabr:") {
+                    if let ctx = cipherContext {
+                        resolvedURL = await InnerTubeCipherService.shared.decipherURL(rawCipherOrURL: direct, context: ctx)
+                    } else {
+                        resolvedURL = URL(string: direct)
+                    }
+                } else if let cipherRaw = (f["signatureCipher"] as? String) ?? (f["cipher"] as? String),
+                          let ctx = cipherContext {
+                    resolvedURL = await InnerTubeCipherService.shared.decipherURL(rawCipherOrURL: cipherRaw, context: ctx)
+                }
+                guard let url = resolvedURL else { continue }
                 let bitrate = (f["averageBitrate"] as? Int) ?? (f["bitrate"] as? Int) ?? 0
                 if let maxBitrateBps, bitrate > maxBitrateBps { continue }
-                let codec = firstMatch(in: mime, pattern: #"codecs?=["']([^"']+)["']"#)
+                let isDRC = ((f["isDrc"] as? Bool) ?? false) || ((f["isDrc"] as? String) == "true") || url.absoluteString.contains("drc=1")
                 out.append(AudioCandidate(
-                    url: url, itag: f["itag"] as? Int, mimeType: mime, codec: codec, bitrate: bitrate,
+                    url: url, itag: f["itag"] as? Int, mimeType: isProgressiveMP4 ? "audio/mp4" : mimeBase,
+                    codec: codec.isEmpty ? nil : codec, bitrate: bitrate,
                     sampleRateHz: (f["audioSampleRate"] as? String).flatMap(Int.init),
                     durationMs: (f["approxDurationMs"] as? String).flatMap(Int64.init),
                     contentLength: (f["contentLength"] as? String).flatMap(Int64.init),
-                    isAdaptive: isAdaptive, isDRC: (f["isDrc"] as? Bool) ?? false
+                    isAdaptive: isAdaptive, isDRC: isDRC, isHLS: false
                 ))
             }
         }
+        if let hlsRaw = hlsURL, hlsRaw.lowercased().hasPrefix("https://"), maxBitrateBps == nil, let hlsParsed = URL(string: hlsRaw) {
+            out.append(AudioCandidate(
+                url: hlsParsed, itag: nil, mimeType: "application/vnd.apple.mpegurl", codec: "hls",
+                bitrate: 128_000, sampleRateHz: nil, durationMs: nil, contentLength: nil,
+                isAdaptive: true, isDRC: false, isHLS: true
+            ))
+        }
         return out.sorted { a, b in
             if a.isDRC != b.isDRC { return !a.isDRC }
+            let rA = iosCodecRank(mime: a.mimeType ?? "", codec: a.codec ?? "", isHLS: a.isHLS)
+            let rB = iosCodecRank(mime: b.mimeType ?? "", codec: b.codec ?? "", isHLS: b.isHLS)
+            if rA != rB { return rA < rB }
             if a.isAdaptive != b.isAdaptive { return a.isAdaptive }
-            if a.bitrate != b.bitrate { return a.bitrate > b.bitrate }
-            return ((a.mimeType?.contains("mp4") == true) ? 1 : 0) > ((b.mimeType?.contains("mp4") == true) ? 1 : 0)
+            return a.bitrate > b.bitrate
         }
     }
 
