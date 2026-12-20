@@ -36,6 +36,7 @@ public struct JamView: View {
             Section("24/7 Stations") {
                 ForEach(JamStation.all) { station in
                     Button {
+                        UIHaptics.heavyBeat()
                         player.joinJamRoom(codeOrURL: station.code, name: settings.jamDisplayName)
                     } label: {
                         HStack {
@@ -54,6 +55,7 @@ public struct JamView: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.characters)
                 Button("Join Room") {
+                    UIHaptics.success()
                     player.joinJamRoom(codeOrURL: joinCode, name: settings.jamDisplayName)
                 }
                 .disabled(joinCode.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -64,6 +66,7 @@ public struct JamView: View {
                     ForEach(JamRoomMode.allCases, id: \.self) { m in Text(m.label).tag(m) }
                 }
                 Button("Create & Host") {
+                    UIHaptics.success()
                     player.createJamRoom(name: roomName, mode: selectedMode)
                 }
             }
@@ -71,6 +74,7 @@ public struct JamView: View {
                 Section("Active Rooms") {
                     ForEach(activeRooms) { room in
                         Button {
+                            UIHaptics.tap()
                             player.joinJamRoom(codeOrURL: room.code, name: settings.jamDisplayName)
                         } label: {
                             HStack {
@@ -96,13 +100,13 @@ public struct JamView: View {
                 }
                 Spacer()
                 if player.jamState.isHost {
-                    Button(player.jamState.roomMode.label) { player.toggleJamRoomMode() }
+                    Button(player.jamState.roomMode.label) { UIHaptics.selection(); player.toggleJamRoomMode() }
                         .font(.caption.bold())
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(theme.accent.opacity(0.22), in: Capsule())
                         .foregroundStyle(theme.accent)
                 }
-                Button("Leave", role: .destructive) { player.leaveJamRoom() }
+                Button("Leave", role: .destructive) { UIHaptics.warning(); player.leaveJamRoom() }
                     .font(.caption.bold())
             }
             .padding(14)
@@ -137,6 +141,7 @@ public struct JamView: View {
                 TextField("Say something...", text: $chatDraft)
                     .textFieldStyle(.roundedBorder)
                 Button {
+                    UIHaptics.tap()
                     player.sendJamChat(chatDraft)
                     chatDraft = ""
                 } label: {

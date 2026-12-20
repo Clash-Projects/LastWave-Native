@@ -24,21 +24,22 @@ public struct SignalPathSheet: View {
                 }
                 Section("Automix & Crossfade") {
                     Toggle("Automix Dual Decks", isOn: Bindable(settings).automixEnabled)
-                        .onChange(of: settings.automixEnabled) { _, _ in player.applyAutomixSettings() }
+                        .onChange(of: settings.automixEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                     Picker("Curve", selection: Bindable(settings).mixShape) {
                         ForEach(MixShape.allCases) { shape in Text(shape.displayName).tag(shape) }
                     }
-                    .onChange(of: settings.mixShape) { _, _ in player.applyAutomixSettings() }
+                    .onChange(of: settings.mixShape) { _, _ in UIHaptics.selection(); player.applyAutomixSettings() }
                     VStack(alignment: .leading) {
                         Text("Crossfade: \(Int(settings.crossfadeSeconds))s").font(.subheadline)
                         Slider(value: Bindable(settings).crossfadeSeconds, in: 0...12, step: 1)
-                            .onChange(of: settings.crossfadeSeconds) { _, _ in player.applyAutomixSettings() }
+                            .onChange(of: settings.crossfadeSeconds) { _, _ in UIHaptics.selectionThrottled(minInterval: 0.055); player.applyAutomixSettings() }
                     }
                     Toggle("RMS Skip Silence", isOn: Bindable(settings).skipSilenceEnabled)
-                        .onChange(of: settings.skipSilenceEnabled) { _, _ in player.applyAutomixSettings() }
+                        .onChange(of: settings.skipSilenceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 }
                 Section("Music Haptics") {
                     Toggle("Enable Music Haptics", isOn: Bindable(settings).musicHaptics.enabled)
+                        .onChange(of: settings.musicHaptics.enabled) { _, isOn in if isOn { UIHaptics.doublePulse() } else { UIHaptics.toggle(isOn: false) } }
                         .onChange(of: settings.musicHaptics) { _, cfg in MusicHapticsEngine.shared.updateConfig(cfg) }
                     Picker("Mode", selection: Bindable(settings).musicHaptics.mode) {
                         ForEach(MusicHapticsMode.allCases) { m in Text(m.label).tag(m) }
@@ -52,11 +53,11 @@ public struct SignalPathSheet: View {
                 }
                 Section("Sleep Timer") {
                     ForEach([5, 15, 30, 45, 60], id: \.self) { mins in
-                        Button("Sleep in \(mins) minutes") { player.setSleepTimer(minutes: mins); dismiss() }
+                        Button("Sleep in \(mins) minutes") { UIHaptics.success(); player.setSleepTimer(minutes: mins); dismiss() }
                     }
-                    Button("Stop at end of track") { player.setSleepAtEndOfTrack(true); dismiss() }
+                    Button("Stop at end of track") { UIHaptics.success(); player.setSleepAtEndOfTrack(true); dismiss() }
                     if player.state.sleepTimerRemainingMs != nil || player.state.sleepAtEndOfTrack {
-                        Button("Cancel Sleep Timer", role: .destructive) { player.cancelSleepTimer(); dismiss() }
+                        Button("Cancel Sleep Timer", role: .destructive) { UIHaptics.warning(); player.cancelSleepTimer(); dismiss() }
                     }
                 }
             }

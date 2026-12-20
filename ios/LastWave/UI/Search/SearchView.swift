@@ -60,6 +60,7 @@ public struct SearchView: View {
                 ForEach(filters.indices, id: \.self) { idx in
                     let active = selectedFilter == idx
                     Button {
+                        if selectedFilter != idx { UIHaptics.selection() }
                         selectedFilter = idx
                         if !query.isEmpty {
                             Task { await player.search(query: query, params: filters[idx].1) }
@@ -83,7 +84,7 @@ public struct SearchView: View {
                 Text("Recent Searches").font(.headline)
                 Spacer()
                 if !library.searchHistory.isEmpty {
-                    Button("Clear") { library.clearSearchHistory() }
+                    Button("Clear") { UIHaptics.warning(); library.clearSearchHistory() }
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(theme.accent)
                 }
@@ -94,6 +95,7 @@ public struct SearchView: View {
             } else {
                 ForEach(library.searchHistory, id: \.self) { item in
                     Button {
+                        UIHaptics.tap()
                         query = item
                         Task { await player.search(query: item, params: filters[selectedFilter].1) }
                     } label: {
@@ -142,6 +144,7 @@ public struct SearchView: View {
 
     private func trackRow(_ track: PlayableTrack, queue: [PlayableTrack]) -> some View {
         Button {
+            UIHaptics.tap()
             player.playTrack(track, queue: queue, sourceLabel: "Search: \(query)")
         } label: {
             HStack(spacing: 12) {
@@ -158,11 +161,11 @@ public struct SearchView: View {
                 }
                 Spacer()
                 Menu {
-                    Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { player.addToQueueNext(track) }
-                    Button("Add to Queue", systemImage: "text.append") { player.appendToQueue(track) }
-                    Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { player.startRadio(from: track) }
-                    Button("Download Offline", systemImage: "arrow.down.circle") { library.downloadTrack(track) }
-                    Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") { library.toggleLike(track) }
+                    Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
+                    Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+                    Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+                    Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
+                    Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") { if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }; library.toggleLike(track) }
                 } label: {
                     Image(systemName: "ellipsis").frame(width: 44, height: 44).foregroundStyle(.secondary)
                 }

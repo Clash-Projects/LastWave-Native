@@ -34,6 +34,7 @@ public struct QueueSheetView: View {
                 Section("Up Next (\(player.state.queue.count))") {
                     ForEach(Array(player.state.queue.enumerated()), id: \.offset) { idx, track in
                         Button {
+                            UIHaptics.tap()
                             player.playQueueIndex(idx)
                         } label: {
                             HStack(spacing: 12) {
@@ -54,7 +55,7 @@ public struct QueueSheetView: View {
                         .buttonStyle(.plain)
                     }
                     .onMove { from, to in player.moveQueueItem(from: from, to: to) }
-                    .onDelete { idxs in for i in idxs.sorted(by: >) { player.removeQueueItem(at: i) } }
+                    .onDelete { idxs in UIHaptics.warning(); for i in idxs.sorted(by: >) { player.removeQueueItem(at: i) } }
                 }
             }
             .navigationTitle("Queue")

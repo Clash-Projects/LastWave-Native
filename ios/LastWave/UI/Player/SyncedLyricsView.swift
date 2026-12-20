@@ -23,27 +23,27 @@ public struct SyncedLyricsView: View {
                     .background(.white.opacity(0.14), in: Capsule())
             }
             Spacer()
-            Button { player.toggleRomanization() } label: {
+            Button { UIHaptics.toggle(isOn: !settings.autoRomanize); player.toggleRomanization() } label: {
                 Text("ROM")
                     .font(.system(size: 10, weight: .bold))
                     .padding(.horizontal, 8).padding(.vertical, 5)
                     .background(settings.autoRomanize ? theme.accent : .white.opacity(0.12), in: Capsule())
                     .foregroundStyle(settings.autoRomanize ? theme.accent.contrastingForeground : .white)
             }
-            Button { player.toggleTranslation() } label: {
+            Button { UIHaptics.toggle(isOn: !settings.autoTranslate); player.toggleTranslation() } label: {
                 Image(systemName: "translate")
                     .font(.caption.weight(.semibold))
                     .padding(6)
                     .background(settings.autoTranslate ? theme.accent : .white.opacity(0.12), in: Circle())
                     .foregroundStyle(settings.autoTranslate ? theme.accent.contrastingForeground : .white)
             }
-            Button { player.adjustLyricsOffset(byMs: -250) } label: {
+            Button { UIHaptics.selection(); player.adjustLyricsOffset(byMs: -250) } label: {
                 Text("-0.25s").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
             }
-            Button { player.adjustLyricsOffset(byMs: 250) } label: {
+            Button { UIHaptics.selection(); player.adjustLyricsOffset(byMs: 250) } label: {
                 Text("+0.25s").font(.system(size: 10, weight: .semibold)).foregroundStyle(.white.opacity(0.8))
             }
-            Button(action: onShareSelected) {
+            Button { UIHaptics.tap(); onShareSelected() } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.caption.weight(.semibold))
                     .padding(6)
@@ -84,7 +84,7 @@ public struct SyncedLyricsView: View {
                                 lyricRow(line, isActive: payload.isSynced && idx == player.activeLyricIndex, isPast: payload.isSynced && idx < player.activeLyricIndex)
                                     .id(idx)
                                     .onTapGesture {
-                                        if payload.isSynced { player.seek(toMs: line.timeMs) }
+                                        if payload.isSynced { UIHaptics.tap(); player.seek(toMs: line.timeMs) }
                                     }
                             }
                             Spacer(minLength: 140)

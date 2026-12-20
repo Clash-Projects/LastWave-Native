@@ -97,13 +97,13 @@ public struct FullPlayerView: View {
             }
             Spacer()
             Menu {
-                Button("Equalizer & AutoEQ", systemImage: "slider.vertical.3", action: onOpenEQ)
-                Button("Listen Together", systemImage: "person.2.wave.2", action: onOpenJam)
-                Button("Share Lyric Card", systemImage: "square.and.arrow.up") { showLyricShare = true }
+                Button("Equalizer & AutoEQ", systemImage: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
+                Button("Listen Together", systemImage: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
+                Button("Share Lyric Card", systemImage: "square.and.arrow.up") { UIHaptics.tap(); showLyricShare = true }
                 if let track = player.state.current, library.isDownloaded(track) {
-                    Button("Edit Tags", systemImage: "tag") { showTagEditor = true }
+                    Button("Edit Tags", systemImage: "tag") { UIHaptics.tap(); showTagEditor = true }
                 } else if let track = player.state.current {
-                    Button("Download Offline", systemImage: "arrow.down.circle") { library.downloadTrack(track) }
+                    Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
                 }
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -148,7 +148,11 @@ public struct FullPlayerView: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                Button { player.toggleFavoriteCurrent() } label: {
+                Button {
+                    let willLike = !(player.state.current.map { library.isLiked($0) } ?? false)
+                    if willLike { UIHaptics.heavyBeat() } else { UIHaptics.softTap() }
+                    player.toggleFavoriteCurrent()
+                } label: {
                     let liked = player.state.current.map { library.isLiked($0) } ?? false
                     Image(systemName: liked ? "heart.fill" : "heart")
                         .font(.title2)
@@ -159,7 +163,7 @@ public struct FullPlayerView: View {
             }
 
             HStack(spacing: 8) {
-                Button { showSignalPath = true } label: {
+                Button { UIHaptics.tap(); showSignalPath = true } label: {
                     let badge = player.state.qualityBadge
                     HStack(spacing: 4) {
                         Image(systemName: badge.isExternalDAC ? "cable.connector" : "waveform")
@@ -171,7 +175,11 @@ public struct FullPlayerView: View {
                     .foregroundStyle(badge.isHiRes || badge.isLossless ? theme.accent : .white)
                 }
 
-                Button { player.toggleMusicHaptics() } label: {
+                Button {
+                    let nextEnabled = !settings.musicHaptics.enabled
+                    if nextEnabled { UIHaptics.doublePulse() } else { UIHaptics.toggle(isOn: false) }
+                    player.toggleMusicHaptics()
+                } label: {
                     HStack(spacing: 4) {
                         Image(systemName: settings.musicHaptics.enabled ? "iphone.radiowaves.left.and.right" : "iphone")
                         Text("Haptics")
@@ -198,11 +206,16 @@ public struct FullPlayerView: View {
             Slider(
                 value: Binding(
                     get: { isScrubbing ? scrubFraction : player.state.progressFraction },
-                    set: { isScrubbing = true; scrubFraction = $0 }
+                    set: {
+                        isScrubbing = true
+                        scrubFraction = $0
+                        UIHaptics.selectionThrottled(minInterval: 0.06)
+                    }
                 ),
                 in: 0...1,
                 onEditingChanged: { editing in
-                    if !editing { player.seek(toFraction: scrubFraction); isScrubbing = false }
+                    if editing { UIHaptics.softTap(intensity: 0.55) }
+                    else { UIHaptics.softTap(intensity: 0.72); player.seek(toFraction: scrubFraction); isScrubbing = false }
                 }
             )
             .tint(theme.accent)
@@ -220,7 +233,7 @@ public struct FullPlayerView: View {
 
     private var transportControls: some View {
         HStack(spacing: 28) {
-            Button { player.toggleShuffle() } label: {
+            Button { UIHaptics.selection(); player.toggleShuffle() } label: {
                 Image(systemName: "shuffle")
                     .font(.title3)
                     .foregroundStyle(player.state.shuffleEnabled ? theme.accent : .white.opacity(0.72))
@@ -228,12 +241,12 @@ public struct FullPlayerView: View {
             }
             .accessibilityLabel("Shuffle")
 
-            Button { player.skipPrevious() } label: {
+            Button { UIHaptics.firmTap(); player.skipPrevious() } label: {
                 Image(systemName: "backward.fill").font(.title).frame(width: 48, height: 48)
             }
             .accessibilityLabel("Previous")
 
-            Button { player.togglePlayPause() } label: {
+            Button { UIHaptics.firmTap(intensity: 0.96); player.togglePlayPause() } label: {
                 Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
                     .font(.system(size: 32, weight: .bold))
                     .foregroundStyle(theme.accent.contrastingForeground)
@@ -244,12 +257,12 @@ public struct FullPlayerView: View {
             .pressScaleFeedback()
             .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")
 
-            Button { player.skipNext() } label: {
+            Button { UIHaptics.firmTap(); player.skipNext() } label: {
                 Image(systemName: "forward.fill").font(.title).frame(width: 48, height: 48)
             }
             .accessibilityLabel("Next")
 
-            Button { player.cycleRepeat() } label: {
+            Button { UIHaptics.selection(); player.cycleRepeat() } label: {
                 Image(systemName: player.state.repeatMode.systemImage)
                     .font(.title3)
                     .foregroundStyle(player.state.repeatMode != .off ? theme.accent : .white.opacity(0.72))
@@ -262,6 +275,7 @@ public struct FullPlayerView: View {
     private var bottomBar: some View {
         HStack(spacing: 32) {
             Button {
+                UIHaptics.tap()
                 withAnimation(ExpressiveMotion.spring) { showLyrics.toggle() }
             } label: {
                 Label("Lyrics", systemImage: showLyrics ? "quote.bubble.fill" : "quote.bubble")
@@ -270,14 +284,14 @@ public struct FullPlayerView: View {
                     .background(showLyrics ? .white.opacity(0.24) : .white.opacity(0.10), in: Capsule())
             }
 
-            Button { showSignalPath = true } label: {
+            Button { UIHaptics.tap(); showSignalPath = true } label: {
                 Label("Audio", systemImage: "hifispeaker")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 9)
                     .background(.white.opacity(0.10), in: Capsule())
             }
 
-            Button { showQueue = true } label: {
+            Button { UIHaptics.tap(); showQueue = true } label: {
                 Label("Queue", systemImage: "list.bullet")
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 14).padding(.vertical, 9)

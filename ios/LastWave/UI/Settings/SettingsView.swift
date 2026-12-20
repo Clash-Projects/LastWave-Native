@@ -21,8 +21,11 @@ public struct SettingsView: View {
                     ForEach(ThemeMode.allCases) { m in Text(m.label).tag(m) }
                 }
                 .pickerStyle(.segmented)
+                .onChange(of: settings.themeMode) { _, _ in UIHaptics.selection() }
                 Toggle("Pure Black AMOLED", isOn: Bindable(settings).amoledPureBlack)
+                    .onChange(of: settings.amoledPureBlack) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Toggle("Liquid Glass Refraction Shader", isOn: Bindable(settings).liquidGlassEnabled)
+                    .onChange(of: settings.liquidGlassEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Picker("Accent Source", selection: Bindable(settings).accentMode) {
                     ForEach(AccentMode.allCases) { m in Text(m.label).tag(m) }
                 }
@@ -33,6 +36,7 @@ public struct SettingsView: View {
                         ForEach(LastWavePalette.all19) { palette in
                             let selected = settings.selectedPaletteID == palette.id && settings.accentMode == .manual
                             Button {
+                                UIHaptics.selection()
                                 settings.selectPalette(palette.id, accentHex: palette.accentHex)
                             } label: {
                                 VStack(spacing: 4) {
@@ -59,36 +63,44 @@ public struct SettingsView: View {
             Section("Audio Engine & Hi-Res") {
                 Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
                 Toggle("Automix Transitions", isOn: Bindable(settings).automixEnabled)
-                    .onChange(of: settings.automixEnabled) { _, _ in player.applyAutomixSettings() }
+                    .onChange(of: settings.automixEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Picker("Mix Curve", selection: Bindable(settings).mixShape) {
                     ForEach(MixShape.allCases) { s in Text(s.displayName).tag(s) }
                 }
-                .onChange(of: settings.mixShape) { _, _ in player.applyAutomixSettings() }
+                .onChange(of: settings.mixShape) { _, _ in UIHaptics.selection(); player.applyAutomixSettings() }
                 VStack(alignment: .leading) {
                     Text("Crossfade: \(Int(settings.crossfadeSeconds))s")
                     Slider(value: Bindable(settings).crossfadeSeconds, in: 0...12, step: 1)
-                        .onChange(of: settings.crossfadeSeconds) { _, _ in player.applyAutomixSettings() }
+                        .onChange(of: settings.crossfadeSeconds) { _, _ in UIHaptics.selectionThrottled(minInterval: 0.055); player.applyAutomixSettings() }
                 }
                 Toggle("RMS Skip Silence", isOn: Bindable(settings).skipSilenceEnabled)
-                    .onChange(of: settings.skipSilenceEnabled) { _, _ in player.applyAutomixSettings() }
+                    .onChange(of: settings.skipSilenceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
                 Toggle("SponsorBlock Intro Skip", isOn: Bindable(settings).sponsorBlockEnabled)
                 Toggle("Canvas Video Backgrounds", isOn: Bindable(settings).canvasVideoEnabled)
                 Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
             }
 
-            Section("Music Haptics (CoreHaptics + vDSP FFT)") {
+            Section("Haptics (Tactile UI + CoreHaptics Music)") {
+                Toggle("UI Touch Haptics", isOn: Bindable(settings).uiHapticsEnabled)
+                    .onChange(of: settings.uiHapticsEnabled) { _, isOn in if isOn { UIHaptics.prepare(); UIHaptics.doublePulse() } }
+                Button("Test UI Tap") { UIHaptics.firmTap() }
                 Toggle("Enable Music Haptics", isOn: Bindable(settings).musicHaptics.enabled)
+                    .onChange(of: settings.musicHaptics.enabled) { _, isOn in if isOn { UIHaptics.doublePulse() } else { UIHaptics.toggle(isOn: false) } }
                     .onChange(of: settings.musicHaptics) { _, cfg in MusicHapticsEngine.shared.updateConfig(cfg) }
                 Picker("Mode", selection: Bindable(settings).musicHaptics.mode) {
                     ForEach(MusicHapticsMode.allCases) { m in Text(m.label).tag(m) }
                 }
+                .onChange(of: settings.musicHaptics.mode) { _, _ in UIHaptics.selection() }
                 Picker("Intensity", selection: Bindable(settings).musicHaptics.intensity) {
                     ForEach(MusicHapticsIntensity.allCases) { i in Text(i.label).tag(i) }
                 }
+                .onChange(of: settings.musicHaptics.intensity) { _, _ in UIHaptics.selection() }
                 Toggle("Pause in Low Power Mode", isOn: Bindable(settings).musicHaptics.pauseOnLowPowerMode)
+                    .onChange(of: settings.musicHaptics.pauseOnLowPowerMode) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Toggle("Prefer iOS 18 System Music Haptics", isOn: Bindable(settings).musicHaptics.preferSystemMusicHaptics)
-                Button("Trigger Preview Pulse") { player.previewMusicHaptics() }
+                    .onChange(of: settings.musicHaptics.preferSystemMusicHaptics) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                Button("Preview Beat Groove") { UIHaptics.tap(); player.previewMusicHaptics() }
             }
 
             Section("Lyrics") {
@@ -121,6 +133,7 @@ public struct SettingsView: View {
                 SecureField("Session Key", text: $lastFmSessionDraft)
                 TextField("Username", text: $lastFmUserDraft).autocorrectionDisabled().textInputAutocapitalization(.never)
                 Button("Save Last.fm Credentials") {
+                    UIHaptics.success()
                     Task { await settings.saveLastFmCredentials(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft, sessionKey: lastFmSessionDraft, username: lastFmUserDraft) }
                 }
                 SecureField("ListenBrainz User Token", text: Bindable(settings).listenBrainzToken)
@@ -129,7 +142,7 @@ public struct SettingsView: View {
             Section("Spotify Import Token (Optional)") {
                 LabeledContent("Status", value: settings.spotifyIsConnected ? "Token Saved" : "Public Embed Fallback")
                 SecureField("Bearer / Personal Token", text: $spotifyTokenDraft)
-                Button("Save Spotify Token") { settings.saveSpotifyToken(spotifyTokenDraft); spotifyTokenDraft = "" }
+                Button("Save Spotify Token") { UIHaptics.success(); settings.saveSpotifyToken(spotifyTokenDraft); spotifyTokenDraft = "" }
             }
 
             Section("Discord Rich Presence (Gateway WS)") {
@@ -138,6 +151,7 @@ public struct SettingsView: View {
                 LabeledContent("Status", value: settings.discordIsConnected ? "Connected" : "Idle")
                 SecureField("Discord Token (stored in Keychain)", text: $discordTokenDraft)
                 Button("Save Token & Connect") {
+                    UIHaptics.success()
                     Task {
                         await settings.saveDiscordToken(discordTokenDraft)
                         discordTokenDraft = ""

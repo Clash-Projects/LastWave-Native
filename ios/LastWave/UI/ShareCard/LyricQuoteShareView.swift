@@ -27,6 +27,7 @@ public struct LyricQuoteShareView: View {
                         Text("Song").tag(true)
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: isSongMode) { _, _ in UIHaptics.selection() }
                     .padding(.horizontal, 16)
 
                     cardPreview
@@ -40,7 +41,7 @@ public struct LyricQuoteShareView: View {
                                     .fill(Color(hex: sw.hex))
                                     .frame(width: 34, height: 34)
                                     .overlay(Circle().strokeBorder(.white, lineWidth: selectedSwatchHex == sw.hex ? 3 : 0))
-                                    .onTapGesture { selectedSwatchHex = sw.hex; renderSnapshot() }
+                                    .onTapGesture { UIHaptics.selection(); selectedSwatchHex = sw.hex; renderSnapshot() }
                                     .accessibilityLabel(sw.name)
                             }
                         }
@@ -53,6 +54,7 @@ public struct LyricQuoteShareView: View {
                             ForEach(Array(payload.lines.enumerated()), id: \.offset) { idx, line in
                                 let picked = selectedLineIndices.contains(idx)
                                 Button {
+                                    UIHaptics.tap()
                                     if picked { selectedLineIndices.remove(idx) }
                                     else if selectedLineIndices.count < 4 { selectedLineIndices.insert(idx) }
                                     renderSnapshot()

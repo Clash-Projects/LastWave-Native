@@ -22,7 +22,7 @@ public struct EqualizerView: View {
                 Toggle("Enable 15-Band Equalizer", isOn: $draftEQ.enabled)
                     .font(.headline)
                     .tint(theme.accent)
-                    .onChange(of: draftEQ.enabled) { _, _ in apply() }
+                    .onChange(of: draftEQ.enabled) { _, isOn in UIHaptics.toggle(isOn: isOn); apply() }
 
                 responseCurveCanvas
                     .frame(height: 180)
@@ -44,6 +44,7 @@ public struct EqualizerView: View {
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Reset") {
+                    UIHaptics.warning()
                     draftEQ.gainsDb = EqPreset.flat.gainsDb
                     draftEQ.preampDb = 0
                     draftEQ.presetName = EqPreset.flat.name
@@ -59,7 +60,7 @@ public struct EqualizerView: View {
             TextField("Preset name", text: $newPresetName)
             Button("Save") {
                 player.applyEqualizer(draftEQ)
-                if settings.saveUserEqPreset(name: newPresetName) { draftEQ = settings.equalizer }
+                if settings.saveUserEqPreset(name: newPresetName) { UIHaptics.success(); draftEQ = settings.equalizer }
                 newPresetName = ""
             }
             Button("Cancel", role: .cancel) { newPresetName = "" }
@@ -72,6 +73,7 @@ public struct EqualizerView: View {
                     }
                     Button("Parse & Apply") {
                         if let parsed = PeqMath.parseParametricEqText(importText) {
+                            UIHaptics.success()
                             settings.applyAutoEq(name: "Imported PEQ", peq: parsed)
                             draftEQ = settings.equalizer
                             player.applyEqualizer(draftEQ)
@@ -132,7 +134,7 @@ public struct EqualizerView: View {
             }
             Slider(value: $draftEQ.preampDb, in: -12...6, step: 0.5)
                 .tint(theme.accent)
-                .onChange(of: draftEQ.preampDb) { _, _ in apply() }
+                .onChange(of: draftEQ.preampDb) { _, val in UIHaptics.sliderDetent(id: -1, value: Double(val)); apply() }
         }
     }
 
@@ -150,6 +152,7 @@ public struct EqualizerView: View {
                                 set: { val in
                                     draftEQ.gainsDb[idx] = val
                                     draftEQ.presetName = EqualizerConstants.customName
+                                    UIHaptics.sliderDetent(id: idx, value: Double(val))
                                     apply()
                                 }
                             ),
@@ -187,6 +190,7 @@ public struct EqualizerView: View {
                     ForEach(EqPreset.builtIn + draftEQ.userPresets) { preset in
                         let selected = draftEQ.presetName == preset.name
                         Button {
+                            UIHaptics.selection()
                             draftEQ.presetName = preset.name
                             draftEQ.gainsDb = preset.gainsDb
                             draftEQ.enabled = true
@@ -258,8 +262,10 @@ public struct EqualizerView: View {
             settings.applyAutoEq(name: entry.name, peq: peq)
             draftEQ = settings.equalizer
             player.applyEqualizer(draftEQ)
+            UIHaptics.success()
             player.showToast("Applied AutoEQ: \(entry.name)")
         } catch {
+            UIHaptics.error()
             autoEqError = error.localizedDescription
         }
     }

@@ -66,6 +66,7 @@ public struct RootShellView: View {
             // Floating MiniPlayer + Glass Bottom Dock
             VStack(spacing: 10) {
                 MiniPlayerPill(namespace: playerNamespace, accent: theme.accent) {
+                    UIHaptics.softTap()
                     withAnimation(ExpressiveMotion.spring) { player.isFullPlayerPresented = true }
                 }
 
@@ -76,6 +77,7 @@ public struct RootShellView: View {
             // Full-Screen Now Playing with matchedGeometryEffect
             if player.isFullPlayerPresented {
                 FullPlayerView(theme: theme, namespace: playerNamespace, onOpenEQ: { showEQ = true }, onOpenJam: { showJam = true }) {
+                    UIHaptics.softTap()
                     withAnimation(ExpressiveMotion.spring) { player.isFullPlayerPresented = false }
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -114,6 +116,7 @@ public struct RootShellView: View {
             ForEach(MainTab.allCases) { tab in
                 let isSelected = selectedTab == tab
                 Button {
+                    if selectedTab != tab { UIHaptics.selection() }
                     withAnimation(ExpressiveMotion.snappy) { selectedTab = tab }
                 } label: {
                     VStack(spacing: 3) {

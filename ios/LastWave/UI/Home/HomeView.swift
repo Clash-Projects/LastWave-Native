@@ -48,15 +48,15 @@ public struct HomeView: View {
         .navigationTitle("LastWave")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Button(action: onOpenEQ) {
+                Button { UIHaptics.tap(); onOpenEQ() } label: {
                     Image(systemName: "slider.vertical.3")
                 }
                 .accessibilityLabel("Equalizer")
-                Button(action: onOpenJam) {
+                Button { UIHaptics.tap(); onOpenJam() } label: {
                     Image(systemName: "person.2.wave.2")
                 }
                 .accessibilityLabel("Listen Together")
-                Button(action: onOpenSettings) {
+                Button { UIHaptics.tap(); onOpenSettings() } label: {
                     Image(systemName: "gearshape")
                 }
                 .accessibilityLabel("Settings")
@@ -68,13 +68,16 @@ public struct HomeView: View {
     private var headerActions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                quickChip(title: "Listen Together", icon: "dot.radiowaves.left.and.right", action: onOpenJam)
-                quickChip(title: "15-Band EQ", icon: "slider.horizontal.3", action: onOpenEQ)
+                quickChip(title: "Listen Together", icon: "dot.radiowaves.left.and.right") { UIHaptics.tap(); onOpenJam() }
+                quickChip(title: "15-Band EQ", icon: "slider.horizontal.3") { UIHaptics.tap(); onOpenEQ() }
                 quickChip(title: "Music Haptics", icon: settings.musicHaptics.enabled ? "iphone.radiowaves.left.and.right" : "iphone", active: settings.musicHaptics.enabled) {
+                    let next = !settings.musicHaptics.enabled
+                    if next { UIHaptics.doublePulse() } else { UIHaptics.toggle(isOn: false) }
                     player.toggleMusicHaptics()
                 }
                 quickChip(title: "Automix", icon: "arrow.triangle.merge", active: settings.automixEnabled) {
                     settings.automixEnabled.toggle()
+                    UIHaptics.toggle(isOn: settings.automixEnabled)
                     player.applyAutomixSettings()
                 }
             }
@@ -131,6 +134,7 @@ public struct HomeView: View {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(shelf.items) { item in
                         Button {
+                            UIHaptics.tap()
                             if let track = item.toPlayableTrack() {
                                 let queue = shelf.items.compactMap { $0.toPlayableTrack() }
                                 player.playTrack(track, queue: queue, sourceLabel: shelf.title)

@@ -58,7 +58,7 @@ public struct TagEditorView: View {
                         let ok = await library.saveEditedTags(tags)
                         isSaving = false
                         statusMessage = ok ? "Saved atomically." : "Could not write tags for this container."
-                        if ok { player.showToast("Tags saved"); dismiss() }
+                        if ok { UIHaptics.success(); player.showToast("Tags saved"); dismiss() } else { UIHaptics.error() }
                     }
                 }
                 .disabled(isSaving || isLoading)

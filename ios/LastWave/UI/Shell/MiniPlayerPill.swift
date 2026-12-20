@@ -45,6 +45,7 @@ public struct MiniPlayerPill: View {
                     Spacer(minLength: 4)
 
                     Button {
+                        UIHaptics.firmTap()
                         player.togglePlayPause()
                     } label: {
                         Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
@@ -54,6 +55,7 @@ public struct MiniPlayerPill: View {
                     .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")
 
                     Button {
+                        UIHaptics.firmTap()
                         player.skipNext()
                     } label: {
                         Image(systemName: "forward.fill")
@@ -80,8 +82,8 @@ public struct MiniPlayerPill: View {
             .padding(.horizontal, 16)
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in
-                    if value.translation.width < -60 { player.skipNext() }
-                    else if value.translation.width > 60 { player.skipPrevious() }
+                    if value.translation.width < -60 { UIHaptics.firmTap(); player.skipNext() }
+                    else if value.translation.width > 60 { UIHaptics.firmTap(); player.skipPrevious() }
                     else if value.translation.height < -40 { onExpand() }
                 }
             )

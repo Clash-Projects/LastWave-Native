@@ -15,6 +15,7 @@ public struct PlaylistDetailView: View {
                 HStack(spacing: 12) {
                     Button {
                         if let first = tracks.first {
+                            UIHaptics.firmTap()
                             player.playTrack(first, queue: tracks, sourceLabel: title)
                         }
                     } label: {
@@ -28,6 +29,7 @@ public struct PlaylistDetailView: View {
                     Button {
                         let shuffled = tracks.shuffled()
                         if let first = shuffled.first {
+                            UIHaptics.firmTap()
                             player.state.shuffleEnabled = true
                             player.playTrack(first, queue: shuffled, sourceLabel: title)
                         }
@@ -43,6 +45,7 @@ public struct PlaylistDetailView: View {
 
             ForEach(Array(tracks.enumerated()), id: \.offset) { idx, track in
                 Button {
+                    UIHaptics.tap()
                     player.playTrack(track, queue: tracks, sourceLabel: title)
                 } label: {
                     HStack(spacing: 12) {
@@ -65,11 +68,11 @@ public struct PlaylistDetailView: View {
                 .buttonStyle(.plain)
                 .swipeActions {
                     if let pid = playlistID {
-                        Button(role: .destructive) { library.removeTrack(at: idx, fromPlaylistId: pid) } label: {
+                        Button(role: .destructive) { UIHaptics.warning(); library.removeTrack(at: idx, fromPlaylistId: pid) } label: {
                             Label("Remove", systemImage: "trash")
                         }
                     }
-                    Button { library.downloadTrack(track) } label: {
+                    Button { UIHaptics.tap(); library.downloadTrack(track) } label: {
                         Label("Download", systemImage: "arrow.down")
                     }
                     .tint(theme.accent)

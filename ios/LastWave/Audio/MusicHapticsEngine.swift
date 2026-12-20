@@ -2,29 +2,35 @@ import Accelerate
 import CoreHaptics
 import Foundation
 
-/// CoreHaptics + Accelerate/vDSP FFT bass & vocal analyzer ported from MusicHapticsAnalyzer.kt & MusicHapticsController.kt.
-/// Also tracks iOS 18 system Music Haptics preference.
+/// CoreHaptics + Accelerate/vDSP 3-band FFT analyzer (sub-bass kick, vocal/mid body, crisp hi-hat/snare)
+/// with layered transient + decaying sub-bass curve pulses so music hits tight without muddying audio.
 public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Sendable {
     public static let shared = MusicHapticsEngine()
 
     private let lock = NSLock()
     private let workQueue = DispatchQueue(label: "com.lastwave.ios.haptics", qos: .userInteractive)
     private var engine: CHHapticEngine?
+    private var engineStarted = false
     private var config = MusicHapticsConfig()
     private var isPlaying = false
 
-    // Envelope / onset detection state
+    // 3-band envelope / onset detection state
     private var fastBassEnv: Float = 0
     private var slowBassEnv: Float = 0.01
     private var fastVocalEnv: Float = 0
     private var slowVocalEnv: Float = 0.01
+    private var fastHighEnv: Float = 0
+    private var slowHighEnv: Float = 0.006
     private var bassPeak: Float = 0.05
     private var vocalPeak: Float = 0.05
+    private var highPeak: Float = 0.03
     private var lastTriggerTime: TimeInterval = 0
-    private var lastWasKick = false
-    private let minPulseSpacingSec: TimeInterval = 0.090
-    private let bassCooldownSec: TimeInterval = 0.110
     private var lastKickTime: TimeInterval = 0
+    private var lastHighTime: TimeInterval = 0
+    private var lastWasKick = false
+    private let minPulseSpacingSec: TimeInterval = 0.082
+    private let bassCooldownSec: TimeInterval = 0.105
+    private let highCooldownSec: TimeInterval = 0.115
 
     // Reusable FFT setup (eager init so deinit never lazily allocates)
     private let fftSize = 1024
@@ -58,17 +64,84 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         workQueue.async { [weak self] in self?.reconcileEngine() }
     }
 
+    /// Re-warms CoreHaptics when returning to the foreground during active playback.
+    public func prepareIfNeeded() {
+        workQueue.async { [weak self] in self?.reconcileEngine() }
+    }
+
+    /// Plays a short 3-beat groove preview (kick thump, crisp snare tick, double-kick finish).
     public func triggerPreviewPulse() {
         workQueue.async { [weak self] in
             guard let self else { return }
             self.ensureEngineStarted()
-            let intensity = self.lock.withLock { self.config.intensity.amplitudeScale }
-            self.playPulse(strength: min(1.0, 0.85 * intensity), isKick: true, isSharp: true)
+            guard let engine = self.engine else { return }
+            let scale = self.lock.withLock { self.config.intensity.amplitudeScale }
+            let kickStrong = max(0.32, min(1.0, 0.92 * scale))
+            let tickStrong = max(0.24, min(0.88, 0.62 * scale))
+            let events: [CHHapticEvent] = [
+                // Beat 1: crisp attack + warm sub-bass body
+                CHHapticEvent(
+                    eventType: .hapticTransient,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: kickStrong),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.78),
+                    ],
+                    relativeTime: 0.0
+                ),
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: kickStrong * 0.85),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.22),
+                    ],
+                    relativeTime: 0.008,
+                    duration: 0.072
+                ),
+                // Crisp hi-hat/snare snap
+                CHHapticEvent(
+                    eventType: .hapticTransient,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: tickStrong),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.92),
+                    ],
+                    relativeTime: 0.165
+                ),
+                // Double-kick finish
+                CHHapticEvent(
+                    eventType: .hapticTransient,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: kickStrong * 0.88),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.66),
+                    ],
+                    relativeTime: 0.295
+                ),
+                CHHapticEvent(
+                    eventType: .hapticTransient,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: kickStrong),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.85),
+                    ],
+                    relativeTime: 0.405
+                ),
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: kickStrong * 0.82),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.18),
+                    ],
+                    relativeTime: 0.413,
+                    duration: 0.088
+                ),
+            ]
+            guard let pattern = try? CHHapticPattern(events: events, parameters: []),
+                  let player = try? engine.makePlayer(with: pattern) else { return }
+            try? player.start(atTime: 0)
         }
     }
 
     public func stop() {
         workQueue.async { [weak self] in
+            self?.engineStarted = false
             self?.engine?.stop(completionHandler: nil)
             self?.engine = nil
         }
@@ -115,67 +188,116 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         }
 
         let binHz = Float(sampleRate) / Float(fftSize)
-        let bassStart = max(1, Int(40 / binHz))
-        let bassEnd = min(magnitudes.count - 1, max(bassStart + 1, Int(130 / binHz)))
-        let vocalStart = max(bassEnd + 1, Int(300 / binHz))
-        let vocalEnd = min(magnitudes.count - 1, max(vocalStart + 1, Int(3200 / binHz)))
+        let maxBin = max(1, magnitudes.count - 1)
+        let bassStart = min(maxBin, max(1, Int(35 / binHz)))
+        let bassEnd = min(maxBin, max(bassStart, Int(130 / binHz)))
+        let vocalStart = min(maxBin, max(bassEnd + 1, Int(300 / binHz)))
+        let vocalEnd = min(maxBin, max(vocalStart, Int(2400 / binHz)))
+        let highStart = min(maxBin, max(vocalEnd + 1, Int(2400 / binHz)))
+        let highEnd = min(maxBin, max(highStart, Int(7500 / binHz)))
 
         var bassEnergy: Float = 0
         var vocalEnergy: Float = 0
-        for i in bassStart...bassEnd { bassEnergy += magnitudes[i] }
-        bassEnergy = sqrt(bassEnergy / Float(bassEnd - bassStart + 1)) / Float(fftSize)
-        for i in vocalStart...vocalEnd { vocalEnergy += magnitudes[i] }
-        vocalEnergy = sqrt(vocalEnergy / Float(vocalEnd - vocalStart + 1)) / Float(fftSize)
+        var highEnergy: Float = 0
 
-        let rhythm = lock.withLock { () -> (bass: Float, overall: Float, fireKick: Bool, fireAccent: Bool, drive: Float, sharp: Bool) in
-            fastBassEnv = bassEnergy > fastBassEnv ? (fastBassEnv * 0.45 + bassEnergy * 0.55) : (fastBassEnv * 0.85 + bassEnergy * 0.15)
+        if bassStart <= bassEnd {
+            for i in bassStart...bassEnd { bassEnergy += magnitudes[i] }
+            bassEnergy = sqrt(bassEnergy / Float(bassEnd - bassStart + 1)) / Float(fftSize)
+        }
+        if vocalStart <= vocalEnd {
+            for i in vocalStart...vocalEnd { vocalEnergy += magnitudes[i] }
+            vocalEnergy = sqrt(vocalEnergy / Float(vocalEnd - vocalStart + 1)) / Float(fftSize)
+        }
+        if highStart <= highEnd {
+            for i in highStart...highEnd { highEnergy += magnitudes[i] }
+            highEnergy = sqrt(highEnergy / Float(highEnd - highStart + 1)) / Float(fftSize)
+        }
+
+        enum PulseKind: Sendable { case none, kick, vocal, crispHigh }
+
+        let rhythm = lock.withLock { () -> (bass: Float, overall: Float, kind: PulseKind, drive: Float, sharp: Bool) in
+            fastBassEnv = bassEnergy > fastBassEnv ? (fastBassEnv * 0.42 + bassEnergy * 0.58) : (fastBassEnv * 0.85 + bassEnergy * 0.15)
             slowBassEnv = slowBassEnv * 0.96 + bassEnergy * 0.04
-            fastVocalEnv = vocalEnergy > fastVocalEnv ? (fastVocalEnv * 0.50 + vocalEnergy * 0.50) : (fastVocalEnv * 0.88 + vocalEnergy * 0.12)
+            fastVocalEnv = vocalEnergy > fastVocalEnv ? (fastVocalEnv * 0.48 + vocalEnergy * 0.52) : (fastVocalEnv * 0.88 + vocalEnergy * 0.12)
             slowVocalEnv = slowVocalEnv * 0.95 + vocalEnergy * 0.05
+            fastHighEnv = highEnergy > fastHighEnv ? (fastHighEnv * 0.35 + highEnergy * 0.65) : (fastHighEnv * 0.82 + highEnergy * 0.18)
+            slowHighEnv = slowHighEnv * 0.94 + highEnergy * 0.06
+
             bassPeak = max(fastBassEnv, max(bassPeak * 0.9985, 0.008))
             vocalPeak = max(fastVocalEnv, max(vocalPeak * 0.9985, 0.008))
+            highPeak = max(fastHighEnv, max(highPeak * 0.9982, 0.005))
 
             let normBass = min(1, max(0, fastBassEnv / bassPeak))
             let normVocal = min(1, max(0, fastVocalEnv / vocalPeak))
+            let normHigh = min(1, max(0, fastHighEnv / highPeak))
+
             let bassRatio = fastBassEnv / max(slowBassEnv, 0.004)
             let vocalRatio = fastVocalEnv / max(slowVocalEnv, 0.004)
+            let highRatio = fastHighEnv / max(slowHighEnv, 0.003)
+
             let now = ProcessInfo.processInfo.systemUptime
-            let isKick = (now - lastKickTime >= bassCooldownSec) && fastBassEnv > 0.006 && bassRatio > 1.30 && normBass > 0.45
-            let isAccent = fastVocalEnv > 0.005 && vocalRatio > 1.28 && normVocal > 0.45
+            let isKick = (now - lastKickTime >= bassCooldownSec) && fastBassEnv > 0.006 && bassRatio > 1.28 && normBass > 0.44
+            let isAccent = fastVocalEnv > 0.005 && vocalRatio > 1.26 && normVocal > 0.43
+            let isCrispHigh = (now - lastHighTime >= highCooldownSec) && fastHighEnv > 0.004 && highRatio > 1.48 && normHigh > 0.50
+
             var drive: Float = 0
-            var fireKick = false
-            var fireAccent = false
-            if isKick || isAccent {
+            var kind: PulseKind = .none
+            var sharp = false
+
+            if isKick || isAccent || isCrispHigh {
                 let preempts = isKick && !lastWasKick
                 if preempts || (now - lastTriggerTime >= minPulseSpacingSec) {
                     switch cfg.mode {
-                    case .bassAndBeats: if isKick { drive = max(normBass, 0.55); fireKick = true }
-                    case .vocalsOnly: if !isKick && isAccent { drive = normVocal; fireAccent = true }
+                    case .bassAndBeats:
+                        if isKick {
+                            drive = max(normBass, 0.56); kind = .kick; sharp = bassRatio > 1.50
+                        }
+                    case .vocalsOnly:
+                        if !isKick && isAccent {
+                            drive = normVocal; kind = .vocal; sharp = vocalRatio > 1.40
+                        }
                     case .wholeSong:
-                        if isKick { drive = max(normBass, 0.55); fireKick = true }
-                        else if isAccent { drive = normVocal * 0.85; fireAccent = true }
+                        if isKick {
+                            drive = max(normBass, 0.56); kind = .kick; sharp = bassRatio > 1.50
+                        } else if isAccent {
+                            drive = normVocal * 0.86; kind = .vocal; sharp = vocalRatio > 1.40
+                        } else if isCrispHigh {
+                            drive = min(0.72, normHigh * 0.72); kind = .crispHigh; sharp = true
+                        }
                     }
-                    if drive >= 0.08 {
-                        lastTriggerTime = now; lastWasKick = fireKick
-                        if fireKick { lastKickTime = now }
+                    if kind != .none && drive >= 0.08 {
+                        lastTriggerTime = now
+                        lastWasKick = (kind == .kick)
+                        if kind == .kick { lastKickTime = now }
+                        if kind == .crispHigh { lastHighTime = now }
                     }
                 }
             }
-            return (normBass, max(normBass, normVocal * 0.8), fireKick, fireAccent, drive, bassRatio > 1.55)
+            return (normBass, max(normBass, max(normVocal * 0.82, normHigh * 0.55)), kind, drive, sharp)
         }
 
         onRhythmLevels?(rhythm.bass, rhythm.overall)
-        guard active, (rhythm.fireKick || rhythm.fireAccent) else { return }
+        guard active, rhythm.kind != .none else { return }
+        let scaled = min(1.0, rhythm.drive * cfg.intensity.amplitudeScale)
         workQueue.async { [weak self] in
-            self?.ensureEngineStarted()
-            self?.playPulse(strength: min(1.0, rhythm.drive * cfg.intensity.amplitudeScale), isKick: rhythm.fireKick, isSharp: rhythm.sharp)
+            guard let self else { return }
+            self.ensureEngineStarted()
+            switch rhythm.kind {
+            case .kick: self.playKickPulse(strength: scaled, isSharp: rhythm.sharp)
+            case .vocal: self.playVocalPulse(strength: scaled, isSharp: rhythm.sharp)
+            case .crispHigh: self.playCrispTick(strength: scaled)
+            case .none: break
+            }
         }
     }
 
     private func reconcileEngine() {
         let (shouldRun, pauseLPM) = lock.withLock { (isPlaying && config.enabled, config.pauseOnLowPowerMode) }
         if !shouldRun || (pauseLPM && ProcessInfo.processInfo.isLowPowerModeEnabled) {
-            engine?.stop(completionHandler: nil)
+            if engineStarted {
+                engineStarted = false
+                engine?.stop(completionHandler: nil)
+            }
         } else {
             ensureEngineStarted()
         }
@@ -184,24 +306,139 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     private func ensureEngineStarted() {
         guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
         if engine == nil {
-            engine = try? CHHapticEngine()
-            engine?.isAutoShutdownEnabled = true
-            engine?.resetHandler = { [weak self] in try? self?.engine?.start() }
+            guard let created = try? CHHapticEngine() else { return }
+            // Keep CoreHaptics purely tactile so it never interferes with AVAudioEngine routing.
+            created.playsHapticsOnly = true
+            created.isAutoShutdownEnabled = true
+            created.stoppedHandler = { [weak self] _ in
+                guard let self else { return }
+                self.workQueue.async { [weak self] in
+                    self?.engineStarted = false
+                }
+            }
+            created.resetHandler = { [weak self] in
+                guard let self else { return }
+                self.workQueue.async { [weak self] in
+                    guard let self else { return }
+                    self.engineStarted = false
+                    self.reconcileEngine()
+                }
+            }
+            engine = created
         }
-        try? engine?.start()
+        guard !engineStarted else { return }
+        do {
+            try engine?.start()
+            engineStarted = true
+        } catch {
+            engineStarted = false
+        }
     }
 
-    private func playPulse(strength: Float, isKick: Bool, isSharp: Bool) {
+    /// Layered kick drum: crisp tactile transient snap + decaying low-sharpness sub-bass tail.
+    private func playKickPulse(strength: Float, isSharp: Bool) {
         guard let engine else { return }
-        let intensity = CHHapticEventParameter(parameterID: .hapticIntensity, value: max(0.18, min(1.0, strength)))
-        let sharpness = CHHapticEventParameter(parameterID: .hapticSharpness, value: isSharp ? 0.82 : (isKick ? 0.35 : 0.60))
-        let event: CHHapticEvent
-        if isKick {
-            event = CHHapticEvent(eventType: .hapticContinuous, parameters: [intensity, sharpness], relativeTime: 0, duration: isSharp ? 0.055 : 0.042)
+        let clamped = max(0.24, min(1.0, strength))
+        let bodyDuration: TimeInterval = isSharp ? 0.072 : 0.056
+        let attack = CHHapticEvent(
+            eventType: .hapticTransient,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: isSharp ? 0.84 : 0.62),
+            ],
+            relativeTime: 0
+        )
+        let body = CHHapticEvent(
+            eventType: .hapticContinuous,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.86),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.20),
+            ],
+            relativeTime: 0.008,
+            duration: bodyDuration
+        )
+        let decayCurve = CHHapticParameterCurve(
+            parameterID: .hapticIntensityControl,
+            controlPoints: [
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0.0, value: 1.0),
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0.014, value: 0.90),
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0.008 + bodyDuration, value: 0.08),
+            ],
+            relativeTime: 0
+        )
+        guard let pattern = try? CHHapticPattern(events: [attack, body], parameterCurves: [decayCurve]),
+              let player = try? engine.makePlayer(with: pattern) else { return }
+        try? player.start(atTime: 0)
+    }
+
+    /// Expressive vocal accent: crisp phrasing transient on strong onsets or warm mellow swell.
+    private func playVocalPulse(strength: Float, isSharp: Bool) {
+        guard let engine else { return }
+        let clamped = max(0.18, min(0.95, strength))
+        let events: [CHHapticEvent]
+        var curves: [CHHapticParameterCurve] = []
+        if isSharp {
+            events = [
+                CHHapticEvent(
+                    eventType: .hapticTransient,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.68),
+                    ],
+                    relativeTime: 0
+                ),
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.45),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.34),
+                    ],
+                    relativeTime: 0.006,
+                    duration: 0.032
+                ),
+            ]
         } else {
-            event = CHHapticEvent(eventType: .hapticTransient, parameters: [intensity, sharpness], relativeTime: 0)
+            events = [
+                CHHapticEvent(
+                    eventType: .hapticContinuous,
+                    parameters: [
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.72),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.30),
+                    ],
+                    relativeTime: 0,
+                    duration: 0.044
+                )
+            ]
+            curves = [
+                CHHapticParameterCurve(
+                    parameterID: .hapticIntensityControl,
+                    controlPoints: [
+                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.0, value: 0.35),
+                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.015, value: 1.0),
+                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.044, value: 0.12),
+                    ],
+                    relativeTime: 0
+                )
+            ]
         }
-        guard let pattern = try? CHHapticPattern(events: [event], parameters: []),
+        guard let pattern = try? CHHapticPattern(events: events, parameterCurves: curves),
+              let player = try? engine.makePlayer(with: pattern) else { return }
+        try? player.start(atTime: 0)
+    }
+
+    /// Ultra-crisp hi-hat / snare sparkle micro-tap for Whole Song mode.
+    private func playCrispTick(strength: Float) {
+        guard let engine else { return }
+        let clamped = max(0.16, min(0.68, strength))
+        let tick = CHHapticEvent(
+            eventType: .hapticTransient,
+            parameters: [
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.92),
+            ],
+            relativeTime: 0
+        )
+        guard let pattern = try? CHHapticPattern(events: [tick], parameters: []),
               let player = try? engine.makePlayer(with: pattern) else { return }
         try? player.start(atTime: 0)
     }

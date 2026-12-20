@@ -33,16 +33,17 @@ public struct LibraryView: View {
                     }
                 }
 
-                Button { onOpenEQ() } label: {
+                Button { UIHaptics.tap(); onOpenEQ() } label: {
                     Label("15-Band EQ & AutoEQ", systemImage: "slider.vertical.3")
                 }
-                Button { onOpenJam() } label: {
+                Button { UIHaptics.tap(); onOpenJam() } label: {
                     Label("Listen Together", systemImage: "person.2.wave.2")
                 }
-                Button { showImporter = true } label: {
+                Button { UIHaptics.tap(); showImporter = true } label: {
                     Label("Import from Spotify / Apple Music / CSV", systemImage: "square.and.arrow.down.on.square")
                 }
                 Button {
+                    UIHaptics.tap()
                     Task { await library.syncWithYouTubeMusic() }
                 } label: {
                     HStack {
@@ -73,6 +74,7 @@ public struct LibraryView: View {
                     ForEach(library.downloads) { dl in
                         HStack(spacing: 12) {
                             Button {
+                                UIHaptics.tap()
                                 player.playTrack(dl.toPlayableTrack(), queue: library.downloads.map { $0.toPlayableTrack() }, sourceLabel: "Downloads")
                             } label: {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -98,7 +100,7 @@ public struct LibraryView: View {
                             .accessibilityLabel("Edit Tags")
                         }
                         .swipeActions {
-                            Button(role: .destructive) { library.deleteDownload(trackKey: dl.trackKey) } label: {
+                            Button(role: .destructive) { UIHaptics.warning(); library.deleteDownload(trackKey: dl.trackKey) } label: {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
@@ -122,7 +124,7 @@ public struct LibraryView: View {
                             }
                         }
                         .swipeActions {
-                            Button(role: .destructive) { library.deletePlaylist(id: pl.id) } label: {
+                            Button(role: .destructive) { UIHaptics.warning(); library.deletePlaylist(id: pl.id) } label: {
                                 Label("Delete", systemImage: "trash")
                             }
                         }
@@ -145,7 +147,7 @@ public struct LibraryView: View {
             TextField("Playlist title", text: $newPlaylistTitle)
             Button("Create") {
                 let name = newPlaylistTitle.trimmingCharacters(in: .whitespaces)
-                if !name.isEmpty { library.createPlaylist(title: name) }
+                if !name.isEmpty { UIHaptics.success(); library.createPlaylist(title: name) }
                 newPlaylistTitle = ""
             }
             Button("Cancel", role: .cancel) { newPlaylistTitle = "" }
@@ -214,9 +216,11 @@ public struct LibraryView: View {
             case .csv:
                 res = await library.importCSVPlaylist(title: "CSV Import", csv: importInput)
             }
+            UIHaptics.success()
             importStatus = "Imported \(res.matchedCount) of \(res.totalRows) tracks into \(res.suggestedTitle)."
             importProgress = nil
         } catch {
+            UIHaptics.error()
             importStatus = "Failed: \(error.localizedDescription)"
             importProgress = nil
         }
