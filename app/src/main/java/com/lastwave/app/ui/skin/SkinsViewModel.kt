@@ -56,6 +56,20 @@ class SkinsViewModel @Inject constructor(
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
 
+    /** [value] null goes back to the skin's default. */
+    fun setSetting(skinId: String, setting: String, value: String?) = viewModelScope.launch {
+        withContext(NonCancellable) { store.setSetting(skinId, setting, value) }
+    }
+
+    fun setPicture(skinId: String, setting: String, uri: Uri) = viewModelScope.launch {
+        withContext(NonCancellable) { runCatching { store.setPicture(skinId, setting, uri) } }
+            .onFailure { _notice.value = ImportNotice.PictureFailed }
+    }
+
+    fun resetSettings(skinId: String) = viewModelScope.launch {
+        withContext(NonCancellable) { store.resetSettings(skinId) }
+    }
+
     // A half-deleted folder would linger if the screen closed mid-delete.
     fun delete(id: String) = viewModelScope.launch {
         withContext(NonCancellable) { store.delete(id) }
@@ -68,6 +82,7 @@ class SkinsViewModel @Inject constructor(
     sealed interface ImportNotice {
         data class Installed(val name: String) : ImportNotice
         data class Failed(val reason: String?) : ImportNotice
+        data object PictureFailed : ImportNotice
         data object TurnedOffAfterCrashes : ImportNotice
     }
 }
