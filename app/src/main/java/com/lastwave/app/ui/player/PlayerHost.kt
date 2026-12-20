@@ -840,6 +840,8 @@ internal fun ExpandedPlayer(
             onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
             onCollapse = onCollapse,
             isOpen = isOpen,
+            lyrics = lyricsState,
+            lyricsOffsetMs = lyricsOffsetMs,
         )
         return
     }

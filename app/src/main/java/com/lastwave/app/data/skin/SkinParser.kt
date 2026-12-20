@@ -208,6 +208,7 @@ object SkinParser {
             visualizer = visualizer(o.obj("visualizer")),
             overlay = o.path("overlay"),
             backgroundShader = shader(o["backgroundShader"]),
+            animations = SkinMotionParser.animations(o.obj("animations")),
         )
     }
 
@@ -261,6 +262,7 @@ object SkinParser {
             } ?: emptyList(),
             group = o.string("group")?.take(32),
             hidden = o.bool("hidden") ?: false,
+            motion = SkinMotionParser.element(o),
         )
     }
 
@@ -300,6 +302,9 @@ object SkinParser {
             image = o.path("image"),
             blur = o.float("blur")?.coerceIn(0f, 100f) ?: 0f,
             dim = o.float("dim")?.coerceIn(0f, 1f) ?: 0f,
+            opacity = o.float("opacity")?.coerceIn(0f, 1f) ?: 1f,
+            loop = SkinMotionParser.backgroundLoop(o["animation"]),
+            layers = SkinMotionParser.layers(o, ::background),
         )
     }
 

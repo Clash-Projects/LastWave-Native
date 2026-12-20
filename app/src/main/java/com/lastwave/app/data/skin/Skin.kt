@@ -159,6 +159,7 @@ data class SkinElement(
     val group: String? = null,
     /** Starts out hidden until something toggles its [group]. */
     val hidden: Boolean = false,
+    val motion: SkinElementMotion? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
@@ -175,6 +176,10 @@ data class SkinBackground(
     val image: String? = null,
     val blur: Float = 0f,
     val dim: Float = 0f,
+    val opacity: Float = 1f,
+    val loop: SkinBackgroundLoop? = null,
+    /** Drawn over [color] instead of this background's own [type]; [dim] covers them all. */
+    val layers: List<SkinBackground> = emptyList(),
 )
 
 enum class SkinArtworkShape { ROUNDED, SQUARE, CIRCLE }
@@ -256,4 +261,6 @@ data class SkinPlayer(
     /** Picture drawn over the whole player, never taking touches. */
     val overlay: String? = null,
     val backgroundShader: SkinShaderRef? = null,
+    /** Keyframe animations by name, for the elements to use. */
+    val animations: Map<String, SkinAnimation> = emptyMap(),
 )
