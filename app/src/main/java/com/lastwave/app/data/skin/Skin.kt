@@ -27,6 +27,7 @@ data class Skin(
     /** App pages the skin draws itself, some in place of LastWave's. */
     val pages: List<SkinAppPage> = emptyList(),
     val startup: SkinStartup? = null,
+    val settings: List<SkinSetting> = emptyList(),
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
