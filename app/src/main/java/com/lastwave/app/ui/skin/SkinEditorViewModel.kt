@@ -6,6 +6,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.skin.Skin
+import com.lastwave.app.data.skin.SkinHistory
 import com.lastwave.app.data.skin.SkinParser
 import com.lastwave.app.data.skin.SkinStore
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -46,18 +49,46 @@ class SkinEditorViewModel @Inject constructor(
     private val _notice = MutableStateFlow<Boolean?>(null)
     val notice: StateFlow<Boolean?> = _notice.asStateFlow()
 
+    private val history = SkinHistory()
+    private val turn = Mutex()
+
+    /** Whether there is something to undo, and to redo. */
+    private val _steps = MutableStateFlow(false to false)
+    val steps: StateFlow<Pair<Boolean, Boolean>> = _steps.asStateFlow()
+
     init {
         saving {
             store.refresh()
             store.setActive(id)
-            val player = store.manifest(id)?.get("player") as? JsonObject
-            _pages.value = player?.let(SkinParser::rawPages).orEmpty()
-                .map { page -> (page as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty() }
+            store.dropUnusedFiles(id)
+            readPages()
         }
     }
 
+    private suspend fun readPages() {
+        val player = store.manifest(id)?.get("player") as? JsonObject
+        _pages.value = player?.let(SkinParser::rawPages).orEmpty()
+            .map { page -> (page as? JsonArray)?.filterIsInstance<JsonObject>().orEmpty() }
+    }
+
+    /** Undoes the last change, or redoes the last undone one. */
+    fun step(back: Boolean) {
+        saving {
+            turn.withLock {
+                history.step(back) { store.edit(id, it) }
+                readPages()
+                _steps.value = history.canUndo to history.canRedo
+            }
+        }
+    }
+
+    private suspend fun edit(patch: JsonObject) = turn.withLock {
+        history.record(patch, store.edit(id, patch))
+        _steps.value = history.canUndo to history.canRedo
+    }
+
     fun set(path: String, value: JsonElement) {
-        saving { store.edit(id, SkinParser.patchOf(path, value)) }
+        saving { edit(SkinParser.patchOf(path, value)) }
     }
 
     fun set(path: String, value: String?) {
@@ -79,20 +110,27 @@ class SkinEditorViewModel @Inject constructor(
     fun setFile(path: String, slot: String, uri: Uri, also: JsonObject? = null) {
         saving {
             val file = JsonPrimitive(store.addFile(id, slot, uri))
-            store.edit(id, SkinParser.merge(SkinParser.patchOf(path, file), also))
+            edit(SkinParser.merge(SkinParser.patchOf(path, file), also))
         }
     }
 
     /** Shown at once; the file follows. */
     fun setPage(index: Int, elements: List<JsonObject>) {
+        val patch = pagePatch(index, elements)
+        saving { edit(patch) }
+    }
+
+    private fun pagePatch(index: Int, elements: List<JsonObject>): JsonObject {
         val next = _pages.value.toMutableList().also { if (index < it.size) it[index] = elements else it.add(elements) }
         _pages.value = next
-        set("player.pages", JsonArray(next.map { JsonArray(it) }))
+        return SkinParser.patchOf("player.pages", JsonArray(next.map { JsonArray(it) }))
     }
 
     fun setFree(on: Boolean) {
-        if (on && _pages.value.all { it.isEmpty() }) setPage(0, StarterPage)
-        set("player.free", on)
+        val free = SkinParser.patchOf("player.free", JsonPrimitive(on))
+        // One patch, so one undo takes back both.
+        val patch = if (on && _pages.value.all { it.isEmpty() }) SkinParser.merge(pagePatch(0, StarterPage), free) else free
+        saving { edit(patch) }
     }
 
     fun export(uri: Uri) {
