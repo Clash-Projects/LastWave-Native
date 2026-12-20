@@ -839,7 +839,9 @@ internal fun ExpandedPlayer(
         return
     }
     val skinLyrics = skin?.theme?.lyrics
-    if (skin != null && skinLyrics != null && currentTab == FullPlayerTab.LYRICS) {
+    // LastWave's own player opens lyrics inside Now Playing, not as the tab.
+    val lyricsOpen = currentTab == FullPlayerTab.LYRICS || (currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics)
+    if (skin != null && skinLyrics != null && lyricsOpen) {
         com.lastwave.app.ui.skin.SkinTerminalLyrics(
             skin = skin,
             spec = skinLyrics,
@@ -848,7 +850,10 @@ internal fun ExpandedPlayer(
             state = state,
             player = viewModel.player,
             lyricsOffsetMs = lyricsOffsetMs,
-            onClose = { onTabChange(FullPlayerTab.NOW_PLAYING) },
+            onClose = {
+                onPlayerLyricsChange(false)
+                onTabChange(FullPlayerTab.NOW_PLAYING)
+            },
         )
         return
     }
