@@ -103,6 +103,8 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
             SkinPlayerElement.BOX -> Box(
                 Modifier.fillMaxSize().background(element.color?.toColor() ?: Color.Black, RoundedCornerShape(element.corner.dp)),
             )
+            SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
+            SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -242,6 +244,7 @@ private fun skinText(template: String, page: SkinPage): String {
         second
     } else 0L
     val clock = if ("{clock}" in template) rememberClock() else ""
+    val lyrics = rememberLyricTokens(template, page)
     val duration = (track.durationMs?.takeIf { it > 0 } ?: state.durationMs) / 1000
     return fillSkinText(template) { token ->
         when (token) {
@@ -256,7 +259,7 @@ private fun skinText(template: String, page: SkinPage): String {
             "count" -> "${state.queue.size}"
             "codec" -> state.audioCodec.orEmpty()
             "clock" -> clock
-            else -> null
+            else -> lyrics[token]
         }
     }
 }
@@ -280,4 +283,4 @@ private val Token = Regex("\\{([a-z]+)\\}")
 internal fun fillSkinText(template: String, value: (String) -> String?): String =
     Token.replace(template) { value(it.groupValues[1]) ?: it.value }
 
-private fun minutes(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)
+internal fun minutes(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)

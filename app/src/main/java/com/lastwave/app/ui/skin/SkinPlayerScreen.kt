@@ -112,6 +112,7 @@ internal fun SkinPlayerScreen(
     onOpenQueue: () -> Unit,
     onCollapse: () -> Unit,
     isOpen: Boolean,
+    lyrics: SkinLyricsSource? = null,
 ) {
     val track = state.current ?: return
     val foreground = spec.foreground?.toColor() ?: Color.White
@@ -122,6 +123,7 @@ internal fun SkinPlayerScreen(
         skin, spec, state, track, progressState, player, foreground, accent, isLiked,
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
         onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse, toggled,
+        lyrics = lyrics,
     )
     val beat = rememberSkinBeat(page.active, enabled = spec.followsMusic, spectrum = spec.hasVisualizer)
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
@@ -189,6 +191,7 @@ internal class SkinPage(
     val onOpenQueue: () -> Unit,
     val onCollapse: () -> Unit,
     private val toggled: MutableMap<String, Boolean>,
+    val lyrics: SkinLyricsSource? = null,
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
@@ -221,7 +224,8 @@ internal class SkinPage(
 @Composable
 internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkWidth: Float = page.spec.artwork.size) = with(page) {
     when (element) {
-        SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> Unit
+        SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX,
+        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE -> Unit
         SkinPlayerElement.TOP_BAR -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onCollapse)
             Spacer(Modifier.weight(1f))

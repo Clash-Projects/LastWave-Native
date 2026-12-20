@@ -126,6 +126,7 @@ internal fun SkinArranger(player: SkinPlayer, viewModel: SkinEditorViewModel) {
                 put("width", JsonPrimitive(0.5f))
                 put("height", JsonPrimitive(0.1f))
             }
+            if (type == "lyrics" || type == "queue") put("height", JsonPrimitive(0.4f))
         }
         viewModel.setPage(pageIndex, raw + JsonObject(part))
         selected = raw.size
@@ -232,7 +233,7 @@ private fun PartControls(element: SkinElement, onChange: (String, JsonElement) -
             ColorRow(R.string.skin_ed_color, element.color, Color.White) { onChange("color", JsonPrimitive(it.orEmpty())) }
         }
         Amount(R.string.skin_ed_width, element.width ?: 0.88f, 0.05f..1f) { onChange("width", JsonPrimitive(it)) }
-        if (element.type == SkinPlayerElement.BOX || element.type == SkinPlayerElement.VISUALIZER) {
+        if (element.type in SizedParts) {
             Amount(R.string.skin_ed_height, element.height ?: 0.1f, 0.005f..1f) { onChange("height", JsonPrimitive(it)) }
         }
         Amount(R.string.skin_ed_rotation, element.rotation, 0f..359f) { onChange("rotation", JsonPrimitive(it)) }
@@ -243,4 +244,6 @@ private fun PartControls(element: SkinElement, onChange: (String, JsonElement) -
 private const val PREVIEW_SCALE = 0.7f
 private const val TYPING_PAUSE_MS = 400L
 
-private val AddableParts = listOf("text", "box", "visualizer", "artwork", "info", "seekbar", "controls", "actions", "topbar")
+private val SizedParts =
+    setOf(SkinPlayerElement.BOX, SkinPlayerElement.VISUALIZER, SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE)
+private val AddableParts = listOf("text", "box", "visualizer", "artwork", "info", "seekbar", "controls", "actions", "topbar", "lyrics", "queue")
