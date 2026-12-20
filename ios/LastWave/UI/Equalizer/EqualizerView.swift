@@ -3,10 +3,11 @@ import SwiftUI
 public struct EqualizerView: View {
     @Environment(AppSettingsStore.self) private var settings
     @Environment(PlayerStore.self) private var player
+    @Environment(EQManager.self) private var eqManager
     @Environment(\.dismiss) private var dismiss
 
     let theme: ResolvedTheme
-    @State private var draftEQ: EqualizerSettings = AppSettingsStore.shared.equalizer
+    @State private var draftEQ: EqualizerSettings = EQManager.shared.settings
     @State private var autoEqQuery = ""
     @State private var autoEqResults: [AutoEqEntry] = []
     @State private var isSearchingAutoEq = false
@@ -29,6 +30,8 @@ public struct EqualizerView: View {
                     .padding(12)
                     .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
 
+                clarityAndEnhancementsSection
+
                 preampRow
 
                 bandSliders
@@ -45,11 +48,9 @@ public struct EqualizerView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Reset") {
                     UIHaptics.warning()
-                    draftEQ.gainsDb = EqPreset.flat.gainsDb
-                    draftEQ.preampDb = 0
-                    draftEQ.presetName = EqPreset.flat.name
-                    draftEQ.activeAutoEqName = nil
-                    apply()
+                    eqManager.reset()
+                    draftEQ = eqManager.settings
+                    player.applyEqualizer(draftEQ)
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
@@ -60,7 +61,7 @@ public struct EqualizerView: View {
             TextField("Preset name", text: $newPresetName)
             Button("Save") {
                 player.applyEqualizer(draftEQ)
-                if settings.saveUserEqPreset(name: newPresetName) { UIHaptics.success(); draftEQ = settings.equalizer }
+                if settings.saveUserEqPreset(name: newPresetName) { UIHaptics.success(); draftEQ = settings.equalizer; eqManager.settings = draftEQ }
                 newPresetName = ""
             }
             Button("Cancel", role: .cancel) { newPresetName = "" }
@@ -74,9 +75,8 @@ public struct EqualizerView: View {
                     Button("Parse & Apply") {
                         if let parsed = PeqMath.parseParametricEqText(importText) {
                             UIHaptics.success()
-                            settings.applyAutoEq(name: "Imported PEQ", peq: parsed)
-                            draftEQ = settings.equalizer
-                            player.applyEqualizer(draftEQ)
+                            eqManager.applyAutoEq(name: "Imported PEQ", peq: parsed)
+                            draftEQ = eqManager.settings
                             showImportText = false
                         }
                     }
@@ -123,6 +123,52 @@ public struct EqualizerView: View {
                 ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 4, y: pt.y - 4, width: 8, height: 8)), with: .color(draftEQ.enabled ? theme.accent : .secondary))
             }
         }
+    }
+
+    private var clarityAndEnhancementsSection: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Toggle("Studio Master Clarity", isOn: $draftEQ.studioMasterClarityEnabled)
+                .font(.subheadline.weight(.semibold))
+                .tint(theme.accent)
+                .onChange(of: draftEQ.studioMasterClarityEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); apply() }
+
+            if draftEQ.studioMasterClarityEnabled {
+                Picker("Output Profile", selection: $draftEQ.clarityPresetIndex) {
+                    ForEach(ClarityPreset.all) { preset in
+                        Text(preset.displayName).tag(preset.index)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: draftEQ.clarityPresetIndex) { _, _ in UIHaptics.selection(); apply() }
+                Text(ClarityPreset.fromIndex(draftEQ.clarityPresetIndex).description)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Bass Boost (72 Hz Shelf)").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text(String(format: "+%.1f dB", draftEQ.bassBoostDb)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                Slider(value: $draftEQ.bassBoostDb, in: 0...12, step: 0.5)
+                    .tint(theme.accent)
+                    .onChange(of: draftEQ.bassBoostDb) { _, val in UIHaptics.sliderDetent(id: -2, value: Double(val)); apply() }
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text("Spatial / Virtualizer").font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Text("\(Int(draftEQ.virtualizerMix))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                Slider(value: $draftEQ.virtualizerMix, in: 0...100, step: 5)
+                    .tint(theme.accent)
+                    .onChange(of: draftEQ.virtualizerMix) { _, val in UIHaptics.sliderDetent(id: -3, value: Double(val)); apply() }
+            }
+        }
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var preampRow: some View {
@@ -248,7 +294,7 @@ public struct EqualizerView: View {
         .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private func apply() { player.applyEqualizer(draftEQ) }
+    private func apply() { eqManager.settings = draftEQ }
 
     private func searchAutoEq() async {
         isSearchingAutoEq = true; autoEqError = nil; defer { isSearchingAutoEq = false }
@@ -259,9 +305,8 @@ public struct EqualizerView: View {
     private func applyAutoEqEntry(_ entry: AutoEqEntry) async {
         do {
             let peq = try await AutoEqCatalog.shared.fetchProfile(for: entry)
-            settings.applyAutoEq(name: entry.name, peq: peq)
-            draftEQ = settings.equalizer
-            player.applyEqualizer(draftEQ)
+            eqManager.applyAutoEq(name: entry.name, peq: peq)
+            draftEQ = eqManager.settings
             UIHaptics.success()
             player.showToast("Applied AutoEQ: \(entry.name)")
         } catch {

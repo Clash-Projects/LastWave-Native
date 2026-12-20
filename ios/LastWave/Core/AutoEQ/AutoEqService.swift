@@ -121,6 +121,27 @@ public struct PeqSettings: Codable, Equatable, Sendable {
     }
 }
 
+/// Output preset trims for Studio Master Clarity, ported 1:1 from ClarityPresets.kt.
+public struct ClarityPreset: Identifiable, Sendable, Equatable {
+    public var id: Int { index }
+    public let index: Int
+    public let key: String
+    public let displayName: String
+    public let description: String
+    /// Stage order 0..7: sub-HPF, bass(72Hz), low-mid(280Hz), boxiness(750Hz), presence(3.4kHz), air(10.5kHz), mono-bass, exciter.
+    public let trimsDb: [Float]
+
+    public static let reference = ClarityPreset(index: 0, key: "reference", displayName: "Reference", description: "Unmodified Studio Master curve.", trimsDb: [0, 0, 0, 0, 0, 0, 0, 0])
+    public static let speaker = ClarityPreset(index: 1, key: "speaker", displayName: "Speaker", description: "Gentler 72 Hz (-1.5 dB) and air (-0.5 dB) for small drivers.", trimsDb: [0, -1.5, 0, 0, 0, -0.5, 0, 0])
+    public static let headphone = ClarityPreset(index: 2, key: "headphone", displayName: "Headphone", description: "Lighter bass (-0.5 dB) and softer presence (-1.0 dB).", trimsDb: [0, -0.5, 0, 0, -1.0, 0, 0, 0])
+    public static let dac = ClarityPreset(index: 3, key: "dac", displayName: "DAC", description: "Calmer air (-1.5 dB) and exciter (-1.0 dB) for revealing chains.", trimsDb: [0, 0, 0, 0, 0, -1.5, 0, -1.0])
+    public static let all: [ClarityPreset] = [reference, speaker, headphone, dac]
+
+    public static func fromIndex(_ idx: Int) -> ClarityPreset {
+        all.first { $0.index == idx } ?? reference
+    }
+}
+
 public struct EqualizerSettings: Codable, Equatable, Sendable {
     public var enabled: Bool
     public var presetName: String
@@ -129,12 +150,53 @@ public struct EqualizerSettings: Codable, Equatable, Sendable {
     public var userPresets: [EqPreset]
     public var activeAutoEqName: String?
     public var peqFilters: [PeqFilter]
+    public var bassBoostDb: Float
+    public var virtualizerMix: Float
+    public var studioMasterClarityEnabled: Bool
+    public var clarityPresetIndex: Int
 
-    public init(enabled: Bool = false, presetName: String = EqPreset.flat.name, gainsDb: [Float] = EqPreset.flat.gainsDb, preampDb: Float = 0, userPresets: [EqPreset] = [], activeAutoEqName: String? = nil, peqFilters: [PeqFilter] = []) {
+    public init(
+        enabled: Bool = false,
+        presetName: String = EqPreset.flat.name,
+        gainsDb: [Float] = EqPreset.flat.gainsDb,
+        preampDb: Float = 0,
+        userPresets: [EqPreset] = [],
+        activeAutoEqName: String? = nil,
+        peqFilters: [PeqFilter] = [],
+        bassBoostDb: Float = 0,
+        virtualizerMix: Float = 0,
+        studioMasterClarityEnabled: Bool = false,
+        clarityPresetIndex: Int = ClarityPreset.reference.index
+    ) {
         self.enabled = enabled; self.presetName = presetName
         self.gainsDb = gainsDb.count == 15 ? gainsDb : EqPreset.flat.gainsDb
         self.preampDb = preampDb; self.userPresets = userPresets
         self.activeAutoEqName = activeAutoEqName; self.peqFilters = peqFilters
+        self.bassBoostDb = max(0, min(12, bassBoostDb))
+        self.virtualizerMix = max(0, min(100, virtualizerMix))
+        self.studioMasterClarityEnabled = studioMasterClarityEnabled
+        self.clarityPresetIndex = max(0, min(ClarityPreset.all.count - 1, clarityPresetIndex))
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, presetName, gainsDb, preampDb, userPresets, activeAutoEqName, peqFilters
+        case bassBoostDb, virtualizerMix, studioMasterClarityEnabled, clarityPresetIndex
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        self.presetName = try c.decodeIfPresent(String.self, forKey: .presetName) ?? EqPreset.flat.name
+        let g = try c.decodeIfPresent([Float].self, forKey: .gainsDb) ?? EqPreset.flat.gainsDb
+        self.gainsDb = g.count == 15 ? g : EqPreset.flat.gainsDb
+        self.preampDb = try c.decodeIfPresent(Float.self, forKey: .preampDb) ?? 0
+        self.userPresets = try c.decodeIfPresent([EqPreset].self, forKey: .userPresets) ?? []
+        self.activeAutoEqName = try c.decodeIfPresent(String.self, forKey: .activeAutoEqName)
+        self.peqFilters = try c.decodeIfPresent([PeqFilter].self, forKey: .peqFilters) ?? []
+        self.bassBoostDb = max(0, min(12, try c.decodeIfPresent(Float.self, forKey: .bassBoostDb) ?? 0))
+        self.virtualizerMix = max(0, min(100, try c.decodeIfPresent(Float.self, forKey: .virtualizerMix) ?? 0))
+        self.studioMasterClarityEnabled = try c.decodeIfPresent(Bool.self, forKey: .studioMasterClarityEnabled) ?? false
+        self.clarityPresetIndex = max(0, min(ClarityPreset.all.count - 1, try c.decodeIfPresent(Int.self, forKey: .clarityPresetIndex) ?? 0))
     }
 }
 

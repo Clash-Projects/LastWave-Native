@@ -44,6 +44,7 @@ public final class PlayerStore {
         self.engine = engine; self.settings = settings; self.library = library
         wireCallbacks()
         engine.applyEqualizer(settings.equalizer)
+        engine.setReplayGain(trackGainDb: 0, enabled: settings.replayGainEnabled)
         engine.setSkipSilenceEnabled(settings.skipSilenceEnabled)
         engine.setAutomix(enabled: settings.automixEnabled, crossfadeSeconds: settings.crossfadeSeconds, mixShape: settings.mixShape)
         MusicHapticsEngine.shared.updateConfig(settings.musicHaptics)
@@ -351,6 +352,12 @@ public final class PlayerStore {
         engine.setSkipSilenceEnabled(settings.skipSilenceEnabled)
     }
 
+    public func applyAudioPreferences() {
+        engine.setReplayGain(trackGainDb: 0, enabled: settings.replayGainEnabled)
+        engine.configureAudioSession(preferredHiRes: settings.preferredHiResOutput)
+        applyAutomixSettings()
+    }
+
     // MARK: - Home & Search
 
     public func refreshHome() async {
@@ -455,8 +462,8 @@ public final class PlayerStore {
         let next = state.queue[nextIdx]
         guard let resolved = try? await LosslessMusicService.shared.resolveBestStream(
             for: next, tier: settings.qualityTier, addons: settings.addons, raceMode: settings.addonRaceEnabled
-        ), !resolved.isHLS else { return }
-        await engine.queueNext(track: next, streamURL: resolved.url, headers: resolved.requestHeaders)
+        ) else { return }
+        await engine.queueNext(track: next, streamURL: resolved.url, headers: resolved.requestHeaders, isHLS: resolved.isHLS)
     }
 
     public func createJamRoom(name: String, mode: JamRoomMode) {

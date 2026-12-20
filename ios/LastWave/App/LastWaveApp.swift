@@ -15,7 +15,10 @@ struct LastWaveApp: App {
     init() {
         let c = try? LastWaveDatabase.makeContainer()
         self.container = c
-        if let c { LibraryStore.shared.attachContainer(c) }
+        if let c {
+            LibraryStore.shared.attachContainer(c)
+            Task { await LyricsRepository.shared.attachContainer(c) }
+        }
     }
 
     var body: some Scene {

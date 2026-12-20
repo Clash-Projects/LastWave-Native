@@ -202,6 +202,147 @@ public actor InnerTubeAPI {
         return Self.parseEntities(from: root, defaultKind: .playlist)
     }
 
+    // MARK: - YouTube Music Lyrics Tab & Timed Captions (Ported from InnerTubeMusicApi.kt)
+
+    public struct YouTubeTimedLyricEntry: Sendable, Equatable {
+        public let startMs: Int64
+        public let durationMs: Int64
+        public let line: String
+    }
+
+    public struct YouTubeMusicTabLyrics: Sendable, Equatable {
+        public let timedEntries: [YouTubeTimedLyricEntry]
+        public let untimedText: String?
+    }
+
+    public func fetchLyricsTabContent(videoId: String) async -> YouTubeMusicTabLyrics? {
+        let id = videoId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard id.count == 11 else { return nil }
+        guard let next = try? await post(
+            endpoint: "next",
+            base: InnerTubeConstants.musicAPI,
+            body: ["videoId": id, "isAudioOnly": true],
+            authenticated: false
+        ) else { return nil }
+
+        var tabs: [[String: Any]] = []
+        Self.walkDictionaries(next) { d in
+            if let tab = d["tabRenderer"] as? [String: Any] { tabs.append(tab) }
+        }
+        let lyricsTab = tabs.first { tab in
+            let title = Self.runsText(tab["title"]) ?? (tab["title"] as? String) ?? ""
+            return title.localizedCaseInsensitiveContains("lyrics")
+        }
+        func firstBrowseEndpoint(in node: Any) -> [String: Any]? {
+            var found: [String: Any]?
+            Self.walkDictionaries(node) { d in
+                if found == nil, let ep = d["browseEndpoint"] as? [String: Any] { found = ep }
+            }
+            return found
+        }
+        let endpoint = lyricsTab.flatMap(firstBrowseEndpoint)
+            ?? tabs.dropFirst().compactMap(firstBrowseEndpoint).first
+        guard let browseId = endpoint?["browseId"] as? String, !browseId.isEmpty else { return nil }
+        let params = endpoint?["params"] as? String
+        var browseBody: [String: Any] = ["browseId": browseId]
+        if let params, !params.isEmpty { browseBody["params"] = params }
+
+        // timedLyricsData is only served to unauthenticated mobile clients (ANDROID_MUSIC = "21").
+        if let baseMobile = PlayerClient.audioCatalog.first(where: { $0.name == "ANDROID_MUSIC" }) {
+            let mobileClient = PlayerClient(
+                name: baseMobile.name,
+                version: baseMobile.version,
+                apiKey: baseMobile.apiKey,
+                userAgent: baseMobile.userAgent,
+                osName: baseMobile.osName,
+                osVersion: baseMobile.osVersion,
+                androidSdkVersion: baseMobile.androidSdkVersion,
+                includeUserAgentInContext: true,
+                useMusicPlayerEndpoint: true
+            )
+            if let mobilePage = try? await post(
+                endpoint: "browse",
+                base: InnerTubeConstants.musicAPI,
+                body: browseBody,
+                client: mobileClient,
+                authenticated: false
+            ) {
+                let timed = Self.parseTimedLyricsPayload(from: mobilePage)
+                if !timed.isEmpty {
+                    return YouTubeMusicTabLyrics(
+                        timedEntries: timed,
+                        untimedText: timed.map(\.line).joined(separator: "\n")
+                    )
+                }
+                if let plain = Self.parseDescriptionShelfLyrics(from: mobilePage) {
+                    return YouTubeMusicTabLyrics(timedEntries: [], untimedText: plain)
+                }
+            }
+        }
+        if let webPage = try? await post(
+            endpoint: "browse",
+            base: InnerTubeConstants.musicAPI,
+            body: browseBody,
+            authenticated: false
+        ), let plain = Self.parseDescriptionShelfLyrics(from: webPage) {
+            return YouTubeMusicTabLyrics(timedEntries: [], untimedText: plain)
+        }
+        return nil
+    }
+
+    public func fetchTranscriptCues(videoId: String) async -> [(Int64, String)]? {
+        let id = videoId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard id.count == 11 else { return nil }
+        let idBytes = Array(id.utf8)
+        let proto = Data([0x0A, UInt8(idBytes.count)] + idBytes)
+        let params = proto.base64EncodedString()
+        guard let root = try? await post(
+            endpoint: "get_transcript",
+            base: InnerTubeConstants.musicAPI,
+            body: ["params": params],
+            authenticated: false
+        ) else { return nil }
+        var cues: [(Int64, String)] = []
+        Self.walkDictionaries(root) { d in
+            guard let cue = d["transcriptCueRenderer"] as? [String: Any],
+                  let startStr = cue["startOffsetMs"] as? String,
+                  let startMs = Int64(startStr) else { return }
+            let rawText = Self.runsText(cue["cue"]) ?? Self.findFirstString(in: cue["cue"] ?? [String: Any](), key: "simpleText") ?? ""
+            let text = rawText.trimmingCharacters(in: CharacterSet(charactersIn: " \n\t♪"))
+            if !text.isEmpty { cues.append((startMs, text)) }
+        }
+        let sorted = cues.sorted { $0.0 < $1.0 }
+        return sorted.isEmpty ? nil : sorted
+    }
+
+    private static func parseTimedLyricsPayload(from page: Any) -> [YouTubeTimedLyricEntry] {
+        var entries: [YouTubeTimedLyricEntry] = []
+        walkDictionaries(page) { d in
+            guard let arr = d["timedLyricsData"] as? [[String: Any]] else { return }
+            for entry in arr {
+                guard let cue = entry["cueRange"] as? [String: Any],
+                      let startStr = cue["startTimeMilliseconds"] as? String,
+                      let startMs = Int64(startStr), startMs >= 0 else { continue }
+                let endMs = (cue["endTimeMilliseconds"] as? String).flatMap(Int64.init)
+                let text = (entry["lyricLine"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                guard !text.isEmpty else { continue }
+                let span = (endMs != nil && endMs! > startMs) ? (endMs! - startMs) : 0
+                entries.append(YouTubeTimedLyricEntry(startMs: startMs, durationMs: span, line: text))
+            }
+        }
+        return entries.sorted { $0.startMs < $1.startMs }
+    }
+
+    private static func parseDescriptionShelfLyrics(from page: Any) -> String? {
+        var found: String?
+        walkDictionaries(page) { d in
+            guard found == nil, let shelf = d["musicDescriptionShelfRenderer"] as? [String: Any] else { return }
+            let text = runsText(shelf["description"])?.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let text, !text.isEmpty { found = text }
+        }
+        return found
+    }
+
     // MARK: - Stream Resolution (Exact Kotlin client order + iOS-native M4A/AAC/HLS priority + Cipher Deobfuscation)
 
     public func mediaStreamHeaders(client: PlayerClient, signedIn: Bool) async -> [String: String] {

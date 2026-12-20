@@ -25,13 +25,17 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private let mixerB = AVAudioMixerNode()
     private let preEQMixer = AVAudioMixerNode()
     private let eqNode = AVAudioUnitEQ(numberOfBands: 15)
+    private let bassBoostNode = AVAudioUnitEQ(numberOfBands: 1)
+    private let spatialNode = AVAudioUnitReverb()
     private let timePitch = AVAudioUnitTimePitch()
     private let loudnessMixer = AVAudioMixerNode()
 
     private var avPlayer: AVPlayer?
+    private var avPlayerB: AVPlayer?
     private var playerItemEndObserver: NSObjectProtocol?
     private var playerItemFailObserver: NSObjectProtocol?
     private var playerStatusObservation: NSKeyValueObservation?
+    private var playerBStatusObservation: NSKeyValueObservation?
     private var activeBackend: ActiveBackend = .avAudioEngine
     private var cachedArtworkURL: String?
     private var cachedArtwork: MPMediaItemArtwork?
@@ -52,6 +56,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private var remoteNextTrack: PlayableTrack?
     private var remoteNextURL: URL?
     private var remoteNextHeaders: [String: String] = [:]
+    private var remoteNextIsHLS = false
 
     private var state = MusicPlayerState()
     private var automixEnabled = true
@@ -88,7 +93,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     private func configureAudioGraph() {
-        for node in [deckA, deckB, mixerA, mixerB, preEQMixer, eqNode, timePitch, loudnessMixer] as [AVAudioNode] {
+        for node in [deckA, deckB, mixerA, mixerB, preEQMixer, eqNode, bassBoostNode, spatialNode, timePitch, loudnessMixer] as [AVAudioNode] {
             audioEngine.attach(node)
         }
         audioEngine.connect(deckA, to: mixerA, format: nil)
@@ -96,9 +101,22 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         audioEngine.connect(mixerA, to: preEQMixer, format: nil)
         audioEngine.connect(mixerB, to: preEQMixer, format: nil)
         audioEngine.connect(preEQMixer, to: eqNode, format: nil)
-        audioEngine.connect(eqNode, to: timePitch, format: nil)
+        audioEngine.connect(eqNode, to: bassBoostNode, format: nil)
+        audioEngine.connect(bassBoostNode, to: spatialNode, format: nil)
+        audioEngine.connect(spatialNode, to: timePitch, format: nil)
         audioEngine.connect(timePitch, to: loudnessMixer, format: nil)
         audioEngine.connect(loudnessMixer, to: audioEngine.mainMixerNode, format: nil)
+
+        let bassBand = bassBoostNode.bands[0]
+        bassBand.filterType = .lowShelf
+        bassBand.frequency = 72.0
+        bassBand.bandwidth = 1.0
+        bassBand.gain = 0.0
+        bassBand.bypass = false
+        bassBoostNode.bypass = true
+
+        spatialNode.loadFactoryPreset(.smallRoom)
+        spatialNode.wetDryMix = 0.0
 
         mixerA.outputVolume = 1.0
         mixerB.outputVolume = 0.0
@@ -349,14 +367,16 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                 guard let self else { gate.resumeOnce(); return }
                 let player = AVPlayer(playerItem: item)
                 player.automaticallyWaitsToMinimizeStalling = true
-                player.volume = self.stateLock.withLock { self.state.appVolume }
+                player.volume = self.effectiveAVPlayerVolume()
                 self.avPlayer = player
                 self.stateLock.withLock { self.activeBackend = .avPlayer }
 
                 if let endObs = self.playerItemEndObserver { NotificationCenter.default.removeObserver(endObs) }
                 if let failObs = self.playerItemFailObserver { NotificationCenter.default.removeObserver(failObs) }
                 self.playerItemEndObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
-                    self?.onTrackFinished?()
+                    guard let self else { return }
+                    let fading = self.stateLock.withLock { self.isCrossfadingNow }
+                    if !fading { self.onTrackFinished?() }
                 }
                 self.playerItemFailObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) { [weak self] note in
                     let err = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?.localizedDescription ?? "Stream failed"
@@ -406,21 +426,30 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private func stopAVPlayer() {
         playerStatusObservation?.invalidate()
         playerStatusObservation = nil
+        playerBStatusObservation?.invalidate()
+        playerBStatusObservation = nil
         if let endObs = playerItemEndObserver { NotificationCenter.default.removeObserver(endObs); playerItemEndObserver = nil }
         if let failObs = playerItemFailObserver { NotificationCenter.default.removeObserver(failObs); playerItemFailObserver = nil }
-        let existing = avPlayer
-        avPlayer = nil
-        DispatchQueue.main.async { existing?.pause(); existing?.replaceCurrentItem(with: nil) }
+        DispatchQueue.main.async { [weak self] in
+            self?.avPlayer?.pause(); self?.avPlayer?.replaceCurrentItem(with: nil); self?.avPlayer = nil
+            self?.avPlayerB?.pause(); self?.avPlayerB?.replaceCurrentItem(with: nil); self?.avPlayerB = nil
+        }
     }
 
     public func queueNext(track: PlayableTrack, streamURL: URL, headers: [String: String]) async {
+        await queueNext(track: track, streamURL: streamURL, headers: headers, isHLS: streamURL.pathExtension.lowercased() == "m3u8")
+    }
+
+    public func queueNext(track: PlayableTrack, streamURL: URL, headers: [String: String], isHLS: Bool) async {
         stateLock.withLock {
             remoteNextTrack = track
             remoteNextURL = streamURL
             remoteNextHeaders = headers
+            remoteNextIsHLS = isHLS
             preparedNextForTrackId = track.id
         }
-        guard let localURL = try? await resolveLocalPlayableURL(streamURL: streamURL, headers: headers, trackId: track.id, hintedMime: nil),
+        guard !isHLS,
+              let localURL = try? await resolveLocalPlayableURL(streamURL: streamURL, headers: headers, trackId: track.id, hintedMime: nil),
               let nextFile = try? AVAudioFile(forReading: localURL) else { return }
         stateLock.withLock {
             if activeDeckIsA { fileB = nextFile; trackB = track; seekOffsetFramesB = 0 }
@@ -503,8 +532,9 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     public func setVolume(_ volume: Float) {
         let v = min(1.0, max(0.0, volume))
         audioEngine.mainMixerNode.outputVolume = v
-        DispatchQueue.main.async { [weak self] in self?.avPlayer?.volume = v }
         stateLock.withLock { state.appVolume = v }
+        let avVol = effectiveAVPlayerVolume()
+        DispatchQueue.main.async { [weak self] in self?.avPlayer?.volume = avVol }
         emitState()
     }
 
@@ -521,21 +551,52 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     public func applyEqualizer(_ settings: EqualizerSettings) {
-        eqNode.bypass = !settings.enabled
+        let clarityOn = settings.studioMasterClarityEnabled
+        let anyEQ = settings.enabled || clarityOn
+        eqNode.bypass = !anyEQ
         eqPreampDb = settings.enabled ? settings.preampDb : 0
-        for (i, gain) in settings.gainsDb.prefix(15).enumerated() {
+        let preset = ClarityPreset.fromIndex(settings.clarityPresetIndex)
+        let trims = preset.trimsDb
+        for i in 0..<min(15, eqNode.bands.count) {
+            var gain: Float = settings.enabled && i < settings.gainsDb.count ? settings.gainsDb[i] : 0
+            if clarityOn {
+                gain += EqPreset.studioMaster.gainsDb[i]
+                // Apply ClarityPresets.kt stage trims: [1]=72Hz bass, [4]=3.4kHz presence, [5]=10.5kHz air.
+                if i <= 2 { gain += trims[1] }
+                if i == 10 || i == 11 { gain += trims[4] }
+                if i >= 13 { gain += trims[5] }
+            }
             eqNode.bands[i].gain = min(12, max(-12, gain))
         }
+        let bass = max(0, min(12, settings.bassBoostDb))
+        bassBoostNode.bands[0].gain = bass
+        bassBoostNode.bypass = bass < 0.1
+        spatialNode.wetDryMix = min(35, max(0, settings.virtualizerMix * 0.35))
         applyLoudnessGain()
     }
 
     public func setReplayGain(trackGainDb: Float, enabled: Bool) {
-        replayGainDb = trackGainDb; replayGainEnabled = enabled
+        stateLock.withLock {
+            replayGainDb = trackGainDb
+            replayGainEnabled = enabled
+        }
         applyLoudnessGain()
     }
 
+    private func effectiveAVPlayerVolume() -> Float {
+        let (appVol, rg, pre, rgOn) = stateLock.withLock { (state.appVolume, replayGainDb, eqPreampDb, replayGainEnabled) }
+        let linear = min(1.0, LoudnessNormalizer.linearGain(trackGainDb: rg, preampDb: pre, enabled: rgOn))
+        return min(1.0, max(0.0, appVol * linear))
+    }
+
     private func applyLoudnessGain() {
-        loudnessMixer.outputVolume = LoudnessNormalizer.linearGain(trackGainDb: replayGainDb, preampDb: eqPreampDb, enabled: replayGainEnabled)
+        let (rg, pre, rgOn) = stateLock.withLock { (replayGainDb, eqPreampDb, replayGainEnabled) }
+        loudnessMixer.outputVolume = LoudnessNormalizer.linearGain(trackGainDb: rg, preampDb: pre, enabled: rgOn)
+        let avVol = effectiveAVPlayerVolume()
+        let isAVP = stateLock.withLock { activeBackend == .avPlayer && !isCrossfadingNow }
+        if isAVP {
+            DispatchQueue.main.async { [weak self] in self?.avPlayer?.volume = avVol }
+        }
     }
 
     public func setSkipSilenceEnabled(_ enabled: Bool) { skipSilence.setEnabled(enabled) }
@@ -621,6 +682,105 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         }
     }
 
+    private func beginAVPlayerCrossfadeIfReady() {
+        let cfg = stateLock.withLock {
+            (automixEnabled, crossfadeSeconds, mixShape, isCrossfadingNow, activeBackend, remoteNextTrack, remoteNextURL, remoteNextHeaders)
+        }
+        guard cfg.4 == .avPlayer, cfg.0, cfg.1 > 0.5, !cfg.3, let nextTrack = cfg.5, let nextURL = cfg.6 else { return }
+        let duration = cfg.1
+        let shape = cfg.2
+        let headers = cfg.7
+        let targetVol = effectiveAVPlayerVolume()
+
+        stateLock.withLock { isCrossfadingNow = true; state.isCrossfading = true }
+
+        crossfadeTask?.cancel()
+        crossfadeTask = Task { [weak self] in
+            guard let self else { return }
+            let nextDurMs: Int64 = await MainActor.run {
+                var options: [String: Any] = [:]
+                if !nextURL.isFileURL && !headers.isEmpty {
+                    options["AVURLAssetHTTPHeaderFieldsKey"] = headers
+                }
+                let asset = AVURLAsset(url: nextURL, options: options.isEmpty ? nil : options)
+                let item = AVPlayerItem(asset: asset)
+                item.audioTimePitchAlgorithm = .spectral
+                let inPlayer = AVPlayer(playerItem: item)
+                inPlayer.automaticallyWaitsToMinimizeStalling = true
+                inPlayer.volume = 0.0
+                self.avPlayerB?.pause()
+                self.avPlayerB = inPlayer
+                inPlayer.play()
+                let secs = CMTimeGetSeconds(item.duration)
+                return secs.isFinite && secs > 0 ? Int64(secs * 1000.0) : (nextTrack.durationMs ?? 0)
+            }
+            let steps = 32
+            var handedOver = false
+            for step in 0...steps {
+                if Task.isCancelled { return }
+                let progress = Double(step) / Double(steps)
+                let (outG, inG) = MixCurve.gains(progress: progress, shape: shape)
+                await MainActor.run {
+                    self.avPlayer?.volume = outG * targetVol
+                    self.avPlayerB?.volume = inG * targetVol
+                }
+                self.stateLock.withLock {
+                    self.state.deckBlendTelemetry = DeckBlendTelemetry(
+                        isActive: true, progress: progress,
+                        outgoingGain: outG, incomingGain: inG,
+                        mixShape: shape, incomingTitle: nextTrack.title, incomingArtist: nextTrack.artist
+                    )
+                    if !handedOver && progress >= MixCurve.handOverPoint(shape: shape) {
+                        handedOver = true
+                        self.state.current = nextTrack
+                    }
+                }
+                self.emitState()
+                try? await Task.sleep(for: .milliseconds(max(40, Int((duration * 1000.0) / Double(steps)))))
+            }
+            let finalDurMs: Int64 = await MainActor.run {
+                let outgoing = self.avPlayer
+                outgoing?.pause()
+                outgoing?.replaceCurrentItem(with: nil)
+                let promoted = self.avPlayerB
+                self.avPlayer = promoted
+                self.avPlayerB = nil
+                promoted?.volume = targetVol
+                if let endObs = self.playerItemEndObserver { NotificationCenter.default.removeObserver(endObs); self.playerItemEndObserver = nil }
+                if let failObs = self.playerItemFailObserver { NotificationCenter.default.removeObserver(failObs); self.playerItemFailObserver = nil }
+                if let curItem = promoted?.currentItem {
+                    self.playerItemEndObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: curItem, queue: .main) { [weak self] _ in
+                        guard let self else { return }
+                        let fading = self.stateLock.withLock { self.isCrossfadingNow }
+                        if !fading { self.onTrackFinished?() }
+                    }
+                    self.playerItemFailObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: curItem, queue: .main) { [weak self] note in
+                        let err = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?.localizedDescription ?? "Stream failed"
+                        self?.onPlaybackFailed?(err)
+                    }
+                    let secs = CMTimeGetSeconds(curItem.duration)
+                    if secs.isFinite && secs > 0 { return Int64(secs * 1000.0) }
+                }
+                return nextDurMs
+            }
+            self.stateLock.withLock {
+                self.isCrossfadingNow = false
+                self.state.isCrossfading = false
+                self.state.deckBlendTelemetry = .idle
+                self.state.current = nextTrack
+                self.state.durationMs = finalDurMs
+                self.preparedNextForTrackId = nil
+                self.remoteNextTrack = nil
+                self.remoteNextURL = nil
+                self.remoteNextHeaders = [:]
+                self.remoteNextIsHLS = false
+            }
+            self.emitState()
+            self.updateNowPlayingInfo()
+            self.fetchArtworkForNowPlaying(nextTrack.artworkURL)
+        }
+    }
+
     private func startTicker() {
         tickerTask?.cancel()
         tickerTask = Task { [weak self] in
@@ -635,6 +795,9 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                     let posMs = Int64(curSec * 1000.0)
                     self.stateLock.withLock { self.state.positionMs = posMs }
                     self.onPositionTick?(posMs, snap.5)
+                    if snap.7 && snap.8 && snap.5 > 0 && Double(snap.5 - posMs) <= snap.6 * 1000.0 {
+                        self.beginAVPlayerCrossfadeIfReady()
+                    }
                     continue
                 }
                 guard let file = snap.3 else { continue }

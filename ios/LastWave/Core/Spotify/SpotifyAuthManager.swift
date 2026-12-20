@@ -457,10 +457,13 @@ public final class SpotifyAuthManager: NSObject {
     @MainActor
     private final class PresentationAnchorProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
         func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
-            UIApplication.shared.connectedScenes
-                .compactMap { $0 as? UIWindowScene }
-                .flatMap(\.windows)
-                .first { $0.isKeyWindow } ?? ASPresentationAnchor()
+            let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+            if let key = scenes.flatMap(\.windows).first(where: \.isKeyWindow) { return key }
+            if let any = scenes.flatMap(\.windows).first { return any }
+            if let active = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first {
+                return ASPresentationAnchor(windowScene: active)
+            }
+            return ASPresentationAnchor()
         }
     }
 }

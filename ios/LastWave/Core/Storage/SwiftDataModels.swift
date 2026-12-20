@@ -161,6 +161,23 @@ public final class PodcastProgressModel {
     }
 }
 
+@Model
+public final class LyricsCacheModel {
+    @Attribute(.unique) public var trackKey: String
+    public var syncedLrc: String?
+    public var plainLyrics: String?
+    public var isWordSynced: Bool
+    public var isInstrumental: Bool
+    public var source: String
+    public var updatedAt: Date
+
+    public init(trackKey: String, syncedLrc: String? = nil, plainLyrics: String? = nil, isWordSynced: Bool = false, isInstrumental: Bool = false, source: String = "Cached", updatedAt: Date = Date()) {
+        self.trackKey = trackKey; self.syncedLrc = syncedLrc; self.plainLyrics = plainLyrics
+        self.isWordSynced = isWordSynced; self.isInstrumental = isInstrumental
+        self.source = source; self.updatedAt = updatedAt
+    }
+}
+
 public enum LastWaveDatabase {
     public static func makeContainer() throws -> ModelContainer {
         let schema = Schema([
@@ -172,6 +189,7 @@ public enum LastWaveDatabase {
             RecommendationExclusionModel.self,
             RelatedGraphEdgeModel.self,
             PodcastProgressModel.self,
+            LyricsCacheModel.self,
         ])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         return try ModelContainer(for: schema, configurations: [config])

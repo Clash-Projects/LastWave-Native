@@ -28,6 +28,26 @@ public final class EQManager {
         set { settings.gainsDb = newValue }
     }
 
+    public var bassBoostDb: Float {
+        get { settings.bassBoostDb }
+        set { settings.bassBoostDb = max(0, min(12, newValue)) }
+    }
+
+    public var virtualizerMix: Float {
+        get { settings.virtualizerMix }
+        set { settings.virtualizerMix = max(0, min(100, newValue)) }
+    }
+
+    public var studioMasterClarityEnabled: Bool {
+        get { settings.studioMasterClarityEnabled }
+        set { settings.studioMasterClarityEnabled = newValue }
+    }
+
+    public var clarityPresetIndex: Int {
+        get { settings.clarityPresetIndex }
+        set { settings.clarityPresetIndex = max(0, min(ClarityPreset.all.count - 1, newValue)) }
+    }
+
     public var presetName: String { settings.presetName }
     public var activeAutoEqName: String? { settings.activeAutoEqName }
 
@@ -71,6 +91,10 @@ public final class EQManager {
         next.preampDb = 0
         next.presetName = EqPreset.flat.name
         next.activeAutoEqName = nil
+        next.bassBoostDb = 0
+        next.virtualizerMix = 0
+        next.studioMasterClarityEnabled = false
+        next.clarityPresetIndex = ClarityPreset.reference.index
         settings = next
     }
 }

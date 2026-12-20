@@ -256,4 +256,71 @@ public final class LibraryStore {
         searchHistory = []
         defaults.removeObject(forKey: "lw_search_history")
     }
+
+    // MARK: - Additional SwiftData Entities (Room AppDatabase v17 Parity)
+
+    public func cachedArtworkURL(forKey key: String) -> String? {
+        guard let ctx = container?.mainContext else { return nil }
+        let desc = FetchDescriptor<ArtworkCacheModel>(predicate: #Predicate { $0.cacheKey == key })
+        return (try? ctx.fetch(desc))?.first?.artworkURL
+    }
+
+    public func cacheArtworkURL(_ url: String, forKey key: String) {
+        guard let ctx = container?.mainContext, !url.isEmpty else { return }
+        let desc = FetchDescriptor<ArtworkCacheModel>(predicate: #Predicate { $0.cacheKey == key })
+        if let existing = (try? ctx.fetch(desc))?.first {
+            existing.artworkURL = url; existing.updatedAt = Date()
+        } else {
+            ctx.insert(ArtworkCacheModel(cacheKey: key, artworkURL: url, updatedAt: Date()))
+        }
+        try? ctx.save()
+    }
+
+    public func excludeFromRecommendations(_ track: PlayableTrack) {
+        guard let ctx = container?.mainContext else { return }
+        let key = track.normalizedKey
+        let desc = FetchDescriptor<RecommendationExclusionModel>(predicate: #Predicate { $0.trackKey == key })
+        if (try? ctx.fetch(desc))?.isEmpty ?? true {
+            ctx.insert(RecommendationExclusionModel(trackKey: key, title: track.title, artist: track.artist))
+            try? ctx.save()
+        }
+    }
+
+    public func isExcludedFromRecommendations(_ track: PlayableTrack) -> Bool {
+        guard let ctx = container?.mainContext else { return false }
+        let key = track.normalizedKey
+        let desc = FetchDescriptor<RecommendationExclusionModel>(predicate: #Predicate { $0.trackKey == key })
+        return !((try? ctx.fetch(desc)) ?? []).isEmpty
+    }
+
+    public func recordRelatedEdge(from source: PlayableTrack, to target: PlayableTrack, weight: Double = 1.0) {
+        guard let ctx = container?.mainContext, let tVid = target.videoId, !tVid.isEmpty else { return }
+        let sKey = source.normalizedKey
+        let eKey = "\(sKey)|\(tVid)"
+        let desc = FetchDescriptor<RelatedGraphEdgeModel>(predicate: #Predicate { $0.edgeKey == eKey })
+        if let existing = (try? ctx.fetch(desc))?.first {
+            existing.weight += weight
+        } else {
+            ctx.insert(RelatedGraphEdgeModel(edgeKey: eKey, sourceTrackKey: sKey, targetVideoId: tVid, targetTitle: target.title, targetArtist: target.artist, weight: weight))
+        }
+        try? ctx.save()
+    }
+
+    public func savePodcastProgress(episodeId: String, showId: String, positionMs: Int64, durationMs: Int64) {
+        guard let ctx = container?.mainContext, !episodeId.isEmpty else { return }
+        let desc = FetchDescriptor<PodcastProgressModel>(predicate: #Predicate { $0.episodeId == episodeId })
+        if let existing = (try? ctx.fetch(desc))?.first {
+            existing.positionMs = positionMs; existing.durationMs = durationMs; existing.updatedAt = Date()
+        } else {
+            ctx.insert(PodcastProgressModel(episodeId: episodeId, showId: showId, positionMs: positionMs, durationMs: durationMs))
+        }
+        try? ctx.save()
+    }
+
+    public func podcastProgress(episodeId: String) -> (positionMs: Int64, durationMs: Int64)? {
+        guard let ctx = container?.mainContext else { return nil }
+        let desc = FetchDescriptor<PodcastProgressModel>(predicate: #Predicate { $0.episodeId == episodeId })
+        guard let row = (try? ctx.fetch(desc))?.first else { return nil }
+        return (row.positionMs, row.durationMs)
+    }
 }

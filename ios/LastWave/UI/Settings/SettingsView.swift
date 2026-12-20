@@ -130,6 +130,7 @@ public struct SettingsView: View {
 
             Section("Audio Engine & Hi-Res") {
                 Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
+                    .onChange(of: settings.preferredHiResOutput) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
                 Toggle("Automix Transitions", isOn: Bindable(settings).automixEnabled)
                     .onChange(of: settings.automixEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Picker("Mix Curve", selection: Bindable(settings).mixShape) {
@@ -144,6 +145,7 @@ public struct SettingsView: View {
                 Toggle("RMS Skip Silence", isOn: Bindable(settings).skipSilenceEnabled)
                     .onChange(of: settings.skipSilenceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
+                    .onChange(of: settings.replayGainEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
                 Toggle("SponsorBlock Intro Skip", isOn: Bindable(settings).sponsorBlockEnabled)
                     .onChange(of: settings.sponsorBlockEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Toggle("Skip Mid-Track Sponsor Segments", isOn: Bindable(settings).sponsorBlockSkipSegments)
@@ -181,6 +183,13 @@ public struct SettingsView: View {
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
                 Toggle("Bold Lyrics Typography", isOn: Bindable(settings).boldLyricsFont)
+                Button("Clear Cached Lyrics") {
+                    UIHaptics.warning()
+                    Task {
+                        await LyricsRepository.shared.clearCache()
+                        player.showToast("Lyrics cache cleared")
+                    }
+                }
             }
 
             Section("YouTube Music Account") {
