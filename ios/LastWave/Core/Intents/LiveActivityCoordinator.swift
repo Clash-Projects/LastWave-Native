@@ -5,7 +5,7 @@ import WidgetKit
 @MainActor
 public final class LiveActivityCoordinator {
     public static let shared = LiveActivityCoordinator()
-    private var currentActivity: Activity<LastWavePlaybackAttributes>?
+    private var currentActivityID: String?
     private var cachedArtworkTrackId: String?
     private var cachedArtworkFileName: String?
 
@@ -77,26 +77,60 @@ public final class LiveActivityCoordinator {
             accentHex: accentHex,
             waveformSeed: abs(track.title.hashValue % 997)
         )
-        let content = ActivityContent(state: contentState, staleDate: now.addingTimeInterval(30))
-        if let active = currentActivity ?? Activity<LastWavePlaybackAttributes>.activities.first {
-            currentActivity = active
-            await active.update(content)
-        } else {
-            do {
-                currentActivity = try Activity.request(
-                    attributes: LastWavePlaybackAttributes(sessionId: "active"),
-                    content: content,
-                    pushType: nil
-                )
-            } catch {}
-        }
+        currentActivityID = await Self.upsertActivity(
+            existingID: currentActivityID,
+            contentState: contentState,
+            staleDate: now.addingTimeInterval(30)
+        )
     }
 
     public func endActivity() async {
-        if let active = currentActivity ?? Activity<LastWavePlaybackAttributes>.activities.first {
+        let existingID = currentActivityID
+        currentActivityID = nil
+        await Self.endActivity(existingID: existingID)
+    }
+
+    nonisolated private static func upsertActivity(
+        existingID: String?,
+        contentState: LastWavePlaybackAttributes.ContentState,
+        staleDate: Date
+    ) async -> String? {
+        let content = ActivityContent(state: contentState, staleDate: staleDate)
+        let activities = Activity<LastWavePlaybackAttributes>.activities
+        let active: Activity<LastWavePlaybackAttributes>?
+        if let existingID {
+            active = activities.first { $0.id == existingID } ?? activities.first
+        } else {
+            active = activities.first
+        }
+        if let active {
+            let id = active.id
+            await active.update(content)
+            return id
+        }
+        do {
+            let created = try Activity.request(
+                attributes: LastWavePlaybackAttributes(sessionId: "active"),
+                content: content,
+                pushType: nil
+            )
+            return created.id
+        } catch {
+            return nil
+        }
+    }
+
+    nonisolated private static func endActivity(existingID: String?) async {
+        let activities = Activity<LastWavePlaybackAttributes>.activities
+        let active: Activity<LastWavePlaybackAttributes>?
+        if let existingID {
+            active = activities.first { $0.id == existingID } ?? activities.first
+        } else {
+            active = activities.first
+        }
+        if let active {
             await active.end(nil, dismissalPolicy: .immediate)
         }
-        currentActivity = nil
     }
 
     private func cacheArtworkIfNeeded(track: PlayableTrack) async -> String? {
