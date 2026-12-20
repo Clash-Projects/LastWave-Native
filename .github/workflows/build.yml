@@ -39,6 +39,9 @@ jobs:
   # A push to a branch with an open PR into main/master also starts a
   # pull_request run on the same commit, which tests it merged with the base
   # and uploads the same APK. The push run then repeats it, so skip it.
+  # GitHub starts no pull_request run while the PR has merge conflicts, so only
+  # a PR known to be mergeable covers the push. Mergeability is recomputed after
+  # each push and reads UNKNOWN meanwhile, hence the short retry.
   pr-covered:
     name: Check for an open PR run
     if: ${{ github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'master' }}
@@ -54,10 +57,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ github.ref_name }}
         run: |
-          count=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
-            --json baseRefName,isCrossRepository \
-            --jq '[.[] | select(.isCrossRepository | not) | select(.baseRefName == "main" or .baseRefName == "master")] | length') || count=0
-          if [ "${count:-0}" -gt 0 ]; then covered=true; else covered=false; fi
+          covered=false
+          for attempt in 1 2 3 4 5; do
+            states=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+              --json baseRefName,isCrossRepository,mergeable \
+              --jq '.[] | select(.isCrossRepository | not) | select(.baseRefName == "main" or .baseRefName == "master") | .mergeable') || break
+            if grep -qx MERGEABLE <<< "$states"; then covered=true; break; fi
+            grep -qx UNKNOWN <<< "$states" || break
+            sleep 5
+          done
           echo "covered=$covered" >> "$GITHUB_OUTPUT"
 
   regression-tests:
