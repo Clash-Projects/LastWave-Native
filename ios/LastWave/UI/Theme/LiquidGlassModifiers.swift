@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 public enum ExpressiveMotion {
     public static let spring = Animation.spring(response: 0.36, dampingFraction: 0.78)
@@ -6,15 +6,37 @@ public enum ExpressiveMotion {
     public static let snappy = Animation.spring(response: 0.26, dampingFraction: 0.72)
 }
 
+/// Shared bottom scroll clearance injected by `RootShellView` so every list/grid
+/// scrolls cleanly above the floating navigation pill and mini-player.
+private struct LastWaveBottomClearanceKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 156
+}
+
+public extension EnvironmentValues {
+    var lastWaveBottomClearance: CGFloat {
+        get { self[LastWaveBottomClearanceKey.self] }
+        set { self[LastWaveBottomClearanceKey.self] = newValue }
+    }
+}
+
 public struct LiquidGlassModifier: ViewModifier {
     var cornerRadius: CGFloat
     var enabled: Bool
     var tintOpacity: Double
+    var tintColor: Color?
 
     public func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
         if enabled {
             content
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                .background {
+                    ZStack {
+                        shape.fill(.ultraThinMaterial)
+                        if let tintColor {
+                            shape.fill(tintColor.opacity(0.08))
+                        }
+                    }
+                }
                 .visualEffect { view, proxy in
                     view.layerEffect(
                         ShaderLibrary.liquidGlassRefract(
@@ -27,31 +49,35 @@ public struct LiquidGlassModifier: ViewModifier {
                     )
                 }
                 .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(
-                            LinearGradient(
-                                colors: [.white.opacity(0.28), .white.opacity(0.06), .clear],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            ),
-                            lineWidth: 0.9
-                        )
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [.white.opacity(0.32), .white.opacity(0.08), .clear],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.9
+                    )
                 )
-                .shadow(color: .black.opacity(0.24), radius: 14, x: 0, y: 8)
+                .shadow(color: .black.opacity(0.24), radius: 16, x: 0, y: 8)
         } else {
             content
-                .background(Color.secondary.opacity(tintOpacity), in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(.white.opacity(0.08), lineWidth: 0.6)
+                .background(
+                    (tintColor ?? Color.secondary).opacity(tintOpacity),
+                    in: shape
                 )
+                .overlay(shape.strokeBorder(.primary.opacity(0.08), lineWidth: 0.6))
         }
     }
 }
 
 public extension View {
-    func liquidGlassChrome(cornerRadius: CGFloat = 24, enabled: Bool = true, tintOpacity: Double = 0.16) -> some View {
-        modifier(LiquidGlassModifier(cornerRadius: cornerRadius, enabled: enabled, tintOpacity: tintOpacity))
+    func liquidGlassChrome(
+        cornerRadius: CGFloat = 24,
+        enabled: Bool = true,
+        tintOpacity: Double = 0.16,
+        tintColor: Color? = nil
+    ) -> some View {
+        modifier(LiquidGlassModifier(cornerRadius: cornerRadius, enabled: enabled, tintOpacity: tintOpacity, tintColor: tintColor))
     }
 
     func pressScaleFeedback() -> some View {

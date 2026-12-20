@@ -1,4 +1,4 @@
-import SwiftUI
+﻿import SwiftUI
 
 public struct MiniPlayerPill: View {
     @Environment(PlayerStore.self) private var player
@@ -15,7 +15,7 @@ public struct MiniPlayerPill: View {
                         if let img = phase.image {
                             img.resizable().aspectRatio(contentMode: .fill)
                         } else {
-                            RoundedRectangle(cornerRadius: 10).fill(accent.opacity(0.25))
+                            RoundedRectangle(cornerRadius: 10).fill(accent.opacity(0.24))
                                 .overlay(Image(systemName: "music.note").foregroundStyle(accent))
                         }
                     }
@@ -32,7 +32,7 @@ public struct MiniPlayerPill: View {
                                 Text("MIX")
                                     .font(.system(size: 9, weight: .bold))
                                     .padding(.horizontal, 5).padding(.vertical, 2)
-                                    .background(accent.opacity(0.28), in: Capsule())
+                                    .background(accent.opacity(0.26), in: Capsule())
                                     .foregroundStyle(accent)
                             }
                         }
@@ -68,17 +68,20 @@ public struct MiniPlayerPill: View {
                 .padding(.vertical, 8)
                 .overlay(alignment: .bottom) {
                     GeometryReader { geo in
-                        Rectangle()
-                            .fill(accent)
-                            .frame(width: geo.size.width * player.state.progressFraction, height: 2)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(.primary.opacity(0.10)).frame(height: 2.2)
+                            Capsule()
+                                .fill(accent)
+                                .frame(width: max(0, geo.size.width * player.state.progressFraction), height: 2.2)
+                        }
+                        .frame(maxHeight: .infinity, alignment: .bottom)
                     }
-                    .clipShape(Capsule())
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, 18)
                 }
             }
             .buttonStyle(.plain)
-            .liquidGlassChrome(cornerRadius: 28, enabled: settings.liquidGlassEnabled)
+            .liquidGlassChrome(cornerRadius: 26, enabled: settings.liquidGlassEnabled, tintColor: accent)
+            .animation(.easeInOut(duration: 0.45), value: accent)
             .padding(.horizontal, 16)
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in

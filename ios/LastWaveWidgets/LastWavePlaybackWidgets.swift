@@ -1,4 +1,4 @@
-import AppIntents
+﻿import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -25,15 +25,14 @@ struct LastWaveTimelineProvider: TimelineProvider {
     }
 }
 
+/// Native Apple Music-styled Home Screen & Lock Screen widgets.
+/// Uses clean system translucency, Dynamic Type hierarchy, and standard SF Symbols.
 struct LastWavePlaybackWidgetView: View {
     @Environment(\.widgetFamily) private var family
     @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: LastWaveTimelineEntry
 
     private var snap: WaveWidgetSnapshot { entry.snapshot }
-    private var accent: Color {
-        renderingMode == .fullColor ? Color(widgetHex: snap.accentHex) : .primary
-    }
 
     var body: some View {
         Group {
@@ -49,12 +48,8 @@ struct LastWavePlaybackWidgetView: View {
         }
         .containerBackground(for: .widget) {
             if renderingMode == .fullColor {
-                ZStack {
-                    Color(red: 0.04, green: 0.06, blue: 0.08)
-                    LinearGradient(colors: [accent.opacity(0.28), .clear], startPoint: .topLeading, endPoint: .bottomTrailing)
-                }
+                Rectangle().fill(.regularMaterial)
             } else {
-                // Supports iOS 18 Tinted / Clear home screen modes cleanly.
                 Color.clear
             }
         }
@@ -64,65 +59,78 @@ struct LastWavePlaybackWidgetView: View {
     private var smallView: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top) {
-                SharedArtworkThumbnail(fileName: snap.artworkFileName, cornerRadius: 12, accent: accent)
-                    .frame(width: 48, height: 48)
+                SharedArtworkThumbnail(fileName: snap.artworkFileName, cornerRadius: 10)
+                    .frame(width: 50, height: 50)
                     .widgetAccentable()
                 Spacer()
                 Button(intent: PlayPauseIntent()) {
-                    Image(systemName: snap.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(accent)
-                        .widgetAccentable()
+                    Image(systemName: snap.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 30, height: 30)
+                        .background(.quaternary, in: Circle())
                 }
                 .buttonStyle(.plain)
             }
             Spacer(minLength: 2)
-            Text(snap.title).font(.subheadline.weight(.bold)).lineLimit(1)
-            Text(snap.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            ProgressView(value: snap.progress(at: entry.date)).tint(accent)
+            Text(snap.title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+            Text(snap.artist)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            ProgressView(value: snap.progress(at: entry.date))
+                .tint(.primary.opacity(0.85))
         }
         .padding(2)
     }
 
     private var mediumView: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 12) {
             HStack(spacing: 12) {
-                SharedArtworkThumbnail(fileName: snap.artworkFileName, cornerRadius: 14, accent: accent)
-                    .frame(width: 68, height: 68)
+                SharedArtworkThumbnail(fileName: snap.artworkFileName, cornerRadius: 10)
+                    .frame(width: 58, height: 58)
                     .widgetAccentable()
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(snap.title).font(.headline).lineLimit(1)
-                    Text(snap.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                    if !snap.currentLyricLine.isEmpty {
-                        Text(snap.currentLyricLine).font(.caption2).foregroundStyle(accent).lineLimit(1)
-                    }
-                    HStack(spacing: 6) {
-                        if !snap.qualityBadge.isEmpty {
-                            Text(snap.qualityBadge).font(.system(size: 8, weight: .bold))
-                                .padding(.horizontal, 5).padding(.vertical, 2)
-                                .background(accent.opacity(0.22), in: Capsule())
-                        }
-                        HarmonicWaveformView(barCount: 4, seed: abs(snap.title.hashValue % 97), isPlaying: snap.isPlaying, color: accent, maxHeight: 12)
-                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(snap.title)
+                        .font(.headline)
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(snap.artist)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 0)
+                HarmonicWaveformView(
+                    barCount: 5,
+                    seed: abs(snap.title.hashValue % 97),
+                    isPlaying: snap.isPlaying,
+                    color: .secondary,
+                    maxHeight: 14,
+                    barWidth: 2.0,
+                    spacing: 1.6
+                )
             }
-            HStack(spacing: 22) {
-                Button(intent: ToggleFavoriteIntent()) {
-                    Image(systemName: snap.isLiked ? "heart.fill" : "heart").foregroundStyle(snap.isLiked ? accent : .secondary)
+
+            ProgressView(value: snap.progress(at: entry.date))
+                .tint(.primary.opacity(0.85))
+
+            HStack(spacing: 34) {
+                Button(intent: PreviousTrackIntent()) {
+                    Image(systemName: "backward.fill").font(.title3)
                 }
-                Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.fill") }
                 Button(intent: PlayPauseIntent()) {
-                    Image(systemName: snap.isPlaying ? "pause.fill" : "play.fill").foregroundStyle(accent)
+                    Image(systemName: snap.isPlaying ? "pause.fill" : "play.fill").font(.title2)
                 }
-                Button(intent: NextTrackIntent()) { Image(systemName: "forward.fill") }
-                Button(intent: ToggleMusicHapticsIntent()) {
-                    Image(systemName: snap.musicHapticsEnabled ? "iphone.radiowaves.left.and.right" : "iphone")
-                        .foregroundStyle(snap.musicHapticsEnabled ? accent : .secondary)
+                Button(intent: NextTrackIntent()) {
+                    Image(systemName: "forward.fill").font(.title3)
                 }
             }
             .buttonStyle(.plain)
-            ProgressView(value: snap.progress(at: entry.date)).tint(accent)
+            .foregroundStyle(.primary)
         }
         .padding(2)
     }
@@ -130,41 +138,47 @@ struct LastWavePlaybackWidgetView: View {
     private var largeView: some View {
         VStack(alignment: .leading, spacing: 12) {
             mediumView
-            Divider().opacity(0.3)
-            Text("UP NEXT").font(.system(size: 10, weight: .bold)).foregroundStyle(.secondary)
+            Divider()
+            Text("Up Next")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
             if snap.nextTracks.isEmpty {
-                Text("Queue is clear — tap to start a radio mix.").font(.caption).foregroundStyle(.secondary)
+                Text("Play a song in LastWave to see your queue.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             } else {
-                ForEach(snap.nextTracks.prefix(3)) { item in
+                ForEach(snap.nextTracks.prefix(4)) { item in
                     HStack(spacing: 10) {
-                        Image(systemName: "music.note").font(.caption).foregroundStyle(accent)
+                        Image(systemName: "music.note")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                         VStack(alignment: .leading, spacing: 1) {
-                            Text(item.title).font(.caption.weight(.semibold)).lineLimit(1)
-                            Text(item.artist).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                            Text(item.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                            Text(item.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                         }
                         Spacer()
                     }
                 }
             }
             Spacer(minLength: 0)
-            HStack(spacing: 8) {
-                ForEach(snap.playlists.prefix(3)) { shortcut in
-                    Text(shortcut.title)
-                        .font(.system(size: 10, weight: .semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(accent.opacity(0.18), in: Capsule())
-                }
-            }
         }
         .padding(2)
     }
 
     private var accessoryRectangularView: some View {
         HStack(spacing: 8) {
-            HarmonicWaveformView(barCount: 3, seed: abs(snap.title.hashValue % 53), isPlaying: snap.isPlaying, color: .primary, maxHeight: 22)
+            Image(systemName: snap.isPlaying ? "waveform" : "music.note")
+                .font(.title3)
+                .foregroundStyle(.primary)
+                .widgetAccentable()
             VStack(alignment: .leading, spacing: 2) {
-                Text(snap.title).font(.headline).lineLimit(1)
-                Text(snap.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text(snap.title)
+                    .font(.headline)
+                    .lineLimit(1)
+                Text(snap.artist)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
                 ProgressView(value: snap.progress(at: entry.date))
             }
         }
@@ -178,7 +192,7 @@ struct LastWavePlaybackWidgetView: View {
     }
 
     private var accessoryInlineView: some View {
-        Label("\(snap.title) · \(snap.artist)", systemImage: snap.isPlaying ? "waveform" : "pause.fill")
+        Label("\(snap.title) — \(snap.artist)", systemImage: snap.isPlaying ? "music.note" : "pause.fill")
     }
 }
 
@@ -187,8 +201,8 @@ struct LastWavePlaybackWidget: Widget {
         StaticConfiguration(kind: SharedConstants.widgetKindPlayback, provider: LastWaveTimelineProvider()) { entry in
             LastWavePlaybackWidgetView(entry: entry)
         }
-        .configurationDisplayName("LastWave Now Playing")
-        .description("Live playback controls, waveform, and Up Next queue.")
+        .configurationDisplayName("Now Playing")
+        .description("Playback controls and Up Next queue styled like iOS system media widgets.")
         .supportedFamilies([
             .systemSmall,
             .systemMedium,

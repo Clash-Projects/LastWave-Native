@@ -1,8 +1,10 @@
-import SwiftUI
+﻿import SwiftUI
 
 public struct LibraryView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
+    @Environment(AppSettingsStore.self) private var settings
+    @Environment(\.lastWaveBottomClearance) private var bottomClearance
 
     let theme: ResolvedTheme
     var onOpenEQ: () -> Void
@@ -21,6 +23,44 @@ public struct LibraryView: View {
     public var body: some View {
         List {
             Section {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        actionChip("Spotify Sync", icon: "music.note.list", highlight: true) { UIHaptics.tap(); showSpotifySync = true }
+                        actionChip("Import", icon: "square.and.arrow.down") { UIHaptics.tap(); showImporter = true }
+                        actionChip("15-Band EQ", icon: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
+                        actionChip("Jam", icon: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowBackground(Color.clear)
+            }
+
+            Section {
+                // Spotify glass integration card inside Library
+                Button { UIHaptics.tap(); showSpotifySync = true } label: {
+                    HStack(spacing: 14) {
+                        Image(systemName: "waveform.badge.plus")
+                            .font(.title2)
+                            .foregroundStyle(theme.accent)
+                            .frame(width: 44, height: 44)
+                            .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(SpotifyAuthManager.shared.isConnected ? "Spotify Connected" : "Connect Spotify")
+                                .font(.headline).foregroundStyle(.primary)
+                            Text("Sync Liked Songs & playlists into LastWave")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .padding(12)
+                    .liquidGlassChrome(cornerRadius: 18, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
+                }
+                .buttonStyle(.plain)
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 6, trailing: 16))
+                .listRowBackground(Color.clear)
+
                 NavigationLink {
                     PlaylistDetailView(title: "Liked Songs", tracks: library.likedTracks, playlistID: nil, theme: theme)
                 } label: {
@@ -34,18 +74,6 @@ public struct LibraryView: View {
                     }
                 }
 
-                Button { UIHaptics.tap(); onOpenEQ() } label: {
-                    Label("15-Band EQ & AutoEQ", systemImage: "slider.vertical.3")
-                }
-                Button { UIHaptics.tap(); onOpenJam() } label: {
-                    Label("Listen Together", systemImage: "person.2.wave.2")
-                }
-                Button { UIHaptics.tap(); showSpotifySync = true } label: {
-                    Label("Sync Spotify Library & Liked Songs", systemImage: "music.note.list")
-                }
-                Button { UIHaptics.tap(); showImporter = true } label: {
-                    Label("Import from Spotify / Apple Music / CSV", systemImage: "square.and.arrow.down.on.square")
-                }
                 Button {
                     UIHaptics.tap()
                     Task { await library.syncWithYouTubeMusic() }
@@ -95,9 +123,7 @@ public struct LibraryView: View {
                             }
                             .buttonStyle(.plain)
                             Spacer()
-                            Button {
-                                editingTagTrack = dl
-                            } label: {
+                            Button { editingTagTrack = dl } label: {
                                 Image(systemName: "tag").foregroundStyle(.secondary)
                             }
                             .buttonStyle(.borderless)
@@ -114,7 +140,7 @@ public struct LibraryView: View {
 
             Section("Playlists (\(library.playlists.count))") {
                 if library.playlists.isEmpty {
-                    Text("Create a playlist or import from Spotify/Apple Music.")
+                    Text("Create a playlist or sync from Spotify / Apple Music.")
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
                     ForEach(library.playlists) { pl in
@@ -136,7 +162,24 @@ public struct LibraryView: View {
                 }
             }
 
-            Section { Spacer().frame(height: 120).listRowBackground(Color.clear) }
+            if !library.history.isEmpty {
+                Section("Listening History") {
+                    ForEach(library.history.prefix(15)) { entry in
+                        HStack {
+                            Image(systemName: "clock").font(.caption).foregroundStyle(.secondary)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(entry.title).font(.subheadline.weight(.medium)).lineLimit(1)
+                                Text(entry.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            }
+                            Spacer()
+                            Text(entry.listenedAt, style: .relative)
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+
+            Section { Spacer().frame(height: bottomClearance).listRowBackground(Color.clear) }
         }
         .scrollContentBackground(.hidden)
         .background(theme.background)
@@ -165,6 +208,17 @@ public struct LibraryView: View {
                 TagEditorView(initialFilePath: dl.filePath, theme: theme)
             }
         }
+    }
+
+    private func actionChip(_ title: String, icon: String, highlight: Bool = false, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 14).padding(.vertical, 9)
+                .foregroundStyle(highlight ? theme.accent.contrastingForeground : .primary)
+                .background(highlight ? theme.accent : theme.surfaceElevated, in: Capsule())
+        }
+        .buttonStyle(.plain)
     }
 
     private var importerSheet: some View {

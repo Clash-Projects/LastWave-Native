@@ -3,6 +3,7 @@ import SwiftUI
 public struct PlaylistDetailView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
+    @Environment(\.lastWaveBottomClearance) private var bottomClearance
 
     let title: String
     let tracks: [PlayableTrack]
@@ -79,7 +80,7 @@ public struct PlaylistDetailView: View {
                 }
             }
 
-            Section { Spacer().frame(height: 120).listRowBackground(Color.clear) }
+            Section { Spacer().frame(height: bottomClearance).listRowBackground(Color.clear) }
         }
         .scrollContentBackground(.hidden)
         .background(theme.background)

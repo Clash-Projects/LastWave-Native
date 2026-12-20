@@ -1,19 +1,25 @@
-import SwiftUI
+﻿import SwiftUI
 
 public struct HomeView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettingsStore.self) private var settings
+    @Environment(\.lastWaveBottomClearance) private var bottomClearance
 
     let theme: ResolvedTheme
     var onOpenSettings: () -> Void
     var onOpenJam: () -> Void
     var onOpenEQ: () -> Void
 
+    @State private var selectedMood = "All"
+    private let moods = ["All", "Energize", "Relax", "Focus", "Workout", "Party"]
+
     public var body: some View {
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: 24) {
-                headerActions
+            LazyVStack(alignment: .leading, spacing: 22) {
+                moodFilterRow
+
+                headerQuickActions
 
                 if !library.stats.recentListens.isEmpty {
                     recentStatsBanner
@@ -34,15 +40,17 @@ public struct HomeView: View {
                 } else if player.homeShelves.isEmpty {
                     ContentUnavailableView("Welcome to LastWave", systemImage: "waveform", description: Text("Search for a song or connect YouTube Music in Settings for personalized Quick Picks."))
                 } else {
-                    ForEach(player.homeShelves) { shelf in
+                    if let first = filteredShelves.first, !first.items.isEmpty {
+                        quickPicksCompactGrid(first)
+                    }
+                    ForEach(Array(filteredShelves.dropFirst())) { shelf in
                         shelfSection(shelf)
                     }
                 }
-
-                Spacer(minLength: 160)
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
+            .padding(.bottom, bottomClearance)
         }
         .background(theme.background)
         .navigationTitle("LastWave")
@@ -57,15 +65,47 @@ public struct HomeView: View {
                 }
                 .accessibilityLabel("Listen Together")
                 Button { UIHaptics.tap(); onOpenSettings() } label: {
-                    Image(systemName: "gearshape")
+                    Image(systemName: settings.ytIsConnected ? "person.crop.circle.fill" : "gearshape")
                 }
-                .accessibilityLabel("Settings")
+                .accessibilityLabel("Profile & Settings")
             }
         }
         .refreshable { await player.refreshHome() }
     }
 
-    private var headerActions: some View {
+    private var filteredShelves: [HomeShelfModel] {
+        guard selectedMood != "All" else { return player.homeShelves }
+        let kw = selectedMood.lowercased()
+        let hits = player.homeShelves.filter {
+            $0.title.lowercased().contains(kw) ||
+            $0.items.contains { $0.title.lowercased().contains(kw) || $0.subtitle.lowercased().contains(kw) }
+        }
+        return hits.isEmpty ? player.homeShelves : hits
+    }
+
+    private var moodFilterRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(moods, id: \.self) { mood in
+                    let active = selectedMood == mood
+                    Button {
+                        if selectedMood != mood { UIHaptics.selection() }
+                        withAnimation(ExpressiveMotion.snappy) { selectedMood = mood }
+                    } label: {
+                        Text(mood)
+                            .font(.caption.weight(.semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
+                            .background(active ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var headerQuickActions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
                 quickChip(title: "Listen Together", icon: "dot.radiowaves.left.and.right") { UIHaptics.tap(); onOpenJam() }
@@ -123,7 +163,48 @@ public struct HomeView: View {
             }
         }
         .padding(16)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
+    }
+
+    /// Compact 2-row horizontal Quick Picks grid matching LastWave Android HomeScreen.
+    private func quickPicksCompactGrid(_ shelf: HomeShelfModel) -> some View {
+        let queue = shelf.items.compactMap { $0.toPlayableTrack() }
+        let rows = [GridItem(.fixed(62), spacing: 10), GridItem(.fixed(62), spacing: 10)]
+        return VStack(alignment: .leading, spacing: 12) {
+            Text(shelf.title)
+                .font(.title3.bold())
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHGrid(rows: rows, spacing: 12) {
+                    ForEach(shelf.items.prefix(12)) { item in
+                        Button {
+                            UIHaptics.tap()
+                            if let track = item.toPlayableTrack() {
+                                player.playTrack(track, queue: queue, sourceLabel: shelf.title)
+                            }
+                        } label: {
+                            HStack(spacing: 12) {
+                                AsyncImage(url: item.artworkURL.flatMap(URL.init)) { phase in
+                                    if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
+                                    else { RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated) }
+                                }
+                                .frame(width: 52, height: 52)
+                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                                    Text(item.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer(minLength: 4)
+                                Image(systemName: "play.fill").font(.caption).foregroundStyle(theme.accent)
+                            }
+                            .padding(.horizontal, 10)
+                            .frame(width: 268, height: 62)
+                            .background(theme.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
     }
 
     private func shelfSection(_ shelf: HomeShelfModel) -> some View {

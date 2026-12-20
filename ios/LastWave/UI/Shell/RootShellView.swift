@@ -37,11 +37,16 @@ public struct RootShellView: View {
     @State private var showSettings = false
     @State private var showJam = false
     @State private var showEQ = false
+    @State private var tabFrames: [MainTab: CGRect] = [:]
 
     public init() {}
 
     public var body: some View {
         let theme = ResolvedTheme.resolve(settings: settings, colorScheme: colorScheme, artworkDominantHex: player.artworkDominantHex)
+        let hasMiniPlayer = player.state.current != nil && !player.hidePlaybackChrome
+        let navBase: CGFloat = settings.liquidGlassEnabled ? 82 : 76
+        let bottomClearance: CGFloat = navBase + (hasMiniPlayer ? 76 : 0) + 18
+
         ZStack(alignment: .bottom) {
             theme.background.ignoresSafeArea()
 
@@ -62,19 +67,26 @@ public struct RootShellView: View {
                 .tag(MainTab.library)
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .environment(\.lastWaveBottomClearance, bottomClearance)
 
-            // Floating MiniPlayer + Glass Bottom Dock
-            VStack(spacing: 10) {
-                MiniPlayerPill(namespace: playerNamespace, accent: theme.accent) {
-                    UIHaptics.softTap()
-                    withAnimation(ExpressiveMotion.spring) { player.isFullPlayerPresented = true }
+            if !player.isFullPlayerPresented && !player.hidePlaybackChrome {
+                VStack(spacing: 10) {
+                    MiniPlayerPill(namespace: playerNamespace, accent: theme.accent) {
+                        UIHaptics.softTap()
+                        withAnimation(ExpressiveMotion.spring) { player.isFullPlayerPresented = true }
+                    }
+
+                    if settings.liquidGlassEnabled {
+                        floatingPillDock(theme: theme)
+                    } else {
+                        classicBottomBar(theme: theme)
+                    }
                 }
-
-                glassDock(theme: theme)
+                .padding(.bottom, settings.liquidGlassEnabled ? 8 : 0)
+                .transition(.opacity.combined(with: .move(edge: .bottom)))
+                .zIndex(10)
             }
-            .padding(.bottom, 8)
 
-            // Full-Screen Now Playing with matchedGeometryEffect
             if player.isFullPlayerPresented {
                 FullPlayerView(theme: theme, namespace: playerNamespace, onOpenEQ: { showEQ = true }, onOpenJam: { showJam = true }) {
                     UIHaptics.softTap()
@@ -84,26 +96,28 @@ public struct RootShellView: View {
                 .zIndex(20)
             }
 
-            // Toast overlay
             if let toast = player.toastMessage {
                 Text(toast)
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 16).padding(.vertical, 10)
-                    .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled)
-                    .padding(.bottom, 150)
+                    .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled, tintColor: theme.accent)
+                    .padding(.bottom, bottomClearance + 8)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
                     .zIndex(30)
             }
         }
         .tint(theme.accent)
+        .fontWeight(settings.boldUIText ? .semibold : nil)
         .sheet(isPresented: $showSettings) { NavigationStack { SettingsView(theme: theme) } }
         .sheet(isPresented: $showJam) { NavigationStack { JamView(theme: theme) } }
         .sheet(isPresented: $showEQ) { NavigationStack { EqualizerView(theme: theme) } }
         .onChange(of: player.state.current?.artworkURL) { _, newURL in
             Task {
                 let extracted = await ArtworkPaletteExtractor.extract(from: newURL)
-                player.artworkDominantHex = extracted.dominant
-                player.artworkPaletteHexes = extracted.mesh
+                withAnimation(.easeInOut(duration: 0.45)) {
+                    player.artworkDominantHex = extracted.dominant
+                    player.artworkPaletteHexes = extracted.mesh
+                }
             }
         }
         .onChange(of: player.pendingDeepLinkRoute) { _, route in
@@ -111,31 +125,94 @@ public struct RootShellView: View {
         }
     }
 
-    private func glassDock(theme: ResolvedTheme) -> some View {
-        HStack(spacing: 4) {
+    private func floatingPillDock(theme: ResolvedTheme) -> some View {
+        HStack(spacing: 6) {
+            ForEach(MainTab.allCases) { tab in
+                let isSelected = selectedTab == tab
+                Button {
+                    if selectedTab != tab { UIHaptics.selection() }
+                    withAnimation(ExpressiveMotion.spring) { selectedTab = tab }
+                } label: {
+                    HStack(spacing: isSelected ? 8 : 0) {
+                        Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
+                            .font(.system(size: 18, weight: isSelected ? .semibold : .medium))
+                        if isSelected {
+                            Text(tab.label)
+                                .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
+                                .fixedSize()
+                                .transition(.opacity.combined(with: .scale(scale: 0.86, anchor: .leading)))
+                        }
+                    }
+                    .foregroundStyle(isSelected ? theme.accent : .primary.opacity(0.72))
+                    .padding(.horizontal, isSelected ? 20 : 16)
+                    .frame(height: 48)
+                    .background(isSelected ? theme.accent.opacity(0.18) : .clear, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .background(
+                    GeometryReader { geo in
+                        Color.clear.preference(key: TabFramePreferenceKey.self, value: [tab: geo.frame(in: .named("FloatingDockSpace"))])
+                    }
+                )
+                .accessibilityLabel(tab.label)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 6)
+        .liquidGlassChrome(cornerRadius: 32, enabled: true, tintColor: theme.accent)
+        .coordinateSpace(name: "FloatingDockSpace")
+        .onPreferenceChange(TabFramePreferenceKey.self) { tabFrames = $0 }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 10, coordinateSpace: .named("FloatingDockSpace"))
+                .onChanged { value in
+                    if let hit = tabFrames.first(where: { $0.value.insetBy(dx: -8, dy: -8).contains(value.location) })?.key,
+                       hit != selectedTab {
+                        UIHaptics.selection()
+                        withAnimation(ExpressiveMotion.spring) { selectedTab = hit }
+                    }
+                }
+        )
+        .padding(.horizontal, 20)
+        .animation(.easeInOut(duration: 0.4), value: theme.accentHex)
+    }
+
+    private func classicBottomBar(theme: ResolvedTheme) -> some View {
+        HStack(spacing: 0) {
             ForEach(MainTab.allCases) { tab in
                 let isSelected = selectedTab == tab
                 Button {
                     if selectedTab != tab { UIHaptics.selection() }
                     withAnimation(ExpressiveMotion.snappy) { selectedTab = tab }
                 } label: {
-                    VStack(spacing: 3) {
-                        Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
-                            .font(.system(size: 18, weight: isSelected ? .bold : .medium))
+                    VStack(spacing: 4) {
+                        Capsule()
+                            .fill(isSelected ? theme.accent.opacity(0.24) : .clear)
+                            .frame(width: isSelected ? 64 : 32, height: 30)
+                            .overlay(
+                                Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
+                                    .font(.system(size: 17, weight: isSelected ? .bold : .medium))
+                            )
                         Text(tab.label)
-                            .font(.system(size: 10, weight: isSelected ? .bold : .medium))
+                            .font(.caption2.weight(isSelected ? .bold : .medium))
                     }
                     .foregroundStyle(isSelected ? theme.accent : .primary.opacity(0.68))
-                    .frame(maxWidth: .infinity, minHeight: 50)
-                    .background(isSelected ? theme.accent.opacity(0.14) : .clear, in: Capsule())
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 8)
+                    .padding(.bottom, 6)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.label)
             }
         }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .liquidGlassChrome(cornerRadius: 30, enabled: settings.liquidGlassEnabled)
-        .padding(.horizontal, 24)
+        .background(theme.surface.opacity(0.96).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) { Divider().opacity(0.35) }
+    }
+}
+
+private struct TabFramePreferenceKey: PreferenceKey {
+    static let defaultValue: [MainTab: CGRect] = [:]
+    static func reduce(value: inout [MainTab: CGRect], nextValue: () -> [MainTab: CGRect]) {
+        value.merge(nextValue(), uniquingKeysWith: { $1 })
     }
 }

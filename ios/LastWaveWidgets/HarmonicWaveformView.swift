@@ -1,27 +1,32 @@
-import SwiftUI
+﻿import SwiftUI
 import UIKit
 
-/// Multi-bar harmonic equalizer waveform for Compact, Minimal, and Expanded Dynamic Island.
-/// Deterministic from `seed` and `isPlaying` so WidgetKit snapshots stay lightweight.
+/// Clean Apple Music-style waveform bars for Dynamic Island and Live Activities.
+/// Keeps snapshot rendering lightweight while matching stock iOS media aesthetics.
 struct HarmonicWaveformView: View {
-    var barCount: Int = 5
+    var barCount: Int = 6
     var seed: Int = 7
     var isPlaying: Bool = true
-    var color: Color = Color(red: 0.788, green: 0.984, blue: 0.0)
-    var maxHeight: CGFloat = 16
+    var color: Color = .white
+    var maxHeight: CGFloat = 14
+    var barWidth: CGFloat = 2.0
+    var spacing: CGFloat = 1.6
+
+    private static let envelope: [CGFloat] = [0.42, 0.78, 1.0, 0.66, 0.90, 0.50]
 
     var body: some View {
-        HStack(alignment: .center, spacing: 2) {
+        HStack(alignment: .center, spacing: spacing) {
             ForEach(0..<barCount, id: \.self) { index in
-                let phase = Double(seed + index * 37) * 0.41
-                let normalized = isPlaying ? (0.35 + 0.65 * abs(sin(phase))) : 0.24
+                let base = Self.envelope[index % Self.envelope.count]
+                let phase = Double(seed + index * 29) * 0.37
+                let modulated = isPlaying ? (0.34 + 0.66 * (0.45 * Double(base) + 0.55 * abs(sin(phase)))) : 0.22
                 Capsule(style: .continuous)
                     .fill(color)
-                    .frame(width: 2.5, height: max(3, maxHeight * normalized))
+                    .frame(width: barWidth, height: max(2.5, maxHeight * modulated))
             }
         }
         .frame(height: maxHeight)
-        .accessibilityLabel(isPlaying ? "Playing waveform" : "Paused waveform")
+        .accessibilityLabel(isPlaying ? "Playing audio" : "Paused")
     }
 }
 
@@ -34,7 +39,7 @@ extension Color {
         if clean.count == 6 {
             (r, g, b) = (int >> 16, (int >> 8) & 0xFF, int & 0xFF)
         } else {
-            (r, g, b) = (201, 251, 0)
+            (r, g, b) = (255, 255, 255)
         }
         self.init(.sRGB, red: Double(r) / 255, green: Double(g) / 255, blue: Double(b) / 255)
     }
@@ -42,8 +47,8 @@ extension Color {
 
 struct SharedArtworkThumbnail: View {
     let fileName: String?
-    var cornerRadius: CGFloat = 10
-    var accent: Color = Color(red: 0.788, green: 0.984, blue: 0.0)
+    var cornerRadius: CGFloat = 8
+    var accent: Color = .secondary
 
     var body: some View {
         if let url = SharedStateStore.artworkURL(fileName: fileName),
@@ -55,11 +60,11 @@ struct SharedArtworkThumbnail: View {
                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                .fill(accent.opacity(0.22))
+                .fill(.quaternary)
                 .overlay(
-                    Image(systemName: "waveform")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(accent)
+                    Image(systemName: "music.note")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
                 )
         }
     }

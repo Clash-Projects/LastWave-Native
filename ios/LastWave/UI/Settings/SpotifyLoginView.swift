@@ -1,13 +1,14 @@
-import SwiftUI
+﻿import SwiftUI
 import WebKit
 
-/// Complete Spotify Sign-In & Library Sync sheet:
-/// 1. OAuth 2.0 PKCE (`ASWebAuthenticationSession` -> `lastwave://callback`, Keychain auto-refresh)
-/// 2. Web session sign-in (`WKWebView` capturing `sp_dc` cookie post-auth)
-/// 3. Manual Bearer token / `sp_dc` cookie fallback
-/// 4. Browse & sync Liked Songs / Playlists with real-time progress into SwiftData LibraryStore.
+/// Liquid Glass Spotify Sign-In & Library Sync flow:
+/// 1. One-tap OAuth 2.0 PKCE (`ASWebAuthenticationSession` -> `lastwave://callback`, Keychain auto-refresh)
+/// 2. Expandable Bearer Token / `sp_dc` Cookie manual import + WebView sign-in
+/// 3. Interactive Liked Songs & Playlist checklist with cover art + live progress bar.
 public struct SpotifyLoginView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppSettingsStore.self) private var settings
+    @Environment(PlayerStore.self) private var player
     @State private var auth = SpotifyAuthManager.shared
     @State private var importer = SpotifyImportService.shared
 
@@ -17,148 +18,307 @@ public struct SpotifyLoginView: View {
     @State private var spDcDraft = ""
     @State private var playlistURLDraft = ""
     @State private var showManualTokens = false
+    @State private var includeLiked = true
+    @State private var selectedPlaylistIDs: Set<String> = []
+    @State private var batchTask: Task<Void, Never>?
 
     public init(theme: ResolvedTheme) {
         self.theme = theme
     }
 
+    private var totalSelectedCount: Int {
+        (includeLiked ? 1 : 0) + selectedPlaylistIDs.count
+    }
+
     public var body: some View {
-        Form {
-            Section("Connection Status") {
-                LabeledContent("Status", value: auth.isConnected ? (auth.displayName ?? "Connected") : "Not connected")
-                LabeledContent("Method", value: auth.authMode.label)
-                if let err = auth.lastError {
-                    Text(err).font(.caption).foregroundStyle(.red)
+        ScrollView {
+            VStack(spacing: 16) {
+                heroStatusCard
+
+                if importer.isImporting || !importer.statusMessage.isEmpty {
+                    syncProgressCard
                 }
+
                 if auth.isConnected {
-                    Button("Disconnect Spotify", role: .destructive) {
-                        UIHaptics.warning()
-                        auth.disconnect()
-                        importer.userPlaylists = []
-                        importer.likedSongsCount = nil
-                    }
+                    libraryChecklistCard
                 }
+
+                pkceLoginCard
+
+                manualFallbackCard
+
+                publicPlaylistCard
             }
-
-            if importer.isImporting || !importer.statusMessage.isEmpty {
-                Section("Sync Progress") {
-                    if importer.isImporting {
-                        ProgressView(value: importer.totalCount > 0 ? importer.progressFraction : 0.05)
-                            .tint(theme.accent)
-                        Text("\(importer.currentCount) / \(importer.totalCount) tracks · Matched \(importer.matchedCount)")
-                            .font(.caption.monospacedDigit())
-                        if !importer.currentTrackName.isEmpty {
-                            Text(importer.currentTrackName)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                        Button("Cancel Import", role: .destructive) {
-                            UIHaptics.warning()
-                            importer.cancelImport()
-                        }
-                    } else {
-                        Text(importer.statusMessage).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
+            .padding(16)
+        }
+        .background(theme.background)
+        .navigationTitle("Spotify Sync")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { dismiss() }
             }
-
-            if auth.isConnected {
-                Section("Your Spotify Library") {
-                    Button {
-                        UIHaptics.tap()
-                        Task { await importer.loadUserLibrary() }
-                    } label: {
-                        HStack {
-                            Label("Refresh Playlists & Liked Songs", systemImage: "arrow.clockwise")
-                            Spacer()
-                            if importer.isLoadingLibrary { ProgressView().controlSize(.small) }
-                        }
-                    }
-
-                    Button {
-                        UIHaptics.firmTap()
-                        importer.syncLikedSongs()
-                    } label: {
-                        HStack {
-                            Label("Sync Liked Songs", systemImage: "heart.fill")
-                            Spacer()
-                            if let count = importer.likedSongsCount {
-                                Text("\(count)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .disabled(importer.isImporting)
-
-                    ForEach(importer.userPlaylists) { pl in
-                        Button {
-                            UIHaptics.tap()
-                            importer.syncPlaylist(pl)
-                        } label: {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(pl.name).foregroundStyle(.primary).lineLimit(1)
-                                    if let c = pl.trackCount {
-                                        Text("\(c) tracks").font(.caption).foregroundStyle(.secondary)
-                                    }
-                                }
-                                Spacer()
-                                Image(systemName: "arrow.down.circle").foregroundStyle(theme.accent)
-                            }
-                        }
-                        .disabled(importer.isImporting)
-                    }
-                }
+        }
+        .task {
+            if auth.isConnected && importer.userPlaylists.isEmpty {
+                await importer.loadUserLibrary()
+                selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
             }
-
-            Section("Sign In with Spotify OAuth 2.0 (PKCE)") {
-                TextField("Spotify App Client ID", text: $auth.clientId)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                Text("Redirect URI: \(SpotifyLoginURLs.redirectURI)")
-                    .font(.caption2.monospaced())
-                    .foregroundStyle(.secondary)
-                    .textSelection(.enabled)
-                Button {
-                    UIHaptics.firmTap()
+        }
+        .sheet(isPresented: $showWebLogin, onDismiss: { player.hidePlaybackChrome = false }) {
+            NavigationStack {
+                SpotifyWebLoginView { spdc in
+                    showWebLogin = false
+                    player.hidePlaybackChrome = false
                     Task {
-                        if await auth.signInWithPKCE() {
+                        if await auth.saveSpDcCookie(spdc) {
                             UIHaptics.success()
                             await importer.loadUserLibrary()
+                            selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
                         } else {
                             UIHaptics.error()
                         }
                     }
-                } label: {
-                    HStack {
-                        Label("Sign In via Browser (PKCE)", systemImage: "person.badge.key")
-                        Spacer()
-                        if auth.isAuthenticating { ProgressView().controlSize(.small) }
+                }
+                .navigationTitle("Spotify Sign In")
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Close") { showWebLogin = false; player.hidePlaybackChrome = false }
                     }
                 }
-                .disabled(auth.isAuthenticating)
             }
+            .onAppear { player.hidePlaybackChrome = true }
+        }
+    }
 
-            Section("Web Session Login (No Developer App Required)") {
+    private var heroStatusCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image(systemName: auth.isConnected ? "checkmark.seal.fill" : "music.note.list")
+                    .font(.title2)
+                    .foregroundStyle(auth.isConnected ? theme.accent : .primary)
+                    .frame(width: 46, height: 46)
+                    .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(auth.isConnected ? (auth.displayName ?? "Spotify Connected") : "Connect Spotify")
+                        .font(.headline)
+                    Text(auth.isConnected ? auth.authMode.label : "Import Liked Songs & playlists seamlessly into LastWave.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+            }
+            if let err = auth.lastError {
+                Text(err).font(.caption).foregroundStyle(.red)
+            }
+            if auth.isConnected {
+                Button("Disconnect Spotify", role: .destructive) {
+                    UIHaptics.warning()
+                    batchTask?.cancel()
+                    auth.disconnect()
+                    importer.userPlaylists = []
+                    importer.likedSongsCount = nil
+                    selectedPlaylistIDs.removeAll()
+                }
+                .font(.caption.weight(.semibold))
+            }
+        }
+        .padding(16)
+        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.14, tintColor: theme.accent)
+    }
+
+    private var syncProgressCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(importer.isImporting ? "Syncing \(importer.currentPlaylistName)..." : "Sync Status")
+                    .font(.subheadline.weight(.semibold))
+                Spacer()
+                if importer.isImporting {
+                    Button("Cancel", role: .destructive) {
+                        UIHaptics.warning()
+                        batchTask?.cancel()
+                        importer.cancelImport()
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            }
+            if importer.isImporting {
+                ProgressView(value: importer.totalCount > 0 ? importer.progressFraction : 0.05)
+                    .tint(theme.accent)
+                Text("\(importer.currentCount) / \(importer.totalCount) · Matched \(importer.matchedCount)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                if !importer.currentTrackName.isEmpty {
+                    Text(importer.currentTrackName)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            } else {
+                Text(importer.statusMessage).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+    }
+
+    private var libraryChecklistCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Select Library to Sync").font(.headline)
+                Spacer()
                 Button {
                     UIHaptics.tap()
-                    showWebLogin = true
+                    Task {
+                        await importer.loadUserLibrary()
+                        selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
+                    }
                 } label: {
-                    Label("Sign In via Spotify Web (sp_dc)", systemImage: "globe")
+                    if importer.isLoadingLibrary { ProgressView().controlSize(.small) }
+                    else { Image(systemName: "arrow.clockwise") }
                 }
-                DisclosureGroup("Manual Token / sp_dc Fallback", isExpanded: $showManualTokens) {
+            }
+
+            // Liked Songs row
+            Button {
+                UIHaptics.selection()
+                includeLiked.toggle()
+            } label: {
+                HStack(spacing: 12) {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(LinearGradient(colors: [theme.accent.opacity(0.85), theme.secondary.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 44, height: 44)
+                        .overlay(Image(systemName: "heart.fill").foregroundStyle(.white))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Liked Songs").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                        if let c = importer.likedSongsCount {
+                            Text("\(c) tracks").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: includeLiked ? "checkmark.circle.fill" : "circle")
+                        .font(.title3)
+                        .foregroundStyle(includeLiked ? theme.accent : .secondary)
+                }
+            }
+            .buttonStyle(.plain)
+
+            ForEach(importer.userPlaylists) { pl in
+                let checked = selectedPlaylistIDs.contains(pl.id)
+                Button {
+                    UIHaptics.selection()
+                    if checked { selectedPlaylistIDs.remove(pl.id) } else { selectedPlaylistIDs.insert(pl.id) }
+                } label: {
+                    HStack(spacing: 12) {
+                        AsyncImage(url: pl.artworkURL.flatMap(URL.init)) { phase in
+                            if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
+                            else {
+                                RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated)
+                                    .overlay(Image(systemName: "music.note").foregroundStyle(.secondary))
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(pl.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                            if let c = pl.trackCount {
+                                Text("\(c) tracks").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Image(systemName: checked ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(checked ? theme.accent : .secondary)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+
+            Button {
+                UIHaptics.firmTap()
+                runSelectedBatchSync()
+            } label: {
+                Text("Sync Selected (\(totalSelectedCount))")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(totalSelectedCount == 0 || importer.isImporting ? theme.surfaceElevated : theme.accent, in: Capsule())
+                    .foregroundStyle(totalSelectedCount == 0 || importer.isImporting ? Color.secondary : theme.accent.contrastingForeground)
+            }
+            .disabled(totalSelectedCount == 0 || importer.isImporting)
+        }
+        .padding(16)
+        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+    }
+
+    private var pkceLoginCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Sign in with Spotify (OAuth PKCE)").font(.headline)
+            TextField("Spotify App Client ID", text: $auth.clientId)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+            Text("Redirect URI: \(SpotifyLoginURLs.redirectURI)")
+                .font(.caption2.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            Button {
+                UIHaptics.firmTap()
+                Task {
+                    if await auth.signInWithPKCE() {
+                        UIHaptics.success()
+                        await importer.loadUserLibrary()
+                        selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
+                    } else {
+                        UIHaptics.error()
+                    }
+                }
+            } label: {
+                HStack {
+                    if auth.isAuthenticating { ProgressView().controlSize(.small) }
+                    Label("Sign in with Spotify", systemImage: "person.badge.key.fill")
+                }
+                .font(.subheadline.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(theme.accent, in: Capsule())
+                .foregroundStyle(theme.accent.contrastingForeground)
+            }
+            .disabled(auth.isAuthenticating)
+        }
+        .padding(16)
+        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+    }
+
+    private var manualFallbackCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                UIHaptics.tap()
+                showWebLogin = true
+            } label: {
+                Label("Sign in via Spotify Web (sp_dc)", systemImage: "globe")
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .background(theme.surfaceElevated, in: Capsule())
+                    .foregroundStyle(.primary)
+            }
+
+            DisclosureGroup("Bearer Token / sp_dc Cookie Fallback", isExpanded: $showManualTokens) {
+                VStack(alignment: .leading, spacing: 10) {
                     SecureField("Paste Spotify Bearer Token", text: $bearerDraft)
+                        .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     Button("Save Bearer Token") {
                         UIHaptics.success()
                         auth.saveBearerToken(bearerDraft)
                         bearerDraft = ""
-                        Task { await importer.loadUserLibrary() }
+                        Task {
+                            await importer.loadUserLibrary()
+                            selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
+                        }
                     }
                     .disabled(bearerDraft.trimmingCharacters(in: .whitespaces).isEmpty)
 
                     SecureField("Paste sp_dc Cookie Value", text: $spDcDraft)
+                        .textFieldStyle(.roundedBorder)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
                     Button("Save & Verify sp_dc Cookie") {
@@ -169,6 +329,7 @@ public struct SpotifyLoginView: View {
                             if await auth.saveSpDcCookie(raw) {
                                 UIHaptics.success()
                                 await importer.loadUserLibrary()
+                                selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
                             } else {
                                 UIHaptics.error()
                             }
@@ -176,49 +337,49 @@ public struct SpotifyLoginView: View {
                     }
                     .disabled(spDcDraft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
+                .padding(.top, 8)
             }
+            .font(.subheadline.weight(.medium))
+        }
+        .padding(16)
+        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+    }
 
-            Section("Import Public Playlist Link") {
-                TextField("https://open.spotify.com/playlist/...", text: $playlistURLDraft)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                Button("Import Playlist") {
-                    UIHaptics.tap()
-                    importer.syncPlaylistByURL(playlistURLDraft)
-                    playlistURLDraft = ""
+    private var publicPlaylistCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Import Public Playlist Link").font(.headline)
+            TextField("https://open.spotify.com/playlist/...", text: $playlistURLDraft)
+                .textFieldStyle(.roundedBorder)
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+            Button("Import Playlist") {
+                UIHaptics.tap()
+                importer.syncPlaylistByURL(playlistURLDraft)
+                playlistURLDraft = ""
+            }
+            .font(.subheadline.weight(.semibold))
+            .disabled(playlistURLDraft.trimmingCharacters(in: .whitespaces).isEmpty || importer.isImporting)
+        }
+        .padding(16)
+        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+    }
+
+    private func runSelectedBatchSync() {
+        let queuePlaylists = importer.userPlaylists.filter { selectedPlaylistIDs.contains($0.id) }
+        let wantLiked = includeLiked
+        batchTask?.cancel()
+        batchTask = Task {
+            if wantLiked {
+                importer.syncLikedSongs()
+                while importer.isImporting && !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(250))
                 }
-                .disabled(playlistURLDraft.trimmingCharacters(in: .whitespaces).isEmpty || importer.isImporting)
             }
-        }
-        .navigationTitle("Spotify Sync")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Done") { dismiss() }
-            }
-        }
-        .task {
-            if auth.isConnected && importer.userPlaylists.isEmpty {
-                await importer.loadUserLibrary()
-            }
-        }
-        .sheet(isPresented: $showWebLogin) {
-            NavigationStack {
-                SpotifyWebLoginView { spdc in
-                    showWebLogin = false
-                    Task {
-                        if await auth.saveSpDcCookie(spdc) {
-                            UIHaptics.success()
-                            await importer.loadUserLibrary()
-                        } else {
-                            UIHaptics.error()
-                        }
-                    }
-                }
-                .navigationTitle("Spotify Sign In")
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button("Close") { showWebLogin = false }
-                    }
+            for pl in queuePlaylists {
+                if Task.isCancelled { break }
+                importer.syncPlaylist(pl)
+                while importer.isImporting && !Task.isCancelled {
+                    try? await Task.sleep(for: .milliseconds(250))
                 }
             }
         }

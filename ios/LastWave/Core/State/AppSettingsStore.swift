@@ -15,6 +15,7 @@ public final class AppSettingsStore {
     public var selectedPaletteID: String { didSet { defaults.set(selectedPaletteID, forKey: "lw_palette_id") } }
     public var customAccentHex: String { didSet { defaults.set(customAccentHex, forKey: "lw_accent_hex") } }
     public var liquidGlassEnabled: Bool { didSet { defaults.set(liquidGlassEnabled, forKey: "lw_liquidGlass") } }
+    public var boldUIText: Bool { didSet { defaults.set(boldUIText, forKey: "lw_bold_ui_text") } }
     public var uiHapticsEnabled: Bool { didSet { defaults.set(uiHapticsEnabled, forKey: "lw_ui_haptics") } }
 
     // Audio
@@ -68,6 +69,7 @@ public final class AppSettingsStore {
         self.selectedPaletteID = d.string(forKey: "lw_palette_id") ?? "lastwave"
         self.customAccentHex = d.string(forKey: "lw_accent_hex") ?? "#C9FB00"
         self.liquidGlassEnabled = d.object(forKey: "lw_liquidGlass") as? Bool ?? true
+        self.boldUIText = d.bool(forKey: "lw_bold_ui_text")
         self.uiHapticsEnabled = d.object(forKey: "lw_ui_haptics") as? Bool ?? true
         self.qualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_quality_tier") ?? "") ?? .hiResLossless
         self.addons = Self.loadCodable([AddonConfig].self, key: "lw_addons", from: d) ?? []
@@ -201,3 +203,6 @@ public final class AppSettingsStore {
         return try? JSONDecoder().decode(T.self, from: data)
     }
 }
+
+/// Alias exposing SettingsStore name for UI bindings.
+public typealias SettingsStore = AppSettingsStore

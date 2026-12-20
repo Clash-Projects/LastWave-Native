@@ -9,6 +9,7 @@ public struct SettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var showYTMWebLogin = false
     @State private var showSpotifySync = false
+    @State private var showEQSheet = false
     @State private var newAddonName = ""
     @State private var newAddonURL = ""
     @State private var newAddonSecret = ""
@@ -32,8 +33,10 @@ public struct SettingsView: View {
                 .onChange(of: settings.themeMode) { _, _ in UIHaptics.selection() }
                 Toggle("Pure Black AMOLED", isOn: Bindable(settings).amoledPureBlack)
                     .onChange(of: settings.amoledPureBlack) { _, isOn in UIHaptics.toggle(isOn: isOn) }
-                Toggle("Liquid Glass Refraction Shader", isOn: Bindable(settings).liquidGlassEnabled)
+                Toggle("Liquid Glass Navigation & Surfaces", isOn: Bindable(settings).liquidGlassEnabled)
                     .onChange(of: settings.liquidGlassEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                Toggle("Bold Text Scaling", isOn: Bindable(settings).boldUIText)
+                    .onChange(of: settings.boldUIText) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Picker("Accent Source", selection: Bindable(settings).accentMode) {
                     ForEach(AccentMode.allCases) { m in Text(m.label).tag(m) }
                 }
@@ -68,7 +71,7 @@ public struct SettingsView: View {
                 .padding(.vertical, 4)
             }
 
-            Section("Audio Quality & Lossless Addons") {
+            Section("Audio & Bit-Perfect / Lossless Addons") {
                 Picker("Streaming Quality Tier", selection: Bindable(settings).qualityTier) {
                     ForEach(AudioQualityTier.allCases) { tier in
                         Text(tier.label).tag(tier)
@@ -128,6 +131,28 @@ public struct SettingsView: View {
                 .disabled(newAddonURL.trimmingCharacters(in: .whitespaces).isEmpty)
             }
 
+            Section("AutoEQ Presets") {
+                Button {
+                    UIHaptics.tap()
+                    showEQSheet = true
+                } label: {
+                    LabeledContent("15-Band EQ & AutoEQ", value: settings.equalizer.activeAutoEqName ?? settings.equalizer.presetName)
+                }
+            }
+
+            Section("Canvas Video Backgrounds") {
+                Toggle("Spotify-Style Video Canvas", isOn: Bindable(settings).canvasVideoEnabled)
+                    .onChange(of: settings.canvasVideoEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); Task { await player.refreshCanvas() } }
+                Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
+            }
+
+            Section("SponsorBlock") {
+                Toggle("Skip Non-Music Intros", isOn: Bindable(settings).sponsorBlockEnabled)
+                    .onChange(of: settings.sponsorBlockEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                Toggle("Skip Mid-Track Sponsor Segments", isOn: Bindable(settings).sponsorBlockSkipSegments)
+                    .onChange(of: settings.sponsorBlockSkipSegments) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+            }
+
             Section("Audio Engine & Hi-Res") {
                 Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
                     .onChange(of: settings.preferredHiResOutput) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
@@ -146,12 +171,6 @@ public struct SettingsView: View {
                     .onChange(of: settings.skipSilenceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
                     .onChange(of: settings.replayGainEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
-                Toggle("SponsorBlock Intro Skip", isOn: Bindable(settings).sponsorBlockEnabled)
-                    .onChange(of: settings.sponsorBlockEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
-                Toggle("Skip Mid-Track Sponsor Segments", isOn: Bindable(settings).sponsorBlockSkipSegments)
-                    .onChange(of: settings.sponsorBlockSkipSegments) { _, isOn in UIHaptics.toggle(isOn: isOn) }
-                Toggle("Canvas Video Backgrounds", isOn: Bindable(settings).canvasVideoEnabled)
-                Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
             }
 
             Section("Haptics (Tactile UI + CoreHaptics Music)") {
@@ -296,12 +315,16 @@ public struct SettingsView: View {
         }
         .navigationTitle("Settings")
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        .sheet(isPresented: $showEQSheet) {
+            NavigationStack { EqualizerView(theme: theme) }
+        }
         .sheet(isPresented: $showSpotifySync) {
             NavigationStack { SpotifyLoginView(theme: theme) }
         }
-        .sheet(isPresented: $showYTMWebLogin) {
+        .sheet(isPresented: $showYTMWebLogin, onDismiss: { player.hidePlaybackChrome = false }) {
             NavigationStack {
-                YouTubeSignInView { showYTMWebLogin = false }
+                YouTubeSignInView { showYTMWebLogin = false; player.hidePlaybackChrome = false }
+                    .onAppear { player.hidePlaybackChrome = true }
                     .navigationTitle("YouTube Music Sign In")
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showYTMWebLogin = false } } }
             }

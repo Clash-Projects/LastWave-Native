@@ -25,8 +25,21 @@ public final class PlayerStore {
 
     public var isFullPlayerPresented = false
     public var isQueuePresented = false
+    public var hidePlaybackChrome = false
     public var pendingDeepLinkRoute: String?
     public var toastMessage: String?
+
+    public var canvasVideoURL: URL? { canvasArtwork?.videoURL }
+
+    public var sponsorMarkerFractions: [(start: Double, end: Double)] {
+        let durSec = Double(state.durationMs) / 1000.0
+        guard durSec > 1.0, settings.sponsorBlockEnabled else { return [] }
+        return activeSponsorSegments.compactMap { seg in
+            let s = min(1.0, max(0.0, seg.startSeconds / durSec))
+            let e = min(1.0, max(s, seg.endSeconds / durSec))
+            return e > s ? (s, e) : nil
+        }
+    }
 
     private let engine: LastWaveAudioEngine
     private let settings: AppSettingsStore
