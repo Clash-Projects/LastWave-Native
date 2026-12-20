@@ -17,6 +17,10 @@ data class Skin(
     val stamp: Long = 0L,
     val theme: SkinTheme,
     val player: SkinPlayer?,
+    /** The bar above the navigation: null keeps LastWave's. */
+    val mini: SkinMini? = null,
+    /** Picture shown in the Skins list. */
+    val preview: String? = null,
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -141,7 +145,17 @@ data class SkinElement(
     /** Shown instead of [image] while [action] is on: playing, shuffling, repeating, liked. */
     val activeImage: String? = null,
     val action: SkinAction? = null,
+    /** Tapping shows or hides every element of this [group]. */
+    val toggle: String? = null,
+    /** Tapping opens a bubble with these instead. */
+    val menu: List<SkinMenuItem> = emptyList(),
+    val group: String? = null,
+    /** Starts out hidden until something toggles its [group]. */
+    val hidden: Boolean = false,
 )
+
+/** Runs [action], or shows and hides the group [toggle]. */
+data class SkinMenuItem(val action: SkinAction? = null, val toggle: String? = null)
 
 enum class SkinBackgroundType { DEFAULT, COLOR, GRADIENT, IMAGE, ARTWORK }
 
@@ -206,10 +220,24 @@ data class SkinControls(
     val icons: Map<SkinIcon, String> = emptyMap(),
 )
 
+data class SkinMini(
+    val background: SkinColor? = null,
+    val image: String? = null,
+    val foreground: SkinColor? = null,
+    val height: Float = 64f,
+    val corner: Float = 24f,
+    val borderWidth: Float = 0f,
+    val borderColor: SkinColor? = null,
+    val artworkShape: SkinArtworkShape = SkinArtworkShape.ROUNDED,
+    val previous: Boolean = false,
+    val progress: Boolean = true,
+    val uppercase: Boolean = false,
+)
+
 data class SkinPlayer(
     val layout: List<SkinPlayerElement>,
-    /** Free-form page, drawn in order; when it has anything, [layout] is not used. */
-    val elements: List<SkinElement> = emptyList(),
+    /** Free-form pages to swipe between, each drawn in order; when there are any, [layout] is not used. */
+    val pages: List<List<SkinElement>> = emptyList(),
     val background: SkinBackground = SkinBackground(),
     val foreground: SkinColor? = null,
     val accent: SkinColor? = null,

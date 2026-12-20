@@ -4,6 +4,8 @@ A skin restyles the whole app and, if it wants, replaces the Now Playing page.
 It is a `.zip` with a `skin.json` at its root (or inside one top folder) plus any
 pictures, fonts and shaders it names. Import it from **Settings → Appearance → Skins**.
 
+A `preview` picture next to `name` is shown in the Skins list.
+
 Everything is optional except `name`. Anything a skin leaves out keeps LastWave's look.
 Numbers are clamped to the ranges below and unknown keys are ignored.
 
@@ -76,6 +78,7 @@ from the top bar (or by swiping up). Swiping down closes the player.
 |---|---|
 | `layout` | the order of `topbar`, `artwork`, `info`, `seekbar`, `controls`, `actions`, `visualizer`, `spacer` (spacers share the free height) |
 | `elements` | a free-form page instead of `layout`, see below |
+| `pages` | up to 5 such lists, swiped sideways |
 | `background.type` | `artwork` (blurred cover), `color`, `gradient`, `image`; plus `color`, `colors` (up to 8), `angle` (degrees, 0 = top to bottom), `image`, `blur` (0–100), `dim` (0–1) |
 | `foreground` / `accent` | text and icon colour / seekbar and active-toggle colour |
 | `artwork` | `shape` (`rounded`, `square`, `circle`), `corner` (0–64), `size` (0.3–1 of the width), `spin`, `spinSeconds` (2–120), `borderWidth` (0–16), `borderColor`, `shadow` (0–48), `frame` (picture drawn over the cover), `beat` (0–1, how much it swells with the music), `shader` |
@@ -109,8 +112,25 @@ from the top bar (or by swiping up). Swiping down closes the player.
 | `textSize`, `bold`, `align`, `font`, `color` | `textSize` is `6`–`160`; `align` is `center` or `start`; `color` is also a box's fill |
 | `corner` | `0`–`200`, rounds an `image` or `box` |
 | `image`, `activeImage` | pictures; `activeImage` shows while the action is on (playing, shuffling, repeating, liked) |
-| `action` | makes it a button: `play`, `next`, `previous`, `shuffle`, `repeat`, `like`, `lyrics`, `queue`, `collapse` |
+| `action` | makes it a button: `play`, `next`, `previous`, `shuffle`, `repeat`, `like`, `lyrics`, `queue`, `collapse`, or `toggle:<group>` to show and hide a group |
+| `group`, `hidden` | puts the element in a named group; `hidden` ones wait for a `toggle:`. Use it for panels |
+| `menu` | a list of up to 12 actions; tapping the element opens them in a bubble |
 | `animation` | `spin`, `pulse`, `float`, `sway`, `blink` or `beat` (swells with the music), or `{ "type", "seconds": 0.2–120, "amount": 0–1 }`; runs while music plays |
+
+## `miniPlayer`: the bar above the navigation
+
+Leave it out to keep LastWave's bar. Swipes, docking and the opening animation stay the same.
+
+| Key | Values |
+|---|---|
+| `background`, `image` | a colour, a picture over it |
+| `foreground` | text and icon colour |
+| `height`, `corner` | `52`–`80` dp, `0`–`40` dp |
+| `borderWidth`, `borderColor` | `0`–`8` dp |
+| `artworkShape` | `rounded`, `square`, `circle` |
+| `previous`, `progress`, `uppercase` | a previous button, the progress line, capitals |
+
+Its buttons use the pictures in `player.controls.icons`.
 
 ## Shaders
 

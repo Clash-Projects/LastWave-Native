@@ -1,15 +1,20 @@
 package com.lastwave.app.ui.skin
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,8 +22,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
@@ -57,37 +64,65 @@ import kotlin.math.sin
 internal fun SkinFreePage(page: SkinPage, elements: List<SkinElement>, modifier: Modifier) {
     Box(modifier) {
         elements.forEach { element ->
-            val width = element.width ?: when (element.type) {
-                SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
-                SkinPlayerElement.ARTWORK -> page.spec.artwork.size
-                else -> 0.88f
-            }
-            Box(
-                Modifier
-                    .placeOnPage(element, width)
-                    .skinLoop(element, page.active)
-                    .then(element.action?.let { action -> actionModifier(action, page) } ?: Modifier),
-                propagateMinConstraints = true,
-            ) {
-                when (element.type) {
-                    SkinPlayerElement.TEXT -> SkinText(element, page)
-                    SkinPlayerElement.IMAGE -> SkinPicture(element, page)
-                    SkinPlayerElement.BOX -> Box(
-                        Modifier.fillMaxSize().background(element.color?.toColor() ?: Color.Black, RoundedCornerShape(element.corner.dp)),
-                    )
-                    else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
-                }
+            if (element.group == null) {
+                SkinElementView(element, page)
+            } else {
+                AnimatedVisibility(
+                    visible = page.isVisible(element),
+                    enter = SkinTransitions.enter(page.skin.theme) ?: fadeIn(),
+                    exit = SkinTransitions.exit(page.skin.theme) ?: fadeOut(),
+                ) { SkinElementView(element, page) }
             }
         }
     }
 }
 
 @Composable
-private fun actionModifier(action: SkinAction, page: SkinPage): Modifier {
+private fun SkinElementView(element: SkinElement, page: SkinPage) {
+    val width = element.width ?: when (element.type) {
+        SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
+        SkinPlayerElement.ARTWORK -> page.spec.artwork.size
+        else -> 0.88f
+    }
+    var menuOpen by remember { mutableStateOf(false) }
     val sounds = LocalSkinSounds.current
-    return Modifier.clickable(role = Role.Button, onClickLabel = actionLabel(action, page)) {
-        sounds?.play(SkinSound.TAP)
-        page.run(action)
+    val run: (() -> Unit)? = when {
+        element.menu.isNotEmpty() -> { { menuOpen = true } }
+        element.toggle != null -> { { page.toggle(element.toggle) } }
+        element.action != null -> { { page.run(element.action) } }
+        else -> null
+    }
+    val onTap = run?.let { tap -> { sounds?.play(SkinSound.TAP); tap() } }
+    val label = element.action?.let { actionLabel(it, page) } ?: element.toggle
+    Box(
+        Modifier
+            .placeOnPage(element, width)
+            .skinLoop(element, page.active)
+            .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onTap) else Modifier),
+        propagateMinConstraints = true,
+    ) {
+        when (element.type) {
+            SkinPlayerElement.TEXT -> SkinText(element, page)
+            SkinPlayerElement.IMAGE -> SkinPicture(element, page)
+            SkinPlayerElement.BOX -> Box(
+                Modifier.fillMaxSize().background(element.color?.toColor() ?: Color.Black, RoundedCornerShape(element.corner.dp)),
+            )
+            else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
+        }
+        if (element.menu.isNotEmpty()) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                element.menu.forEach { item ->
+                    DropdownMenuItem(
+                        text = { Text(item.action?.let { actionLabel(it, page) } ?: item.toggle.orEmpty()) },
+                        onClick = {
+                            menuOpen = false
+                            item.action?.let { page.run(it) }
+                            item.toggle?.let { page.toggle(it) }
+                        },
+                    )
+                }
+            }
+        }
     }
 }
 

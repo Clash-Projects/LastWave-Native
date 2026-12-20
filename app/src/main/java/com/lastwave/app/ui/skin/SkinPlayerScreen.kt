@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -41,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -72,6 +75,7 @@ import com.lastwave.app.data.skin.SkinAction
 import com.lastwave.app.data.skin.SkinAlign
 import com.lastwave.app.data.skin.SkinArtworkShape
 import com.lastwave.app.data.skin.SkinBackgroundType
+import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinIcon
 import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
@@ -113,10 +117,11 @@ internal fun SkinPlayerScreen(
     val foreground = spec.foreground?.toColor() ?: Color.White
     val accent = spec.accent?.toColor() ?: foreground
     // The closed player can stay composed, so loops also stop when it is not on screen.
+    val toggled = remember(skin.id) { mutableStateMapOf<String, Boolean>() }
     val page = SkinPage(
         skin, spec, state, track, progressState, player, foreground, accent, isLiked,
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
-        onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse,
+        onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse, toggled,
     )
     val beat = rememberSkinBeat(page.active, enabled = spec.followsMusic, spectrum = spec.hasVisualizer)
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
@@ -145,8 +150,12 @@ internal fun SkinPlayerScreen(
                         },
                     ) { _, delta -> dragY += delta }
                 }
-            if (spec.elements.isNotEmpty()) {
-                SkinFreePage(page, spec.elements, swipes)
+            if (spec.pages.size == 1) {
+                SkinFreePage(page, spec.pages[0], swipes)
+            } else if (spec.pages.isNotEmpty()) {
+                HorizontalPager(rememberPagerState { spec.pages.size }, swipes) { index ->
+                    SkinFreePage(page, spec.pages[index], Modifier.fillMaxSize())
+                }
             } else {
                 Column(swipes.padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     spec.layout.forEach { part ->
@@ -179,7 +188,14 @@ internal class SkinPage(
     val onOpenLyrics: () -> Unit,
     val onOpenQueue: () -> Unit,
     val onCollapse: () -> Unit,
+    private val toggled: MutableMap<String, Boolean>,
 ) {
+    fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
+
+    fun toggle(group: String) {
+        toggled[group] = toggled[group] != true
+    }
+
     fun run(action: SkinAction) = when (action) {
         SkinAction.PLAY -> player.togglePlayPause()
         SkinAction.NEXT -> player.next()
@@ -296,16 +312,18 @@ private fun SkinPlayerBackground(skin: Skin, spec: SkinPlayer, track: PlayableTr
     }
 }
 
+internal fun SkinArtworkShape.toShape(corner: Float): Shape = when (this) {
+    SkinArtworkShape.CIRCLE -> CircleShape
+    SkinArtworkShape.SQUARE -> RoundedCornerShape(0.dp)
+    SkinArtworkShape.ROUNDED -> RoundedCornerShape(corner.dp)
+}
+
 @Composable
 private fun SkinArtworkView(page: SkinPage, width: Float) {
     val skin = page.skin
     val track = page.track
     val art = page.spec.artwork
-    val shape: Shape = when (art.shape) {
-        SkinArtworkShape.CIRCLE -> CircleShape
-        SkinArtworkShape.SQUARE -> RoundedCornerShape(0.dp)
-        SkinArtworkShape.ROUNDED -> RoundedCornerShape(art.corner.dp)
-    }
+    val shape = art.shape.toShape(art.corner)
     val beat = LocalSkinBeat.current
     val turn = rememberSkinPhase(art.spin && page.active, art.spinSeconds)
     Box(
@@ -391,7 +409,7 @@ private fun SkinTransport(skin: Skin, spec: SkinPlayer, state: MusicPlayerState,
 
 /** The skin's picture for [role] when it ships one, else LastWave's icon in the player's ink. */
 @Composable
-private fun SkinIconButton(
+internal fun SkinIconButton(
     skin: Skin,
     role: SkinIcon,
     fallback: ImageVector,

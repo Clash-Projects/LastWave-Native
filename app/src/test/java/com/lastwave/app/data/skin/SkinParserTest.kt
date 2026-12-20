@@ -75,12 +75,39 @@ class SkinParserTest {
             dir,
             "x",
         )
-        assertThat(skin.player!!.elements).containsExactly(
+        assertThat(skin.player!!.pages.single()).containsExactly(
             SkinElement(
                 SkinPlayerElement.TEXT, x = 0.2f, y = 1.5f, text = "{title}", textSize = 20f,
                 loop = SkinLoop(SkinLoopType.BLINK), action = SkinAction.LIKE,
             ),
             SkinElement(SkinPlayerElement.IMAGE, loop = SkinLoop(SkinLoopType.SPIN, seconds = 0.2f)),
+        ).inOrder()
+    }
+
+    @Test fun readsPagesMenusGroupsAndMiniPlayer() {
+        val skin = SkinParser.parse(
+            """
+            { "name": "Pages", "preview": "p.png",
+              "miniPlayer": { "height": 500, "artworkShape": "circle", "previous": true },
+              "player": { "pages": [
+                [ { "type": "box", "group": "info", "hidden": true }, { "type": "text", "action": "toggle:info" } ],
+                [],
+                [ { "type": "image", "menu": ["queue", "toggle:info", "nope", "toggle:"] } ]
+              ] } }
+            """.trimIndent(),
+            dir,
+            "x",
+        )
+        assertThat(skin.preview).isEqualTo("p.png")
+        assertThat(skin.mini).isEqualTo(SkinMini(height = 80f, artworkShape = SkinArtworkShape.CIRCLE, previous = true))
+        assertThat(skin.player!!.pages).containsExactly(
+            listOf(
+                SkinElement(SkinPlayerElement.BOX, group = "info", hidden = true),
+                SkinElement(SkinPlayerElement.TEXT, toggle = "info"),
+            ),
+            listOf(
+                SkinElement(SkinPlayerElement.IMAGE, menu = listOf(SkinMenuItem(SkinAction.QUEUE), SkinMenuItem(toggle = "info"))),
+            ),
         ).inOrder()
     }
 

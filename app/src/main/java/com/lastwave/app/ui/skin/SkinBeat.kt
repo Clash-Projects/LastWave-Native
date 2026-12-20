@@ -49,11 +49,11 @@ internal val LocalSkinBeat = compositionLocalOf<SkinBeat?> { null }
 internal const val BEAT_SWELL = 0.25f
 
 internal val SkinPlayer.hasVisualizer: Boolean
-    get() = if (elements.isEmpty()) SkinPlayerElement.VISUALIZER in layout else elements.any { it.type == SkinPlayerElement.VISUALIZER }
+    get() = if (pages.isEmpty()) SkinPlayerElement.VISUALIZER in layout else pages.any { page -> page.any { it.type == SkinPlayerElement.VISUALIZER } }
 
 internal val SkinPlayer.followsMusic: Boolean
     get() = hasVisualizer || artwork.beat > 0f || backgroundShader?.beat == true || artwork.shader?.beat == true ||
-        elements.any { it.loop?.type == SkinLoopType.BEAT }
+        pages.any { page -> page.any { it.loop?.type == SkinLoopType.BEAT } }
 
 /** Advances the app's one beat engine for the skinned page; null when the skin does not use the beat. */
 @Composable

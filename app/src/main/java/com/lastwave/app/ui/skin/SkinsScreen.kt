@@ -41,11 +41,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
@@ -174,7 +177,14 @@ private fun SkinRow(
         supportingContent = subtitle?.let { text -> @Composable { Text(text) } },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                skin?.let { SkinSwatch(it) }
+                skin?.let {
+                    val preview = remember(it) { it.file(it.preview) }
+                    if (preview != null) {
+                        AsyncImage(preview, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp).clip(SkinCornerShape(8.dp)))
+                    } else {
+                        SkinSwatch(it)
+                    }
+                }
                 onDelete?.let {
                     IconButton(onClick = it) {
                         Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.skin_delete))

@@ -39,6 +39,8 @@ object SkinParser {
             dir = dir,
             theme = theme(root["theme"] as? JsonObject),
             player = (root["player"] as? JsonObject)?.let(::player),
+            mini = (root["miniPlayer"] as? JsonObject)?.let(::mini),
+            preview = root.path("preview"),
         )
     }
 
@@ -143,7 +145,8 @@ object SkinParser {
         val controls = o.obj("controls")
         return SkinPlayer(
             layout = layout,
-            elements = elements(o["elements"]),
+            pages = ((o["pages"] as? JsonArray)?.take(5) ?: listOfNotNull(o["elements"]))
+                .map(::elements).filter { it.isNotEmpty() },
             background = background(o.obj("background")),
             foreground = color(o.string("foreground")),
             accent = color(o.string("accent")),
@@ -205,10 +208,21 @@ object SkinParser {
             image = o.path("image"),
             activeImage = o.path("activeImage"),
             action = action(o.string("action")),
+            toggle = toggle(o.string("action")),
+            menu = (o["menu"] as? JsonArray)?.take(12)?.mapNotNull { item ->
+                val name = (item as? JsonPrimitive)?.contentOrNull
+                SkinMenuItem(action(name), toggle(name)).takeIf { it.action != null || it.toggle != null }
+            } ?: emptyList(),
+            group = o.string("group")?.take(32),
+            hidden = o.bool("hidden") ?: false,
         )
     }
 
     private fun action(name: String?): SkinAction? = SkinAction.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+    /** The group name in `"toggle:<group>"`. */
+    private fun toggle(name: String?): String? =
+        name?.takeIf { it.startsWith("toggle:") }?.removePrefix("toggle:")?.trim()?.take(32)?.takeIf { it.isNotEmpty() }
 
     /** `"spin"` or `{ "type": "spin", "seconds": 8, "amount": 0.5 }`. */
     private fun loop(element: JsonElement?): SkinLoop? {
@@ -246,11 +260,7 @@ object SkinParser {
     private fun artwork(o: JsonObject?): SkinArtwork {
         if (o == null) return SkinArtwork()
         return SkinArtwork(
-            shape = when (o.string("shape")?.lowercase()) {
-                "square" -> SkinArtworkShape.SQUARE
-                "circle", "disc", "vinyl" -> SkinArtworkShape.CIRCLE
-                else -> SkinArtworkShape.ROUNDED
-            },
+            shape = shape(o.string("shape")),
             corner = o.float("corner")?.coerceIn(0f, 64f) ?: 24f,
             size = o.float("size")?.coerceIn(0.3f, 1f) ?: 0.86f,
             spin = o.bool("spin") ?: false,
@@ -263,6 +273,27 @@ object SkinParser {
             shader = shader(o["shader"]),
         )
     }
+
+    private fun shape(name: String?): SkinArtworkShape = when (name?.lowercase()) {
+        "square" -> SkinArtworkShape.SQUARE
+        "circle", "disc", "vinyl" -> SkinArtworkShape.CIRCLE
+        else -> SkinArtworkShape.ROUNDED
+    }
+
+    private fun mini(o: JsonObject) = SkinMini(
+        background = color(o.string("background")),
+        image = o.path("image"),
+        foreground = color(o.string("foreground")),
+        // Screens keep room for a bar of up to 80 dp.
+        height = o.float("height")?.coerceIn(52f, 80f) ?: 64f,
+        corner = o.float("corner")?.coerceIn(0f, 40f) ?: 24f,
+        borderWidth = o.float("borderWidth")?.coerceIn(0f, 8f) ?: 0f,
+        borderColor = color(o.string("borderColor")),
+        artworkShape = shape(o.string("artworkShape")),
+        previous = o.bool("previous") ?: false,
+        progress = o.bool("progress") ?: true,
+        uppercase = o.bool("uppercase") ?: false,
+    )
 
     private fun visualizer(o: JsonObject?): SkinVisualizer {
         if (o == null) return SkinVisualizer()
