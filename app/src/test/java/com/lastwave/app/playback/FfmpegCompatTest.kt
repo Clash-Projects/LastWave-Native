@@ -1,8 +1,12 @@
 package com.lastwave.app.playback
 
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.Renderer
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
+@OptIn(UnstableApi::class)
 class FfmpegCompatTest {
 
     @Test
@@ -60,5 +64,37 @@ class FfmpegCompatTest {
                 ffmpegEac3 = true,
             ),
         ).isFalse()
+    }
+
+    @Test
+    fun `audio renderer stays ready across transient sink underruns only while started and decodable`() {
+        assertThat(
+            FfmpegCompat.isAudioRendererReady(
+                sinkHasPendingData = false,
+                rendererState = Renderer.STATE_STARTED,
+                readyForDecoding = true,
+            ),
+        ).isTrue()
+        assertThat(
+            FfmpegCompat.isAudioRendererReady(
+                sinkHasPendingData = false,
+                rendererState = Renderer.STATE_STARTED,
+                readyForDecoding = false,
+            ),
+        ).isFalse()
+        assertThat(
+            FfmpegCompat.isAudioRendererReady(
+                sinkHasPendingData = false,
+                rendererState = Renderer.STATE_ENABLED,
+                readyForDecoding = true,
+            ),
+        ).isFalse()
+        assertThat(
+            FfmpegCompat.isAudioRendererReady(
+                sinkHasPendingData = true,
+                rendererState = Renderer.STATE_ENABLED,
+                readyForDecoding = false,
+            ),
+        ).isTrue()
     }
 }
