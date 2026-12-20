@@ -29,10 +29,49 @@ env:
   CCACHE_COMPILERCHECK: content
   CCACHE_BASEDIR: ${{ github.workspace }}
 
+# A newer push to the same PR or feature branch tests a newer commit, so the
+# older run is cancelled. main/master pushes and manual runs never share a group.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'master' && github.ref) || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
+  # A push to a branch with an open PR into main/master also starts a
+  # pull_request run on the same commit, which tests it merged with the base
+  # and uploads the same APK. The push run then repeats it, so skip it.
+  # GitHub starts no pull_request run while the PR has merge conflicts, so only
+  # a PR known to be mergeable covers the push. Mergeability is recomputed after
+  # each push and reads UNKNOWN meanwhile, hence the short retry.
+  pr-covered:
+    name: Check for an open PR run
+    if: ${{ github.event_name == 'push' && github.ref_name != 'main' && github.ref_name != 'master' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      covered: ${{ steps.pr.outputs.covered }}
+    steps:
+      - id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          covered=false
+          for attempt in 1 2 3 4 5; do
+            states=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open \
+              --json baseRefName,isCrossRepository,mergeable \
+              --jq '.[] | select(.isCrossRepository | not) | select(.baseRefName == "main" or .baseRefName == "master") | .mergeable') || break
+            if grep -qx MERGEABLE <<< "$states"; then covered=true; break; fi
+            grep -qx UNKNOWN <<< "$states" || break
+            sleep 5
+          done
+          echo "covered=$covered" >> "$GITHUB_OUTPUT"
+
   regression-tests:
     name: Regression Unit Tests
-    if: ${{ !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
+    needs: pr-covered
+    if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout code
@@ -154,7 +193,8 @@ jobs:
 
   full-unit-tests:
     name: Full Unit Test Sweep (report only)
-    if: ${{ !inputs.build_only }}
+    needs: pr-covered
+    if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only }}
     # 186 of the 272 unit test classes are outside the --tests filters of
     # regression-tests, so a regression in any of them is invisible until a
     # release build or a user hits it. This job runs all of them and reports
@@ -255,6 +295,8 @@ jobs:
 
   build:
     name: Build Release APK
+    needs: pr-covered
+    if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' }}
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
@@ -387,7 +429,8 @@ jobs:
 
   wear-tests:
     name: Wear OS & Sync Unit Tests
-    if: ${{ !inputs.build_only }}
+    needs: pr-covered
+    if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only }}
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout code
