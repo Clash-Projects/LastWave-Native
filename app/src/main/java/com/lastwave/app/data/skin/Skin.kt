@@ -97,7 +97,41 @@ data class SkinTheme(
     val screenShader: SkinShaderRef? = null,
 )
 
-enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER }
+/** [TEXT], [IMAGE] and [BOX] only make sense on a free-form page; [SPACER] only in a `layout`. */
+enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, TEXT, IMAGE, BOX }
+
+enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK }
+
+/** An element's endless animation; runs only while music plays. */
+data class SkinLoop(val type: SkinLoopType, val seconds: Float = 4f, val amount: Float = 0.5f)
+
+enum class SkinAction { PLAY, NEXT, PREVIOUS, SHUFFLE, REPEAT, LIKE, LYRICS, QUEUE, COLLAPSE }
+
+/** One thing placed freely on the Now Playing page. Positions and sizes are fractions of the page. */
+data class SkinElement(
+    val type: SkinPlayerElement,
+    /** Where the element's centre sits. */
+    val x: Float = 0.5f,
+    val y: Float = 0.5f,
+    /** Null sizes the element to its content. */
+    val width: Float? = null,
+    val height: Float? = null,
+    val rotation: Float = 0f,
+    val alpha: Float = 1f,
+    val loop: SkinLoop? = null,
+    /** Text with `{title}`-style tokens. */
+    val text: String = "",
+    val textSize: Float = 16f,
+    val bold: Boolean = false,
+    val align: SkinAlign = SkinAlign.CENTER,
+    val font: String? = null,
+    val color: SkinColor? = null,
+    val corner: Float = 0f,
+    val image: String? = null,
+    /** Shown instead of [image] while [action] is on: playing, shuffling, repeating, liked. */
+    val activeImage: String? = null,
+    val action: SkinAction? = null,
+)
 
 enum class SkinBackgroundType { DEFAULT, COLOR, GRADIENT, IMAGE, ARTWORK }
 
@@ -151,6 +185,8 @@ data class SkinControls(
 
 data class SkinPlayer(
     val layout: List<SkinPlayerElement>,
+    /** Free-form page, drawn in order; when it has anything, [layout] is not used. */
+    val elements: List<SkinElement> = emptyList(),
     val background: SkinBackground = SkinBackground(),
     val foreground: SkinColor? = null,
     val accent: SkinColor? = null,

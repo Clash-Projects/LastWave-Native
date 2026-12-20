@@ -1,0 +1,237 @@
+package com.lastwave.app.ui.skin
+
+import android.text.format.DateFormat
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
+import com.lastwave.app.R
+import com.lastwave.app.data.skin.SkinAction
+import com.lastwave.app.data.skin.SkinAlign
+import com.lastwave.app.data.skin.SkinElement
+import com.lastwave.app.data.skin.SkinLoop
+import com.lastwave.app.data.skin.SkinLoopType
+import com.lastwave.app.data.skin.SkinPlayerElement
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
+import java.util.Date
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/** A Now Playing page whose elements sit wherever the skin puts them. */
+@Composable
+internal fun SkinFreePage(page: SkinPage, elements: List<SkinElement>, modifier: Modifier) {
+    Box(modifier) {
+        elements.forEach { element ->
+            val width = element.width ?: when (element.type) {
+                SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
+                SkinPlayerElement.ARTWORK -> page.spec.artwork.size
+                else -> 0.88f
+            }
+            Box(
+                Modifier
+                    .placeOnPage(element, width)
+                    .skinLoop(element, page.active)
+                    .then(element.action?.let { action -> actionModifier(action, page) } ?: Modifier),
+                propagateMinConstraints = true,
+            ) {
+                when (element.type) {
+                    SkinPlayerElement.TEXT -> SkinText(element, page)
+                    SkinPlayerElement.IMAGE -> SkinPicture(element, page)
+                    SkinPlayerElement.BOX -> Box(
+                        Modifier.fillMaxSize().background(element.color?.toColor() ?: Color.Black, RoundedCornerShape(element.corner.dp)),
+                    )
+                    else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun actionModifier(action: SkinAction, page: SkinPage): Modifier =
+    Modifier.clickable(role = Role.Button, onClickLabel = actionLabel(action, page)) { page.run(action) }
+
+@Composable
+internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringResource(
+    when (action) {
+        SkinAction.PLAY -> if (page.state.isPlaying) R.string.skin_cd_pause else R.string.skin_cd_play
+        SkinAction.NEXT -> R.string.desc_next
+        SkinAction.PREVIOUS -> R.string.desc_previous
+        SkinAction.SHUFFLE -> R.string.desc_shuffle
+        SkinAction.REPEAT -> R.string.desc_repeat
+        SkinAction.LIKE -> R.string.skin_cd_like
+        SkinAction.LYRICS -> R.string.skin_cd_lyrics
+        SkinAction.QUEUE -> R.string.skin_cd_queue
+        SkinAction.COLLAPSE -> R.string.skin_cd_collapse
+    },
+)
+
+/** Sizes the element as a fraction of the page and centres it on its point; the skin's left is always left. */
+private fun Modifier.placeOnPage(element: SkinElement, width: Float?) = layout { measurable, page ->
+    val w = width?.let { (page.maxWidth * it).roundToInt() }
+    val h = element.height?.let { (page.maxHeight * it).roundToInt() }
+    val placeable = measurable.measure(
+        Constraints(minWidth = w ?: 0, maxWidth = w ?: page.maxWidth, minHeight = h ?: 0, maxHeight = h ?: page.maxHeight),
+    )
+    layout(page.maxWidth, page.maxHeight) {
+        placeable.place(
+            (page.maxWidth * element.x - placeable.width / 2f).roundToInt(),
+            (page.maxHeight * element.y - placeable.height / 2f).roundToInt(),
+        )
+    }
+}
+
+/**
+ * Runs 0 to 1 every [seconds] while [running]. Each round starts from where the last
+ * pause left it, so pausing never snaps a disc back.
+ */
+@Composable
+internal fun rememberSkinPhase(running: Boolean, seconds: Float): State<Float> {
+    val phase = remember { Animatable(0f) }
+    LaunchedEffect(running, seconds) {
+        // With system animations off a round ends at once and this would spin for nothing.
+        if (!running || currentCoroutineContext()[MotionDurationScale]?.scaleFactor == 0f) return@LaunchedEffect
+        while (true) {
+            val from = phase.value % 1f
+            phase.snapTo(from)
+            phase.animateTo(from + 1f, tween((seconds * 1000).toInt(), easing = LinearEasing))
+        }
+    }
+    return phase.asState()
+}
+
+/** The element's fixed turn and fade plus its loop, all in one layer so nothing recomposes. */
+@Composable
+private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
+    val loop = element.loop
+    val phase = rememberSkinPhase(active && loop != null, loop?.seconds ?: 1f)
+    if (loop == null && element.rotation == 0f && element.alpha == 1f) return this
+    return graphicsLayer {
+        rotationZ = element.rotation
+        alpha = element.alpha
+        if (loop == null) return@graphicsLayer
+        val wave = sin(phase.value * 2 * PI).toFloat() * loop.amount
+        when (loop.type) {
+            SkinLoopType.SPIN -> rotationZ += phase.value * 360f
+            SkinLoopType.PULSE -> { scaleX = 1f + wave * 0.2f; scaleY = scaleX }
+            SkinLoopType.FLOAT -> translationY = wave * 24.dp.toPx()
+            SkinLoopType.SWAY -> rotationZ += wave * 20f
+            SkinLoopType.BLINK -> if (active && phase.value % 1f >= 0.5f) alpha *= 1f - loop.amount
+        }
+    }
+}
+
+@Composable
+private fun SkinPicture(element: SkinElement, page: SkinPage) {
+    val path = element.activeImage?.takeIf { page.isOn(element.action) } ?: element.image
+    val file = remember(page.skin, path) { page.skin.file(path) } ?: return
+    AsyncImage(
+        model = file,
+        contentDescription = element.action?.let { actionLabel(it, page) },
+        // With only a width, the height follows the picture.
+        contentScale = if (element.height == null) ContentScale.FillWidth else ContentScale.Fit,
+        modifier = Modifier.clip(RoundedCornerShape(element.corner.dp)),
+    )
+}
+
+@Composable
+private fun SkinText(element: SkinElement, page: SkinPage) {
+    val color = element.color?.toColor() ?: if (page.isOn(element.action)) page.accent else page.foreground
+    Text(
+        text = skinText(element.text, page),
+        color = color,
+        fontSize = element.textSize.sp,
+        lineHeight = (element.textSize * 1.25f).sp,
+        fontWeight = if (element.bold) FontWeight.Bold else FontWeight.Normal,
+        fontFamily = rememberSkinFont(page.skin, element.font) ?: MaterialTheme.typography.bodyLarge.fontFamily,
+        textAlign = if (element.align == SkinAlign.START) TextAlign.Start else TextAlign.Center,
+        overflow = TextOverflow.Ellipsis,
+        maxLines = if (element.height == null) 1 else Int.MAX_VALUE,
+        modifier = if (element.width != null) Modifier.fillMaxWidth() else Modifier,
+    )
+}
+
+@Composable
+private fun skinText(template: String, page: SkinPage): String {
+    val track = page.track
+    val state = page.state
+    // Only text that shows a time follows the playhead, and only once a second.
+    val seconds = if (listOf("{time}", "{left}").any { it in template }) {
+        val progress = page.progressState.collectAsStateWithLifecycle()
+        val second by remember(page.progressState) { derivedStateOf { progress.value.positionMs / 1000 } }
+        second
+    } else 0L
+    val clock = if ("{clock}" in template) rememberClock() else ""
+    val duration = (track.durationMs?.takeIf { it > 0 } ?: state.durationMs) / 1000
+    return fillSkinText(template) { token ->
+        when (token) {
+            "title" -> track.title
+            "artist" -> track.artist
+            "album" -> track.album.orEmpty()
+            "source" -> state.sourceLabel
+            "time" -> minutes(seconds)
+            "left" -> minutes((duration - seconds).coerceAtLeast(0))
+            "duration" -> minutes(duration)
+            "index" -> "${state.currentIndex + 1}"
+            "count" -> "${state.queue.size}"
+            "codec" -> state.audioCodec.orEmpty()
+            "clock" -> clock
+            else -> null
+        }
+    }
+}
+
+@Composable
+private fun rememberClock(): String {
+    val context = LocalContext.current
+    val clock by produceState("") {
+        val format = DateFormat.getTimeFormat(context)
+        while (true) {
+            value = format.format(Date())
+            delay(60_000 - System.currentTimeMillis() % 60_000)
+        }
+    }
+    return clock
+}
+
+private val Token = Regex("\\{([a-z]+)\\}")
+
+/** Replaces `{token}`s; one that [value] does not know stays as written. */
+internal fun fillSkinText(template: String, value: (String) -> String?): String =
+    Token.replace(template) { value(it.groupValues[1]) ?: it.value }
+
+private fun minutes(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)

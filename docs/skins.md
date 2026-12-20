@@ -73,6 +73,7 @@ from the top bar (or by swiping up). Swiping down closes the player.
 | Key | Values |
 |---|---|
 | `layout` | the order of `topbar`, `artwork`, `info`, `seekbar`, `controls`, `actions`, `spacer` (spacers share the free height) |
+| `elements` | a free-form page instead of `layout`, see below |
 | `background.type` | `artwork` (blurred cover), `color`, `gradient`, `image`; plus `color`, `colors` (up to 8), `angle` (degrees, 0 = top to bottom), `image`, `blur` (0–100), `dim` (0–1) |
 | `foreground` / `accent` | text and icon colour / seekbar and active-toggle colour |
 | `artwork` | `shape` (`rounded`, `square`, `circle`), `corner` (0–64), `size` (0.3–1 of the width), `spin`, `spinSeconds` (2–120), `borderWidth` (0–16), `borderColor`, `shadow` (0–48), `frame` (picture drawn over the cover), `shader` |
@@ -81,6 +82,32 @@ from the top bar (or by swiping up). Swiping down closes the player.
 | `controls` | `size` (48–120), `icons` by role: `play`, `pause`, `next`, `previous`, `shuffle`, `repeat`, `like`, `liked`, `lyrics`, `queue`, `collapse`. Roles without a picture use LastWave's icons. |
 | `overlay` | a picture over the whole page that never takes touches |
 | `backgroundShader` | an AGSL pass over the background |
+
+### Free-form pages
+
+`elements` is a list of up to 64 things drawn in order, later ones on top:
+
+```json
+"elements": [
+  { "type": "artwork", "x": 0.5, "y": 0.35, "width": 0.7 },
+  { "type": "text", "x": 0.5, "y": 0.66, "width": 0.9, "text": "{title}", "textSize": 30, "bold": true },
+  { "type": "text", "x": 0.5, "y": 0.71, "text": "{artist} / {time} of {duration}", "color": "#88C8FFC8" },
+  { "type": "image", "x": 0.5, "y": 0.85, "width": 0.2, "image": "play.png", "activeImage": "pause.png", "action": "play" }
+]
+```
+
+| Key | Values |
+|---|---|
+| `type` | `artwork`, `info`, `seekbar`, `controls`, `actions`, `topbar` (the parts above), `text`, `image`, `box` |
+| `x`, `y` | where its centre sits, `0`–`1` across and down the page |
+| `width`, `height` | a fraction of the page; leave out to fit the content |
+| `rotation`, `alpha` | degrees, `0`–`1` |
+| `text` | up to 200 characters with tokens: `{title}`, `{artist}`, `{album}`, `{source}`, `{time}`, `{duration}`, `{left}`, `{index}`, `{count}`, `{codec}`, `{clock}` |
+| `textSize`, `bold`, `align`, `font`, `color` | `textSize` is `6`–`160`; `align` is `center` or `start`; `color` is also a box's fill |
+| `corner` | `0`–`200`, rounds an `image` or `box` |
+| `image`, `activeImage` | pictures; `activeImage` shows while the action is on (playing, shuffling, repeating, liked) |
+| `action` | makes it a button: `play`, `next`, `previous`, `shuffle`, `repeat`, `like`, `lyrics`, `queue`, `collapse` |
+| `animation` | `spin`, `pulse`, `float`, `sway` or `blink`, or `{ "type", "seconds": 0.2–120, "amount": 0–1 }`; runs while music plays |
 
 ## Shaders
 

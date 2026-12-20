@@ -61,6 +61,27 @@ class SkinParserTest {
         assertThat(skin.theme).isEqualTo(SkinTheme())
     }
 
+    @Test fun readsFreeFormElements() {
+        val skin = SkinParser.parse(
+            """
+            { "name": "Free", "player": { "elements": [
+              { "type": "text", "x": 0.2, "y": 9, "text": "{title}", "textSize": 20, "animation": "blink", "action": "Like" },
+              { "type": "image", "image": "../x.png", "animation": { "type": "spin", "seconds": 0 } },
+              { "type": "spacer" }, { "type": "nope" }, "text"
+            ] } }
+            """.trimIndent(),
+            dir,
+            "x",
+        )
+        assertThat(skin.player!!.elements).containsExactly(
+            SkinElement(
+                SkinPlayerElement.TEXT, x = 0.2f, y = 1.5f, text = "{title}", textSize = 20f,
+                loop = SkinLoop(SkinLoopType.BLINK), action = SkinAction.LIKE,
+            ),
+            SkinElement(SkinPlayerElement.IMAGE, loop = SkinLoop(SkinLoopType.SPIN, seconds = 0.2f)),
+        ).inOrder()
+    }
+
     @Test fun refusesBrokenOrFutureSkins() {
         assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("not json", dir, "x") }
         assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("""{ "id": "x" }""", dir, "x") }

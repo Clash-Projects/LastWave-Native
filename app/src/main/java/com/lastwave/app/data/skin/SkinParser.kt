@@ -134,20 +134,12 @@ object SkinParser {
 
     private fun player(o: JsonObject): SkinPlayer {
         val layout = (o["layout"] as? JsonArray)?.mapNotNull { element ->
-            when ((element as? JsonPrimitive)?.contentOrNull?.lowercase()) {
-                "topbar", "top_bar", "header" -> SkinPlayerElement.TOP_BAR
-                "artwork", "cover" -> SkinPlayerElement.ARTWORK
-                "info", "title" -> SkinPlayerElement.INFO
-                "seekbar", "progress" -> SkinPlayerElement.SEEKBAR
-                "controls", "transport" -> SkinPlayerElement.CONTROLS
-                "actions" -> SkinPlayerElement.ACTIONS
-                "spacer" -> SkinPlayerElement.SPACER
-                else -> null
-            }
+            part((element as? JsonPrimitive)?.contentOrNull)?.takeIf { it !in FreeOnly }
         }?.take(16)?.takeIf { it.isNotEmpty() } ?: DefaultLayout
         val controls = o.obj("controls")
         return SkinPlayer(
             layout = layout,
+            elements = elements(o["elements"]),
             background = background(o.obj("background")),
             foreground = color(o.string("foreground")),
             accent = color(o.string("accent")),
@@ -166,6 +158,61 @@ object SkinParser {
             ),
             overlay = o.path("overlay"),
             backgroundShader = shader(o["backgroundShader"]),
+        )
+    }
+
+    private fun part(name: String?): SkinPlayerElement? = when (name?.lowercase()) {
+        "topbar", "top_bar", "header" -> SkinPlayerElement.TOP_BAR
+        "artwork", "cover" -> SkinPlayerElement.ARTWORK
+        "info", "title" -> SkinPlayerElement.INFO
+        "seekbar", "progress" -> SkinPlayerElement.SEEKBAR
+        "controls", "transport" -> SkinPlayerElement.CONTROLS
+        "actions" -> SkinPlayerElement.ACTIONS
+        "spacer" -> SkinPlayerElement.SPACER
+        "text" -> SkinPlayerElement.TEXT
+        "image" -> SkinPlayerElement.IMAGE
+        "box" -> SkinPlayerElement.BOX
+        else -> null
+    }
+
+    private fun elements(element: JsonElement?): List<SkinElement> =
+        (element as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let(::element) } ?: emptyList()
+
+    private fun element(o: JsonObject): SkinElement? {
+        val type = part(o.string("type"))?.takeIf { it != SkinPlayerElement.SPACER } ?: return null
+        return SkinElement(
+            type = type,
+            x = o.float("x")?.coerceIn(-0.5f, 1.5f) ?: 0.5f,
+            y = o.float("y")?.coerceIn(-0.5f, 1.5f) ?: 0.5f,
+            width = o.float("width")?.coerceIn(0.02f, 2f),
+            height = o.float("height")?.coerceIn(0.005f, 2f),
+            rotation = o.float("rotation")?.mod(360f) ?: 0f,
+            alpha = o.float("alpha")?.coerceIn(0f, 1f) ?: 1f,
+            loop = loop(o["animation"]),
+            text = o.string("text")?.take(200).orEmpty(),
+            textSize = o.float("textSize")?.coerceIn(6f, 160f) ?: 16f,
+            bold = o.bool("bold") ?: false,
+            align = if (o.string("align")?.lowercase() == "start") SkinAlign.START else SkinAlign.CENTER,
+            font = o.path("font"),
+            color = color(o.string("color")),
+            corner = o.float("corner")?.coerceIn(0f, 200f) ?: 0f,
+            image = o.path("image"),
+            activeImage = o.path("activeImage"),
+            action = action(o.string("action")),
+        )
+    }
+
+    private fun action(name: String?): SkinAction? = SkinAction.entries.firstOrNull { it.name.equals(name, ignoreCase = true) }
+
+    /** `"spin"` or `{ "type": "spin", "seconds": 8, "amount": 0.5 }`. */
+    private fun loop(element: JsonElement?): SkinLoop? {
+        val o = element as? JsonObject
+        val name = o?.string("type") ?: (element as? JsonPrimitive)?.contentOrNull
+        val type = SkinLoopType.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: return null
+        return SkinLoop(
+            type = type,
+            seconds = o?.float("seconds")?.coerceIn(0.2f, 120f) ?: 4f,
+            amount = o?.float("amount")?.coerceIn(0f, 1f) ?: 0.5f,
         )
     }
 
@@ -239,6 +286,8 @@ object SkinParser {
         if (path.split('/').any { it.isEmpty() || it == "." || it == ".." }) return null
         return path
     }
+
+    private val FreeOnly = setOf(SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX)
 
     private val DefaultLayout = listOf(
         SkinPlayerElement.TOP_BAR,

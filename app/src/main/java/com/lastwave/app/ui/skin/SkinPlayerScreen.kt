@@ -1,8 +1,5 @@
 package com.lastwave.app.ui.skin
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -10,7 +7,6 @@ import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -44,7 +40,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -73,6 +68,7 @@ import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.data.skin.Skin
+import com.lastwave.app.data.skin.SkinAction
 import com.lastwave.app.data.skin.SkinAlign
 import com.lastwave.app.data.skin.SkinArtworkShape
 import com.lastwave.app.data.skin.SkinBackgroundType
@@ -88,14 +84,15 @@ import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.player.LocalPlayerForeground
 import com.lastwave.app.ui.player.MainControls
 import com.lastwave.app.ui.player.SeekBar
+import com.lastwave.app.ui.player.rememberPlayerWindowActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.media3.common.Player
 
 /**
- * The Now Playing page a skin lays out itself: its elements in its order, over its
- * own background. Lyrics and queue stay LastWave's pages, opened from here.
+ * The Now Playing page a skin lays out itself, over its own background: a column of
+ * parts in its order, or a free-form page. Lyrics and queue are separate pages, opened from here.
  */
 @Composable
 internal fun SkinPlayerScreen(
@@ -109,10 +106,17 @@ internal fun SkinPlayerScreen(
     onOpenLyrics: () -> Unit,
     onOpenQueue: () -> Unit,
     onCollapse: () -> Unit,
+    isOpen: Boolean,
 ) {
     val track = state.current ?: return
     val foreground = spec.foreground?.toColor() ?: Color.White
     val accent = spec.accent?.toColor() ?: foreground
+    // The closed player can stay composed, so loops also stop when it is not on screen.
+    val page = SkinPage(
+        skin, spec, state, track, progressState, player, foreground, accent, isLiked,
+        active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
+        onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse,
+    )
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
     // The host passes fresh lambdas each recomposition; keying the gesture on them would drop a drag mid-swipe.
     val collapse by rememberUpdatedState(onCollapse)
@@ -122,28 +126,29 @@ internal fun SkinPlayerScreen(
             SkinPlayerBackground(skin, spec, track)
         }
         CompositionLocalProvider(LocalPlayerForeground provides foreground, LocalContentColor provides foreground) {
-            Column(
-                Modifier
-                    .fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 8.dp)
-                    .pointerInput(Unit) {
-                        var dragY = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { dragY = 0f },
-                            onDragEnd = {
-                                when {
-                                    dragY > swipePx -> collapse()
-                                    dragY < -swipePx -> openQueue()
-                                }
-                            },
-                        ) { _, delta -> dragY += delta }
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                spec.layout.forEach { element ->
-                    SkinPlayerElementView(element, skin, spec, state, track, progressState, player, accent, isLiked, onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse)
+            val swipes = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .pointerInput(Unit) {
+                    var dragY = 0f
+                    detectVerticalDragGestures(
+                        onDragStart = { dragY = 0f },
+                        onDragEnd = {
+                            when {
+                                dragY > swipePx -> collapse()
+                                dragY < -swipePx -> openQueue()
+                            }
+                        },
+                    ) { _, delta -> dragY += delta }
+                }
+            if (spec.elements.isNotEmpty()) {
+                SkinFreePage(page, spec.elements, swipes)
+            } else {
+                Column(swipes.padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    spec.layout.forEach { part ->
+                        if (part == SkinPlayerElement.SPACER) Spacer(Modifier.weight(1f)) else SkinPlayerPart(part, page)
+                    }
                 }
             }
         }
@@ -153,31 +158,57 @@ internal fun SkinPlayerScreen(
     }
 }
 
-@Composable
-private fun ColumnScope.SkinPlayerElementView(
-    element: SkinPlayerElement,
-    skin: Skin,
-    spec: SkinPlayer,
-    state: MusicPlayerState,
-    track: PlayableTrack,
-    progressState: StateFlow<PlaybackProgressState>,
-    player: MusicPlayer,
-    accent: Color,
-    isLiked: Boolean,
-    onToggleLiked: () -> Unit,
-    onOpenLyrics: () -> Unit,
-    onOpenQueue: () -> Unit,
-    onCollapse: () -> Unit,
+/** Everything the parts of a skinned player draw from and do. */
+internal class SkinPage(
+    val skin: Skin,
+    val spec: SkinPlayer,
+    val state: MusicPlayerState,
+    val track: PlayableTrack,
+    val progressState: StateFlow<PlaybackProgressState>,
+    val player: MusicPlayer,
+    val foreground: Color,
+    val accent: Color,
+    val isLiked: Boolean,
+    /** Playing and on screen: the only time anything on the page may animate. */
+    val active: Boolean,
+    val onToggleLiked: () -> Unit,
+    val onOpenLyrics: () -> Unit,
+    val onOpenQueue: () -> Unit,
+    val onCollapse: () -> Unit,
 ) {
+    fun run(action: SkinAction) = when (action) {
+        SkinAction.PLAY -> player.togglePlayPause()
+        SkinAction.NEXT -> player.next()
+        SkinAction.PREVIOUS -> player.previous()
+        SkinAction.SHUFFLE -> player.toggleShuffle()
+        SkinAction.REPEAT -> player.cycleRepeatMode()
+        SkinAction.LIKE -> onToggleLiked()
+        SkinAction.LYRICS -> onOpenLyrics()
+        SkinAction.QUEUE -> onOpenQueue()
+        SkinAction.COLLAPSE -> onCollapse()
+    }
+
+    fun isOn(action: SkinAction?): Boolean = when (action) {
+        SkinAction.PLAY -> state.isPlaying
+        SkinAction.SHUFFLE -> state.shuffleEnabled
+        SkinAction.REPEAT -> state.repeatMode != Player.REPEAT_MODE_OFF
+        SkinAction.LIKE -> isLiked
+        else -> false
+    }
+}
+
+/** One of the player's ready-made parts. [artworkWidth] overrides the cover's own share of the width. */
+@Composable
+internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkWidth: Float = page.spec.artwork.size) = with(page) {
     when (element) {
-        SkinPlayerElement.SPACER -> Spacer(Modifier.weight(1f))
+        SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> Unit
         SkinPlayerElement.TOP_BAR -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onCollapse)
             Spacer(Modifier.weight(1f))
             SkinIconButton(skin, SkinIcon.LYRICS, Icons.Rounded.Lyrics, stringResource(R.string.skin_cd_lyrics), onOpenLyrics)
             SkinIconButton(skin, SkinIcon.QUEUE, Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.skin_cd_queue), onOpenQueue)
         }
-        SkinPlayerElement.ARTWORK -> SkinArtworkView(skin, spec, track, state.isPlaying)
+        SkinPlayerElement.ARTWORK -> SkinArtworkView(page, artworkWidth)
         SkinPlayerElement.INFO -> SkinTrackInfo(skin, spec, track)
         SkinPlayerElement.SEEKBAR -> SeekBar(
             progressState = progressState,
@@ -261,28 +292,21 @@ private fun SkinPlayerBackground(skin: Skin, spec: SkinPlayer, track: PlayableTr
 }
 
 @Composable
-private fun SkinArtworkView(skin: Skin, spec: SkinPlayer, track: PlayableTrack, isPlaying: Boolean) {
-    val art = spec.artwork
+private fun SkinArtworkView(page: SkinPage, width: Float) {
+    val skin = page.skin
+    val track = page.track
+    val art = page.spec.artwork
     val shape: Shape = when (art.shape) {
         SkinArtworkShape.CIRCLE -> CircleShape
         SkinArtworkShape.SQUARE -> RoundedCornerShape(0.dp)
         SkinArtworkShape.ROUNDED -> RoundedCornerShape(art.corner.dp)
     }
-    val angle = remember { Animatable(0f) }
-    LaunchedEffect(art.spin, isPlaying, art.spinSeconds) {
-        if (!art.spin || !isPlaying) return@LaunchedEffect
-        while (true) {
-            // Each turn starts from where the last pause left it, so pausing never snaps the disc back.
-            val from = angle.value % 360f
-            angle.snapTo(from)
-            angle.animateTo(from + 360f, tween((art.spinSeconds * 1000).toInt(), easing = LinearEasing))
-        }
-    }
+    val turn = rememberSkinPhase(art.spin && page.active, art.spinSeconds)
     Box(
         Modifier
-            .fillMaxWidth(art.size)
+            .fillMaxWidth(width)
             .aspectRatio(1f)
-            .graphicsLayer { rotationZ = angle.value },
+            .graphicsLayer { rotationZ = turn.value * 360f },
     ) {
         SkinShaderBox(skin, art.shader, Modifier.matchParentSize()) {
             ArtworkImage(
