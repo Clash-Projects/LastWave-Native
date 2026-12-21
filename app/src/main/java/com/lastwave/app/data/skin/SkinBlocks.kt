@@ -50,18 +50,22 @@ data class SkinBlock(
 /** What is left of one page's elements while it is read, and how deep the reader is. */
 class SkinNest {
     private var left = 200
+    /** Containers being read around the current element. */
     private var depth = 0
 
     /** Inside a container, not on the page itself. */
-    val inside: Boolean get() = depth > 1
+    val inside: Boolean get() = depth > 0
 
     fun take(): Boolean = left-- > 0
 
-    fun elements(list: JsonElement?): List<SkinElement> {
-        if (depth == 6) return emptyList()
+    fun elements(list: JsonElement?): List<SkinElement> =
+        (list as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let { o -> SkinParser.element(o, this) } }.orEmpty()
+
+    /** A container's children; five containers deep at most. */
+    fun children(list: JsonElement?): List<SkinElement> {
+        if (depth == 5) return emptyList()
         depth++
-        return (list as? JsonArray)?.take(64)?.mapNotNull { (it as? JsonObject)?.let { o -> SkinParser.element(o, this) } }
-            .orEmpty().also { depth-- }
+        return elements(list).also { depth-- }
     }
 }
 
@@ -89,7 +93,7 @@ internal fun blockType(o: JsonObject): SkinPlayerElement? = when (o.string("type
 internal fun block(o: JsonObject, type: SkinPlayerElement, nest: SkinNest): SkinBlock {
     val defaults = SkinBlock()
     return SkinBlock(
-        children = if (type in Containers) nest.elements(o["children"]) else defaults.children,
+        children = if (type in Containers) nest.children(o["children"]) else defaults.children,
         gap = o.float("gap")?.coerceIn(0f, 200f) ?: defaults.gap,
         padding = o.float("padding")?.coerceIn(0f, 200f) ?: defaults.padding,
         arrange = enumNamed<SkinArrange>(o.string("arrange")) ?: defaults.arrange,

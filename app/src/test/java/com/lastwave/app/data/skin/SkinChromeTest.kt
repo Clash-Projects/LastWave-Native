@@ -19,7 +19,7 @@ class SkinChromeTest {
             "navBar": {
               "tabs": ["playlists", "nope", "FEED", "feed"], "icons": { "feed": "i/home.png", "stats": "../x.png" },
               "activeIcons": { "feed": "i/home-on.png" }, "labels": "never", "height": 900, "margin": 0, "corner": -3,
-              "background": "#101010", "colors": ["#000", "bad", "#fff"], "angle": 450, "glass": true, "borderWidth": 99,
+              "background": "#101010", "colors": ["#000", "nope", "#fff"], "angle": 450, "glass": true, "borderWidth": 99,
               "ink": "#888", "active": "#0f0", "indicator": "glow", "iconSize": 2
             }
             """,
