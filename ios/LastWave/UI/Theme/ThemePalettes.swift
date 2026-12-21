@@ -229,12 +229,30 @@ public extension Color {
 }
 
 public enum ArtworkPaletteExtractor {
-    /// Extracts a 3x3 MeshGradient palette + dominant vibrant hex from remote artwork URL.
+    private static let cacheLock = NSLock()
+    private static var paletteCache: [String: (dominant: String, mesh: [String])] = [:]
+    private static let defaultPalette: (dominant: String, mesh: [String]) = (
+        "#C9FB00",
+        ["#012226", "#063E45", "#147E70", "#C9FB00", "#080F1C", "#38E5B7", "#01181B", "#23656E", "#0A444C"]
+    )
+
+    /// Extracts a 3x3 MeshGradient palette + dominant vibrant hex with memory & URLCache reuse.
     public static func extract(from urlString: String?) async -> (dominant: String, mesh: [String]) {
-        guard let urlString, let url = URL(string: urlString),
-              let (data, _) = try? await HTTPClient.shared.data(for: URLRequest(url: url), maxBytes: 2 * 1024 * 1024),
-              let image = UIImage(data: data), let cg = image.cgImage else {
-            return ("#C9FB00", ["#012226", "#063E45", "#147E70", "#C9FB00", "#080F1C", "#38E5B7", "#01181B", "#23656E", "#0A444C"])
+        guard let urlString, !urlString.isEmpty, let url = URL(string: urlString) else {
+            return defaultPalette
+        }
+        if let hit = cacheLock.withLock({ paletteCache[urlString] }) {
+            return hit
+        }
+        let req = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 10)
+        let rawData: Data?
+        if let cached = URLCache.shared.cachedResponse(for: req)?.data, !cached.isEmpty {
+            rawData = cached
+        } else {
+            rawData = try? await HTTPClient.shared.data(for: req, maxBytes: 2 * 1024 * 1024).0
+        }
+        guard let data = rawData, let image = UIImage(data: data), let cg = image.cgImage else {
+            return defaultPalette
         }
         let width = 3, height = 3
         var bytes = [UInt8](repeating: 0, count: width * height * 4)
@@ -257,6 +275,11 @@ public enum ArtworkPaletteExtractor {
             let score = s * (v > 0.25 && v < 0.92 ? 1.0 : 0.4)
             if score > bestSat { bestSat = score; bestHex = hex }
         }
-        return (bestHex, hexes)
+        let result = (bestHex, hexes)
+        cacheLock.withLock {
+            if paletteCache.count > 80 { paletteCache.removeAll(keepingCapacity: true) }
+            paletteCache[urlString] = result
+        }
+        return result
     }
 }

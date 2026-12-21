@@ -108,6 +108,12 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     private let fftSize = 1024
     private let fftSetup: FFTSetup?
     private let window: [Float]
+    private let fftLock = NSLock()
+    private var monoBuf: [Float] = Array(repeating: 0, count: 1024)
+    private var realBufStorage: [Float] = Array(repeating: 0, count: 512)
+    private var imagBufStorage: [Float] = Array(repeating: 0, count: 512)
+    private var magBuf: [Float] = Array(repeating: 0, count: 512)
+    private var barsBuf: [Float] = Array(repeating: 0, count: 24)
 
     public var onRhythmLevels: (@Sendable (Float, Float) -> Void)?
     public var onSpectrumLevels: (@Sendable ([Float]) -> Void)?
@@ -286,44 +292,44 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         let (active, cfg) = lock.withLock { (self.isPlaying && self.config.enabled, self.config) }
         if cfg.pauseOnLowPowerMode && ProcessInfo.processInfo.isLowPowerModeEnabled { return }
 
-        // Extract mono frame window and apply Hann window + vDSP radix-2 FFT
-        var mono = [Float](repeating: 0, count: fftSize)
+        // Extract mono frame window and compute Hann + vDSP radix-2 FFT using pre-allocated scratch buffers.
+        fftLock.lock()
+        defer { fftLock.unlock() }
         if channelCount > 1 {
             for i in 0..<fftSize {
                 var sum: Float = 0
                 let base = i * channelCount
                 if base + channelCount <= samples.count {
                     for c in 0..<channelCount { sum += samples[base + c] }
-                    mono[i] = sum / Float(channelCount)
+                    monoBuf[i] = sum / Float(channelCount)
+                } else {
+                    monoBuf[i] = 0
                 }
             }
         } else {
-            mono = Array(samples.prefix(fftSize))
+            for i in 0..<fftSize { monoBuf[i] = samples[i] }
         }
 
-        vDSP_vmul(mono, 1, window, 1, &mono, 1, vDSP_Length(fftSize))
-        var real = [Float](repeating: 0, count: fftSize / 2)
-        var imag = [Float](repeating: 0, count: fftSize / 2)
-        var magnitudes = [Float](repeating: 0, count: fftSize / 2)
-
-        real.withUnsafeMutableBufferPointer { realBuf in
-            imag.withUnsafeMutableBufferPointer { imagBuf in
-                guard let realPtr = realBuf.baseAddress, let imagPtr = imagBuf.baseAddress else { return }
+        vDSP_vmul(monoBuf, 1, window, 1, &monoBuf, 1, vDSP_Length(fftSize))
+        let halfFFT = fftSize / 2
+        realBufStorage.withUnsafeMutableBufferPointer { rBuf in
+            imagBufStorage.withUnsafeMutableBufferPointer { iBuf in
+                guard let realPtr = rBuf.baseAddress, let imagPtr = iBuf.baseAddress else { return }
                 var split = DSPSplitComplex(realp: realPtr, imagp: imagPtr)
-                mono.withUnsafeBytes { raw in
+                monoBuf.withUnsafeBytes { raw in
                     raw.bindMemory(to: DSPComplex.self).baseAddress.map { ptr in
-                        vDSP_ctoz(ptr, 2, &split, 1, vDSP_Length(fftSize / 2))
+                        vDSP_ctoz(ptr, 2, &split, 1, vDSP_Length(halfFFT))
                     }
                 }
                 if let setup = fftSetup {
                     vDSP_fft_zrip(setup, &split, 1, vDSP_Length(log2(Float(fftSize))), FFTDirection(FFT_FORWARD))
-                    vDSP_zvmags(&split, 1, &magnitudes, 1, vDSP_Length(fftSize / 2))
+                    vDSP_zvmags(&split, 1, &magBuf, 1, vDSP_Length(halfFFT))
                 }
             }
         }
 
         let binHz = Float(sampleRate) / Float(fftSize)
-        let maxBin = max(1, magnitudes.count - 1)
+        let maxBin = max(1, magBuf.count - 1)
         let bassStart = min(maxBin, max(1, Int(28 / binHz)))
         let bassEnd = min(maxBin, max(bassStart + 1, Int(165 / binHz)))
         let vocalStart = min(maxBin, max(bassEnd + 1, Int(260 / binHz)))
@@ -336,15 +342,15 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         var highEnergy: Float = 0
 
         if bassStart <= bassEnd {
-            for i in bassStart...bassEnd { bassEnergy += magnitudes[i] }
+            for i in bassStart...bassEnd { bassEnergy += magBuf[i] }
             bassEnergy = sqrt(bassEnergy / Float(bassEnd - bassStart + 1)) / Float(fftSize)
         }
         if vocalStart <= vocalEnd {
-            for i in vocalStart...vocalEnd { vocalEnergy += magnitudes[i] }
+            for i in vocalStart...vocalEnd { vocalEnergy += magBuf[i] }
             vocalEnergy = sqrt(vocalEnergy / Float(vocalEnd - vocalStart + 1)) / Float(fftSize)
         }
         if highStart <= highEnd {
-            for i in highStart...highEnd { highEnergy += magnitudes[i] }
+            for i in highStart...highEnd { highEnergy += magBuf[i] }
             highEnergy = sqrt(highEnergy / Float(highEnd - highStart + 1)) / Float(fftSize)
         }
 
@@ -425,22 +431,21 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
                 let maxHz: Float = min(14_000, Float(sampleRate) * 0.45)
                 let bandCount = 24
                 let logRatio = log(maxHz / minHz)
-                var bars = [Float](repeating: 0, count: bandCount)
                 for b in 0..<bandCount {
                     let f0 = minHz * exp(logRatio * Float(b) / Float(bandCount))
                     let f1 = minHz * exp(logRatio * Float(b + 1) / Float(bandCount))
                     let i0 = min(maxBin, max(1, Int(f0 / binHz)))
                     let i1 = min(maxBin, max(i0, Int(f1 / binHz)))
                     var sum: Float = 0
-                    for idx in i0...i1 { sum += magnitudes[idx] }
+                    for idx in i0...i1 { sum += magBuf[idx] }
                     let rms = sqrt(sum / Float(max(1, i1 - i0 + 1))) / Float(fftSize)
-                    let norm = min(1.0, max(0.0, powf(rms * 26.0, 0.58)))
-                    bars[b] = norm
+                    barsBuf[b] = min(1.0, max(0.0, powf(rms * 26.0, 0.58)))
                 }
                 let smoothed: [Float] = lock.withLock {
                     for b in 0..<bandCount {
                         let prev = smoothedSpectrum[b]
-                        smoothedSpectrum[b] = bars[b] > prev ? (prev * 0.35 + bars[b] * 0.65) : (prev * 0.72 + bars[b] * 0.28)
+                        let cur = barsBuf[b]
+                        smoothedSpectrum[b] = cur > prev ? (prev * 0.35 + cur * 0.65) : (prev * 0.72 + cur * 0.28)
                     }
                     return smoothedSpectrum
                 }

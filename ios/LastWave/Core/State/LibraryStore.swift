@@ -20,10 +20,14 @@ public final class LibraryStore {
 
     private var container: ModelContainer?
     private let defaults = UserDefaults(suiteName: SharedConstants.appGroupID) ?? .standard
+    private var likedKeys: Set<String> = []
+    private var downloadsByKey: [String: DownloadedTrackDTO] = [:]
 
     public init() {
         self.searchHistory = defaults.stringArray(forKey: "lw_search_history") ?? []
-        self.likedTracks = (defaults.data(forKey: "lw_liked_tracks").flatMap { try? JSONDecoder().decode([PlayableTrack].self, from: $0) }) ?? []
+        let loadedLikes = (defaults.data(forKey: "lw_liked_tracks").flatMap { try? JSONDecoder().decode([PlayableTrack].self, from: $0) }) ?? []
+        self.likedTracks = loadedLikes
+        self.likedKeys = Set(loadedLikes.flatMap { [$0.id, $0.normalizedKey] })
         self.container = try? LastWaveDatabase.makeContainer()
         reload()
     }
@@ -38,7 +42,12 @@ public final class LibraryStore {
         let plDesc = FetchDescriptor<SavedPlaylistModel>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
         playlists = ((try? ctx.fetch(plDesc)) ?? []).map { $0.toDTO() }
         let dlDesc = FetchDescriptor<DownloadedTrackModel>(sortBy: [SortDescriptor(\.downloadedAt, order: .reverse)])
-        downloads = ((try? ctx.fetch(dlDesc)) ?? []).map { $0.toDTO() }
+        let loadedDls = ((try? ctx.fetch(dlDesc)) ?? []).map { $0.toDTO() }
+        downloads = loadedDls
+        var dlMap: [String: DownloadedTrackDTO] = [:]
+        dlMap.reserveCapacity(loadedDls.count)
+        for d in loadedDls where dlMap[d.trackKey] == nil { dlMap[d.trackKey] = d }
+        downloadsByKey = dlMap
         let hiDesc = FetchDescriptor<ListeningHistoryModel>(sortBy: [SortDescriptor(\.listenedAt, order: .reverse)])
         history = Array(((try? ctx.fetch(hiDesc)) ?? []).prefix(200).map { $0.toDTO() })
         let stDesc = FetchDescriptor<SongPlayStatsModel>(sortBy: [SortDescriptor(\.totalPlayTimeMs, order: .reverse)])
@@ -50,7 +59,17 @@ public final class LibraryStore {
     }
 
     public func isLiked(_ track: PlayableTrack) -> Bool {
-        likedTracks.contains { $0.id == track.id || $0.normalizedKey == track.normalizedKey }
+        likedKeys.contains(track.id) || likedKeys.contains(track.normalizedKey)
+    }
+
+    private func rebuildLikedIndex() {
+        var keys = Set<String>()
+        keys.reserveCapacity(likedTracks.count * 2)
+        for t in likedTracks {
+            keys.insert(t.id)
+            keys.insert(t.normalizedKey)
+        }
+        likedKeys = keys
     }
 
     public func toggleLike(_ track: PlayableTrack) {
@@ -60,6 +79,7 @@ public final class LibraryStore {
         } else {
             likedTracks.insert(track, at: 0); nowLiked = true
         }
+        rebuildLikedIndex()
         if let data = try? JSONEncoder().encode(likedTracks) { defaults.set(data, forKey: "lw_liked_tracks") }
         if let vid = track.videoId {
             Task { _ = await InnerTubeAPI.shared.setVideoLike(videoId: vid, liked: nowLiked) }
@@ -74,8 +94,9 @@ public final class LibraryStore {
                 added += 1
             }
         }
-        if added > 0, let data = try? JSONEncoder().encode(likedTracks) {
-            defaults.set(data, forKey: "lw_liked_tracks")
+        if added > 0 {
+            rebuildLikedIndex()
+            if let data = try? JSONEncoder().encode(likedTracks) { defaults.set(data, forKey: "lw_liked_tracks") }
         }
     }
 
@@ -172,11 +193,11 @@ public final class LibraryStore {
     }
 
     public func isDownloaded(_ track: PlayableTrack) -> Bool {
-        downloads.contains { $0.trackKey == track.normalizedKey }
+        downloadsByKey[track.normalizedKey] != nil
     }
 
     public func localDownload(for track: PlayableTrack) -> DownloadedTrackDTO? {
-        downloads.first { $0.trackKey == track.normalizedKey }
+        downloadsByKey[track.normalizedKey]
     }
 
     public func downloadTrack(_ track: PlayableTrack) {

@@ -60,6 +60,11 @@ struct LastWaveApp: App {
     private let container: ModelContainer?
 
     init() {
+        URLCache.shared = URLCache(
+            memoryCapacity: 48 * 1024 * 1024,
+            diskCapacity: 200 * 1024 * 1024,
+            diskPath: "LastWaveURLCache"
+        )
         guard DeviceSupportCheck.isCurrentHardwareSupported else {
             self.container = nil
             return

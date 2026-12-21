@@ -172,7 +172,8 @@ public final class PlayerStore {
         engine.onPositionTick = { [weak self] posMs, durMs in
             Task { @MainActor in
                 guard let self else { return }
-                self.state.positionMs = posMs; self.state.durationMs = durMs
+                if self.state.positionMs != posMs { self.state.positionMs = posMs }
+                if self.state.durationMs != durMs { self.state.durationMs = durMs }
                 self.updateActiveLyric(positionMs: posMs + Int64(self.effectiveLyricsOffsetMs))
                 self.checkSponsorBlockSkip(positionMs: posMs)
                 if let a = self.abLoopStartMs, let b = self.abLoopEndMs, b > a + 500, posMs >= b {
@@ -730,8 +731,21 @@ public final class PlayerStore {
 
     private func updateActiveLyric(positionMs: Int64) {
         guard case .loaded(let payload) = lyrics, payload.isSynced, !payload.lines.isEmpty else { return }
-        if let idx = payload.lines.lastIndex(where: { $0.timeMs <= positionMs }), idx != activeLyricIndex {
-            activeLyricIndex = idx
+        let lines = payload.lines
+        var lo = 0
+        var hi = lines.count - 1
+        var found = -1
+        while lo <= hi {
+            let mid = (lo + hi) >> 1
+            if lines[mid].timeMs <= positionMs {
+                found = mid
+                lo = mid + 1
+            } else {
+                hi = mid - 1
+            }
+        }
+        if found >= 0 && found != activeLyricIndex {
+            activeLyricIndex = found
         }
     }
 
