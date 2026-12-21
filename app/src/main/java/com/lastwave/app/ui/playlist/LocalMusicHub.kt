@@ -79,9 +79,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton

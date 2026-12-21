@@ -93,9 +93,9 @@ import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.data.skin.SkinAlign
-import com.lastwave.app.data.skin.SkinBlock
-import com.lastwave.app.data.skin.SkinBlockType
-import com.lastwave.app.data.skin.SkinGo
+import com.lastwave.app.data.skin.SkinPageBlock
+import com.lastwave.app.data.skin.SkinPageBlockType
+import com.lastwave.app.data.skin.SkinPageGo
 import com.lastwave.app.data.skin.SkinListLayout
 import com.lastwave.app.data.skin.SkinRoute
 import com.lastwave.app.data.skin.SkinSource
@@ -107,13 +107,13 @@ private const val MAX_NESTED_TILES = 12
 
 /** One block of a skin's page. [inset] is the page's side margin, 0 inside another block. */
 @Composable
-internal fun SkinBlockView(block: SkinBlock, scope: SkinPageScope, inset: Dp = 0.dp) {
+internal fun SkinPageBlockView(block: SkinPageBlock, scope: SkinPageScope, inset: Dp = 0.dp) {
     val outer = Modifier.fillMaxWidth().padding(horizontal = inset, vertical = if (inset > 0.dp) 6.dp else 0.dp)
     val tap = block.go?.let { go -> { scope.go(go) } }
     when (block.type) {
-        SkinBlockType.HEADING -> SkinBlockText(block, scope, MaterialTheme.typography.titleLarge, true, outer.semantics { heading() })
-        SkinBlockType.TEXT -> SkinBlockText(block, scope, MaterialTheme.typography.bodyMedium, false, outer)
-        SkinBlockType.PICTURE -> AsyncImage(
+        SkinPageBlockType.HEADING -> SkinBlockText(block, scope, MaterialTheme.typography.titleLarge, true, outer.semantics { heading() })
+        SkinPageBlockType.TEXT -> SkinBlockText(block, scope, MaterialTheme.typography.bodyMedium, false, outer)
+        SkinPageBlockType.PICTURE -> AsyncImage(
             model = remember(scope.skin, block.image) { scope.skin.file(block.image) },
             contentDescription = block.text.takeIf { it.isNotBlank() },
             contentScale = if (block.height != null) ContentScale.Crop else ContentScale.FillWidth,
@@ -122,7 +122,7 @@ internal fun SkinBlockView(block: SkinBlock, scope: SkinPageScope, inset: Dp = 0
                 .then(if (block.height != null) Modifier.height(block.height.dp) else Modifier)
                 .then(if (tap != null) Modifier.clickable(role = Role.Button, onClick = tap) else Modifier),
         )
-        SkinBlockType.BUTTON -> Box(outer, if (block.align == SkinAlign.CENTER) Alignment.Center else Alignment.CenterStart) {
+        SkinPageBlockType.BUTTON -> Box(outer, if (block.align == SkinAlign.CENTER) Alignment.Center else Alignment.CenterStart) {
             val fill = block.fill?.toColor()
             Button(
                 onClick = tap ?: {},
@@ -133,44 +133,44 @@ internal fun SkinBlockView(block: SkinBlock, scope: SkinPageScope, inset: Dp = 0
                 ),
             ) { Text(block.text, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
-        SkinBlockType.DIVIDER -> HorizontalDivider(
+        SkinPageBlockType.DIVIDER -> HorizontalDivider(
             outer,
             thickness = (block.height ?: 1f).coerceAtMost(16f).dp,
             color = block.color?.toColor() ?: MaterialTheme.colorScheme.outlineVariant,
         )
-        SkinBlockType.SPACE -> Spacer(Modifier.height((block.height ?: 16f).dp))
-        SkinBlockType.CARD -> SkinCardBlock(block, scope, tap, outer)
-        SkinBlockType.ROW -> Row(outer, Arrangement.spacedBy(block.gap.dp), Alignment.CenterVertically) {
+        SkinPageBlockType.SPACE -> Spacer(Modifier.height((block.height ?: 16f).dp))
+        SkinPageBlockType.CARD -> SkinCardBlock(block, scope, tap, outer)
+        SkinPageBlockType.ROW -> Row(outer, Arrangement.spacedBy(block.gap.dp), Alignment.CenterVertically) {
             block.children.forEach { child ->
                 // Weight 0 fits the content, up to an even share.
-                Box(if (child.weight > 0f) Modifier.weight(child.weight) else Modifier.weight(1f, fill = false)) { SkinBlockView(child, scope) }
+                Box(if (child.weight > 0f) Modifier.weight(child.weight) else Modifier.weight(1f, fill = false)) { SkinPageBlockView(child, scope) }
             }
         }
-        SkinBlockType.COLUMN -> Column(outer, Arrangement.spacedBy(block.gap.dp)) {
-            block.children.forEach { SkinBlockView(it, scope) }
+        SkinPageBlockType.COLUMN -> Column(outer, Arrangement.spacedBy(block.gap.dp)) {
+            block.children.forEach { SkinPageBlockView(it, scope) }
         }
-        SkinBlockType.TABS -> SkinTabs(block, scope, outer)
-        SkinBlockType.SEARCH -> SkinSearchBar(block, scope, outer)
-        SkinBlockType.PLAYING -> SkinPlaying(block, scope, outer)
-        SkinBlockType.LINKS -> Column(outer) { block.links.forEach { SkinLinkRow(it, scope) } }
-        SkinBlockType.STATS -> SkinStats(scope, outer)
-        SkinBlockType.SONGS, SkinBlockType.ALBUMS, SkinBlockType.ARTISTS, SkinBlockType.PLAYLISTS -> SkinNestedList(block, scope, inset)
-        SkinBlockType.COVER -> scope.subject?.let { subject ->
+        SkinPageBlockType.TABS -> SkinTabs(block, scope, outer)
+        SkinPageBlockType.SEARCH -> SkinSearchBar(block, scope, outer)
+        SkinPageBlockType.PLAYING -> SkinPlaying(block, scope, outer)
+        SkinPageBlockType.LINKS -> Column(outer) { block.links.forEach { SkinLinkRow(it, scope) } }
+        SkinPageBlockType.STATS -> SkinStats(scope, outer)
+        SkinPageBlockType.SONGS, SkinPageBlockType.ALBUMS, SkinPageBlockType.ARTISTS, SkinPageBlockType.PLAYLISTS -> SkinNestedList(block, scope, inset)
+        SkinPageBlockType.COVER -> scope.subject?.let { subject ->
             Box(outer, Alignment.Center) {
                 val size = if (block.height != null) Modifier.size(block.height.dp) else Modifier.fillMaxWidth().aspectRatio(1f)
                 SkinUrlCover(subject.artworkUrl, Icons.Rounded.MusicNote, size.clip(block.shape(20f)))
             }
         }
-        SkinBlockType.HEADER -> scope.subject?.let { SkinSubjectHeader(it, block, scope, outer) }
-        SkinBlockType.BIO -> scope.subject?.bio?.takeIf { it.isNotBlank() }?.let { SkinBio(it, block, outer) }
+        SkinPageBlockType.HEADER -> scope.subject?.let { SkinSubjectHeader(it, block, scope, outer) }
+        SkinPageBlockType.BIO -> scope.subject?.bio?.takeIf { it.isNotBlank() }?.let { SkinBio(it, block, outer) }
     }
 }
 
 @Composable
-private fun SkinBlock.shape(default: Float): Shape = corner?.let { RoundedCornerShape(it.dp) } ?: SkinCornerShape(default.dp)
+private fun SkinPageBlock.shape(default: Float): Shape = corner?.let { RoundedCornerShape(it.dp) } ?: SkinCornerShape(default.dp)
 
 @Composable
-private fun SkinBlockText(block: SkinBlock, scope: SkinPageScope, style: TextStyle, bold: Boolean, modifier: Modifier) {
+private fun SkinBlockText(block: SkinPageBlock, scope: SkinPageScope, style: TextStyle, bold: Boolean, modifier: Modifier) {
     val subject = scope.subject
     Text(
         text = if (subject == null) block.text else fillSkinText(block.text) { token ->
@@ -190,7 +190,7 @@ private fun SkinBlockText(block: SkinBlock, scope: SkinPageScope, style: TextSty
 }
 
 @Composable
-private fun SkinCardBlock(block: SkinBlock, scope: SkinPageScope, tap: (() -> Unit)?, modifier: Modifier) {
+private fun SkinCardBlock(block: SkinPageBlock, scope: SkinPageScope, tap: (() -> Unit)?, modifier: Modifier) {
     val fill = block.fill?.toColor()
     val shape = block.shape(20f)
     val colors = CardDefaults.cardColors(
@@ -203,7 +203,7 @@ private fun SkinCardBlock(block: SkinBlock, scope: SkinPageScope, tap: (() -> Un
                 AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
             }
             Column(Modifier.fillMaxWidth().padding(block.padding.dp), Arrangement.spacedBy(block.gap.dp)) {
-                block.children.forEach { SkinBlockView(it, scope) }
+                block.children.forEach { SkinPageBlockView(it, scope) }
             }
         }
     }
@@ -212,7 +212,7 @@ private fun SkinCardBlock(block: SkinBlock, scope: SkinPageScope, tap: (() -> Un
 }
 
 @Composable
-private fun SkinTabs(block: SkinBlock, scope: SkinPageScope, modifier: Modifier) {
+private fun SkinTabs(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
     val setting = scope.skin.settings.firstOrNull { it.id == block.setting } ?: return
     Row(modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
         setting.choices.forEach { choice ->
@@ -227,14 +227,14 @@ private fun SkinTabs(block: SkinBlock, scope: SkinPageScope, modifier: Modifier)
 
 /** On the Search page a working field with a chip for each kind of result the page lists; elsewhere a button that opens it. */
 @Composable
-private fun SkinSearchBar(block: SkinBlock, scope: SkinPageScope, modifier: Modifier) {
+private fun SkinSearchBar(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
     val hint = block.text.ifBlank { stringResource(R.string.search_hint_yt) }
     val search = scope.search
     val state = scope.searchState
     val shape = block.shape(24f)
     if (search == null || state == null) {
         Surface(
-            onClick = { scope.go(SkinGo(SkinRoute.SEARCH)) },
+            onClick = { scope.go(SkinPageGo(SkinRoute.SEARCH)) },
             shape = shape,
             color = block.fill?.toColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh,
             contentColor = block.color?.toColor() ?: MaterialTheme.colorScheme.onSurfaceVariant,
@@ -272,9 +272,9 @@ private fun SkinSearchBar(block: SkinBlock, scope: SkinPageScope, modifier: Modi
         if (kinds.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
             kinds.forEach { kind ->
                 val label = when (kind) {
-                    SkinBlockType.ALBUMS -> R.string.search_tab_albums
-                    SkinBlockType.ARTISTS -> R.string.search_tab_artists
-                    SkinBlockType.PLAYLISTS -> R.string.search_tab_playlists
+                    SkinPageBlockType.ALBUMS -> R.string.search_tab_albums
+                    SkinPageBlockType.ARTISTS -> R.string.search_tab_artists
+                    SkinPageBlockType.PLAYLISTS -> R.string.search_tab_playlists
                     else -> R.string.search_tab_tracks
                 }
                 FilterChip(selected = kind.searchTab == state.tab, onClick = { search.setTab(kind.searchTab) }, label = { Text(stringResource(label)) })
@@ -283,11 +283,11 @@ private fun SkinSearchBar(block: SkinBlock, scope: SkinPageScope, modifier: Modi
     }
 }
 
-private fun SkinBlock.resultKinds(): List<SkinBlockType> =
+private fun SkinPageBlock.resultKinds(): List<SkinPageBlockType> =
     if (source == SkinSource.RESULTS) listOf(type) else children.flatMap { it.resultKinds() }
 
 @Composable
-private fun SkinPlaying(block: SkinBlock, scope: SkinPageScope, modifier: Modifier) {
+private fun SkinPlaying(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
     val track = scope.current ?: return
     val fill = block.fill?.toColor()
     Surface(
@@ -298,12 +298,12 @@ private fun SkinPlaying(block: SkinBlock, scope: SkinPageScope, modifier: Modifi
     ) {
         Row(
             Modifier
-                .clickable(onClickLabel = stringResource(R.string.skin_page_open_player)) { scope.go(SkinGo(SkinRoute.PLAYER)) }
+                .clickable(onClickLabel = stringResource(R.string.skin_page_open_player)) { scope.go(SkinPageGo(SkinRoute.PLAYER)) }
                 .padding(12.dp),
             Arrangement.spacedBy(12.dp),
             Alignment.CenterVertically,
         ) {
-            SkinTileCover(track.toTile(), SkinBlockType.SONGS, Modifier.size(56.dp), null)
+            SkinTileCover(track.toTile(), SkinPageBlockType.SONGS, Modifier.size(56.dp), null)
             SkinTileText(track.title, track.artist, Modifier.weight(1f))
             IconButton(onClick = scope.player::togglePlayPause) {
                 if (scope.isPlaying) Icon(Icons.Rounded.Pause, stringResource(R.string.skin_cd_pause))
@@ -353,7 +353,7 @@ private fun linkOf(route: SkinRoute): SkinLink? = when (route) {
 }
 
 @Composable
-private fun SkinLinkRow(go: SkinGo, scope: SkinPageScope) {
+private fun SkinLinkRow(go: SkinPageGo, scope: SkinPageScope) {
     val link = remember(go) { linkOf(go.route) } ?: return
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { scope.go(go) },
@@ -366,7 +366,7 @@ private fun SkinLinkRow(go: SkinGo, scope: SkinPageScope) {
 }
 
 @Composable
-private fun SkinSubjectHeader(subject: SkinSubject, block: SkinBlock, scope: SkinPageScope, modifier: Modifier) {
+private fun SkinSubjectHeader(subject: SkinSubject, block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
     val center = block.align == SkinAlign.CENTER
     val align = if (center) TextAlign.Center else TextAlign.Start
     Column(modifier, Arrangement.spacedBy(8.dp), if (center) Alignment.CenterHorizontally else Alignment.Start) {
@@ -393,11 +393,11 @@ private fun SkinSubjectHeader(subject: SkinSubject, block: SkinBlock, scope: Ski
             Text(subject.details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = align)
         }
         if (subject.tracks.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { scope.go(SkinGo(SkinRoute.PLAY)) }) {
+            Button(onClick = { scope.go(SkinPageGo(SkinRoute.PLAY)) }) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 Text(stringResource(R.string.skin_page_play), Modifier.padding(start = 8.dp))
             }
-            FilledTonalButton(onClick = { scope.go(SkinGo(SkinRoute.SHUFFLE)) }) {
+            FilledTonalButton(onClick = { scope.go(SkinPageGo(SkinRoute.SHUFFLE)) }) {
                 Icon(Icons.Rounded.Shuffle, contentDescription = null)
                 Text(stringResource(R.string.desc_shuffle), Modifier.padding(start = 8.dp))
             }
@@ -406,7 +406,7 @@ private fun SkinSubjectHeader(subject: SkinSubject, block: SkinBlock, scope: Ski
 }
 
 @Composable
-private fun SkinBio(text: String, block: SkinBlock, modifier: Modifier) {
+private fun SkinBio(text: String, block: SkinPageBlock, modifier: Modifier) {
     var open by rememberSaveable(text) { mutableStateOf(false) }
     Text(
         text,
@@ -419,7 +419,7 @@ private fun SkinBio(text: String, block: SkinBlock, modifier: Modifier) {
 }
 
 @Composable
-internal fun SkinListTitle(block: SkinBlock, inset: Dp) = Text(
+internal fun SkinListTitle(block: SkinPageBlock, inset: Dp) = Text(
     block.text,
     style = MaterialTheme.typography.titleLarge,
     fontWeight = FontWeight.Bold,
@@ -429,7 +429,7 @@ internal fun SkinListTitle(block: SkinBlock, inset: Dp) = Text(
 
 /** A list inside a card, row or column. */
 @Composable
-private fun SkinNestedList(block: SkinBlock, scope: SkinPageScope, inset: Dp) {
+private fun SkinNestedList(block: SkinPageBlock, scope: SkinPageScope, inset: Dp) {
     val all = skinTiles(block, scope).orEmpty()
     if (all.isEmpty()) return
     if (block.layout == SkinListLayout.ROW) return SkinTileStrip(block, all, scope, inset)
@@ -446,7 +446,7 @@ private fun SkinNestedList(block: SkinBlock, scope: SkinPageScope, inset: Dp) {
 
 /** A list that scrolls sideways. */
 @Composable
-internal fun SkinTileStrip(block: SkinBlock, tiles: List<SkinTile>, scope: SkinPageScope, inset: Dp) {
+internal fun SkinTileStrip(block: SkinPageBlock, tiles: List<SkinTile>, scope: SkinPageScope, inset: Dp) {
     Column(Modifier.fillMaxWidth()) {
         if (block.text.isNotBlank()) SkinListTitle(block, inset)
         LazyRow(contentPadding = PaddingValues(horizontal = inset, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(block.gap.dp)) {
@@ -458,7 +458,7 @@ internal fun SkinTileStrip(block: SkinBlock, tiles: List<SkinTile>, scope: SkinP
 }
 
 @Composable
-internal fun SkinTileGridRow(row: List<Int>, tiles: List<SkinTile>, block: SkinBlock, scope: SkinPageScope, inset: Dp) {
+internal fun SkinTileGridRow(row: List<Int>, tiles: List<SkinTile>, block: SkinPageBlock, scope: SkinPageScope, inset: Dp) {
     Row(Modifier.fillMaxWidth().padding(horizontal = inset, vertical = (block.gap / 2).dp), Arrangement.spacedBy(block.gap.dp)) {
         row.forEach { index -> SkinTileCard(tiles[index], block, scope, Modifier.weight(1f)) { scope.tap(block, tiles, index) } }
         // A short last row keeps its tiles the same size as the others.
@@ -483,7 +483,7 @@ private fun SkinTile.isCurrent(scope: SkinPageScope): Boolean {
 }
 
 @Composable
-internal fun SkinTileRow(tile: SkinTile, block: SkinBlock, scope: SkinPageScope, inset: Dp, onClick: () -> Unit) {
+internal fun SkinTileRow(tile: SkinTile, block: SkinPageBlock, scope: SkinPageScope, inset: Dp, onClick: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().tileClicks(tile, scope, onClick).heightIn(min = 48.dp).padding(horizontal = inset, vertical = 6.dp),
         Arrangement.spacedBy(12.dp),
@@ -495,7 +495,7 @@ internal fun SkinTileRow(tile: SkinTile, block: SkinBlock, scope: SkinPageScope,
 }
 
 @Composable
-private fun SkinTileCard(tile: SkinTile, block: SkinBlock, scope: SkinPageScope, modifier: Modifier, onClick: () -> Unit) {
+private fun SkinTileCard(tile: SkinTile, block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier, onClick: () -> Unit) {
     Column(modifier.tileClicks(tile, scope, onClick), Arrangement.spacedBy(6.dp)) {
         if (block.covers) SkinTileCover(tile, block.type, Modifier.fillMaxWidth().aspectRatio(1f), block.corner)
         SkinTileText(tile.title, tile.subtitle, Modifier.fillMaxWidth(), tile.isCurrent(scope))
@@ -526,16 +526,16 @@ private fun SkinTileText(title: String, subtitle: String, modifier: Modifier, cu
 }
 
 @Composable
-private fun SkinTileCover(tile: SkinTile, type: SkinBlockType, modifier: Modifier, corner: Float?) {
+private fun SkinTileCover(tile: SkinTile, type: SkinPageBlockType, modifier: Modifier, corner: Float?) {
     val shape = when {
         corner != null -> RoundedCornerShape(corner.dp)
-        type == SkinBlockType.ARTISTS -> CircleShape
+        type == SkinPageBlockType.ARTISTS -> CircleShape
         else -> SkinCornerShape(12.dp)
     }
     val icon = when (type) {
-        SkinBlockType.ARTISTS -> Icons.Rounded.Person
-        SkinBlockType.ALBUMS -> Icons.Rounded.Album
-        SkinBlockType.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+        SkinPageBlockType.ARTISTS -> Icons.Rounded.Person
+        SkinPageBlockType.ALBUMS -> Icons.Rounded.Album
+        SkinPageBlockType.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
         else -> Icons.Rounded.MusicNote
     }
     val clipped = modifier.clip(shape)

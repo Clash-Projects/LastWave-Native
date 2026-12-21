@@ -14,7 +14,7 @@ import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.repository.LocalStatsRepository
-import com.lastwave.app.data.skin.SkinBlockType
+import com.lastwave.app.data.skin.SkinPageBlockType
 import com.lastwave.app.data.skin.SkinSource
 import com.lastwave.app.data.skin.SkinStore
 import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
@@ -83,14 +83,14 @@ class SkinPagesViewModel @Inject constructor(
             .onSuccess { navigate(Screen.PlaylistDetail.createRoute(it.id)) }
     }
 
-    fun tiles(type: SkinBlockType, source: SkinSource, limit: Int): Flow<List<SkinTile>> = when (type) {
-        SkinBlockType.SONGS -> songs(source, limit).map { songs -> songs.map(PlayableTrack::toTile) }
-        SkinBlockType.PLAYLISTS -> combine(saved, ytLibrary.playlists) { local, remote ->
+    fun tiles(type: SkinPageBlockType, source: SkinSource, limit: Int): Flow<List<SkinTile>> = when (type) {
+        SkinPageBlockType.SONGS -> songs(source, limit).map { songs -> songs.map(PlayableTrack::toTile) }
+        SkinPageBlockType.PLAYLISTS -> combine(saved, ytLibrary.playlists) { local, remote ->
             // An account playlist saved to the library shows once, like on the Library page.
             val titles = local.mapTo(HashSet()) { it.title.lowercase() }
             (local + remote.filterNot { it.title.lowercase() in titles }).map(SavedPlaylist::toTile)
         }
-        SkinBlockType.ARTISTS -> stats.map { stats ->
+        SkinPageBlockType.ARTISTS -> stats.map { stats ->
             stats.topArtists.map { SkinTile(it.name, artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name)) }
         }
         else -> stats.map { stats ->

@@ -13,14 +13,14 @@ enum class SkinReplace(val hasSubject: Boolean = false) { HOME, LIBRARY, ALBUM(t
 data class SkinAppPage(
     val id: String,
     val title: String,
-    val blocks: List<SkinBlock>,
+    val blocks: List<SkinPageBlock>,
     val background: SkinBackground = SkinBackground(),
     val header: Boolean = true,
     /** The app page this one stands in for; null is a page of its own, opened with `page:<id>`. */
     val replace: SkinReplace? = null,
 )
 
-enum class SkinBlockType {
+enum class SkinPageBlockType {
     HEADING, TEXT, PICTURE, BUTTON, DIVIDER, SPACE, CARD, ROW, COLUMN, TABS,
     SEARCH, PLAYING, LINKS, STATS,
     SONGS, ALBUMS, ARTISTS, PLAYLISTS,
@@ -45,10 +45,10 @@ enum class SkinRoute {
 }
 
 /** [page] is set for [SkinRoute.PAGE] only. */
-data class SkinGo(val route: SkinRoute, val page: String? = null)
+data class SkinPageGo(val route: SkinRoute, val page: String? = null)
 
-data class SkinBlock(
-    val type: SkinBlockType,
+data class SkinPageBlock(
+    val type: SkinPageBlockType,
     val condition: SkinCondition? = null,
     /** A heading's, text's or button's words, or the title over a list. */
     val text: String = "",
@@ -65,15 +65,15 @@ data class SkinBlock(
     val gap: Float = 8f,
     /** Share of a row's width; 0 fits the content. */
     val weight: Float = 1f,
-    val go: SkinGo? = null,
-    val children: List<SkinBlock> = emptyList(),
+    val go: SkinPageGo? = null,
+    val children: List<SkinPageBlock> = emptyList(),
     val source: SkinSource? = null,
     val layout: SkinListLayout = SkinListLayout.LIST,
     val columns: Int = 2,
     /** Null shows everything the source has. */
     val limit: Int? = null,
     val covers: Boolean = true,
-    val links: List<SkinGo> = emptyList(),
+    val links: List<SkinPageGo> = emptyList(),
     /** The skin's choice setting the tabs switch, without its `$`. */
     val setting: String? = null,
 )
@@ -90,15 +90,15 @@ data class SkinStartup(
 )
 
 /** The blocks that apply right now and have something to show, with the rest taken out at every level. */
-fun SkinAppPage.visibleBlocks(skin: Skin): List<SkinBlock> {
-    fun visible(block: SkinBlock): SkinBlock? {
+fun SkinAppPage.visibleBlocks(skin: Skin): List<SkinPageBlock> {
+    fun visible(block: SkinPageBlock): SkinPageBlock? {
         if (block.condition?.holds { name -> skin.values[name.removePrefix("$")].takeIf { name.startsWith("$") } } == false) return null
         return when {
             block.type.holdsBlocks ->
                 block.copy(children = block.children.mapNotNull(::visible)).takeIf { it.children.any { child -> !child.type.isFiller } }
             block.go?.page != null && skin.pages.none { it.id == block.go.page && it.replace == null } -> null
-            block.type == SkinBlockType.TABS -> block.takeIf { skin.settings.any { it.id == block.setting && it.choices.isNotEmpty() } }
-            block.type == SkinBlockType.PICTURE -> block.takeIf { skin.file(it.image) != null }
+            block.type == SkinPageBlockType.TABS -> block.takeIf { skin.settings.any { it.id == block.setting && it.choices.isNotEmpty() } }
+            block.type == SkinPageBlockType.PICTURE -> block.takeIf { skin.file(it.image) != null }
             else -> block
         }
     }
@@ -137,15 +137,15 @@ internal object SkinPagesParser {
         ).takeIf { it.blocks.isNotEmpty() }
     }
 
-    private fun blocks(element: JsonElement?, page: SkinReplace?, max: Int, depth: Int): List<SkinBlock> =
+    private fun blocks(element: JsonElement?, page: SkinReplace?, max: Int, depth: Int): List<SkinPageBlock> =
         (element as? JsonArray)?.take(max)?.mapNotNull { (it as? JsonObject)?.let { o -> block(o, page, depth) } } ?: emptyList()
 
-    private fun block(o: JsonObject, page: SkinReplace?, depth: Int): SkinBlock? {
+    private fun block(o: JsonObject, page: SkinReplace?, depth: Int): SkinPageBlock? {
         val type = when (val name = o.string("type")?.lowercase()) {
-            "nowplaying", "now_playing" -> SkinBlockType.PLAYING
-            "searchbar", "search_bar" -> SkinBlockType.SEARCH
-            "library" -> SkinBlockType.LINKS
-            else -> SkinBlockType.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: return null
+            "nowplaying", "now_playing" -> SkinPageBlockType.PLAYING
+            "searchbar", "search_bar" -> SkinPageBlockType.SEARCH
+            "library" -> SkinPageBlockType.LINKS
+            else -> SkinPageBlockType.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: return null
         }
         // An unreadable `when` hides the block: showing it would be a guess.
         val condition = if ("when" in o) SkinCondition.parse(o.string("when")) ?: return null else null
@@ -156,16 +156,16 @@ internal object SkinPagesParser {
         val children = if (type.holdsBlocks && depth < MAX_DEPTH) blocks(o["blocks"], page, MAX_CHILDREN, depth + 1) else emptyList()
         val source = if (type.isList) source(type, o.string("source"), page) ?: return null else null
         val usable = when (type) {
-            SkinBlockType.HEADING, SkinBlockType.TEXT -> text.isNotBlank()
-            SkinBlockType.PICTURE -> image != null
-            SkinBlockType.BUTTON -> text.isNotBlank() && go != null
-            SkinBlockType.CARD, SkinBlockType.ROW, SkinBlockType.COLUMN -> children.isNotEmpty()
-            SkinBlockType.TABS -> setting != null
-            SkinBlockType.COVER, SkinBlockType.HEADER, SkinBlockType.BIO -> page?.hasSubject == true
+            SkinPageBlockType.HEADING, SkinPageBlockType.TEXT -> text.isNotBlank()
+            SkinPageBlockType.PICTURE -> image != null
+            SkinPageBlockType.BUTTON -> text.isNotBlank() && go != null
+            SkinPageBlockType.CARD, SkinPageBlockType.ROW, SkinPageBlockType.COLUMN -> children.isNotEmpty()
+            SkinPageBlockType.TABS -> setting != null
+            SkinPageBlockType.COVER, SkinPageBlockType.HEADER, SkinPageBlockType.BIO -> page?.hasSubject == true
             else -> true
         }
         if (!usable) return null
-        return SkinBlock(
+        return SkinPageBlock(
             type = type,
             condition = condition,
             text = text,
@@ -192,7 +192,7 @@ internal object SkinPagesParser {
             limit = o.float("limit")?.toInt()?.coerceIn(1, 500)
                 ?: 20.takeIf { source != SkinSource.THIS && source != SkinSource.SINGLES && source != SkinSource.RESULTS },
             covers = o.bool("covers") ?: true,
-            links = if (type != SkinBlockType.LINKS) emptyList() else {
+            links = if (type != SkinPageBlockType.LINKS) emptyList() else {
                 (o["links"] as? JsonArray)?.take(12)?.mapNotNull { go((it as? JsonPrimitive)?.contentOrNull, page = null) }
                     ?.filter { it.route != SkinRoute.PAGE && it.route != SkinRoute.BACK }?.takeIf { it.isNotEmpty() }
                     ?: DefaultLinks
@@ -202,21 +202,21 @@ internal object SkinPagesParser {
     }
 
     /** The named source when this kind of list has it on this page, else the natural one; null when there is none. */
-    private fun source(type: SkinBlockType, name: String?, page: SkinReplace?): SkinSource? {
+    private fun source(type: SkinPageBlockType, name: String?, page: SkinReplace?): SkinSource? {
         val available = when (type) {
-            SkinBlockType.SONGS -> listOf(
+            SkinPageBlockType.SONGS -> listOf(
                 SkinSource.RECENT, SkinSource.LIKED, SkinSource.DOWNLOADS, SkinSource.LOCAL, SkinSource.TOP, SkinSource.QUEUE, SkinSource.FEED,
             )
-            SkinBlockType.PLAYLISTS -> listOf(SkinSource.LIBRARY, SkinSource.FEED)
+            SkinPageBlockType.PLAYLISTS -> listOf(SkinSource.LIBRARY, SkinSource.FEED)
             else -> listOf(SkinSource.TOP, SkinSource.FEED)
         }
         val own = when {
             page == SkinReplace.SEARCH -> listOf(SkinSource.RESULTS)
             page?.hasSubject != true -> emptyList()
-            type == SkinBlockType.SONGS -> listOf(SkinSource.THIS)
-            type == SkinBlockType.ALBUMS && page == SkinReplace.ARTIST -> listOf(SkinSource.THIS, SkinSource.SINGLES)
-            type == SkinBlockType.ALBUMS && page == SkinReplace.ALBUM -> listOf(SkinSource.THIS)
-            type == SkinBlockType.ARTISTS && page == SkinReplace.ARTIST -> listOf(SkinSource.THIS)
+            type == SkinPageBlockType.SONGS -> listOf(SkinSource.THIS)
+            type == SkinPageBlockType.ALBUMS && page == SkinReplace.ARTIST -> listOf(SkinSource.THIS, SkinSource.SINGLES)
+            type == SkinPageBlockType.ALBUMS && page == SkinReplace.ALBUM -> listOf(SkinSource.THIS)
+            type == SkinPageBlockType.ARTISTS && page == SkinReplace.ARTIST -> listOf(SkinSource.THIS)
             else -> emptyList()
         }
         val all = own + available
@@ -225,12 +225,12 @@ internal object SkinPagesParser {
     }
 
     /** A name from [SkinRoute], or `page:<id>`; `play` and `shuffle` need an open album, artist or playlist. */
-    fun go(name: String?, page: SkinReplace?): SkinGo? {
+    fun go(name: String?, page: SkinReplace?): SkinPageGo? {
         if (name == null) return null
-        if (name.startsWith("page:")) return SkinParser.safeId(name.removePrefix("page:"))?.let { SkinGo(SkinRoute.PAGE, it) }
+        if (name.startsWith("page:")) return SkinParser.safeId(name.removePrefix("page:"))?.let { SkinPageGo(SkinRoute.PAGE, it) }
         val route = SkinRoute.entries.firstOrNull { it != SkinRoute.PAGE && it.name.equals(name, ignoreCase = true) } ?: return null
         val needsSubject = route == SkinRoute.PLAY || route == SkinRoute.SHUFFLE
-        return SkinGo(route).takeIf { !needsSubject || page?.hasSubject == true }
+        return SkinPageGo(route).takeIf { !needsSubject || page?.hasSubject == true }
     }
 
     fun startup(o: JsonObject?): SkinStartup? {
@@ -246,5 +246,5 @@ internal object SkinPagesParser {
         ).takeIf { it.image != null || it.lines.isNotEmpty() }
     }
 
-    private val DefaultLinks = listOf(SkinRoute.LIKED, SkinRoute.DOWNLOADS, SkinRoute.LOCAL, SkinRoute.STATS).map { SkinGo(it) }
+    private val DefaultLinks = listOf(SkinRoute.LIKED, SkinRoute.DOWNLOADS, SkinRoute.LOCAL, SkinRoute.STATS).map { SkinPageGo(it) }
 }

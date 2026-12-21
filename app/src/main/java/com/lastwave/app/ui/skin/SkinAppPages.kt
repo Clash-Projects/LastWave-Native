@@ -42,9 +42,9 @@ import com.lastwave.app.data.search.SearchTab
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinAppPage
 import com.lastwave.app.data.skin.SkinBackgroundType
-import com.lastwave.app.data.skin.SkinBlock
-import com.lastwave.app.data.skin.SkinBlockType
-import com.lastwave.app.data.skin.SkinGo
+import com.lastwave.app.data.skin.SkinPageBlock
+import com.lastwave.app.data.skin.SkinPageBlockType
+import com.lastwave.app.data.skin.SkinPageGo
 import com.lastwave.app.data.skin.SkinListLayout
 import com.lastwave.app.data.skin.SkinReplace
 import com.lastwave.app.data.skin.SkinRoute
@@ -149,7 +149,7 @@ internal class SkinPageScope(
     private val onBack: (() -> Unit)?,
     val openMenu: (PlayableTrack) -> Unit,
 ) {
-    fun go(go: SkinGo) {
+    fun go(go: SkinPageGo) {
         when (go.route) {
             SkinRoute.SEARCH -> navigate(Screen.Search.createRoute())
             SkinRoute.DISCOVER -> navigate(Screen.Discover.route)
@@ -179,7 +179,7 @@ internal class SkinPageScope(
         player.playQueue(subject.tracks, sourceLabel = subject.label, startShuffled = shuffled)
     }
 
-    fun tap(block: SkinBlock, tiles: List<SkinTile>, index: Int) {
+    fun tap(block: SkinPageBlock, tiles: List<SkinTile>, index: Int) {
         val tile = tiles[index]
         val track = tile.track
         when {
@@ -237,7 +237,7 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
                                 items(list.indices.chunked(block.columns)) { row -> SkinTileGridRow(row, list, block, scope, 16.dp) }
                             }
                         }
-                        else -> item { SkinBlockView(block, scope, inset = 16.dp) }
+                        else -> item { SkinPageBlockView(block, scope, inset = 16.dp) }
                     }
                 }
                 val lists = blocks.indices.filter { blocks[it].type.isList }
@@ -305,16 +305,16 @@ private fun pageFeed(page: SkinAppPage, data: SkinPagesViewModel): FeedData? {
     return feed.uiState.collectAsStateWithLifecycle().value.feedData
 }
 
-private fun SkinBlock.uses(source: SkinSource): Boolean = this.source == source || children.any { it.uses(source) }
+private fun SkinPageBlock.uses(source: SkinSource): Boolean = this.source == source || children.any { it.uses(source) }
 
 /** Null while a list is still loading; empty for blocks that are no list. */
 @Composable
-internal fun skinTiles(block: SkinBlock, scope: SkinPageScope): List<SkinTile>? {
+internal fun skinTiles(block: SkinPageBlock, scope: SkinPageScope): List<SkinTile>? {
     val source = block.source ?: return emptyList()
     val all = when (source) {
         SkinSource.THIS -> when (block.type) {
-            SkinBlockType.SONGS -> scope.subject?.songs
-            SkinBlockType.ALBUMS -> scope.subject?.albums
+            SkinPageBlockType.SONGS -> scope.subject?.songs
+            SkinPageBlockType.ALBUMS -> scope.subject?.albums
             else -> scope.subject?.artists
         }
         SkinSource.SINGLES -> scope.subject?.singles
@@ -328,28 +328,28 @@ internal fun skinTiles(block: SkinBlock, scope: SkinPageScope): List<SkinTile>? 
 }
 
 /** The tab of the app's search that fills this kind of list. */
-internal val SkinBlockType.searchTab: SearchTab
+internal val SkinPageBlockType.searchTab: SearchTab
     get() = when (this) {
-        SkinBlockType.ALBUMS -> SearchTab.ALBUMS
-        SkinBlockType.ARTISTS -> SearchTab.ARTISTS
-        SkinBlockType.PLAYLISTS -> SearchTab.PLAYLISTS
+        SkinPageBlockType.ALBUMS -> SearchTab.ALBUMS
+        SkinPageBlockType.ARTISTS -> SearchTab.ARTISTS
+        SkinPageBlockType.PLAYLISTS -> SearchTab.PLAYLISTS
         else -> SearchTab.TRACKS
     }
 
-private fun SearchUiState.tiles(type: SkinBlockType): List<SkinTile> = if (tab != type.searchTab) emptyList() else results.mapNotNull {
+private fun SearchUiState.tiles(type: SkinPageBlockType): List<SkinTile> = if (tab != type.searchTab) emptyList() else results.mapNotNull {
     when (type) {
-        SkinBlockType.ALBUMS -> albumTile(it.name, it.artist.orEmpty(), it.artworkUrl, it.entityId, subtitle = it.subtitle ?: it.artist.orEmpty())
-        SkinBlockType.ARTISTS ->
+        SkinPageBlockType.ALBUMS -> albumTile(it.name, it.artist.orEmpty(), it.artworkUrl, it.entityId, subtitle = it.subtitle ?: it.artist.orEmpty())
+        SkinPageBlockType.ARTISTS ->
             SkinTile(it.name, it.subtitle.orEmpty(), artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name, it.entityId))
-        SkinBlockType.PLAYLISTS -> it.entityId?.let { id -> feedPlaylistTile(id, it.name, it.subtitle.orEmpty(), it.artworkUrl) }
+        SkinPageBlockType.PLAYLISTS -> it.entityId?.let { id -> feedPlaylistTile(id, it.name, it.subtitle.orEmpty(), it.artworkUrl) }
         else -> it.toPlayableTrack().toTile()
     }
 }
 
-private fun FeedData.tiles(type: SkinBlockType): List<SkinTile> = when (type) {
-    SkinBlockType.SONGS -> quickPicks.map { it.toPlayableTrack().toTile() }
-    SkinBlockType.ALBUMS -> recentAlbums.map { albumTile(it.title, it.artist, it.artworkUrl, it.browseId) }
-    SkinBlockType.ARTISTS ->
+private fun FeedData.tiles(type: SkinPageBlockType): List<SkinTile> = when (type) {
+    SkinPageBlockType.SONGS -> quickPicks.map { it.toPlayableTrack().toTile() }
+    SkinPageBlockType.ALBUMS -> recentAlbums.map { albumTile(it.title, it.artist, it.artworkUrl, it.browseId) }
+    SkinPageBlockType.ARTISTS ->
         topArtists.map { SkinTile(it.name, artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name, it.browseId)) }
     else -> (ytSuggestedPlaylists + nativeShelves.flatMap { it.items }.filterIsInstance<HomeShelfItem.Playlist>().map { it.playlist })
         .distinctBy { it.id }

@@ -27,6 +27,7 @@ import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
 import com.lastwave.app.data.skin.SkinVisualizer
 import com.lastwave.app.data.skin.SkinVisualizerStyle
+import com.lastwave.app.data.skin.allElements
 import com.lastwave.app.playback.rhythm.FluidRhythmEngine
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -41,6 +42,18 @@ internal class SkinBeat {
 
     /** Changes whenever [FluidRhythmEngine.bands] does, which is a plain array. */
     var frame by mutableIntStateOf(0)
+
+    /** Shaders on the page that read the spectrum. */
+    var bandUsers by mutableIntStateOf(0)
+
+    /** Mean level of the bands from [from] up to [until], low to high. */
+    fun band(from: Int, until: Int): Float {
+        // `bands` is no state, so this is what makes a reader draw again.
+        if (frame < 0) return 0f
+        var sum = 0f
+        for (i in from until until) sum += FluidRhythmEngine.bands[i]
+        return sum / (until - from)
+    }
 }
 
 internal val LocalSkinBeat = compositionLocalOf<SkinBeat?> { null }
@@ -49,20 +62,22 @@ internal val LocalSkinBeat = compositionLocalOf<SkinBeat?> { null }
 internal const val BEAT_SWELL = 0.25f
 
 internal val SkinPlayer.hasVisualizer: Boolean
-    get() = if (pages.isEmpty()) SkinPlayerElement.VISUALIZER in layout else pages.any { page -> page.any { it.type == SkinPlayerElement.VISUALIZER } }
+    get() = if (pages.isEmpty()) SkinPlayerElement.VISUALIZER in layout else allElements.any { it.type == SkinPlayerElement.VISUALIZER }
 
 internal val SkinPlayer.followsMusic: Boolean
     get() = hasVisualizer || artwork.beat > 0f || backgroundShader?.beat == true || artwork.shader?.beat == true ||
-        pages.any { page -> page.any { it.loop?.type == SkinLoopType.BEAT } }
+        background.shader?.beat == true || background.layers.any { it.shader?.beat == true } ||
+        allElements.any { it.loop?.type == SkinLoopType.BEAT || it.shader?.beat == true }
 
 /** Advances the app's one beat engine for the skinned page; null when the skin does not use the beat. */
 @Composable
 internal fun rememberSkinBeat(active: Boolean, enabled: Boolean, spectrum: Boolean): SkinBeat? {
     if (!enabled) return null
     val beat = remember { SkinBeat() }
-    DisposableEffect(active, spectrum) {
+    val bands = spectrum || beat.bandUsers > 0
+    DisposableEffect(active, bands) {
         FluidRhythmEngine.isEnabled = active
-        FluidRhythmEngine.wantsSpectrum = active && spectrum
+        FluidRhythmEngine.wantsSpectrum = active && bands
         onDispose {
             FluidRhythmEngine.isEnabled = false
             FluidRhythmEngine.wantsSpectrum = false

@@ -51,25 +51,25 @@ class SkinPagesTest {
 
         val home = skin.pages.first().blocks
         // No open album on Home: cover goes, so does a button to a route that is not on the list.
-        assertThat(home.map { it.type }).doesNotContain(SkinBlockType.COVER)
+        assertThat(home.map { it.type }).doesNotContain(SkinPageBlockType.COVER)
         assertThat(home.none { it.text == "Away" || it.text == "bad when" }).isTrue()
-        val songs = home.first { it.type == SkinBlockType.SONGS }
+        val songs = home.first { it.type == SkinPageBlockType.SONGS }
         assertThat(songs.columns).isEqualTo(6)
         assertThat(songs.limit).isEqualTo(500)
         assertThat(songs.source).isEqualTo(SkinSource.LIKED)
         // Results only exist on the Search page, and rows past the depth limit come out empty.
-        assertThat(home.map { it.type }).containsNoneOf(SkinBlockType.ALBUMS, SkinBlockType.ROW)
-        assertThat(home.first { it.type == SkinBlockType.TABS }.setting).isEqualTo("mode")
+        assertThat(home.map { it.type }).containsNoneOf(SkinPageBlockType.ALBUMS, SkinPageBlockType.ROW)
+        assertThat(home.first { it.type == SkinPageBlockType.TABS }.setting).isEqualTo("mode")
     }
 
     @Test
     fun `links and actions stay on the allowlist`() {
         val skin = parse(text)
-        assertThat(skin.pages[1].blocks.single().links).containsExactly(SkinGo(SkinRoute.LIKED))
+        assertThat(skin.pages[1].blocks.single().links).containsExactly(SkinPageGo(SkinRoute.LIKED))
         val album = skin.pages[2].blocks
-        assertThat(album.map { it.type }).containsExactly(SkinBlockType.HEADER, SkinBlockType.SONGS, SkinBlockType.BUTTON).inOrder()
+        assertThat(album.map { it.type }).containsExactly(SkinPageBlockType.HEADER, SkinPageBlockType.SONGS, SkinPageBlockType.BUTTON).inOrder()
         assertThat(album[1].source).isEqualTo(SkinSource.THIS)
-        assertThat(album[2].go).isEqualTo(SkinGo(SkinRoute.SHUFFLE))
+        assertThat(album[2].go).isEqualTo(SkinPageGo(SkinRoute.SHUFFLE))
         assertThat(SkinPagesParser.go("shuffle", page = SkinReplace.HOME)).isNull()
         assertThat(SkinPagesParser.go("page:../x", page = null)?.page).isNotEqualTo("../x")
     }

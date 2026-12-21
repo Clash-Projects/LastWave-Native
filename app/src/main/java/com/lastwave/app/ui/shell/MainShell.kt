@@ -62,7 +62,7 @@ import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -70,7 +70,7 @@ import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -188,6 +188,7 @@ class MainShellViewModel @Inject constructor(
     val appUpdateManager: com.lastwave.app.data.update.AppUpdateManager,
     val ytAuthManager: com.lastwave.app.data.ytmusic.YtMusicAuthManager,
     val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
+    val routeNavigator: com.lastwave.app.ui.navigation.AppRouteNavigator,
 ) : ViewModel() {
     val updateInfo = appUpdateManager.updateInfo
     val ytConnection = ytAuthManager.connection
@@ -243,8 +244,10 @@ fun MainShell(
 ) {
     val textContext = LocalContext.current
 
-    val tabs = MainTab.entries
-    val pagerState = rememberPagerState(pageCount = { tabs.size })
+    val skin = com.lastwave.app.ui.skin.LocalSkin.current
+    val skinNav = skin?.chrome?.navBar
+    val tabs = remember(skinNav?.tabs) { skinNav.mainTabs() }
+    val pagerState = rememberPagerState(initialPage = tabs.indexOf(MainTab.FEED), pageCount = { tabs.size })
     val feedTapEvents = remember { kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -380,7 +383,7 @@ fun MainShell(
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
     val useLiquidNavigation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalLiquidGlass.current && !hideNavTabs
+        LocalLiquidGlass.current && !hideNavTabs && skinNav == null
     val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
     // Only one renderer records the pager for navigation. The bar is hosted by
     // PlayerHost as a sibling, never below its own liquefiable source.
@@ -433,6 +436,7 @@ fun MainShell(
                 PredictiveBackScreen(
                     enabled = isCurrent && tabs[page] != MainTab.FEED,
                     onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },
+                    tab = tabs[page].name.lowercase(),
                 ) {
                     when (tabs[page]) {
                         MainTab.FEED -> com.lastwave.app.ui.skin.SkinPageSlot(com.lastwave.app.data.skin.SkinReplace.HOME) { FeedScreen(
@@ -532,6 +536,12 @@ fun MainShell(
         val currentOnScrubSelect by androidx.compose.runtime.rememberUpdatedState { index: Int ->
             selectLiquidTab(index, refreshIfSelected = false)
         }
+        LaunchedEffect(Unit) {
+            mainShellViewModel.routeNavigator.tabRequests.collect { tab ->
+                onReturnToHome()
+                currentOnScrubSelect(tabs.indexOf(tab))
+            }
+        }
 
         val tabLabels = tabs.map { stringResource(it.labelRes) }
         val liquidItems = remember(tabs, tabLabels) {
@@ -543,7 +553,7 @@ fun MainShell(
             }
         }
         val currentIsCurrent by androidx.compose.runtime.rememberUpdatedState(isCurrent)
-        androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs, liquidItems) {
+        androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs, liquidItems, skin) {
             if (!hideNavTabs) {
                 bottomNavSlot.value = { material3NavigationEnabled ->
                     // Placement follows the current destination so the dock returns
@@ -561,7 +571,13 @@ fun MainShell(
                         val barModifier = Modifier.align(Alignment.BottomCenter).collapsingNavBar(collapseProgress)
                         val pillModifier = Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress)
                         val expand = { collapse?.expand(); Unit }
-                        if (navigationLiquidState != null) {
+                        if (skin != null && skinNav != null) {
+                            SkinNavBar(
+                                skin, skinNav, tabs, currentSelectedIndex, currentOnLiquidSelect, currentOnScrubSelect,
+                                navigationBackdrop, barModifier,
+                            )
+                            SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, pillModifier)
+                        } else if (navigationLiquidState != null) {
                             LiquidNavigationBar(
                                 liquidState = navigationLiquidState,
                                 items = liquidItems,

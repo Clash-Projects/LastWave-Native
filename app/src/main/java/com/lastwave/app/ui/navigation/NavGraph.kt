@@ -243,6 +243,8 @@ private fun KeptShell(
         },
     ) {
         entry.LocalOwnersProvider(stateHolder) {
+            // A skin that reorders or hides tabs changes what every page index means, so the shell starts over.
+            key(com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar?.tabs?.joinToString { it.name }) {
             MainShell(
                 isCurrent = { currentEntry.value?.id == entry.id },
                 onOpenSettings = {
@@ -286,6 +288,7 @@ private fun KeptShell(
                     }
                 },
             )
+            }
         }
     }
 }

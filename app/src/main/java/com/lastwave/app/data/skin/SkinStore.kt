@@ -317,6 +317,6 @@ class SkinStore @Inject constructor(
         const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
         val EditorFile = Regex("""[a-z]+-\d{13}\.[a-z0-9]+""")
         val Pictures = setOf("png", "jpg", "jpeg", "webp", "gif")
-        val Kinds = Pictures + setOf("json", "ttf", "otf", "agsl", "ogg", "wav", "mp3")
+        val Kinds = Pictures + setOf("json", "ttf", "otf", "agsl", "ogg", "wav", "mp3", "mp4")
     }
 }
