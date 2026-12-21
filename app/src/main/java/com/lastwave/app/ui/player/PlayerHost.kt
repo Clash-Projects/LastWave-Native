@@ -550,8 +550,10 @@ fun PlayerHost(
             )
         }
     }
+    val skinNav = com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar
     val miniBottomPadding = if (hasBottomNavigation) {
         when {
+            skinNav != null -> skinNav.clearance.dp
             material3NavigationEnabled -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp

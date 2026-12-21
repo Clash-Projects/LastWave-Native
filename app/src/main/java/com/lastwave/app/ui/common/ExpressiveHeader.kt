@@ -1,6 +1,11 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.data.skin.SkinTopBar
+import com.lastwave.app.ui.skin.LocalSkin
 import com.lastwave.app.ui.skin.SkinCornerShape
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,9 +98,13 @@ fun ExpressiveHeader(
     val liquidGlass = LocalLiquidGlass.current
     val isGlass = liquidGlass && isLiquidGlassBackdropSupported()
     val isDark = LocalIsDarkTheme.current
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val isCustomColor = containerColor != Color.Unspecified
-    val isTransparent = isCustomColor && containerColor == Color.Transparent
+    val backgroundColor = MaterialTheme.colorScheme.background.copy(alpha = 1f)
+    val topBar = LocalSkin.current?.chrome?.topBar ?: SkinTopBar.DEFAULT
+    // Only where the bar is nothing but a title: its buttons stay, so nothing becomes unreachable.
+    val hideBar = topBar == SkinTopBar.HIDDEN && onBack != null && titleContent == null && bottomContent == null
+    val compact = topBar != SkinTopBar.DEFAULT
+    val isCustomColor = hideBar || containerColor != Color.Unspecified
+    val isTransparent = hideBar || containerColor == Color.Transparent
 
     // Local sibling backdrop so ExpressiveHeader is completely decoupled from
     // parent captures and never triggers HWUI render recursion.
@@ -108,6 +117,7 @@ fun ExpressiveHeader(
     val useGlass = isGlass && !isCustomColor && effectiveBackdrop != null
 
     val resolvedContainerColor = when {
+        hideBar -> Color.Transparent
         isCustomColor -> containerColor
         useGlass -> Color.Transparent
         else -> MaterialTheme.colorScheme.surfaceContainer
@@ -158,7 +168,7 @@ fun ExpressiveHeader(
                     .windowInsetsPadding(
                         WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
                     )
-                    .padding(bottom = if (bottomContent != null) 4.dp else 10.dp),
+                    .padding(bottom = if (bottomContent != null || compact) 4.dp else 10.dp),
             ) {
             Column(
                 Modifier
@@ -189,10 +199,12 @@ fun ExpressiveHeader(
                     Column(Modifier.weight(1f)) {
                         if (titleContent != null) {
                             titleContent()
+                        } else if (hideBar) {
+                            Spacer(Modifier.fillMaxWidth().height(1.dp).semantics { contentDescription = title })
                         } else {
                             Text(
                                 title,
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (useGlass) (if (isDark) Color.White else Color.Black)
                                 else MaterialTheme.colorScheme.onSurface,
@@ -201,7 +213,7 @@ fun ExpressiveHeader(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        subtitle?.let {
+                        subtitle?.takeUnless { compact }?.let {
                             Text(
                                 it,
                                 style = MaterialTheme.typography.bodyMedium,
