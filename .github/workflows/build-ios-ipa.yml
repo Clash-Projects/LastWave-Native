@@ -3,15 +3,8 @@ name: Build LastWave iOS (Unsigned IPA)
 on:
   push:
     branches: [ main, master, 'feat/**', 'feature/**' ]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/build-ios-ipa.yml'
-      - 'IOS_INTERFACES.md'
   pull_request:
     branches: [ main, master ]
-    paths:
-      - 'ios/**'
-      - '.github/workflows/build-ios-ipa.yml'
   workflow_dispatch:
 
 jobs:
