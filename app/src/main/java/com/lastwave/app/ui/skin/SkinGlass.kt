@@ -38,7 +38,7 @@ internal fun Modifier.skinGlass(skin: Skin, glass: SkinGlass, shape: Shape, back
         .drawPlainBackdrop(backdrop, { shape }, {
             padding = glass.margin.dp.toPx()
             if (glass.blur > 0f) blur(glass.blur.dp.toPx())
-            if (program != null && values != null) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && program != null && values != null) {
                 val read = values.read(size.width, size.height).mapValues { (name, value) ->
                     bound[name]?.let { floatArrayOf(it).copyOf(value.size) } ?: value
                 }

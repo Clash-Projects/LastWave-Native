@@ -55,8 +55,10 @@ internal fun SkinBubbleMenu(look: SkinBubble, items: List<SkinMenuItem>, page: S
         SideEffect {
             window?.setDimAmount(look.dim)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurPx > 0) {
-                window?.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                window?.attributes = window?.attributes?.apply { blurBehindRadius = blurPx }
+                window?.let {
+                    it.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+                    it.attributes = it.attributes.apply { blurBehindRadius = blurPx }
+                }
             }
         }
         val fill = look.fill?.toColor() ?: MaterialTheme.colorScheme.surfaceContainerHigh
