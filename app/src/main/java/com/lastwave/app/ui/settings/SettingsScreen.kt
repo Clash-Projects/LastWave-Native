@@ -1528,7 +1528,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 10) { index, position ->
+                    SettingsGroup(rowCount = 11) { index, position ->
                         when (index) {
                             0 -> ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
@@ -1599,11 +1599,32 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_md3_nav_bar),
                                 subtitle = stringResource(R.string.settings_md3_nav_bar_sub),
                                 checked = theme?.md3NavBar ?: false,
-                                onCheckedChange = viewModel::setMd3NavBar,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && (theme?.liquidTabsNavBar == true)) {
+                                        viewModel.setLiquidTabsNavBar(false)
+                                    }
+                                    viewModel.setMd3NavBar(enabled)
+                                },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             )
                             7 -> SettingsToggleCard(
+                                icon = Icons.Rounded.BlurOn,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_liquid_tabs_nav_bar),
+                                subtitle = stringResource(R.string.settings_liquid_tabs_nav_bar_sub),
+                                checked = theme?.liquidTabsNavBar ?: false,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && (theme?.md3NavBar == true)) {
+                                        viewModel.setMd3NavBar(false)
+                                    }
+                                    viewModel.setLiquidTabsNavBar(enabled)
+                                },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
+                            )
+                            8 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1614,13 +1635,13 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             )
-                            8 -> AppFontSelectorCard(
+                            9 -> AppFontSelectorCard(
                                 currentFont = misc.appFont,
                                 onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             )
-                            9 -> SettingsToggleCard(
+                            10 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,

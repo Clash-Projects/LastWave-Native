@@ -153,6 +153,9 @@ val LocalLiquidGlassMediaBackdrop = compositionLocalOf { false }
 /** Shared toggle for classic Material 3 full-width bottom navigation bar. */
 val LocalMd3NavBar = staticCompositionLocalOf { false }
 
+/** Shared toggle for Kyant0 refractive liquid glass floating bottom tabs bar. */
+val LocalLiquidTabsNavBar = staticCompositionLocalOf { false }
+
 /** Background-only source for surfaces inside the captured scrolling content. */
 // Dynamic: switched per route and per player state; static recomposed the whole subtree.
 val LocalLiquidGlassBackdrop = compositionLocalOf<Backdrop?> { null }

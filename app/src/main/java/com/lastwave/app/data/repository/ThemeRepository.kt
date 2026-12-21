@@ -59,6 +59,7 @@ data class ThemeUiState(
      *  chrome surfaces get specular glass dressing. */
     val liquidGlass: Boolean = false,
     val md3NavBar: Boolean = false,
+    val liquidTabsNavBar: Boolean = false,
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures (Settings toggle). */
     val uiHaptics: Boolean = true,
@@ -308,6 +309,7 @@ class ThemeRepository @Inject constructor(
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,
+            liquidTabsNavBar = prefs.liquidTabsNavBar,
             hideNavTabs = prefs.hideNavTabs,
             uiHaptics = prefs.uiHaptics,
             isNowPlayingThemed = nowPlayingActive,
@@ -329,6 +331,7 @@ class ThemeRepository @Inject constructor(
             useCustomFont = true,
             liquidGlass = false,
             md3NavBar = false,
+            liquidTabsNavBar = false,
             hideNavTabs = false,
             isLastWaveTheme = false,
             useLegacyColors = true,
@@ -385,6 +388,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setLiquidGlass(enabled: Boolean) = themePreferences.setLiquidGlass(enabled)
 
     suspend fun setMd3NavBar(enabled: Boolean) = themePreferences.setMd3NavBar(enabled)
+    suspend fun setLiquidTabsNavBar(enabled: Boolean) = themePreferences.setLiquidTabsNavBar(enabled)
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
 

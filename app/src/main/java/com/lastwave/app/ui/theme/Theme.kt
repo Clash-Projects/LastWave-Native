@@ -135,6 +135,7 @@ fun LastWaveTheme(
                 LocalHapticFeedback provides appHaptics,
                 LocalLiquidGlass provides themeState.liquidGlass,
                 LocalMd3NavBar provides themeState.md3NavBar,
+                LocalLiquidTabsNavBar provides themeState.liquidTabsNavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
                 LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
