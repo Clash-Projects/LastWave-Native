@@ -90,7 +90,7 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
     }
 
     companion object {
-        private const val INDEX_URL = "https://raw.githubusercontent.com/Clash-Projects/LastWave-Native/main/docs/skins/index.json"
+        private const val INDEX_URL = "https://raw.githubusercontent.com/Clash-Projects/LastWaveNative-Plugins/main/index.json"
         private const val MAX_INDEX_BYTES = 512L * 1024
         private const val MAX_PREVIEW_BYTES = 1024L * 1024
         const val MAX_DOWNLOAD_BYTES = 32L * 1024 * 1024

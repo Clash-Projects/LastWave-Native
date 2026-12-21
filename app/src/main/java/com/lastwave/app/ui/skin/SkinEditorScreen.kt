@@ -62,7 +62,7 @@ fun SkinEditorScreen(onBack: () -> Unit, viewModel: SkinEditorViewModel = hiltVi
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val (canUndo, canRedo) = viewModel.steps.collectAsStateWithLifecycle().value
     val snackbar = remember { SnackbarHostState() }
-    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
         if (uri != null) viewModel.export(uri)
     }
     LaunchedEffect(notice) {
@@ -87,7 +87,7 @@ fun SkinEditorScreen(onBack: () -> Unit, viewModel: SkinEditorViewModel = hiltVi
                             Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.skin_set_redo))
                         }
                     }
-                    IconButton(onClick = { exporter.launch("${skin?.id ?: "skin"}.zip") }) {
+                    IconButton(onClick = { exporter.launch("${skin?.id ?: "skin"}.lwp") }) {
                         Icon(Icons.Rounded.SaveAlt, contentDescription = stringResource(R.string.skin_export))
                     }
                 },

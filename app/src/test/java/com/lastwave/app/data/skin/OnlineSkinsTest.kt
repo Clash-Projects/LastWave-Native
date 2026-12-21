@@ -127,9 +127,11 @@ class OnlineSkinsTest {
         }
     }
 
-    @Test fun theProjectsListParsesWhole() {
-        val text = File("../docs/skins/index.json").readText()
-        val raw = kotlinx.serialization.json.Json.parseToJsonElement(text) as kotlinx.serialization.json.JsonArray
-        assertThat(OnlineSkins.parse(text)).hasSize(raw.size)
+    // An entry exactly as the plugins repository's CI writes it, extra keys included.
+    @Test fun readsThePluginRepositorysEntries() {
+        val text = """[{"id": "sample-clock", "name": "Clock", "author": "LastWave", "version": "1.0", "description": "A clock hand that sweeps the song and swells with the beat, drawn by the skin's own code", "download": "https://github.com/Clash-Projects/LastWaveNative-Plugins/releases/download/lwp/sample-clock-1.0-f3304ed54b32.lwp", "sha256": "f3304ed54b328a88c25d497c7b6a4b1cbba25bfddc9f348814eceaa9a1038051", "size": 2124, "format": 1, "code": true}]"""
+        val skin = OnlineSkins.parse(text).single()
+        assertThat(skin.id).isEqualTo("sample-clock")
+        assertThat(skin.download.encodedPath).endsWith(".lwp")
     }
 }
