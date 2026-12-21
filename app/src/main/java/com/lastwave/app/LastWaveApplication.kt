@@ -16,6 +16,7 @@ import coil.request.SuccessResult
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.repository.ThemeRepository
+import com.lastwave.app.skincode.isIsolatedUid
 import com.lastwave.app.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -49,7 +50,12 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Volatile private var cacheTrackingImageLoader: ImageLoader? = null
     private val artworkCacheRefreshAt = AtomicLong(0L)
 
+    // The sandbox for skin code starts this class too, but owns no files, keys or network:
+    // nothing below may run there, dependency injection included.
+    private val inSandbox = isIsolatedUid(android.os.Process.myUid())
+
     override fun attachBaseContext(base: Context) {
+        if (inSandbox) return super.attachBaseContext(base)
         // Pin the selected locale before any component (providers, services,
         // widgets) can load resources with the wrong configuration.
         super.attachBaseContext(com.lastwave.app.util.AppLocaleManager.wrap(base))
@@ -65,6 +71,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     }
 
     override fun onCreate() {
+        // Before super: that is where Hilt builds and injects the app's objects.
+        if (inSandbox) return
         super.onCreate()
         StartupTrail.mark("app.onCreate.start")
         // After Diagnostics (attachBaseContext): Sentry's crash handler chains to its recorder.
@@ -215,6 +223,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (inSandbox) return
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             applicationScope.launch {
                 runCatching { com.lastwave.app.data.music.potoken.BotGuardTokenGenerator.releaseForMemoryPressure() }

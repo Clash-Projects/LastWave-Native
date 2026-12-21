@@ -26,6 +26,8 @@ data class Skin(
     val values: Map<String, String> = emptyMap(),
     val chrome: SkinChrome = SkinChrome(),
     val settings: List<SkinSetting> = emptyList(),
+    /** Compiled code for its `surface`; runs only in a sandbox and only once the user allows it. */
+    val code: SkinCodeRef? = null,
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -127,10 +129,10 @@ data class SkinTheme(
     val coverShader: SkinShaderRef? = null,
 )
 
-/** [TEXT], [IMAGE], [BOX], [LYRICS], [QUEUE] and [SHADER] only make sense on a free-form page; [SPACER] only in a `layout`. */
+/** [TEXT], [IMAGE], [BOX], [LYRICS], [QUEUE], [SHADER] and [SURFACE] only make sense on a free-form page; [SPACER] only in a `layout`. */
 enum class SkinPlayerElement {
-    TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE, SHADER,
-    /** Free-form pages only, like the six before them; see [SkinBlock]. */
+    TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE, SHADER, SURFACE,
+    /** Free-form pages only, like the seven before them; see [SkinBlock]. */
     ROW, COLUMN, STACK, SCROLL, VOLUME, PROGRESS, BUTTON, VECTOR,
 }
 

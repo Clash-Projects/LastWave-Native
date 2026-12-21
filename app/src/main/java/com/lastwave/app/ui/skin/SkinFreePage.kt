@@ -112,6 +112,7 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
             SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
             SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
             SkinPlayerElement.SHADER -> SkinShaderElement(element, page)
+            SkinPlayerElement.SURFACE -> SkinCodeSurface(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -261,7 +262,7 @@ private fun skinText(template: String, page: SkinPage): String {
             "clock" -> clock
             "date" -> date
             "percent" -> "${if (duration > 0) (seconds * 100 / duration).coerceIn(0, 100) else 0}"
-            else -> lyrics[token] ?: stateToken(token, state, page::nextTrack)
+            else -> lyrics[token] ?: stateToken(token, state, page::nextTrack) ?: page.code?.token(token)
         }
     }
 }
@@ -279,7 +280,7 @@ private fun rememberClock(format: (Context) -> java.text.DateFormat): String {
     return clock
 }
 
-private val Token = Regex("\\{([a-z]+)\\}")
+private val Token = Regex("\\{([a-z]+(?:\\.[a-z0-9_]+)?)\\}")
 
 /** Replaces `{token}`s; one that [value] does not know stays as written. */
 internal fun fillSkinText(template: String, value: (String) -> String?): String =

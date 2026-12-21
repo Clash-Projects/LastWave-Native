@@ -409,6 +409,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
         prefab = true
     }
     externalNativeBuild {

@@ -134,6 +134,7 @@ internal fun SkinPlayerScreen(
         lyrics = lyrics,
         landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE,
         actions = remember(skin.id) { SkinActions() },
+        code = rememberSkinCode(skin, isOpen),
     )
     val glass = if (remember(spec) { spec.allElements.any { it.block.glass } }) rememberLayerBackdrop() else null
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
@@ -214,6 +215,7 @@ internal class SkinPage(
     val lyrics: SkinLyricsSource? = null,
     val landscape: Boolean = false,
     val actions: SkinActions = SkinActions(),
+    val code: SkinCodeState? = null,
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
@@ -239,7 +241,7 @@ internal class SkinPage(
 internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkWidth: Float = page.spec.artwork.size) = with(page) {
     when (element) {
         SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX,
-        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE, SkinPlayerElement.SHADER,
+        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE, SkinPlayerElement.SHADER, SkinPlayerElement.SURFACE,
         SkinPlayerElement.ROW, SkinPlayerElement.COLUMN, SkinPlayerElement.STACK, SkinPlayerElement.SCROLL,
         SkinPlayerElement.VOLUME, SkinPlayerElement.PROGRESS, SkinPlayerElement.BUTTON, SkinPlayerElement.VECTOR,
         -> Unit

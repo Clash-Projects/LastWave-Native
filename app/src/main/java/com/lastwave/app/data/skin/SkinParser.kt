@@ -63,6 +63,7 @@ object SkinParser {
             chrome = SkinChromeParser.parse(root),
             values = values,
             settings = settings,
+            code = SkinCodeRef.parse(root.obj("code")),
         )
     }
 
@@ -231,6 +232,7 @@ object SkinParser {
         "text" -> SkinPlayerElement.TEXT
         "image" -> SkinPlayerElement.IMAGE
         "box" -> SkinPlayerElement.BOX
+        "surface" -> SkinPlayerElement.SURFACE
         "lyrics" -> SkinPlayerElement.LYRICS
         "queue" -> SkinPlayerElement.QUEUE
         "shader" -> SkinPlayerElement.SHADER
@@ -414,6 +416,7 @@ object SkinParser {
     private val FreeOnly = setOf(
         SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE,
         SkinPlayerElement.SHADER,
+        SkinPlayerElement.SURFACE,
     )
 
     private val DefaultLayout = listOf(

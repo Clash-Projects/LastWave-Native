@@ -67,7 +67,7 @@ internal val SkinPlayer.hasVisualizer: Boolean
 internal val SkinPlayer.followsMusic: Boolean
     get() = hasVisualizer || artwork.beat > 0f || backgroundShader?.beat == true || artwork.shader?.beat == true ||
         background.shader?.beat == true || background.layers.any { it.shader?.beat == true } ||
-        allElements.any { it.loop?.type == SkinLoopType.BEAT || it.shader?.beat == true }
+        allElements.any { it.loop?.type == SkinLoopType.BEAT || it.shader?.beat == true || it.type == SkinPlayerElement.SURFACE }
 
 /** Advances the app's one beat engine for the skinned page; null when the skin does not use the beat. */
 @Composable

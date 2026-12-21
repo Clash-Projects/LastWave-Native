@@ -335,6 +335,14 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <!-- Runs the code a skin brings, once the user allows it. isolatedProcess is the
+             security boundary: a throwaway uid without the app's data, permissions or network. -->
+        <service
+            android:name=".skincode.SkinCodeService"
+            android:exported="false"
+            android:isolatedProcess="true"
+            android:process=":skin" />
+
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
             android:exported="true">
