@@ -71,13 +71,15 @@ data class SkinLyrics(
     val timestamps: Boolean = true,
     val cursor: Boolean = true,
     val transport: Boolean = true,
+    /** Buttons to translate, romanize and share. */
+    val tools: Boolean = true,
 )
 
 /** Moments a skin can give a sound. [TAP] is its own buttons, not every tap in the app. */
 enum class SkinSound { TAP, SCREEN, OPEN, CLOSE }
 
 /** The queue as a folder tree: played, playing and next, each of which folds. */
-data class SkinQueue(val header: String = "queue/")
+data class SkinQueue(val header: String = "queue/", val reorder: Boolean = true)
 
 data class SkinShaderRef(
     val file: String,
@@ -115,10 +117,13 @@ data class SkinTheme(
     val soundVolume: Float = 0.5f,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
+    /** The `custom` lyrics and queue pages. */
+    val lyricsLook: SkinLyricsLook? = null,
+    val queueLook: SkinQueueLook? = null,
 )
 
-/** [TEXT], [IMAGE] and [BOX] only make sense on a free-form page; [SPACER] only in a `layout`. */
-enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX }
+/** [TEXT], [IMAGE], [BOX], [LYRICS] and [QUEUE] only make sense on a free-form page; [SPACER] only in a `layout`. */
+enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE }
 
 /** [BEAT] follows the music instead of a clock. */
 enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }
@@ -160,6 +165,9 @@ data class SkinElement(
     /** Starts out hidden until something toggles its [group]. */
     val hidden: Boolean = false,
     val motion: SkinElementMotion? = null,
+    /** For a lyrics or queue element; null takes the look of the skin's own page. */
+    val lyrics: SkinLyricsLook? = null,
+    val queue: SkinQueueLook? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
