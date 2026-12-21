@@ -435,7 +435,7 @@ fun MainShell(
                     onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },
                 ) {
                     when (tabs[page]) {
-                        MainTab.FEED -> FeedScreen(
+                        MainTab.FEED -> com.lastwave.app.ui.skin.SkinPageSlot(com.lastwave.app.data.skin.SkinReplace.HOME) { FeedScreen(
                             onOpenSettings = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
                             onOpenDiscover = onOpenDiscover,
@@ -448,7 +448,7 @@ fun MainShell(
                             onOpenPodcastShow = onOpenPodcastShow,
                             onOpenYouTubeLogin = onOpenYouTubeLogin,
                             feedTapEvents = feedTapEvents,
-                        )
+                        ) }
                         MainTab.STATS -> HomeScreen(
                             onOpenSettings = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
@@ -458,10 +458,10 @@ fun MainShell(
                             onOpenDownloads = onOpenDownloads,
                             avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                         )
-                        MainTab.PLAYLISTS -> PlaylistScreen(
+                        MainTab.PLAYLISTS -> com.lastwave.app.ui.skin.SkinPageSlot(com.lastwave.app.data.skin.SkinReplace.LIBRARY) { PlaylistScreen(
                             onOpenPlaylist = onOpenPlaylist,
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
-                        )
+                        ) }
                     }
                 }
             }

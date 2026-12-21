@@ -39,6 +39,9 @@ import com.lastwave.app.ui.search.SearchScreen
 import com.lastwave.app.ui.discover.DiscoverScreen
 import com.lastwave.app.ui.genres.GenresScreen
 import com.lastwave.app.ui.shell.MainShell
+import com.lastwave.app.data.skin.SkinReplace
+import com.lastwave.app.ui.skin.LocalSkinNavigate
+import com.lastwave.app.ui.skin.SkinPageSlot
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.genres.GenreExplorer
@@ -205,12 +208,18 @@ fun LastWaveNavHost(
         runCatching { navController.getBackStackEntry(Screen.MainShell.route) }.getOrNull()
     }
     val shellStateHolder = rememberSaveableStateHolder()
-    Box(Modifier.fillMaxSize()) {
+    // A skin page's links: only from a settled screen, so a double tap cannot push twice.
+    val skinNavigate = remember(navController) {
+        { route: String ->
+            if (navController.currentBackStackEntry?.lifecycle?.currentState?.isAtLeast(Lifecycle.State.RESUMED) == true) navController.navigate(route)
+        }
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalSkinNavigate provides skinNavigate) { Box(Modifier.fillMaxSize()) {
         if (shellEntry != null) key(shellEntry.id) {
             KeptShell(navController, shellEntry, shellStateHolder, visibleEntries)
         }
         RootNavHost(navController)
-    }
+    } }
 }
 
 // Its own restart scope: LastWaveNavHost recomposes on every navigation, and
@@ -562,6 +571,13 @@ private fun RootNavHost(navController: NavHostController) {
             }
         }
 
+        composable(Screen.SkinPage.route) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("id").orEmpty()
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.skin.SkinOwnPage(id, onBack = { navController.safePopBackStack(backStackEntry) })
+            }
+        }
+
         composable(Screen.HomeSections.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.lastwave.app.ui.settings.HomeSectionsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
@@ -585,7 +601,7 @@ private fun RootNavHost(navController: NavHostController) {
             ),
         ) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                SearchScreen(
+                SkinPageSlot(SkinReplace.SEARCH, onBack = { navController.safePopBackStack(backStackEntry) }) { SearchScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenArtist = { name, browseId ->
                         navController.navigate(Screen.ArtistDetail.createRoute(name, browseId))
@@ -596,7 +612,7 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenPlaylist = { playlistId ->
                         navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
                     },
-                )
+                ) }
             }
         }
 
@@ -682,10 +698,11 @@ private fun RootNavHost(navController: NavHostController) {
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getString("playlistId").orEmpty()
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                SkinPageSlot(SkinReplace.PLAYLIST, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.feedPlaylistSubject(playlistId) }) {
                 com.lastwave.app.ui.feed.FeedPlaylistDetailScreen(
                     playlistId = playlistId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                )
+                ) }
             }
         }
 
@@ -699,10 +716,11 @@ private fun RootNavHost(navController: NavHostController) {
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@composable
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                SkinPageSlot(SkinReplace.PLAYLIST, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.playlistSubject(playlistId) }) {
                 com.lastwave.app.ui.playlist.PlaylistDetailScreen(
                     playlistId = playlistId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                )
+                ) }
             }
         }
 
@@ -719,6 +737,7 @@ private fun RootNavHost(navController: NavHostController) {
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                SkinPageSlot(SkinReplace.ARTIST, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.artistSubject(artistName, browseId) }) {
                 com.lastwave.app.ui.artist.ArtistDetailScreen(
                     artistName = artistName,
                     browseId = browseId,
@@ -729,7 +748,7 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenArtist = { name, id ->
                         navController.navigate(Screen.ArtistDetail.createRoute(name, id))
                     },
-                )
+                ) }
             }
         }
 
@@ -751,6 +770,7 @@ private fun RootNavHost(navController: NavHostController) {
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                SkinPageSlot(SkinReplace.ALBUM, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.albumSubject(albumTitle, artistName, browseId) }) {
                 com.lastwave.app.ui.album.AlbumDetailScreen(
                     albumTitle = albumTitle,
                     artistName = artistName,
@@ -762,7 +782,7 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenAlbum = { title, artist, id ->
                         navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id))
                     },
-                )
+                ) }
             }
         }
 
