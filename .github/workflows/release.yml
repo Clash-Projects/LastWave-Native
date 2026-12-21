@@ -22,10 +22,10 @@ on:
         default: false
 
 env:
-  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
-  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
-  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
-  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH == 'true' && '32' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH == 'true' && '32' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH == 'true' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH == 'true' && '-Xmx4g' || '-Xmx3g' }}
   NINJA_STATUS: "[%f/%t %es] "
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
@@ -35,7 +35,7 @@ env:
 jobs:
   build:
     name: Build ${{ matrix.variant }} APKs
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: read
     strategy:
@@ -202,7 +202,7 @@ jobs:
   publish:
     name: Verify & Publish Release
     needs: build
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH == 'true' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
