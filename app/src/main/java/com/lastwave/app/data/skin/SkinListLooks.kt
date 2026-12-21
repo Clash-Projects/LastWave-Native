@@ -45,6 +45,13 @@ data class SkinLyricsLook(
     val subLineColor: SkinColor? = null,
     /** Share of the height that fades out at the top and at the bottom. */
     val fade: Float = 0.15f,
+    /** Moves each word of the sung line; only lyrics with word times. */
+    val word: SkinLyricWord? = null,
+    /** Paints the sung words, Android 13 and newer. */
+    val textShader: SkinShaderRef? = null,
+    /** Over the whole lyrics, or behind them with [shaderBehind]. */
+    val shader: SkinShaderRef? = null,
+    val shaderBehind: Boolean = false,
 )
 
 /** The `custom` queue style: a page of its own, or an element on a player page. */
@@ -96,6 +103,10 @@ internal fun lyricsLook(o: JsonObject?): SkinLyricsLook {
         subLineSize = o.float("subLineSize")?.coerceIn(8f, 64f) ?: d.subLineSize,
         subLineColor = SkinParser.color(o.string("subLineColor")),
         fade = o.float("fade")?.coerceIn(0f, 0.45f) ?: d.fade,
+        word = lyricWord(o.obj("word")),
+        textShader = SkinParser.shader(o["textShader"]),
+        shader = SkinParser.shader(o["shader"]),
+        shaderBehind = o.obj("shader")?.bool("behind") ?: d.shaderBehind,
     )
 }
 

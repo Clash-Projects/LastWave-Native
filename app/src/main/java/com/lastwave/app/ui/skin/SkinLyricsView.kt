@@ -56,7 +56,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
@@ -65,7 +67,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -85,7 +89,10 @@ import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinIcon
 import com.lastwave.app.data.skin.SkinLineAlign
+import com.lastwave.app.data.skin.SkinLyricWord
 import com.lastwave.app.data.skin.SkinLyricsLook
+import com.lastwave.app.data.skin.SkinMotionProperty
+import com.lastwave.app.data.skin.SkinPose
 import com.lastwave.app.data.skin.SkinSound
 import com.lastwave.app.data.skin.SkinSubLine
 import com.lastwave.app.playback.MusicPlayer
@@ -122,7 +129,12 @@ internal fun SkinLyricsPage(
     val colors = MaterialTheme.colorScheme
     val sub = rememberSkinSubLines(look.subLine, lyrics, track)
     val share = rememberLyricsShare(lyrics, track, progressState)
-    CompositionLocalProvider(LocalContentColor provides colors.onBackground) {
+    val active = state.isPlaying && !state.isBuffering && isOpen && rememberPlayerWindowActive()
+    val touch = remember { SkinTouch() }
+    CompositionLocalProvider(
+        LocalContentColor provides colors.onBackground,
+        LocalSkinShaderInputs provides SkinShaderInputs(progressState, state.isPlaying, colors.primary, active, touch),
+    ) {
         Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onClose)
@@ -139,7 +151,7 @@ internal fun SkinLyricsPage(
             }
             SkinLyricsView(
                 skin, look, lyrics, sub.subLines, progressState, player, state.speed,
-                active = state.isPlaying && !state.isBuffering && isOpen && rememberPlayerWindowActive(),
+                active = active,
                 ink = colors.onBackground,
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
             )
@@ -217,8 +229,12 @@ internal fun SkinLyricsView(
         }
         return
     }
+    val sung = look.current.color?.toColor() ?: ink
+    val unsung = look.unsung?.toColor() ?: sung.copy(alpha = sung.alpha * 0.4f)
+    val brush = rememberSkinTextBrush(skin, look.textShader)
+    val paint = remember(look, sung, unsung, brush) { SungPaint(look.words, look.word, sung, unsung, brush) }
     val offset by rememberUpdatedState(lyrics.offsetMs)
-    val position = rememberLyricsPosition(progressState, everyFrame = active && look.words && rows.wordTimed, speed)
+    val position = rememberLyricsPosition(progressState, everyFrame = active && paint.timed && rows.wordTimed, speed)
     val now: () -> Long = remember(position) { { position.longValue + offset } }
     // Only this reads the playhead, so a line recomposes when it starts or ends and never in between.
     val current = remember(rows, now) { derivedStateOf { rows.at(now()) } }
@@ -247,23 +263,45 @@ internal fun SkinLyricsView(
             player.seekTo((timeMs - offset).coerceAtLeast(0L))
         }
     }
-    BoxWithConstraints(modifier) {
-        val height = maxHeight
-        val edge = height * look.fade
-        LazyColumn(
-            state = list,
-            modifier = Modifier.fillMaxSize().then(if (look.fade > 0f) Modifier.lyricsFadingEdge(edge, edge) else Modifier),
-            // Starts the list at the anchor, so a line's offset in it is its distance from there.
-            contentPadding = if (rows.synced) {
-                PaddingValues(top = height * look.anchor, bottom = height * (1f - look.anchor))
-            } else PaddingValues(vertical = edge),
-        ) {
-            itemsIndexed(rows.rows) { index, row ->
-                LyricRow(row, index, rows.synced, look, style, ink, subLines?.getOrNull(row.subLineIndex), current, browsing, now, onSeek)
+    SkinShaderBox(skin, look.shader.takeUnless { look.shaderBehind }, modifier) {
+        if (look.shaderBehind) SkinShaderBox(skin, look.shader, Modifier.fillMaxSize()) {}
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val height = maxHeight
+            val edge = height * look.fade
+            LazyColumn(
+                state = list,
+                modifier = Modifier.fillMaxSize().then(if (look.fade > 0f) Modifier.lyricsFadingEdge(edge, edge) else Modifier),
+                // Starts the list at the anchor, so a line's offset in it is its distance from there.
+                contentPadding = if (rows.synced) {
+                    PaddingValues(top = height * look.anchor, bottom = height * (1f - look.anchor))
+                } else PaddingValues(vertical = edge),
+            ) {
+                itemsIndexed(rows.rows) { index, row ->
+                    LyricRow(row, index, rows.synced, look, style, ink, paint, subLines?.getOrNull(row.subLineIndex), current, browsing, now, onSeek)
+                }
             }
         }
     }
 }
+
+/** What the sung words are painted with. [brush] is the skin's text shader, given the word's progress. */
+private class SungPaint(
+    val words: Boolean,
+    val word: SkinLyricWord?,
+    val sung: Color,
+    val unsung: Color,
+    val brush: ((Size, Map<String, FloatArray>) -> Brush?)?,
+) {
+    /** Follows word times when the lyrics have them. */
+    val timed = words || word != null
+
+    fun brushFor(size: Size, progress: Float): Brush? = brush?.invoke(
+        size,
+        mapOf("word" to floatArrayOf(progress), "sung" to sung.floats(), "unsung" to unsung.floats()),
+    )
+}
+
+private fun Color.floats() = floatArrayOf(red, green, blue, alpha)
 
 @Composable
 private fun LyricRow(
@@ -273,6 +311,7 @@ private fun LyricRow(
     look: SkinLyricsLook,
     style: TextStyle,
     ink: Color,
+    paint: SungPaint,
     subLine: String?,
     current: State<Int>,
     browsing: State<Boolean>,
@@ -289,14 +328,12 @@ private fun LyricRow(
     val scale = animateFloatAsState(shown.scale, look.ease(), label = "lyricScale")
     val alpha = animateFloatAsState(if (hidden) 0f else shown.opacity, look.ease(), label = "lyricAlpha")
     val blur = animateFloatAsState(if (sharp) 0f else shown.blur, look.ease(), label = "lyricBlur")
-    val sung = look.current.color?.toColor() ?: ink
-    val unsung = look.unsung?.toColor() ?: sung.copy(alpha = sung.alpha * 0.4f)
-    val sweeps = look.words && synced
+    val sweeps = paint.timed && synced
     // Words are drawn unsung with the sung part over them, which then fades as the line becomes a past one.
     val lit = animateFloatAsState(if (stage == 0) 1f else 0f, look.ease(), label = "lyricLit")
     @Composable
     fun lineColor(swept: Boolean) = animateColorAsState(
-        if (stage == 0) (if (swept) unsung else sung) else shown.color?.toColor() ?: ink,
+        if (stage == 0) (if (swept) paint.unsung else paint.sung) else shown.color?.toColor() ?: ink,
         look.ease(),
         label = "lyricColor",
     )
@@ -326,12 +363,12 @@ private fun LyricRow(
         // Narrower by the largest scale, so a grown line still fits.
         Column(Modifier.fillMaxWidth(1f / widest)) {
             val swept = sweeps && row.main.isWordSynced
-            SungText(row.main, style, lineColor(swept), sung, lit.takeIf { swept }, now)
+            SungText(row.main, style, lineColor(swept), paint, lit, swept, now)
             if (row.lead != null && row.backgrounds.isNotEmpty()) {
                 val small = remember(style) { style.copy(fontSize = style.fontSize * BACKING_SIZE, lineHeight = style.lineHeight * BACKING_SIZE) }
                 row.backgrounds.forEach { vocal ->
                     val backingSwept = sweeps && vocal.isWordSynced
-                    SungText(vocal, small, lineColor(backingSwept), sung, lit.takeIf { backingSwept }, now)
+                    SungText(vocal, small, lineColor(backingSwept), paint, lit, backingSwept, now)
                 }
             }
             if (!subLine.isNullOrBlank()) {
@@ -350,18 +387,36 @@ private fun LyricRow(
     }
 }
 
-/** A vocal's text; with [lit], its words fill with [sung] as they are sung. */
+/** A vocal's text; while [lit], its sung words are painted over it, or each word drawn on its own when the skin moves them. */
 @Composable
-private fun SungText(vocal: StagedVocal, style: TextStyle, color: State<Color>, sung: Color, lit: State<Float>?, now: () -> Long) {
+private fun SungText(vocal: StagedVocal, style: TextStyle, color: State<Color>, paint: SungPaint, lit: State<Float>, swept: Boolean, now: () -> Long) {
     var layout by remember(vocal) { mutableStateOf<TextLayoutResult?>(null) }
-    val sweep = remember(vocal, lit != null) { if (lit != null) WordSweep(vocal) else null }
+    val timing = remember(vocal, swept) { if (swept) LyricsWordTiming(vocal.units, vocal.endMs) else null }
+    val motion = remember(timing, paint.word) { paint.word?.let { word -> timing?.let { WordMotion(vocal, it, word) } } }
+    val sweep = remember(timing, paint.words, paint.word) { timing?.takeIf { paint.words && paint.word == null }?.let { WordSweep(vocal, it) } }
     BasicText(
         vocal.text,
         Modifier.fillMaxWidth().then(
-            if (sweep == null || lit == null) Modifier else Modifier.drawWithContent {
-                drawContent()
+            if (timing == null && paint.brush == null) Modifier else Modifier.drawWithContent {
                 val strength = lit.value.coerceIn(0f, 1f)
-                if (strength > 0f) layout?.let { sweep.draw(this, it, now(), sung.copy(alpha = sung.alpha * strength)) }
+                val text = layout
+                if (strength <= 0f || text == null) {
+                    drawContent()
+                    return@drawWithContent
+                }
+                val at = now()
+                val brush = paint.brushFor(size, timing?.wordProgress(at) ?: vocal.lineProgress(at))
+                when {
+                    motion != null -> motion.draw(this, text, at, strength, color.value, paint, brush)
+                    sweep != null -> {
+                        drawContent()
+                        sweep.draw(this, text, at, paint.sung, brush, strength)
+                    }
+                    else -> {
+                        drawContent()
+                        if (brush != null) drawText(text, brush, alpha = strength)
+                    }
+                }
             },
         ),
         style = style,
@@ -370,16 +425,20 @@ private fun SungText(vocal: StagedVocal, style: TextStyle, color: State<Color>, 
     )
 }
 
+private fun LyricsWordTiming.wordProgress(atMs: Long): Float = indexAt(atMs).let { if (it < 0) 0f else progress(it, atMs) }
+
+private fun StagedVocal.lineProgress(atMs: Long): Float =
+    endMs?.takeIf { it > startMs }?.let { ((atMs - startMs).toFloat() / (it - startMs)).coerceIn(0f, 1f) } ?: 0f
+
 /** Draws the sung part of a line over it. The shapes are made again only when the word or the layout changes. */
-private class WordSweep(private val vocal: StagedVocal) {
-    private val timing = LyricsWordTiming(vocal.units, vocal.endMs)
+private class WordSweep(private val vocal: StagedVocal, private val timing: LyricsWordTiming) {
     private var layout: TextLayoutResult? = null
     private var word = -1
     private var done = Path()
     private var bounds = Rect.Zero
     private var shape = Path()
 
-    fun draw(scope: DrawScope, text: TextLayoutResult, atMs: Long, color: Color) {
+    fun draw(scope: DrawScope, text: TextLayoutResult, atMs: Long, sung: Color, brush: Brush?, strength: Float) {
         val index = timing.indexAt(atMs)
         if (index < 0) return
         if (text !== layout || index != word) {
@@ -393,12 +452,67 @@ private class WordSweep(private val vocal: StagedVocal) {
         val filled = bounds.width * timing.progress(index, atMs)
         val left = if (vocal.isRtl) bounds.right - filled else bounds.left
         with(scope) {
-            clipPath(done) { drawText(text, color) }
+            clipPath(done) { drawSung(text, sung, brush, strength) }
             clipPath(shape) {
-                clipRect(left, bounds.top, left + filled, bounds.bottom) { drawText(text, color) }
+                clipRect(left, bounds.top, left + filled, bounds.bottom) { drawSung(text, sung, brush, strength) }
             }
         }
     }
+}
+
+/** Each word of the sung line on its own, moved and coloured by the skin's word animation; blur is left out. */
+private class WordMotion(private val vocal: StagedVocal, private val timing: LyricsWordTiming, private val word: SkinLyricWord) {
+    private val pose = SkinPose()
+    private var layout: TextLayoutResult? = null
+    private var boxes = emptyArray<Rect>()
+
+    fun draw(scope: DrawScope, text: TextLayoutResult, atMs: Long, strength: Float, line: Color, paint: SungPaint, brush: Brush?) {
+        if (text !== layout) {
+            layout = text
+            boxes = Array(vocal.charRanges.size) { i ->
+                val (start, end) = vocal.charRanges[i]
+                if (start >= end) Rect.Zero else {
+                    val row = text.getLineForOffset(start)
+                    val glyphs = text.getPathForRange(start, end).getBounds()
+                    Rect(glyphs.left, text.getLineTop(row), glyphs.right, text.getLineBottom(row))
+                }
+            }
+        }
+        val current = timing.indexAt(atMs)
+        for (i in boxes.indices) {
+            val box = boxes[i]
+            if (box.width <= 0f) continue
+            val progress = if (i == current) timing.progress(i, atMs) else 0f
+            val stage = wordStage(i, current, progress)
+            word.poseOf(stage, progress, pose)
+            // Fades back to the plain line as it stops being the sung one.
+            fun value(property: SkinMotionProperty) = property.neutral + (pose[property] - property.neutral) * strength
+            val own = word.colorOf(stage, progress)?.toColor()
+            val alpha = value(SkinMotionProperty.OPACITY).coerceIn(0f, 1f)
+            val grow = value(SkinMotionProperty.SCALE)
+            with(scope) {
+                withTransform({
+                    translate(value(SkinMotionProperty.X).dp.toPx(), value(SkinMotionProperty.Y).dp.toPx())
+                    rotate(value(SkinMotionProperty.ROTATE), box.center)
+                    scale(grow * value(SkinMotionProperty.SCALE_X), grow * value(SkinMotionProperty.SCALE_Y), box.center)
+                }) {
+                    clipRect(box.left, box.top, box.right, box.bottom) {
+                        drawText(text, lerp(line, own ?: if (stage < 0) paint.sung else paint.unsung, strength), alpha = alpha)
+                        if (own == null && stage < 0 && brush != null) drawText(text, brush, alpha = alpha * strength)
+                        if (own == null && stage == 0) {
+                            val filled = box.width * progress
+                            val left = if (vocal.isRtl) box.right - filled else box.left
+                            clipRect(left, box.top, left + filled, box.bottom) { drawSung(text, paint.sung, brush, alpha * strength) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawSung(text: TextLayoutResult, sung: Color, brush: Brush?, strength: Float) {
+    if (brush != null) drawText(text, brush, alpha = strength) else drawText(text, sung, alpha = strength)
 }
 
 /** The playhead for drawing: between player ticks too when [everyFrame], for a smooth sweep. */

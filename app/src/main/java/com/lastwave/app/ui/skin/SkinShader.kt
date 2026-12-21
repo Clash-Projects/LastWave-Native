@@ -31,7 +31,10 @@ import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -135,6 +138,25 @@ fun SkinShaderBox(
         content()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU && skin != null && ref != null) {
             SkinGlShader(skin, ref, Modifier.matchParentSize())
+        }
+    }
+}
+
+/**
+ * A skin's AGSL shader as a brush for text, Android 13+. The caller adds uniforms only it knows, such as
+ * the word being sung, while drawing. Null where it can't run, so the caller keeps its plain colour.
+ */
+@Composable
+internal fun rememberSkinTextBrush(skin: Skin, ref: SkinShaderRef?): ((Size, Map<String, FloatArray>) -> Brush?)? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || ref == null) return null
+    val program = rememberProgram(skin, ref) ?: return null
+    if (program.runtime == null || program.filters) return null
+    val inputs = rememberUniformValues(skin, program, ref, live = true)
+    return remember(program, inputs) {
+        { size: Size, extra: Map<String, FloatArray> ->
+            val values = inputs.read(size.width, size.height).toMutableMap()
+            extra.forEach { (name, value) -> program.uniforms[name]?.let { values[name] = value.copyOf(it.components) } }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) program.set(values)?.let { ShaderBrush(it) } else null
         }
     }
 }
@@ -304,7 +326,7 @@ internal class SkinShaderProgram(val source: SkinShaderSource?, val runtime: Any
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun set(values: Map<String, FloatArray>): RuntimeShader? {
+    fun set(values: Map<String, FloatArray>): RuntimeShader? {
         val shader = runtime as RuntimeShader
         return runCatching {
             values.forEach { (name, value) ->

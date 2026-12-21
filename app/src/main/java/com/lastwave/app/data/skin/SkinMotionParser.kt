@@ -14,7 +14,7 @@ internal object SkinMotionParser {
             (value as? JsonObject)?.let(::animation)?.let { name.take(32) to it }
         }?.toMap() ?: emptyMap()
 
-    private fun animation(o: JsonObject): SkinAnimation? {
+    internal fun animation(o: JsonObject): SkinAnimation? {
         val frames = (o["keyframes"] as? JsonArray)?.take(32)?.filterIsInstance<JsonObject>() ?: return null
         val easing = SkinEasing.parse(o.string("easing")) ?: SkinEasing.Ease
         // Without `at` the keyframes are spread evenly.

@@ -3,6 +3,7 @@ package com.lastwave.app.ui.skin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +47,8 @@ internal class SkinLyricRows(val rows: List<LyricLineGroup>, val synced: Boolean
     /** The line being sung, -1 before the first one and for lyrics without times. */
     fun at(positionMs: Long): Int = if (synced) stage.activeIndex(positionMs) else -1
 
-    /** What the lyric tokens of a text stand for at [positionMs]. */
-    fun tokens(positionMs: Long, withWord: Boolean): Map<String, String> {
+    /** What the lyric tokens of a text stand for at [positionMs]; [subLines] are the translated lines. */
+    fun tokens(positionMs: Long, withWord: Boolean, subLines: List<String?>? = null): Map<String, String> {
         if (!synced) return BlankTokens
         val now = at(positionMs)
         fun text(index: Int) = rows.getOrNull(index)?.main?.text.orEmpty()
@@ -56,6 +57,7 @@ internal class SkinLyricRows(val rows: List<LyricLineGroup>, val synced: Boolean
             "nextline" to text(now + 1),
             "prevline" to text(now - 1),
             "word" to if (withWord) rows.getOrNull(now)?.main?.wordAt(positionMs).orEmpty() else "",
+            "translation" to rows.getOrNull(now)?.let { subLines?.getOrNull(it.subLineIndex) }.orEmpty(),
         )
     }
 }
@@ -80,13 +82,21 @@ internal fun lyricRows(state: LyricsUiState): SkinLyricRows? {
     return if (rows.isEmpty()) null else SkinLyricRows(rows, synced = lyrics.isSynced && lyrics.lines.isNotEmpty())
 }
 
+/** -1 sung, 0 being sung, 1 still to come, for word [index] while word [current] is the latest one started. */
+internal fun wordStage(index: Int, current: Int, progress: Float): Int = when {
+    index < current -> -1
+    index > current -> 1
+    progress >= 1f -> -1
+    else -> 0
+}
+
 /** Which lines show when only [lines] may, spread around [current] the way [anchor] splits the page. */
 internal fun lyricWindow(current: Int, lines: Int, anchor: Float): IntRange {
     val first = current.coerceAtLeast(0) - ((lines - 1) * anchor).roundToInt()
     return first until first + lines
 }
 
-private val LyricTokens = listOf("line", "nextline", "prevline", "word")
+private val LyricTokens = listOf("line", "nextline", "prevline", "word", "translation")
 private val BlankTokens = LyricTokens.associateWith { "" }
 
 /** Values for the lyric tokens in [template]; without any, the lyrics are not even looked at. */
@@ -99,8 +109,10 @@ internal fun rememberLyricTokens(template: String, page: SkinPage): Map<String, 
     val progress = page.progressState.collectAsStateWithLifecycle()
     val offset by rememberUpdatedState(source.offsetMs)
     val withWord = "{word}" in template
-    val tokens by remember(rows, withWord, page.progressState) {
-        derivedStateOf { rows.tokens(progress.value.positionMs + offset, withWord) }
+    // Asks the translation service for the song, as the translate button does.
+    val translated = if ("{translation}" in template) rememberSkinSubLines(SkinSubLine.TRANSLATED, source, page.track).subLines else null
+    val tokens by remember(rows, withWord, translated, page.progressState) {
+        derivedStateOf { rows.tokens(progress.value.positionMs + offset, withWord, translated) }
     }
     return tokens
 }
