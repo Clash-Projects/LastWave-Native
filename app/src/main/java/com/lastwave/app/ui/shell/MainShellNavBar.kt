@@ -96,8 +96,10 @@ object FloatingNavDefaults {
     @Composable
     fun contentBottomPadding(): Dp {
         val hideNav = com.lastwave.app.ui.theme.LocalHideNavTabs.current
+        val skinNav = com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar
         val basePadding = when {
             hideNav -> 16.dp
+            skinNav != null -> skinNav.clearance.dp
             LocalMd3NavBar.current -> ContentBottomPadding
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp

@@ -12,7 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -111,6 +111,7 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
             -> SkinBlockView(element, page, inside = slot != null, label)
             SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
             SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
+            SkinPlayerElement.SHADER -> SkinShaderElement(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -132,8 +133,9 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
 
 /** The element's share of the page's width, or null to fit its content. */
 internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (type) {
-    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SPACER, SkinPlayerElement.ROW,
-    SkinPlayerElement.COLUMN, SkinPlayerElement.STACK, SkinPlayerElement.SCROLL, SkinPlayerElement.BUTTON, SkinPlayerElement.VECTOR,
+    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SHADER, SkinPlayerElement.SPACER,
+    SkinPlayerElement.ROW, SkinPlayerElement.COLUMN, SkinPlayerElement.STACK, SkinPlayerElement.SCROLL, SkinPlayerElement.BUTTON,
+    SkinPlayerElement.VECTOR,
     -> null
     SkinPlayerElement.ARTWORK -> player.artwork.size
     else -> 0.88f

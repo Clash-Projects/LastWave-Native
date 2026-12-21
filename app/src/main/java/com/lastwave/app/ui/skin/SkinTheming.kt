@@ -72,7 +72,7 @@ private fun ColorScheme.unfilled() = copy(
     surfaceContainerHighest = surface,
 )
 
-private fun inkOn(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
+internal fun inkOn(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
 
 /** False while the skin asks for no colour washes from cover art. */
 @Composable

@@ -60,6 +60,7 @@ object SkinParser {
             mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
             options = options.map { it.second },
+            chrome = SkinChromeParser.parse(root),
             values = values,
             settings = settings,
         )
@@ -140,6 +141,7 @@ object SkinParser {
             screenShader = shader(o["screenShader"]),
             lyricsLook = if (style(o["lyrics"]) == "custom") lyricsLook(o.obj("lyrics")) else null,
             queueLook = if (style(o["queue"]) == "custom") queueLook(o.obj("queue")) else null,
+            coverShader = shader(o["coverShader"]),
         )
     }
 
@@ -231,6 +233,7 @@ object SkinParser {
         "box" -> SkinPlayerElement.BOX
         "lyrics" -> SkinPlayerElement.LYRICS
         "queue" -> SkinPlayerElement.QUEUE
+        "shader" -> SkinPlayerElement.SHADER
         else -> null
     }
 
@@ -272,6 +275,7 @@ object SkinParser {
             motion = SkinMotionParser.element(o),
             lyrics = o.obj("lyrics")?.let { lyricsLook(it) },
             queue = o.obj("queue")?.let { queueLook(it) },
+            shader = shader(o["shader"]),
             weight = o.float("weight")?.takeIf { it > 0f }?.coerceIn(0.01f, 100f) ?: if (type == SkinPlayerElement.SPACER) 1f else null,
             conditions = conditions(o["when"]),
             block = block(o, type, nest),
@@ -300,13 +304,14 @@ object SkinParser {
         )
     }
 
-    private fun background(o: JsonObject?): SkinBackground {
+    internal fun background(o: JsonObject?): SkinBackground {
         if (o == null) return SkinBackground()
         val type = when (o.string("type")?.lowercase()) {
             "color" -> SkinBackgroundType.COLOR
             "gradient" -> SkinBackgroundType.GRADIENT
             "image" -> SkinBackgroundType.IMAGE
             "artwork" -> SkinBackgroundType.ARTWORK
+            "shader" -> SkinBackgroundType.SHADER
             else -> SkinBackgroundType.DEFAULT
         }
         return SkinBackground(
@@ -321,6 +326,8 @@ object SkinParser {
             opacity = o.float("opacity")?.coerceIn(0f, 1f) ?: 1f,
             loop = SkinMotionParser.backgroundLoop(o["animation"]),
             layers = SkinMotionParser.layers(o, ::background),
+            shader = shader(o["shader"]),
+            media = o.media(),
         )
     }
 
@@ -338,6 +345,7 @@ object SkinParser {
             frame = o.path("frame"),
             beat = o.float("beat")?.coerceIn(0f, 1f) ?: 0f,
             shader = shader(o["shader"]),
+            media = o.media(),
         )
     }
 
@@ -392,7 +400,7 @@ object SkinParser {
         val uniforms = o?.obj("uniforms")?.entries?.take(16)?.mapNotNull { (key, value) ->
             (value as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }?.let { key.take(32) to it }
         }?.toMap() ?: emptyMap()
-        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, beat = o?.bool("beat") ?: false, uniforms = uniforms)
+        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, beat = o?.bool("beat") ?: false, uniforms = uniforms, fallback = color(o?.string("fallback")))
     }
 
     /** A relative path inside the skin, or null for anything that climbs out of it. */
@@ -405,6 +413,7 @@ object SkinParser {
 
     private val FreeOnly = setOf(
         SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE,
+        SkinPlayerElement.SHADER,
     )
 
     private val DefaultLayout = listOf(
