@@ -11,6 +11,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Redo
+import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -58,6 +60,7 @@ fun SkinEditorScreen(onBack: () -> Unit, viewModel: SkinEditorViewModel = hiltVi
     val context = LocalContext.current
     val skin by viewModel.skin.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val (canUndo, canRedo) = viewModel.steps.collectAsStateWithLifecycle().value
     val snackbar = remember { SnackbarHostState() }
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) viewModel.export(uri)
@@ -76,6 +79,14 @@ fun SkinEditorScreen(onBack: () -> Unit, viewModel: SkinEditorViewModel = hiltVi
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null) }
                 },
                 actions = {
+                    if (canUndo || canRedo) {
+                        IconButton(enabled = canUndo, onClick = { viewModel.step(back = true) }) {
+                            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.skin_set_undo))
+                        }
+                        IconButton(enabled = canRedo, onClick = { viewModel.step(back = false) }) {
+                            Icon(Icons.AutoMirrored.Rounded.Redo, contentDescription = stringResource(R.string.skin_set_redo))
+                        }
+                    }
                     IconButton(onClick = { exporter.launch("${skin?.id ?: "skin"}.zip") }) {
                         Icon(Icons.Rounded.SaveAlt, contentDescription = stringResource(R.string.skin_export))
                     }

@@ -75,6 +75,8 @@ private data class SkinMediaHost(
     /** Which cover plays each media; one decoder is enough for any number of covers. */
     val playing: MutableMap<SkinMedia, Any>,
     val motion: CanvasMotionSource,
+    /** What the page's cover plays, null when there is no cover on it. */
+    val cover: SkinMedia?,
 )
 
 private val LocalSkinMediaHost = compositionLocalOf<SkinMediaHost?> { null }
@@ -87,19 +89,20 @@ internal fun rememberSkinPageLocals(page: SkinPage, media: SkinMediaInputs?, tou
     return arrayOf(
         LocalSkinCovers provides false,
         LocalSkinShaderInputs provides SkinShaderInputs(page.progressState, page.state.isPlaying, page.accent, page.active, touch),
-        LocalSkinMediaHost provides SkinMediaHost(page.track, page.player, page.active, media, playing, motion),
+        LocalSkinMediaHost provides SkinMediaHost(page.track, page.player, page.active, media, playing, motion, page.spec.coverMedia),
         LocalCanvasMotionSource provides motion,
     )
 }
 
-/** True when the background asks for what the cover already plays, so it can copy the cover's picture. */
-internal val SkinPlayer.mirrorsCover: Boolean
-    get() = background.media != null && background.media == artwork.media &&
+private val SkinPlayer.coverMedia: SkinMedia?
+    get() = artwork.media?.takeIf {
         if (pages.isEmpty()) SkinPlayerElement.ARTWORK in layout else pages.any { page -> page.any { it.type == SkinPlayerElement.ARTWORK } }
+    }
 
 /**
  * A canvas, music video or the skin's own loop over a still cover or background, which stays visible
- * until the first frame. Plays only while the page is active. [mirror] draws a soft copy of what the cover plays.
+ * until the first frame. Plays only while the page is active. A [background] asking for what the cover
+ * plays draws a soft copy of the cover's picture instead of a second player.
  */
 @Composable
 internal fun SkinMovingCover(
@@ -107,11 +110,10 @@ internal fun SkinMovingCover(
     media: SkinMedia?,
     modifier: Modifier,
     background: Boolean = false,
-    mirror: Boolean = false,
 ) {
     val host = LocalSkinMediaHost.current
     if (media == null || host == null) return
-    if (mirror) {
+    if (background && media == host.cover) {
         CanvasMotionBackdrop(host.motion, isPlaying = host.active, modifier = modifier)
         return
     }
