@@ -15,6 +15,7 @@ internal fun SkinPage.state(name: String): String? = when (name) {
     "lyrics" -> (lyrics?.state as? LyricsUiState.Success)?.let { found ->
         !found.isInstrumental && (found.lines.any { it.text.isNotBlank() } || !found.plainLyrics.isNullOrBlank())
     }.toString()
+    "singing" -> (singing?.value == true).toString()
     "landscape" -> landscape.toString()
     "liked" -> isLiked.toString()
     "hasnext" -> (nextTrack() != null).toString()

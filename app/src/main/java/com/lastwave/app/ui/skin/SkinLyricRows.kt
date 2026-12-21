@@ -3,6 +3,7 @@ package com.lastwave.app.ui.skin
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,8 +47,12 @@ internal class SkinLyricRows(val rows: List<LyricLineGroup>, val synced: Boolean
     /** The line being sung, -1 before the first one and for lyrics without times. */
     fun at(positionMs: Long): Int = if (synced) stage.activeIndex(positionMs) else -1
 
-    /** What the lyric tokens of a text stand for at [positionMs]. */
-    fun tokens(positionMs: Long, withWord: Boolean): Map<String, String> {
+    /** Inside a line with words, not in a gap between lines; a line without an end lasts until the next. */
+    fun singing(positionMs: Long): Boolean =
+        rows.getOrNull(at(positionMs))?.let { (!it.endKnown || positionMs < it.endMs) && it.main.text.isNotBlank() } == true
+
+    /** What the lyric tokens of a text stand for at [positionMs]; [subLines] are the translated lines. */
+    fun tokens(positionMs: Long, withWord: Boolean, subLines: List<String?>? = null): Map<String, String> {
         if (!synced) return BlankTokens
         val now = at(positionMs)
         fun text(index: Int) = rows.getOrNull(index)?.main?.text.orEmpty()
@@ -56,6 +61,7 @@ internal class SkinLyricRows(val rows: List<LyricLineGroup>, val synced: Boolean
             "nextline" to text(now + 1),
             "prevline" to text(now - 1),
             "word" to if (withWord) rows.getOrNull(now)?.main?.wordAt(positionMs).orEmpty() else "",
+            "translation" to rows.getOrNull(now)?.let { subLines?.getOrNull(it.subLineIndex) }.orEmpty(),
         )
     }
 }
@@ -80,13 +86,21 @@ internal fun lyricRows(state: LyricsUiState): SkinLyricRows? {
     return if (rows.isEmpty()) null else SkinLyricRows(rows, synced = lyrics.isSynced && lyrics.lines.isNotEmpty())
 }
 
+/** -1 sung, 0 being sung, 1 still to come, for word [index] while word [current] is the latest one started. */
+internal fun wordStage(index: Int, current: Int, progress: Float): Int = when {
+    index < current -> -1
+    index > current -> 1
+    progress >= 1f -> -1
+    else -> 0
+}
+
 /** Which lines show when only [lines] may, spread around [current] the way [anchor] splits the page. */
 internal fun lyricWindow(current: Int, lines: Int, anchor: Float): IntRange {
     val first = current.coerceAtLeast(0) - ((lines - 1) * anchor).roundToInt()
     return first until first + lines
 }
 
-private val LyricTokens = listOf("line", "nextline", "prevline", "word")
+private val LyricTokens = listOf("line", "nextline", "prevline", "word", "translation")
 private val BlankTokens = LyricTokens.associateWith { "" }
 
 /** Values for the lyric tokens in [template]; without any, the lyrics are not even looked at. */
@@ -99,8 +113,10 @@ internal fun rememberLyricTokens(template: String, page: SkinPage): Map<String, 
     val progress = page.progressState.collectAsStateWithLifecycle()
     val offset by rememberUpdatedState(source.offsetMs)
     val withWord = "{word}" in template
-    val tokens by remember(rows, withWord, page.progressState) {
-        derivedStateOf { rows.tokens(progress.value.positionMs + offset, withWord) }
+    // Asks the translation service for the song, as the translate button does.
+    val translated = if ("{translation}" in template) rememberSkinSubLines(SkinSubLine.TRANSLATED, source, page.track).subLines else null
+    val tokens by remember(rows, withWord, translated, page.progressState) {
+        derivedStateOf { rows.tokens(progress.value.positionMs + offset, withWord, translated) }
     }
     return tokens
 }
@@ -122,6 +138,16 @@ internal fun rememberSkinSubLines(wanted: SkinSubLine, lyrics: SkinLyricsSource,
         if (lines != null && ui.displayMode != mode) ui.toggle(mode, quiet = true)
     }
     return ui
+}
+
+/** Whether a lyric line is being sung, for the `singing` condition; null without synced lyrics. */
+@Composable
+internal fun rememberLyricsSinging(lyrics: SkinLyricsSource?, progressState: StateFlow<PlaybackProgressState>): State<Boolean>? {
+    val rows = remember(lyrics?.state) { lyrics?.let { lyricRows(it.state) }?.takeIf { it.synced } } ?: return null
+    val progress = progressState.collectAsStateWithLifecycle()
+    val offset by rememberUpdatedState(lyrics?.offsetMs ?: 0L)
+    // Only a change between singing and not reaches the page.
+    return remember(rows, progressState) { derivedStateOf { rows.singing(progress.value.positionMs + offset) } }
 }
 
 /** Opens the app's own share sheet on the sung line; null when there is nothing to share. */

@@ -43,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
@@ -135,6 +136,7 @@ internal fun SkinPlayerScreen(
         landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE,
         actions = remember(skin.id) { SkinActions() },
         code = rememberSkinCode(skin, isOpen),
+        singing = rememberLyricsSinging(lyrics, progressState),
     )
     val glass = if (remember(spec) { spec.allElements.any { it.block.glass } }) rememberLayerBackdrop() else null
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
@@ -217,6 +219,7 @@ internal class SkinPage(
     val landscape: Boolean = false,
     val actions: SkinActions = SkinActions(),
     val code: SkinCodeState? = null,
+    val singing: State<Boolean>? = null,
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
