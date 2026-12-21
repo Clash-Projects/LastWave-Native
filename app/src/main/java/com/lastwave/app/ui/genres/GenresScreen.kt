@@ -31,7 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -195,7 +195,7 @@ private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
             }
         }
-        androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        com.lastwave.app.ui.skin.SkinDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             GENRE_PERIODS.forEach { (value, text) ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(text) }, onClick = { onChange(value); expanded = false })
             }

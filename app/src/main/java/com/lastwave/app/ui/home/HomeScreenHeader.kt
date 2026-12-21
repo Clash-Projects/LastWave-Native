@@ -53,7 +53,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon

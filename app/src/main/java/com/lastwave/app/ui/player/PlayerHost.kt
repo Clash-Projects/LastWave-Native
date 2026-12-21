@@ -550,8 +550,10 @@ fun PlayerHost(
             )
         }
     }
+    val skinNav = com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar
     val miniBottomPadding = if (hasBottomNavigation) {
         when {
+            skinNav != null -> skinNav.clearance.dp
             material3NavigationEnabled -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
@@ -840,6 +842,8 @@ internal fun ExpandedPlayer(
             onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
             onCollapse = onCollapse,
             isOpen = isOpen,
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
         )
         return
     }
@@ -850,15 +854,42 @@ internal fun ExpandedPlayer(
         com.lastwave.app.ui.skin.SkinTerminalLyrics(
             skin = skin,
             spec = skinLyrics,
-            lyricsState = lyricsState,
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
             progressState = viewModel.progressState,
             state = state,
             player = viewModel.player,
-            lyricsOffsetMs = lyricsOffsetMs,
             onClose = {
                 onPlayerLyricsChange(false)
                 onTabChange(FullPlayerTab.NOW_PLAYING)
             },
+        )
+        return
+    }
+    val lyricsLook = skin?.theme?.lyricsLook
+    if (skin != null && lyricsLook != null && lyricsOpen) {
+        com.lastwave.app.ui.skin.SkinLyricsPage(
+            skin = skin,
+            look = lyricsLook,
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            progressState = viewModel.progressState,
+            state = state,
+            player = viewModel.player,
+            isOpen = isOpen,
+            onClose = {
+                onPlayerLyricsChange(false)
+                onTabChange(FullPlayerTab.NOW_PLAYING)
+            },
+        )
+        return
+    }
+    val queueLook = skin?.theme?.queueLook
+    if (skin != null && queueLook != null && currentTab == FullPlayerTab.QUEUE) {
+        com.lastwave.app.ui.skin.SkinQueuePage(
+            skin = skin,
+            look = queueLook,
+            state = state,
+            player = viewModel.player,
+            onClose = { onTabChange(FullPlayerTab.NOW_PLAYING) },
         )
         return
     }

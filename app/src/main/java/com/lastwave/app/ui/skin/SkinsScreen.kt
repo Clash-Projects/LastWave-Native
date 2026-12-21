@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.skin
 
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -21,9 +22,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Brush
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +80,12 @@ fun SkinsScreen(
     val snackbar = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<Skin?>(null) }
 
+    // Saved: the app can be closed while the picture picker is in front of it.
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    active?.takeIf { settingsOpen && it.settings.isNotEmpty() }?.let { skin ->
+        SkinSettingsSheet(skin, viewModel, onDismiss = { settingsOpen = false })
+    }
+
     var newName by remember { mutableStateOf<String?>(null) }
     newName?.let { name ->
         AlertDialog(
@@ -105,6 +114,12 @@ fun SkinsScreen(
             is SkinsViewModel.ImportNotice.Installed -> context.getString(R.string.skin_installed, n.name)
             is SkinsViewModel.ImportNotice.Failed -> n.reason?.let { context.getString(R.string.skin_import_failed_reason, it) }
                 ?: context.getString(R.string.skin_import_failed)
+            SkinsViewModel.ImportNotice.PictureFailed -> {
+                // The settings sheet covers the snackbar.
+                Toast.makeText(context, R.string.skin_set_picture_failed, Toast.LENGTH_SHORT).show()
+                viewModel.clearNotice()
+                return@LaunchedEffect
+            }
             SkinsViewModel.ImportNotice.TurnedOffAfterCrashes -> context.getString(R.string.skin_turned_off_after_crashes)
         }
         viewModel.clearNotice()
@@ -175,6 +190,14 @@ fun SkinsScreen(
                     onDelete = { pendingDelete = skin },
                 )
                 if (active?.id == skin.id) {
+                    if (skin.settings.isNotEmpty()) {
+                        ListItem(
+                            modifier = Modifier.fillMaxWidth().clickable { settingsOpen = true }.padding(start = 40.dp),
+                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                            headlineContent = { Text(stringResource(R.string.skin_set_title)) },
+                            trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                        )
+                    }
                     skin.options.forEach { option ->
                         val toggle = { on: Boolean -> viewModel.setOption(skin.id, option.id, on); Unit }
                         ListItem(

@@ -80,6 +80,34 @@ class SkinStore @Inject constructor(
         reload(skinId)
     }
 
+    /** Keeps the user's [value] for a setting, null for the skin's own default. */
+    suspend fun setSetting(skinId: String, setting: String, value: String?) = edits.withLock {
+        withContext(Dispatchers.IO) {
+            val key = settingKey(skinId, setting)
+            val old = prefs.getString(key, null)
+            if (old != value) {
+                prefs.edit().putString(key, value).apply()
+                reload(skinId)
+                // Last, so the app never points at a picture that is gone.
+                SkinParser.sanitizePath(old)?.takeIf { it.startsWith("$USER_DIR/") }?.let { File(File(root, skinId), it).delete() }
+            }
+        }
+    }
+
+    suspend fun setPicture(skinId: String, setting: String, uri: Uri) =
+        setSetting(skinId, setting, addFile(skinId, setting, uri, USER_DIR, Pictures))
+
+    suspend fun resetSettings(skinId: String) = edits.withLock {
+        withContext(Dispatchers.IO) {
+            forget(settingKey(skinId, ""))
+            reload(skinId)
+            File(File(root, skinId), USER_DIR).deleteRecursively()
+        }
+    }
+
+    private fun forget(prefix: String) =
+        prefs.edit().apply { prefs.all.keys.filter { it.startsWith(prefix) }.forEach(::remove) }.apply()
+
     /** A new skin that changes nothing yet, for the editor to fill in. */
     suspend fun create(name: String): String = withContext(Dispatchers.IO) {
         val base = SkinParser.safeId(name) ?: "skin"
@@ -92,41 +120,65 @@ class SkinStore @Inject constructor(
 
     suspend fun manifest(id: String): JsonObject? = withContext(Dispatchers.IO) { read(id) }
 
-    /** Merges [patch] into the skin's `skin.json`; the app follows at once when the skin is on. */
-    suspend fun edit(id: String, patch: JsonObject) = edits.withLock {
+    /** Merges [patch] into the skin's `skin.json`, the app following at once when the skin is on; returns the patch that undoes it. */
+    suspend fun edit(id: String, patch: JsonObject): JsonObject = edits.withLock {
         withContext(Dispatchers.IO) {
             val manifest = read(id) ?: throw IOException("skin $id is gone")
             write(File(root, id), SkinParser.merge(manifest, patch))
             reload(id)
+            inversePatch(manifest, patch)
         }
     }
 
-    /** Copies a picked picture or font into the skin as [slot], replacing the last one there; returns its path. */
-    suspend fun addFile(id: String, slot: String, uri: Uri): String = withContext(Dispatchers.IO) {
+    /**
+     * Copies a picked picture or font into the skin's [folder]; returns its path. Every file gets a new name:
+     * undo can return to the last one, and nothing shows a cached picture.
+     */
+    suspend fun addFile(
+        id: String,
+        slot: String,
+        uri: Uri,
+        folder: String = EDITOR_DIR,
+        kinds: Set<String> = Kinds,
+    ): String = withContext(Dispatchers.IO) {
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }
-        val kind = name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it in Kinds }
-            ?: MimeTypeMap.getSingleton().getExtensionFromMimeType(context.contentResolver.getType(uri))?.takeIf { it in Kinds }
+        val kind = name?.substringAfterLast('.', "")?.lowercase()?.takeIf { it in kinds }
+            ?: MimeTypeMap.getSingleton().getExtensionFromMimeType(context.contentResolver.getType(uri))?.takeIf { it in kinds }
             ?: throw SkinParser.InvalidSkin("this kind of file can't be used")
-        val dir = File(File(root, SkinParser.safeId(id) ?: throw IOException("bad id")), EDITOR_DIR).apply { mkdirs() }
-        val incoming = File(dir, "$slot.tmp")
+        val dir = File(File(root, SkinParser.safeId(id) ?: throw IOException("bad id")), folder).apply { mkdirs() }
+        val file = "$slot-${System.currentTimeMillis()}"
+        val incoming = File(dir, "$file.tmp")
         try {
             val input = context.contentResolver.openInputStream(uri) ?: throw IOException("could not open the file")
             input.use { copyCapped(it, incoming, MAX_FILE_BYTES) }
-            dir.listFiles { f -> f.nameWithoutExtension == slot && f != incoming }.orEmpty().forEach { it.delete() }
-            if (!incoming.renameTo(File(dir, "$slot.$kind"))) throw IOException("could not save the file")
+            if (!incoming.renameTo(File(dir, "$file.$kind"))) throw IOException("could not save the file")
         } finally {
             incoming.delete()
         }
-        "$EDITOR_DIR/$slot.$kind"
+        "$folder/$file.$kind"
+    }
+
+    /** Deletes files the editor added that the skin no longer uses; only safe while nothing can be undone. */
+    suspend fun dropUnusedFiles(id: String) = edits.withLock {
+        withContext(Dispatchers.IO) { unusedFiles(File(root, id)).forEach { it.delete() } }
+    }
+
+    private fun unusedFiles(dir: File): List<File> {
+        val manifest = read(dir.name)?.toString() ?: return emptyList()
+        return File(dir, EDITOR_DIR).listFiles { f -> EditorFile.matches(f.name) && "$EDITOR_DIR/${f.name}" !in manifest }
+            .orEmpty().toList()
     }
 
     /** Writes the skin as a zip that [import] reads back. */
     suspend fun export(id: String, uri: Uri) = withContext(Dispatchers.IO) {
         val dir = File(root, SkinParser.safeId(id) ?: throw IOException("bad id"))
         val output = context.contentResolver.openOutputStream(uri) ?: throw IOException("could not open the file")
+        val unused = unusedFiles(dir)
         ZipOutputStream(output.buffered()).use { zip ->
-            dir.walkTopDown().filter { it.isFile && it.extension.lowercase() in Kinds }.forEach { file ->
+            // The user's own pictures stay on the phone: the skin is exported, not what they set in it.
+            val files = dir.walkTopDown().onEnter { it.name != USER_DIR }
+            files.filter { it.isFile && it !in unused && it.extension.lowercase() in Kinds }.forEach { file ->
                 zip.putNextEntry(ZipEntry(file.relativeTo(dir).invariantSeparatorsPath))
                 file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
@@ -156,6 +208,8 @@ class SkinStore @Inject constructor(
 
     private fun optionKey(skinId: String, option: String) = "option/$skinId/$option"
 
+    private fun settingKey(skinId: String, setting: String) = "setting/$skinId/$setting"
+
     /** Unpacks a skin zip, replacing an installed skin with the same id. */
     suspend fun import(uri: Uri): Skin = withContext(Dispatchers.IO) {
         root.mkdirs()
@@ -166,6 +220,8 @@ class SkinStore @Inject constructor(
             val fallbackId = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.') ?: "skin"
             val parsed = SkinParser.parse(File(skinDir, SkinParser.MANIFEST).readText(), skinDir, fallbackId)
             val target = File(root, parsed.id)
+            // A zip never brings hidden folders, so this one holds only what the user picked.
+            File(target, USER_DIR).renameTo(File(skinDir, USER_DIR))
             target.deleteRecursively()
             if (!skinDir.renameTo(target)) throw IOException("could not install skin ${parsed.id}")
             // Read again in place: it picks up the options chosen for an earlier version of this skin.
@@ -181,7 +237,8 @@ class SkinStore @Inject constructor(
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         if (_active.value?.id == id) setActive(null)
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
-        prefs.edit().apply { prefs.all.keys.filter { it.startsWith(optionKey(id, "")) }.forEach(::remove) }.apply()
+        forget(optionKey(id, ""))
+        forget(settingKey(id, ""))
         refresh()
     }
 
@@ -193,10 +250,15 @@ class SkinStore @Inject constructor(
             .getOrNull()
     }
 
-    private fun parseInstalled(manifest: File, dir: File, id: String) =
-        SkinParser.parse(manifest.readText(), dir, id) { option ->
-            optionKey(dir.name, option).takeIf(prefs::contains)?.let { prefs.getBoolean(it, true) }
-        }
+    private fun parseInstalled(manifest: File, dir: File, id: String) = SkinParser.parse(
+        manifest.readText(), dir, id,
+        saved = { setting ->
+            prefs.getString(settingKey(dir.name, setting), null)
+                ?.takeIf { !it.startsWith("$USER_DIR/") || File(dir, it).isFile }
+        },
+    ) { option ->
+        optionKey(dir.name, option).takeIf(prefs::contains)?.let { prefs.getBoolean(it, true) }
+    }
 
     // skin.json at the zip's root, or inside its one top folder (how most zip tools pack a folder).
     private fun manifestDir(dir: File): File? {
@@ -245,6 +307,7 @@ class SkinStore @Inject constructor(
     private companion object {
         const val TAG = "SkinStore"
         const val EDITOR_DIR = "editor"
+        const val USER_DIR = ".user"
         const val KEY_ACTIVE = "active"
         const val KEY_UNSTABLE_STARTS = "unstable_starts"
         const val KEY_TURNED_OFF = "turned_off_after_crashes"
@@ -252,6 +315,8 @@ class SkinStore @Inject constructor(
         const val MAX_FILES = 300
         const val MAX_FILE_BYTES = 24L * 1024 * 1024
         const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
-        val Kinds = setOf("json", "png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "agsl", "ogg", "wav", "mp3")
+        val EditorFile = Regex("""[a-z]+-\d{13}\.[a-z0-9]+""")
+        val Pictures = setOf("png", "jpg", "jpeg", "webp", "gif")
+        val Kinds = Pictures + setOf("json", "ttf", "otf", "agsl", "ogg", "wav", "mp3", "mp4")
     }
 }

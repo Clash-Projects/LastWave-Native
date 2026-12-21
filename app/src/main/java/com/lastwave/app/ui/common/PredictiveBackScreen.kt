@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.common
 
 import com.lastwave.app.ui.skin.SkinCornerShape
+import com.lastwave.app.ui.skin.SkinScreen
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -70,6 +71,8 @@ fun PredictiveBackScreen(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.background,
+    /** The main tab shown, for a skin's app background; pushed screens go by their route. */
+    tab: String? = null,
     content: @Composable () -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -122,6 +125,7 @@ fun PredictiveBackScreen(
             .then(if (backgroundColor != Color.Transparent) Modifier.background(backgroundColor) else Modifier)
             .onGloballyPositioned { coords -> containerHeightPx = coords.size.height.toFloat() },
     ) {
+        SkinScreen(tab) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -144,6 +148,7 @@ fun PredictiveBackScreen(
                 },
         ) {
             content()
+        }
         }
     }
 }

@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -93,7 +94,7 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
     Box(
         Modifier
             .placeOnPage(element, element.pageWidth(page.spec))
-            .skinLoop(element, page.active)
+            .skinLoop(element, page.active, rememberElementMotion(element, page, page::motionState))
             .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onTap) else Modifier),
         propagateMinConstraints = true,
     ) {
@@ -103,6 +104,9 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
             SkinPlayerElement.BOX -> Box(
                 Modifier.fillMaxSize().background(element.color?.toColor() ?: Color.Black, RoundedCornerShape(element.corner.dp)),
             )
+            SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
+            SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
+            SkinPlayerElement.SHADER -> SkinShaderElement(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -139,7 +143,7 @@ internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringRes
 
 /** The element's share of the page's width, or null to fit its content. */
 internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (type) {
-    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
+    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SHADER -> null
     SkinPlayerElement.ARTWORK -> player.artwork.size
     else -> 0.88f
 }
@@ -178,17 +182,20 @@ internal fun rememberSkinPhase(running: Boolean, seconds: Float): State<Float> {
     return phase.asState()
 }
 
-/** The element's fixed turn and fade plus its loop, all in one layer so nothing recomposes. */
+/** The element's fixed turn and fade, its loop and its [motion], all in one layer so nothing recomposes. */
 @Composable
-private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
+private fun Modifier.skinLoop(element: SkinElement, active: Boolean, motion: (GraphicsLayerScope.() -> Unit)?): Modifier {
     val loop = element.loop
     val phase = rememberSkinPhase(active && loop != null && loop.type != SkinLoopType.BEAT, loop?.seconds ?: 1f)
     val beat = LocalSkinBeat.current
-    if (loop == null && element.rotation == 0f && element.alpha == 1f) return this
+    if (loop == null && motion == null && element.rotation == 0f && element.alpha == 1f) return this
     return graphicsLayer {
         rotationZ = element.rotation
         alpha = element.alpha
-        if (loop == null) return@graphicsLayer
+        if (loop == null) {
+            motion?.invoke(this)
+            return@graphicsLayer
+        }
         val wave = sin(phase.value * 2 * PI).toFloat() * loop.amount
         when (loop.type) {
             SkinLoopType.SPIN -> rotationZ += phase.value * 360f
@@ -198,6 +205,7 @@ private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
             SkinLoopType.BLINK -> if (active && phase.value % 1f >= 0.5f) alpha *= 1f - loop.amount
             SkinLoopType.BEAT -> { scaleX = 1f + (beat?.level ?: 0f) * loop.amount * BEAT_SWELL; scaleY = scaleX }
         }
+        motion?.invoke(this)
     }
 }
 
@@ -242,6 +250,7 @@ private fun skinText(template: String, page: SkinPage): String {
         second
     } else 0L
     val clock = if ("{clock}" in template) rememberClock() else ""
+    val lyrics = rememberLyricTokens(template, page)
     val duration = (track.durationMs?.takeIf { it > 0 } ?: state.durationMs) / 1000
     return fillSkinText(template) { token ->
         when (token) {
@@ -256,7 +265,7 @@ private fun skinText(template: String, page: SkinPage): String {
             "count" -> "${state.queue.size}"
             "codec" -> state.audioCodec.orEmpty()
             "clock" -> clock
-            else -> null
+            else -> lyrics[token]
         }
     }
 }
@@ -280,4 +289,4 @@ private val Token = Regex("\\{([a-z]+)\\}")
 internal fun fillSkinText(template: String, value: (String) -> String?): String =
     Token.replace(template) { value(it.groupValues[1]) ?: it.value }
 
-private fun minutes(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)
+internal fun minutes(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)

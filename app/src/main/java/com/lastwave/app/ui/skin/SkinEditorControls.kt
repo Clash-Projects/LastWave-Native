@@ -17,7 +17,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -112,16 +112,30 @@ internal fun SkinColor.hex(): String = "#%08X".format(argb and 0xFFFFFFFFL)
 
 private fun Color.hex(): String = SkinColor(toArgb().toLong() and 0xFFFFFFFFL).hex()
 
+@Composable
+internal fun LabelColumn(label: String, description: String?, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        Text(label)
+        description?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 /** A colour the skin may leave out: [value] is null then, and [shown] is what the app uses instead. */
 @Composable
-internal fun ColorRow(label: Int, value: SkinColor?, shown: Color, onPick: (String?) -> Unit) {
+internal fun ColorRow(label: Int, value: SkinColor?, shown: Color, onPick: (String?) -> Unit) =
+    ColorRow(stringResource(label), null, value, shown, onPick)
+
+@Composable
+internal fun ColorRow(label: String, description: String?, value: SkinColor?, shown: Color, onPick: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val color = value?.toColor() ?: shown
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button) { open = true }.padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(stringResource(label), Modifier.weight(1f))
+        LabelColumn(label, description, Modifier.weight(1f))
         Text(
             value?.hex() ?: stringResource(R.string.skin_ed_default),
             Modifier.padding(end = 12.dp),
@@ -139,7 +153,7 @@ internal fun ColorRow(label: Int, value: SkinColor?, shown: Color, onPick: (Stri
 }
 
 @Composable
-private fun ColorDialog(label: Int, start: Color, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
+private fun ColorDialog(label: String, start: Color, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
     var hex by remember { mutableStateOf(start.hex()) }
     // Kept beside the hex text: grey has no hue, so reading it back from the colour would lose the slider's place.
     val hsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(start.toArgb(), it) } }
@@ -152,7 +166,7 @@ private fun ColorDialog(label: Int, start: Color, onDismiss: () -> Unit, onPick:
     val parsed = SkinParser.color(hex)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(label)) },
+        title = { Text(label) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Box(Modifier.fillMaxWidth().height(48.dp).background(parsed?.toColor() ?: Color.Transparent, SkinCornerShape(12.dp)))
