@@ -66,6 +66,7 @@ struct LastWaveApp: App {
                         if phase == .active {
                             UIHaptics.prepare()
                             MusicHapticsEngine.shared.prepareIfNeeded()
+                            player.checkClipboardForMusicLink()
                         } else if phase == .background || phase == .inactive {
                             player.saveSession()
                         }
@@ -73,6 +74,7 @@ struct LastWaveApp: App {
                     .task {
                         UIHaptics.prepare()
                         player.handleWidgetCommandIfAny()
+                        player.resumeSavedSessionIfEnabled()
                         await player.refreshHome()
                     }
             } else {

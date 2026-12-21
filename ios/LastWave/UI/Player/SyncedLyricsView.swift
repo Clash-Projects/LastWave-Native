@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 public struct SyncedLyricsView: View {
     @Environment(PlayerStore.self) private var player
@@ -10,11 +11,25 @@ public struct SyncedLyricsView: View {
     var onShareSelected: () -> Void
     @State private var manualScrollUntil = Date.distantPast
     @State private var showSyncButton = false
+    @State private var showLyricsExport = false
+    @State private var exportLyricsDoc: PlainTextDocument?
+    @State private var exportLyricsFilename = "lyrics.lrc"
 
     public var body: some View {
         VStack(spacing: 8) {
             controlsBar
             content
+        }
+        .fileExporter(
+            isPresented: $showLyricsExport,
+            document: exportLyricsDoc,
+            contentType: .plainText,
+            defaultFilename: exportLyricsFilename
+        ) { res in
+            switch res {
+            case .success: UIHaptics.success(); player.showToast("Lyrics exported")
+            case .failure(let err): UIHaptics.error(); player.showToast("Export failed: \(err.localizedDescription)")
+            }
         }
     }
 
@@ -24,10 +39,12 @@ public struct SyncedLyricsView: View {
                 Text(src.uppercased())
                     .font(.system(size: 9, weight: .bold))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.82)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 5)
                     .background(.white.opacity(0.14), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
+                    .layoutPriority(0)
             }
 
             Spacer(minLength: 4)
@@ -198,6 +215,15 @@ public struct SyncedLyricsView: View {
                                         UIPasteboard.general.string = all
                                         UIHaptics.success()
                                         player.showToast("Copied full lyrics")
+                                    }
+                                    Button("Export Lyrics (.lrc/.txt)", systemImage: "square.and.arrow.down") {
+                                        UIHaptics.tap()
+                                        let isSynced = payload.isSynced && !payload.lines.isEmpty
+                                        let body = isSynced ? LRCParser.toLrc(payload.lines) : payload.lines.map(\.text).joined(separator: "\n")
+                                        let safeTitle = (player.state.current?.title ?? "lyrics").replacingOccurrences(of: "/", with: "-")
+                                        exportLyricsFilename = "\(safeTitle).\(isSynced ? "lrc" : "txt")"
+                                        exportLyricsDoc = PlainTextDocument(text: body)
+                                        showLyricsExport = true
                                     }
                                     Button("Share Lyric Card", systemImage: "square.and.arrow.up") {
                                         UIHaptics.tap()

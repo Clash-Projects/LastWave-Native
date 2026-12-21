@@ -19,6 +19,7 @@ public struct SettingsView: View {
     @State private var newAddonURL = ""
     @State private var newAddonSecret = ""
     @State private var addonTestStatus: String?
+    @State private var showAddonFileImporter = false
     @State private var lastFmPendingToken: String?
     @State private var lastFmAuthStatus: String?
     @State private var spotifyTokenDraft = ""
@@ -116,8 +117,30 @@ public struct SettingsView: View {
                         Text(tier.label).tag(tier)
                     }
                 }
-                .onChange(of: settings.qualityTier) { _, _ in UIHaptics.selection() }
+                .onChange(of: settings.qualityTier) { _, tier in
+                    UIHaptics.selection()
+                    player.changeQualityTier(tier, reloadCurrent: player.state.current != nil)
+                }
                 Text(settings.qualityTier.subtitle).font(.caption).foregroundStyle(.secondary)
+
+                Picker("Download Quality Tier", selection: Bindable(settings).downloadQualityTier) {
+                    ForEach(AudioQualityTier.allCases) { tier in
+                        Text(tier.label).tag(tier)
+                    }
+                }
+                .onChange(of: settings.downloadQualityTier) { _, _ in UIHaptics.selection() }
+
+                Toggle("Wi-Fi-Only Downloads", isOn: Bindable(settings).wifiOnlyDownloads)
+                    .tint(accentFg)
+                    .onChange(of: settings.wifiOnlyDownloads) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+
+                Toggle("Auto-Resume Last Session on Launch", isOn: Bindable(settings).autoResumeOnLaunch)
+                    .tint(accentFg)
+                    .onChange(of: settings.autoResumeOnLaunch) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+
+                Toggle("Prompt for Copied Music Links", isOn: Bindable(settings).clipboardLinkPromptEnabled)
+                    .tint(accentFg)
+                    .onChange(of: settings.clipboardLinkPromptEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
 
                 Toggle("Race Enabled Addons in Parallel", isOn: Bindable(settings).addonRaceEnabled)
                     .tint(accentFg)
@@ -159,6 +182,9 @@ public struct SettingsView: View {
                         } label: { Label("Delete", systemImage: "trash") }
                     }
                 }
+                .onMove { from, to in
+                    settings.moveAddon(from: from, to: to)
+                }
                 if let addonTestStatus {
                     Text(addonTestStatus).font(.caption).foregroundStyle(accentFg)
                 }
@@ -175,6 +201,12 @@ public struct SettingsView: View {
                 }
                 .foregroundStyle(accentFg)
                 .disabled(newAddonURL.trimmingCharacters(in: .whitespaces).isEmpty)
+
+                Button("Import Addon JSON / .lwp File") {
+                    UIHaptics.tap()
+                    showAddonFileImporter = true
+                }
+                .foregroundStyle(accentFg)
             }
             .listRowBackground(theme.surface)
 
@@ -194,6 +226,9 @@ public struct SettingsView: View {
                     .onChange(of: settings.canvasVideoEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); Task { await player.refreshCanvas() } }
                 Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
                     .tint(accentFg)
+                Toggle("Pause Canvas in Low Power Mode", isOn: Bindable(settings).lowPowerCanvasPause)
+                    .tint(accentFg)
+                    .onChange(of: settings.lowPowerCanvasPause) { _, isOn in UIHaptics.toggle(isOn: isOn); Task { await player.refreshCanvas() } }
             }
             .listRowBackground(theme.surface)
 
@@ -527,6 +562,28 @@ public struct SettingsView: View {
             case .failure(let err): UIHaptics.error(); backupStatus = "Save failed: \(err.localizedDescription)"
             }
         }
+        .background(
+            Color.clear.fileImporter(isPresented: $showAddonFileImporter, allowedContentTypes: [.json, .data]) { res in
+                guard case .success(let url) = res else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url) else {
+                    UIHaptics.error(); addonTestStatus = "Could not read selected addon file."; return
+                }
+                switch AddonPackageParser.parse(data: data, fileExtension: url.pathExtension) {
+                case .addons(let list):
+                    for a in list { settings.addAddon(name: a.name, url: a.url, secret: a.clientSecret) }
+                    UIHaptics.success()
+                    addonTestStatus = "Imported \(list.count) addon\(list.count == 1 ? "" : "s")."
+                case .encryptedLWP(let msg):
+                    UIHaptics.warning()
+                    addonTestStatus = msg
+                case .invalid(let msg):
+                    UIHaptics.error()
+                    addonTestStatus = msg
+                }
+            }
+        )
         .fileImporter(isPresented: $showBackupImport, allowedContentTypes: [.json]) { res in
             guard case .success(let url) = res else { return }
             let scoped = url.startAccessingSecurityScopedResource()
@@ -618,7 +675,8 @@ public struct SettingsView: View {
             let sizes = await Task.detached(priority: .utility) {
                 let dl = Self.storageSize(at: dlURL)
                 let st = Self.storageSize(at: streamURL)
-                let cv = canvasURL.map { Self.storageSize(at: $0) } ?? 0
+                let animDir = AnimatedArtworkCache.cacheDirectory()
+                let cv = (canvasURL.map { Self.storageSize(at: $0) } ?? 0) + Self.storageSize(at: animDir)
                 return (dl, st, cv)
             }.value
             downloadsBytes = sizes.0

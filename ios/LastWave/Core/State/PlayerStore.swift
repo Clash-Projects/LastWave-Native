@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 
 @MainActor
 @Observable
@@ -31,6 +32,13 @@ public final class PlayerStore {
     public var activeStreamSource: String = ""
     public var pendingDeepLinkRoute: String?
     public var toastMessage: String?
+    public var toastUndoLabel: String?
+    public var toastUndoAction: (() -> Void)?
+    public var abLoopStartMs: Int64?
+    public var abLoopEndMs: Int64?
+    public var pendingClipboardLink: DetectedMusicLink?
+    private var lastPromptedClipboardURL: String?
+    private var didAttemptAutoResume = false
 
     public var canvasVideoURL: URL? { canvasArtwork?.videoURL }
 
@@ -149,6 +157,9 @@ public final class PlayerStore {
                 self.state.positionMs = posMs; self.state.durationMs = durMs
                 self.updateActiveLyric(positionMs: posMs + Int64(self.settings.lyricsOffsetMs))
                 self.checkSponsorBlockSkip(positionMs: posMs)
+                if let a = self.abLoopStartMs, let b = self.abLoopEndMs, b > a + 500, posMs >= b {
+                    self.engine.seek(toMs: a)
+                }
                 if self.state.sourceLabel == "Podcasts", durMs > 0, (posMs / 1000) % 5 == 0, let cur = self.state.current {
                     self.library.savePodcastProgress(episodeId: cur.videoId ?? cur.id, showId: cur.showId ?? "podcast", positionMs: posMs, durationMs: durMs)
                 }
@@ -191,6 +202,16 @@ public final class PlayerStore {
         engine.onRemoteToggleFavorite = { [weak self] in
             Task { @MainActor in self?.toggleFavoriteCurrent() }
         }
+        engine.onOutputRouteChanged = { [weak self] routeName in
+            Task { @MainActor in
+                guard let self, self.settings.perOutputEQEnabled,
+                      let profile = self.settings.outputEQProfile(for: routeName) else { return }
+                let next = profile.applying(onto: self.settings.equalizer)
+                self.applyEqualizer(next)
+                EQManager.shared.settings = next
+                self.showToast("EQ: \(profile.presetName) (\(routeName))")
+            }
+        }
         engine.onPlaybackFailed = { [weak self] errMsg in
             Task { @MainActor in
                 guard let self, let cur = self.state.current else { return }
@@ -228,6 +249,7 @@ public final class PlayerStore {
         state.current = track; state.sourceLabel = sourceLabel; state.isBuffering = true; state.error = nil
         scrobbledTrackId = nil; playbackStartedAt = Date(); activeLyricIndex = 0
         activeSponsorSegments = []; skippedSegmentStarts = []; playbackRetryCount = 0
+        abLoopStartMs = nil; abLoopEndMs = nil
         Task {
             do {
                 var startMs: Int64 = max(0, startAtMs)
@@ -345,14 +367,109 @@ public final class PlayerStore {
     public func setSpeedAndPitch(speed: Float, pitch: Float) { engine.setSpeedAndPitch(speed: speed, pitchSemitones: pitch) }
     public func playQueueIndex(_ idx: Int) { guard state.queue.indices.contains(idx) else { return }; playTrack(state.queue[idx], queue: state.queue, sourceLabel: state.sourceLabel) }
     public func moveQueueItem(from: IndexSet, to: Int) { state.queue.move(fromOffsets: from, toOffset: to) }
-    public func removeQueueItem(at idx: Int) { guard state.queue.indices.contains(idx) else { return }; state.queue.remove(at: idx) }
+    public func removeQueueItem(at idx: Int) {
+        guard state.queue.indices.contains(idx) else { return }
+        let removed = state.queue.remove(at: idx)
+        let prevIdx = state.currentIndex
+        if idx < state.currentIndex { state.currentIndex = max(0, state.currentIndex - 1) }
+        showUndoToast(message: "Removed \(removed.title)", label: "Undo") { [weak self] in
+            guard let self else { return }
+            let insertAt = min(self.state.queue.count, max(0, idx))
+            self.state.queue.insert(removed, at: insertAt)
+            self.state.currentIndex = prevIdx
+        }
+    }
     public func clearQueue() {
+        let oldQueue = state.queue
+        let oldIdx = state.currentIndex
         if let cur = state.current {
             state.queue = [cur]; state.currentIndex = 0
         } else {
             state.queue = []; state.currentIndex = -1
         }
-        showToast("Queue cleared")
+        showUndoToast(message: "Queue cleared", label: "Undo") { [weak self] in
+            self?.state.queue = oldQueue
+            self?.state.currentIndex = oldIdx
+        }
+    }
+    public func changeQualityTier(_ tier: AudioQualityTier, reloadCurrent: Bool = true) {
+        settings.qualityTier = tier
+        showToast("Audio quality: \(tier.label)")
+        if reloadCurrent, let cur = state.current {
+            let pos = state.positionMs
+            playTrack(cur, queue: state.queue, sourceLabel: state.sourceLabel, startAtMs: pos)
+        }
+    }
+    public func setABLoopStart() {
+        abLoopStartMs = state.positionMs
+        if let b = abLoopEndMs, b <= state.positionMs { abLoopEndMs = nil }
+        showToast("Loop A set at \(formatDurationMs(state.positionMs))")
+    }
+    public func setABLoopEnd() {
+        let a = abLoopStartMs ?? 0
+        guard state.positionMs > a + 500 else {
+            showToast("Move past A to set B")
+            return
+        }
+        abLoopStartMs = a
+        abLoopEndMs = state.positionMs
+        showToast("Looping \(formatDurationMs(a))–\(formatDurationMs(state.positionMs))")
+    }
+    public func clearABLoop() {
+        abLoopStartMs = nil; abLoopEndMs = nil
+        showToast("A–B Loop cleared")
+    }
+    public func extendSleepTimer(byMinutes minutes: Int) {
+        let extraMs = Int64(max(1, minutes) * 60 * 1000)
+        if let rem = state.sleepTimerRemainingMs {
+            let newMins = max(1, Int((rem + extraMs + 59_999) / 60_000))
+            setSleepTimer(minutes: newMins)
+            showToast("Sleep timer +\(minutes)m")
+        } else {
+            setSleepTimer(minutes: minutes)
+            showToast("Sleep timer set to \(minutes)m")
+        }
+    }
+    public func resumeSavedSessionIfEnabled() {
+        guard !didAttemptAutoResume else { return }
+        didAttemptAutoResume = true
+        if settings.autoResumeOnLaunch, restoredColdSession, let cur = state.current {
+            playTrack(cur, queue: state.queue, sourceLabel: state.sourceLabel, startAtMs: state.positionMs)
+        }
+    }
+    public func checkClipboardForMusicLink() {
+        guard settings.clipboardLinkPromptEnabled else { return }
+        let raw = UIPasteboard.general.string
+        guard let detected = ClipboardLinkDetector.detect(from: raw),
+              detected.rawURL != lastPromptedClipboardURL else { return }
+        pendingClipboardLink = detected
+    }
+    public func dismissClipboardLink() {
+        lastPromptedClipboardURL = pendingClipboardLink?.rawURL
+        pendingClipboardLink = nil
+    }
+    public func acceptClipboardLink() {
+        guard let link = pendingClipboardLink else { return }
+        lastPromptedClipboardURL = link.rawURL
+        pendingClipboardLink = nil
+        switch link.kind {
+        case .youtubeTrack(let vid):
+            let t = PlayableTrack(id: vid, title: "YouTube Track", artist: "Loading…", videoId: vid)
+            isFullPlayerPresented = true
+            playTrack(t, sourceLabel: "Copied Link")
+        case .youtubePlaylist(let listId):
+            Task {
+                if let pl = try? await InnerTubeAPI.shared.fetchPlaylist(listId) {
+                    if let first = pl.tracks.first {
+                        playTrack(first, queue: pl.tracks, sourceLabel: pl.title.isEmpty ? "Copied Playlist" : pl.title)
+                    }
+                } else {
+                    showToast("Could not load copied playlist")
+                }
+            }
+        case .spotifyLink:
+            pendingDeepLinkRoute = "spotify"
+        }
     }
     public func addToQueueNext(_ track: PlayableTrack) { state.queue.insert(track, at: min(state.queue.count, max(0, state.currentIndex + 1))); showToast("Playing next: \(track.title)") }
     public func appendToQueue(_ track: PlayableTrack) { state.queue.append(track); showToast("Added to queue") }
@@ -441,7 +558,8 @@ public final class PlayerStore {
     }
 
     public func refreshCanvas() async {
-        guard settings.canvasVideoEnabled, !settings.offlineOnlyMode, settings.qualityTier != .dataSaver, let track = state.current else {
+        let lowPowerPaused = settings.lowPowerCanvasPause && ProcessInfo.processInfo.isLowPowerModeEnabled
+        guard settings.canvasVideoEnabled, !settings.offlineOnlyMode, !lowPowerPaused, settings.qualityTier != .dataSaver, let track = state.current else {
             canvasArtwork = nil
             engine.clearAnimatedArtwork()
             return
@@ -551,6 +669,16 @@ public final class PlayerStore {
         case "player": isFullPlayerPresented = true
         case "jam": pendingDeepLinkRoute = "jam"
         case "lyrics": isFullPlayerPresented = true
+        case "recognize": pendingDeepLinkRoute = "recognize"
+        case "play-liked": pendingDeepLinkRoute = "play-liked"
+        case "addon":
+            if let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+               let rawURL = comps.queryItems?.first(where: { $0.name == "url" })?.value {
+                let name = comps.queryItems?.first(where: { $0.name == "name" })?.value ?? "LastWave Addon"
+                let secret = comps.queryItems?.first(where: { $0.name == "secret" })?.value
+                settings.addAddon(name: name, url: rawURL, secret: secret)
+                showToast("Added addon: \(name)")
+            }
         default: pendingDeepLinkRoute = url.host
         }
     }
@@ -641,11 +769,39 @@ public final class PlayerStore {
     }
 
     public func showToast(_ message: String) {
+        toastUndoLabel = nil
+        toastUndoAction = nil
         toastMessage = message
         Task {
             try? await Task.sleep(for: .seconds(2.5))
-            if toastMessage == message { toastMessage = nil }
+            if toastMessage == message {
+                toastMessage = nil
+                toastUndoLabel = nil
+                toastUndoAction = nil
+            }
         }
+    }
+
+    public func showUndoToast(message: String, label: String = "Undo", action: @escaping () -> Void) {
+        toastMessage = message
+        toastUndoLabel = label
+        toastUndoAction = action
+        Task {
+            try? await Task.sleep(for: .seconds(4.0))
+            if toastMessage == message {
+                toastMessage = nil
+                toastUndoLabel = nil
+                toastUndoAction = nil
+            }
+        }
+    }
+
+    public func triggerUndo() {
+        let act = toastUndoAction
+        toastMessage = nil
+        toastUndoLabel = nil
+        toastUndoAction = nil
+        act?()
     }
 }
 

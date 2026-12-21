@@ -307,6 +307,10 @@ public actor CanvasRepository {
         return String(text[r])
     }
 
+    nonisolated public static func isCellularOnlyNow() -> Bool {
+        NetworkPathTracker.shared.isCellularOnly
+    }
+
     private static func isCurrentlyOnCellular() -> Bool {
         NetworkPathTracker.shared.isCellularOnly
     }

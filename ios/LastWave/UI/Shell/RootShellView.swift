@@ -38,6 +38,8 @@ public struct RootShellView: View {
     @State private var showSettings = false
     @State private var showJam = false
     @State private var showEQ = false
+    @State private var showRecognizer = false
+    @State private var showSpotifySync = false
     @State private var tabFrames: [MainTab: CGRect] = [:]
 
     public init() {}
@@ -97,6 +99,45 @@ public struct RootShellView: View {
                 .zIndex(20)
             }
 
+            if let clip = player.pendingClipboardLink, !player.isFullPlayerPresented {
+                HStack(spacing: 10) {
+                    Image(systemName: "link.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(theme.accentOnSurface)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(clip.label).font(.caption.weight(.bold))
+                        Text(clip.rawURL).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Button("Open") {
+                        UIHaptics.firmTap()
+                        player.acceptClipboardLink()
+                    }
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(theme.accent.contrastingForeground)
+                    .padding(.horizontal, 12).padding(.vertical, 6)
+                    .background(theme.accent, in: Capsule())
+                    .buttonStyle(.plain)
+                    Button {
+                        UIHaptics.softTap()
+                        player.dismissClipboardLink()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintColor: theme.accent)
+                .padding(.horizontal, 16)
+                .padding(.bottom, bottomClearance + (player.toastMessage != nil ? 62 : 10))
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(28)
+            }
+
             if let toast = player.toastMessage {
                 HStack(spacing: 8) {
                     Image(systemName: "waveform")
@@ -106,13 +147,24 @@ public struct RootShellView: View {
                         .font(.caption.weight(.semibold))
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
+                    if let undoLabel = player.toastUndoLabel {
+                        Button(undoLabel) {
+                            UIHaptics.selection()
+                            player.triggerUndo()
+                        }
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(theme.accentOnSurface)
+                        .padding(.horizontal, 8).padding(.vertical, 4)
+                        .background(theme.accent.opacity(0.18), in: Capsule())
+                        .buttonStyle(.plain)
+                    }
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
                 .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintColor: theme.accent)
                 .padding(.horizontal, 24)
                 .padding(.bottom, bottomClearance + 8)
-                .allowsHitTesting(false)
+                .allowsHitTesting(player.toastUndoAction != nil)
                 .transition(.opacity.combined(with: .scale(scale: 0.92)))
                 .zIndex(30)
             }
@@ -122,6 +174,8 @@ public struct RootShellView: View {
         .sheet(isPresented: $showSettings) { NavigationStack { SettingsView(theme: theme) } }
         .sheet(isPresented: $showJam) { NavigationStack { JamView(theme: theme) } }
         .sheet(isPresented: $showEQ) { NavigationStack { EqualizerView(theme: theme) } }
+        .sheet(isPresented: $showRecognizer) { SongRecognizerSheet(theme: theme) }
+        .sheet(isPresented: $showSpotifySync) { NavigationStack { SpotifyLoginView(theme: theme) } }
         .onChange(of: player.state.current?.artworkURL) { _, newURL in
             Task {
                 let extracted = await ArtworkPaletteExtractor.extract(from: newURL)
@@ -132,7 +186,28 @@ public struct RootShellView: View {
             }
         }
         .onChange(of: player.pendingDeepLinkRoute) { _, route in
-            if route == "jam" { showJam = true; player.pendingDeepLinkRoute = nil }
+            guard let route else { return }
+            switch route {
+            case "jam":
+                showJam = true
+            case "recognize":
+                showRecognizer = true
+            case "spotify":
+                showSpotifySync = true
+            case "play-liked":
+                let liked = library.likedTracks
+                if !liked.isEmpty {
+                    let shuffled = liked.shuffled()
+                    player.state.shuffleEnabled = true
+                    player.playTrack(shuffled[0], queue: shuffled, sourceLabel: "Liked Songs")
+                    player.isFullPlayerPresented = true
+                } else {
+                    player.showToast("No liked songs yet")
+                }
+            default:
+                break
+            }
+            player.pendingDeepLinkRoute = nil
         }
     }
 

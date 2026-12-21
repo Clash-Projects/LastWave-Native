@@ -110,6 +110,36 @@ public struct ToggleMusicHapticsIntent: AppIntent {
 
 
 #if !WIDGET_EXTENSION
+public struct IdentifySongIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Identify Song"
+    public static let description = IntentDescription("Open LastWave and listen to identify the song playing around you.")
+    public static let openAppWhenRun = true
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            PlayerStore.shared.pendingDeepLinkRoute = "recognize"
+        }
+        return .result()
+    }
+}
+
+public struct PlayLikedMixIntent: AppIntent {
+    public static let title: LocalizedStringResource = "Play Liked Mix"
+    public static let description = IntentDescription("Shuffle and play your Liked Songs in LastWave.")
+    public static let openAppWhenRun = true
+
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
+        await MainActor.run {
+            PlayerStore.shared.pendingDeepLinkRoute = "play-liked"
+        }
+        return .result()
+    }
+}
+
 public struct LastWaveShortcuts: AppShortcutsProvider {
     public static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -129,6 +159,18 @@ public struct LastWaveShortcuts: AppShortcutsProvider {
             phrases: ["Toggle music haptics in \(.applicationName)"],
             shortTitle: "Music Haptics",
             systemImageName: "iphone.radiowaves.left.and.right"
+        )
+        AppShortcut(
+            intent: IdentifySongIntent(),
+            phrases: ["Identify song with \(.applicationName)", "What song is this in \(.applicationName)"],
+            shortTitle: "Identify Song",
+            systemImageName: "waveform.badge.mic"
+        )
+        AppShortcut(
+            intent: PlayLikedMixIntent(),
+            phrases: ["Play liked mix in \(.applicationName)", "Shuffle liked songs in \(.applicationName)"],
+            shortTitle: "Play Liked Mix",
+            systemImageName: "heart.fill"
         )
     }
 }

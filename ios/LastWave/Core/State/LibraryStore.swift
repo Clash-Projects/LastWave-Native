@@ -126,6 +126,37 @@ public final class LibraryStore {
         try? ctx.save(); reload()
     }
 
+    public func deduplicatePlaylist(playlistId id: String) -> Int {
+        guard let ctx = container?.mainContext else { return 0 }
+        let desc = FetchDescriptor<SavedPlaylistModel>(predicate: #Predicate { $0.playlistId == id })
+        guard let model = (try? ctx.fetch(desc))?.first else { return 0 }
+        let result = DuplicateFinder.uniqueTracks(model.toDTO().tracks)
+        guard result.removedCount > 0 else { return 0 }
+        model.tracksJSON = (try? JSONEncoder().encode(result.kept)).flatMap { String(data: $0, encoding: .utf8) } ?? model.tracksJSON
+        try? ctx.save(); reload()
+        return result.removedCount
+    }
+
+    public func importM3UPlaylist(title: String, entries: [M3UEntry]) -> Int {
+        var tracks: [PlayableTrack] = []
+        for (idx, e) in entries.enumerated() {
+            let vid = M3UCodec.extractYouTubeVideoId(from: e.url)
+            let safeURL = (e.url?.hasPrefix("http") == true && vid == nil) ? e.url : nil
+            let t = PlayableTrack(
+                id: vid ?? "m3u_\(idx)_\(HTTPClient.sha1Hex("\(e.artist)|\(e.title)").prefix(8))",
+                title: e.title,
+                artist: e.artist,
+                durationMs: e.durationSeconds > 0 ? Int64(e.durationSeconds) * 1000 : nil,
+                videoId: vid,
+                playbackURL: safeURL
+            )
+            tracks.append(t)
+        }
+        guard !tracks.isEmpty else { return 0 }
+        createPlaylist(title: title, subtitle: "Imported M3U · \(tracks.count) tracks", mode: "m3u", tracks: tracks)
+        return tracks.count
+    }
+
     public func recordListen(track: PlayableTrack, durationMs: Int64) {
         guard let ctx = container?.mainContext else { return }
         let key = track.normalizedKey
@@ -149,10 +180,14 @@ public final class LibraryStore {
     }
 
     public func downloadTrack(_ track: PlayableTrack) {
+        if AppSettingsStore.shared.wifiOnlyDownloads && CanvasRepository.isCellularOnlyNow() {
+            lastError = "Wi-Fi-Only Downloads enabled"
+            return
+        }
         let key = track.normalizedKey
         guard activeDownloads[key] == nil else { return }
         activeDownloads[key] = 0.01
-        let tier = AppSettingsStore.shared.qualityTier
+        let tier = AppSettingsStore.shared.downloadQualityTier
         let addons = AppSettingsStore.shared.addons
         let race = AppSettingsStore.shared.addonRaceEnabled
         Task {

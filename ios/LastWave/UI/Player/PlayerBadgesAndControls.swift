@@ -18,6 +18,68 @@ public struct SignalPathSheet: View {
                 .listRowInsets(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 12))
                 .listRowBackground(Color.clear)
 
+                Section("Audio Quality") {
+                    Picker("Streaming Tier", selection: Binding(
+                        get: { settings.qualityTier },
+                        set: { newTier in
+                            UIHaptics.selection()
+                            player.changeQualityTier(newTier, reloadCurrent: true)
+                        }
+                    )) {
+                        ForEach(AudioQualityTier.allCases) { tier in
+                            Text(tier.label).tag(tier)
+                        }
+                    }
+                    Text(settings.qualityTier.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .listRowBackground(theme.surface)
+
+                Section("A–B Loop & Sleep Timer") {
+                    HStack(spacing: 10) {
+                        Button(player.abLoopStartMs.map { "A: \(formatDurationMs($0))" } ?? "Set A") {
+                            UIHaptics.selection()
+                            player.setABLoopStart()
+                        }
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .buttonStyle(.bordered)
+                        Button(player.abLoopEndMs.map { "B: \(formatDurationMs($0))" } ?? "Set B") {
+                            UIHaptics.selection()
+                            player.setABLoopEnd()
+                        }
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .buttonStyle(.bordered)
+                        if player.abLoopStartMs != nil || player.abLoopEndMs != nil {
+                            Button("Clear", role: .destructive) {
+                                UIHaptics.warning()
+                                player.clearABLoop()
+                            }
+                            .font(.caption.weight(.semibold))
+                            .buttonStyle(.bordered)
+                        }
+                    }
+                    HStack {
+                        if let rem = player.state.sleepTimerRemainingMs {
+                            Label(formatDurationMs(rem), systemImage: "moon.zzz.fill")
+                                .font(.subheadline.monospacedDigit())
+                        } else {
+                            Label("Sleep Timer Off", systemImage: "moon.zzz")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("+5 min") {
+                            UIHaptics.success()
+                            player.extendSleepTimer(byMinutes: 5)
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.borderedProminent)
+                        .tint(activeAccent)
+                    }
+                }
+                .listRowBackground(theme.surface)
+
                 Section("Signal Path") {
                     if !player.activeStreamSource.isEmpty {
                         LabeledContent("Source", value: player.activeStreamSource)

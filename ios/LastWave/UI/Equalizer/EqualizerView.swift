@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 public struct EqualizerView: View {
     @Environment(AppSettingsStore.self) private var settings
@@ -18,6 +19,9 @@ public struct EqualizerView: View {
     @State private var importText = ""
     @State private var bundledTargetFile: AutoEqTargetFile?
     @State private var useInEarTarget = false
+    @State private var showExportEQ = false
+    @State private var exportEQDoc: PlainTextDocument?
+    @State private var showImportEQFile = false
 
     public var body: some View {
         let accentFg = theme.accentOnSurface
@@ -53,6 +57,35 @@ public struct EqualizerView: View {
 
                 presetsSection(accentFg: accentFg)
 
+                VStack(alignment: .leading, spacing: 10) {
+                    Toggle("Per-Output EQ Memory", isOn: Bindable(settings).perOutputEQEnabled)
+                        .font(.subheadline.weight(.semibold))
+                        .tint(accentFg)
+                        .onChange(of: settings.perOutputEQEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                    HStack {
+                        Text("Route: \(player.state.qualityBadge.outputRouteName)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Save for Route") {
+                            UIHaptics.success()
+                            settings.saveOutputEQProfile(routeName: player.state.qualityBadge.outputRouteName, settings: draftEQ)
+                            player.showToast("Saved EQ for \(player.state.qualityBadge.outputRouteName)")
+                        }
+                        .font(.caption.weight(.semibold))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(accentFg)
+                    }
+                    if !settings.perOutputEQProfiles.isEmpty {
+                        Text("Saved routes: \(settings.perOutputEQProfiles.values.map(\.routeName).sorted().joined(separator: ", "))")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(14)
+                .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+
                 offlineTargetsSection(accentFg: accentFg)
 
                 autoEqSection(accentFg: accentFg)
@@ -65,6 +98,28 @@ public struct EqualizerView: View {
             if bundledTargetFile == nil {
                 bundledTargetFile = await AutoEqCatalog.shared.loadBundledTargetFile()
             }
+        }
+        .fileExporter(
+            isPresented: $showExportEQ,
+            document: exportEQDoc,
+            contentType: .plainText,
+            defaultFilename: "\(draftEQ.presetName.replacingOccurrences(of: "/", with: "-")) ParametricEQ.txt"
+        ) { res in
+            if case .success = res { UIHaptics.success(); player.showToast("EQ preset exported") }
+        }
+        .fileImporter(isPresented: $showImportEQFile, allowedContentTypes: [.plainText, .data]) { res in
+            guard case .success(let url) = res else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let text = try? String(contentsOf: url, encoding: .utf8),
+                  let parsed = PeqMath.parseParametricEqText(text) else {
+                UIHaptics.error(); player.showToast("Invalid ParametricEQ file"); return
+            }
+            let name = url.deletingPathExtension().lastPathComponent
+            eqManager.applyAutoEq(name: name, peq: parsed)
+            draftEQ = eqManager.settings
+            UIHaptics.success()
+            player.showToast("Imported EQ: \(name)")
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -366,10 +421,35 @@ public struct EqualizerView: View {
                 Spacer()
                 Button("Save Preset", systemImage: "plus.circle") { showSavePreset = true }
                     .font(.caption.weight(.semibold))
+                    .buttonStyle(.plain)
                     .foregroundStyle(accentFg)
                     .frame(minHeight: 36)
-                Button("Import PEQ", systemImage: "doc.text") { showImportText = true }
+                Button("Import", systemImage: "square.and.arrow.down") { showImportEQFile = true }
                     .font(.caption.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(accentFg)
+                    .frame(minHeight: 36)
+                Button("Export", systemImage: "square.and.arrow.up") {
+                    UIHaptics.tap()
+                    let peq: PeqSettings
+                    if !draftEQ.peqFilters.isEmpty {
+                        peq = PeqSettings(preampDb: Double(draftEQ.preampDb), filters: draftEQ.peqFilters)
+                    } else {
+                        let filters = EqualizerConstants.bandFrequenciesHz.enumerated().map { (i, hz) in
+                            PeqFilter(type: .peaking, frequencyHz: hz, gainDb: Double(draftEQ.gainsDb[i]), q: 1.41, enabled: true)
+                        }
+                        peq = PeqSettings(preampDb: Double(draftEQ.preampDb), filters: filters)
+                    }
+                    exportEQDoc = PlainTextDocument(text: PeqMath.formatParametricEqText(peq))
+                    showExportEQ = true
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.plain)
+                .foregroundStyle(accentFg)
+                .frame(minHeight: 36)
+                Button("Paste", systemImage: "doc.text") { showImportText = true }
+                    .font(.caption.weight(.semibold))
+                    .buttonStyle(.plain)
                     .foregroundStyle(accentFg)
                     .frame(minHeight: 36)
             }
@@ -406,7 +486,10 @@ public struct EqualizerView: View {
     private func offlineTargetsSection(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text("Offline Target Curves").font(.headline)
+                Text("Offline Target Curves")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Spacer()
                 Picker("Fit", selection: $useInEarTarget) {
                     Text("Over-Ear").tag(false)

@@ -73,6 +73,8 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private var tickerTask: Task<Void, Never>?
     private var activeTempFiles: [URL] = []
     private var preparedNextForTrackId: String?
+    private var fadeGeneration: Int = 0
+    private var lastReportedRouteName: String = ""
 
     public var onStateChange: (@Sendable (MusicPlayerState) -> Void)?
     public var onTrackFinished: (@Sendable () -> Void)?
@@ -82,6 +84,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     public var onRemotePrevious: (@Sendable () -> Void)?
     public var onRemoteToggleFavorite: (@Sendable () -> Void)?
     public var onPlaybackFailed: (@Sendable (String) -> Void)?
+    public var onOutputRouteChanged: (@Sendable (String) -> Void)?
 
     public init(haptics: MusicHapticsEngine = .shared, http: HTTPClient = .shared) {
         self.haptics = haptics
@@ -170,12 +173,16 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         let out = session.currentRoute.outputs.first
         let name = out?.portName ?? "iPhone"
         let isDAC = out?.portType == .usbAudio || (out?.portType == .headphones && session.sampleRate > 48_000)
-        stateLock.withLock {
+        let routeChanged: Bool = stateLock.withLock {
+            let changed = !lastReportedRouteName.isEmpty && lastReportedRouteName != name
+            lastReportedRouteName = name
             state.outputRouteName = name
             state.isExternalDAC = isDAC
             if isDAC && state.samplingRateKHz == nil { state.samplingRateKHz = session.sampleRate / 1000.0 }
+            return changed
         }
         emitState()
+        if routeChanged { onOutputRouteChanged?(name) }
     }
 
     private func observeSessionEvents() {
@@ -469,7 +476,34 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     public func pause() {
-        let backend = stateLock.withLock { activeBackend }
+        let (backend, gen, targetVol, wasPlaying) = stateLock.withLock { () -> (ActiveBackend, Int, Float, Bool) in
+            fadeGeneration &+= 1
+            let was = state.isPlaying
+            state.isPlaying = false
+            return (activeBackend, fadeGeneration, state.appVolume, was)
+        }
+        haptics.setPlaybackActive(false)
+        emitState()
+        updateNowPlayingInfo()
+        guard wasPlaying, targetVol > 0.02 else {
+            executeImmediatePause(backend: backend)
+            return
+        }
+        Task { [weak self] in
+            let steps = 5
+            for i in 1...steps {
+                try? await Task.sleep(for: .milliseconds(28))
+                guard let self, self.stateLock.withLock({ self.fadeGeneration == gen }) else { return }
+                let level = targetVol * Float(steps - i) / Float(steps)
+                self.applyInstantGain(level, backend: backend)
+            }
+            guard let self, self.stateLock.withLock({ self.fadeGeneration == gen }) else { return }
+            self.executeImmediatePause(backend: backend)
+            self.applyInstantGain(targetVol, backend: backend)
+        }
+    }
+
+    private func executeImmediatePause(backend: ActiveBackend) {
         if backend == .avPlayer {
             DispatchQueue.main.async { [weak self] in self?.avPlayer?.pause() }
         } else {
@@ -477,15 +511,24 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             (isA ? deckA : deckB).pause()
             if isCrossfadingNow { (isA ? deckB : deckA).pause() }
         }
-        stateLock.withLock { state.isPlaying = false }
-        haptics.setPlaybackActive(false)
-        emitState()
-        updateNowPlayingInfo()
+    }
+
+    private func applyInstantGain(_ level: Float, backend: ActiveBackend) {
+        let clamped = max(0, min(1, level))
+        if backend == .avPlayer {
+            DispatchQueue.main.async { [weak self] in self?.avPlayer?.volume = clamped }
+        } else {
+            loudnessMixer.outputVolume = clamped
+        }
     }
 
     public func resume() {
-        let backend = stateLock.withLock { activeBackend }
+        let (backend, gen, targetVol) = stateLock.withLock { () -> (ActiveBackend, Int, Float) in
+            fadeGeneration &+= 1
+            return (activeBackend, fadeGeneration, state.appVolume)
+        }
         try? AVAudioSession.sharedInstance().setActive(true)
+        applyInstantGain(0, backend: backend)
         if backend == .avPlayer {
             let rate = stateLock.withLock { state.speed }
             DispatchQueue.main.async { [weak self] in self?.avPlayer?.playImmediately(atRate: rate) }
@@ -499,6 +542,15 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         haptics.setPlaybackActive(true)
         emitState()
         updateNowPlayingInfo()
+        Task { [weak self] in
+            let steps = 5
+            for i in 1...steps {
+                try? await Task.sleep(for: .milliseconds(28))
+                guard let self, self.stateLock.withLock({ self.fadeGeneration == gen }) else { return }
+                let level = targetVol * Float(i) / Float(steps)
+                self.applyInstantGain(level, backend: backend)
+            }
+        }
     }
 
     public func seek(toMs: Int64) {

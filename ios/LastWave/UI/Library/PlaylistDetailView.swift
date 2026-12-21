@@ -1,4 +1,7 @@
+import PhotosUI
 import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
 
 public struct PlaylistDetailView: View {
     @Environment(PlayerStore.self) private var player
@@ -12,11 +15,17 @@ public struct PlaylistDetailView: View {
 
     @State private var filterText = ""
     @State private var trackForPlaylist: PlayableTrack?
+    @State private var sortMode: PlaylistSortMode = .recent
+    @State private var selectedCoverItem: PhotosPickerItem?
+    @State private var customCoverImage: UIImage?
+    @State private var showM3UExport = false
+    @State private var m3uExportDoc: PlainTextDocument?
 
     private var filteredTracks: [PlayableTrack] {
+        let sorted = sortMode.sort(tracks)
         let q = filterText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        guard !q.isEmpty else { return tracks }
-        return tracks.filter { $0.title.lowercased().contains(q) || $0.artist.lowercased().contains(q) }
+        guard !q.isEmpty else { return sorted }
+        return sorted.filter { $0.title.lowercased().contains(q) || $0.artist.lowercased().contains(q) }
     }
 
     private var totalDurationText: String? {
@@ -219,6 +228,74 @@ public struct PlaylistDetailView: View {
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .searchable(text: $filterText, prompt: "Filter tracks...")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Picker("Sort By", selection: $sortMode) {
+                        ForEach(PlaylistSortMode.allCases) { mode in
+                            Text(mode.rawValue).tag(mode)
+                        }
+                    }
+                    if let pid = playlistID {
+                        let dupes = DuplicateFinder.duplicateCount(in: tracks)
+                        if dupes > 0 {
+                            Button("Remove \(dupes) Duplicate\(dupes == 1 ? "" : "s")", systemImage: "minus.circle") {
+                                UIHaptics.warning()
+                                let removed = library.deduplicatePlaylist(playlistId: pid)
+                                player.showToast("Removed \(removed) duplicate\(removed == 1 ? "" : "s")")
+                            }
+                        }
+                        PhotosPicker(selection: $selectedCoverItem, matching: .images) {
+                            Label("Set Custom Cover", systemImage: "photo")
+                        }
+                        if PlaylistCoverStore.exists(for: pid) {
+                            Button("Reset Cover", systemImage: "arrow.uturn.backward", role: .destructive) {
+                                PlaylistCoverStore.delete(for: pid)
+                                customCoverImage = nil
+                            }
+                        }
+                    }
+                    Button("Export M3U Playlist", systemImage: "square.and.arrow.up") {
+                        UIHaptics.tap()
+                        m3uExportDoc = PlainTextDocument(text: M3UCodec.export(title: title, tracks: tracks))
+                        showM3UExport = true
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .accessibilityLabel("Playlist options")
+            }
+        }
+        .task {
+            if let pid = playlistID, PlaylistCoverStore.exists(for: pid),
+               let data = try? Data(contentsOf: PlaylistCoverStore.url(for: pid)) {
+                customCoverImage = UIImage(data: data)
+            }
+        }
+        .onChange(of: selectedCoverItem) { _, item in
+            guard let item, let pid = playlistID else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let img = UIImage(data: data),
+                   let jpeg = img.jpegData(compressionQuality: 0.85),
+                   PlaylistCoverStore.save(jpeg, for: pid) {
+                    customCoverImage = img
+                    UIHaptics.success()
+                    player.showToast("Playlist cover updated")
+                }
+            }
+        }
+        .fileExporter(
+            isPresented: $showM3UExport,
+            document: m3uExportDoc,
+            contentType: .plainText,
+            defaultFilename: "\(title.replacingOccurrences(of: "/", with: "-")).m3u8"
+        ) { res in
+            switch res {
+            case .success: UIHaptics.success(); player.showToast("M3U playlist exported")
+            case .failure(let err): UIHaptics.error(); player.showToast("Export failed: \(err.localizedDescription)")
+            }
+        }
         .sheet(item: $trackForPlaylist) { t in
             AddToPlaylistSheet(track: t, theme: theme)
         }
@@ -227,7 +304,15 @@ public struct PlaylistDetailView: View {
     @ViewBuilder
     private func playlistArtworkHeader(accentFg: Color) -> some View {
         let arts = Array(Set(tracks.compactMap(\.artworkURL)).prefix(4))
-        if arts.count >= 4 {
+        if let customCoverImage {
+            Image(uiImage: customCoverImage)
+                .resizable()
+                .aspectRatio(contentMode: .fill)
+                .frame(width: 148, height: 148)
+                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.8))
+                .shadow(color: .black.opacity(theme.isDark ? 0.36 : 0.12), radius: 16, y: 8)
+        } else if arts.count >= 4 {
             VStack(spacing: 2) {
                 HStack(spacing: 2) {
                     collageTile(arts[0])

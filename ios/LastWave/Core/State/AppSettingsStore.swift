@@ -21,6 +21,13 @@ public final class AppSettingsStore {
 
     // Audio
     public var qualityTier: AudioQualityTier { didSet { defaults.set(qualityTier.rawValue, forKey: "lw_quality_tier") } }
+    public var downloadQualityTier: AudioQualityTier { didSet { defaults.set(downloadQualityTier.rawValue, forKey: "lw_download_quality_tier") } }
+    public var wifiOnlyDownloads: Bool { didSet { defaults.set(wifiOnlyDownloads, forKey: "lw_wifi_only_downloads") } }
+    public var autoResumeOnLaunch: Bool { didSet { defaults.set(autoResumeOnLaunch, forKey: "lw_auto_resume_launch") } }
+    public var clipboardLinkPromptEnabled: Bool { didSet { defaults.set(clipboardLinkPromptEnabled, forKey: "lw_clipboard_prompt") } }
+    public var lowPowerCanvasPause: Bool { didSet { defaults.set(lowPowerCanvasPause, forKey: "lw_low_power_canvas") } }
+    public var perOutputEQEnabled: Bool { didSet { defaults.set(perOutputEQEnabled, forKey: "lw_per_output_eq") } }
+    public var perOutputEQProfiles: [String: PerOutputEQProfile] { didSet { saveCodable(perOutputEQProfiles, key: "lw_per_output_eq_profiles") } }
     public var addons: [AddonConfig] { didSet { saveCodable(addons, key: "lw_addons") } }
     public var addonRaceEnabled: Bool { didSet { defaults.set(addonRaceEnabled, forKey: "lw_addon_race") } }
     public var sponsorBlockSkipSegments: Bool { didSet { defaults.set(sponsorBlockSkipSegments, forKey: "lw_sponsorblock_segments") } }
@@ -76,6 +83,13 @@ public final class AppSettingsStore {
         self.uiHapticsEnabled = d.object(forKey: "lw_ui_haptics") as? Bool ?? true
         self.offlineOnlyMode = d.bool(forKey: "lw_offline_only")
         self.qualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_quality_tier") ?? "") ?? .hiResLossless
+        self.downloadQualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_download_quality_tier") ?? "") ?? .cdLossless
+        self.wifiOnlyDownloads = d.bool(forKey: "lw_wifi_only_downloads")
+        self.autoResumeOnLaunch = d.bool(forKey: "lw_auto_resume_launch")
+        self.clipboardLinkPromptEnabled = d.object(forKey: "lw_clipboard_prompt") as? Bool ?? true
+        self.lowPowerCanvasPause = d.object(forKey: "lw_low_power_canvas") as? Bool ?? true
+        self.perOutputEQEnabled = d.bool(forKey: "lw_per_output_eq")
+        self.perOutputEQProfiles = Self.loadCodable([String: PerOutputEQProfile].self, key: "lw_per_output_eq_profiles", from: d) ?? [:]
         self.addons = Self.loadCodable([AddonConfig].self, key: "lw_addons", from: d) ?? []
         self.addonRaceEnabled = d.object(forKey: "lw_addon_race") as? Bool ?? true
         self.sponsorBlockSkipSegments = d.object(forKey: "lw_sponsorblock_segments") as? Bool ?? true
@@ -145,6 +159,29 @@ public final class AppSettingsStore {
     public func removeAddon(id: String) {
         addons.removeAll { $0.id == id }
         Task { await LosslessMusicService.shared.invalidateCache() }
+    }
+
+    public func moveAddon(from source: IndexSet, to destination: Int) {
+        var next = addons
+        var moving: [AddonConfig] = []
+        for idx in source.sorted(by: >) {
+            if next.indices.contains(idx) { moving.insert(next.remove(at: idx), at: 0) }
+        }
+        let adjusted = max(0, min(next.count, destination - source.filter { $0 < destination }.count))
+        next.insert(contentsOf: moving, at: adjusted)
+        addons = next
+        Task { await LosslessMusicService.shared.invalidateCache() }
+    }
+
+    public func saveOutputEQProfile(routeName: String, settings eq: EqualizerSettings) {
+        let key = routeName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return }
+        perOutputEQProfiles[key] = PerOutputEQProfile(routeName: routeName, from: eq)
+    }
+
+    public func outputEQProfile(for routeName: String) -> PerOutputEQProfile? {
+        let key = routeName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return perOutputEQProfiles[key]
     }
 
     public func updateEqualizer(_ settings: EqualizerSettings) {

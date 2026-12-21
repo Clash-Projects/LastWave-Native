@@ -22,6 +22,7 @@ public struct LibraryView: View {
     @State private var editingTagTrack: DownloadedTrackDTO?
     @State private var trackForPlaylist: PlayableTrack?
     @State private var showLocalFilePicker = false
+    @State private var showM3UImporter = false
 
     public var body: some View {
         let accentFg = theme.accentOnSurface
@@ -32,6 +33,7 @@ public struct LibraryView: View {
                         actionChip("Spotify Sync", icon: "music.note.list", highlight: true) { UIHaptics.tap(); showSpotifySync = true }
                         actionChip("Local Files", icon: "folder.badge.plus") { UIHaptics.tap(); showLocalFilePicker = true }
                         actionChip("Import", icon: "square.and.arrow.down") { UIHaptics.tap(); showImporter = true }
+                        actionChip("M3U", icon: "doc.badge.plus") { UIHaptics.tap(); showM3UImporter = true }
                         actionChip("15-Band EQ", icon: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
                         actionChip("Jam", icon: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
                     }
@@ -365,6 +367,21 @@ public struct LibraryView: View {
         .sheet(item: $trackForPlaylist) { t in
             AddToPlaylistSheet(track: t, theme: theme)
         }
+        .background(
+            Color.clear.fileImporter(isPresented: $showM3UImporter, allowedContentTypes: [.plainText, .data]) { res in
+                guard case .success(let url) = res else { return }
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let raw = try? String(contentsOf: url, encoding: .utf8) else {
+                    UIHaptics.error(); player.showToast("Could not read M3U file"); return
+                }
+                let parsed = M3UCodec.parse(from: raw)
+                let fallbackTitle = url.deletingPathExtension().lastPathComponent
+                let count = library.importM3UPlaylist(title: parsed.playlistTitle ?? fallbackTitle, entries: parsed.entries)
+                if count > 0 { UIHaptics.success(); player.showToast("Imported \(count) tracks from M3U") }
+                else { UIHaptics.error(); player.showToast("No playable entries found in M3U") }
+            }
+        )
         .fileImporter(isPresented: $showLocalFilePicker, allowedContentTypes: [.audio], allowsMultipleSelection: true) { res in
             guard case .success(let urls) = res else { return }
             Task {
