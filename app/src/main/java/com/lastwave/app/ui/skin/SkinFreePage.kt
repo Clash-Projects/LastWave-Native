@@ -123,7 +123,9 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
             SkinPlayerElement.APP_LYRICS, SkinPlayerElement.APP_QUEUE -> SkinAppView(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
-        if (element.menu.isNotEmpty()) {
+        if (element.menuLook != null) {
+            if (menuOpen) SkinBubbleMenu(element.menuLook, element.menu, page) { menuOpen = false }
+        } else if (element.menu.isNotEmpty()) {
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 element.menu.forEach { item ->
                     DropdownMenuItem(

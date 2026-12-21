@@ -637,7 +637,7 @@ fun PlayerHost(
                             // Follow the morphing card's top edge as it rises.
                             translationY = -(miniCardBounds?.top ?: 0f) * p
                         }
-                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress)
+                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress, besidePill = skinNav?.mergeMini != true)
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {

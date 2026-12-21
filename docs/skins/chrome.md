@@ -69,3 +69,94 @@ Album, artist and playlist pages, the player, and the Skins pages never take it.
 `compact` makes page titles smaller and drops their second line. `hidden` also removes the bar and title of
 pushed pages and keeps their buttons; the main tabs go compact instead. Pages with Android's standard top bar
 (Skins, Storage, modules, companion) do not change.
+
+## More on `navBar`
+
+```json
+"navBar": {
+  "shader": { "file": "fx/scan.agsl", "animated": true },
+  "animations": {
+    "press":  { "seconds": 0.25, "keyframes": [ { "scale": 1 }, { "scale": 0.85 }, { "scale": 1 } ] },
+    "select": { "seconds": 0.4, "easing": "back-out", "keyframes": [ { "y": 6 }, { "y": 0 } ] },
+    "idle":   { "seconds": 2, "repeat": "pingpong", "keyframes": [ { "rotate": -4 }, { "rotate": 4 } ] }
+  },
+  "standalone": { "page": "search", "icon": "icons/search.png" },
+  "mergeMini": true,
+  "glass": { "shader": "fx/frost.agsl", "blur": 20, "margin": 8, "tint": "#40000000",
+             "uniforms": { "amount": 0.5 }, "bindings": { "amount": "frost" } }
+}
+```
+
+| Key | Values |
+|---|---|
+| `shader` | a [shader](shaders.md) drawn over the fill and under the tabs. One that makes its own picture also runs on Android 7 to 12 |
+| `animations` | `press` plays on a tap, `select` when a tab opens, `idle` loops while a tab is open (give it `"repeat": "loop"` or `"pingpong"`). The keys of [`player.animations`](motion.md), on the `time` clock only. `idle` runs only while the app is on screen |
+| `standalone` | `search`, `discover` or `settings`, or `{ "page", "icon" }`: a round button of the bar's look beside it that opens that page |
+| `mergeMini` | `true`: while the bar is collapsed and a song is loaded, the mini player takes the whole row and gets a button that brings the tabs back, instead of sitting beside a pill |
+| `glass` | `true` for LastWave's glass, or an object for the skin's own (below) |
+
+### Skin glass
+
+`navBar.glass` and `miniPlayer.glass` take an object. The screen behind is blurred, then run through the skin's
+shader, which reads the blurred picture as `uniform shader content;`.
+
+| Key | Values |
+|---|---|
+| `shader` | a shader that reads `content`; one that does not is ignored here (use `navBar.shader`) |
+| `blur` | `0`–`64` dp, default `16` |
+| `margin` | `0`–`32` dp of the screen past the edges that is read too, so the blur does not fade there |
+| `tint` | a colour laid over the glass |
+| `uniforms` | up to 16 numbers, added to the shader's own |
+| `bindings` | uniform names to setting ids (`"frost"` or `"$frost"`); the setting's value goes into the uniform, so a slider moves the glass |
+
+It needs Android 13 and the user's glass on, and uses the same picture of the screen as LastWave's glass.
+Elsewhere the bar or mini player is filled with `tint`, else its `background`. A `background` with some
+transparency is laid over the glass.
+
+## Album and playlist pages
+
+`theme.detailLayout`: `default`, `terminal` or `compact`.
+
+- `terminal`: no cover behind the header, which sits in a plain frame; all text is monospace and each song is
+  one line of text, `>` before the one playing.
+- `compact`: no cover behind the header, which sits higher, and dense rows with a small cover.
+
+Taps, long presses, swiping a song to the queue and every menu work as before.
+
+## Dropdowns
+
+`theme.dropdown`: `outlined` draws dropdown triggers (the sort button on Stats, the engine picker in audio
+settings) as a line in the theme's `line` colour instead of a fill. `theme.chevron`: `{ "closed": "img/down.png",
+"open": "img/up.png" }` replaces their arrow; without `open` the closed picture stays.
+
+## Bubble menus
+
+An element's `menu` on a free-form page can be an object, drawn as the skin's own bubble instead of a dropdown:
+
+```json
+"menu": { "items": ["like", "share", "toggle:eq"], "layout": "grid", "columns": 3,
+          "dim": 0.5, "blur": 16, "fill": "#E0101018", "ink": "#FFFFFF", "corner": 24, "borderWidth": 1, "borderColor": "#39FF14" }
+```
+
+| Key | Values |
+|---|---|
+| `items` | the actions, as in a plain `menu` list |
+| `layout` | `stack` (a list), `pill` (one row of icons), `card` (each its own card), `grid` (icons and names) |
+| `columns` | `1`–`6`, for `grid`; default `3` |
+| `dim`, `blur` | `0`–`1` (default `0.3`) and `0`–`64` dp over the screen behind; blur needs Android 12 |
+| `fill`, `ink`, `corner`, `borderWidth`, `borderColor` | the bubble's look; `ink` follows `fill` when left out |
+
+A tap beside the bubble or Back closes it.
+
+## Shaders by rule
+
+`theme.coverShaders` and `theme.screenShaders` are lists of up to 8 `{ "shader", "when" }`. The first whose
+`when` holds is used; one without `when` always holds. When none does, `coverShader` or `screenShader` is used,
+so a skin can keep those as the fallback.
+
+```json
+"screenShaders": [ { "shader": "fx/crt.agsl", "when": "$crt" }, { "shader": "fx/soft.agsl" } ]
+```
+
+On the skinned player's cover, `when` can name player states (`playing`, `liked`, ...) and settings. Everywhere
+else only settings (`$id`) count, and a player state reads as off.

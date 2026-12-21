@@ -133,7 +133,7 @@ import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.groupPositionFor
-import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
+import com.lastwave.app.ui.skin.skinDetailFrame
 import com.lastwave.app.ui.common.OverflowMenuButton
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -375,13 +375,13 @@ fun PlaylistDetailScreen(
         }
     }
 
-    Box(
+    com.lastwave.app.ui.skin.SkinDetailBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
         // 1. Full-Bleed Cover Art Background at Top with smooth parallax physics
-        Box(
+        if (com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(440.dp)
@@ -435,8 +435,9 @@ fun PlaylistDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 150.dp)
-                        .padding(horizontal = 4.dp),
+                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + com.lastwave.app.ui.skin.skinDetailHeroGap())
+                        .padding(horizontal = 4.dp)
+                        .skinDetailFrame(),
                 ) {
                     // Big Bold Playlist Title (overlaid in hero)
                     Text(
@@ -1450,7 +1451,7 @@ private fun NativeTrackRow(
     selected: Boolean? = null,
     modifier: Modifier = Modifier,
 ) {
-    ExpressiveGroupTrackRow(
+    com.lastwave.app.ui.skin.SkinDetailTrackRow(
         title = track.name,
         subtitle = listOfNotNull(track.artist.takeIf(String::isNotBlank), track.album?.takeIf(String::isNotBlank))
             .joinToString(" \u2022 ")

@@ -51,6 +51,27 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.graphicsLayer
+import com.lastwave.app.R
+import com.lastwave.app.data.skin.SkinAnimation
+import com.lastwave.app.data.skin.SkinNavButton
+import com.lastwave.app.data.skin.SkinNavPage
+import com.lastwave.app.data.skin.SkinPose
+import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
+import com.lastwave.app.ui.skin.SkinShaderBox
+import com.lastwave.app.ui.skin.add
+import com.lastwave.app.ui.skin.advanceTo
+import com.lastwave.app.ui.skin.skinGlass
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinNav
 import com.lastwave.app.data.skin.SkinNavIndicator
@@ -80,6 +101,7 @@ internal fun SkinNavBar(
     onScrubSelect: (Int) -> Unit,
     backdrop: LayerBackdrop?,
     modifier: Modifier = Modifier,
+    onStandalone: (SkinNavPage) -> Unit = {},
 ) {
     val edgeToEdge = spec.margin == 0f
     val insets = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
@@ -90,35 +112,73 @@ internal fun SkinNavBar(
     }
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val scrub by rememberUpdatedState(onScrubSelect)
-    Box(
+    Row(
         modifier.fillMaxWidth()
             .then(if (edgeToEdge) Modifier else insets.padding(horizontal = spec.margin.dp, vertical = spec.gap.dp)),
-        contentAlignment = Alignment.Center,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
+        Box(
             Modifier
                 .then(if (edgeToEdge) Modifier else Modifier.widthIn(max = 600.dp))
-                .fillMaxWidth()
-                .navSurface(spec, shape, backdrop)
-                .then(if (edgeToEdge) insets else Modifier)
-                .height(spec.height.dp)
-                .selectableGroup()
-                // Sliding along the bar opens the tab under the finger on release, as on LastWave's own bar.
-                .pointerInput(tabs.size, isRtl) {
-                    var x = 0f
-                    detectHorizontalDragGestures(
-                        onDragStart = { x = it.x },
-                        onDragEnd = {
-                            val position = liquidNavigationRawPosition(x, size.width.toFloat(), tabs.size)
-                            scrub(liquidNavigationIndex(position, tabs.size, isRtl))
-                        },
-                    ) { change, _ -> x = change.position.x }
-                },
-            verticalAlignment = Alignment.CenterVertically,
+                .weight(1f)
+                .navSurface(skin, spec, shape, backdrop),
         ) {
-            tabs.forEachIndexed { index, tab ->
-                SkinNavItem(skin, spec, tab, selectedIndex == index, { onSelect(index) }, Modifier.weight(1f))
+            if (spec.shader != null) SkinShaderBox(skin, spec.shader, Modifier.matchParentSize()) {}
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (edgeToEdge) insets else Modifier)
+                    .height(spec.height.dp)
+                    .selectableGroup()
+                    // Sliding along the bar opens the tab under the finger on release, as on LastWave's own bar.
+                    .pointerInput(tabs.size, isRtl) {
+                        var x = 0f
+                        detectHorizontalDragGestures(
+                            onDragStart = { x = it.x },
+                            onDragEnd = {
+                                val position = liquidNavigationRawPosition(x, size.width.toFloat(), tabs.size)
+                                scrub(liquidNavigationIndex(position, tabs.size, isRtl))
+                            },
+                        ) { change, _ -> x = change.position.x }
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    SkinNavItem(skin, spec, tab, selectedIndex == index, { onSelect(index) }, Modifier.weight(1f))
+                }
             }
+        }
+        spec.standalone?.let { button ->
+            SkinNavStandalone(skin, spec, button, backdrop, { onStandalone(button.page) }, Modifier.then(if (edgeToEdge) insets else Modifier))
+        }
+    }
+}
+
+/** A page the skin puts beside the tabs, as its own round button. */
+@Composable
+private fun SkinNavStandalone(skin: Skin, spec: SkinNav, button: SkinNavButton, backdrop: LayerBackdrop?, onClick: () -> Unit, modifier: Modifier) {
+    val label = stringResource(
+        when (button.page) {
+            SkinNavPage.SEARCH -> R.string.search_cd
+            SkinNavPage.DISCOVER -> R.string.skin_act_discover
+            SkinNavPage.SETTINGS -> R.string.settings
+        },
+    )
+    val image = remember(skin, button.icon) { skin.file(button.icon) }
+    Box(
+        modifier.size(spec.height.dp).navSurface(skin, spec, CircleShape, backdrop).clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (image != null) {
+            AsyncImage(model = image, contentDescription = label, modifier = Modifier.size(spec.iconSize.dp))
+        } else {
+            val icon = when (button.page) {
+                SkinNavPage.SEARCH -> Icons.Rounded.Search
+                SkinNavPage.DISCOVER -> Icons.Rounded.Explore
+                SkinNavPage.SETTINGS -> Icons.Rounded.Settings
+            }
+            Icon(icon, contentDescription = label, tint = spec.activeInk(), modifier = Modifier.size(spec.iconSize.dp))
         }
     }
 }
@@ -134,7 +194,7 @@ internal fun SkinNavPill(
     modifier: Modifier = Modifier,
 ) {
     Box(
-        modifier.navSurface(spec, RoundedCornerShape(spec.corner.dp), backdrop).clickable(onClick = onClick),
+        modifier.navSurface(skin, spec, RoundedCornerShape(spec.corner.dp), backdrop).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         SkinNavIcon(skin, spec, tab, selected = true, tint = spec.activeInk(), size = 24f, description = stringResource(tab.labelRes))
@@ -160,11 +220,14 @@ private fun SkinNavItem(
     val labelled = spec.labels == SkinNavLabels.ALWAYS || (selected && spec.labels == SkinNavLabels.SELECTED)
     // The icon gives way so a label still fits a low bar.
     val room = spec.height - if (spec.labels == SkinNavLabels.NEVER) 12f else 30f
+    var presses by remember { mutableIntStateOf(0) }
+    val motion = rememberTabMotion(spec, selected, presses)
     Column(
         modifier
             .fillMaxHeight()
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .selectable(selected = selected, role = Role.Tab, onClick = { presses++; onClick() })
             .drawBehind { if (on.value > 0f) indicator(spec.indicator, indicatorColor, on.value.coerceAtMost(1f)) }
+            .then(if (motion != null) Modifier.graphicsLayer(motion) else Modifier)
             .padding(horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -197,6 +260,48 @@ private fun SkinNavIcon(skin: Skin, spec: SkinNav, tab: MainTab, selected: Boole
     }
 }
 
+/** A tab's `press`, `select` and `idle` animations from the skin, as a step of its layer; null with none. */
+@Composable
+private fun rememberTabMotion(spec: SkinNav, selected: Boolean, presses: Int): (GraphicsLayerScope.() -> Unit)? {
+    if (spec.animations.isEmpty()) return null
+    val press = rememberTabClip(spec.animations["press"], presses, presses > 0)
+    val select = rememberTabClip(spec.animations["select"], selected, selected)
+    val idle = rememberTabClip(spec.animations["idle"], Unit, selected && LocalAmbientAnimationsActive.current, loop = true)
+    val pose = remember { SkinPose() }
+    return {
+        pose.reset()
+        listOfNotNull(press, select).forEach { it.addTo(pose, once = true) }
+        idle?.addTo(pose, once = false)
+        add(pose)
+    }
+}
+
+private class TabClip(val animation: SkinAnimation) {
+    val ms = mutableLongStateOf(-1L)
+
+    fun addTo(pose: SkinPose, once: Boolean) {
+        val elapsed = ms.longValue
+        if (elapsed >= 0) animation.addTo(pose, animation.positionAt(elapsed, once))
+    }
+}
+
+/** Plays from the start each time [key] changes while [run]; a one-shot goes back to rest when done. */
+@Composable
+private fun rememberTabClip(animation: SkinAnimation?, key: Any, run: Boolean, loop: Boolean = false): TabClip? {
+    if (animation == null) return null
+    val clip = remember(animation) { TabClip(animation) }
+    LaunchedEffect(clip, key, run) {
+        if (!run) {
+            clip.ms.longValue = -1L
+            return@LaunchedEffect
+        }
+        clip.ms.longValue = 0L
+        clip.ms.advanceTo(if (loop) Long.MAX_VALUE else animation.roundMs)
+        if (!loop) clip.ms.longValue = -1L
+    }
+    return clip
+}
+
 private fun DrawScope.indicator(kind: SkinNavIndicator, color: Color, amount: Float) {
     when (kind) {
         SkinNavIndicator.NONE -> Unit
@@ -220,8 +325,16 @@ private fun DrawScope.indicator(kind: SkinNavIndicator, color: Color, amount: Fl
 }
 
 @Composable
-private fun Modifier.navSurface(spec: SkinNav, shape: Shape, backdrop: LayerBackdrop?): Modifier {
+private fun Modifier.navSurface(skin: Skin, spec: SkinNav, shape: Shape, backdrop: LayerBackdrop?): Modifier {
     val scheme = MaterialTheme.colorScheme
+    val border = if (spec.borderWidth > 0f) Modifier.border(spec.borderWidth.dp, spec.borderColor?.toColor() ?: scheme.outline, shape) else Modifier
+    spec.glassLook?.let { glass ->
+        val gradient = if (spec.colors.isEmpty()) Modifier else Modifier.background(skinGradient(spec.colors, spec.angle))
+        return skinGlass(skin, glass, shape, backdrop, spec.background?.toColor() ?: scheme.surfaceContainer)
+            .then(spec.background?.let { Modifier.background(it.toColor()) } ?: Modifier)
+            .then(gradient)
+            .then(border)
+    }
     val glass = spec.glass && LocalLiquidGlass.current && backdrop != null && isLiquidGlassBackdropSupported()
     val fill = spec.background?.toColor() ?: if (glass) Color.Transparent else scheme.surfaceContainer
     val gradient = remember(spec) { if (spec.colors.isEmpty()) Modifier else Modifier.background(skinGradient(spec.colors, spec.angle)) }
@@ -229,7 +342,7 @@ private fun Modifier.navSurface(spec: SkinNav, shape: Shape, backdrop: LayerBack
         .clip(shape)
         .background(fill)
         .then(gradient)
-        .then(if (spec.borderWidth > 0f) Modifier.border(spec.borderWidth.dp, spec.borderColor?.toColor() ?: scheme.outline, shape) else Modifier)
+        .then(border)
 }
 
 // Ink the skin did not choose follows its fill, so icons never vanish into it.
@@ -240,7 +353,7 @@ private fun SkinNav.restInk(): Color = ink?.toColor()
     ?: MaterialTheme.colorScheme.onSurfaceVariant
 
 @Composable
-private fun SkinNav.activeInk(): Color = active?.toColor()
+internal fun SkinNav.activeInk(): Color = active?.toColor()
     ?: ink?.toColor()
     ?: (colors.firstOrNull() ?: background)?.let { inkOn(it.toColor()) }
     ?: MaterialTheme.colorScheme.primary

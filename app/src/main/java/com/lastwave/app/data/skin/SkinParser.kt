@@ -292,7 +292,7 @@ object SkinParser {
             activeImage = o.path("activeImage"),
             action = action(o.string("action")),
             toggle = toggle(o.string("action")),
-            menu = (o["menu"] as? JsonArray)?.take(12)?.mapNotNull { item ->
+            menu = (o["menu"] as? JsonArray ?: o.obj("menu")?.get("items") as? JsonArray)?.take(12)?.mapNotNull { item ->
                 val name = (item as? JsonPrimitive)?.contentOrNull
                 SkinMenuItem(action(name), toggle(name), SkinPlayers.go(name)).takeIf { it.action != null || it.toggle != null || it.go != null }
             } ?: emptyList(),
@@ -307,6 +307,7 @@ object SkinParser {
             block = block(o, type, nest),
             go = SkinPlayers.go(o.string("action")),
             extra = elementExtra(o),
+            menuLook = SkinChromeParser.bubble(o.obj("menu")),
         )
     }
 
@@ -423,7 +424,7 @@ object SkinParser {
     }
 
     /** `"shaders/crt.agsl"` or `{ "file": ..., "animated": true, "uniforms": { "amount": 0.4 } }`. */
-    private fun shader(element: JsonElement?): SkinShaderRef? {
+    internal fun shader(element: JsonElement?): SkinShaderRef? {
         val o = element as? JsonObject
         val file = sanitizePath(o?.string("file") ?: (element as? JsonPrimitive)?.contentOrNull) ?: return null
         if (!file.endsWith(".agsl", ignoreCase = true)) return null

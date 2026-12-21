@@ -333,8 +333,9 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
             Surface(
                 onClick = { menuOpen = true },
                 shape = SkinCornerShape(pillCorner),
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                color = com.lastwave.app.ui.skin.skinDropdownFill(MaterialTheme.colorScheme.secondaryContainer),
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                border = com.lastwave.app.ui.skin.skinDropdownBorder(),
                 interactionSource = pillInteractionSource,
                 modifier = Modifier
                     .heightIn(min = 34.dp)
@@ -362,10 +363,11 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Icon(
-                        Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp).graphicsLayer { rotationZ = arrowRotation },
+                    com.lastwave.app.ui.skin.SkinDropdownChevron(
+                        open = menuOpen,
+                        icon = Icons.Rounded.ExpandMore,
+                        size = 15.dp,
+                        modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
                     )
                 }
             }

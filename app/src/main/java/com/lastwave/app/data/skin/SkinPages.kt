@@ -87,6 +87,12 @@ data class SkinStartup(
     val color: SkinColor? = null,
     val font: String? = null,
     val size: Float = 16f,
+    /** Plays before the lines, for [shaderSeconds] of the intro. */
+    val shader: SkinShaderRef? = null,
+    val shaderSeconds: Float = 0f,
+    val cursor: Boolean = false,
+    /** Time per typed letter; null spreads the typing over most of the intro. */
+    val letterMs: Int? = null,
 )
 
 /** The blocks that apply right now and have something to show, with the rest taken out at every level. */
@@ -243,7 +249,12 @@ internal object SkinPagesParser {
             color = SkinParser.color(o.string("color")),
             font = o.path("font"),
             size = o.float("size")?.coerceIn(8f, 64f) ?: 16f,
-        ).takeIf { it.image != null || it.lines.isNotEmpty() }
+            shader = SkinParser.shader(o["shader"]),
+            shaderSeconds = o.float("shaderSeconds")?.coerceIn(0f, 2f) ?: if (o["shader"] != null) 0.8f else 0f,
+            cursor = o.bool("cursor") ?: false,
+            letterMs = o.float("letterMs")?.toInt()?.coerceIn(5, 200),
+        ).let { if (it.shader == null) it.copy(shaderSeconds = 0f) else it }
+            .takeIf { it.image != null || it.lines.isNotEmpty() || it.shader != null }
     }
 
     private val DefaultLinks = listOf(SkinRoute.LIKED, SkinRoute.DOWNLOADS, SkinRoute.LOCAL, SkinRoute.STATS).map { SkinPageGo(it) }

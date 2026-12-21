@@ -95,7 +95,21 @@ and on album, artist and playlist pages `play` and `shuffle`. Anything else drop
 A short intro on a cold start, over the app while it loads underneath: it never holds anything up. The lines
 are typed out, then it fades. `seconds` is 0.5 to 3 (1.5 by default) for the whole intro; a tap skips it. Up
 to 12 lines of 80 characters. It shows once per start of the app, only when the skin that is on when the launch
-animation ends asks for it, and needs an `image` or `lines`.
+animation ends asks for it, and needs an `image`, `lines` or a `shader`.
+
+```json
+"startup": { "shader": { "file": "fx/boot.agsl", "animated": true }, "shaderSeconds": 1, "lines": ["login: _"],
+             "cursor": true, "letterMs": 40, "seconds": 3 }
+```
+
+| Key | Values |
+|---|---|
+| `shader` | a [shader](shaders.md) that fills the screen before the image and lines |
+| `shaderSeconds` | `0`–`2`, default `0.8`; it always leaves the lines a moment before the fade |
+| `cursor` | `true` blinks a block after the typed text |
+| `letterMs` | `5`–`200` ms per letter; without it the typing takes most of what is left |
+
+All of it still fits in `seconds`, at most 3, and a tap still skips it.
 
 ## Lock screen
 

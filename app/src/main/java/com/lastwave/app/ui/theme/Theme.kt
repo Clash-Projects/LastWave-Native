@@ -130,7 +130,7 @@ fun LastWaveTheme(
         shapes = skin?.theme?.shapes() ?: LastWaveShapes,
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize().then(rememberSkinShader(skin, skin?.theme?.screenShader)),
+            modifier = Modifier.fillMaxSize().then(rememberSkinShader(skin, skin?.let { com.lastwave.app.ui.skin.screenShaderOf(it) })),
             color = MaterialTheme.colorScheme.background,
         ) {
             // Settings > Haptic Feedback gates every LocalHapticFeedback call in

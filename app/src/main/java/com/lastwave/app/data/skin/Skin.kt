@@ -214,6 +214,8 @@ data class SkinElement(
     /** `sheet:<id>` or `page:<id>` to open on a tap. */
     val go: String? = null,
     val extra: SkinElementExtra = SkinElementExtra(),
+    /** Draws [menu] as the skin's own bubble instead of a dropdown. */
+    val menuLook: SkinBubble? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */

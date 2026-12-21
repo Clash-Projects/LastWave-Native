@@ -611,6 +611,8 @@ internal fun MiniPlayer(
                 onPrevious = onPrevious,
                 onNext = onNext,
                 onExpand = onExpand,
+                backdrop = backdrop,
+                compactProgress = compactProgress,
                 modifier = Modifier
                     .fillMaxWidth()
                     .collapseHeight(skinMini.height.dp, minOf(skinMini.height, 56f).dp, compactProgress)

@@ -179,10 +179,11 @@ internal fun Modifier.collapsedNavPill(progress: () -> Float): Modifier = this
  * gap above the bottom inset. Done in layout, not as a draw translation, so the card's touch
  * bounds and the bounds the full player morphs from follow it.
  */
-internal fun Modifier.dockBesidePill(lift: Dp, progress: () -> Float): Modifier =
+internal fun Modifier.dockBesidePill(lift: Dp, progress: () -> Float, besidePill: Boolean = true): Modifier =
     layout { measurable, constraints ->
         val p = progress()
-        val shiftX = ((CompactPillSize + CompactRowGap).toPx() * p).roundToInt()
+        // A skin's merged bar has no pill: the card takes the whole row.
+        val shiftX = if (besidePill) ((CompactPillSize + CompactRowGap).toPx() * p).roundToInt() else 0
         val shiftY = ((lift - CompactRowBottomMargin).toPx() * p).roundToInt()
         val placeable = measurable.measure(constraints.offset(horizontal = -shiftX))
         // Reporting less height than measured drops the card by shiftY; only the empty
