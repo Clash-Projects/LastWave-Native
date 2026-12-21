@@ -71,6 +71,8 @@ data class WindowAnalysis(
      * low << 16 | mid << 8 | high, 0..255 relative to the window's loudest band.
      */
     val bands: List<Int> = emptyList(),
+    /** Audio-inferred vocal spans (350 Hz - 3 kHz tonal formants), used only when synced lyrics are absent. */
+    val inferredVocals: List<VocalSpan> = emptyList(),
 )
 
 @Serializable
@@ -139,6 +141,7 @@ object TrackAnalyzer {
             intro = if (level.startsCold()) IntroStyle.COLD else IntroStyle.BUILD,
             phrases = grid?.let { phraseMarks(it, onsets.rmsDb, frameCenterMs) }.orEmpty(),
             bands = bandColumns(onsets.bandEnergy, frameMs),
+            inferredVocals = if (enough) estimateVocalSpans(pcm, sampleRate, startMs) else emptyList(),
         )
     }
 
@@ -266,8 +269,34 @@ object TrackAnalyzer {
     private class GridFit(val bpm: Double, val downbeatFrame: Double, val confidence: Double, val barConfidence: Double)
 
     private fun fitGrid(onsets: Onsets, framesPerSecond: Double): GridFit? {
-        val novelty = onsets.novelty
-        if (novelty.size < framesPerSecond * MIN_ANALYSIS_SECONDS || novelty.all { it == 0f }) return null
+        val full = fitSubGrid(onsets, framesPerSecond, 0, onsets.novelty.size, minBeats = 16)
+        if (full != null && full.confidence >= 0.6) return full
+        // Ambient intros or beatless outros ruin the full-window stability test; check active sub-halves.
+        if (onsets.novelty.size < framesPerSecond * 18) return full
+        val half = onsets.novelty.size / 2
+        val candidates = listOfNotNull(
+            fitSubGrid(onsets, framesPerSecond, half, onsets.novelty.size, minBeats = 10),
+            fitSubGrid(onsets, framesPerSecond, 0, half, minBeats = 10),
+        )
+        val bestSub = candidates.maxByOrNull { it.confidence }
+        return if (bestSub != null && bestSub.confidence >= 0.62 && bestSub.confidence > (full?.confidence ?: 0.0)) {
+            bestSub
+        } else {
+            full
+        }
+    }
+
+    private fun fitSubGrid(
+        onsets: Onsets,
+        framesPerSecond: Double,
+        from: Int,
+        until: Int,
+        minBeats: Int,
+    ): GridFit? {
+        val len = until - from
+        if (len < framesPerSecond * MIN_ANALYSIS_SECONDS) return null
+        val novelty = if (from == 0 && until == onsets.novelty.size) onsets.novelty else onsets.novelty.copyOfRange(from, until)
+        if (novelty.all { it == 0f }) return null
         val coarse = coarsePeriod(novelty, framesPerSecond) ?: return null
         // Fine tempo: the comb that collects the most onset energy within +-3 %.
         var bestPeriod = coarse
@@ -310,7 +339,7 @@ object TrackAnalyzer {
         val coarsePhase = bestPhase(novelty, bestPeriod, 0, novelty.size).first
         val phase = refinePhase(novelty, bestPeriod, coarsePhase)
         val beats = generateSequence(phase) { it + bestPeriod }.takeWhile { it < novelty.size - 1 }.toList()
-        if (beats.size < 16) return null
+        if (beats.size < minBeats) return null
 
         val hitRate = beatHitRate(novelty, beats)
         val half = novelty.size / 2
@@ -328,7 +357,8 @@ object TrackAnalyzer {
         val contrastScores = DoubleArray(BeatGrid.BEATS_PER_BAR)
         val midBand = onsets.bandEnergy[1]
         val halfBeat = (bestPeriod * 0.5).roundToInt().coerceAtLeast(1)
-        beats.forEachIndexed { index, frame ->
+        beats.forEachIndexed { index, relFrame ->
+            val frame = from + relFrame
             val slot = index % BeatGrid.BEATS_PER_BAR
             bassScores[slot] += peakNear(onsets.bassNovelty, frame)
             val center = frame.roundToInt()
@@ -352,7 +382,7 @@ object TrackAnalyzer {
         val barConfidence = if (bassScores.max() <= 0.0 || top <= 0.0) 0.0 else ((top - slotScores[ranked[1]]) / top).coerceIn(0.0, 1.0)
         return GridFit(
             bpm = 60.0 * framesPerSecond / bestPeriod,
-            downbeatFrame = beats[ranked[0]],
+            downbeatFrame = from + beats[ranked[0]],
             confidence = confidence,
             barConfidence = barConfidence,
         )
@@ -462,16 +492,103 @@ object TrackAnalyzer {
     private val MAJOR = doubleArrayOf(6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88)
     private val MINOR = doubleArrayOf(6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17)
 
-    /** Camelot code and 0..1 confidence from a per-frame-normalised chromagram. */
+    /**
+     * Lightweight vocal-activity fallback when synced lyrics are absent: detects
+     * sustained tonal energy in the 350 Hz - 3 kHz formant band while ignoring
+     * sub-bass pads and broadband snare/hi-hat transients.
+     */
+    private fun estimateVocalSpans(pcm: FloatArray, sampleRate: Int, startMs: Double): List<VocalSpan> {
+        val blockSize = 1024
+        if (pcm.size < blockSize) return emptyList()
+        val window = hann(blockSize)
+        val re = DoubleArray(blockSize)
+        val im = DoubleArray(blockSize)
+        val loBin = (350.0 * blockSize / sampleRate).toInt().coerceAtLeast(1)
+        val hiBin = (3_000.0 * blockSize / sampleRate).toInt().coerceAtMost(blockSize / 2 - 1)
+        val noiseBin = (3_500.0 * blockSize / sampleRate).toInt().coerceAtMost(blockSize / 2 - 1)
+        val vocalBinCount = (hiBin - loBin + 1).coerceAtLeast(1)
+        val blockMs = blockSize * 1000.0 / sampleRate
+        val numBlocks = pcm.size / blockSize
+        val active = BooleanArray(numBlocks)
+        for (block in 0 until numBlocks) {
+            val base = block * blockSize
+            var totalEnergy = 0.0
+            for (i in 0 until blockSize) {
+                val s = pcm[base + i].toDouble()
+                totalEnergy += s * s
+                re[i] = s * window[i]
+                im[i] = 0.0
+            }
+            val rmsDb = 10.0 * log10(totalEnergy / blockSize + 1e-12)
+            if (rmsDb < -38.0) continue
+            fft(re, im)
+            var sumPower = 0.0
+            var vocalPower = 0.0
+            var vocalPeak = 0.0
+            var highPower = 0.0
+            for (bin in 1 until blockSize / 2) {
+                val p = re[bin] * re[bin] + im[bin] * im[bin]
+                sumPower += p
+                if (bin in loBin..hiBin) {
+                    vocalPower += p
+                    if (p > vocalPeak) vocalPeak = p
+                } else if (bin >= noiseBin) {
+                    highPower += p
+                }
+            }
+            val vocalRatio = vocalPower / (sumPower + 1e-12)
+            val highRatio = highPower / (sumPower + 1e-12)
+            val meanVocalBin = vocalPower / vocalBinCount
+            val tonality = if (meanVocalBin <= 1e-12) 0.0 else vocalPeak / meanVocalBin
+            active[block] = vocalRatio >= 0.45 && highRatio <= 0.30 && tonality >= 8.0
+        }
+        // Require sustained activity (~0.75s+) and merge gaps < 0.7s into clean spans.
+        val minSpanBlocks = (750.0 / blockMs).roundToInt().coerceAtLeast(3)
+        val mergeGapBlocks = (700.0 / blockMs).roundToInt().coerceAtLeast(2)
+        val spans = mutableListOf<VocalSpan>()
+        var i = 0
+        while (i < numBlocks) {
+            if (!active[i]) { i++; continue }
+            var end = i
+            var gap = 0
+            var j = i + 1
+            while (j < numBlocks) {
+                if (active[j]) {
+                    end = j
+                    gap = 0
+                } else if (++gap > mergeGapBlocks) {
+                    break
+                }
+                j++
+            }
+            if (end - i + 1 >= minSpanBlocks) {
+                val fromMs = (startMs + i * blockMs).toLong()
+                val toMs = (startMs + (end + 1) * blockMs).toLong()
+                spans += VocalSpan(fromMs, toMs)
+            }
+            i = j + 1
+        }
+        return spans
+    }
+
+    /** Camelot code and 0..1 confidence from a sub-bass-filtered, tuning-tolerant chromagram. */
     private fun estimateKey(pcm: FloatArray, sampleRate: Int): Pair<String, Float>? {
         val chroma = DoubleArray(12)
         val window = hann(CHROMA_FFT)
         val re = DoubleArray(CHROMA_FFT)
         val im = DoubleArray(CHROMA_FFT)
         val frameChroma = DoubleArray(12)
-        val pitchClassOfBin = IntArray(CHROMA_FFT / 2) { bin ->
+        val binBasePc = IntArray(CHROMA_FFT / 2) { -1 }
+        val binWeightLo = DoubleArray(CHROMA_FFT / 2)
+        for (bin in 1 until CHROMA_FFT / 2) {
             val hz = bin.toDouble() * sampleRate / CHROMA_FFT
-            if (hz < 65.0 || hz > 2_100.0) -1 else ((12.0 * log2(hz / 440.0)).roundToInt() + 9).mod(12)
+            if (hz in 95.0..2_100.0) {
+                val exact = 12.0 * log2(hz / 440.0) + 9.0
+                val base = floor(exact).toInt()
+                val frac = exact - base
+                binBasePc[bin] = base.mod(12)
+                binWeightLo[bin] = 1.0 - frac
+            }
         }
         var offset = 0
         while (offset + CHROMA_FFT <= pcm.size) {
@@ -482,8 +599,13 @@ object TrackAnalyzer {
             fft(re, im)
             frameChroma.fill(0.0)
             for (bin in 1 until CHROMA_FFT / 2) {
-                val pitchClass = pitchClassOfBin[bin]
-                if (pitchClass >= 0) frameChroma[pitchClass] += hypot(re[bin], im[bin])
+                val pc = binBasePc[bin]
+                if (pc >= 0) {
+                    val mag = hypot(re[bin], im[bin])
+                    val w = binWeightLo[bin]
+                    frameChroma[pc] += mag * w
+                    frameChroma[(pc + 1) % 12] += mag * (1.0 - w)
+                }
             }
             val total = frameChroma.sum()
             if (total > 1e-3) for (pc in 0 until 12) chroma[pc] += frameChroma[pc] / total

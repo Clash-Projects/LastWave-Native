@@ -54,6 +54,10 @@ data class MixPlan(
     val outGrid: BeatGrid? = null,
     val inGrid: BeatGrid? = null,
     val bars: Int? = null,
+    /** Outgoing media ms where beat-synced echo-out wash begins, or null. */
+    val echoOutAtMs: Long? = null,
+    val echoOutDelayMs: Long = 0L,
+    val midScoopActive: Boolean = false,
 ) : MixDecision {
     val endOutMs: Long get() = cueOutMs + overlapMs
 
@@ -89,6 +93,7 @@ object TransitionPlanner {
     private const val MAX_INTRO_TRIM_MS = 10_000L
     private const val MAX_OUTRO_TRIM_MS = 20_000L
     private const val AUTO_BEATMIX_MAX_MS = 20_000L
+    private const val EXTENDED_BEATMIX_MAX_MS = 32_000L
     private const val UNKNOWN_FADE_MS = 8_000L
 
     fun plan(input: PlanInput): MixDecision {
@@ -132,16 +137,23 @@ object TransitionPlanner {
         val bridge = tempoBridge(outGrid, inGrid) ?: return null
         val ratio = bridge.relativeRatio
         val keys = keyPair(outro, intro)
-        val clash = keys?.let {
-            AutoMixCamelotClassifier.evaluateCompatibility(it.first, it.second).tier == HarmonicCompatibilityTier.DISSONANT
-        } == true
+        val harmonicEval = keys?.let {
+            AutoMixCamelotClassifier.evaluateCompatibility(it.first, it.second, (ratio - 1f) * 100f)
+        }
+        val clash = harmonicEval?.tier == HarmonicCompatibilityTier.DISSONANT
         val barMs = outGrid.barMs
         val preferred = when (input.settings.durationMode) {
-            TransitionDurationMode.AUTO -> if (8 * barMs <= AUTO_BEATMIX_MAX_MS) 8 else 4
+            TransitionDurationMode.AUTO -> when {
+                harmonicEval?.tier == HarmonicCompatibilityTier.PERFECT_LOCK && 16 * barMs <= EXTENDED_BEATMIX_MAX_MS -> 16
+                8 * barMs <= AUTO_BEATMIX_MAX_MS -> 8
+                else -> 4
+            }
             TransitionDurationMode.MANUAL -> listOf(4, 8, 16).minBy { abs(it * barMs - input.settings.targetDurationSeconds * 1000.0) }
         }
         val swapEnabled = input.settings.spectralFilterSweepsEnabled
         val shape = if (swapEnabled) MixShape.BASS_SWAP else MixShape.EQUAL_POWER
+        val vocalsInferred = input.outgoingSignature?.vocalsInferred == true || input.incomingSignature?.vocalsInferred == true
+        val maxClashMs = if (vocalsInferred) MAX_INFERRED_CLASH_MS else MAX_BEATMIX_CLASH_MS
         // Clashing keys get the shortest phrase so the two harmonies barely meet.
         val best = listOf(16, 8, 4).filter { it <= if (clash) 4 else preferred }.flatMap { bars ->
             val overlap = bars * barMs
@@ -156,10 +168,12 @@ object TransitionPlanner {
         }.map { candidate ->
             candidate to score(candidate, preferred, ratio, shape, outro, intro, input)
         }.maxByOrNull { it.second.total }
-            ?.takeIf { it.second.clashMs <= MAX_BEATMIX_CLASH_MS }
+            ?.takeIf { it.second.clashMs <= maxClashMs }
             ?: return null
         val (chosen, verdict) = best
         val swapAt = if (swapEnabled) (chosen.cueOut + chosen.bars / 2 * barMs).roundToLong() else null
+        val echoOutAt = if (swapEnabled && clash) (chosen.cueOut + chosen.overlap * 0.65).roundToLong() else null
+        val echoDelay = if (echoOutAt != null) (outGrid.beatMs * 0.75).roundToLong().coerceIn(180L, 650L) else 0L
         return MixPlan(
             cueOutMs = chosen.cueOut.roundToLong(),
             cueInMs = chosen.cueIn.roundToLong(),
@@ -178,6 +192,9 @@ object TransitionPlanner {
             outGrid = outGrid,
             inGrid = inGrid,
             bars = chosen.bars,
+            echoOutAtMs = echoOutAt,
+            echoOutDelayMs = echoDelay,
+            midScoopActive = swapEnabled && shape == MixShape.BASS_SWAP,
         )
     }
 
@@ -308,6 +325,12 @@ object TransitionPlanner {
             else -> overlap >= 6_000L
         }
         if (swap && shape == MixShape.EQUAL_POWER) shape = MixShape.BASS_SWAP
+        val fadeEchoAt = if (swap && outGrid != null && shape == MixShape.BASS_SWAP && overlap >= 6_000L) {
+            cueOut + (overlap * 0.65).roundToLong()
+        } else null
+        val fadeEchoDelay = if (fadeEchoAt != null && outGrid != null) {
+            (outGrid.beatMs * 0.75).roundToLong().coerceIn(180L, 650L)
+        } else 0L
         return MixPlan(
             cueOutMs = cueOut,
             cueInMs = cueIn,
@@ -322,6 +345,9 @@ object TransitionPlanner {
             bassSwapRampMs = if (shape == MixShape.BASS_SWAP) 1_500L else 250L,
             keyPair = keyPair(outro, intro)?.let { "${it.first} → ${it.second}" },
             vocalSafe = !(outVocals == true && inVocals == true) && outVocals != null && inVocals != null,
+            echoOutAtMs = fadeEchoAt,
+            echoOutDelayMs = fadeEchoDelay,
+            midScoopActive = swap && shape == MixShape.BASS_SWAP,
         )
     }
 
@@ -357,12 +383,13 @@ object TransitionPlanner {
     private const val MAX_FADE_DOWNBEAT_SNAP_MS = 1_500L
     private const val MIN_VOCAL_FADE_MS = 3_000L
     // Each bar earlier drops that much of the outgoing outro; four bars is a DJ-sized trade.
-    private const val MAX_PHRASE_SEARCH_BARS = 4
+    private const val MAX_PHRASE_SEARCH_BARS = 8
     private const val MAX_INTRO_SKIP_BARS = 8
     private const val MAX_BEATMIX_CLASH_MS = 1_500.0
+    private const val MAX_INFERRED_CLASH_MS = 2_500.0
     // Score weights, in "dB of phrase change" so each trades off against phrasing.
     private const val PHRASE_SCORE_CAP = 8.0
-    private const val LOST_BAR_COST = 1.5
+    private const val LOST_BAR_COST = 1.15
     private const val SHORTER_PHRASE_COST = 2.0
     private const val CLASH_COST_PER_SECOND = 4.0
     private const val CUT_LINE_COST = 6.0

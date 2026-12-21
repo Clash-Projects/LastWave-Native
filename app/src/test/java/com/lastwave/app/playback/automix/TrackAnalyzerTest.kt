@@ -94,4 +94,26 @@ class TrackAnalyzerTest {
         val grid = requireNotNull(analysis.grid) { "no grid" }
         assertEquals(123.45, grid.bpm.toDouble(), 0.20)
     }
+
+    @Test
+    fun ambientIntro_recoversBeatFromSecondHalf() {
+        val ambient = AutoMixSignals.sine(110.0, 20.0, RATE, amp = 0.05)
+        val groove = AutoMixSignals.song(124.0, 20.0, firstDownbeatS = 0.15, seed = 21)
+        val analysis = TrackAnalyzer.analyze(ambient + groove, RATE, 0.0)
+        val grid = requireNotNull(analysis.grid) { "expected grid from active second half" }
+        assertEquals(124.0, grid.bpm.toDouble(), 1.5)
+        assertTrue("confidence ${grid.confidence}", grid.confidence >= 0.6f)
+    }
+
+    @Test
+    fun vocalFallback_ignoresSyntheticPadsAndDetectsFormantTones() {
+        val instrumental = TrackAnalyzer.analyze(AutoMixSignals.song(120.0, 30.0, padLevel = 0.12), RATE, 0.0)
+        assertTrue("expected no false vocal spans, got ${instrumental.inferredVocals}", instrumental.inferredVocals.isEmpty())
+
+        val vocalLead = AutoMixSignals.song(120.0, 12.0, padLevel = 0.03)
+        val singing = AutoMixSignals.sine(800.0, 4.0, RATE, amp = 0.35)
+        for (i in singing.indices) vocalLead[(3 * RATE) + i] += singing[i]
+        val withVocal = TrackAnalyzer.analyze(vocalLead, RATE, 0.0)
+        assertTrue("expected inferred vocal span", withVocal.inferredVocals.isNotEmpty())
+    }
 }

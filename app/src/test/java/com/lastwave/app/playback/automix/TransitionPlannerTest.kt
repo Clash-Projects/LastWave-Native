@@ -276,4 +276,24 @@ class TransitionPlannerTest {
         assertEquals(0.0, ((plan.cueOutMs - 160_120.0) / outBar).let { it - Math.round(it) }, 0.01)
         assertEquals(0.0, ((plan.cueInMs - 450.0) / inBar).let { it - Math.round(it) }, 0.01)
     }
+
+    @Test
+    fun harmonicPerfectLock_usesSixteenBarsAndMidScoop() {
+        val out8A = window(150_000, 200_000, bpm = 128f, key = "8A", audibleEnd = 197_000)
+        val in8A = window(0, 40_000, bpm = 129f, downbeat = 300.0, key = "8A", audibleStart = 100)
+        val plan = plan(outSig(out8A), inSig(in8A), outgoingDuration = 200_000L) as MixPlan
+        assertTrue(plan.beatLocked)
+        assertEquals(16, plan.bars)
+        assertTrue(plan.midScoopActive)
+        assertNull(plan.echoOutAtMs)
+    }
+
+    @Test
+    fun clashingKeys_scheduleEchoOutTail() {
+        val out8A = window(160_000, 200_000, bpm = 124f, key = "8A", audibleEnd = 197_000)
+        val in3B = window(0, 40_000, bpm = 126f, downbeat = 450.0, key = "3B")
+        val plan = plan(outSig(out8A), inSig(in3B)) as MixPlan
+        assertEquals(4, plan.bars)
+        assertTrue(plan.echoOutAtMs != null && plan.echoOutDelayMs > 0L)
+    }
 }

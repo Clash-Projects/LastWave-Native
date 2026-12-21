@@ -1,6 +1,7 @@
 package com.lastwave.app.playback.automix
 
 import com.lastwave.app.playback.automix.engine.DeckEqStage
+import com.lastwave.app.playback.automix.engine.EchoAutomation
 import com.lastwave.app.playback.automix.engine.EqAutomation
 import com.lastwave.app.playback.automix.engine.MixCurve
 import com.lastwave.app.playback.automix.api.MixShape
@@ -126,5 +127,38 @@ class DeckEqStageTest {
                 lastIn = i
             }
         }
+    }
+
+    @Test
+    fun midScoop_attenuatesMidrangeOnly() {
+        val stage = { DeckEqStage().apply { schedule(bass = null, treble = null, mid = EqAutomation(0, 0f, 0f, 1)) } }
+        val mids = AutoMixSignals.sine(1_000.0, 1.0, rate)
+        val midLoss = rmsDb(run(stage(), mids), rate / 2, rate) - rmsDb(mids, rate / 2, rate)
+        assertTrue("1 kHz only $midLoss dB down", midLoss <= -4.5)
+
+        val lows = AutoMixSignals.sine(100.0, 1.0, rate)
+        assertEquals(0.0, rmsDb(run(stage(), lows), rate / 2, rate) - rmsDb(lows, rate / 2, rate), 0.6)
+
+        val highs = AutoMixSignals.sine(8_000.0, 1.0, rate)
+        assertEquals(0.0, rmsDb(run(stage(), highs), rate / 2, rate) - rmsDb(highs, rate / 2, rate), 0.6)
+    }
+
+    @Test
+    fun echoAutomation_addsDelayedTailAfterTrigger() {
+        val stage = DeckEqStage().apply {
+            schedule(
+                bass = null,
+                treble = null,
+                echo = EchoAutomation(atUs = 400_000L, delayUs = 250_000L, maxWet = 0.55f, feedback = 0.5f, rampUs = 100_000L),
+            )
+        }
+        val input = FloatArray(rate * 2)
+        // High-mid burst at 200ms..350ms; echo should land at 450ms..600ms and repeat at 700ms+.
+        val burst = AutoMixSignals.sine(1_200.0, 0.15, rate, amp = 0.4)
+        burst.copyInto(input, (0.20 * rate).toInt())
+        val out = run(stage, input)
+        val tailRms = rmsDb(out, (0.50 * rate).toInt(), (0.80 * rate).toInt())
+        assertTrue("expected echo tail energy, got $tailRms dB", tailRms > -35.0)
+        assertTrue("echo output must stay bounded", out.maxOf { kotlin.math.abs(it) } <= 1.5f)
     }
 }

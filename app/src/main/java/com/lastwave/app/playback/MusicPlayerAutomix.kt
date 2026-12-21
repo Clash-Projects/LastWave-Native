@@ -524,6 +524,48 @@ internal fun MusicPlayer.updateBitPerfectState() {
      * (bit-perfect, USB exclusive) suspend it automatically; ending the mode
      * re-pushes the user's DSP prefs (collectors only fire on change).
      */
+    /**
+     * Proactively pre-analyses the next few resolved tracks in the queue and, when
+     * Smart DJ Queue Order is enabled with shuffle, swaps the strongest harmonic/BPM
+     * match into the upcoming slot before standby arms.
+     */
+    @MainThread
+internal fun MusicPlayer.updateAutoMixQueueAndPreAnalysis(currentTrack: PlayableTrack?) {
+        val autoMix = autoMixCoordinator.get()
+        if (!autoMix.isEnabled || autoMix.isBlending || hotSwapActive) return
+        if (player.mediaItemCount <= 1 || player.repeatMode == Player.REPEAT_MODE_ONE) return
+        var cursor = player.nextMediaItemIndex
+        var count = 0
+        val upcoming = ArrayList<Triple<Int, PlayableTrack, MediaItem>>(3)
+        while (cursor != C.INDEX_UNSET && cursor in 0 until player.mediaItemCount && count < 3) {
+            val item = player.getMediaItemAt(cursor)
+            if (item.localConfiguration?.uri?.scheme != "lastwave") {
+                item.toPlayableTrack()?.let { upcoming += Triple(cursor, it, item) }
+            }
+            cursor = player.currentTimeline.getNextWindowIndex(cursor, player.repeatMode, player.shuffleModeEnabled)
+            if (cursor == player.currentMediaItemIndex) break
+            count++
+        }
+        if (upcoming.isEmpty()) return
+        autoMix.preAnalyzeQueue(upcoming.map { it.second to it.third })
+        if (player.shuffleModeEnabled && !crossfadeStandbyArmed && currentTrack != null) {
+            val currentItem = player.currentMediaItem ?: return
+            val betterIndex = autoMix.chooseSmartNextIndex(currentTrack, currentItem, upcoming) ?: return
+            val order = currentPlayOrder(player).toMutableList()
+            val curPos = order.indexOf(player.currentMediaItemIndex)
+            val targetPos = order.indexOf(betterIndex)
+            if (curPos >= 0 && targetPos > curPos + 1) {
+                val tmp = order[curPos + 1]
+                order[curPos + 1] = order[targetPos]
+                order[targetPos] = tmp
+                runCatching {
+                    player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
+                    refresh(player)
+                }
+            }
+        }
+    }
+
 internal fun MusicPlayer.updateSystemEffectsState() {
         // nativeBitPerfectApplied only says the last request stuck, including a request to turn
         // bypass OFF; counting that as a bypass route hid the session on the normal mixer route.

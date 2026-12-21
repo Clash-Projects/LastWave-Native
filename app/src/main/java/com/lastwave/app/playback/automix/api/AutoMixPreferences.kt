@@ -31,6 +31,7 @@ data class AutoMixSettings(
     val targetDurationSeconds: Int = 12, // 12s..30s, default 12s
     val spectralFilterSweepsEnabled: Boolean = true,
     val thermalProfile: ThermalProfile = ThermalProfile.BALANCED,
+    val smartQueueOrderEnabled: Boolean = false,
 )
 
 internal val Context.autoMixDataStore by preferencesDataStore(name = "automix_prefs")
@@ -46,6 +47,7 @@ class AutoMixPreferences @Inject constructor(
         val TARGET_SECONDS = intPreferencesKey("automix_target_seconds")
         val SPECTRAL_SWEEPS = booleanPreferencesKey("automix_spectral_sweeps")
         val THERMAL_PROFILE = stringPreferencesKey("automix_thermal_profile")
+        val SMART_QUEUE_ORDER = booleanPreferencesKey("automix_smart_queue_order")
     }
 
     val settings: Flow<AutoMixSettings> = context.autoMixDataStore.data.map { prefs ->
@@ -65,6 +67,7 @@ class AutoMixPreferences @Inject constructor(
             targetDurationSeconds = (prefs[Keys.TARGET_SECONDS] ?: 12).coerceIn(12, 30),
             spectralFilterSweepsEnabled = prefs[Keys.SPECTRAL_SWEEPS] ?: true,
             thermalProfile = profile,
+            smartQueueOrderEnabled = prefs[Keys.SMART_QUEUE_ORDER] ?: false,
         )
     }.flowOn(Dispatchers.IO)
 
@@ -89,5 +92,9 @@ class AutoMixPreferences @Inject constructor(
 
     suspend fun setThermalProfile(profile: ThermalProfile) {
         context.autoMixDataStore.edit { it[Keys.THERMAL_PROFILE] = profile.name }
+    }
+
+    suspend fun setSmartQueueOrderEnabled(enabled: Boolean) {
+        context.autoMixDataStore.edit { it[Keys.SMART_QUEUE_ORDER] = enabled }
     }
 }

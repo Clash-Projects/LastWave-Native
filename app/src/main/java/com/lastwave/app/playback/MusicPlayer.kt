@@ -2531,6 +2531,7 @@ class MusicPlayer @Inject constructor(
                                 }
                             }
 
+                            updateAutoMixQueueAndPreAnalysis(_state.value.current)
                             // Only the decoded stream length may time a mix:
                             // catalog metadata can describe another edit of the
                             // song and opened the blend halfway through it.

@@ -1032,6 +1032,10 @@ class SettingsViewModel @Inject constructor(
             autoMixPreferences.setThermalProfile(profile)
         }
 
+    fun setAutoMixSmartQueueOrder(enabled: Boolean) = launchSettingsAction("update automix smart queue") {
+        autoMixPreferences.setSmartQueueOrderEnabled(enabled)
+    }
+
     fun setAutoplaySimilarEnabled(enabled: Boolean) = launchSettingsAction("update autoplay") {
         settingsPreferences.setAutoplaySimilarEnabled(enabled)
     }

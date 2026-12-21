@@ -9,14 +9,15 @@ import java.io.File
 import java.security.MessageDigest
 
 /** Bump when analysis output changes meaning: older files are then ignored, never misread. */
-const val ANALYSIS_VERSION = 2
+const val ANALYSIS_VERSION = 3
 
 @Serializable
 data class VocalSpan(val startMs: Long, val endMs: Long)
 
 /**
- * Analysis of one exact stream. Only the windows a transition uses are
- * decoded: the first and last [AcousticSignatureExtractor.WINDOW_MS].
+ * Analysis of one exact stream. Primarily decodes the first and last
+ * [AcousticSignatureExtractor.WINDOW_MS], with an optional mid-track fallback
+ * when an intro or outro is beatless/ambient.
  * A null field means "not known", never a guessed default.
  */
 @Serializable
@@ -26,8 +27,9 @@ data class AcousticSignature(
     val durationMs: Long,
     val intro: WindowAnalysis?,
     val outro: WindowAnalysis?,
-    /** From synced lyrics only; null when the song has none. */
+    /** From synced lyrics, or spectral vocal-activity fallback when [vocalsInferred] is true. */
     val vocals: List<VocalSpan>?,
+    val vocalsInferred: Boolean = false,
 ) {
     /** Null when unknown. */
     fun hasVocalsBetween(fromMs: Long, toMs: Long): Boolean? =

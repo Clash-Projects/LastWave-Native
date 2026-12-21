@@ -13,6 +13,7 @@ import com.lastwave.app.playback.automix.analysis.AnalysisInput
 import com.lastwave.app.playback.automix.analysis.WindowAnalysis
 import com.lastwave.app.playback.automix.api.AutoMixPreferences
 import com.lastwave.app.playback.automix.api.AutoMixSettings
+import com.lastwave.app.playback.automix.api.ThermalProfile
 import com.lastwave.app.playback.automix.api.MixShape
 import com.lastwave.app.playback.automix.api.BlendPhase
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
@@ -299,10 +300,24 @@ class DualDeckTransportCoordinator @Inject constructor(
         plan.bassSwapAtMs?.let { swapAt ->
             val rampUs = plan.bassSwapRampMs * 1000
             val swapInUs = plan.incomingTimeFor(swapAt) * 1000
-            outSink?.eq?.schedule(bass = EqAutomation(swapAt * 1000, 1f, 0f, rampUs), treble = null)
+            val outMid = if (plan.midScoopActive) {
+                EqAutomation(swapAt * 1000, 1f, 0.25f, (plan.endOutMs - swapAt).coerceAtLeast(500L) * 1000)
+            } else null
+            val outEcho = if (plan.echoOutAtMs != null && settings.thermalProfile != ThermalProfile.ECO) {
+                EchoAutomation(atUs = plan.echoOutAtMs * 1000, delayUs = plan.echoOutDelayMs * 1000)
+            } else null
+            outSink?.eq?.schedule(
+                bass = EqAutomation(swapAt * 1000, 1f, 0f, rampUs),
+                treble = null,
+                mid = outMid,
+                echo = outEcho,
+            )
             // The incoming song enters on its mids: highs open over the first
             // half, the bass arrives on the swap downbeat.
             val trebleOpens = plan.shape == MixShape.BASS_SWAP
+            val inMid = if (plan.midScoopActive) {
+                EqAutomation(plan.cueInMs * 1000, 0.25f, 1f, (swapInUs - plan.cueInMs * 1000).coerceAtLeast(1L))
+            } else null
             inSink?.eq?.schedule(
                 bass = EqAutomation(swapInUs, 0f, 1f, (rampUs * plan.tempoRatio).toLong()),
                 treble = if (trebleOpens) {
@@ -310,6 +325,7 @@ class DualDeckTransportCoordinator @Inject constructor(
                 } else {
                     null
                 },
+                mid = inMid,
             )
         }
         if (plan.beatLocked) {
@@ -354,7 +370,7 @@ class DualDeckTransportCoordinator @Inject constructor(
         } else null
         val level = LevelGuide(active.outgoingTaps?.level, active.incomingTaps?.level)
         while (scope.isActive) {
-            delay(TICK_MS)
+            delay(tickIntervalMs())
             if (transportPaused) {
                 lock?.reset()
                 continue
@@ -536,10 +552,44 @@ class DualDeckTransportCoordinator @Inject constructor(
         runCatching { owned.first.playbackParameters = owned.second }
     }
 
+    private fun tickIntervalMs(): Long = when (settings.thermalProfile) {
+        ThermalProfile.ECO -> 35L
+        ThermalProfile.BALANCED -> TICK_MS
+        ThermalProfile.PERFORMANCE -> 15L
+    }
+
+    /** Pre-analyses upcoming queue tracks according to [ThermalProfile]. */
+    fun preAnalyzeQueue(upcoming: List<Pair<PlayableTrack, MediaItem>>) {
+        if (!isEnabled || hardwareBypass || jamActive || session != null) return
+        val limit = when (settings.thermalProfile) {
+            ThermalProfile.ECO -> 1
+            ThermalProfile.BALANCED -> 2
+            ThermalProfile.PERFORMANCE -> 3
+        }
+        for ((track, item) in upcoming.take(limit)) {
+            requestAnalysis(analysisKey(item), track, item)
+        }
+    }
+
+    /** Picks a better next track index when smart DJ queue ordering is enabled, or null to keep order. */
+    fun chooseSmartNextIndex(
+        currentTrack: PlayableTrack,
+        currentItem: MediaItem,
+        candidates: List<Triple<Int, PlayableTrack, MediaItem>>,
+    ): Int? {
+        if (!isEnabled || !settings.smartQueueOrderEnabled || settings.thermalProfile == ThermalProfile.ECO) return null
+        if (hardwareBypass || jamActive || session != null) return null
+        val outSig = analyzer.signature(analysisKey(currentItem)) ?: return null
+        val scored = candidates.map { (idx, track, item) ->
+            Triple(idx, track, analyzer.signature(analysisKey(item)))
+        }
+        return ContinuousDjQueuePlanner.pickBestNextIndex(currentTrack, outSig, scored)
+    }
+
     private fun requestAnalysis(key: String, track: PlayableTrack, item: MediaItem) {
         if (analyzer.isSettled(key)) return
         val input = analysisInput?.invoke(item) ?: return
-        analyzer.request(key, track, input)
+        analyzer.request(key, track, input, allowMidFallback = settings.thermalProfile != ThermalProfile.ECO)
     }
 
     private fun publishPlan(next: PlayableTrack) {

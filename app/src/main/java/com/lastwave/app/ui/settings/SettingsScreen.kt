@@ -1129,6 +1129,18 @@ fun SettingsScreen(
                                     position = position,
                                 )
                             }
+                            add { position ->
+                                SettingsToggleCard(
+                                    icon = Icons.Rounded.QueueMusic,
+                                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    title = "Smart DJ queue order",
+                                    subtitle = "Pick the best BPM & harmonic match next when shuffle is active",
+                                    checked = hfSettings.smartQueueOrderEnabled,
+                                    onCheckedChange = viewModel::setAutoMixSmartQueueOrder,
+                                    position = position,
+                                )
+                            }
                         }
                         add { position ->
                             SettingsToggleCard(
