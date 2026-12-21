@@ -49,6 +49,8 @@ data class ThemePrefs(
     val liquidGlass: Boolean = false,
     /** Optional compact Material 3 floating dock instead of the standard bottom tabs. */
     val md3NavBar: Boolean = false,
+    /** Optional Kyant0 refractive liquid glass floating bottom tabs navigation bar. */
+    val liquidTabsNavBar: Boolean = false,
     /** Whether bottom navigation tabs are completely hidden. */
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
@@ -72,6 +74,7 @@ class ThemePreferences @Inject constructor(
         val AMOLED = booleanPreferencesKey("lw_amoled")
         val LIQUID_GLASS = booleanPreferencesKey("lw_liquidGlass")
         val MD3_NAV_BAR = booleanPreferencesKey("lw_md3NavBar")
+        val LIQUID_TABS_NAV_BAR = booleanPreferencesKey("lw_liquidTabsNavBar")
         val HIDE_NAV_TABS = booleanPreferencesKey("lw_hideNavTabs")
         val UI_HAPTICS = booleanPreferencesKey("lw_ui_haptics")
         val LASTWAVE_THEME = booleanPreferencesKey("lw_lastwave_theme")
@@ -91,6 +94,7 @@ class ThemePreferences @Inject constructor(
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
                 liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: false,
                 md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
+                liquidTabsNavBar = p.readSafely(Keys.LIQUID_TABS_NAV_BAR) ?: false,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
                 lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
@@ -162,6 +166,10 @@ class ThemePreferences @Inject constructor(
 
     suspend fun setMd3NavBar(enabled: Boolean) {
         dataStore.edit { it[Keys.MD3_NAV_BAR] = enabled }
+    }
+
+    suspend fun setLiquidTabsNavBar(enabled: Boolean) {
+        dataStore.edit { it[Keys.LIQUID_TABS_NAV_BAR] = enabled }
     }
 
     suspend fun setHideNavTabs(enabled: Boolean) {
