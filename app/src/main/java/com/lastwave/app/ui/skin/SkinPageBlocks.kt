@@ -104,6 +104,7 @@ import com.lastwave.app.ui.common.PlaylistCover
 
 // A list inside a card, row or column is drawn whole, so it has to stay short.
 private const val MAX_NESTED_TILES = 12
+private const val MAX_NESTED_SHELVES = 4
 
 /** One block of a skin's page. [inset] is the page's side margin, 0 inside another block. */
 @Composable
@@ -163,11 +164,24 @@ internal fun SkinPageBlockView(block: SkinPageBlock, scope: SkinPageScope, inset
         }
         SkinPageBlockType.HEADER -> scope.subject?.let { SkinSubjectHeader(it, block, scope, outer) }
         SkinPageBlockType.BIO -> scope.subject?.bio?.takeIf { it.isNotBlank() }?.let { SkinBio(it, block, outer) }
+        SkinPageBlockType.FEED -> Column(Modifier.fillMaxWidth()) { scope.feedShelves.take(MAX_NESTED_SHELVES).forEach { SkinFeedShelf(it, scope) } }
+        SkinPageBlockType.SPEEDDIAL -> SkinSpeedDial(scope, Modifier.fillMaxWidth().padding(vertical = 6.dp))
+        SkinPageBlockType.EXPLORE -> SkinExplore(outer)
+        SkinPageBlockType.LIVESEARCH -> SkinLiveSearch(block, scope, outer)
+        SkinPageBlockType.ARTIST -> SkinArtistBanner(block, scope, outer)
+        SkinPageBlockType.SETTINGS_SEARCH -> SkinSettingsSearch(block, scope, outer)
+        SkinPageBlockType.SETTINGS_CATEGORIES -> SkinSettingsCategories(scope, outer)
+        SkinPageBlockType.SETTINGS_ITEM -> SkinSettingItemView(block, scope, outer)
+        SkinPageBlockType.LYRICS -> SkinPageLyrics(block, scope, outer)
+        SkinPageBlockType.SHADER -> SkinPageShader(block, scope, outer)
+        SkinPageBlockType.BLUR -> SkinBlurBand(block, scope, outer)
+        SkinPageBlockType.PLAYER -> SkinPagePlayer(block, scope, outer)
+        SkinPageBlockType.STYLES -> SkinStyles(scope, outer)
     }
 }
 
 @Composable
-private fun SkinPageBlock.shape(default: Float): Shape = corner?.let { RoundedCornerShape(it.dp) } ?: SkinCornerShape(default.dp)
+internal fun SkinPageBlock.shape(default: Float): Shape = corner?.let { RoundedCornerShape(it.dp) } ?: SkinCornerShape(default.dp)
 
 @Composable
 private fun SkinBlockText(block: SkinPageBlock, scope: SkinPageScope, style: TextStyle, bold: Boolean, modifier: Modifier) {
@@ -227,7 +241,7 @@ private fun SkinTabs(block: SkinPageBlock, scope: SkinPageScope, modifier: Modif
 
 /** On the Search page a working field with a chip for each kind of result the page lists; elsewhere a button that opens it. */
 @Composable
-private fun SkinSearchBar(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
+internal fun SkinSearchBar(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
     val hint = block.text.ifBlank { stringResource(R.string.search_hint_yt) }
     val search = scope.search
     val state = scope.searchState
@@ -287,7 +301,7 @@ private fun SkinPageBlock.resultKinds(): List<SkinPageBlockType> =
     if (source == SkinSource.RESULTS) listOf(type) else children.flatMap { it.resultKinds() }
 
 @Composable
-private fun SkinPlaying(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
+internal fun SkinPlaying(block: SkinPageBlock, scope: SkinPageScope, modifier: Modifier) {
     val track = scope.current ?: return
     val fill = block.fill?.toColor()
     Surface(
@@ -556,7 +570,7 @@ private fun SkinTileCover(tile: SkinTile, type: SkinPageBlockType, modifier: Mod
 
 /** A cover whose address is known, or the kind's icon without one. */
 @Composable
-private fun SkinUrlCover(url: String?, icon: ImageVector, modifier: Modifier) {
+internal fun SkinUrlCover(url: String?, icon: ImageVector, modifier: Modifier) {
     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), Alignment.Center) {
         if (url.isNullOrBlank()) {
             Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.fillMaxSize(0.42f))

@@ -422,7 +422,7 @@ object SkinParser {
     }
 
     /** `"shaders/crt.agsl"` or `{ "file": ..., "animated": true, "uniforms": { "amount": 0.4 } }`. */
-    private fun shader(element: JsonElement?): SkinShaderRef? {
+    internal fun shader(element: JsonElement?): SkinShaderRef? {
         val o = element as? JsonObject
         val file = sanitizePath(o?.string("file") ?: (element as? JsonPrimitive)?.contentOrNull) ?: return null
         if (!file.endsWith(".agsl", ignoreCase = true)) return null

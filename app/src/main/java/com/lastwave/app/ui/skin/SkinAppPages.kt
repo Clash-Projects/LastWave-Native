@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.feed.FeedData
+import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.search.SearchTab
 import com.lastwave.app.data.skin.Skin
@@ -89,7 +90,7 @@ internal fun SkinPageSlot(
     original: @Composable () -> Unit,
 ) {
     val skin = LocalSkin.current
-    val page = skin?.pages?.firstOrNull { it.replace == replace }
+    val page = skin?.pages?.firstOrNull { it.replace == replace && it.applies(skin) }
     if (skin == null || page == null || remember(skin, page) { page.visibleBlocks(skin).isEmpty() }) {
         original()
         return
@@ -138,6 +139,9 @@ internal class SkinPageScope(
     val page: SkinAppPage,
     val subject: SkinSubject?,
     val feed: FeedData?,
+    /** Home's own feed model; null on other pages. */
+    val feedModel: FeedViewModel?,
+    val feedShelves: List<HomeShelf>,
     val search: SearchViewModel?,
     val searchState: SearchUiState?,
     val data: SkinPagesViewModel,
@@ -205,28 +209,39 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
     val player = LocalMusicPlayer.current
     val playback by player.listPlaybackState.collectAsStateWithLifecycle()
     val subject = (state as? SkinSubjectState.Ready)?.subject
-    val search = if (page.replace == SkinReplace.SEARCH) hiltViewModel<SearchViewModel>() else null
+    val wantsSearch = remember(page) { page.replace == SkinReplace.SEARCH || page.blocks.any { it.has(SkinPageBlockType.LIVESEARCH) } }
+    val search = if (wantsSearch) hiltViewModel<SearchViewModel>() else null
     val searchState = search?.uiState?.collectAsStateWithLifecycle()?.value
     var menuTrack by remember { mutableStateOf<PlayableTrack?>(null) }
+    val feedNeeded = remember(page) {
+        page.blocks.any { it.uses(SkinSource.FEED) || it.has(SkinPageBlockType.FEED) || it.has(SkinPageBlockType.SPEEDDIAL) }
+    }
+    val feedModel: FeedViewModel? = if (feedNeeded && page.replace == SkinReplace.HOME) hiltViewModel<FeedViewModel>() else null
+    val feed = pageFeed(feedNeeded, feedModel, data)
+    val feedShelves = if (remember(page) { page.blocks.any { it.has(SkinPageBlockType.FEED) } }) homeShelves(feed, feedModel) else emptyList()
     val scope = SkinPageScope(
-        skin, page, subject, pageFeed(page, data), search, searchState, data, player, playback.current, playback.isPlaying,
+        skin, page, subject, feed, feedModel, feedShelves, search, searchState, data, player, playback.current, playback.isPlaying,
         LocalSkinNavigate.current, onBack, openMenu = { menuTrack = it },
     )
     val blocks = remember(skin, page) { page.visibleBlocks(skin) }
     // Read here, not inside the list: each song of a long list is then its own lazy row.
     val tiles = blocks.mapIndexed { at, block -> key(at, block) { skinTiles(block, scope) } }
 
+    // An edge-to-edge page lets a picture-like first block run under the status bar; anything else keeps clear of it.
+    val bleed = page.edge && blocks.firstOrNull()?.type in BleedBlocks
     val content: @Composable (Dp) -> Unit = { top ->
         Box(Modifier.fillMaxSize()) {
             SkinPageBackground(scope)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().adaptiveContentWidth().align(Alignment.TopCenter),
                 // Past the corner button too, so it never sits on the last row for good.
-                contentPadding = PaddingValues(top = top + 8.dp, bottom = bottom + 64.dp),
+                contentPadding = PaddingValues(top = if (bleed) 0.dp else top + 8.dp, bottom = bottom + 64.dp),
             ) {
                 blocks.forEachIndexed { at, block ->
                     val list = tiles[at].orEmpty()
                     when {
+                        bleed && at == 0 -> item { SkinPageBlockView(block, scope) }
+                        block.type == SkinPageBlockType.FEED -> items(feedShelves) { SkinFeedShelf(it, scope) }
                         block.type.isList && list.isEmpty() -> Unit
                         block.type.isList && block.layout == SkinListLayout.ROW -> item { SkinTileStrip(block, list, scope, 16.dp) }
                         block.type.isList -> {
@@ -293,19 +308,33 @@ private fun SkinPageBackground(scope: SkinPageScope) {
 
 /** Home loads the feed as its own page does; any other page shows the copy already loaded. */
 @Composable
-private fun pageFeed(page: SkinAppPage, data: SkinPagesViewModel): FeedData? {
-    val needed = remember(page) { page.blocks.any { it.uses(SkinSource.FEED) } }
+private fun pageFeed(needed: Boolean, model: FeedViewModel?, data: SkinPagesViewModel): FeedData? {
     if (!needed) return null
-    if (page.replace != SkinReplace.HOME) return remember { data.cachedFeed() }
-    val feed: FeedViewModel = hiltViewModel()
-    LifecycleResumeEffect(Unit) {
-        feed.onVisible()
+    if (model == null) return remember { data.cachedFeed() }
+    LifecycleResumeEffect(model) {
+        model.onVisible()
         onPauseOrDispose { }
     }
-    return feed.uiState.collectAsStateWithLifecycle().value.feedData
+    return model.uiState.collectAsStateWithLifecycle().value.feedData
 }
 
 private fun SkinPageBlock.uses(source: SkinSource): Boolean = this.source == source || children.any { it.uses(source) }
+
+private fun SkinPageBlock.has(type: SkinPageBlockType): Boolean = this.type == type || children.any { it.has(type) }
+
+private val BleedBlocks = setOf(
+    SkinPageBlockType.PICTURE, SkinPageBlockType.ARTIST, SkinPageBlockType.BLUR, SkinPageBlockType.SHADER, SkinPageBlockType.COVER,
+)
+
+/** The shelves Home shows: its first page, then the ones it loaded since, without those the user hid. */
+@Composable
+private fun homeShelves(feed: FeedData?, model: FeedViewModel?): List<HomeShelf> {
+    val paged = model?.uiState?.collectAsStateWithLifecycle()?.value?.pagedShelves.orEmpty()
+    val hidden = model?.ytMusicHiddenSections?.collectAsStateWithLifecycle()?.value.orEmpty()
+    return remember(feed, paged, hidden) {
+        (feed?.nativeShelves.orEmpty() + paged).distinctBy { it.title }.filter { it.items.isNotEmpty() && it.title !in hidden }
+    }
+}
 
 /** Null while a list is still loading; empty for blocks that are no list. */
 @Composable
@@ -336,7 +365,7 @@ internal val SkinPageBlockType.searchTab: SearchTab
         else -> SearchTab.TRACKS
     }
 
-private fun SearchUiState.tiles(type: SkinPageBlockType): List<SkinTile> = if (tab != type.searchTab) emptyList() else results.mapNotNull {
+internal fun SearchUiState.tiles(type: SkinPageBlockType): List<SkinTile> = if (tab != type.searchTab) emptyList() else results.mapNotNull {
     when (type) {
         SkinPageBlockType.ALBUMS -> albumTile(it.name, it.artist.orEmpty(), it.artworkUrl, it.entityId, subtitle = it.subtitle ?: it.artist.orEmpty())
         SkinPageBlockType.ARTISTS ->

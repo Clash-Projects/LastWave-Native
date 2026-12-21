@@ -2,11 +2,16 @@ package com.lastwave.app.ui.skin
 
 import android.util.Log
 import androidx.compose.runtime.Immutable
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.feed.FeedData
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.local.db.DownloadedTrackDao
+import com.lastwave.app.data.local.readSafely
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.SongPlayStatsEntity
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
@@ -15,6 +20,7 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.skin.SkinPageBlockType
+import com.lastwave.app.data.skin.SkinSettingItem
 import com.lastwave.app.data.skin.SkinSource
 import com.lastwave.app.data.skin.SkinStore
 import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
@@ -25,6 +31,7 @@ import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.toPlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
@@ -36,6 +43,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** One song, album, artist or playlist in a skin's list. A tap plays [track] or opens [route]. */
@@ -51,6 +59,10 @@ data class SkinTile(
     val playlist: SavedPlaylist? = null,
 )
 
+/** The artist a page shows when none is open: the one played most, with their most played songs. */
+@Immutable
+data class SkinArtistPick(val name: String, val artworkUrl: String?, val tracks: List<PlayableTrack>)
+
 /** Feeds a skin's pages from what the app already keeps: library, downloads, listening history and queue. */
 @HiltViewModel
 class SkinPagesViewModel @Inject constructor(
@@ -62,6 +74,7 @@ class SkinPagesViewModel @Inject constructor(
     private val feedRepository: FeedRepository,
     private val musicPlayer: MusicPlayer,
     private val skinStore: SkinStore,
+    private val dataStore: DataStore<Preferences>,
 ) : ViewModel() {
 
     private val saved = playlistRepository.playlists.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
@@ -74,6 +87,32 @@ class SkinPagesViewModel @Inject constructor(
 
     /** The same as picking it in the skin's settings: saved, and the whole app follows. */
     fun pick(skinId: String, setting: String, value: String) = viewModelScope.launch { skinStore.setSetting(skinId, setting, value) }
+
+    fun setPlayer(skinId: String, player: String, variant: String?) = viewModelScope.launch {
+        withContext(NonCancellable) { skinStore.setPlayer(skinId, player, variant) }
+    }
+
+    val topArtist: Flow<SkinArtistPick?> = stats.map { local ->
+        local.topArtists.firstOrNull()?.let { top ->
+            SkinArtistPick(
+                top.name,
+                top.artworkUrl,
+                local.topTracks.filter { it.artist.equals(top.name, ignoreCase = true) }.map {
+                    PlayableTrack(it.name, it.artist, album = it.album.ifBlank { null }, artworkUrl = it.artworkUrl, videoId = it.videoId)
+                },
+            )
+        }
+    }
+
+    fun flag(item: SkinSettingItem): Flow<Boolean> =
+        dataStore.data.map { it.readSafely(booleanPreferencesKey(item.key)) ?: item.default }
+            .catch { Log.w(TAG, "could not read ${item.look}", it) }
+            .distinctUntilChanged()
+
+    // Written like a change by hand, so a skin's own `looks` value gives way to it.
+    fun setFlag(item: SkinSettingItem, on: Boolean) = viewModelScope.launch {
+        runCatching { dataStore.edit { it[booleanPreferencesKey(item.key)] = on } }.onFailure { Log.w(TAG, "could not set ${item.look}", it) }
+    }
 
     /** The home feed as last loaded; pages other than Home show it without starting a load of their own. */
     fun cachedFeed(): FeedData? = feedRepository.getCachedFeed()

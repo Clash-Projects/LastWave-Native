@@ -29,6 +29,9 @@ artist or playlist.
 | `id` | letters, digits, `-` and `_` |
 | `title` | shown in the header, 48 characters; empty takes the open album's, artist's or playlist's name |
 | `replace` | `home`, `library`, `album`, `artist`, `playlist`, `search`; leave it out for a page of its own |
+| `when` | with `replace`: the page stands in only while this holds, like a block's `when` (`$night`, `$look=list`). A `when` that cannot be read drops the page. Several pages may replace the same one; the first whose `when` holds wins |
+| `edge` | `true` draws the page edge to edge: when the first block is a `picture`, `artist`, `blur`, `shader` or `cover` it runs full width under the status bar (and under the header, if shown); any other first block keeps clear of the status bar |
+| `inSettings` | `true` lists a page of its own as a row under **From your skin** on the first page of Settings |
 | `header` | `false` hides the header bar |
 | `background` | like the player's `background` (`color`, `gradient`, `image`, `artwork`) |
 | `blocks` | up to 60 |
@@ -59,6 +62,19 @@ Every block can have `when`, which shows it only while a setting fits: `$extra`,
 | `stats` | plays, hours, songs and artists from your listening history | |
 | `songs`, `albums`, `artists`, `playlists` | a list | `source`, `layout` (`list`, `grid`, `row`), `columns` (2 to 6), `limit` (1 to 500), `covers`, `corner`, `text` (title), `height` (tile width in a `row`) |
 | `cover`, `header`, `bio` | the open album's, artist's or playlist's cover; its title, subtitle, details with play and shuffle; the artist's bio | `height`, `corner`, `align`, `covers` |
+| `feed` | Home's feed shelves as Home draws them: on a Home page the live ones (with those loaded further down Home since), elsewhere the copy Home last loaded. Shelves hidden in Home sections stay hidden | |
+| `speeddial` | Home's quick access tiles; a tap does what it does on Home. Mixes made on the spot need Home's feed, so they only show on a Home page | |
+| `explore` | Home's moods and genres mosaic, with its link to all of them | |
+| `livesearch` | a search field with up to 8 songs it finds as you type; a tap plays the song with similar ones after it. With one on the page, `search` blocks there are a field too | `text` (hint), `corner`, `covers` |
+| `artist` | a banner with the artist's picture, name and play: the open artist on an artist page, elsewhere the one you play most (tap opens them; play plays your most played songs of theirs) | `height` (240), `corner`, `color` |
+| `settings.search` | a search over the app's settings; a result opens Settings at it | `text` (hint), `corner` |
+| `settings.categories` | the sections of the first page of Settings, each opening Settings there | |
+| `settings.item` | one of the app's look switches, flipped in place | `setting`: a `looks` name that is `true`/`false` (see [looks](looks.md)): `pureBlack`, `glass`, `menuBlur`, `lyricsCentered`...; `text` (label) |
+| `lyrics` | the playing song's lyrics as the player loaded them, in the skin's lyrics look; they move only while the song plays | `height` (320), `color` |
+| `shader` | a skin shader in a box, over a picture if given (see shaders) | `shader` (like an element's), `image`, `height` (200), `corner` |
+| `blur` | a band of the open or playing cover, or `image`, blurred, with `text` over it | `image`, `blur` (0 to 100, 24), `height` (120), `text`, `color`, `align`, `corner` |
+| `player` | the skin's own mini player (`miniPlayer`) as a preview; a tap opens the player. Without a `miniPlayer` it is the `nowplaying` card | |
+| `styles` | chips for the skin's players and the picked one's sub-styles, the same as **Player style**; hidden when there is nothing to pick | |
 
 `cover`, `header` and `bio` only work on album, artist and playlist pages. Cards, rows and columns nest four deep
 and hold up to 12 blocks; a list inside one shows at most 12 items.
@@ -77,7 +93,11 @@ copy Home last loaded. A source a list cannot have on that page drops the block.
 from there (a queue song jumps to it, a search result starts a radio like Search does); a long press opens the
 song menu.
 
-Not offered as blocks: podcast episodes, lyrics and charts.
+Not offered as blocks: charts, and podcast episodes outside the feed's own shelves.
+
+`settings.item` takes only the app's on/off looks: a switch can't set a colour or a choice half-way, and nothing
+about accounts, playback or privacy is on that list. Flipping one counts as the user's own change, so it stays
+when a skin that set the same look goes off.
 
 ### Where `go` can lead
 
