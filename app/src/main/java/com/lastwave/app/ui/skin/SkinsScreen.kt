@@ -215,6 +215,7 @@ fun SkinsScreen(
                         )
                     }
                     SkinCodeRow(skin)
+                    SkinPlayersRow(skin)
                 }
             }
             if (installed.isEmpty()) {

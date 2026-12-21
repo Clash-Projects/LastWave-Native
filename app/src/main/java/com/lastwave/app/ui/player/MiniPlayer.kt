@@ -497,7 +497,7 @@ internal fun MiniPlayer(
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             )
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = (skinMini?.margin ?: 14f).dp)
             .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
             .widthIn(max = 680.dp)
             .fillMaxWidth()
@@ -610,6 +610,7 @@ internal fun MiniPlayer(
                 onToggle = onToggle,
                 onPrevious = onPrevious,
                 onNext = onNext,
+                onExpand = onExpand,
                 modifier = Modifier
                     .fillMaxWidth()
                     .collapseHeight(skinMini.height.dp, minOf(skinMini.height, 56f).dp, compactProgress)

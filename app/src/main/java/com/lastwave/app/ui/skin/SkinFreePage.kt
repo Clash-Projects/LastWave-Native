@@ -90,11 +90,12 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
     val run: (() -> Unit)? = when {
         element.menu.isNotEmpty() -> { { menuOpen = true } }
         element.toggle != null -> { { page.toggle(element.toggle) } }
+        element.go != null -> { { page.go(element.go) } }
         element.action != null -> { { page.run(element.action) } }
         else -> null
     }
     val onTap = run?.let { tap -> { sounds?.play(SkinSound.TAP); tap() } }
-    val label = element.action?.let { actionLabel(it, page) } ?: element.toggle
+    val label = element.action?.let { actionLabel(it, page) } ?: element.toggle ?: element.go?.let { page.goLabel(it) }
     Box(
         (slot?.sizeInContainer(element, element.pageWidth(page.spec), LocalSkinArea.current)
             ?: Modifier.placeOnPage(element, element.pageWidth(page.spec)))
@@ -119,11 +120,12 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 element.menu.forEach { item ->
                     DropdownMenuItem(
-                        text = { Text(item.action?.let { actionLabel(it, page) } ?: item.toggle.orEmpty()) },
+                        text = { Text(item.action?.let { actionLabel(it, page) } ?: item.toggle ?: item.go?.let { page.goLabel(it) }.orEmpty()) },
                         onClick = {
                             menuOpen = false
                             item.action?.let { page.run(it) }
                             item.toggle?.let { page.toggle(it) }
+                            item.go?.let { page.go(it) }
                         },
                     )
                 }

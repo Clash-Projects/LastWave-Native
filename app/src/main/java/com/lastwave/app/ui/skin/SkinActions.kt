@@ -113,6 +113,9 @@ internal class SkinActions {
     var orientation by mutableStateOf<Int?>(null)
 
     var volumeBeforeMute = 0.75f
+
+    /** A `sheet:<id>` or `page:<id>` to open, or the player picker; see [SkinGoHost]. */
+    var go by mutableStateOf<String?>(null)
 }
 
 internal fun SkinPage.perform(action: SkinAction) {
@@ -217,6 +220,7 @@ internal fun SkinActionHost(page: SkinPage) {
             playableTrack = track,
             onDismiss = done,
             onPlayInLastWave = { player.play(track, sourceLabel = page.state.sourceLabel) },
+            skinRows = { dismiss -> SkinMenuRows(page, dismiss) },
         )
         SkinAction.DETAILS -> TrackDetailsSheet(
             title = track.title,
