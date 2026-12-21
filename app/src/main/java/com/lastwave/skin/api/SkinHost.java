@@ -14,4 +14,16 @@ public interface SkinHost {
 
     /** Runs "play", "next" and so on, once, and only right after the user tapped the surface. */
     void runAction(String action);
+
+    /**
+     * 2 for this API. Older LastWave has neither this nor {@link #setFrameRate}: code that must run
+     * there too calls them inside a catch of LinkageError.
+     */
+    int version();
+
+    /**
+     * Frames a second wanted while music plays, 1 to 60; 30 until asked. LastWave may give fewer,
+     * for example with battery saver on.
+     */
+    void setFrameRate(int fps);
 }

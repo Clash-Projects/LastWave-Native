@@ -65,9 +65,9 @@ internal class SkinCodeClient(private val context: Context, private val size: In
     }
 
     /**
-     * Runs [dex] until cancelled, asking for one frame at a time while [active] and otherwise
-     * only after a [send]. Returns true if the code crashed or hung, false if the phone could
-     * not start a sandbox at all.
+     * Runs [dex] until cancelled, asking for one frame at a time while [active], at the rate the
+     * code wants within [maxFps], and otherwise only after a [send]. Returns true if the code
+     * crashed or hung, false if the phone could not start a sandbox at all.
      */
     suspend fun run(
         dex: ByteArray,
@@ -75,6 +75,7 @@ internal class SkinCodeClient(private val context: Context, private val size: In
         active: () -> Boolean,
         positionMs: () -> Long,
         beat: () -> Float,
+        maxFps: () -> Int,
         onStarted: () -> Unit,
         onFrame: (Bitmap, SkinCodeOutput) -> Unit,
     ): Boolean {
@@ -104,6 +105,7 @@ internal class SkinCodeClient(private val context: Context, private val size: In
                 // Two, so the one on screen is never the one being written.
                 val bitmaps = List(2) { Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888) }
                 var request = 0
+                var frameMs = 1000L / SkinCodeFrame.DEFAULT_FPS
                 while (true) {
                     if (request > 0 && !active()) wake.receive()
                     if (died) return true
@@ -111,7 +113,7 @@ internal class SkinCodeClient(private val context: Context, private val size: In
                     sandbox.draw(request, positionMs(), beat())
                     val askedAt = SystemClock.uptimeMillis()
                     do {
-                        delay(FRAME_MS)
+                        delay(frameMs)
                         if (died) return true
                         val done = output.getInt(SkinCodeFrame.DONE_AT) == request
                         val limit = if (request == 1) START_MS else HANG_MS
@@ -122,6 +124,7 @@ internal class SkinCodeClient(private val context: Context, private val size: In
                         bitmap.copyPixelsFromBuffer(SkinCodeFrame.from(output, SkinCodeFrame.PIXELS_AT))
                         SkinCodeFrame.read(output)
                     }
+                    frameMs = 1000L / SkinCodeFrame.fps(output.getInt(SkinCodeFrame.FPS_AT), maxFps())
                     onFrame(bitmap, answer)
                 }
             } catch (_: RemoteException) {
@@ -147,7 +150,6 @@ internal class SkinCodeClient(private val context: Context, private val size: In
     }
 
     private companion object {
-        const val FRAME_MS = 33L
         const val START_MS = 10_000L
         const val HANG_MS = 3_000L
     }

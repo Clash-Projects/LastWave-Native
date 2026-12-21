@@ -14,4 +14,5 @@ oneway interface ISkinCode {
     void setting(String id, String value);
     void draw(int request, long positionMs, float beat);
     void stop();
+    void key(int key);
 }

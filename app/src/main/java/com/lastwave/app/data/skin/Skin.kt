@@ -166,6 +166,7 @@ enum class SkinAction {
     MENU, SHARE, ADD_TO_PLAYLIST, DOWNLOAD, RADIO, ARTIST, ALBUM, DETAILS, VIDEO, JAM,
     LYRICS_STYLE, LYRICS_SIZE, LYRICS_OFFSET, LYRICS_SOURCE,
     ROTATE, CLOSE,
+    FULLSCREEN,
     HOME, STATS, LIBRARY, SEARCH, SETTINGS, DOWNLOADS, DISCOVER,
 }
 
@@ -216,6 +217,8 @@ data class SkinElement(
     val extra: SkinElementExtra = SkinElementExtra(),
     /** Draws [menu] as the skin's own bubble instead of a dropdown. */
     val menuLook: SkinBubble? = null,
+    /** Fit, keys and fullscreen of a [SkinPlayerElement.SURFACE]. */
+    val surface: SkinSurface = SkinSurface(),
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */

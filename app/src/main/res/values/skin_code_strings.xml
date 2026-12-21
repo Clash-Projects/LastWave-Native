@@ -13,4 +13,11 @@
     <string name="skin_code_fingerprint">SHA-256: %1$s</string>
     <string name="skin_code_allow">Run code</string>
     <string name="skin_code_surface">Drawn by the skin</string>
+    <string name="skin_code_fullscreen">Fullscreen</string>
+    <string name="skin_code_exit_fullscreen">Exit fullscreen</string>
+    <string name="skin_code_key_up">Up</string>
+    <string name="skin_code_key_down">Down</string>
+    <string name="skin_code_key_left">Left</string>
+    <string name="skin_code_key_right">Right</string>
+    <string name="skin_code_button">%1$s button</string>
 </resources>

@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.Forward30
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
@@ -148,6 +149,7 @@ internal fun SkinPage.perform(action: SkinAction) {
         SkinAction.ROTATE -> actions.orientation =
             if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         SkinAction.CLOSE -> player.stopAndClear()
+        SkinAction.FULLSCREEN -> code?.takeIf { it.live }?.fullscreen = true
         SkinAction.SLEEP_TIMER, SkinAction.SPEED, SkinAction.EQUALIZER, SkinAction.AUTO_EQ, SkinAction.OUTPUT,
         SkinAction.MENU, SkinAction.SHARE, SkinAction.ADD_TO_PLAYLIST, SkinAction.DOWNLOAD, SkinAction.RADIO,
         SkinAction.ARTIST, SkinAction.ALBUM, SkinAction.DETAILS, SkinAction.VIDEO, SkinAction.JAM,
@@ -333,7 +335,7 @@ internal fun SkinActionHost(page: SkinPage) {
         SkinAction.PLAY, SkinAction.NEXT, SkinAction.PREVIOUS, SkinAction.SHUFFLE, SkinAction.REPEAT, SkinAction.LIKE,
         SkinAction.LYRICS, SkinAction.QUEUE, SkinAction.COLLAPSE, SkinAction.BACK_10, SkinAction.FORWARD_10,
         SkinAction.BACK_30, SkinAction.FORWARD_30, SkinAction.RESTART, SkinAction.VOLUME_UP, SkinAction.VOLUME_DOWN,
-        SkinAction.MUTE, SkinAction.ROTATE, SkinAction.CLOSE,
+        SkinAction.MUTE, SkinAction.ROTATE, SkinAction.CLOSE, SkinAction.FULLSCREEN,
         -> Unit
     }
 }
@@ -407,6 +409,7 @@ internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringRes
         SkinAction.LYRICS_SOURCE -> R.string.ly_source_title
         SkinAction.ROTATE -> R.string.skin_act_rotate
         SkinAction.CLOSE -> R.string.skin_act_close
+        SkinAction.FULLSCREEN -> R.string.skin_code_fullscreen
         SkinAction.HOME -> R.string.nav_feed
         SkinAction.STATS -> R.string.nav_stats
         SkinAction.LIBRARY -> R.string.nav_playlists
@@ -457,6 +460,7 @@ internal fun SkinPage.icon(action: SkinAction): ImageVector = when (action) {
     SkinAction.LYRICS_SOURCE -> Icons.Rounded.Language
     SkinAction.ROTATE -> Icons.Rounded.ScreenRotation
     SkinAction.CLOSE -> Icons.Rounded.Close
+    SkinAction.FULLSCREEN -> Icons.Rounded.Fullscreen
     SkinAction.HOME -> Icons.Rounded.Home
     SkinAction.STATS -> Icons.Rounded.Leaderboard
     SkinAction.LIBRARY -> Icons.Rounded.LibraryMusic

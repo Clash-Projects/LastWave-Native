@@ -308,6 +308,7 @@ object SkinParser {
             go = SkinPlayers.go(o.string("action")),
             extra = elementExtra(o),
             menuLook = SkinChromeParser.bubble(o.obj("menu")),
+            surface = if (type == SkinPlayerElement.SURFACE) SkinSurface.parse(o) else SkinSurface(),
         )
     }
 
