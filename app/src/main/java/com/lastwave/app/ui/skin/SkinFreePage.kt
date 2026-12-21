@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.GraphicsLayerScope
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -40,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
@@ -54,6 +56,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import java.util.Date
 import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -91,11 +94,12 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
         element.menu.isNotEmpty() -> { { menuOpen = true } }
         element.toggle != null -> { { page.toggle(element.toggle) } }
         element.go != null -> { { page.go(element.go) } }
+        element.extra.command != null -> { { page.actions.command = element.extra.command } }
         element.action != null -> { { page.run(element.action) } }
         else -> null
     }
     val onTap = run?.let { tap -> { sounds?.play(SkinSound.TAP); tap() } }
-    val label = element.action?.let { actionLabel(it, page) } ?: element.toggle ?: element.go?.let { page.goLabel(it) }
+    val label = element.action?.let { actionLabel(it, page) } ?: element.toggle ?: element.go?.let { page.goLabel(it) } ?: element.extra.command?.let { commandLabel(it) }
     Box(
         (slot?.sizeInContainer(element, element.pageWidth(page.spec), LocalSkinArea.current)
             ?: Modifier.placeOnPage(element, element.pageWidth(page.spec)))
@@ -114,6 +118,9 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
             SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
             SkinPlayerElement.SHADER -> SkinShaderElement(element, page)
             SkinPlayerElement.SURFACE -> SkinCodeSurface(element, page)
+            SkinPlayerElement.BLUR -> SkinBlurBand(element, page)
+            SkinPlayerElement.BOTTOMBAR -> SkinBottomBar(element, page)
+            SkinPlayerElement.APP_LYRICS, SkinPlayerElement.APP_QUEUE -> SkinAppView(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -141,6 +148,7 @@ internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (
     SkinPlayerElement.VECTOR,
     -> null
     SkinPlayerElement.ARTWORK -> player.artwork.size
+    SkinPlayerElement.BLUR -> 1f
     else -> 0.88f
 }
 
@@ -188,6 +196,7 @@ private fun Modifier.skinLoop(element: SkinElement, active: Boolean, motion: (Gr
     return graphicsLayer {
         rotationZ = element.rotation
         alpha = element.alpha
+        transformOrigin = TransformOrigin(element.extra.originX, element.extra.originY)
         if (loop == null) {
             motion?.invoke(this)
             return@graphicsLayer
@@ -200,6 +209,12 @@ private fun Modifier.skinLoop(element: SkinElement, active: Boolean, motion: (Gr
             SkinLoopType.SWAY -> rotationZ += wave * 20f
             SkinLoopType.BLINK -> if (active && phase.value % 1f >= 0.5f) alpha *= 1f - loop.amount
             SkinLoopType.BEAT -> { scaleX = 1f + (beat?.level ?: 0f) * loop.amount * BEAT_SWELL; scaleY = scaleX }
+            SkinLoopType.SHAKE -> translationX = sin(phase.value * 12 * PI).toFloat() * loop.amount * 6.dp.toPx()
+            SkinLoopType.DRIFT -> {
+                translationX = wave * 24.dp.toPx()
+                translationY = sin(phase.value * 4 * PI).toFloat() * loop.amount * 12.dp.toPx()
+            }
+            SkinLoopType.ZOOM -> { scaleX = 1f + (1f - cos(phase.value * 2 * PI).toFloat()) / 2 * loop.amount * 0.3f; scaleY = scaleX }
         }
         motion?.invoke(this)
     }
@@ -207,6 +222,7 @@ private fun Modifier.skinLoop(element: SkinElement, active: Boolean, motion: (Gr
 
 @Composable
 private fun SkinPicture(element: SkinElement, page: SkinPage) {
+    if (element.extra.source != null) return SkinQueuePicture(element, page)
     val path = element.activeImage?.takeIf { page.isOn(element.action) } ?: element.image
     val file = remember(page.skin, path) { page.skin.file(path) } ?: return
     AsyncImage(
@@ -227,6 +243,7 @@ private fun SkinText(element: SkinElement, page: SkinPage) {
         fontSize = element.textSize.sp,
         lineHeight = (element.textSize * 1.25f).sp,
         fontWeight = if (element.bold) FontWeight.Bold else FontWeight.Normal,
+        letterSpacing = element.extra.spacing.em,
         fontFamily = rememberSkinFont(page.skin, element.font) ?: MaterialTheme.typography.bodyLarge.fontFamily,
         textAlign = if (element.align == SkinAlign.START) TextAlign.Start else TextAlign.Center,
         overflow = TextOverflow.Ellipsis,
@@ -248,6 +265,7 @@ private fun skinText(template: String, page: SkinPage): String {
     val clock = if ("{clock}" in template) rememberClock(DateFormat::getTimeFormat) else ""
     val date = if ("{date}" in template) rememberClock(DateFormat::getMediumDateFormat) else ""
     val lyrics = rememberLyricTokens(template, page)
+    val facts = rememberFactTokens(template, page)
     val duration = (track.durationMs?.takeIf { it > 0 } ?: state.durationMs) / 1000
     return fillSkinText(template) { token ->
         when (token) {
@@ -264,7 +282,8 @@ private fun skinText(template: String, page: SkinPage): String {
             "clock" -> clock
             "date" -> date
             "percent" -> "${if (duration > 0) (seconds * 100 / duration).coerceIn(0, 100) else 0}"
-            else -> lyrics[token] ?: stateToken(token, state, page::nextTrack) ?: page.code?.token(token)
+            else -> lyrics[token] ?: stateToken(token, state, page::nextTrack) ?: page.queueToken(token) ?: facts[token]
+                ?: page.code?.token(token)
         }
     }
 }
@@ -282,7 +301,7 @@ private fun rememberClock(format: (Context) -> java.text.DateFormat): String {
     return clock
 }
 
-private val Token = Regex("\\{([a-z]+(?:\\.[a-z0-9_]+)?)\\}")
+private val Token = Regex("\\{([a-z][a-z0-9]*(?:\\.[a-z0-9_]+)?)\\}")
 
 /** Replaces `{token}`s; one that [value] does not know stays as written. */
 internal fun fillSkinText(template: String, value: (String) -> String?): String =

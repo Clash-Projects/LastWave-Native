@@ -306,6 +306,7 @@ object SkinParser {
             conditions = conditions(o["when"]),
             block = block(o, type, nest),
             go = SkinPlayers.go(o.string("action")),
+            extra = elementExtra(o),
         )
     }
 

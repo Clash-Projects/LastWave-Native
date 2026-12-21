@@ -87,6 +87,10 @@ internal fun blockType(o: JsonObject): SkinPlayerElement? = when (o.string("type
     "button" -> SkinPlayerElement.BUTTON
     "vector", "shape" -> SkinPlayerElement.VECTOR
     "time" -> SkinPlayerElement.TEXT
+    "blur" -> SkinPlayerElement.BLUR
+    "bottombar" -> SkinPlayerElement.BOTTOMBAR
+    "applyrics" -> SkinPlayerElement.APP_LYRICS
+    "appqueue" -> SkinPlayerElement.APP_QUEUE
     else -> null
 }
 

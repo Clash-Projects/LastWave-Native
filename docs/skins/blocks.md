@@ -110,3 +110,62 @@ Besides the tokens a text already knew:
 | `{percent}` | how far the song is, 0 to 100 |
 | `{date}` | today, as the phone writes dates |
 | `{volume}`, `{speed}`, `{sleep}` | volume 0 to 100, speed, and the sleep timer's time left |
+
+## More blocks
+
+| Type | What it is |
+|---|---|
+| `blur` | a band that blurs the page's background behind it. `blur` 0 to 100 dp (default 24), `progressive`: `top`, `bottom` or `radial` makes it strongest toward that edge (radial: toward the rim), `tint` one colour or up to 4 laid over it from the weak side to the strong one, `height` (default 96 dp), `corner`. Spans the page unless `width` says otherwise. Android 12 and newer; below that, and on low-memory phones, it is a tinted band |
+| `bottombar` | `style`: `cards` (the sung line, which opens lyrics, and the next song, which opens the queue), `pills` (lyrics and queue) or `volume` (the app's volume bar). `fill` or `color` paints the cards, `glass: true` frosts them, `corner`, `height` (default 64 dp, 48 for pills) |
+| `applyrics`, `appqueue` | LastWave's own lyrics or queue view, with everything it does, inside the page. `height` sizes it, `header: true` puts its name over it |
+
+```json
+{ "type": "blur", "y": 0.9, "height": 0.2, "progressive": "bottom", "tint": ["#00000000", "#99000000"] },
+{ "type": "bottombar", "y": 0.94, "style": "cards", "glass": true, "corner": 20 },
+{ "type": "applyrics", "y": 0.45, "height": 0.6, "header": true }
+```
+
+### Pictures from the queue
+
+An `image` with `source` shows a song's cover instead of a file: `cover` (this song), `next1` to `next10`, or `previous`
+(empty under shuffle). `image` is shown when there is no such song.
+
+### Text
+
+`spacing` spreads the letters of a `text`, in em (`-0.5` to `2`).
+
+| Token | Shows |
+|---|---|
+| `{next2title}` ... `{next10title}`, `{next2artist}` ... `{next10artist}` | songs further down the queue; empty when there is none |
+| `{word}` | the word being sung, with word-timed lyrics |
+| `{translation}` | the sung line in the lyrics translation, once LastWave has translated this song (from the lyrics page); nothing is fetched for it |
+| `{size}` | the file's size, for songs played from a file on the phone |
+| `{genres}` | the song's genre, once LastWave has looked it up elsewhere (song menu, details); nothing is fetched for it |
+
+### More states
+
+| Name | True when |
+|---|---|
+| `singing` | a lyric line is being sung, not a gap between lines (needs synced lyrics) |
+| `genres` | `{genres}` has something to show |
+
+### Turning and scaling
+
+`origin: [x, y]` on any element is the point it turns and scales about, as shares of the element (`[0.5, 0.5]`, the
+middle, by default). It holds for `rotation`, `animation` and keyframes alike.
+
+### More actions
+
+| Action | Does |
+|---|---|
+| `set:<id>` | flips the skin's switch setting `id` |
+| `set:<id>=<value>` | sets the skin's setting `id`; a value the setting does not allow is ignored. Picture settings cannot be set this way |
+| `link:<https address>` | opens the address in the browser. `{title}`, `{artist}`, `{album}` and the other song tokens are filled in and encoded. Only `https://` addresses open |
+| `search:<text>` | closes the player and opens LastWave's search with the text, tokens filled in |
+| `app:<key>=true` or `=false` | changes one of LastWave's look settings: `blur` (menu blur), `glass` (liquid glass), `pureblack`, `dynamiccolor`. Nothing else can be changed |
+
+```json
+{ "type": "button", "image": "img/lyrics-site.png", "action": "link:https://example.com/search?q={artist}+{title}" }
+```
+
+The visualizer also has `"style": "dots"`.
