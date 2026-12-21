@@ -387,7 +387,7 @@ public struct HomeView: View {
         }
     }
 
-    private func shelfItemCard(_ item: HomeItemModel, shelf: HomeShelfModel, cardWidth: CGFloat?, accentFg: Color) -> some View {
+    private func shelfItemCard(_ item: HomeCardItem, shelf: HomeShelfModel, cardWidth: CGFloat?, accentFg: Color) -> some View {
         let isPlayingItem = item.videoId != nil && player.state.current?.videoId == item.videoId
         return Button {
             UIHaptics.tap()

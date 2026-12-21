@@ -229,8 +229,21 @@ public extension Color {
 }
 
 public enum ArtworkPaletteExtractor {
-    private static let cacheLock = NSLock()
-    private static var paletteCache: [String: (dominant: String, mesh: [String])] = [:]
+    private final class PaletteCache: @unchecked Sendable {
+        private let lock = NSLock()
+        private var store: [String: (dominant: String, mesh: [String])] = [:]
+        func get(_ key: String) -> (dominant: String, mesh: [String])? {
+            lock.withLock { store[key] }
+        }
+        func set(_ key: String, value: (dominant: String, mesh: [String])) {
+            lock.withLock {
+                if store.count > 80 { store.removeAll(keepingCapacity: true) }
+                store[key] = value
+            }
+        }
+    }
+
+    private static let cache = PaletteCache()
     private static let defaultPalette: (dominant: String, mesh: [String]) = (
         "#C9FB00",
         ["#012226", "#063E45", "#147E70", "#C9FB00", "#080F1C", "#38E5B7", "#01181B", "#23656E", "#0A444C"]
@@ -241,7 +254,7 @@ public enum ArtworkPaletteExtractor {
         guard let urlString, !urlString.isEmpty, let url = URL(string: urlString) else {
             return defaultPalette
         }
-        if let hit = cacheLock.withLock({ paletteCache[urlString] }) {
+        if let hit = cache.get(urlString) {
             return hit
         }
         let req = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad, timeoutInterval: 10)
@@ -276,10 +289,7 @@ public enum ArtworkPaletteExtractor {
             if score > bestSat { bestSat = score; bestHex = hex }
         }
         let result = (bestHex, hexes)
-        cacheLock.withLock {
-            if paletteCache.count > 80 { paletteCache.removeAll(keepingCapacity: true) }
-            paletteCache[urlString] = result
-        }
+        cache.set(urlString, value: result)
         return result
     }
 }
