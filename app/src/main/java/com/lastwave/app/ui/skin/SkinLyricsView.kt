@@ -491,8 +491,11 @@ private class WordMotion(private val vocal: StagedVocal, private val timing: Lyr
             val alpha = value(SkinMotionProperty.OPACITY).coerceIn(0f, 1f)
             val grow = value(SkinMotionProperty.SCALE)
             with(scope) {
+                // The transform block has no density of its own, so the offsets are worked out first.
+                val dx = value(SkinMotionProperty.X).dp.toPx()
+                val dy = value(SkinMotionProperty.Y).dp.toPx()
                 withTransform({
-                    translate(value(SkinMotionProperty.X).dp.toPx(), value(SkinMotionProperty.Y).dp.toPx())
+                    translate(dx, dy)
                     rotate(value(SkinMotionProperty.ROTATE), box.center)
                     scale(grow * value(SkinMotionProperty.SCALE_X), grow * value(SkinMotionProperty.SCALE_Y), box.center)
                 }) {
