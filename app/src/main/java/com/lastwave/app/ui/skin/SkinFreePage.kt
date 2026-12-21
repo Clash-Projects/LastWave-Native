@@ -106,6 +106,7 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
             )
             SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
             SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
+            SkinPlayerElement.SURFACE -> SkinCodeSurface(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -264,7 +265,7 @@ private fun skinText(template: String, page: SkinPage): String {
             "count" -> "${state.queue.size}"
             "codec" -> state.audioCodec.orEmpty()
             "clock" -> clock
-            else -> lyrics[token]
+            else -> lyrics[token] ?: page.code?.token(token)
         }
     }
 }
@@ -282,7 +283,7 @@ private fun rememberClock(): String {
     return clock
 }
 
-private val Token = Regex("\\{([a-z]+)\\}")
+private val Token = Regex("\\{([a-z]+(?:\\.[a-z0-9_]+)?)\\}")
 
 /** Replaces `{token}`s; one that [value] does not know stays as written. */
 internal fun fillSkinText(template: String, value: (String) -> String?): String =

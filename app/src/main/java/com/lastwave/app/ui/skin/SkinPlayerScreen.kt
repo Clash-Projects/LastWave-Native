@@ -126,6 +126,7 @@ internal fun SkinPlayerScreen(
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
         onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse, toggled,
         lyrics = lyrics,
+        code = rememberSkinCode(skin, isOpen),
     )
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
     val beat = rememberSkinBeat(
@@ -199,6 +200,7 @@ internal class SkinPage(
     val onCollapse: () -> Unit,
     private val toggled: MutableMap<String, Boolean>,
     val lyrics: SkinLyricsSource? = null,
+    val code: SkinCodeState? = null,
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
@@ -232,7 +234,7 @@ internal class SkinPage(
 internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkWidth: Float = page.spec.artwork.size) = with(page) {
     when (element) {
         SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX,
-        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE -> Unit
+        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE, SkinPlayerElement.SURFACE -> Unit
         SkinPlayerElement.TOP_BAR -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onCollapse)
             Spacer(Modifier.weight(1f))

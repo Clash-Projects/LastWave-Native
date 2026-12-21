@@ -210,6 +210,7 @@ fun SkinsScreen(
                             trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
                         )
                     }
+                    SkinCodeRow(skin)
                 }
             }
             if (installed.isEmpty()) {

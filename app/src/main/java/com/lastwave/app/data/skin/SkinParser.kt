@@ -62,6 +62,7 @@ object SkinParser {
             options = options.map { it.second },
             values = values,
             settings = settings,
+            code = SkinCodeRef.parse(root.obj("code")),
         )
     }
 
@@ -229,6 +230,7 @@ object SkinParser {
         "text" -> SkinPlayerElement.TEXT
         "image" -> SkinPlayerElement.IMAGE
         "box" -> SkinPlayerElement.BOX
+        "surface" -> SkinPlayerElement.SURFACE
         "lyrics" -> SkinPlayerElement.LYRICS
         "queue" -> SkinPlayerElement.QUEUE
         else -> null
@@ -398,6 +400,7 @@ object SkinParser {
 
     private val FreeOnly = setOf(
         SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE,
+        SkinPlayerElement.SURFACE,
     )
 
     private val DefaultLayout = listOf(

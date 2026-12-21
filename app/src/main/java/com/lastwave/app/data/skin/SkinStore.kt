@@ -178,7 +178,7 @@ class SkinStore @Inject constructor(
         ZipOutputStream(output.buffered()).use { zip ->
             // The user's own pictures stay on the phone: the skin is exported, not what they set in it.
             val files = dir.walkTopDown().onEnter { it.name != USER_DIR }
-            files.filter { it.isFile && it !in unused && it.extension.lowercase() in Kinds }.forEach { file ->
+            files.filter { it.isFile && it !in unused && it.extension.lowercase() in ZipKinds }.forEach { file ->
                 zip.putNextEntry(ZipEntry(file.relativeTo(dir).invariantSeparatorsPath))
                 file.inputStream().use { it.copyTo(zip) }
                 zip.closeEntry()
@@ -226,6 +226,7 @@ class SkinStore @Inject constructor(
             if (!skinDir.renameTo(target)) throw IOException("could not install skin ${parsed.id}")
             // Read again in place: it picks up the options chosen for an earlier version of this skin.
             val skin = load(parsed.id) ?: throw IOException("could not read skin ${parsed.id}")
+            SkinCodeConsent(context).recheck(skin)
             refresh()
             if (_active.value?.id == skin.id) _active.value = skin
             skin
@@ -239,6 +240,7 @@ class SkinStore @Inject constructor(
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
         forget(optionKey(id, ""))
         forget(settingKey(id, ""))
+        SkinCodeConsent(context).forget(id)
         refresh()
     }
 
@@ -278,12 +280,13 @@ class SkinStore @Inject constructor(
                 if (entry.isDirectory) continue
                 val path = SkinParser.sanitizePath(entry.name) ?: continue
                 if (path.split('/').any { it.startsWith(".") || it == "__MACOSX" }) continue
-                if (path.substringAfterLast('.', "").lowercase() !in Kinds) continue
+                if (path.substringAfterLast('.', "").lowercase() !in ZipKinds) continue
                 if (++count > MAX_FILES) throw SkinParser.InvalidSkin("too many files in the skin")
                 val file = File(target, path)
                 if (!file.canonicalPath.startsWith(targetPath)) continue
                 file.parentFile?.mkdirs()
-                total += copyCapped(zip, file, minOf(MAX_FILE_BYTES, MAX_TOTAL_BYTES - total))
+                val limit = if (file.extension.lowercase() == "dex") SkinCodeRef.MAX_BYTES.toLong() else MAX_FILE_BYTES
+                total += copyCapped(zip, file, minOf(limit, MAX_TOTAL_BYTES - total))
             }
         }
     }
@@ -318,5 +321,7 @@ class SkinStore @Inject constructor(
         val EditorFile = Regex("""[a-z]+-\d{13}\.[a-z0-9]+""")
         val Pictures = setOf("png", "jpg", "jpeg", "webp", "gif")
         val Kinds = Pictures + setOf("json", "ttf", "otf", "agsl", "ogg", "wav", "mp3")
+        /** Kept from a zip but never offered to the editor's file picker. */
+        val ZipKinds = Kinds + "dex"
     }
 }

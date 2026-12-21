@@ -25,6 +25,8 @@ data class Skin(
     /** What the user set for each of the skin's settings, by id; a switch reads as "true" or "false". */
     val values: Map<String, String> = emptyMap(),
     val settings: List<SkinSetting> = emptyList(),
+    /** Compiled code for its `surface`; runs only in a sandbox and only once the user allows it. */
+    val code: SkinCodeRef? = null,
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -122,8 +124,8 @@ data class SkinTheme(
     val queueLook: SkinQueueLook? = null,
 )
 
-/** [TEXT], [IMAGE], [BOX], [LYRICS] and [QUEUE] only make sense on a free-form page; [SPACER] only in a `layout`. */
-enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE }
+/** [TEXT], [IMAGE], [BOX], [LYRICS], [QUEUE] and [SURFACE] only make sense on a free-form page; [SPACER] only in a `layout`. */
+enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE, SURFACE }
 
 /** [BEAT] follows the music instead of a clock. */
 enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }

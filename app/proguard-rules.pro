@@ -97,6 +97,9 @@
 # matched: the unobfuscated rawRelease build of the same code scans clean.
 -dontobfuscate
 
+# Compiled skins link against these names at run time.
+-keep class com.lastwave.skin.api.** { *; }
+
 # Keep Wear OS Data Layer listener and shared protocol models
 -keep class com.lastwave.core.sync.** { *; }
 -keep class * extends com.google.android.gms.wearable.WearableListenerService { <init>(...); }
