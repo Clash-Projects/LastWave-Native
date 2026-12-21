@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.skin
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -60,6 +61,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -81,6 +83,7 @@ import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
 import com.lastwave.app.data.skin.SkinSeekbar
 import com.lastwave.app.data.skin.SkinSound
+import com.lastwave.app.data.skin.allElements
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
@@ -90,6 +93,8 @@ import com.lastwave.app.ui.player.LocalPlayerForeground
 import com.lastwave.app.ui.player.MainControls
 import com.lastwave.app.ui.player.SeekBar
 import com.lastwave.app.ui.player.rememberPlayerWindowActive
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.cos
 import kotlin.math.sin
@@ -112,6 +117,7 @@ internal fun SkinPlayerScreen(
     onOpenQueue: () -> Unit,
     onCollapse: () -> Unit,
     isOpen: Boolean,
+    hasLyrics: Boolean = false,
 ) {
     val track = state.current ?: return
     val foreground = spec.foreground?.toColor() ?: Color.White
@@ -122,15 +128,18 @@ internal fun SkinPlayerScreen(
         skin, spec, state, track, progressState, player, foreground, accent, isLiked,
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
         onToggleLiked, onOpenLyrics, onOpenQueue, onCollapse, toggled,
+        hasLyrics, landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE,
+        actions = remember(skin.id) { SkinActions() },
     )
+    val glass = if (remember(spec) { spec.allElements.any { it.block.glass } }) rememberLayerBackdrop() else null
     val beat = rememberSkinBeat(page.active, enabled = spec.followsMusic, spectrum = spec.hasVisualizer)
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
     // The host passes fresh lambdas each recomposition; keying the gesture on them would drop a drag mid-swipe.
     val collapse by rememberUpdatedState(onCollapse)
     val openQueue by rememberUpdatedState(onOpenQueue)
-    CompositionLocalProvider(LocalSkinBeat provides beat) {
+    CompositionLocalProvider(LocalSkinBeat provides beat, LocalSkinGlass provides glass) {
     Box(Modifier.fillMaxSize()) {
-        SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize()) {
+        SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize().liquidGlassSource(glass)) {
             SkinPlayerBackground(skin, spec, track)
         }
         CompositionLocalProvider(LocalPlayerForeground provides foreground, LocalContentColor provides foreground) {
@@ -169,6 +178,7 @@ internal fun SkinPlayerScreen(
         }
     }
     }
+    SkinActionHost(page)
 }
 
 /** Everything the parts of a skinned player draw from and do. */
@@ -189,6 +199,9 @@ internal class SkinPage(
     val onOpenQueue: () -> Unit,
     val onCollapse: () -> Unit,
     private val toggled: MutableMap<String, Boolean>,
+    val hasLyrics: Boolean = false,
+    val landscape: Boolean = false,
+    val actions: SkinActions = SkinActions(),
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
@@ -196,23 +209,15 @@ internal class SkinPage(
         toggled[group] = toggled[group] != true
     }
 
-    fun run(action: SkinAction) = when (action) {
-        SkinAction.PLAY -> player.togglePlayPause()
-        SkinAction.NEXT -> player.next()
-        SkinAction.PREVIOUS -> player.previous()
-        SkinAction.SHUFFLE -> player.toggleShuffle()
-        SkinAction.REPEAT -> player.cycleRepeatMode()
-        SkinAction.LIKE -> onToggleLiked()
-        SkinAction.LYRICS -> onOpenLyrics()
-        SkinAction.QUEUE -> onOpenQueue()
-        SkinAction.COLLAPSE -> onCollapse()
-    }
+    fun run(action: SkinAction) = perform(action)
 
     fun isOn(action: SkinAction?): Boolean = when (action) {
         SkinAction.PLAY -> state.isPlaying
         SkinAction.SHUFFLE -> state.shuffleEnabled
         SkinAction.REPEAT -> state.repeatMode != Player.REPEAT_MODE_OFF
         SkinAction.LIKE -> isLiked
+        SkinAction.MUTE -> state.appVolume <= MUTED
+        SkinAction.SLEEP_TIMER -> state.sleepTimerRemainingMs != null
         else -> false
     }
 }
@@ -221,7 +226,10 @@ internal class SkinPage(
 @Composable
 internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkWidth: Float = page.spec.artwork.size) = with(page) {
     when (element) {
-        SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> Unit
+        SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX,
+        SkinPlayerElement.ROW, SkinPlayerElement.COLUMN, SkinPlayerElement.STACK, SkinPlayerElement.SCROLL,
+        SkinPlayerElement.VOLUME, SkinPlayerElement.PROGRESS, SkinPlayerElement.BUTTON, SkinPlayerElement.VECTOR,
+        -> Unit
         SkinPlayerElement.TOP_BAR -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onCollapse)
             Spacer(Modifier.weight(1f))

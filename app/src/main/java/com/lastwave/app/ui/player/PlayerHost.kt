@@ -840,6 +840,9 @@ internal fun ExpandedPlayer(
             onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
             onCollapse = onCollapse,
             isOpen = isOpen,
+            hasLyrics = (lyricsState as? LyricsUiState.Success)?.let { lyrics ->
+                !lyrics.isInstrumental && (lyrics.lines.any { it.text.isNotBlank() } || !lyrics.plainLyrics.isNullOrBlank())
+            } == true,
         )
         return
     }
