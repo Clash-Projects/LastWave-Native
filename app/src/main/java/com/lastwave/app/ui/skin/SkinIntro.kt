@@ -58,12 +58,28 @@ internal fun SkinIntro(skin: Skin?, ready: Boolean) {
     val text = remember(startup) { startup.lines.joinToString("\n") }
     val typed = remember { Animatable(0f) }
     val shown by remember { derivedStateOf { text.take(typed.value.toInt()) } }
+    var shaderOn by remember { mutableStateOf(startup.shader != null && startup.shaderSeconds > 0f) }
+    var cursorOn by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) {
         val ms = (startup.seconds * 1000).toInt()
-        // Typed in the first part, so the last line can be read before it fades.
-        launch { typed.animateTo(text.length.toFloat(), tween((ms * 0.6f).toInt(), easing = LinearEasing)) }
+        val shaderMs = if (shaderOn) (startup.shaderSeconds * 1000).toInt().coerceAtMost(ms - FADE_MS - MIN_LINES_MS).coerceAtLeast(0) else 0
+        launch {
+            delay(shaderMs.toLong())
+            shaderOn = false
+            // Typed in the first part, so the last line can be read before it fades.
+            val typing = startup.letterMs?.let { text.length * it }?.coerceAtMost(ms - shaderMs - FADE_MS) ?: ((ms - shaderMs) * 0.6f).toInt()
+            typed.animateTo(text.length.toFloat(), tween(typing, easing = LinearEasing))
+        }
         delay(ms - FADE_MS.toLong())
         visible = false
+    }
+    if (startup.cursor) {
+        LaunchedEffect(Unit) {
+            while (true) {
+                delay(BLINK_MS)
+                cursorOn = !cursorOn
+            }
+        }
     }
     val font = rememberSkinFont(on, startup.font)
     AnimatedVisibility(visible, enter = EnterTransition.None, exit = fadeOut(tween(FADE_MS))) {
@@ -74,13 +90,15 @@ internal fun SkinIntro(skin: Skin?, ready: Boolean) {
                 .clickable(role = Role.Button, onClickLabel = stringResource(R.string.skin_intro_skip)) { visible = false },
             Alignment.Center,
         ) {
-            Column(Modifier.fillMaxWidth().padding(32.dp), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) {
+            if (shaderOn) {
+                SkinShaderBox(on, startup.shader, Modifier.matchParentSize()) {}
+            } else Column(Modifier.fillMaxWidth().padding(32.dp), Arrangement.spacedBy(24.dp), Alignment.CenterHorizontally) {
                 remember(on, startup.image) { on.file(startup.image) }?.let {
                     AsyncImage(model = it, contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.heightIn(max = 240.dp))
                 }
                 if (text.isNotEmpty()) {
                     Text(
-                        shown,
+                        if (startup.cursor && cursorOn) shown + CURSOR else shown,
                         color = startup.color?.toColor() ?: MaterialTheme.colorScheme.onBackground,
                         fontSize = startup.size.sp,
                         fontFamily = font,
@@ -93,3 +111,6 @@ internal fun SkinIntro(skin: Skin?, ready: Boolean) {
 }
 
 private const val FADE_MS = 250
+private const val MIN_LINES_MS = 300
+private const val BLINK_MS = 500L
+private const val CURSOR = "\u2588"
