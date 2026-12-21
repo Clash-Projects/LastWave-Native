@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -46,9 +47,11 @@ import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinLyrics
 import com.lastwave.app.data.skin.SkinSound
+import com.lastwave.app.data.skin.SkinSubLine
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackProgressState
+import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.activeLineIndex
 import kotlinx.coroutines.flow.StateFlow
@@ -61,14 +64,17 @@ import kotlinx.coroutines.flow.StateFlow
 internal fun SkinTerminalLyrics(
     skin: Skin,
     spec: SkinLyrics,
-    lyricsState: LyricsUiState,
+    lyrics: SkinLyricsSource,
     progressState: StateFlow<PlaybackProgressState>,
     state: MusicPlayerState,
     player: MusicPlayer,
-    lyricsOffsetMs: Long,
     onClose: () -> Unit,
 ) {
     BackHandler(onBack = onClose)
+    val lyricsState = lyrics.state
+    val track = state.current?.takeIf { spec.tools }
+    val sub = track?.let { rememberSkinSubLines(SkinSubLine.NONE, lyrics, it) }
+    val share = track?.let { rememberLyricsShare(lyrics, it, progressState) }
     val colors = MaterialTheme.colorScheme
     val family = rememberSkinFont(skin, skin.theme.font) ?: FontFamily.Monospace
     val text = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp, color = colors.onBackground)
@@ -95,13 +101,29 @@ internal fun SkinTerminalLyrics(
                         spec = spec,
                         text = text,
                         progressState = progressState,
-                        lyricsOffsetMs = lyricsOffsetMs,
-                        onSeek = player::seekTo,
+                        lyricsOffsetMs = lyrics.offsetMs,
+                        subLines = sub?.subLines,
+                        // The inverse of the highlight's shift: the player wants audio time.
+                        onSeek = { player.seekTo((it - lyrics.offsetMs).coerceAtLeast(0L)) },
                     )
                     else -> TerminalPlain(lyricsState.plainLyrics.orEmpty(), text)
                 }
                 LyricsUiState.Loading, LyricsUiState.Idle -> TerminalNote(stringResource(R.string.skin_term_loading), spec, text)
                 else -> TerminalNote(stringResource(R.string.skin_term_none), spec, text)
+            }
+        }
+        if (sub?.lines != null || share != null) {
+            HorizontalDivider(color = colors.outline)
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (sub?.lines != null) {
+                    TerminalSwitch("tr", stringResource(R.string.ly_translate_cd), sub.displayMode == LyricsDisplayMode.Translated, text) {
+                        sub.toggle(LyricsDisplayMode.Translated)
+                    }
+                    TerminalSwitch("abc", stringResource(R.string.ly_romanize_cd), sub.displayMode == LyricsDisplayMode.Romanized, text) {
+                        sub.toggle(LyricsDisplayMode.Romanized)
+                    }
+                }
+                if (share != null) TerminalButton("[share]", stringResource(R.string.lyshare_title), text, share)
             }
         }
         if (spec.transport) {
@@ -127,6 +149,7 @@ private fun TerminalLines(
     text: TextStyle,
     progressState: StateFlow<PlaybackProgressState>,
     lyricsOffsetMs: Long,
+    subLines: List<String?>?,
     onSeek: (Long) -> Unit,
 ) {
     val progress = progressState.collectAsStateWithLifecycle()
@@ -151,15 +174,17 @@ private fun TerminalLines(
                     .then(if (synced) Modifier.clickable(role = Role.Button) { onSeek(line.timeMs) } else Modifier)
                     .padding(vertical = 2.dp),
             ) {
-                Text(
-                    text = lead + stamp + line.text,
-                    style = when {
-                        isCurrent -> text.copy(color = colors.primary, fontWeight = FontWeight.Bold)
-                        current in 0 until index -> text.copy(color = colors.onSurfaceVariant)
-                        else -> text.copy(color = colors.onSurfaceVariant.copy(alpha = 0.55f))
-                    },
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+                val style = when {
+                    isCurrent -> text.copy(color = colors.primary, fontWeight = FontWeight.Bold)
+                    current in 0 until index -> text.copy(color = colors.onSurfaceVariant)
+                    else -> text.copy(color = colors.onSurfaceVariant.copy(alpha = 0.55f))
+                }
+                Column(Modifier.weight(1f, fill = false)) {
+                    Text(text = lead + stamp + line.text, style = style)
+                    subLines?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { sub ->
+                        Text(" ".repeat(lead.length + stamp.length) + sub, style = style.copy(fontWeight = FontWeight.Normal))
+                    }
+                }
                 if (isCurrent && blink != null) {
                     Text("_", style = text.copy(color = colors.primary), modifier = Modifier.graphicsLayer { alpha = blink.value })
                 }
@@ -181,14 +206,25 @@ private fun TerminalNote(message: String, spec: SkinLyrics, text: TextStyle) {
 }
 
 @Composable
-internal fun TerminalButton(label: String, description: String, text: TextStyle, onClick: () -> Unit) {
+internal fun TerminalButton(label: String, description: String, text: TextStyle, onClick: () -> Unit) =
+    TerminalKey(label, description, text, on = null, onClick)
+
+@Composable
+private fun TerminalSwitch(label: String, description: String, on: Boolean, text: TextStyle, onClick: () -> Unit) =
+    TerminalKey(if (on) "[x] $label" else "[ ] $label", description, text, on, onClick)
+
+@Composable
+private fun TerminalKey(label: String, description: String, text: TextStyle, on: Boolean?, onClick: () -> Unit) {
     val sounds = LocalSkinSounds.current
     Text(
         text = label,
         style = text.copy(fontWeight = FontWeight.Bold),
         modifier = Modifier
             .clickable(role = Role.Button, onClick = { sounds?.play(SkinSound.TAP); onClick() })
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                if (on != null) selected = on
+            }
             .padding(horizontal = 12.dp, vertical = 14.dp),
     )
 }

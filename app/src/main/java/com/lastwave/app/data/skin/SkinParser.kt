@@ -140,6 +140,8 @@ object SkinParser {
             } ?: emptyMap(),
             soundVolume = o.float("soundVolume")?.coerceIn(0f, 1f) ?: 0.5f,
             screenShader = shader(o["screenShader"]),
+            lyricsLook = if (style(o["lyrics"]) == "custom") lyricsLook(o.obj("lyrics")) else null,
+            queueLook = if (style(o["queue"]) == "custom") queueLook(o.obj("queue")) else null,
         )
     }
 
@@ -154,13 +156,16 @@ object SkinParser {
             timestamps = o?.bool("timestamps") ?: defaults.timestamps,
             cursor = o?.bool("cursor") ?: defaults.cursor,
             transport = o?.bool("transport") ?: defaults.transport,
+            tools = o?.bool("tools") ?: defaults.tools,
         )
     }
 
     /** `"tree"` or `{ "style": "tree", "header": ... }`. */
     private fun queue(element: JsonElement?): SkinQueue? {
         if (style(element) != "tree") return null
-        return (element as? JsonObject)?.string("header")?.let { SkinQueue(it.take(40)) } ?: SkinQueue()
+        val o = element as? JsonObject
+        val defaults = SkinQueue()
+        return SkinQueue(o?.string("header")?.take(40) ?: defaults.header, o?.bool("reorder") ?: defaults.reorder)
     }
 
     /** A page's style, written alone or as the `style` of an object. */
@@ -210,6 +215,7 @@ object SkinParser {
             visualizer = visualizer(o.obj("visualizer")),
             overlay = o.path("overlay"),
             backgroundShader = shader(o["backgroundShader"]),
+            animations = SkinMotionParser.animations(o.obj("animations")),
         )
     }
 
@@ -225,6 +231,8 @@ object SkinParser {
         "text" -> SkinPlayerElement.TEXT
         "image" -> SkinPlayerElement.IMAGE
         "box" -> SkinPlayerElement.BOX
+        "lyrics" -> SkinPlayerElement.LYRICS
+        "queue" -> SkinPlayerElement.QUEUE
         else -> null
     }
 
@@ -263,6 +271,9 @@ object SkinParser {
             } ?: emptyList(),
             group = o.string("group")?.take(32),
             hidden = o.bool("hidden") ?: false,
+            motion = SkinMotionParser.element(o),
+            lyrics = o.obj("lyrics")?.let { lyricsLook(it) },
+            queue = o.obj("queue")?.let { queueLook(it) },
         )
     }
 
@@ -302,6 +313,9 @@ object SkinParser {
             image = o.path("image"),
             blur = o.float("blur")?.coerceIn(0f, 100f) ?: 0f,
             dim = o.float("dim")?.coerceIn(0f, 1f) ?: 0f,
+            opacity = o.float("opacity")?.coerceIn(0f, 1f) ?: 1f,
+            loop = SkinMotionParser.backgroundLoop(o["animation"]),
+            layers = SkinMotionParser.layers(o, ::background),
         )
     }
 
@@ -384,7 +398,9 @@ object SkinParser {
         return path
     }
 
-    private val FreeOnly = setOf(SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX)
+    private val FreeOnly = setOf(
+        SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE,
+    )
 
     private val DefaultLayout = listOf(
         SkinPlayerElement.TOP_BAR,
