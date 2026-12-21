@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "id": "sample-pocket",
+  "name": "Pocket",
+  "author": "LastWave",
+  "version": "1.0",
+  "description": "A handheld player: a small green screen over three rows of chunky keys",
+  "preview": "preview.png",
+
+  "theme": {
+    "colors": {
+      "dark": { "background": "#221A17", "surface": "#221A17", "container": "#33271F", "ink": "#F7E9DC", "muted": "#C4AE9C", "accent": "#FF8A5C", "onAccent": "#2A130A", "line": "#5A4538" },
+      "light": { "background": "#FFF4EC", "surface": "#FFF4EC", "container": "#FBE3D4", "ink": "#33201A", "muted": "#7A5D50", "accent": "#B23A12", "onAccent": "#FFFFFF", "line": "#E2BFAB" }
+    },
+    "glass": false
+  },
+
+  "player": {
+    "background": { "type": "gradient", "colors": ["#D9552F", "#A93A18"], "angle": 15 },
+    "foreground": "#FFF4EC",
+    "accent": "#FFF4EC",
+    "artwork": { "shape": "square", "shader": "shaders/lcd.agsl" },
+    "visualizer": { "style": "mirror", "color": "#26301C", "thickness": 0.6 },
+    "elements": [
+      { "type": "box", "x": 0.5, "y": 0.26, "width": 0.92, "height": 0.46, "corner": 28, "color": "#33201A" },
+      { "type": "box", "x": 0.5, "y": 0.26, "width": 0.84, "height": 0.4, "corner": 10, "color": "#B9C7A0" },
+
+      { "type": "text", "x": 0.3, "y": 0.09, "width": 0.4, "align": "start", "text": "{index}/{count}", "textSize": 13, "bold": true, "color": "#26301C" },
+      { "type": "text", "x": 0.75, "y": 0.09, "width": 0.26, "text": "{clock}", "textSize": 13, "bold": true, "color": "#26301C" },
+      { "type": "box", "x": 0.5, "y": 0.112, "width": 0.78, "height": 0.005, "color": "#26301C" },
+      { "type": "artwork", "x": 0.27, "y": 0.215, "width": 0.32 },
+      { "type": "text", "x": 0.67, "y": 0.175, "width": 0.42, "height": 0.075, "align": "start", "text": "{title}", "textSize": 18, "bold": true, "color": "#26301C" },
+      { "type": "text", "x": 0.67, "y": 0.235, "width": 0.42, "align": "start", "text": "{artist}", "textSize": 14, "color": "#26301C" },
+      { "type": "text", "x": 0.67, "y": 0.265, "width": 0.42, "align": "start", "text": "{album}", "textSize": 12, "color": "#26301C" },
+      { "type": "visualizer", "x": 0.5, "y": 0.36, "width": 0.78, "height": 0.07 },
+      { "type": "text", "x": 0.21, "y": 0.43, "width": 0.22, "align": "start", "text": "{time}", "textSize": 16, "bold": true, "color": "#26301C" },
+      { "type": "text", "x": 0.5, "y": 0.43, "width": 0.3, "text": "{codec}", "textSize": 12, "color": "#26301C" },
+      { "type": "text", "x": 0.8, "y": 0.43, "width": 0.2, "text": "-{left}", "textSize": 16, "bold": true, "color": "#26301C" },
+
+      { "type": "seekbar", "x": 0.5, "y": 0.55, "width": 0.86 },
+
+      { "type": "image", "x": 0.2, "y": 0.665, "width": 0.22, "image": "keys/previous.png", "action": "previous" },
+      { "type": "image", "x": 0.5, "y": 0.665, "width": 0.22, "image": "keys/play.png", "activeImage": "keys/pause.png", "action": "play" },
+      { "type": "image", "x": 0.8, "y": 0.665, "width": 0.22, "image": "keys/next.png", "action": "next" },
+      { "type": "image", "x": 0.2, "y": 0.8, "width": 0.22, "image": "keys/shuffle.png", "activeImage": "keys/shuffle-on.png", "action": "shuffle" },
+      { "type": "image", "x": 0.5, "y": 0.8, "width": 0.22, "image": "keys/like.png", "activeImage": "keys/like-on.png", "action": "like" },
+      { "type": "image", "x": 0.8, "y": 0.8, "width": 0.22, "image": "keys/repeat.png", "activeImage": "keys/repeat-on.png", "action": "repeat" },
+      { "type": "image", "x": 0.2, "y": 0.925, "width": 0.18, "image": "keys/lyrics.png", "action": "lyrics" },
+      { "type": "image", "x": 0.5, "y": 0.925, "width": 0.18, "image": "keys/close.png", "action": "collapse" },
+      { "type": "image", "x": 0.8, "y": 0.925, "width": 0.18, "image": "keys/queue.png", "action": "queue" }
+    ]
+  },
+
+  "miniPlayer": {
+    "background": "#B23A12", "foreground": "#FFF4EC", "height": 64, "corner": 14, "artworkShape": "square", "previous": true
+  },
+
+  "options": [
+    { "id": "lcd", "name": "Cover on the green screen", "off": { "player": { "artwork": { "shader": null } } } }
+  ]
+}

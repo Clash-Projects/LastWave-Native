@@ -1,0 +1,15 @@
+uniform shader content;
+uniform float2 resolution;
+uniform float beat;
+
+// A halo behind the cover that widens and brightens with the music.
+half4 main(float2 p) {
+    half4 c = content.eval(p);
+    float2 d = (p - resolution * float2(0.5, 0.42)) / resolution.x;
+    float r = length(d);
+    float halo = exp(-r * r * (9.0 - 4.0 * beat));
+    float rays = 0.75 + 0.25 * sin(atan(d.y, d.x) * 12.0);
+    float3 tint = mix(float3(0.10, 0.55, 0.75), float3(0.75, 0.10, 0.55), clamp(r * 1.6, 0.0, 1.0));
+    float3 lit = float3(c.rgb) + tint * halo * rays * (0.25 + 0.6 * beat);
+    return half4(half3(min(lit, float3(1.0))), c.a);
+}
