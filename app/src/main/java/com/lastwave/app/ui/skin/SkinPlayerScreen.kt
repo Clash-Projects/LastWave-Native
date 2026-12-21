@@ -115,6 +115,7 @@ internal fun SkinPlayerScreen(
     onCollapse: () -> Unit,
     isOpen: Boolean,
     lyrics: SkinLyricsSource? = null,
+    media: SkinMediaInputs? = null,
 ) {
     val track = state.current ?: return
     val foreground = spec.foreground?.toColor() ?: Color.White
@@ -130,15 +131,16 @@ internal fun SkinPlayerScreen(
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
     val beat = rememberSkinBeat(
         page.active,
-        enabled = spec.followsMusic || motion.clocks.wantsMusic,
+        enabled = spec.followsMusic || motion.clocks.wantsMusic || skin.theme.coverShader?.beat == true,
         spectrum = spec.hasVisualizer || motion.clocks.wantsSpectrum,
     )
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
     // The host passes fresh lambdas each recomposition; keying the gesture on them would drop a drag mid-swipe.
     val collapse by rememberUpdatedState(onCollapse)
     val openQueue by rememberUpdatedState(onOpenQueue)
-    CompositionLocalProvider(LocalSkinBeat provides beat, LocalSkinMotionHost provides motion) {
-    Box(Modifier.fillMaxSize()) {
+    val touch = remember { SkinTouch() }
+    CompositionLocalProvider(LocalSkinBeat provides beat, LocalSkinMotionHost provides motion, *rememberSkinPageLocals(page, media, touch)) {
+    Box(Modifier.fillMaxSize().trackSkinTouch(touch)) {
         SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize()) {
             SkinMovingBackground(page)
         }
@@ -232,7 +234,7 @@ internal class SkinPage(
 internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkWidth: Float = page.spec.artwork.size) = with(page) {
     when (element) {
         SkinPlayerElement.SPACER, SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX,
-        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE -> Unit
+        SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE, SkinPlayerElement.SHADER -> Unit
         SkinPlayerElement.TOP_BAR -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onCollapse)
             Spacer(Modifier.weight(1f))
@@ -299,6 +301,7 @@ internal fun SkinPlayerBackground(
     Box(modifier.fillMaxSize().background(bg.color?.toColor() ?: base)) {
         when (bg.type) {
             SkinBackgroundType.COLOR -> Unit
+            SkinBackgroundType.SHADER -> SkinShaderBox(skin, bg.shader, Modifier.fillMaxSize()) {}
             SkinBackgroundType.GRADIENT -> {
                 val colors = bg.colors.map { it.toColor() }.ifEmpty { listOf(fallback, fallback) }.let { if (it.size == 1) it + it else it }
                 Box(
@@ -323,6 +326,7 @@ internal fun SkinPlayerBackground(
                 decodeSizePx = 256,
             )
         }
+        SkinMovingCover(skin, bg.media, Modifier.fillMaxSize().blur(bg.blur.dp), background = true)
         val dim = if (bg.type == SkinBackgroundType.DEFAULT) 0.35f else bg.dim
         if (dim > 0f) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
     }
@@ -340,6 +344,8 @@ private fun SkinArtworkView(page: SkinPage, width: Float) {
     val track = page.track
     val art = page.spec.artwork
     val shape = art.shape.toShape(art.corner)
+    val border = art.borderColor?.takeIf { art.borderWidth > 0f }
+        ?.let { Modifier.border(art.borderWidth.dp, it.toColor(), shape) } ?: Modifier
     val beat = LocalSkinBeat.current
     val turn = rememberSkinPhase(art.spin && page.active, art.spinSeconds)
     Box(
@@ -354,7 +360,7 @@ private fun SkinArtworkView(page: SkinPage, width: Float) {
                 }
             },
     ) {
-        SkinShaderBox(skin, art.shader, Modifier.matchParentSize()) {
+        SkinShaderBox(skin, art.shader ?: skin.theme.coverShader, Modifier.matchParentSize()) {
             ArtworkImage(
                 name = track.title,
                 artist = track.artist,
@@ -364,11 +370,9 @@ private fun SkinArtworkView(page: SkinPage, width: Float) {
                     .fillMaxSize()
                     .shadow(art.shadow.dp, shape)
                     .clip(shape)
-                    .then(
-                        art.borderColor?.takeIf { art.borderWidth > 0f }
-                            ?.let { Modifier.border(art.borderWidth.dp, it.toColor(), shape) } ?: Modifier,
-                    ),
+                    .then(border),
             )
+            SkinMovingCover(skin, art.media, Modifier.fillMaxSize().clip(shape).then(border))
         }
         remember(skin, art.frame) { skin.file(art.frame) }?.let { frame ->
             AsyncImage(model = frame, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.matchParentSize())

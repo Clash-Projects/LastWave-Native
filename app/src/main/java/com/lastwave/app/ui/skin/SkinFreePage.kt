@@ -106,6 +106,7 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
             )
             SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
             SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
+            SkinPlayerElement.SHADER -> SkinShaderElement(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -142,7 +143,7 @@ internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringRes
 
 /** The element's share of the page's width, or null to fit its content. */
 internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (type) {
-    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX -> null
+    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SHADER -> null
     SkinPlayerElement.ARTWORK -> player.artwork.size
     else -> 0.88f
 }

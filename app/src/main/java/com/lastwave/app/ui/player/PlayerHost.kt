@@ -843,6 +843,7 @@ internal fun ExpandedPlayer(
             onCollapse = onCollapse,
             isOpen = isOpen,
             lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
         )
         return
     }
