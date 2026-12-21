@@ -175,7 +175,7 @@ public struct StatsWrappedView: View {
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
+        .background {
             ZStack {
                 LinearGradient(
                     colors: [Color(hex: "#08141A"), Color(hex: "#0C2B30"), theme.accent.opacity(0.32)],
@@ -188,9 +188,9 @@ public struct StatsWrappedView: View {
                     startRadius: 10,
                     endRadius: 220
                 )
-            },
-            in: RoundedRectangle(cornerRadius: 26, style: .continuous)
-        )
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        }
         .overlay(
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .strokeBorder(.white.opacity(0.22), lineWidth: 1)

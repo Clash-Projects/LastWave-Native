@@ -12,6 +12,8 @@ public struct SearchView: View {
     @State private var selectedFilter = 0
     @State private var searchTask: Task<Void, Never>?
     @State private var showRecognizer = false
+    @State private var showMoodsAndReleases = false
+    @State private var showPodcasts = false
     @State private var trackForPlaylist: PlayableTrack?
 
     private let filters: [(String, String?)] = [
