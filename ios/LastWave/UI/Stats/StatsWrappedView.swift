@@ -15,15 +15,19 @@ public struct StatsWrappedView: View {
     }
 
     private var topArtists: [(name: String, plays: Int, minutes: Int)] {
-        var bucket: [String: (Int, Int64)] = [:]
+        var bucket: [String: (plays: Int, ms: Int64)] = [:]
         for row in library.stats.topTracks {
-            let cur = bucket[row.artist] ?? (0, 0)
-            bucket[row.artist] = (cur.0 + row.playCount, cur.1 + row.totalPlayTimeMs)
+            let cur = bucket[row.artist] ?? (plays: 0, ms: 0)
+            bucket[row.artist] = (plays: cur.plays + row.playCount, ms: cur.ms + row.totalPlayTimeMs)
         }
-        return bucket.map { ($0.key, $0.value.0, Int($0.value.1 / 60_000)) }
-            .sorted { $0.plays > $1.plays }
-            .prefix(5)
-            .map { $0 }
+        var rows: [(name: String, plays: Int, minutes: Int)] = []
+        rows.reserveCapacity(bucket.count)
+        for (artistName, totals) in bucket {
+            let mins = Int(totals.ms / 60_000)
+            rows.append((name: artistName, plays: totals.plays, minutes: mins))
+        }
+        rows.sort { $0.plays > $1.plays }
+        return Array(rows.prefix(5))
     }
 
     public var body: some View {

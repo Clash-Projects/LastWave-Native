@@ -53,14 +53,31 @@ public enum AudioSignatureEncoder {
     private static let bandTag: UInt32 = 0x60030040
     private static let rateId: UInt32 = 3
 
-    private static let hann: [Double] = (0..<frameSize).map {
-        0.5 * (1.0 - cos(2.0 * .pi * Double($0 + 1) / Double(frameSize + 1)))
-    }
-    private static let crcTable: [UInt32] = (0..<256).map { i -> UInt32 in
-        var c = UInt32(i)
-        for _ in 0..<8 { c = (c & 1) != 0 ? (0xEDB88320 ^ (c >> 1)) : (c >> 1) }
-        return c
-    }
+    private static let hann: [Double] = {
+        let denom: Double = Double(frameSize + 1)
+        let twoPi: Double = 2.0 * Double.pi
+        var table = [Double](repeating: 0.0, count: frameSize)
+        for i in 0..<frameSize {
+            let angle: Double = twoPi * Double(i + 1) / denom
+            table[i] = 0.5 * (1.0 - cos(angle))
+        }
+        return table
+    }()
+    private static let crcTable: [UInt32] = {
+        var table = [UInt32](repeating: 0, count: 256)
+        for i in 0..<256 {
+            var c: UInt32 = UInt32(i)
+            for _ in 0..<8 {
+                if (c & 1) != 0 {
+                    c = 0xEDB88320 ^ (c >> 1)
+                } else {
+                    c = c >> 1
+                }
+            }
+            table[i] = c
+        }
+        return table
+    }()
 
     private struct Peak { let frame: Int; let magnitude: Int; let bin: Int }
 
