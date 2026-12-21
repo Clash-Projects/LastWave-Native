@@ -10,9 +10,10 @@ on:
       runner:
         description: 'GitHub hosted macOS runner label'
         required: false
-        default: 'macos-latest'
+        default: 'macos-26-intel'
         type: choice
         options:
+          - macos-26-intel
           - macos-latest
           - macos-26
 
@@ -23,7 +24,7 @@ concurrency:
 jobs:
   build-unsigned-ipa:
     name: Build Unsigned IPA (iOS 18+ / Swift 6)
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    runs-on: ${{ inputs.runner || 'macos-26-intel' }}
     timeout-minutes: 45
 
     steps:
