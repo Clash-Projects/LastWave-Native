@@ -198,6 +198,8 @@ data class SkinElement(
     /** Shows only while all of these hold. */
     val conditions: List<SkinCondition> = emptyList(),
     val block: SkinBlock = SkinBlock(),
+    /** Draws [menu] as the skin's own bubble instead of a dropdown. */
+    val menuLook: SkinBubble? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */

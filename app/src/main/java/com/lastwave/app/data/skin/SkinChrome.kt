@@ -1,9 +1,11 @@
 package com.lastwave.app.data.skin
 
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
 
 /** The app around the player. Anything left null keeps LastWave's. */
 data class SkinChrome(
@@ -13,6 +15,59 @@ data class SkinChrome(
     val dialog: SkinPanel? = null,
     val background: SkinAppBackground? = null,
     val topBar: SkinTopBar = SkinTopBar.DEFAULT,
+    /** The rest below is read from `theme` and `miniPlayer`. */
+    val detailLayout: SkinDetailLayout = SkinDetailLayout.DEFAULT,
+    val dropdown: SkinDropdown = SkinDropdown.DEFAULT,
+    /** Pictures for the arrow of a dropdown trigger, closed and open. */
+    val chevron: String? = null,
+    val chevronOpen: String? = null,
+    val coverShaders: List<SkinShaderRule> = emptyList(),
+    val screenShaders: List<SkinShaderRule> = emptyList(),
+    val miniGlass: SkinGlass? = null,
+)
+
+/** How album and playlist pages lay out their header and songs. */
+enum class SkinDetailLayout { DEFAULT, TERMINAL, COMPACT }
+
+enum class SkinDropdown { DEFAULT, OUTLINED }
+
+/** One of several shaders for a place; the first whose [condition] holds is drawn. */
+data class SkinShaderRule(val shader: SkinShaderRef, val condition: SkinCondition? = null)
+
+/** The first rule that holds, else [fallback], the place's single shader. */
+fun List<SkinShaderRule>.pick(fallback: SkinShaderRef?, state: (String) -> String?): SkinShaderRef? =
+    firstOrNull { it.condition?.holds(state) != false }?.shader ?: fallback
+
+/** Blurred backdrop behind a bar; [shader] reads it as `content`. [bindings] are uniforms fed from settings by id. */
+data class SkinGlass(
+    val shader: SkinShaderRef? = null,
+    val blur: Float = 16f,
+    /** How far past its edges the backdrop is read, so the blur does not fade at them. */
+    val margin: Float = 0f,
+    /** Laid over the blur, and the whole fill where there is no blur. */
+    val tint: SkinColor? = null,
+    val bindings: Map<String, String> = emptyMap(),
+)
+
+/** Buttons on [SkinNav] that open a page instead of a tab. */
+enum class SkinNavPage { SEARCH, DISCOVER, SETTINGS }
+
+data class SkinNavButton(val page: SkinNavPage, val icon: String? = null)
+
+enum class SkinBubbleLayout { STACK, PILL, CARD, GRID }
+
+/** A free-form element's menu, drawn by the skin instead of as a dropdown. */
+data class SkinBubble(
+    val layout: SkinBubbleLayout = SkinBubbleLayout.STACK,
+    val columns: Int = 3,
+    val dim: Float = 0.3f,
+    /** Blur behind it, Android 12 and newer. */
+    val blur: Float = 0f,
+    val fill: SkinColor? = null,
+    val ink: SkinColor? = null,
+    val corner: Float = 20f,
+    val borderWidth: Float = 0f,
+    val borderColor: SkinColor? = null,
 )
 
 enum class SkinTab { FEED, STATS, PLAYLISTS }
@@ -46,6 +101,15 @@ data class SkinNav(
     val indicator: SkinNavIndicator = SkinNavIndicator.PILL,
     val indicatorColor: SkinColor? = null,
     val iconSize: Float = 24f,
+    /** Drawn over the fill and under the tabs. */
+    val shader: SkinShaderRef? = null,
+    /** Tab animations by moment: `press`, `select`, and `idle` looping while selected. */
+    val animations: Map<String, SkinAnimation> = emptyMap(),
+    /** The collapsed bar takes the mini player into it instead of a separate pill. */
+    val mergeMini: Boolean = false,
+    val standalone: SkinNavButton? = null,
+    /** Set when `glass` is an object: the skin's own glass instead of LastWave's. */
+    val glassLook: SkinGlass? = null,
 ) {
     /** Space above and below the bar. */
     val gap: Float get() = margin.coerceAtMost(12f)
@@ -91,7 +155,55 @@ internal object SkinChromeParser {
         dialog = root.part("dialog")?.let(::panel),
         background = root.part("appBackground")?.let(::appBackground),
         topBar = named<SkinTopBar>(root.string("topBar")) ?: SkinTopBar.DEFAULT,
+        detailLayout = named<SkinDetailLayout>(root.obj("theme")?.string("detailLayout")) ?: SkinDetailLayout.DEFAULT,
+        dropdown = named<SkinDropdown>(root.obj("theme")?.string("dropdown")) ?: SkinDropdown.DEFAULT,
+        chevron = root.obj("theme")?.obj("chevron")?.path("closed"),
+        chevronOpen = root.obj("theme")?.obj("chevron")?.path("open"),
+        coverShaders = shaderRules(root.obj("theme")?.get("coverShaders")),
+        screenShaders = shaderRules(root.obj("theme")?.get("screenShaders")),
+        miniGlass = root.part("miniPlayer")?.obj("glass")?.let(::glass),
     )
+
+    /** Up to 8 of `{ "shader", "when" }`; one without a `when` always holds. */
+    fun shaderRules(element: JsonElement?): List<SkinShaderRule> =
+        (element as? JsonArray)?.take(8)?.mapNotNull { rule ->
+            val o = rule as? JsonObject ?: return@mapNotNull null
+            val shader = SkinParser.shader(o["shader"]) ?: return@mapNotNull null
+            val condition = o.string("when")?.let { SkinCondition.parse(it) ?: return@mapNotNull null }
+            SkinShaderRule(shader, condition)
+        } ?: emptyList()
+
+    fun glass(o: JsonObject): SkinGlass {
+        val uniforms = o.obj("uniforms")?.entries?.take(16)?.mapNotNull { (name, value) ->
+            (value as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }?.let { name.take(32) to it }
+        }?.toMap().orEmpty()
+        return SkinGlass(
+            shader = SkinParser.shader(o["shader"])?.let { it.copy(uniforms = it.uniforms + uniforms) },
+            blur = o.float("blur")?.coerceIn(0f, 64f) ?: 16f,
+            margin = o.float("margin")?.coerceIn(0f, 32f) ?: 0f,
+            tint = o.color("tint"),
+            // `"glow"` or `"$glow"`; a `$` one the settings already filled in is a plain number and goes nowhere.
+            bindings = o.obj("bindings")?.entries?.take(16)?.mapNotNull { (uniform, value) ->
+                (value as? JsonPrimitive)?.takeIf { it.isString }?.content?.removePrefix("$")?.lowercase()?.take(32)
+                    ?.takeIf { it.isNotEmpty() }?.let { uniform.take(32) to it }
+            }?.toMap() ?: emptyMap(),
+        )
+    }
+
+    fun bubble(o: JsonObject?): SkinBubble? {
+        if (o == null) return null
+        return SkinBubble(
+            layout = named<SkinBubbleLayout>(o.string("layout")) ?: SkinBubbleLayout.STACK,
+            columns = o.float("columns")?.toInt()?.coerceIn(1, 6) ?: 3,
+            dim = o.float("dim")?.coerceIn(0f, 1f) ?: 0.3f,
+            blur = o.float("blur")?.coerceIn(0f, 64f) ?: 0f,
+            fill = o.color("fill"),
+            ink = o.color("ink"),
+            corner = o.float("corner")?.coerceIn(0f, 48f) ?: 20f,
+            borderWidth = o.border(),
+            borderColor = o.color("borderColor"),
+        )
+    }
 
     private fun JsonObject.part(key: String) = obj(key)?.takeIf { it.bool("enabled") != false }
 
@@ -124,7 +236,7 @@ internal object SkinChromeParser {
             background = o.color("background"),
             colors = fill.colors,
             angle = fill.angle,
-            glass = o.bool("glass") ?: defaults.glass,
+            glass = o.bool("glass") ?: (o["glass"] is JsonObject),
             borderWidth = o.border(),
             borderColor = o.color("borderColor"),
             ink = o.color("ink"),
@@ -132,8 +244,22 @@ internal object SkinChromeParser {
             indicator = named<SkinNavIndicator>(o.string("indicator")) ?: defaults.indicator,
             indicatorColor = o.color("indicatorColor"),
             iconSize = o.float("iconSize")?.coerceIn(16f, 48f) ?: defaults.iconSize,
+            shader = SkinParser.shader(o["shader"]),
+            animations = SkinMotionParser.animations(o.obj("animations")).filterKeys { it in TabMoments },
+            mergeMini = o.bool("mergeMini") ?: false,
+            standalone = standalone(o["standalone"]),
+            glassLook = o.obj("glass")?.let(::glass),
         )
     }
+
+    /** `"search"` or `{ "page": "search", "icon": "icons/search.png" }`. */
+    private fun standalone(element: JsonElement?): SkinNavButton? {
+        val o = element as? JsonObject
+        val page = named<SkinNavPage>(o?.string("page") ?: (element as? JsonPrimitive)?.takeIf { it.isString }?.content) ?: return null
+        return SkinNavButton(page, o?.path("icon"))
+    }
+
+    private val TabMoments = setOf("press", "select", "idle")
 
     private fun panel(o: JsonObject) = SkinPanel(
         surface = o.color("surface"),
