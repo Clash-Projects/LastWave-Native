@@ -73,6 +73,8 @@ class SkinCodeService : Service() {
             this.value = value
         }
 
+        override fun key(key: Int) = post { runner?.key(key) }
+
         override fun draw(request: Int, positionMs: Long, beat: Float) = post { runner?.draw(request, positionMs, beat) }
 
         // On a binder thread, so code that hangs cannot hold it up.
@@ -109,6 +111,7 @@ private class SkinCodeRunner(
     private val texts = LinkedHashMap<String, String>()
     private var tap = 0
     private var action: String? = null
+    @Volatile private var fps = 0
     private val frame = SkinFrame()
     private val startedAt = SystemClock.uptimeMillis()
 
@@ -134,6 +137,12 @@ private class SkinCodeRunner(
 
     override fun runAction(action: String?) = synchronized(texts) { this.action = action }
 
+    override fun version() = 2
+
+    override fun setFrameRate(fps: Int) {
+        this.fps = fps.coerceIn(1, SkinCodeFrame.MAX_FPS)
+    }
+
     fun event(event: SkinEvent) = code.onEvent(event)
 
     fun playing(playing: Boolean) {
@@ -153,6 +162,16 @@ private class SkinCodeRunner(
         )
     }
 
+    fun key(packed: Int) {
+        val (key, pressed) = SkinCodeFrame.unkey(packed) ?: return
+        event(
+            SkinEvent(SkinEvent.KEY).also {
+                it.key = key
+                it.pressed = pressed
+            },
+        )
+    }
+
     fun draw(request: Int, positionMs: Long, beat: Float) {
         if (beat != frame.beat) event(SkinEvent(SkinEvent.BEAT).also { it.beat = beat })
         frame.beat = beat
@@ -166,6 +185,7 @@ private class SkinCodeRunner(
             SkinCodeFrame.write(output, SkinCodeOutput(texts, tap, action))
             action = null
         }
+        output.putInt(SkinCodeFrame.FPS_AT, fps)
         // Last: from here on the app reads the frame.
         output.putInt(SkinCodeFrame.DONE_AT, request)
     }

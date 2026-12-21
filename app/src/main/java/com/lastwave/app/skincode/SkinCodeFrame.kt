@@ -1,6 +1,7 @@
 package com.lastwave.app.skincode
 
 import androidx.compose.ui.unit.IntSize
+import com.lastwave.app.data.skin.SkinSurface
 import java.nio.Buffer
 import java.nio.ByteBuffer
 import kotlin.math.roundToInt
@@ -10,13 +11,15 @@ internal data class SkinCodeOutput(val texts: Map<String, String>, val tap: Int 
 
 /**
  * The memory a skin's code answers in: the number of the last finished draw request,
- * the length of the text block, the text block, then the ARGB pixels.
+ * the length of the text block, the text block, the frame rate it asked for, then the ARGB pixels.
  */
 internal object SkinCodeFrame {
     const val DONE_AT = 0
     private const val LENGTH_AT = 4
     private const val TEXT_AT = 8
     const val PIXELS_AT = 24 * 1024
+    const val FPS_AT = PIXELS_AT - 4
+    private const val TEXT_END = FPS_AT
     private const val MAX_SIDE = 720
     const val MAX_TEXTS = 32
     const val MAX_TEXT = 200
@@ -37,14 +40,14 @@ internal object SkinCodeFrame {
         val lines = output.texts.map { (name, value) -> "$name=${value.replace('\n', ' ')}" } +
             listOfNotNull(output.action?.let { "$ACTION=${output.tap}:${it.take(32)}" })
         val bytes = lines.joinToString("\n").toByteArray()
-        val length = minOf(bytes.size, PIXELS_AT - TEXT_AT)
+        val length = minOf(bytes.size, TEXT_END - TEXT_AT)
         from(memory, TEXT_AT).put(bytes, 0, length)
         memory.putInt(LENGTH_AT, length)
     }
 
     /** Works on a copy: the sandbox could change the memory between a check and its use. */
     fun read(memory: ByteBuffer): SkinCodeOutput {
-        val bytes = ByteArray(memory.getInt(LENGTH_AT).coerceIn(0, PIXELS_AT - TEXT_AT))
+        val bytes = ByteArray(memory.getInt(LENGTH_AT).coerceIn(0, TEXT_END - TEXT_AT))
         from(memory, TEXT_AT).get(bytes)
         val texts = LinkedHashMap<String, String>()
         var tap = 0
@@ -61,6 +64,20 @@ internal object SkinCodeFrame {
         }
         return SkinCodeOutput(texts, tap, action)
     }
+
+    /** The frames a second to ask for: what the code wanted (0 until it asks), within 1 to 60 and [cap]. */
+    fun fps(wanted: Int, cap: Int): Int = (if (wanted <= 0) DEFAULT_FPS else wanted).coerceIn(1, MAX_FPS).coerceAtMost(cap)
+
+    const val DEFAULT_FPS = 30
+    const val MAX_FPS = 60
+
+    /** A key going down or up as one int for the sandbox: its number in [SkinSurface.Keys] and the state. */
+    fun key(name: String, pressed: Boolean): Int? =
+        SkinSurface.Keys.indexOf(name).takeIf { it >= 0 }?.let { (it shl 1) or if (pressed) 1 else 0 }
+
+    /** The key number and state in [packed], or null for one that names no key. */
+    fun unkey(packed: Int): Pair<Int, Boolean>? =
+        (packed ushr 1).takeIf { it < SkinSurface.Keys.size }?.let { it to ((packed and 1) == 1) }
 
     fun from(memory: ByteBuffer, index: Int): ByteBuffer = memory.duplicate().also { seek(it, index) }
 

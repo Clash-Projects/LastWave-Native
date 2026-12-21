@@ -307,6 +307,7 @@ object SkinParser {
             block = block(o, type, nest),
             go = SkinPlayers.go(o.string("action")),
             extra = elementExtra(o),
+            surface = if (type == SkinPlayerElement.SURFACE) SkinSurface.parse(o) else SkinSurface(),
         )
     }
 
