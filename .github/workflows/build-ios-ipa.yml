@@ -42,6 +42,13 @@ jobs:
           xcodebuild -version
           swift --version
 
+      - name: Ensure Metal Toolchain is installed
+        run: |
+          if ! xcrun -sdk iphoneos metal --version >/dev/null 2>&1; then
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+          xcrun -sdk iphoneos metal --version || true
+
       - name: Install XcodeGen
         run: |
           if ! command -v xcodegen >/dev/null 2>&1; then
