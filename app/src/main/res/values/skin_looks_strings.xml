@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_looks_controls">Sets while on: %1$s</string>
+    <string name="skin_layers_section">Layered skins</string>
+    <string name="skin_layers_hint">Each part comes from the first skin in this list that has it, after the one picked above</string>
+    <string name="skin_layer_add">Layer %1$s</string>
+    <string name="skin_layer_up">Move %1$s up</string>
+    <string name="skin_layer_down">Move %1$s down</string>
+    <string name="skin_layer_remove">Remove %1$s from the layers</string>
+
+    <string name="skin_look_themeMode">light or dark</string>
+    <string name="skin_look_accent">accent colour</string>
+    <string name="skin_look_colorMode">colour mode</string>
+    <string name="skin_look_nowPlayingColors">colours from the song</string>
+    <string name="skin_look_pureBlack">pure black</string>
+    <string name="skin_look_glass">liquid glass</string>
+    <string name="skin_look_floatingNavBar">floating navigation</string>
+    <string name="skin_look_collapsingNavBar">collapsing navigation</string>
+    <string name="skin_look_appFont">app font</string>
+    <string name="skin_look_boldFont">bold font</string>
+    <string name="skin_look_menuBlur">menu blur</string>
+    <string name="skin_look_classicTrackMenu">classic track menu</string>
+    <string name="skin_look_playerStyle">player style</string>
+    <string name="skin_look_playerBackground">player background</string>
+    <string name="skin_look_playerColors">player colours</string>
+    <string name="skin_look_playerColor">player colour</string>
+    <string name="skin_look_playerGlass">player glass</string>
+    <string name="skin_look_backgroundBeat">background beat</string>
+    <string name="skin_look_seekbar">seek bar</string>
+    <string name="skin_look_lyricsStyle">lyrics style</string>
+    <string name="skin_look_lyricsSize">lyrics size</string>
+    <string name="skin_look_lyricsCentered">centred lyrics</string>
+    <string name="skin_look_lyricsMovingBackground">lyrics background</string>
+    <string name="skin_look_playerMiniLyrics">lyrics in the player</string>
+    <string name="skin_look_miniPlayer">mini player</string>
+    <string name="skin_look_miniTimeline">mini player progress</string>
+    <string name="skin_look_canvasBlur">Canvas blur</string>
+    <string name="skin_look_canvasFullBleed">full-screen Canvas</string>
+    <string name="skin_look_videoFullBleed">full-screen video</string>
+</resources>

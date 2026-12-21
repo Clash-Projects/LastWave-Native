@@ -75,15 +75,16 @@ fun SkinsScreen(
     val context = LocalContext.current
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
+    val layers by viewModel.layers.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var pendingDelete by remember { mutableStateOf<Skin?>(null) }
 
     // Saved: the app can be closed while the picture picker is in front of it.
-    var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    active?.takeIf { settingsOpen && it.settings.isNotEmpty() }?.let { skin ->
-        SkinSettingsSheet(skin, viewModel, onDismiss = { settingsOpen = false })
+    var settingsOpen by rememberSaveable { mutableStateOf<String?>(null) }
+    installed.firstOrNull { it.id == settingsOpen && it.settings.isNotEmpty() }?.let { skin ->
+        SkinSettingsSheet(skin, viewModel, onDismiss = { settingsOpen = null })
     }
 
     var newName by remember { mutableStateOf<String?>(null) }
@@ -193,10 +194,10 @@ fun SkinsScreen(
                     onEdit = { onEdit(skin.id) },
                     onDelete = { pendingDelete = skin },
                 )
-                if (active?.id == skin.id) {
+                if (active?.id == skin.id || (active != null && skin.id in layers)) {
                     if (skin.settings.isNotEmpty()) {
                         ListItem(
-                            modifier = Modifier.fillMaxWidth().clickable { settingsOpen = true }.padding(start = 40.dp),
+                            modifier = Modifier.fillMaxWidth().clickable { settingsOpen = skin.id }.padding(start = 40.dp),
                             colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                             headlineContent = { Text(stringResource(R.string.skin_set_title)) },
                             trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
@@ -214,10 +215,13 @@ fun SkinsScreen(
                             trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
                         )
                     }
-                    SkinCodeRow(skin)
-                    SkinPlayersRow(skin)
+                    if (active?.id == skin.id) {
+                        SkinCodeRow(skin)
+                        SkinPlayersRow(skin)
+                    }
                 }
             }
+            skinLayers(installed, active, layers, viewModel::setLayers)
             if (installed.isEmpty()) {
                 item(key = "empty") {
                     Text(

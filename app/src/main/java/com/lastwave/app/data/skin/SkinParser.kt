@@ -35,19 +35,7 @@ object SkinParser {
     ): Skin {
         val manifest = readManifest(text)
             ?: throw InvalidSkin("skin.json is not a JSON object")
-        val options = ((manifest["options"] as? JsonArray)?.take(16) ?: emptyList()).mapNotNull { element ->
-            val o = element as? JsonObject ?: return@mapNotNull null
-            val id = safeId(o.string("id")) ?: return@mapNotNull null
-            val on = choice(id) ?: o.bool("default") ?: true
-            o to SkinOption(id, o.string("name")?.take(48)?.takeIf { it.isNotBlank() } ?: id, on)
-        }.distinctBy { it.second.id }
-        // Each option changes the manifest before it is read, so it can switch anything a skin can say.
-        val optioned = options.fold(manifest) { merged, (o, option) -> merge(merged, o.obj(if (option.on) "on" else "off")) }
-        val settings = readSettings(manifest)
-        // The picked sub-style may hold some settings, so it is found before they are filled in.
-        val held = SkinPlayers.resolve(optioned, pick).held
-        val values = settings.associate { it.id to (held[it.id]?.let(it::valid) ?: it.clean(saved(it.id))) }
-        val root = applySettings(optioned, settings, values)
+        val (options, settings, values, root) = resolve(manifest, saved, choice, pick)
         val players = SkinPlayers.resolve(root, pick)
         val format = root.float("format")?.toInt() ?: FORMAT
         if (format > FORMAT) throw InvalidSkin("skin needs a newer LastWave (format $format)")
@@ -63,7 +51,7 @@ object SkinParser {
             player = players.spec?.takeIf { it.bool("enabled") != false }?.let(::player),
             mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
-            options = options.map { it.second },
+            options = options,
             pages = SkinPagesParser.pages(root["pages"]),
             startup = SkinPagesParser.startup(root.obj("startup")),
             chrome = SkinChromeParser.parse(root),
@@ -74,7 +62,32 @@ object SkinParser {
             playerId = players.player,
             variantId = players.variant,
             sheets = SkinPlayers.sheets(root["sheets"]),
+            looks = SkinLooks.parse(root.obj("looks")),
         )
+    }
+
+    internal data class Resolved(val options: List<SkinOption>, val settings: List<SkinSetting>, val values: Map<String, String>, val root: JsonObject)
+
+    /** [manifest] with the user's options and settings applied: what [parse] reads. */
+    internal fun resolve(
+        manifest: JsonObject,
+        saved: (String) -> String?,
+        choice: (String) -> Boolean?,
+        pick: SkinPlayerPick = SkinPlayerPick(),
+    ): Resolved {
+        val options = ((manifest["options"] as? JsonArray)?.take(16) ?: emptyList()).mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val id = safeId(o.string("id")) ?: return@mapNotNull null
+            val on = choice(id) ?: o.bool("default") ?: true
+            o to SkinOption(id, o.string("name")?.take(48)?.takeIf { it.isNotBlank() } ?: id, on)
+        }.distinctBy { it.second.id }
+        // Each option changes the manifest before it is read, so it can switch anything a skin can say.
+        val optioned = options.fold(manifest) { merged, (o, option) -> merge(merged, o.obj(if (option.on) "on" else "off")) }
+        val settings = readSettings(manifest)
+        // The picked sub-style may hold some settings, so it is found before they are filled in.
+        val held = SkinPlayers.resolve(optioned, pick).held
+        val values = settings.associate { it.id to (held[it.id]?.let(it::valid) ?: it.clean(saved(it.id))) }
+        return Resolved(options.map { it.second }, settings, values, applySettings(optioned, settings, values))
     }
 
     /** JSON Merge Patch: objects merge, null removes, anything else replaces. */

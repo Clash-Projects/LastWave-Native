@@ -21,6 +21,7 @@ class SkinsViewModel @Inject constructor(
 
     val installed = store.installed
     val active = store.active
+    val layers = store.layers
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -53,6 +54,8 @@ class SkinsViewModel @Inject constructor(
     }
 
     fun apply(id: String?) = store.setActive(id)
+
+    fun setLayers(ids: List<String>) = store.setLayers(ids)
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
 
