@@ -60,6 +60,8 @@ object SkinParser {
             mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
             options = options.map { it.second },
+            pages = SkinPagesParser.pages(root["pages"]),
+            startup = SkinPagesParser.startup(root.obj("startup")),
             chrome = SkinChromeParser.parse(root),
             values = values,
             settings = settings,

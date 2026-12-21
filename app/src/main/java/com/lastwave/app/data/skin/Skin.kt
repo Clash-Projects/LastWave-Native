@@ -24,6 +24,9 @@ data class Skin(
     val options: List<SkinOption> = emptyList(),
     /** What the user set for each of the skin's settings, by id; a switch reads as "true" or "false". */
     val values: Map<String, String> = emptyMap(),
+    /** App pages the skin draws itself, some in place of LastWave's. */
+    val pages: List<SkinAppPage> = emptyList(),
+    val startup: SkinStartup? = null,
     val chrome: SkinChrome = SkinChrome(),
     val settings: List<SkinSetting> = emptyList(),
     /** Compiled code for its `surface`; runs only in a sandbox and only once the user allows it. */
