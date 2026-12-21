@@ -165,6 +165,7 @@ public struct SettingsView: View {
                             }
                         }
                         .font(.caption.bold())
+                        .buttonStyle(.plain)
                         .foregroundStyle(accentFg)
                         .frame(minHeight: 36)
 
@@ -232,6 +233,29 @@ public struct SettingsView: View {
             }
             .listRowBackground(theme.surface)
 
+            if !settings.blockedTracks.isEmpty {
+                Section("Hidden / Blocked Tracks (\(settings.blockedTracks.count))") {
+                    ForEach(settings.blockedTracks) { item in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).font(.subheadline.weight(.semibold))
+                            Text(item.artist).font(.caption).foregroundStyle(.secondary)
+                        }
+                        .swipeActions {
+                            Button("Unblock") {
+                                UIHaptics.success()
+                                settings.unblockTrack(key: item.key)
+                            }
+                            .tint(accentFg)
+                        }
+                    }
+                    Button("Clear All Blocked Tracks", role: .destructive) {
+                        UIHaptics.warning()
+                        settings.blockedTracks = []
+                    }
+                }
+                .listRowBackground(theme.surface)
+            }
+
             Section("SponsorBlock") {
                 Toggle("Skip Non-Music Intros", isOn: Bindable(settings).sponsorBlockEnabled)
                     .tint(accentFg)
@@ -249,6 +273,12 @@ public struct SettingsView: View {
                 Toggle("Automix Transitions", isOn: Bindable(settings).automixEnabled)
                     .tint(accentFg)
                     .onChange(of: settings.automixEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
+                Toggle("Gapless Album Protect", isOn: Bindable(settings).gaplessAlbumProtect)
+                    .tint(accentFg)
+                    .onChange(of: settings.gaplessAlbumProtect) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
+                Toggle("Smart Shuffle (Avoid Same Artist)", isOn: Bindable(settings).smartShuffleEnabled)
+                    .tint(accentFg)
+                    .onChange(of: settings.smartShuffleEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Picker("Mix Curve", selection: Bindable(settings).mixShape) {
                     ForEach(MixShape.allCases) { s in Text(s.displayName).tag(s) }
                 }

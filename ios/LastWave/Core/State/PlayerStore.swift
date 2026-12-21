@@ -312,6 +312,7 @@ public final class PlayerStore {
                 }
                 await refreshLyrics()
                 await refreshCanvas()
+                applyAutomixSettings()
                 if !settings.offlineOnlyMode { await prefetchNextTrack() }
                 lastLiveActivitySync = Date()
                 await syncLiveActivityAndWidgets()
@@ -340,13 +341,35 @@ public final class PlayerStore {
     public func skipNext() {
         guard !state.queue.isEmpty else { return }
         if state.shuffleEnabled && state.queue.count > 1 {
-            let candidates = state.queue.indices.filter { $0 != state.currentIndex }
-            let nextIdx = candidates.randomElement() ?? 0
+            let nonBlocked = state.queue.indices.filter { $0 != state.currentIndex && !settings.isTrackBlocked(state.queue[$0]) }
+            let pool = nonBlocked.isEmpty ? state.queue.indices.filter { $0 != state.currentIndex } : nonBlocked
+            let pickPool: [Int]
+            if settings.smartShuffleEnabled, let cur = state.current {
+                let curArtist = SmartShuffle.primaryArtist(of: cur)
+                let diffArtist = pool.filter { SmartShuffle.primaryArtist(of: state.queue[$0]) != curArtist }
+                pickPool = diffArtist.isEmpty ? pool : diffArtist
+            } else {
+                pickPool = pool
+            }
+            let nextIdx = pickPool.randomElement() ?? 0
             playTrack(state.queue[nextIdx], queue: state.queue, sourceLabel: state.sourceLabel)
         } else if state.currentIndex + 1 < state.queue.count {
-            playTrack(state.queue[state.currentIndex + 1], queue: state.queue, sourceLabel: state.sourceLabel)
+            var idx = state.currentIndex + 1
+            while idx < state.queue.count && settings.isTrackBlocked(state.queue[idx]) {
+                idx += 1
+            }
+            if idx < state.queue.count {
+                playTrack(state.queue[idx], queue: state.queue, sourceLabel: state.sourceLabel)
+            } else if state.repeatMode == .all {
+                if let first = state.queue.firstIndex(where: { !settings.isTrackBlocked($0) }) {
+                    playTrack(state.queue[first], queue: state.queue, sourceLabel: state.sourceLabel)
+                }
+            } else if state.isEndlessQueue, let cur = state.current {
+                startRadio(from: cur)
+            }
         } else if state.repeatMode == .all {
-            playTrack(state.queue[0], queue: state.queue, sourceLabel: state.sourceLabel)
+            let first = state.queue.firstIndex(where: { !settings.isTrackBlocked($0) }) ?? 0
+            playTrack(state.queue[first], queue: state.queue, sourceLabel: state.sourceLabel)
         } else if state.isEndlessQueue, let cur = state.current {
             startRadio(from: cur)
         }
@@ -478,10 +501,36 @@ public final class PlayerStore {
         guard let vid = track.videoId else { return }
         Task {
             if let radio = try? await InnerTubeAPI.shared.fetchRadio(videoId: vid), !radio.isEmpty {
+                let filtered = radio.filter { !settings.isTrackBlocked($0) }
+                let finalQueue = filtered.isEmpty ? radio : filtered
                 state.isEndlessQueue = true
-                playTrack(radio[0], queue: radio, sourceLabel: "\(track.title) Radio")
+                playTrack(finalQueue[0], queue: finalQueue, sourceLabel: "\(track.title) Radio")
             }
         }
+    }
+
+    public func previewCrossfadeTransition() {
+        guard state.durationMs > 15_000 else {
+            showToast("Track is too short to preview transition")
+            return
+        }
+        let target = max(0, state.durationMs - 12_000)
+        seek(toMs: target)
+        if !state.isPlaying { engine.resume() }
+        showToast("Previewing transition (last 12s)")
+    }
+
+    public func blockCurrentTrack() {
+        guard let cur = state.current else { return }
+        settings.blockTrack(cur)
+        showToast("Hidden: \(cur.title)")
+        skipNext()
+    }
+
+    public func addBookmarkForCurrent(note: String) {
+        guard let cur = state.current else { return }
+        settings.addBookmark(track: cur, positionMs: state.positionMs, note: note)
+        showToast("Saved bookmark at \(formatDurationMs(state.positionMs))")
     }
 
     public func setSleepTimer(minutes: Int) {
@@ -604,7 +653,14 @@ public final class PlayerStore {
     }
 
     public func applyAutomixSettings() {
-        engine.setAutomix(enabled: settings.automixEnabled, crossfadeSeconds: settings.crossfadeSeconds, mixShape: settings.mixShape)
+        let nextTrack: PlayableTrack? = state.queue.indices.contains(state.currentIndex + 1)
+            ? state.queue[state.currentIndex + 1] : nil
+        let protectAlbum = settings.gaplessAlbumProtect && SmartShuffle.sharesAlbum(state.current, nextTrack)
+        if protectAlbum {
+            engine.setAutomix(enabled: false, crossfadeSeconds: 0, mixShape: settings.mixShape)
+        } else {
+            engine.setAutomix(enabled: settings.automixEnabled, crossfadeSeconds: settings.crossfadeSeconds, mixShape: settings.mixShape)
+        }
         engine.setSkipSilenceEnabled(settings.skipSilenceEnabled)
     }
 

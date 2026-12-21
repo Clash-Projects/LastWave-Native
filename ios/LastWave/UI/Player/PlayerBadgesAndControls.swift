@@ -6,6 +6,8 @@ public struct SignalPathSheet: View {
     @Environment(EQManager.self) private var eqManager
     @Environment(\.dismiss) private var dismiss
     let theme: ResolvedTheme
+    @State private var bookmarkNote = ""
+    @State private var showJamQR = false
 
     public var body: some View {
         let badge = player.state.qualityBadge
@@ -30,6 +32,7 @@ public struct SignalPathSheet: View {
                             Text(tier.label).tag(tier)
                         }
                     }
+                    .tint(activeAccent)
                     Text(settings.qualityTier.subtitle)
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -37,45 +40,94 @@ public struct SignalPathSheet: View {
                 .listRowBackground(theme.surface)
 
                 Section("A–B Loop & Sleep Timer") {
-                    HStack(spacing: 10) {
-                        Button(player.abLoopStartMs.map { "A: \(formatDurationMs($0))" } ?? "Set A") {
+                    HStack(spacing: 8) {
+                        let hasA = player.abLoopStartMs != nil
+                        let hasB = player.abLoopEndMs != nil
+                        Button {
                             UIHaptics.selection()
                             player.setABLoopStart()
+                        } label: {
+                            Text(player.abLoopStartMs.map { "A: \(formatDurationMs($0))" } ?? "Set A")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 8)
+                                .foregroundStyle(hasA ? theme.accent.contrastingForeground : .primary)
+                                .background(hasA ? theme.accent : theme.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().strokeBorder(hasA ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                                .frame(minHeight: 40)
+                                .contentShape(Capsule())
                         }
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .buttonStyle(.bordered)
-                        Button(player.abLoopEndMs.map { "B: \(formatDurationMs($0))" } ?? "Set B") {
+                        .pressScaleFeedback(scale: 0.94)
+                        .accessibilityLabel(player.abLoopStartMs.map { "A-B loop start at \(formatDurationMs($0))" } ?? "Set A-B loop start")
+
+                        Button {
                             UIHaptics.selection()
                             player.setABLoopEnd()
+                        } label: {
+                            Text(player.abLoopEndMs.map { "B: \(formatDurationMs($0))" } ?? "Set B")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                                .padding(.horizontal, 13)
+                                .padding(.vertical, 8)
+                                .foregroundStyle(hasB ? theme.accent.contrastingForeground : .primary)
+                                .background(hasB ? theme.accent : theme.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().strokeBorder(hasB ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                                .frame(minHeight: 40)
+                                .contentShape(Capsule())
                         }
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .buttonStyle(.bordered)
-                        if player.abLoopStartMs != nil || player.abLoopEndMs != nil {
-                            Button("Clear", role: .destructive) {
+                        .pressScaleFeedback(scale: 0.94)
+                        .accessibilityLabel(player.abLoopEndMs.map { "A-B loop end at \(formatDurationMs($0))" } ?? "Set A-B loop end")
+
+                        if hasA || hasB {
+                            Spacer(minLength: 4)
+                            Button {
                                 UIHaptics.warning()
                                 player.clearABLoop()
+                            } label: {
+                                Text("Clear")
+                                    .font(.caption.weight(.semibold))
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .foregroundStyle(.red)
+                                    .background(Color.red.opacity(0.14), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(Color.red.opacity(0.28), lineWidth: 0.7))
+                                    .frame(minHeight: 40)
+                                    .contentShape(Capsule())
                             }
-                            .font(.caption.weight(.semibold))
-                            .buttonStyle(.bordered)
+                            .pressScaleFeedback(scale: 0.94)
+                            .accessibilityLabel("Clear A-B loop")
                         }
                     }
                     HStack {
                         if let rem = player.state.sleepTimerRemainingMs {
                             Label(formatDurationMs(rem), systemImage: "moon.zzz.fill")
-                                .font(.subheadline.monospacedDigit())
+                                .font(.subheadline.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(activeAccent)
                         } else {
                             Label("Sleep Timer Off", systemImage: "moon.zzz")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("+5 min") {
+                        Button {
                             UIHaptics.success()
                             player.extendSleepTimer(byMinutes: 5)
+                        } label: {
+                            Text("+5 min")
+                                .font(.caption.weight(.bold).monospacedDigit())
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .foregroundStyle(theme.accent.contrastingForeground)
+                                .background(theme.accent, in: Capsule())
+                                .frame(minHeight: 40)
+                                .contentShape(Capsule())
                         }
-                        .font(.caption.weight(.semibold))
-                        .buttonStyle(.borderedProminent)
-                        .tint(activeAccent)
+                        .pressScaleFeedback(scale: 0.94)
+                        .accessibilityLabel("Add 5 minutes to sleep timer")
                     }
                 }
                 .listRowBackground(theme.surface)
@@ -182,6 +234,15 @@ public struct SignalPathSheet: View {
                     Toggle("Automix Dual Decks", isOn: Bindable(settings).automixEnabled)
                         .tint(activeAccent)
                         .onChange(of: settings.automixEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
+                    Toggle("Gapless Album Protect", isOn: Bindable(settings).gaplessAlbumProtect)
+                        .tint(activeAccent)
+                        .onChange(of: settings.gaplessAlbumProtect) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
+                    Button("Hear Transition (Last 12s)", systemImage: "waveform.path.ecg") {
+                        UIHaptics.firmTap()
+                        player.previewCrossfadeTransition()
+                        dismiss()
+                    }
+                    .foregroundStyle(activeAccent)
                     Picker("Curve", selection: Bindable(settings).mixShape) {
                         ForEach(MixShape.allCases) { shape in Text(shape.displayName).tag(shape) }
                     }
@@ -220,6 +281,62 @@ public struct SignalPathSheet: View {
                 }
                 .listRowBackground(theme.surface)
 
+                if let current = player.state.current {
+                    Section("Bookmarks & Notes") {
+                        HStack {
+                            TextField("Note at \(formatDurationMs(player.state.positionMs)) (optional)", text: $bookmarkNote)
+                            Button("Save") {
+                                UIHaptics.success()
+                                player.addBookmarkForCurrent(note: bookmarkNote)
+                                bookmarkNote = ""
+                            }
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(activeAccent)
+                        }
+                        ForEach(settings.bookmarks(for: current)) { bm in
+                            Button {
+                                UIHaptics.tap()
+                                player.seek(toMs: bm.positionMs)
+                                dismiss()
+                            } label: {
+                                HStack {
+                                    Text(formatDurationMs(bm.positionMs))
+                                        .font(.caption.bold().monospacedDigit())
+                                        .foregroundStyle(activeAccent)
+                                        .frame(width: 48, alignment: .leading)
+                                    Text(bm.note)
+                                        .font(.subheadline)
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                }
+                            }
+                            .swipeActions {
+                                Button(role: .destructive) {
+                                    UIHaptics.warning()
+                                    settings.removeBookmark(id: bm.id)
+                                } label: { Label("Delete", systemImage: "trash") }
+                            }
+                        }
+                    }
+                    .listRowBackground(theme.surface)
+
+                    Section("Track Controls") {
+                        if player.jamState.isInRoom && !player.jamState.roomCode.isEmpty {
+                            Button("Show Jam Room QR", systemImage: "qrcode") {
+                                UIHaptics.tap()
+                                showJamQR = true
+                            }
+                            .foregroundStyle(activeAccent)
+                        }
+                        Button("Never Play This Track Again", systemImage: "hand.raised.slash", role: .destructive) {
+                            UIHaptics.warning()
+                            player.blockCurrentTrack()
+                            dismiss()
+                        }
+                    }
+                    .listRowBackground(theme.surface)
+                }
+
                 Section("Sleep Timer") {
                     ForEach([5, 15, 30, 45, 60], id: \.self) { mins in
                         Button("Sleep in \(mins) minutes") { UIHaptics.success(); player.setSleepTimer(minutes: mins); dismiss() }
@@ -235,6 +352,14 @@ public struct SignalPathSheet: View {
             .background(theme.background)
             .navigationTitle("Audio & Signal Path")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .sheet(isPresented: $showJamQR) {
+                QRCodeSheet(
+                    title: player.jamState.roomName.isEmpty ? "Listen Together" : player.jamState.roomName,
+                    subtitle: "Scan to join room code \(player.jamState.roomCode)",
+                    payload: "lastwave://jam?code=\(player.jamState.roomCode)",
+                    theme: theme
+                )
+            }
         }
     }
 

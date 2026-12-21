@@ -33,6 +33,10 @@ public final class AppSettingsStore {
     public var sponsorBlockSkipSegments: Bool { didSet { defaults.set(sponsorBlockSkipSegments, forKey: "lw_sponsorblock_segments") } }
     public var crossfadeSeconds: Double { didSet { defaults.set(crossfadeSeconds, forKey: "lw_crossfade") } }
     public var automixEnabled: Bool { didSet { defaults.set(automixEnabled, forKey: "lw_automix") } }
+    public var gaplessAlbumProtect: Bool { didSet { defaults.set(gaplessAlbumProtect, forKey: "lw_gapless_album_protect") } }
+    public var smartShuffleEnabled: Bool { didSet { defaults.set(smartShuffleEnabled, forKey: "lw_smart_shuffle") } }
+    public var blockedTracks: [BlockedTrackEntry] { didSet { saveCodable(blockedTracks, key: "lw_blocked_tracks") } }
+    public var trackBookmarks: [TrackBookmark] { didSet { saveCodable(trackBookmarks, key: "lw_track_bookmarks") } }
     public var mixShape: MixShape { didSet { defaults.set(mixShape.rawValue, forKey: "lw_mix_shape") } }
     public var skipSilenceEnabled: Bool { didSet { defaults.set(skipSilenceEnabled, forKey: "lw_skip_silence") } }
     public var replayGainEnabled: Bool { didSet { defaults.set(replayGainEnabled, forKey: "lw_replay_gain") } }
@@ -95,6 +99,10 @@ public final class AppSettingsStore {
         self.sponsorBlockSkipSegments = d.object(forKey: "lw_sponsorblock_segments") as? Bool ?? true
         self.crossfadeSeconds = d.object(forKey: "lw_crossfade") as? Double ?? 6.0
         self.automixEnabled = d.object(forKey: "lw_automix") as? Bool ?? true
+        self.gaplessAlbumProtect = d.object(forKey: "lw_gapless_album_protect") as? Bool ?? true
+        self.smartShuffleEnabled = d.object(forKey: "lw_smart_shuffle") as? Bool ?? true
+        self.blockedTracks = Self.loadCodable([BlockedTrackEntry].self, key: "lw_blocked_tracks", from: d) ?? []
+        self.trackBookmarks = Self.loadCodable([TrackBookmark].self, key: "lw_track_bookmarks", from: d) ?? []
         self.mixShape = MixShape(rawValue: d.string(forKey: "lw_mix_shape") ?? "") ?? .equalPower
         self.skipSilenceEnabled = d.bool(forKey: "lw_skip_silence")
         self.replayGainEnabled = d.object(forKey: "lw_replay_gain") as? Bool ?? true
@@ -182,6 +190,42 @@ public final class AppSettingsStore {
     public func outputEQProfile(for routeName: String) -> PerOutputEQProfile? {
         let key = routeName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return perOutputEQProfiles[key]
+    }
+
+    public func isTrackBlocked(_ track: PlayableTrack) -> Bool {
+        let key = DuplicateFinder.normalizedKey(for: track)
+        return blockedTracks.contains { $0.key == key }
+    }
+
+    public func blockTrack(_ track: PlayableTrack) {
+        let entry = BlockedTrackEntry(track: track)
+        guard !blockedTracks.contains(where: { $0.key == entry.key }) else { return }
+        blockedTracks.insert(entry, at: 0)
+    }
+
+    public func unblockTrack(key: String) {
+        blockedTracks.removeAll { $0.key == key }
+    }
+
+    public func bookmarks(for track: PlayableTrack) -> [TrackBookmark] {
+        let key = DuplicateFinder.normalizedKey(for: track)
+        return trackBookmarks.filter { $0.trackKey == key }.sorted { $0.positionMs < $1.positionMs }
+    }
+
+    public func addBookmark(track: PlayableTrack, positionMs: Int64, note: String) {
+        let clean = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let entry = TrackBookmark(
+            trackKey: DuplicateFinder.normalizedKey(for: track),
+            trackTitle: track.title,
+            trackArtist: track.artist,
+            positionMs: max(0, positionMs),
+            note: clean.isEmpty ? "Bookmark" : clean
+        )
+        trackBookmarks.insert(entry, at: 0)
+    }
+
+    public func removeBookmark(id: String) {
+        trackBookmarks.removeAll { $0.id == id }
     }
 
     public func updateEqualizer(_ settings: EqualizerSettings) {

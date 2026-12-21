@@ -6,6 +6,7 @@ import UniformTypeIdentifiers
 public struct PlaylistDetailView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
+    @Environment(AppSettingsStore.self) private var settings
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
 
     let title: String
@@ -20,6 +21,7 @@ public struct PlaylistDetailView: View {
     @State private var customCoverImage: UIImage?
     @State private var showM3UExport = false
     @State private var m3uExportDoc: PlainTextDocument?
+    @State private var showQRCode = false
 
     private var filteredTracks: [PlayableTrack] {
         let sorted = sortMode.sort(tracks)
@@ -74,7 +76,7 @@ public struct PlaylistDetailView: View {
                         .disabled(tracks.isEmpty)
 
                         Button {
-                            let shuffled = tracks.shuffled()
+                            let shuffled = settings.smartShuffleEnabled ? SmartShuffle.shuffle(tracks) : tracks.shuffled()
                             if let first = shuffled.first {
                                 UIHaptics.firmTap()
                                 player.state.shuffleEnabled = true
@@ -255,6 +257,10 @@ public struct PlaylistDetailView: View {
                             }
                         }
                     }
+                    Button("Show QR Code", systemImage: "qrcode") {
+                        UIHaptics.tap()
+                        showQRCode = true
+                    }
                     Button("Export M3U Playlist", systemImage: "square.and.arrow.up") {
                         UIHaptics.tap()
                         m3uExportDoc = PlainTextDocument(text: M3UCodec.export(title: title, tracks: tracks))
@@ -298,6 +304,19 @@ public struct PlaylistDetailView: View {
         }
         .sheet(item: $trackForPlaylist) { t in
             AddToPlaylistSheet(track: t, theme: theme)
+        }
+        .sheet(isPresented: $showQRCode) {
+            let summary = tracks.prefix(25).compactMap { t -> String? in
+                guard let vid = t.videoId, !vid.isEmpty else { return nil }
+                return "https://music.youtube.com/watch?v=\(vid)"
+            }.joined(separator: "\n")
+            let qrPayload = summary.isEmpty ? "lastwave://playlist?title=\(title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? title)" : String(summary.prefix(900))
+            QRCodeSheet(
+                title: title,
+                subtitle: "Scan to share playlist links (\(tracks.count) tracks)",
+                payload: qrPayload,
+                theme: theme
+            )
         }
     }
 
@@ -365,6 +384,11 @@ public struct PlaylistDetailView: View {
             ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
                 Label("Share Song Link", systemImage: "link")
             }
+        }
+        Button("Never Play Again", systemImage: "hand.raised.slash", role: .destructive) {
+            UIHaptics.warning()
+            settings.blockTrack(track)
+            player.showToast("Hidden: \(track.title)")
         }
     }
 }
