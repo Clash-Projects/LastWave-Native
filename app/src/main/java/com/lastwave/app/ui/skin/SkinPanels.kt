@@ -175,7 +175,7 @@ private fun sheetTop(panel: SkinPanel, shape: Shape, handle: @Composable (() -> 
         handle
     }
     val border = panel.border() ?: return grip
-    return @Composable {
+    val top: @Composable () -> Unit = {
         Box(
             Modifier.fillMaxWidth().heightIn(min = border.width).drawBehind {
                 // Half of the line falls outside the sheet and is clipped away.
@@ -185,4 +185,5 @@ private fun sheetTop(panel: SkinPanel, shape: Shape, handle: @Composable (() -> 
             contentAlignment = Alignment.TopCenter,
         ) { grip?.invoke() }
     }
+    return top
 }
