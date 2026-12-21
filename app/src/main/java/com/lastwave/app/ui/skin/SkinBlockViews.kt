@@ -285,12 +285,10 @@ private fun SkinProgress(element: SkinElement, page: SkinPage) {
             element, style, element.color?.toColor() ?: page.accent, stringResource(R.string.skin_block_progress),
             fraction = { progress.fraction.floatValue },
             spoken = { progress.sliderFraction.floatValue },
-            onDone = if (!element.block.seek) null else {
-                {
-                    val duration = progress.durationMs.longValue
-                    if (duration > 0L) page.player.seekTo((it * duration).toLong())
-                }
-            },
+            onDone = { to: Float ->
+                val duration = progress.durationMs.longValue
+                if (duration > 0L) page.player.seekTo((to * duration).toLong())
+            }.takeIf { element.block.seek },
             // A ring is about three times as long as it is wide.
             modifier = Modifier.onSizeChanged { progress.barWidthPx.intValue = if (style == SkinProgressStyle.RING) it.width * 3 else it.width },
         )
