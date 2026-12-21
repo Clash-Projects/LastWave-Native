@@ -102,6 +102,45 @@ public actor CanvasRepository {
         if let url = Self.cacheFileURL {
             try? FileManager.default.removeItem(at: url)
         }
+        Task { await AnimatedArtworkCache.shared.clearCache() }
+    }
+
+    /// Direct `.mp4` resolver for Apple's iOS 26+ `MPMediaItemAnimatedArtwork` Lock Screen API.
+    /// Prefers Spotify Canvas (portrait 9:16 -> 3:4 full-screen Lock Screen) then Tidal (1:1 square).
+    public func mp4CanvasForLockScreen(track: PlayableTrack, allowCellular: Bool = true) async -> CanvasArtwork? {
+        loadDiskCacheIfNeeded()
+        let title = Self.stripNoise(track.title)
+        let artist = Self.stripNoise(track.artist)
+        guard !title.isEmpty, !artist.isEmpty else { return nil }
+        let key = "mp4|\(track.videoId ?? "\(artist)-\(title)")"
+        let now = Date().timeIntervalSince1970
+        if let existing = cache[key], now - existing.savedAt < ttlSeconds {
+            return existing.artwork
+        }
+        if !allowCellular && Self.isCurrentlyOnCellular() { return nil }
+
+        let found: CanvasArtwork?
+        if let spotify = await querySpotifyCanvas(title: title, artist: artist, durationMs: track.durationMs) {
+            found = spotify
+        } else {
+            found = await queryTidalCanvas(title: title, artist: artist)
+        }
+
+        if cache.count >= maxCacheEntries {
+            let sorted = cache.sorted { $0.value.savedAt < $1.value.savedAt }
+            for (k, _) in sorted.prefix(max(1, cache.count - maxCacheEntries + 1)) {
+                cache.removeValue(forKey: k)
+            }
+        }
+        cache[key] = DiskEntry(
+            videoURL: found?.videoURL.absoluteString,
+            provider: found?.provider,
+            title: found?.title,
+            artist: found?.artist,
+            savedAt: now
+        )
+        saveDiskCache()
+        return found
     }
 
     // MARK: - Apple Music Animated Artwork (Song + Album)

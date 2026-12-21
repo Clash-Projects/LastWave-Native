@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public struct LyricQuoteShareView: View {
     @Environment(PlayerStore.self) private var player
@@ -27,7 +28,10 @@ public struct LyricQuoteShareView: View {
                         Text("Song").tag(true)
                     }
                     .pickerStyle(.segmented)
-                    .onChange(of: isSongMode) { _, _ in UIHaptics.selection() }
+                    .onChange(of: isSongMode) { _, _ in
+                        UIHaptics.selection()
+                        renderSnapshot()
+                    }
                     .padding(.horizontal, 16)
 
                     cardPreview
@@ -35,22 +39,49 @@ public struct LyricQuoteShareView: View {
                         .shadow(color: .black.opacity(0.32), radius: 22, y: 12)
 
                     ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
+                        HStack(spacing: 6) {
                             ForEach(swatches, id: \.hex) { sw in
-                                Circle()
-                                    .fill(Color(hex: sw.hex))
-                                    .frame(width: 34, height: 34)
-                                    .overlay(Circle().strokeBorder(.white, lineWidth: selectedSwatchHex == sw.hex ? 3 : 0))
-                                    .onTapGesture { UIHaptics.selection(); selectedSwatchHex = sw.hex; renderSnapshot() }
-                                    .accessibilityLabel(sw.name)
+                                let isSelected = selectedSwatchHex == sw.hex
+                                Button {
+                                    UIHaptics.selection()
+                                    selectedSwatchHex = sw.hex
+                                    renderSnapshot()
+                                } label: {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color(hex: sw.hex))
+                                            .frame(width: 34, height: 34)
+                                            .overlay(
+                                                Circle().strokeBorder(Color.primary.opacity(0.18), lineWidth: 0.7)
+                                            )
+                                        if isSelected {
+                                            Circle()
+                                                .strokeBorder(theme.accentOnBackground, lineWidth: 2.5)
+                                                .frame(width: 42, height: 42)
+                                        }
+                                    }
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Circle())
+                                }
+                                .pressScaleFeedback(scale: 0.90)
+                                .accessibilityLabel(sw.name)
+                                .accessibilityAddTraits(isSelected ? .isSelected : [])
                             }
                         }
-                        .padding(.horizontal, 16)
+                        .padding(.horizontal, 14)
                     }
 
                     if !isSongMode, case .loaded(let payload) = player.lyrics, !payload.lines.isEmpty {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Select up to 4 lyric lines").font(.caption.bold()).foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Select up to 4 lyric lines")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(.secondary)
+                                Spacer()
+                                Text("\(selectedLineIndices.count)/4")
+                                    .font(.caption.bold().monospacedDigit())
+                                    .foregroundStyle(theme.accentOnBackground)
+                            }
                             ForEach(Array(payload.lines.enumerated()), id: \.offset) { idx, line in
                                 let picked = selectedLineIndices.contains(idx)
                                 Button {
@@ -59,12 +90,20 @@ public struct LyricQuoteShareView: View {
                                     else if selectedLineIndices.count < 4 { selectedLineIndices.insert(idx) }
                                     renderSnapshot()
                                 } label: {
-                                    Text(line.text)
-                                        .font(.subheadline)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(10)
-                                        .background(picked ? Color(hex: selectedSwatchHex).opacity(0.28) : theme.surface, in: RoundedRectangle(cornerRadius: 12))
-                                        .foregroundStyle(.primary)
+                                    HStack(spacing: 10) {
+                                        Text(line.text)
+                                            .font(.subheadline)
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                        if picked {
+                                            Image(systemName: "checkmark.circle.fill")
+                                                .foregroundStyle(theme.accentOnSurface)
+                                        }
+                                    }
+                                    .padding(12)
+                                    .frame(minHeight: 44)
+                                    .background(picked ? Color(hex: selectedSwatchHex).opacity(0.26) : theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.chip, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.chip, style: .continuous).strokeBorder(picked ? theme.accentOnSurface.opacity(0.45) : theme.hairlineBorder, lineWidth: 0.8))
+                                    .foregroundStyle(.primary)
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -80,11 +119,13 @@ public struct LyricQuoteShareView: View {
                                 .background(theme.accent, in: Capsule())
                                 .foregroundStyle(theme.accent.contrastingForeground)
                         }
+                        .pressScaleFeedback(scale: 0.97)
                         .padding(.horizontal, 16)
                     }
                 }
                 .padding(.vertical, 16)
             }
+            .background(theme.background)
             .navigationTitle("Share Card")
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .onAppear {
@@ -139,6 +180,7 @@ public struct LyricQuoteShareView: View {
         }
         .padding(24)
         .background(bg, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(fg.opacity(0.12), lineWidth: 0.8))
     }
 
     @MainActor

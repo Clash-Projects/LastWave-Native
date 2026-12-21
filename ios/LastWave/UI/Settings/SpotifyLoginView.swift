@@ -1,4 +1,5 @@
-﻿import SwiftUI
+import SwiftUI
+import UIKit
 import WebKit
 
 /// Liquid Glass Spotify Sign-In & Library Sync flow:
@@ -31,23 +32,24 @@ public struct SpotifyLoginView: View {
     }
 
     public var body: some View {
+        let accentFg = theme.accentOnSurface
         ScrollView {
             VStack(spacing: 16) {
-                heroStatusCard
+                heroStatusCard(accentFg: accentFg)
 
                 if importer.isImporting || !importer.statusMessage.isEmpty {
-                    syncProgressCard
+                    syncProgressCard(accentFg: accentFg)
                 }
 
                 if auth.isConnected {
-                    libraryChecklistCard
+                    libraryChecklistCard(accentFg: accentFg)
                 }
 
-                pkceLoginCard
+                pkceLoginCard(accentFg: accentFg)
 
-                manualFallbackCard
+                manualFallbackCard(accentFg: accentFg)
 
-                publicPlaylistCard
+                publicPlaylistCard(accentFg: accentFg)
             }
             .padding(16)
         }
@@ -90,14 +92,14 @@ public struct SpotifyLoginView: View {
         }
     }
 
-    private var heroStatusCard: some View {
+    private func heroStatusCard(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 Image(systemName: auth.isConnected ? "checkmark.seal.fill" : "music.note.list")
                     .font(.title2)
-                    .foregroundStyle(auth.isConnected ? theme.accent : .primary)
+                    .foregroundStyle(auth.isConnected ? accentFg : .primary)
                     .frame(width: 46, height: 46)
-                    .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(auth.isConnected ? (auth.displayName ?? "Spotify Connected") : "Connect Spotify")
                         .font(.headline)
@@ -120,13 +122,14 @@ public struct SpotifyLoginView: View {
                     selectedPlaylistIDs.removeAll()
                 }
                 .font(.caption.weight(.semibold))
+                .frame(minHeight: 36)
             }
         }
         .padding(16)
-        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.14, tintColor: theme.accent)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.14, tintColor: theme.accent)
     }
 
-    private var syncProgressCard: some View {
+    private func syncProgressCard(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text(importer.isImporting ? "Syncing \(importer.currentPlaylistName)..." : "Sync Status")
@@ -139,11 +142,12 @@ public struct SpotifyLoginView: View {
                         importer.cancelImport()
                     }
                     .font(.caption.weight(.semibold))
+                    .frame(minHeight: 36)
                 }
             }
             if importer.isImporting {
                 ProgressView(value: importer.totalCount > 0 ? importer.progressFraction : 0.05)
-                    .tint(theme.accent)
+                    .tint(accentFg)
                 Text("\(importer.currentCount) / \(importer.totalCount) · Matched \(importer.matchedCount)")
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -158,10 +162,10 @@ public struct SpotifyLoginView: View {
             }
         }
         .padding(16)
-        .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
     }
 
-    private var libraryChecklistCard: some View {
+    private func libraryChecklistCard(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Select Library to Sync").font(.headline)
@@ -173,32 +177,38 @@ public struct SpotifyLoginView: View {
                         selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
                     }
                 } label: {
-                    if importer.isLoadingLibrary { ProgressView().controlSize(.small) }
-                    else { Image(systemName: "arrow.clockwise") }
+                    Group {
+                        if importer.isLoadingLibrary { ProgressView().controlSize(.small) }
+                        else { Image(systemName: "arrow.clockwise").foregroundStyle(accentFg) }
+                    }
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
                 }
+                .accessibilityLabel("Refresh Spotify Library")
             }
 
-            // Liked Songs row
             Button {
                 UIHaptics.selection()
                 includeLiked.toggle()
             } label: {
                 HStack(spacing: 12) {
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous)
                         .fill(LinearGradient(colors: [theme.accent.opacity(0.85), theme.secondary.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .frame(width: 44, height: 44)
-                        .overlay(Image(systemName: "heart.fill").foregroundStyle(.white))
+                        .overlay(Image(systemName: "heart.fill").foregroundStyle(theme.accent.contrastingForeground))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Liked Songs").font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
                         if let c = importer.likedSongsCount {
-                            Text("\(c) tracks").font(.caption).foregroundStyle(.secondary)
+                            Text("\(c) tracks").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
                     Image(systemName: includeLiked ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
-                        .foregroundStyle(includeLiked ? theme.accent : .secondary)
+                        .foregroundStyle(includeLiked ? accentFg : .secondary)
                 }
+                .frame(minHeight: 46)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -212,23 +222,25 @@ public struct SpotifyLoginView: View {
                         AsyncImage(url: pl.artworkURL.flatMap(URL.init)) { phase in
                             if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
                             else {
-                                RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated)
+                                RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb).fill(theme.surfaceElevated)
                                     .overlay(Image(systemName: "music.note").foregroundStyle(.secondary))
                             }
                         }
                         .frame(width: 44, height: 44)
-                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(pl.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
                             if let c = pl.trackCount {
-                                Text("\(c) tracks").font(.caption).foregroundStyle(.secondary)
+                                Text("\(c) tracks").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                             }
                         }
                         Spacer()
                         Image(systemName: checked ? "checkmark.circle.fill" : "circle")
                             .font(.title3)
-                            .foregroundStyle(checked ? theme.accent : .secondary)
+                            .foregroundStyle(checked ? accentFg : .secondary)
                     }
+                    .frame(minHeight: 46)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
@@ -238,18 +250,19 @@ public struct SpotifyLoginView: View {
                 runSelectedBatchSync()
             } label: {
                 Text("Sync Selected (\(totalSelectedCount))")
-                    .font(.subheadline.weight(.semibold))
+                    .font(.subheadline.weight(.semibold).monospacedDigit())
                     .frame(maxWidth: .infinity, minHeight: 46)
                     .background(totalSelectedCount == 0 || importer.isImporting ? theme.surfaceElevated : theme.accent, in: Capsule())
                     .foregroundStyle(totalSelectedCount == 0 || importer.isImporting ? Color.secondary : theme.accent.contrastingForeground)
             }
+            .pressScaleFeedback(scale: 0.97)
             .disabled(totalSelectedCount == 0 || importer.isImporting)
         }
         .padding(16)
-        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
     }
 
-    private var pkceLoginCard: some View {
+    private func pkceLoginCard(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Sign in with Spotify (OAuth PKCE)").font(.headline)
             TextField("Spotify App Client ID", text: $auth.clientId)
@@ -281,13 +294,14 @@ public struct SpotifyLoginView: View {
                 .background(theme.accent, in: Capsule())
                 .foregroundStyle(theme.accent.contrastingForeground)
             }
+            .pressScaleFeedback(scale: 0.97)
             .disabled(auth.isAuthenticating)
         }
         .padding(16)
-        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
     }
 
-    private var manualFallbackCard: some View {
+    private func manualFallbackCard(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
                 UIHaptics.tap()
@@ -295,10 +309,12 @@ public struct SpotifyLoginView: View {
             } label: {
                 Label("Sign in via Spotify Web (sp_dc)", systemImage: "globe")
                     .font(.subheadline.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: 42)
+                    .frame(maxWidth: .infinity, minHeight: 44)
                     .background(theme.surfaceElevated, in: Capsule())
+                    .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
                     .foregroundStyle(.primary)
             }
+            .pressScaleFeedback(scale: 0.97)
 
             DisclosureGroup("Bearer Token / sp_dc Cookie Fallback", isExpanded: $showManualTokens) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -315,6 +331,7 @@ public struct SpotifyLoginView: View {
                             selectedPlaylistIDs = Set(importer.userPlaylists.map(\.id))
                         }
                     }
+                    .foregroundStyle(accentFg)
                     .disabled(bearerDraft.trimmingCharacters(in: .whitespaces).isEmpty)
 
                     SecureField("Paste sp_dc Cookie Value", text: $spDcDraft)
@@ -335,6 +352,7 @@ public struct SpotifyLoginView: View {
                             }
                         }
                     }
+                    .foregroundStyle(accentFg)
                     .disabled(spDcDraft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(.top, 8)
@@ -342,10 +360,10 @@ public struct SpotifyLoginView: View {
             .font(.subheadline.weight(.medium))
         }
         .padding(16)
-        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
     }
 
-    private var publicPlaylistCard: some View {
+    private func publicPlaylistCard(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Import Public Playlist Link").font(.headline)
             TextField("https://open.spotify.com/playlist/...", text: $playlistURLDraft)
@@ -358,10 +376,12 @@ public struct SpotifyLoginView: View {
                 playlistURLDraft = ""
             }
             .font(.subheadline.weight(.semibold))
+            .foregroundStyle(accentFg)
+            .frame(minHeight: 40)
             .disabled(playlistURLDraft.trimmingCharacters(in: .whitespaces).isEmpty || importer.isImporting)
         }
         .padding(16)
-        .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12)
     }
 
     private func runSelectedBatchSync() {

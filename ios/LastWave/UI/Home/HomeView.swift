@@ -5,6 +5,8 @@ public struct HomeView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var quickPickHeight: CGFloat = 66
 
     let theme: ResolvedTheme
     var onOpenSettings: () -> Void
@@ -12,9 +14,11 @@ public struct HomeView: View {
     var onOpenEQ: () -> Void
 
     @State private var selectedMood = "All"
+    @State private var trackForPlaylist: PlayableTrack?
     private let moods = ["All", "Energize", "Relax", "Focus", "Workout", "Party"]
 
     public var body: some View {
+        let activeFg = theme.accentOnBackground
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 22) {
                 moodFilterRow
@@ -37,7 +41,11 @@ public struct HomeView: View {
                             .buttonStyle(.borderedProminent)
                     }
                 } else if player.homeShelves.isEmpty {
-                    ContentUnavailableView("Welcome to LastWave", systemImage: "waveform", description: Text("Search for a song or connect YouTube Music in Settings for personalized Quick Picks."))
+                    ContentUnavailableView(
+                        "Welcome to LastWave",
+                        systemImage: "waveform",
+                        description: Text("Search for a song or connect YouTube Music in Settings for personalized Quick Picks.")
+                    )
                 } else {
                     if let first = filteredShelves.first, !first.items.isEmpty {
                         quickPicksCompactGrid(first)
@@ -57,19 +65,28 @@ public struct HomeView: View {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { UIHaptics.tap(); onOpenEQ() } label: {
                     Image(systemName: "slider.vertical.3")
+                        .foregroundStyle(settings.equalizer.enabled ? activeFg : .primary)
                 }
                 .accessibilityLabel("Equalizer")
+                .accessibilityValue(settings.equalizer.enabled ? "On" : "Off")
+
                 Button { UIHaptics.tap(); onOpenJam() } label: {
                     Image(systemName: "person.2.wave.2")
+                        .foregroundStyle(player.jamState.isInRoom ? activeFg : .primary)
                 }
                 .accessibilityLabel("Listen Together")
+                .accessibilityValue(player.jamState.isInRoom ? "In room" : "Idle")
+
                 Button { UIHaptics.tap(); onOpenSettings() } label: {
                     Image(systemName: settings.ytIsConnected ? "person.crop.circle.fill" : "gearshape")
                 }
-                .accessibilityLabel("Profile & Settings")
+                .accessibilityLabel("Profile and Settings")
             }
         }
         .refreshable { await player.refreshHome() }
+        .sheet(item: $trackForPlaylist) { t in
+            AddToPlaylistSheet(track: t, theme: theme)
+        }
     }
 
     private var filteredShelves: [HomeShelfModel] {
@@ -87,63 +104,77 @@ public struct HomeView: View {
             HStack(spacing: 8) {
                 if !player.homeMoodChips.isEmpty {
                     let allActive = player.selectedMoodChip == nil
-                    Button {
+                    moodPill(title: "All", active: allActive) {
                         UIHaptics.selection()
-                        withAnimation(ExpressiveMotion.snappy) { selectedMood = "All" }
+                        withAnimation(reduceMotion ? nil : ExpressiveMotion.snappy) { selectedMood = "All" }
                         player.selectMoodChip(nil)
-                    } label: {
-                        Text("All")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 14).padding(.vertical, 8)
-                            .foregroundStyle(allActive ? theme.accent.contrastingForeground : .primary)
-                            .background(allActive ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
                     }
-                    .buttonStyle(.plain)
                     ForEach(player.homeMoodChips) { chip in
                         let active = player.selectedMoodChip?.id == chip.id
-                        Button {
+                        moodPill(title: chip.title, active: active) {
                             UIHaptics.selection()
                             player.selectMoodChip(active ? nil : chip)
-                        } label: {
-                            Text(chip.title)
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                                .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
-                                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
                         }
-                        .buttonStyle(.plain)
                     }
                 } else {
                     ForEach(moods, id: \.self) { mood in
                         let active = selectedMood == mood
-                        Button {
+                        moodPill(title: mood, active: active) {
                             if selectedMood != mood { UIHaptics.selection() }
-                            withAnimation(ExpressiveMotion.snappy) { selectedMood = mood }
-                        } label: {
-                            Text(mood)
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 14).padding(.vertical, 8)
-                                .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
-                                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.85), in: Capsule())
+                            withAnimation(reduceMotion ? nil : ExpressiveMotion.snappy) { selectedMood = mood }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
         }
     }
 
+    private func moodPill(title: String, active: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
+                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.88), in: Capsule())
+                .overlay(Capsule().strokeBorder(active ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .pressScaleFeedback(scale: 0.95)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
     private var headerQuickActions: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 10) {
-                quickChip(title: "Listen Together", icon: "dot.radiowaves.left.and.right") { UIHaptics.tap(); onOpenJam() }
-                quickChip(title: "15-Band EQ", icon: "slider.horizontal.3") { UIHaptics.tap(); onOpenEQ() }
-                quickChip(title: "Music Haptics", icon: settings.musicHaptics.enabled ? "iphone.radiowaves.left.and.right" : "iphone", active: settings.musicHaptics.enabled) {
+                quickChip(
+                    title: player.jamState.isInRoom ? "Jam Live" : "Listen Together",
+                    icon: "dot.radiowaves.left.and.right",
+                    active: player.jamState.isInRoom
+                ) { UIHaptics.tap(); onOpenJam() }
+
+                quickChip(
+                    title: settings.equalizer.enabled ? "EQ Active" : "15-Band EQ",
+                    icon: "slider.horizontal.3",
+                    active: settings.equalizer.enabled
+                ) { UIHaptics.tap(); onOpenEQ() }
+
+                quickChip(
+                    title: "Music Haptics",
+                    icon: settings.musicHaptics.enabled ? "iphone.radiowaves.left.and.right" : "iphone",
+                    active: settings.musicHaptics.enabled
+                ) {
                     let next = !settings.musicHaptics.enabled
                     if next { UIHaptics.doublePulse() } else { UIHaptics.toggle(isOn: false) }
                     player.toggleMusicHaptics()
                 }
-                quickChip(title: "Automix", icon: "arrow.triangle.merge", active: settings.automixEnabled) {
+
+                quickChip(
+                    title: "Automix",
+                    icon: "arrow.triangle.merge",
+                    active: settings.automixEnabled
+                ) {
                     settings.automixEnabled.toggle()
                     UIHaptics.toggle(isOn: settings.automixEnabled)
                     player.applyAutomixSettings()
@@ -159,51 +190,71 @@ public struct HomeView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
-                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.75), in: Capsule())
+                .background(active ? theme.accent : theme.surfaceElevated.opacity(0.82), in: Capsule())
+                .overlay(Capsule().strokeBorder(active ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                .frame(minHeight: 44)
+                .contentShape(Capsule())
         }
-        .pressScaleFeedback()
+        .pressScaleFeedback(scale: 0.95)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     private var recentStatsBanner: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(library.stats.totalScrobbles)")
-                    .font(.title2.bold())
-                    .foregroundStyle(theme.accent)
-                Text("Scrobbles")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Divider().frame(height: 32)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(library.stats.estimatedMinutes)m")
-                    .font(.title2.bold())
-                Text("Listening Time")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let top = library.stats.topTracks.first {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("Top Track").font(.caption2).foregroundStyle(.secondary)
-                    Text(top.title).font(.caption.weight(.semibold)).lineLimit(1)
+        let accentFg = theme.accentOnSurface
+        return NavigationLink {
+            StatsWrappedView(theme: theme)
+        } label: {
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(library.stats.totalScrobbles)")
+                        .font(.title2.bold().monospacedDigit())
+                        .foregroundStyle(accentFg)
+                    Text("Scrobbles")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
+                Divider().frame(height: 32)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("\(library.stats.estimatedMinutes)m")
+                        .font(.title2.bold().monospacedDigit())
+                        .foregroundStyle(.primary)
+                    Text("Listening Time")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 6)
+                if let top = library.stats.topTracks.first {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("Top Track").font(.caption2).foregroundStyle(.secondary)
+                        Text(top.title).font(.caption.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
+                    }
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(.secondary)
             }
+            .padding(16)
+            .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
         }
-        .padding(16)
-        .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
+        .pressScaleFeedback(scale: 0.98)
+        .accessibilityLabel("Listening Stats: \(library.stats.totalScrobbles) scrobbles, \(library.stats.estimatedMinutes) minutes")
+        .accessibilityHint("Double-tap to open Wrapped and Top Tracks")
     }
 
     /// Compact 2-row horizontal Quick Picks grid matching LastWave Android HomeScreen.
     private func quickPicksCompactGrid(_ shelf: HomeShelfModel) -> some View {
         let queue = shelf.items.compactMap { $0.toPlayableTrack() }
-        let rows = [GridItem(.fixed(62), spacing: 10), GridItem(.fixed(62), spacing: 10)]
+        let rowHeight = max(62, quickPickHeight)
+        let rows = [GridItem(.fixed(rowHeight), spacing: 10), GridItem(.fixed(rowHeight), spacing: 10)]
+        let accentFg = theme.accentOnSurface
+
         return VStack(alignment: .leading, spacing: 12) {
             Text(shelf.title)
                 .font(.title3.bold())
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHGrid(rows: rows, spacing: 12) {
                     ForEach(shelf.items.prefix(12)) { item in
+                        let isPlayingItem = item.videoId != nil && player.state.current?.videoId == item.videoId
                         Button {
                             UIHaptics.tap()
                             if let track = item.toPlayableTrack() {
@@ -213,22 +264,37 @@ public struct HomeView: View {
                             HStack(spacing: 12) {
                                 AsyncImage(url: item.artworkURL.flatMap(URL.init)) { phase in
                                     if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                                    else { RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated) }
+                                    else { RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb).fill(theme.surfaceElevated) }
                                 }
-                                .frame(width: 52, height: 52)
-                                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .frame(width: 50, height: 50)
+                                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
+
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-                                    Text(item.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    Text(item.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(isPlayingItem ? accentFg : .primary)
+                                        .lineLimit(1)
+                                    Text(item.subtitle)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
                                 }
                                 Spacer(minLength: 4)
-                                Image(systemName: "play.fill").font(.caption).foregroundStyle(theme.accent)
+                                Image(systemName: isPlayingItem ? "waveform" : "play.fill")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(accentFg)
                             }
                             .padding(.horizontal, 10)
-                            .frame(width: 268, height: 62)
-                            .background(theme.surface.opacity(0.9), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .frame(width: 274, height: rowHeight)
+                            .background(theme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous)
+                                    .strokeBorder(isPlayingItem ? accentFg.opacity(0.42) : theme.hairlineBorder, lineWidth: isPlayingItem ? 1.0 : 0.7)
+                            )
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.97)
+                        .accessibilityLabel("\(item.title) by \(item.subtitle)")
+                        .accessibilityHint("Double-tap to play, press and hold for queue and download options")
                         .contextMenu {
                             if let track = item.toPlayableTrack() {
                                 trackContextMenu(track)
@@ -241,14 +307,15 @@ public struct HomeView: View {
     }
 
     private var homeLoadingSkeletons: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        let rowHeight = max(62, quickPickHeight)
+        return VStack(alignment: .leading, spacing: 20) {
             RoundedRectangle(cornerRadius: 8).fill(theme.surfaceElevated.opacity(0.65)).frame(width: 140, height: 22)
             ScrollView(.horizontal, showsIndicators: false) {
-                LazyHGrid(rows: [GridItem(.fixed(62), spacing: 10), GridItem(.fixed(62), spacing: 10)], spacing: 12) {
+                LazyHGrid(rows: [GridItem(.fixed(rowHeight), spacing: 10), GridItem(.fixed(rowHeight), spacing: 10)], spacing: 12) {
                     ForEach(0..<6, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous)
                             .fill(theme.surfaceElevated.opacity(0.55))
-                            .frame(width: 268, height: 62)
+                            .frame(width: 274, height: rowHeight)
                     }
                 }
             }
@@ -257,7 +324,7 @@ public struct HomeView: View {
                 HStack(spacing: 14) {
                     ForEach(0..<4, id: \.self) { _ in
                         VStack(alignment: .leading, spacing: 8) {
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous)
                                 .fill(theme.surfaceElevated.opacity(0.55))
                                 .frame(width: 148, height: 148)
                             RoundedRectangle(cornerRadius: 6).fill(theme.surfaceElevated.opacity(0.45)).frame(width: 112, height: 14)
@@ -274,6 +341,7 @@ public struct HomeView: View {
     private func trackContextMenu(_ track: PlayableTrack) -> some View {
         Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
         Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+        Button("Add to Playlist", systemImage: "text.badge.plus") { UIHaptics.tap(); trackForPlaylist = track }
         Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
         Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") {
             if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
@@ -293,12 +361,14 @@ public struct HomeView: View {
     }
 
     private func shelfSection(_ shelf: HomeShelfModel) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let accentFg = theme.accentOnBackground
+        return VStack(alignment: .leading, spacing: 12) {
             Text(shelf.title)
                 .font(.title3.bold())
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(shelf.items) { item in
+                        let isPlayingItem = item.videoId != nil && player.state.current?.videoId == item.videoId
                         Button {
                             UIHaptics.tap()
                             if let track = item.toPlayableTrack() {
@@ -311,17 +381,22 @@ public struct HomeView: View {
                                     if let img = phase.image {
                                         img.resizable().aspectRatio(contentMode: .fill)
                                     } else {
-                                        RoundedRectangle(cornerRadius: 16).fill(theme.surfaceElevated)
+                                        RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium).fill(theme.surfaceElevated)
                                             .overlay(Image(systemName: "music.note").foregroundStyle(.secondary))
                                     }
                                 }
                                 .frame(width: 148, height: 148)
-                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous)
+                                        .strokeBorder(isPlayingItem ? accentFg.opacity(0.6) : theme.hairlineBorder, lineWidth: isPlayingItem ? 1.5 : 0.7)
+                                )
+                                .shadow(color: .black.opacity(theme.isDark ? 0.28 : 0.08), radius: 10, y: 5)
 
                                 Text(item.title)
                                     .font(.subheadline.weight(.semibold))
                                     .lineLimit(1)
-                                    .foregroundStyle(.primary)
+                                    .foregroundStyle(isPlayingItem ? accentFg : .primary)
                                 Text(item.subtitle)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
@@ -329,7 +404,8 @@ public struct HomeView: View {
                             }
                             .frame(width: 148, alignment: .leading)
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.96)
+                        .accessibilityLabel("\(item.title) by \(item.subtitle)")
                         .contextMenu {
                             if let track = item.toPlayableTrack() {
                                 trackContextMenu(track)

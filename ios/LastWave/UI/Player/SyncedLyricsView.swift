@@ -4,6 +4,7 @@ import UIKit
 public struct SyncedLyricsView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettingsStore.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let theme: ResolvedTheme
     var onShareSelected: () -> Void
@@ -18,51 +19,110 @@ public struct SyncedLyricsView: View {
     }
 
     private var controlsBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             if case .loaded(let payload) = player.lyrics, let src = payload.source {
                 Text(src.uppercased())
                     .font(.system(size: 9, weight: .bold))
                     .lineLimit(1)
-                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 5)
                     .background(.white.opacity(0.14), in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
             }
-            Spacer()
-            Button { UIHaptics.toggle(isOn: !settings.autoRomanize); player.toggleRomanization() } label: {
+
+            Spacer(minLength: 4)
+
+            Button {
+                UIHaptics.toggle(isOn: !settings.autoRomanize)
+                player.toggleRomanization()
+            } label: {
                 Text("ROM")
                     .font(.system(size: 10, weight: .bold))
-                    .padding(.horizontal, 8).padding(.vertical, 5)
-                    .background(settings.autoRomanize ? theme.accent : .white.opacity(0.12), in: Capsule())
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(settings.autoRomanize ? theme.accent : .white.opacity(0.14), in: Capsule())
                     .foregroundStyle(settings.autoRomanize ? theme.accent.contrastingForeground : .white)
+                    .frame(minHeight: 40)
+                    .contentShape(Rectangle())
             }
-            Button { UIHaptics.toggle(isOn: !settings.autoTranslate); player.toggleTranslation() } label: {
+            .pressScaleFeedback(scale: 0.92)
+            .accessibilityLabel("Romanize Lyrics")
+            .accessibilityValue(settings.autoRomanize ? "On" : "Off")
+
+            Button {
+                UIHaptics.toggle(isOn: !settings.autoTranslate)
+                player.toggleTranslation()
+            } label: {
                 Image(systemName: "translate")
                     .font(.caption.weight(.semibold))
-                    .padding(6)
-                    .background(settings.autoTranslate ? theme.accent : .white.opacity(0.12), in: Circle())
+                    .frame(width: 30, height: 30)
+                    .background(settings.autoTranslate ? theme.accent : .white.opacity(0.14), in: Circle())
                     .foregroundStyle(settings.autoTranslate ? theme.accent.contrastingForeground : .white)
+                    .frame(minWidth: 36, minHeight: 40)
+                    .contentShape(Rectangle())
             }
-            Button { UIHaptics.selection(); player.adjustLyricsOffset(byMs: -250) } label: {
-                Text("-").font(.caption.bold()).frame(width: 22, height: 22).background(.white.opacity(0.12), in: Circle())
+            .pressScaleFeedback(scale: 0.92)
+            .accessibilityLabel("Translate Lyrics")
+            .accessibilityValue(settings.autoTranslate ? "On" : "Off")
+
+            HStack(spacing: 2) {
+                Button {
+                    UIHaptics.selection()
+                    player.adjustLyricsOffset(byMs: -250)
+                } label: {
+                    Image(systemName: "minus")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: 28, height: 28)
+                        .background(.white.opacity(0.14), in: Circle())
+                        .frame(minWidth: 32, minHeight: 40)
+                        .contentShape(Rectangle())
+                }
+                .pressScaleFeedback(scale: 0.90)
+                .accessibilityLabel("Delay lyrics by 0.25 seconds")
+
+                Button {
+                    UIHaptics.selection()
+                    settings.lyricsOffsetMs = 0
+                } label: {
+                    let sec = Double(settings.lyricsOffsetMs) / 1000.0
+                    Text(settings.lyricsOffsetMs == 0 ? "0.0s" : String(format: "%+.2fs", sec))
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(settings.lyricsOffsetMs == 0 ? .white.opacity(0.78) : theme.accent)
+                        .frame(minWidth: 38, minHeight: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Reset lyrics sync offset")
+                .accessibilityValue(String(format: "%.2f seconds", Double(settings.lyricsOffsetMs) / 1000.0))
+
+                Button {
+                    UIHaptics.selection()
+                    player.adjustLyricsOffset(byMs: 250)
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10, weight: .bold))
+                        .frame(width: 28, height: 28)
+                        .background(.white.opacity(0.14), in: Circle())
+                        .frame(minWidth: 32, minHeight: 40)
+                        .contentShape(Rectangle())
+                }
+                .pressScaleFeedback(scale: 0.90)
+                .accessibilityLabel("Advance lyrics by 0.25 seconds")
             }
+
             Button {
-                UIHaptics.selection()
-                settings.lyricsOffsetMs = 0
+                UIHaptics.tap()
+                onShareSelected()
             } label: {
-                let sec = Double(settings.lyricsOffsetMs) / 1000.0
-                Text(settings.lyricsOffsetMs == 0 ? "0.0s" : String(format: "%+.2fs", sec))
-                    .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                    .foregroundStyle(settings.lyricsOffsetMs == 0 ? .white.opacity(0.75) : theme.accent)
-            }
-            Button { UIHaptics.selection(); player.adjustLyricsOffset(byMs: 250) } label: {
-                Text("+").font(.caption.bold()).frame(width: 22, height: 22).background(.white.opacity(0.12), in: Circle())
-            }
-            Button { UIHaptics.tap(); onShareSelected() } label: {
                 Image(systemName: "square.and.arrow.up")
                     .font(.caption.weight(.semibold))
-                    .padding(6)
-                    .background(.white.opacity(0.12), in: Circle())
+                    .frame(width: 30, height: 30)
+                    .background(.white.opacity(0.14), in: Circle())
                     .foregroundStyle(.white)
+                    .frame(minWidth: 36, minHeight: 40)
+                    .contentShape(Rectangle())
             }
+            .pressScaleFeedback(scale: 0.92)
             .accessibilityLabel("Share Lyric Card")
         }
         .padding(.horizontal, 20)
@@ -74,35 +134,58 @@ public struct SyncedLyricsView: View {
         case .idle, .loading:
             ProgressView("Fetching lyrics...")
                 .tint(.white)
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(.white.opacity(0.84))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .empty:
-            ContentUnavailableView("No Lyrics", systemImage: "text.quote", description: Text("No lyrics were found across available providers for this track."))
-                .foregroundStyle(.white.opacity(0.85))
+            ContentUnavailableView(
+                "No Lyrics",
+                systemImage: "text.quote",
+                description: Text("No lyrics were found across available providers for this track.")
+            )
+            .foregroundStyle(.white.opacity(0.88))
         case .error(let msg):
-            ContentUnavailableView("Lyrics Unavailable", systemImage: "exclamationmark.triangle", description: Text(msg))
-                .foregroundStyle(.white.opacity(0.85))
+            ContentUnavailableView(
+                "Lyrics Unavailable",
+                systemImage: "exclamationmark.triangle",
+                description: Text(msg)
+            )
+            .foregroundStyle(.white.opacity(0.88))
         case .loaded(let payload):
             if payload.isInstrumental {
-                VStack(spacing: 10) {
-                    Image(systemName: "music.quarternote.3").font(.largeTitle).foregroundStyle(theme.accent)
-                    Text("Instrumental").font(.title3.bold()).foregroundStyle(.white)
+                VStack(spacing: 12) {
+                    Image(systemName: "music.quarternote.3")
+                        .font(.largeTitle)
+                        .foregroundStyle(theme.accent)
+                    Text("Instrumental")
+                        .font(.title3.bold())
+                        .foregroundStyle(.white)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
-                        LazyVStack(alignment: payload.isRTL ? .trailing : .leading, spacing: 18) {
+                        LazyVStack(alignment: payload.isRTL ? .trailing : .leading, spacing: 20) {
                             ForEach(Array(payload.lines.enumerated()), id: \.element.id) { idx, line in
+                                let distance = payload.isSynced ? abs(idx - player.activeLyricIndex) : 0
                                 lyricRow(
                                     line,
                                     isActive: payload.isSynced && idx == player.activeLyricIndex,
                                     isPast: payload.isSynced && idx < player.activeLyricIndex,
+                                    distanceFromActive: distance,
+                                    isManualBrowsing: showSyncButton || !payload.isSynced,
                                     syncedPosMs: player.state.positionMs + Int64(settings.lyricsOffsetMs)
                                 )
                                 .id(idx)
+                                .contentShape(Rectangle())
                                 .onTapGesture {
-                                    if payload.isSynced { UIHaptics.tap(); player.seek(toMs: line.timeMs) }
+                                    if payload.isSynced {
+                                        UIHaptics.tap()
+                                        manualScrollUntil = .distantPast
+                                        if showSyncButton {
+                                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showSyncButton = false }
+                                        }
+                                        player.seek(toMs: line.timeMs)
+                                    }
                                 }
                                 .contextMenu {
                                     Button("Copy Line", systemImage: "doc.on.doc") {
@@ -116,18 +199,23 @@ public struct SyncedLyricsView: View {
                                         UIHaptics.success()
                                         player.showToast("Copied full lyrics")
                                     }
+                                    Button("Share Lyric Card", systemImage: "square.and.arrow.up") {
+                                        UIHaptics.tap()
+                                        onShareSelected()
+                                    }
                                 }
+                                .accessibilityHint(payload.isSynced ? "Tap to seek to this line, or press and hold to copy" : "Press and hold to copy lyrics")
                             }
                             Spacer(minLength: 140)
                         }
                         .padding(.horizontal, 24)
-                        .padding(.vertical, 28)
+                        .padding(.vertical, 32)
                     }
                     .mask(
                         LinearGradient(
                             stops: [
                                 .init(color: .clear, location: 0),
-                                .init(color: .black, location: 0.12),
+                                .init(color: .black, location: 0.10),
                                 .init(color: .black, location: 0.88),
                                 .init(color: .clear, location: 1),
                             ],
@@ -137,8 +225,10 @@ public struct SyncedLyricsView: View {
                     )
                     .simultaneousGesture(
                         DragGesture(minimumDistance: 12).onChanged { _ in
-                            manualScrollUntil = Date().addingTimeInterval(4.0)
-                            if !showSyncButton { withAnimation(.easeInOut(duration: 0.2)) { showSyncButton = true } }
+                            manualScrollUntil = Date().addingTimeInterval(4.5)
+                            if !showSyncButton {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showSyncButton = true }
+                            }
                         }
                     )
                     .overlay(alignment: .bottomTrailing) {
@@ -147,25 +237,30 @@ public struct SyncedLyricsView: View {
                                 UIHaptics.selection()
                                 manualScrollUntil = .distantPast
                                 showSyncButton = false
-                                withAnimation(ExpressiveMotion.gentle) {
+                                withAnimation(reduceMotion ? nil : ExpressiveMotion.gentle) {
                                     proxy.scrollTo(player.activeLyricIndex, anchor: .center)
                                 }
                             } label: {
                                 Label("Sync", systemImage: "arrow.triangle.2.circlepath")
                                     .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 12).padding(.vertical, 8)
-                                    .background(.ultraThinMaterial, in: Capsule())
+                                    .padding(.horizontal, 14)
+                                    .frame(minHeight: 40)
+                                    .liquidGlassChrome(cornerRadius: 22, enabled: settings.liquidGlassEnabled, tintColor: theme.accent)
                                     .foregroundStyle(.white)
                             }
+                            .pressScaleFeedback(scale: 0.94)
                             .padding(.trailing, 20)
                             .padding(.bottom, 16)
                             .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                            .accessibilityLabel("Resync lyrics to playback")
                         }
                     }
                     .onChange(of: player.activeLyricIndex) { _, newIdx in
                         if Date() >= manualScrollUntil {
-                            if showSyncButton { withAnimation(.easeInOut(duration: 0.2)) { showSyncButton = false } }
-                            withAnimation(ExpressiveMotion.gentle) {
+                            if showSyncButton {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { showSyncButton = false }
+                            }
+                            withAnimation(reduceMotion ? nil : ExpressiveMotion.gentle) {
                                 proxy.scrollTo(newIdx, anchor: .center)
                             }
                         }
@@ -175,39 +270,89 @@ public struct SyncedLyricsView: View {
         }
     }
 
-    private func lyricRow(_ line: LyricLine, isActive: Bool, isPast: Bool, syncedPosMs: Int64) -> some View {
-        let align: HorizontalAlignment = line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading)
+    private func lyricRow(
+        _ line: LyricLine,
+        isActive: Bool,
+        isPast: Bool,
+        distanceFromActive: Int,
+        isManualBrowsing: Bool,
+        syncedPosMs: Int64
+    ) -> some View {
+        let horizontalAlign: HorizontalAlignment = {
+            if line.isRTL || line.role == .duetRight { return .trailing }
+            if line.role == .unisonCenter { return .center }
+            return .leading
+        }()
+        let frameAlign: Alignment = {
+            if line.isRTL || line.role == .duetRight { return .trailing }
+            if line.role == .unisonCenter { return .center }
+            return .leading
+        }()
+        let textAlign: TextAlignment = {
+            if line.isRTL || line.role == .duetRight { return .trailing }
+            if line.role == .unisonCenter { return .center }
+            return .leading
+        }()
+
         let activeSize = CGFloat(min(34.0, max(18.0, settings.lyricsFontSize)))
-        let inactiveSize = max(15.0, activeSize - 5.0)
-        return VStack(alignment: align, spacing: 4) {
+        let baseInactive = max(15.0, activeSize - 5.0)
+        let roleAdjustedSize = line.role == .backgroundSubline
+            ? max(14.0, (isActive ? activeSize : baseInactive) * 0.86)
+            : (isActive ? activeSize : baseInactive)
+
+        let inactiveOpacity: Double = {
+            if isManualBrowsing { return 0.78 }
+            if distanceFromActive == 1 { return isPast ? 0.48 : 0.64 }
+            return isPast ? 0.28 : 0.38
+        }()
+
+        let blurAmount: CGFloat = {
+            if isActive || isManualBrowsing || reduceMotion { return 0 }
+            if distanceFromActive == 1 { return 0.35 }
+            return min(1.6, 0.55 + CGFloat(max(0, distanceFromActive - 1)) * 0.45)
+        }()
+
+        let scaleAnchor: UnitPoint = {
+            if line.isRTL || line.role == .duetRight { return .trailing }
+            if line.role == .unisonCenter { return .center }
+            return .leading
+        }()
+
+        return VStack(alignment: horizontalAlign, spacing: 5) {
             Group {
                 if isActive && line.hasSyllables {
                     Text(karaokeAttributed(line: line, positionMs: syncedPosMs))
-                        .font(.system(size: activeSize, weight: .bold, design: .rounded))
+                        .font(.system(size: roleAdjustedSize, weight: .bold, design: .rounded))
                 } else {
                     Text(line.text)
-                        .font(.system(size: isActive ? activeSize : inactiveSize, weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold, design: .rounded))
-                        .foregroundStyle(isActive ? Color.white : Color.white.opacity(isPast ? 0.36 : 0.48))
+                        .font(.system(
+                            size: roleAdjustedSize,
+                            weight: (isActive || settings.boldLyricsFont) ? .bold : .semibold,
+                            design: .rounded
+                        ))
+                        .foregroundStyle(isActive ? Color.white : Color.white.opacity(inactiveOpacity))
                 }
             }
-            .shadow(color: isActive ? theme.accent.opacity(0.60) : .clear, radius: isActive ? 14 : 0)
-            .scaleEffect(isActive ? 1.02 : 1.0, anchor: line.isRTL ? .trailing : .leading)
-            .blur(radius: isActive ? 0 : 0.7)
-            .multilineTextAlignment(line.isRTL ? .trailing : .leading)
-            .animation(ExpressiveMotion.spring, value: isActive)
+            .shadow(color: isActive ? theme.accent.opacity(0.52) : .clear, radius: isActive ? 15 : 0)
+            .scaleEffect(isActive && !reduceMotion ? 1.025 : 1.0, anchor: scaleAnchor)
+            .blur(radius: blurAmount)
+            .multilineTextAlignment(textAlign)
+            .animation(reduceMotion ? nil : ExpressiveMotion.spring, value: isActive)
 
             if settings.autoRomanize, let rom = line.transliteration, !rom.isEmpty {
                 Text(rom)
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(theme.accent.opacity(isActive ? 0.92 : 0.50))
+                    .foregroundStyle(theme.accent.opacity(isActive ? 0.94 : (isManualBrowsing ? 0.70 : 0.48)))
+                    .multilineTextAlignment(textAlign)
             }
             if settings.autoTranslate, let tr = line.translation, !tr.isEmpty {
                 Text(tr)
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.white.opacity(isActive ? 0.82 : 0.42))
+                    .foregroundStyle(.white.opacity(isActive ? 0.86 : (isManualBrowsing ? 0.68 : 0.42)))
+                    .multilineTextAlignment(textAlign)
             }
         }
-        .frame(maxWidth: .infinity, alignment: line.isRTL ? .trailing : (line.role == .duetRight ? .trailing : .leading))
+        .frame(maxWidth: .infinity, alignment: frameAlign)
     }
 
     private func karaokeAttributed(line: LyricLine, positionMs: Int64) -> AttributedString {
@@ -215,17 +360,20 @@ public struct SyncedLyricsView: View {
         for (idx, syl) in line.syllables.enumerated() {
             if idx > 0 && !syl.appendToPrevious {
                 var space = AttributedString(" ")
-                space.foregroundColor = .white.opacity(0.5)
+                space.foregroundColor = .white.opacity(0.45)
                 result.append(space)
             }
             var chunk = AttributedString(syl.text)
-            let endMs = syl.timeMs + max(80, syl.durationMs)
+            let dur = max(80, syl.durationMs)
+            let endMs = syl.timeMs + dur
+            let bgAlpha = syl.isBackground ? 0.76 : 1.0
             if positionMs >= endMs {
-                chunk.foregroundColor = .white
+                chunk.foregroundColor = Color.white.opacity(bgAlpha)
             } else if positionMs >= syl.timeMs {
-                chunk.foregroundColor = theme.accent
+                let frac = Double(positionMs - syl.timeMs) / Double(dur)
+                chunk.foregroundColor = theme.accent.mixed(with: .white, fraction: frac * 0.75).opacity(bgAlpha)
             } else {
-                chunk.foregroundColor = .white.opacity(0.42)
+                chunk.foregroundColor = Color.white.opacity(0.40 * bgAlpha)
             }
             result.append(chunk)
         }

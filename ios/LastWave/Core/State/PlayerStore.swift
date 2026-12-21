@@ -441,8 +441,29 @@ public final class PlayerStore {
     }
 
     public func refreshCanvas() async {
-        guard settings.canvasVideoEnabled, !settings.offlineOnlyMode, let track = state.current else { canvasArtwork = nil; return }
-        canvasArtwork = await CanvasRepository.shared.canvasFor(track: track, allowCellular: settings.canvasOnCellular)
+        guard settings.canvasVideoEnabled, !settings.offlineOnlyMode, settings.qualityTier != .dataSaver, let track = state.current else {
+            canvasArtwork = nil
+            engine.clearAnimatedArtwork()
+            return
+        }
+        let resolved = await CanvasRepository.shared.canvasFor(track: track, allowCellular: settings.canvasOnCellular)
+        guard state.current?.id == track.id else { return }
+        canvasArtwork = resolved
+        engine.clearAnimatedArtwork()
+        let allowCell = settings.canvasOnCellular
+        Task { [weak self] in
+            let prepared = await AnimatedArtworkCache.shared.prepareLockScreenArtwork(
+                track: track,
+                canvas: resolved,
+                allowCellular: allowCell
+            )
+            await MainActor.run {
+                guard let self, self.state.current?.id == track.id else { return }
+                if let prepared {
+                    self.engine.setAnimatedArtwork(trackId: prepared.trackId, key: prepared.key, artwork: prepared.artwork)
+                }
+            }
+        }
     }
 
     public func toggleFavoriteCurrent() {

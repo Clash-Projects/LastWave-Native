@@ -20,29 +20,42 @@ public struct EqualizerView: View {
     @State private var useInEarTarget = false
 
     public var body: some View {
+        let accentFg = theme.accentOnSurface
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Toggle("Enable 15-Band Equalizer", isOn: $draftEQ.enabled)
-                    .font(.headline)
-                    .tint(theme.accent)
-                    .onChange(of: draftEQ.enabled) { _, isOn in UIHaptics.toggle(isOn: isOn); apply() }
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle("Enable 15-Band Equalizer", isOn: $draftEQ.enabled)
+                        .font(.headline)
+                        .tint(accentFg)
+                        .onChange(of: draftEQ.enabled) { _, isOn in UIHaptics.toggle(isOn: isOn); apply() }
 
-                responseCurveCanvas
-                    .frame(height: 180)
-                    .padding(12)
-                    .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    HStack(spacing: 8) {
+                        Text(draftEQ.activeAutoEqName ?? draftEQ.presetName)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(accentFg)
+                        Text("·")
+                            .foregroundStyle(.secondary)
+                        Text(String(format: "Preamp %+.1f dB", draftEQ.preampDb))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(14)
+                .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
 
-                clarityAndEnhancementsSection
+                responseCurveSection(accentFg: accentFg)
 
-                preampRow
+                clarityAndEnhancementsSection(accentFg: accentFg)
 
-                bandSliders
+                preampRow(accentFg: accentFg)
 
-                presetsSection
+                bandSliders(accentFg: accentFg)
 
-                offlineTargetsSection
+                presetsSection(accentFg: accentFg)
 
-                autoEqSection
+                offlineTargetsSection(accentFg: accentFg)
+
+                autoEqSection(accentFg: accentFg)
             }
             .padding(16)
         }
@@ -70,7 +83,11 @@ public struct EqualizerView: View {
             TextField("Preset name", text: $newPresetName)
             Button("Save") {
                 player.applyEqualizer(draftEQ)
-                if settings.saveUserEqPreset(name: newPresetName) { UIHaptics.success(); draftEQ = settings.equalizer; eqManager.settings = draftEQ }
+                if settings.saveUserEqPreset(name: newPresetName) {
+                    UIHaptics.success()
+                    draftEQ = settings.equalizer
+                    eqManager.settings = draftEQ
+                }
                 newPresetName = ""
             }
             Button("Cancel", role: .cancel) { newPresetName = "" }
@@ -79,7 +96,9 @@ public struct EqualizerView: View {
             NavigationStack {
                 Form {
                     Section("Paste AutoEQ / Equalizer APO ParametricEQ.txt") {
-                        TextEditor(text: $importText).font(.system(.caption, design: .monospaced)).frame(minHeight: 220)
+                        TextEditor(text: $importText)
+                            .font(.system(.caption, design: .monospaced))
+                            .frame(minHeight: 220)
                     }
                     Button("Parse & Apply") {
                         if let parsed = PeqMath.parseParametricEqText(importText) {
@@ -96,49 +115,107 @@ public struct EqualizerView: View {
         }
     }
 
-    private var responseCurveCanvas: some View {
-        Canvas { ctx, size in
-            let midY = size.height / 2
-            var gridPath = Path()
-            for db in [-12.0, -6.0, 0.0, 6.0, 12.0] {
-                let y = midY - CGFloat(db / 12.0) * (size.height * 0.44)
-                gridPath.move(to: CGPoint(x: 0, y: y))
-                gridPath.addLine(to: CGPoint(x: size.width, y: y))
-            }
-            ctx.stroke(gridPath, with: .color(.secondary.opacity(0.2)), lineWidth: 0.7)
+    private func responseCurveSection(accentFg: Color) -> some View {
+        VStack(spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
+                VStack(alignment: .trailing) {
+                    Text("+12")
+                    Spacer()
+                    Text("0 dB")
+                    Spacer()
+                    Text("-12")
+                }
+                .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.secondary)
+                .frame(width: 28, height: 150)
 
-            var curve = Path()
-            var fill = Path()
-            let count = draftEQ.gainsDb.count
-            guard count > 1 else { return }
-            let pts: [CGPoint] = draftEQ.gainsDb.enumerated().map { (i, g) in
-                let x = size.width * CGFloat(i) / CGFloat(count - 1)
-                let y = midY - CGFloat(g / 12.0) * (size.height * 0.44)
-                return CGPoint(x: x, y: y)
-            }
-            curve.move(to: pts[0]); fill.move(to: CGPoint(x: 0, y: midY)); fill.addLine(to: pts[0])
-            for i in 1..<pts.count {
-                let prev = pts[i - 1], cur = pts[i]
-                let mid = CGPoint(x: (prev.x + cur.x) / 2, y: (prev.y + cur.y) / 2)
-                curve.addQuadCurve(to: mid, control: prev)
-                fill.addQuadCurve(to: mid, control: prev)
-            }
-            curve.addLine(to: pts.last!); fill.addLine(to: pts.last!)
-            fill.addLine(to: CGPoint(x: size.width, y: midY)); fill.closeSubpath()
+                Canvas { ctx, size in
+                    let midY = size.height / 2
+                    for db in [-12.0, -6.0, 0.0, 6.0, 12.0] {
+                        let y = midY - CGFloat(db / 12.0) * (size.height * 0.44)
+                        var gridPath = Path()
+                        gridPath.move(to: CGPoint(x: 0, y: y))
+                        gridPath.addLine(to: CGPoint(x: size.width, y: y))
+                        let isZero = db == 0.0
+                        ctx.stroke(gridPath, with: .color(.secondary.opacity(isZero ? 0.36 : 0.16)), lineWidth: isZero ? 1.0 : 0.6)
+                    }
 
-            ctx.fill(fill, with: .linearGradient(Gradient(colors: [theme.accent.opacity(0.32), .clear]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
-            ctx.stroke(curve, with: .color(draftEQ.enabled ? theme.accent : .secondary), style: StrokeStyle(lineWidth: 2.6, lineCap: .round))
-            for pt in pts {
-                ctx.fill(Path(ellipseIn: CGRect(x: pt.x - 4, y: pt.y - 4, width: 8, height: 8)), with: .color(draftEQ.enabled ? theme.accent : .secondary))
+                    let count = draftEQ.gainsDb.count
+                    guard count > 1 else { return }
+                    for i in stride(from: 0, to: count, by: 2) {
+                        let x = size.width * CGFloat(i) / CGFloat(count - 1)
+                        var vGrid = Path()
+                        vGrid.move(to: CGPoint(x: x, y: 0))
+                        vGrid.addLine(to: CGPoint(x: x, y: size.height))
+                        ctx.stroke(vGrid, with: .color(.secondary.opacity(0.10)), lineWidth: 0.6)
+                    }
+
+                    if abs(draftEQ.preampDb) > 0.1 {
+                        let preY = midY - CGFloat(Double(draftEQ.preampDb) / 12.0) * (size.height * 0.44)
+                        var prePath = Path()
+                        prePath.move(to: CGPoint(x: 0, y: preY))
+                        prePath.addLine(to: CGPoint(x: size.width, y: preY))
+                        ctx.stroke(prePath, with: .color(accentFg.opacity(0.42)), style: StrokeStyle(lineWidth: 1.0, dash: [4, 4]))
+                    }
+
+                    var curve = Path()
+                    var fill = Path()
+                    let pts: [CGPoint] = draftEQ.gainsDb.enumerated().map { (i, g) in
+                        let x = size.width * CGFloat(i) / CGFloat(count - 1)
+                        let y = midY - CGFloat(g / 12.0) * (size.height * 0.44)
+                        return CGPoint(x: x, y: y)
+                    }
+                    curve.move(to: pts[0]); fill.move(to: CGPoint(x: 0, y: midY)); fill.addLine(to: pts[0])
+                    for i in 1..<pts.count {
+                        let prev = pts[i - 1], cur = pts[i]
+                        let mid = CGPoint(x: (prev.x + cur.x) / 2, y: (prev.y + cur.y) / 2)
+                        curve.addQuadCurve(to: mid, control: prev)
+                        fill.addQuadCurve(to: mid, control: prev)
+                    }
+                    curve.addLine(to: pts.last!); fill.addLine(to: pts.last!)
+                    fill.addLine(to: CGPoint(x: size.width, y: midY)); fill.closeSubpath()
+
+                    let strokeCol = draftEQ.enabled ? accentFg : .secondary
+                    ctx.fill(fill, with: .linearGradient(Gradient(colors: [theme.accent.opacity(draftEQ.enabled ? 0.30 : 0.10), .clear]), startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+                    ctx.stroke(curve, with: .color(strokeCol), style: StrokeStyle(lineWidth: 2.6, lineCap: .round, lineJoin: .round))
+                    for (idx, pt) in pts.enumerated() {
+                        let activeNode = abs(draftEQ.gainsDb[idx]) > 0.2
+                        let r: CGFloat = activeNode ? 4.0 : 2.8
+                        ctx.fill(Path(ellipseIn: CGRect(x: pt.x - r, y: pt.y - r, width: r * 2, height: r * 2)), with: .color(strokeCol))
+                    }
+                }
+                .frame(height: 150)
+            }
+
+            HStack {
+                Spacer().frame(width: 34)
+                HStack {
+                    Text("25 Hz")
+                    Spacer()
+                    Text("100")
+                    Spacer()
+                    Text("400")
+                    Spacer()
+                    Text("1K")
+                    Spacer()
+                    Text("4K")
+                    Spacer()
+                    Text("16K")
+                }
+                .font(.system(size: 9, weight: .semibold).monospacedDigit())
+                .foregroundStyle(.secondary)
             }
         }
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
     }
 
-    private var clarityAndEnhancementsSection: some View {
+    private func clarityAndEnhancementsSection(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Toggle("Studio Master Clarity", isOn: $draftEQ.studioMasterClarityEnabled)
                 .font(.subheadline.weight(.semibold))
-                .tint(theme.accent)
+                .tint(accentFg)
                 .onChange(of: draftEQ.studioMasterClarityEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); apply() }
 
             if draftEQ.studioMasterClarityEnabled {
@@ -158,10 +235,12 @@ public struct EqualizerView: View {
                 HStack {
                     Text("Bass Boost (72 Hz Shelf)").font(.subheadline.weight(.semibold))
                     Spacer()
-                    Text(String(format: "+%.1f dB", draftEQ.bassBoostDb)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text(String(format: "+%.1f dB", draftEQ.bassBoostDb))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(draftEQ.bassBoostDb > 0 ? accentFg : .secondary)
                 }
                 Slider(value: $draftEQ.bassBoostDb, in: 0...12, step: 0.5)
-                    .tint(theme.accent)
+                    .tint(accentFg)
                     .onChange(of: draftEQ.bassBoostDb) { _, val in UIHaptics.sliderDetent(id: -2, value: Double(val)); apply() }
             }
 
@@ -169,76 +248,130 @@ public struct EqualizerView: View {
                 HStack {
                     Text("Spatial / Virtualizer").font(.subheadline.weight(.semibold))
                     Spacer()
-                    Text("\(Int(draftEQ.virtualizerMix))%").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                    Text("\(Int(draftEQ.virtualizerMix))%")
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(draftEQ.virtualizerMix > 0 ? accentFg : .secondary)
                 }
                 Slider(value: $draftEQ.virtualizerMix, in: 0...100, step: 5)
-                    .tint(theme.accent)
+                    .tint(accentFg)
                     .onChange(of: draftEQ.virtualizerMix) { _, val in UIHaptics.sliderDetent(id: -3, value: Double(val)); apply() }
             }
         }
         .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
     }
 
-    private var preampRow: some View {
+    private func preampRow(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text("Preamp").font(.subheadline.weight(.semibold))
                 Spacer()
-                Text(String(format: "%+.1f dB", draftEQ.preampDb)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text(String(format: "%+.1f dB", draftEQ.preampDb))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(abs(draftEQ.preampDb) > 0.1 ? accentFg : .secondary)
             }
             Slider(value: $draftEQ.preampDb, in: -12...6, step: 0.5)
-                .tint(theme.accent)
+                .tint(accentFg)
                 .onChange(of: draftEQ.preampDb) { _, val in UIHaptics.sliderDetent(id: -1, value: Double(val)); apply() }
         }
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
     }
 
-    private var bandSliders: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                ForEach(0..<15, id: \.self) { idx in
-                    VStack(spacing: 6) {
-                        Text(String(format: "%+.0f", draftEQ.gainsDb[idx]))
-                            .font(.system(size: 10, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                        Slider(
-                            value: Binding(
-                                get: { draftEQ.gainsDb[idx] },
-                                set: { val in
-                                    draftEQ.gainsDb[idx] = val
+    private func bandSliders(accentFg: Color) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("15-Band Graphic EQ").font(.subheadline.weight(.semibold))
+                Spacer()
+                Text("Double-tap dB to zero")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.top, 12)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(0..<15, id: \.self) { idx in
+                        let gain = draftEQ.gainsDb[idx]
+                        let freqLabel = EqualizerConstants.bandLabel(EqualizerConstants.bandFrequenciesHz[idx])
+                        let frac = CGFloat(gain / 12.0)
+
+                        VStack(spacing: 6) {
+                            Text(String(format: "%+.1f", gain))
+                                .font(.system(size: 10, weight: .semibold, design: .monospaced).monospacedDigit())
+                                .foregroundStyle(abs(gain) > 0.1 ? accentFg : .secondary)
+                                .frame(width: 44, height: 22)
+                                .contentShape(Rectangle())
+                                .onTapGesture(count: 2) {
+                                    draftEQ.gainsDb[idx] = 0
                                     draftEQ.presetName = EqualizerConstants.customName
-                                    UIHaptics.sliderDetent(id: idx, value: Double(val))
+                                    UIHaptics.sliderDetent(id: idx, value: 0)
                                     apply()
                                 }
-                            ),
-                            in: -12...12,
-                            step: 0.5
-                        )
-                        .tint(theme.accent)
-                        .frame(width: 140)
-                        .rotationEffect(.degrees(-90))
-                        .frame(width: 34, height: 145)
-                        Text(EqualizerConstants.bandLabel(EqualizerConstants.bandFrequenciesHz[idx]))
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.secondary)
+
+                            ZStack {
+                                Capsule()
+                                    .fill(theme.subtleFill)
+                                    .frame(width: 4, height: 136)
+                                Rectangle()
+                                    .fill(theme.hairlineBorder)
+                                    .frame(width: 14, height: 1.5)
+                                Capsule()
+                                    .fill(accentFg.opacity(draftEQ.enabled ? 0.55 : 0.25))
+                                    .frame(width: 4, height: max(2, abs(frac) * 64))
+                                    .offset(y: gain >= 0 ? -(abs(frac) * 32) : (abs(frac) * 32))
+
+                                Slider(
+                                    value: Binding(
+                                        get: { draftEQ.gainsDb[idx] },
+                                        set: { val in
+                                            draftEQ.gainsDb[idx] = val
+                                            draftEQ.presetName = EqualizerConstants.customName
+                                            UIHaptics.sliderDetent(id: idx, value: Double(val))
+                                            apply()
+                                        }
+                                    ),
+                                    in: -12...12,
+                                    step: 0.5
+                                )
+                                .tint(accentFg)
+                                .frame(width: 152)
+                                .rotationEffect(.degrees(-90))
+                            }
+                            .frame(width: 44, height: 160)
+                            .accessibilityLabel("\(freqLabel) Hz band")
+                            .accessibilityValue(String(format: "%+.1f dB", gain))
+
+                            Text(freqLabel)
+                                .font(.system(size: 10, weight: .bold).monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
+                .padding(.bottom, 12)
+                .padding(.horizontal, 10)
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 12)
         }
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
     }
 
-    private var presetsSection: some View {
+    private func presetsSection(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Presets").font(.headline)
                 Spacer()
                 Button("Save Preset", systemImage: "plus.circle") { showSavePreset = true }
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(accentFg)
+                    .frame(minHeight: 36)
                 Button("Import PEQ", systemImage: "doc.text") { showImportText = true }
                     .font(.caption.weight(.semibold))
+                    .foregroundStyle(accentFg)
+                    .frame(minHeight: 36)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -254,18 +387,23 @@ public struct EqualizerView: View {
                         } label: {
                             Text(preset.name)
                                 .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 14).padding(.vertical, 8)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
                                 .foregroundStyle(selected ? theme.accent.contrastingForeground : .primary)
                                 .background(selected ? theme.accent : theme.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().strokeBorder(selected ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                                .frame(minHeight: 44)
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.95)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
             }
         }
     }
 
-    private var offlineTargetsSection: some View {
+    private func offlineTargetsSection(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Offline Target Curves").font(.headline)
@@ -275,7 +413,7 @@ public struct EqualizerView: View {
                     Text("In-Ear").tag(true)
                 }
                 .pickerStyle(.segmented)
-                .frame(maxWidth: 160)
+                .frame(maxWidth: 168)
                 .onChange(of: useInEarTarget) { _, _ in UIHaptics.selection() }
             }
             if let file = bundledTargetFile, !file.targets.isEmpty {
@@ -303,8 +441,12 @@ public struct EqualizerView: View {
                                     .padding(.vertical, 8)
                                     .foregroundStyle(selected ? theme.accent.contrastingForeground : .primary)
                                     .background(selected ? theme.accent : theme.surfaceElevated, in: Capsule())
+                                    .overlay(Capsule().strokeBorder(selected ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                                    .frame(minHeight: 44)
+                                    .contentShape(Capsule())
                             }
-                            .buttonStyle(.plain)
+                            .pressScaleFeedback(scale: 0.95)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
                 }
@@ -318,16 +460,17 @@ public struct EqualizerView: View {
             }
         }
         .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
     }
 
-    private var autoEqSection: some View {
+    private func autoEqSection(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("AutoEQ Headphone Profiles").font(.headline)
             if let active = draftEQ.activeAutoEqName {
                 Label("Active: \(active)", systemImage: "headphones")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(theme.accent)
+                    .foregroundStyle(accentFg)
             }
             HStack {
                 TextField("Search headphones (e.g. HD 600, AirPods)", text: $autoEqQuery)
@@ -335,6 +478,8 @@ public struct EqualizerView: View {
                     .onSubmit { Task { await searchAutoEq() } }
                 Button("Search") { Task { await searchAutoEq() } }
                     .buttonStyle(.borderedProminent)
+                    .tint(theme.accent)
+                    .foregroundStyle(theme.accent.contrastingForeground)
             }
             if isSearchingAutoEq { ProgressView().frame(maxWidth: .infinity) }
             if let err = autoEqError { Text(err).font(.caption).foregroundStyle(.red) }
@@ -348,15 +493,17 @@ public struct EqualizerView: View {
                             Text(entry.subtitle).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Image(systemName: "arrow.down.circle").foregroundStyle(theme.accent)
+                        Image(systemName: "arrow.down.circle").foregroundStyle(accentFg)
                     }
-                    .padding(.vertical, 4)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
         .padding(14)
-        .background(theme.surface, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
     }
 
     private func apply() { eqManager.settings = draftEQ }

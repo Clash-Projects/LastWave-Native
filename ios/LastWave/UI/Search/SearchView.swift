@@ -3,13 +3,16 @@ import SwiftUI
 public struct SearchView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
+    @Environment(AppSettingsStore.self) private var settings
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let theme: ResolvedTheme
     @State private var query = ""
     @State private var selectedFilter = 0
     @State private var searchTask: Task<Void, Never>?
     @State private var showRecognizer = false
+    @State private var trackForPlaylist: PlayableTrack?
 
     private let filters: [(String, String?)] = [
         ("All", nil),
@@ -21,24 +24,34 @@ public struct SearchView: View {
     ]
 
     public var body: some View {
-        ScrollView {
-            LazyVStack(alignment: .leading, spacing: 16) {
-                filterBar
+        List {
+            filterBar
+                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 8, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
 
-                if query.trimmingCharacters(in: .whitespaces).isEmpty {
-                    historySection
-                } else if player.isSearching {
-                    ProgressView("Searching YouTube Music...")
-                        .frame(maxWidth: .infinity, minHeight: 160)
-                } else if player.searchResults.isEmpty {
-                    ContentUnavailableView.search(text: query)
-                } else {
-                    resultsSection
-                }
+            if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                historySection
+            } else if player.isSearching {
+                ProgressView("Searching YouTube Music...")
+                    .frame(maxWidth: .infinity, minHeight: 160)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            } else if player.searchResults.isEmpty {
+                ContentUnavailableView.search(text: query)
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            } else {
+                resultsSection
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, bottomClearance)
+
+            Spacer()
+                .frame(height: bottomClearance)
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .background(theme.background)
         .navigationTitle("Search")
         .toolbar {
@@ -47,9 +60,15 @@ public struct SearchView: View {
                     Image(systemName: "waveform.badge.mic")
                 }
                 .accessibilityLabel("Identify Song")
+                .accessibilityHint("Listen with microphone to identify playing music")
             }
         }
         .sheet(isPresented: $showRecognizer) { SongRecognizerSheet(theme: theme) }
+        .navigationDestination(isPresented: $showMoodsAndReleases) { MoodsAndReleasesView(theme: theme) }
+        .navigationDestination(isPresented: $showPodcasts) { PodcastsView(theme: theme) }
+        .sheet(item: $trackForPlaylist) { t in
+            AddToPlaylistSheet(track: t, theme: theme)
+        }
         .searchable(text: $query, prompt: "Songs, artists, albums, playlists")
         .onChange(of: query) { _, newValue in
             searchTask?.cancel()
@@ -72,58 +91,96 @@ public struct SearchView: View {
                     let active = selectedFilter == idx
                     Button {
                         if selectedFilter != idx { UIHaptics.selection() }
-                        selectedFilter = idx
+                        withAnimation(reduceMotion ? nil : ExpressiveMotion.snappy) {
+                            selectedFilter = idx
+                        }
                         if !query.isEmpty {
                             Task { await player.search(query: query, params: filters[idx].1) }
                         }
                     } label: {
                         Text(filters[idx].0)
                             .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 14).padding(.vertical, 8)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
                             .foregroundStyle(active ? theme.accent.contrastingForeground : .primary)
                             .background(active ? theme.accent : theme.surfaceElevated, in: Capsule())
+                            .overlay(Capsule().strokeBorder(active ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                            .frame(minHeight: 44)
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .pressScaleFeedback(scale: 0.95)
+                    .accessibilityAddTraits(active ? .isSelected : [])
                 }
             }
         }
     }
 
+    @ViewBuilder
     private var historySection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let accentFg = theme.accentOnSurface
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
-                NavigationLink {
-                    MoodsAndReleasesView(theme: theme)
+                Button {
+                    UIHaptics.tap()
+                    showMoodsAndReleases = true
                 } label: {
-                    Label("Moods & Releases", systemImage: "square.grid.2x2.fill")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 42)
-                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .foregroundStyle(.primary)
+                    HStack(spacing: 10) {
+                        Image(systemName: "square.grid.2x2.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(accentFg)
+                            .frame(width: 32, height: 32)
+                            .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        Text("Moods & Releases")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .liquidGlassChrome(cornerRadius: LastWaveRadius.row, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
                 }
-                NavigationLink {
-                    PodcastsView(theme: theme)
+                .buttonStyle(.borderless)
+
+                Button {
+                    UIHaptics.tap()
+                    showPodcasts = true
                 } label: {
-                    Label("Podcasts", systemImage: "waveform.and.mic")
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 42)
-                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .foregroundStyle(.primary)
+                    HStack(spacing: 10) {
+                        Image(systemName: "waveform.and.mic")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(accentFg)
+                            .frame(width: 32, height: 32)
+                            .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        Text("Podcasts")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(2)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 10)
+                    .frame(maxWidth: .infinity, minHeight: 54)
+                    .liquidGlassChrome(cornerRadius: LastWaveRadius.row, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
                 }
+                .buttonStyle(.borderless)
             }
+
             HStack {
                 Text("Recent Searches").font(.headline)
                 Spacer()
                 if !library.searchHistory.isEmpty {
                     Button("Clear") { UIHaptics.warning(); library.clearSearchHistory() }
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(theme.accent)
+                        .foregroundStyle(theme.accentOnBackground)
+                        .frame(minHeight: 36)
                 }
             }
+
             if library.searchHistory.isEmpty {
                 Text("Explore moods or jump back in:")
-                    .font(.subheadline).foregroundStyle(.secondary)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 8) {
                     let seeds: [String] = player.homeMoodChips.isEmpty
                         ? ["Lo-Fi", "Workout", "Acoustic", "Indie", "Hip-Hop", "Ambient"]
                         : player.homeMoodChips.prefix(8).map(\.title)
@@ -134,18 +191,19 @@ public struct SearchView: View {
                             Task { await player.search(query: seed, params: filters[selectedFilter].1) }
                         } label: {
                             HStack(spacing: 6) {
-                                Image(systemName: "sparkles").font(.caption2).foregroundStyle(theme.accent)
+                                Image(systemName: "sparkles").font(.caption2).foregroundStyle(accentFg)
                                 Text(seed).font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(.primary)
                             }
-                            .padding(.horizontal, 12).padding(.vertical, 9)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .background(theme.surfaceElevated, in: Capsule())
+                            .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.6))
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.96)
                     }
                 }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], alignment: .leading, spacing: 8) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 8) {
                     ForEach(library.searchHistory, id: \.self) { item in
                         Button {
                             UIHaptics.tap()
@@ -156,111 +214,215 @@ public struct SearchView: View {
                                 Image(systemName: "clock.arrow.circlepath").font(.caption2).foregroundStyle(.secondary)
                                 Text(item).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(.primary)
                             }
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .background(theme.surfaceElevated, in: Capsule())
+                            .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.6))
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.96)
                     }
                 }
             }
         }
+        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 10, trailing: 16))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
 
+    @ViewBuilder
     private var resultsSection: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            if !player.searchResults.songs.isEmpty {
-                Text("Songs").font(.headline)
+        if !player.searchResults.songs.isEmpty {
+            Section {
                 ForEach(player.searchResults.songs) { track in
                     trackRow(track, queue: player.searchResults.songs)
                 }
+            } header: {
+                Text("Songs").font(.headline).foregroundStyle(.primary)
             }
-            if !player.searchResults.artists.isEmpty {
-                Text("Artists").font(.headline)
+        }
+        if !player.searchResults.videos.isEmpty {
+            Section {
+                ForEach(player.searchResults.videos) { track in
+                    trackRow(track, queue: player.searchResults.videos)
+                }
+            } header: {
+                Text("Videos").font(.headline).foregroundStyle(.primary)
+            }
+        }
+        if !player.searchResults.artists.isEmpty {
+            Section {
                 ForEach(player.searchResults.artists) { artist in
                     NavigationLink {
                         BrowseEntityDetailView(entity: artist, theme: theme)
                     } label: { entityRow(artist) }
-                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
+            } header: {
+                Text("Artists").font(.headline).foregroundStyle(.primary)
             }
-            if !player.searchResults.albums.isEmpty {
-                Text("Albums").font(.headline)
+        }
+        if !player.searchResults.albums.isEmpty {
+            Section {
                 ForEach(player.searchResults.albums) { album in
                     NavigationLink {
                         BrowseEntityDetailView(entity: album, theme: theme)
                     } label: { entityRow(album) }
-                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
+            } header: {
+                Text("Albums").font(.headline).foregroundStyle(.primary)
             }
-            if !player.searchResults.playlists.isEmpty {
-                Text("Playlists").font(.headline)
+        }
+        if !player.searchResults.playlists.isEmpty {
+            Section {
                 ForEach(player.searchResults.playlists) { pl in
                     NavigationLink {
                         BrowseEntityDetailView(entity: pl, theme: theme)
                     } label: { entityRow(pl) }
-                    .buttonStyle(.plain)
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
+            } header: {
+                Text("Playlists").font(.headline).foregroundStyle(.primary)
             }
         }
     }
 
     private func trackRow(_ track: PlayableTrack, queue: [PlayableTrack]) -> some View {
-        Button {
-            UIHaptics.tap()
-            player.playTrack(track, queue: queue, sourceLabel: "Search: \(query)")
-        } label: {
-            HStack(spacing: 12) {
-                AsyncImage(url: track.artworkURL.flatMap(URL.init)) { phase in
-                    if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                    else { RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated) }
-                }
-                .frame(width: 50, height: 50)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        let isPlayingTrack = player.state.current?.id == track.id
+        let accentFg = theme.accentOnBackground
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(track.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-                    Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-                Menu {
-                    Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
-                    Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
-                    Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
-                    Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
-                    if let vid = track.videoId, !vid.isEmpty,
-                       let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
-                        ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
-                            Label("Share Song Link", systemImage: "link")
+        return HStack(spacing: 12) {
+            Button {
+                UIHaptics.tap()
+                player.playTrack(track, queue: queue, sourceLabel: "Search: \(query)")
+            } label: {
+                HStack(spacing: 12) {
+                    AsyncImage(url: track.artworkURL.flatMap(URL.init)) { phase in
+                        if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
+                        else { RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb).fill(theme.surfaceElevated) }
+                    }
+                    .frame(width: 50, height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(track.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(isPlayingTrack ? accentFg : .primary)
+                            .lineLimit(1)
+                        HStack(spacing: 5) {
+                            if isPlayingTrack {
+                                Image(systemName: "waveform")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(accentFg)
+                            }
+                            Text(track.artist)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
-                    Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") {
-                        if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
-                        library.toggleLike(track)
+                    Spacer()
+                    if let dur = track.durationMs, dur > 0 {
+                        Text(formatDurationMs(dur))
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(.secondary)
                     }
-                } label: {
-                    Image(systemName: "ellipsis").frame(width: 44, height: 44).foregroundStyle(.secondary)
                 }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            Menu {
+                trackActions(track)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .frame(width: 44, height: 44)
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel("More options for \(track.title)")
+        }
+        .listRowInsets(EdgeInsets(top: 5, leading: 16, bottom: 5, trailing: 10))
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+            Button {
+                UIHaptics.tap()
+                player.addToQueueNext(track)
+            } label: {
+                Label("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward")
+            }
+            .tint(theme.accent)
+
+            Button {
+                UIHaptics.tap()
+                player.appendToQueue(track)
+            } label: {
+                Label("Queue", systemImage: "text.append")
+            }
+            .tint(.indigo)
+        }
+        .swipeActions(edge: .trailing) {
+            Button {
+                if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
+                library.toggleLike(track)
+            } label: {
+                Label(library.isLiked(track) ? "Unlike" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart")
+            }
+            .tint(.pink)
+
+            Button {
+                UIHaptics.tap()
+                library.downloadTrack(track)
+            } label: {
+                Label("Download", systemImage: "arrow.down.circle")
+            }
+            .tint(theme.secondary)
+        }
+        .contextMenu { trackActions(track) }
+    }
+
+    @ViewBuilder
+    private func trackActions(_ track: PlayableTrack) -> some View {
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
+        Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+        Button("Add to Playlist", systemImage: "text.badge.plus") { UIHaptics.tap(); trackForPlaylist = track }
+        Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+        Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
+        if let vid = track.videoId, !vid.isEmpty,
+           let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
+            ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
+                Label("Share Song Link", systemImage: "link")
             }
         }
-        .buttonStyle(.plain)
+        Button(library.isLiked(track) ? "Remove Like" : "Like", systemImage: library.isLiked(track) ? "heart.slash" : "heart") {
+            if library.isLiked(track) { UIHaptics.softTap() } else { UIHaptics.heavyBeat() }
+            library.toggleLike(track)
+        }
     }
 
     private func entityRow(_ entity: BrowseEntity) -> some View {
         HStack(spacing: 12) {
             AsyncImage(url: entity.artworkURL.flatMap(URL.init)) { phase in
                 if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                else { RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated) }
+                else { RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb).fill(theme.surfaceElevated) }
             }
             .frame(width: 52, height: 52)
-            .clipShape(RoundedRectangle(cornerRadius: entity.kind == .artist ? 26 : 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: entity.kind == .artist ? 26 : LastWaveRadius.artworkThumb, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(entity.name).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
                 Text(entity.subtitle ?? entity.kind.rawValue.capitalized).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer()
-            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
         }
+        .frame(minHeight: 54)
     }
 }
 
@@ -276,8 +438,10 @@ public struct BrowseEntityDetailView: View {
     @State private var tracks: [PlayableTrack] = []
     @State private var isLoading = true
     @State private var loadError: String?
+    @State private var trackForPlaylist: PlayableTrack?
 
     public var body: some View {
+        let accentFg = theme.accentOnBackground
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 GeometryReader { geo in
@@ -292,17 +456,30 @@ public struct BrowseEntityDetailView: View {
                         .clipped()
                         .offset(y: minY > 0 ? -minY : 0)
 
-                        LinearGradient(colors: [.clear, theme.background.opacity(0.92)], startPoint: .center, endPoint: .bottom)
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0.15),
+                                .init(color: theme.background.opacity(0.65), location: 0.65),
+                                .init(color: theme.background, location: 1.0),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text(entity.kind.rawValue.uppercased())
                                 .font(.caption2.bold())
-                                .foregroundStyle(theme.accent)
+                                .tracking(1.0)
+                                .foregroundStyle(accentFg)
                             Text(entity.name)
                                 .font(.title.bold())
+                                .foregroundStyle(.primary)
                                 .lineLimit(2)
                             if let sub = entity.subtitle, !sub.isEmpty {
-                                Text(sub).font(.subheadline).foregroundStyle(.secondary)
+                                Text(sub)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
                             }
                         }
                         .padding(16)
@@ -318,10 +495,12 @@ public struct BrowseEntityDetailView: View {
                         } label: {
                             Label("Play", systemImage: "play.fill")
                                 .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .frame(maxWidth: .infinity, minHeight: 46)
                                 .background(theme.accent, in: Capsule())
                                 .foregroundStyle(theme.accent.contrastingForeground)
                         }
+                        .pressScaleFeedback(scale: 0.96)
+
                         Button {
                             UIHaptics.firmTap()
                             let sh = tracks.shuffled()
@@ -330,10 +509,12 @@ public struct BrowseEntityDetailView: View {
                         } label: {
                             Label("Shuffle", systemImage: "shuffle")
                                 .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .frame(maxWidth: .infinity, minHeight: 46)
                                 .background(theme.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
                                 .foregroundStyle(.primary)
                         }
+                        .pressScaleFeedback(scale: 0.96)
                     }
                     .padding(.horizontal, 16)
                 }
@@ -343,32 +524,56 @@ public struct BrowseEntityDetailView: View {
                 } else if let err = loadError {
                     Text(err).font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16)
                 } else {
-                    LazyVStack(spacing: 8) {
+                    LazyVStack(spacing: 6) {
                         ForEach(tracks) { track in
-                            Button {
-                                UIHaptics.tap()
-                                player.playTrack(track, queue: tracks, sourceLabel: entity.name)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    AsyncImage(url: track.artworkURL.flatMap(URL.init)) { phase in
-                                        if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                                        else { RoundedRectangle(cornerRadius: 8).fill(theme.surfaceElevated) }
+                            let isPlayingTrack = player.state.current?.id == track.id
+                            HStack(spacing: 10) {
+                                Button {
+                                    UIHaptics.tap()
+                                    player.playTrack(track, queue: tracks, sourceLabel: entity.name)
+                                } label: {
+                                    HStack(spacing: 12) {
+                                        AsyncImage(url: track.artworkURL.flatMap(URL.init)) { phase in
+                                            if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
+                                            else { RoundedRectangle(cornerRadius: 8).fill(theme.surfaceElevated) }
+                                        }
+                                        .frame(width: 46, height: 46)
+                                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(track.title)
+                                                .font(.subheadline.weight(.semibold))
+                                                .foregroundStyle(isPlayingTrack ? accentFg : .primary)
+                                                .lineLimit(1)
+                                            Text(track.artist)
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                                .lineLimit(1)
+                                        }
+                                        Spacer()
+                                        if isPlayingTrack {
+                                            Image(systemName: "waveform").font(.caption).foregroundStyle(accentFg)
+                                        } else if library.isDownloaded(track) {
+                                            Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(accentFg)
+                                        }
                                     }
-                                    .frame(width: 46, height: 46)
-                                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(track.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
-                                        Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                    }
-                                    Spacer()
-                                    if library.isDownloaded(track) {
-                                        Image(systemName: "arrow.down.circle.fill").font(.caption).foregroundStyle(theme.accent)
-                                    }
+                                    .contentShape(Rectangle())
                                 }
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 4)
+                                .buttonStyle(.plain)
+
+                                Menu {
+                                    detailTrackActions(track)
+                                } label: {
+                                    Image(systemName: "ellipsis")
+                                        .frame(width: 44, height: 44)
+                                        .foregroundStyle(.secondary)
+                                        .contentShape(Rectangle())
+                                }
+                                .accessibilityLabel("More options for \(track.title)")
                             }
-                            .buttonStyle(.plain)
+                            .padding(.leading, 16)
+                            .padding(.trailing, 8)
+                            .padding(.vertical, 2)
+                            .contextMenu { detailTrackActions(track) }
                         }
                     }
                 }
@@ -377,6 +582,9 @@ public struct BrowseEntityDetailView: View {
         }
         .background(theme.background)
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $trackForPlaylist) { t in
+            AddToPlaylistSheet(track: t, theme: theme)
+        }
         .task {
             isLoading = true; loadError = nil
             defer { isLoading = false }
@@ -387,6 +595,25 @@ public struct BrowseEntityDetailView: View {
                 tracks = songs
             } else {
                 loadError = "No playable tracks found."
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func detailTrackActions(_ track: PlayableTrack) -> some View {
+        Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
+        Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+        Button("Add to Playlist", systemImage: "text.badge.plus") { UIHaptics.tap(); trackForPlaylist = track }
+        Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+        if library.isDownloaded(track) {
+            Button("Remove Download", systemImage: "trash", role: .destructive) { UIHaptics.warning(); library.deleteDownload(trackKey: track.normalizedKey) }
+        } else {
+            Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
+        }
+        if let vid = track.videoId, !vid.isEmpty,
+           let shareURL = URL(string: "https://music.youtube.com/watch?v=\(vid)") {
+            ShareLink(item: shareURL, message: Text("\(track.title) — \(track.artist)")) {
+                Label("Share Song Link", systemImage: "link")
             }
         }
     }

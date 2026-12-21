@@ -31,6 +31,7 @@ public struct RootShellView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(PlayerStore.self) private var player
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var playerNamespace
 
     @State private var selectedTab: MainTab = .home
@@ -45,7 +46,7 @@ public struct RootShellView: View {
         let theme = ResolvedTheme.resolve(settings: settings, colorScheme: colorScheme, artworkDominantHex: player.artworkDominantHex)
         let hasMiniPlayer = player.state.current != nil && !player.hidePlaybackChrome
         let navBase: CGFloat = settings.liquidGlassEnabled ? 82 : 76
-        let bottomClearance: CGFloat = navBase + (hasMiniPlayer ? 76 : 0) + 18
+        let bottomClearance: CGFloat = navBase + (hasMiniPlayer ? 78 : 0) + 18
 
         ZStack(alignment: .bottom) {
             theme.background.ignoresSafeArea()
@@ -71,9 +72,9 @@ public struct RootShellView: View {
 
             if !player.isFullPlayerPresented && !player.hidePlaybackChrome {
                 VStack(spacing: 10) {
-                    MiniPlayerPill(namespace: playerNamespace, accent: theme.accent) {
+                    MiniPlayerPill(namespace: playerNamespace, accent: theme.accent, theme: theme) {
                         UIHaptics.softTap()
-                        withAnimation(ExpressiveMotion.spring) { player.isFullPlayerPresented = true }
+                        withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { player.isFullPlayerPresented = true }
                     }
 
                     if settings.liquidGlassEnabled {
@@ -90,23 +91,33 @@ public struct RootShellView: View {
             if player.isFullPlayerPresented {
                 FullPlayerView(theme: theme, namespace: playerNamespace, onOpenEQ: { showEQ = true }, onOpenJam: { showJam = true }) {
                     UIHaptics.softTap()
-                    withAnimation(ExpressiveMotion.spring) { player.isFullPlayerPresented = false }
+                    withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { player.isFullPlayerPresented = false }
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(20)
             }
 
             if let toast = player.toastMessage {
-                Text(toast)
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 16).padding(.vertical, 10)
-                    .liquidGlassChrome(cornerRadius: 20, enabled: settings.liquidGlassEnabled, tintColor: theme.accent)
-                    .padding(.bottom, bottomClearance + 8)
-                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                    .zIndex(30)
+                HStack(spacing: 8) {
+                    Image(systemName: "waveform")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(theme.accentOnSurface)
+                    Text(toast)
+                        .font(.caption.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintColor: theme.accent)
+                .padding(.horizontal, 24)
+                .padding(.bottom, bottomClearance + 8)
+                .allowsHitTesting(false)
+                .transition(.opacity.combined(with: .scale(scale: 0.92)))
+                .zIndex(30)
             }
         }
-        .tint(theme.accent)
+        .tint(theme.accentOnSurface)
         .fontWeight(settings.boldUIText ? .semibold : nil)
         .sheet(isPresented: $showSettings) { NavigationStack { SettingsView(theme: theme) } }
         .sheet(isPresented: $showJam) { NavigationStack { JamView(theme: theme) } }
@@ -114,7 +125,7 @@ public struct RootShellView: View {
         .onChange(of: player.state.current?.artworkURL) { _, newURL in
             Task {
                 let extracted = await ArtworkPaletteExtractor.extract(from: newURL)
-                withAnimation(.easeInOut(duration: 0.45)) {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.45)) {
                     player.artworkDominantHex = extracted.dominant
                     player.artworkPaletteHexes = extracted.mesh
                 }
@@ -126,12 +137,13 @@ public struct RootShellView: View {
     }
 
     private func floatingPillDock(theme: ResolvedTheme) -> some View {
-        HStack(spacing: 6) {
+        let activeFg = theme.accentOnSurface
+        return HStack(spacing: 6) {
             ForEach(MainTab.allCases) { tab in
                 let isSelected = selectedTab == tab
                 Button {
                     if selectedTab != tab { UIHaptics.selection() }
-                    withAnimation(ExpressiveMotion.spring) { selectedTab = tab }
+                    withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { selectedTab = tab }
                 } label: {
                     HStack(spacing: isSelected ? 8 : 0) {
                         Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
@@ -144,23 +156,30 @@ public struct RootShellView: View {
                                 .transition(.opacity.combined(with: .scale(scale: 0.86, anchor: .leading)))
                         }
                     }
-                    .foregroundStyle(isSelected ? theme.accent : .primary.opacity(0.72))
+                    .foregroundStyle(isSelected ? activeFg : .primary.opacity(0.72))
                     .padding(.horizontal, isSelected ? 20 : 16)
-                    .frame(height: 48)
-                    .background(isSelected ? theme.accent.opacity(0.18) : .clear, in: Capsule())
+                    .frame(minWidth: 48, minHeight: 48)
+                    .background(isSelected ? theme.accent.opacity(theme.isDark ? 0.20 : 0.16) : .clear, in: Capsule())
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(isSelected ? activeFg.opacity(0.24) : .clear, lineWidth: 0.75)
+                    )
+                    .contentShape(Capsule())
                 }
-                .buttonStyle(.plain)
+                .pressScaleFeedback(scale: 0.96)
                 .background(
                     GeometryReader { geo in
                         Color.clear.preference(key: TabFramePreferenceKey.self, value: [tab: geo.frame(in: .named("FloatingDockSpace"))])
                     }
                 )
                 .accessibilityLabel(tab.label)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityHint("Switch to \(tab.label) tab")
             }
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 6)
-        .liquidGlassChrome(cornerRadius: 32, enabled: true, tintColor: theme.accent)
+        .liquidGlassChrome(cornerRadius: LastWaveRadius.dock, enabled: true, tintColor: theme.accent)
         .coordinateSpace(name: "FloatingDockSpace")
         .onPreferenceChange(TabFramePreferenceKey.self) { tabFrames = $0 }
         .simultaneousGesture(
@@ -169,25 +188,26 @@ public struct RootShellView: View {
                     if let hit = tabFrames.first(where: { $0.value.insetBy(dx: -8, dy: -8).contains(value.location) })?.key,
                        hit != selectedTab {
                         UIHaptics.selection()
-                        withAnimation(ExpressiveMotion.spring) { selectedTab = hit }
+                        withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { selectedTab = hit }
                     }
                 }
         )
         .padding(.horizontal, 20)
-        .animation(.easeInOut(duration: 0.4), value: theme.accentHex)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: theme.accentHex)
     }
 
     private func classicBottomBar(theme: ResolvedTheme) -> some View {
-        HStack(spacing: 0) {
+        let activeFg = theme.accentOnSurface
+        return HStack(spacing: 0) {
             ForEach(MainTab.allCases) { tab in
                 let isSelected = selectedTab == tab
                 Button {
                     if selectedTab != tab { UIHaptics.selection() }
-                    withAnimation(ExpressiveMotion.snappy) { selectedTab = tab }
+                    withAnimation(reduceMotion ? nil : ExpressiveMotion.snappy) { selectedTab = tab }
                 } label: {
                     VStack(spacing: 4) {
                         Capsule()
-                            .fill(isSelected ? theme.accent.opacity(0.24) : .clear)
+                            .fill(isSelected ? theme.accent.opacity(theme.isDark ? 0.24 : 0.18) : .clear)
                             .frame(width: isSelected ? 64 : 32, height: 30)
                             .overlay(
                                 Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
@@ -196,17 +216,24 @@ public struct RootShellView: View {
                         Text(tab.label)
                             .font(.caption2.weight(isSelected ? .bold : .medium))
                     }
-                    .foregroundStyle(isSelected ? theme.accent : .primary.opacity(0.68))
-                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(isSelected ? activeFg : .primary.opacity(0.68))
+                    .frame(maxWidth: .infinity, minHeight: 50)
                     .padding(.top, 8)
                     .padding(.bottom, 6)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(tab.label)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityHint("Switch to \(tab.label) tab")
             }
         }
-        .background(theme.surface.opacity(0.96).ignoresSafeArea(edges: .bottom))
-        .overlay(alignment: .top) { Divider().opacity(0.35) }
+        .background(theme.surface.opacity(0.98).ignoresSafeArea(edges: .bottom))
+        .overlay(alignment: .top) {
+            Rectangle()
+                .fill(theme.hairlineBorder)
+                .frame(height: 0.6)
+        }
     }
 }
 

@@ -24,8 +24,8 @@
 	</dict>
 	<key>NSMicrophoneUsageDescription</key><string>Listen to music around you to identify songs inside LastWave.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key><string>Save exported lyric quote cards to your Photos library.</string>
-	<key>NSSupportsLiveActivities</key><true/>
-	<key>NSSupportsLiveActivitiesFrequentUpdates</key><true/>
+	<key>NSSupportsLiveActivities</key><false/>
+	<key>NSSupportsLiveActivitiesFrequentUpdates</key><false/>
 	<key>UIBackgroundModes</key>
 	<array><string>audio</string><string>fetch</string></array>
 	<key>UILaunchScreen</key>

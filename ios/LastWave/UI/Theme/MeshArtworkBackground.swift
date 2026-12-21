@@ -25,9 +25,20 @@ public struct MeshArtworkBackground: View {
             ],
             colors: colors
         )
-        .overlay(Color.black.opacity(amoled ? 0.68 : 0.40))
+        .overlay(Color.black.opacity(amoled ? 0.68 : 0.36))
+        .overlay(
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(amoled ? 0.36 : 0.22), location: 0.0),
+                    .init(color: .clear, location: 0.35),
+                    .init(color: .black.opacity(amoled ? 0.48 : 0.34), location: 1.0),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        )
         .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.9), value: paletteHexes)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.9), value: paletteHexes)
     }
 
     private func normalizedColors() -> [Color] {

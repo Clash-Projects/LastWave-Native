@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public struct JamView: View {
     @Environment(PlayerStore.self) private var player
@@ -29,10 +30,13 @@ public struct JamView: View {
     }
 
     private var lobbyView: some View {
-        Form {
+        let accentFg = theme.accentOnSurface
+        return Form {
             Section("Your Profile") {
                 TextField("Display Name", text: Bindable(settings).jamDisplayName)
             }
+            .listRowBackground(theme.surface)
+
             Section("24/7 Stations") {
                 ForEach(JamStation.all) { station in
                     Button {
@@ -40,16 +44,20 @@ public struct JamView: View {
                         player.joinJamRoom(codeOrURL: station.code, name: settings.jamDisplayName)
                     } label: {
                         HStack {
-                            VStack(alignment: .leading) {
+                            VStack(alignment: .leading, spacing: 2) {
                                 Text(station.title).font(.headline).foregroundStyle(.primary)
                                 Text(station.blurb).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Image(systemName: "dot.radiowaves.left.and.right").foregroundStyle(theme.accent)
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .foregroundStyle(accentFg)
                         }
+                        .frame(minHeight: 44)
                     }
                 }
             }
+            .listRowBackground(theme.surface)
+
             Section("Join Room") {
                 TextField("Room code or invite URL", text: $joinCode)
                     .autocorrectionDisabled()
@@ -58,8 +66,11 @@ public struct JamView: View {
                     UIHaptics.success()
                     player.joinJamRoom(codeOrURL: joinCode, name: settings.jamDisplayName)
                 }
+                .foregroundStyle(accentFg)
                 .disabled(joinCode.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            .listRowBackground(theme.surface)
+
             Section("Create Room") {
                 TextField("Room Name", text: $roomName)
                 Picker("Mode", selection: $selectedMode) {
@@ -69,7 +80,10 @@ public struct JamView: View {
                     UIHaptics.success()
                     player.createJamRoom(name: roomName, mode: selectedMode)
                 }
+                .foregroundStyle(accentFg)
             }
+            .listRowBackground(theme.surface)
+
             if !activeRooms.isEmpty {
                 Section("Active Rooms") {
                     ForEach(activeRooms) { room in
@@ -80,62 +94,104 @@ public struct JamView: View {
                             HStack {
                                 Text(room.name).foregroundStyle(.primary)
                                 Spacer()
-                                Text("\(room.participants) listening").font(.caption).foregroundStyle(.secondary)
+                                Text("\(room.participants) listening")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
                             }
+                            .frame(minHeight: 44)
                         }
                     }
                 }
+                .listRowBackground(theme.surface)
             }
         }
+        .scrollContentBackground(.hidden)
     }
 
     private var inRoomView: some View {
-        VStack(spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
+        let accentFg = theme.accentOnSurface
+        return VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(player.jamState.roomName.isEmpty ? player.jamState.roomCode : player.jamState.roomName)
                         .font(.headline)
-                    Text("Code: \(player.jamState.roomCode) · \(player.jamState.participants.count) listeners")
-                        .font(.caption).foregroundStyle(.secondary)
+                        .lineLimit(1)
+                    HStack(spacing: 8) {
+                        Button {
+                            UIPasteboard.general.string = player.jamState.roomCode
+                            UIHaptics.success()
+                            player.showToast("Copied room code \(player.jamState.roomCode)")
+                        } label: {
+                            Label(player.jamState.roomCode, systemImage: "doc.on.doc")
+                                .font(.caption2.bold().monospaced())
+                                .foregroundStyle(accentFg)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Copy room code \(player.jamState.roomCode)")
+
+                        Text("· \(player.jamState.participants.count) listeners")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 if player.jamState.isHost {
                     Button(player.jamState.roomMode.label) { UIHaptics.selection(); player.toggleJamRoomMode() }
                         .font(.caption.bold())
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(theme.accent.opacity(0.22), in: Capsule())
-                        .foregroundStyle(theme.accent)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .background(theme.accent.opacity(0.20), in: Capsule())
+                        .foregroundStyle(accentFg)
                 }
                 Button("Leave", role: .destructive) { UIHaptics.warning(); player.leaveJamRoom() }
                     .font(.caption.bold())
+                    .frame(minHeight: 36)
             }
             .padding(14)
-            .background(theme.surface, in: RoundedRectangle(cornerRadius: 16))
+            .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
             .padding(.horizontal, 16)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(player.jamState.participants) { p in
                         HStack(spacing: 4) {
-                            if p.isHost { Image(systemName: "crown.fill").foregroundStyle(theme.accent).font(.caption2) }
+                            if p.isHost { Image(systemName: "crown.fill").foregroundStyle(accentFg).font(.caption2) }
                             Text(p.name).font(.caption.weight(.medium))
                         }
-                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
                         .background(theme.surfaceElevated, in: Capsule())
+                        .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.6))
                     }
                 }
                 .padding(.horizontal, 16)
             }
 
             List(player.jamState.messages) { msg in
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(msg.userName)
                         .font(.caption.bold())
-                        .foregroundStyle(msg.isHost ? theme.accent : .secondary)
-                    Text(msg.text).font(.subheadline)
+                        .foregroundStyle(msg.isHost ? accentFg : .secondary)
+                    Text(msg.text)
+                        .font(.subheadline)
+                        .foregroundStyle(.primary)
                 }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    msg.isHost ? theme.accent.opacity(0.10) : theme.surface,
+                    in: RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous)
+                        .strokeBorder(msg.isHost ? accentFg.opacity(0.24) : theme.hairlineBorder, lineWidth: 0.6)
+                )
+                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
+                .listRowSeparator(.hidden)
+                .listRowBackground(Color.clear)
             }
             .listStyle(.plain)
+            .scrollContentBackground(.hidden)
 
             HStack(spacing: 8) {
                 TextField("Say something...", text: $chatDraft)
@@ -146,10 +202,13 @@ public struct JamView: View {
                     chatDraft = ""
                 } label: {
                     Image(systemName: "paperplane.fill")
-                        .foregroundStyle(theme.accent)
-                        .frame(width: 40, height: 40)
+                        .foregroundStyle(theme.accent.contrastingForeground)
+                        .frame(width: 44, height: 44)
+                        .background(theme.accent, in: Circle())
                 }
+                .pressScaleFeedback(scale: 0.90)
                 .disabled(chatDraft.trimmingCharacters(in: .whitespaces).isEmpty)
+                .accessibilityLabel("Send message")
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 12)

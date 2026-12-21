@@ -3,11 +3,21 @@ import SwiftUI
 public struct MiniPlayerPill: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettingsStore.self) private var settings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var namespace: Namespace.ID
     var accent: Color
+    var theme: ResolvedTheme?
     var onExpand: () -> Void
 
+    public init(namespace: Namespace.ID, accent: Color, theme: ResolvedTheme? = nil, onExpand: @escaping () -> Void) {
+        self.namespace = namespace
+        self.accent = accent
+        self.theme = theme
+        self.onExpand = onExpand
+    }
+
     public var body: some View {
+        let readableAccent = theme?.accentOnSurface ?? accent
         if let track = player.state.current {
             Button(action: onExpand) {
                 HStack(spacing: 12) {
@@ -15,12 +25,17 @@ public struct MiniPlayerPill: View {
                         if let img = phase.image {
                             img.resizable().aspectRatio(contentMode: .fill)
                         } else {
-                            RoundedRectangle(cornerRadius: 10).fill(accent.opacity(0.24))
-                                .overlay(Image(systemName: "music.note").foregroundStyle(accent))
+                            RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous)
+                                .fill(accent.opacity(0.22))
+                                .overlay(Image(systemName: "music.note").foregroundStyle(readableAccent))
                         }
                     }
                     .frame(width: 44, height: 44)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous)
+                            .strokeBorder(.primary.opacity(0.10), lineWidth: 0.6)
+                    )
                     .matchedGeometryEffect(id: "playerArtwork", in: namespace)
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -31,15 +46,23 @@ public struct MiniPlayerPill: View {
                             if player.state.isCrossfading {
                                 Text("MIX")
                                     .font(.system(size: 9, weight: .bold))
-                                    .padding(.horizontal, 5).padding(.vertical, 2)
-                                    .background(accent.opacity(0.26), in: Capsule())
-                                    .foregroundStyle(accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(accent.opacity(0.22), in: Capsule())
+                                    .foregroundStyle(readableAccent)
                             }
                         }
-                        Text(track.artist)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
+                        HStack(spacing: 5) {
+                            if player.state.isLossless {
+                                Image(systemName: "waveform")
+                                    .font(.system(size: 9, weight: .bold))
+                                    .foregroundStyle(readableAccent)
+                            }
+                            Text(track.artist)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                        }
                     }
 
                     Spacer(minLength: 4)
@@ -48,18 +71,23 @@ public struct MiniPlayerPill: View {
                         UIHaptics.firmTap()
                         player.togglePlayPause()
                     } label: {
-                        if player.state.isBuffering {
-                            ProgressView()
-                                .controlSize(.small)
-                                .tint(accent)
-                                .frame(width: 40, height: 40)
-                        } else {
-                            Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.title3.weight(.semibold))
-                                .frame(width: 40, height: 40)
+                        Group {
+                            if player.state.isBuffering {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .tint(readableAccent)
+                            } else {
+                                Image(systemName: player.state.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.title3.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                            }
                         }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                     }
+                    .pressScaleFeedback(scale: 0.90)
                     .accessibilityLabel(player.state.isPlaying ? "Pause" : "Play")
+                    .accessibilityHint("Toggle playback")
 
                     Button {
                         UIHaptics.firmTap()
@@ -67,34 +95,55 @@ public struct MiniPlayerPill: View {
                     } label: {
                         Image(systemName: "forward.fill")
                             .font(.subheadline.weight(.semibold))
-                            .frame(width: 36, height: 40)
+                            .foregroundStyle(.primary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
+                    .pressScaleFeedback(scale: 0.90)
                     .accessibilityLabel("Next Track")
+                    .accessibilityHint("Skip to the next song in queue")
                 }
-                .padding(.horizontal, 12)
+                .padding(.leading, 10)
+                .padding(.trailing, 8)
                 .padding(.vertical, 8)
                 .overlay(alignment: .bottom) {
                     GeometryReader { geo in
                         ZStack(alignment: .leading) {
-                            Capsule().fill(.primary.opacity(0.10)).frame(height: 2.2)
                             Capsule()
-                                .fill(accent)
-                                .frame(width: max(0, geo.size.width * player.state.progressFraction), height: 2.2)
+                                .fill(.primary.opacity(0.10))
+                                .frame(height: 2.5)
+                            Capsule()
+                                .fill(
+                                    LinearGradient(
+                                        colors: [readableAccent, accent],
+                                        startPoint: .leading,
+                                        endPoint: .trailing
+                                    )
+                                )
+                                .frame(width: max(0, geo.size.width * player.state.progressFraction), height: 2.5)
                         }
                         .frame(maxHeight: .infinity, alignment: .bottom)
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 1.5)
                 }
             }
             .buttonStyle(.plain)
-            .liquidGlassChrome(cornerRadius: 26, enabled: settings.liquidGlassEnabled, tintColor: accent)
-            .animation(.easeInOut(duration: 0.45), value: accent)
+            .accessibilityLabel("Now playing: \(track.title) by \(track.artist)")
+            .accessibilityHint("Double-tap to open Now Playing, swipe left or right to skip tracks")
+            .liquidGlassChrome(cornerRadius: LastWaveRadius.miniPlayer, enabled: settings.liquidGlassEnabled, tintColor: accent)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: accent)
             .padding(.horizontal, 16)
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in
-                    if value.translation.width < -60 { UIHaptics.firmTap(); player.skipNext() }
-                    else if value.translation.width > 60 { UIHaptics.firmTap(); player.skipPrevious() }
-                    else if value.translation.height < -40 { onExpand() }
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    if abs(dx) > abs(dy) * 1.25 {
+                        if dx < -54 { UIHaptics.firmTap(); player.skipNext() }
+                        else if dx > 54 { UIHaptics.firmTap(); player.skipPrevious() }
+                    } else if dy < -36 && abs(dy) > abs(dx) {
+                        onExpand()
+                    }
                 }
             )
             .transition(.move(edge: .bottom).combined(with: .opacity))

@@ -20,14 +20,29 @@ public struct TagEditorView: View {
     }
 
     public var body: some View {
+        let accentFg = theme.accentOnSurface
         Form {
-            Section("Container") {
+            Section {
                 let kind = AudioTagWriter.detectContainer(at: URL(fileURLWithPath: initialFilePath))
                 LabeledContent("File", value: URL(fileURLWithPath: initialFilePath).lastPathComponent)
-                LabeledContent("Format", value: "\(kind)".uppercased())
+                LabeledContent("Format") {
+                    Text("\(kind)".uppercased())
+                        .font(.caption.bold())
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(theme.accent.opacity(0.18), in: Capsule())
+                        .foregroundStyle(accentFg)
+                }
+            } header: {
+                Text("Container")
+            } footer: {
+                Text("Changes are written atomically to the local audio file and updated in your library.")
             }
+            .listRowBackground(theme.surface)
+
             if isLoading {
                 ProgressView("Reading embedded tags...")
+                    .listRowBackground(theme.surface)
             } else {
                 Section("Metadata") {
                     TextField("Title", text: $tags.title)
@@ -37,17 +52,28 @@ public struct TagEditorView: View {
                     TextField("Date / Year", text: $tags.date)
                     TextField("Track Number", text: $tags.trackNumber)
                         .keyboardType(.numberPad)
+                        .monospacedDigit()
                 }
+                .listRowBackground(theme.surface)
+
                 Section("Embedded Lyrics / LRC") {
                     TextEditor(text: $tags.lyrics)
                         .font(.system(.caption, design: .monospaced))
                         .frame(minHeight: 160)
                 }
+                .listRowBackground(theme.surface)
             }
             if let statusMessage {
-                Section { Text(statusMessage).font(.caption).foregroundStyle(theme.accent) }
+                Section {
+                    Text(statusMessage)
+                        .font(.caption)
+                        .foregroundStyle(accentFg)
+                }
+                .listRowBackground(theme.surface)
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(theme.background)
         .navigationTitle("Tag Editor")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

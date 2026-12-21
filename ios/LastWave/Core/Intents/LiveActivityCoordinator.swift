@@ -26,11 +26,6 @@ public final class LiveActivityCoordinator {
 
         let artFileName = await cacheArtworkIfNeeded(track: track)
         let now = Date()
-        let posSec = Double(max(0, playerState.positionMs)) / 1000.0
-        let durSec = Double(max(1000, playerState.durationMs)) / 1000.0
-        let startEpoch = now.timeIntervalSince1970 - posSec
-        let endEpoch = startEpoch + durSec
-
         let snapshot = WaveWidgetSnapshot(
             trackId: track.id,
             title: track.title,
@@ -62,31 +57,9 @@ public final class LiveActivityCoordinator {
             WidgetCenter.shared.reloadAllTimelines()
         }
 
-        guard ActivityAuthorizationInfo().areActivitiesEnabled else { return }
-        let contentState = LastWavePlaybackAttributes.ContentState(
-            trackId: track.id,
-            title: track.title,
-            artist: track.artist,
-            album: track.album ?? "",
-            artworkFileName: artFileName,
-            artworkURL: track.artworkURL,
-            isPlaying: playerState.isPlaying,
-            isFavorite: isFavorite,
-            musicHapticsEnabled: musicHapticsEnabled,
-            isAutomixing: playerState.isCrossfading || playerState.deckBlendTelemetry.isActive,
-            isLossless: playerState.isLossless,
-            qualityBadge: playerState.qualityBadge.label,
-            currentLyricLine: currentLyricLine,
-            timerStartEpoch: startEpoch,
-            timerEndEpoch: endEpoch,
-            accentHex: accentHex,
-            waveformSeed: abs(track.title.hashValue % 997)
-        )
-        currentActivityID = await Self.upsertActivity(
-            existingID: currentActivityID,
-            contentState: contentState,
-            staleDate: now.addingTimeInterval(30)
-        )
+        // Custom Dynamic Island and custom Lock Screen Live Activity are intentionally disabled
+        // so iOS uses only the native system Now Playing player (with static + iOS 26 animated artwork).
+        await endActivity()
     }
 
     public func endActivity() async {
@@ -95,45 +68,9 @@ public final class LiveActivityCoordinator {
         await Self.endActivity(existingID: existingID)
     }
 
-    nonisolated private static func upsertActivity(
-        existingID: String?,
-        contentState: LastWavePlaybackAttributes.ContentState,
-        staleDate: Date
-    ) async -> String? {
-        let content = ActivityContent(state: contentState, staleDate: staleDate)
-        let activities = Activity<LastWavePlaybackAttributes>.activities
-        let active: Activity<LastWavePlaybackAttributes>?
-        if let existingID {
-            active = activities.first { $0.id == existingID } ?? activities.first
-        } else {
-            active = activities.first
-        }
-        if let active {
-            let id = active.id
-            await active.update(content)
-            return id
-        }
-        do {
-            let created = try Activity.request(
-                attributes: LastWavePlaybackAttributes(sessionId: "active"),
-                content: content,
-                pushType: nil
-            )
-            return created.id
-        } catch {
-            return nil
-        }
-    }
-
     nonisolated private static func endActivity(existingID: String?) async {
         let activities = Activity<LastWavePlaybackAttributes>.activities
-        let active: Activity<LastWavePlaybackAttributes>?
-        if let existingID {
-            active = activities.first { $0.id == existingID } ?? activities.first
-        } else {
-            active = activities.first
-        }
-        if let active {
+        for active in activities {
             await active.end(nil, dismissalPolicy: .immediate)
         }
     }

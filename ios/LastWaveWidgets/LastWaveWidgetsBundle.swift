@@ -5,7 +5,6 @@ import WidgetKit
 struct LastWaveWidgetsBundle: WidgetBundle {
     var body: some Widget {
         LastWavePlaybackWidget()
-        LastWaveLiveActivity()
         LastWavePlayPauseControl()
         LastWaveHapticsControl()
     }

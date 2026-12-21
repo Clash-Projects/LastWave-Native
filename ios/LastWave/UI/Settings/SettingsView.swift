@@ -33,6 +33,7 @@ public struct SettingsView: View {
     @State private var canvasCacheBytes: Int64 = 0
 
     public var body: some View {
+        let accentFg = theme.accentOnSurface
         Form {
             Section("Appearance & Liquid Glass") {
                 Picker("Theme", selection: Bindable(settings).themeMode) {
@@ -40,19 +41,28 @@ public struct SettingsView: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: settings.themeMode) { _, _ in UIHaptics.selection() }
+
                 Toggle("Pure Black AMOLED", isOn: Bindable(settings).amoledPureBlack)
+                    .tint(accentFg)
                     .onChange(of: settings.amoledPureBlack) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+
                 Toggle("Liquid Glass Navigation & Surfaces", isOn: Bindable(settings).liquidGlassEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.liquidGlassEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+
                 Toggle("Bold Text Scaling", isOn: Bindable(settings).boldUIText)
+                    .tint(accentFg)
                     .onChange(of: settings.boldUIText) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+
                 Picker("Accent Source", selection: Bindable(settings).accentMode) {
                     ForEach(AccentMode.allCases) { m in Text(m.label).tag(m) }
                 }
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("19 Color Palettes").font(.caption.bold()).foregroundStyle(.secondary)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56))], spacing: 10) {
+                    Text("19 Color Palettes")
+                        .font(.caption.bold())
+                        .foregroundStyle(.secondary)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 56), spacing: 8)], spacing: 10) {
                         ForEach(LastWavePalette.all19) { palette in
                             let selected = settings.selectedPaletteID == palette.id && settings.accentMode == .manual
                             Button {
@@ -61,33 +71,46 @@ public struct SettingsView: View {
                             } label: {
                                 VStack(spacing: 4) {
                                     ZStack {
-                                        Circle().fill(palette.surface).frame(width: 38, height: 38)
-                                        Circle().fill(palette.accent).frame(width: 22, height: 22)
+                                        Circle()
+                                            .fill(palette.surface)
+                                            .frame(width: 38, height: 38)
+                                        Circle()
+                                            .fill(palette.accent)
+                                            .frame(width: 22, height: 22)
                                         if selected {
-                                            Circle().strokeBorder(.primary, lineWidth: 2.5).frame(width: 44, height: 44)
+                                            Circle()
+                                                .strokeBorder(accentFg, lineWidth: 2.5)
+                                                .frame(width: 44, height: 44)
                                         }
                                     }
                                     Text(palette.name.components(separatedBy: " ").first ?? palette.name)
-                                        .font(.system(size: 9))
+                                        .font(.system(size: 10, weight: selected ? .bold : .medium))
                                         .lineLimit(1)
-                                        .foregroundStyle(.primary)
+                                        .foregroundStyle(selected ? accentFg : .primary)
                                 }
+                                .frame(minWidth: 52, minHeight: 58)
+                                .contentShape(Rectangle())
                             }
-                            .buttonStyle(.plain)
+                            .pressScaleFeedback(scale: 0.92)
+                            .accessibilityLabel(palette.name)
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
                 }
                 .padding(.vertical, 4)
             }
+            .listRowBackground(theme.surface)
 
             Section("Audio & Bit-Perfect / Lossless Addons") {
                 Toggle("Offline-Only Mode", isOn: Bindable(settings).offlineOnlyMode)
+                    .tint(accentFg)
                     .onChange(of: settings.offlineOnlyMode) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 if settings.offlineOnlyMode {
-                    Text("Skips network streams, Canvas, SponsorBlock, lyrics fetches, and scrobbling. Plays only downloaded tracks and cached lyrics.")
+                    Label("Skips network streams, Canvas, SponsorBlock, lyrics fetches, and scrobbling. Plays only downloaded tracks and cached lyrics.", systemImage: "wifi.slash")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+
                 Picker("Streaming Quality Tier", selection: Bindable(settings).qualityTier) {
                     ForEach(AudioQualityTier.allCases) { tier in
                         Text(tier.label).tag(tier)
@@ -97,6 +120,7 @@ public struct SettingsView: View {
                 Text(settings.qualityTier.subtitle).font(.caption).foregroundStyle(.secondary)
 
                 Toggle("Race Enabled Addons in Parallel", isOn: Bindable(settings).addonRaceEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.addonRaceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
 
                 ForEach(settings.addons) { addon in
@@ -118,10 +142,15 @@ public struct SettingsView: View {
                             }
                         }
                         .font(.caption.bold())
+                        .foregroundStyle(accentFg)
+                        .frame(minHeight: 36)
+
                         Toggle("", isOn: Binding(
                             get: { addon.enabled },
                             set: { _ in UIHaptics.toggle(isOn: !addon.enabled); settings.toggleAddon(id: addon.id) }
-                        )).labelsHidden()
+                        ))
+                        .tint(accentFg)
+                        .labelsHidden()
                     }
                     .swipeActions {
                         Button(role: .destructive) {
@@ -131,7 +160,7 @@ public struct SettingsView: View {
                     }
                 }
                 if let addonTestStatus {
-                    Text(addonTestStatus).font(.caption).foregroundStyle(theme.accent)
+                    Text(addonTestStatus).font(.caption).foregroundStyle(accentFg)
                 }
                 TextField("Addon Name (e.g. clashflac)", text: $newAddonName)
                 TextField("Addon URL (https://...)", text: $newAddonURL)
@@ -144,8 +173,10 @@ public struct SettingsView: View {
                     settings.addAddon(name: newAddonName, url: newAddonURL, secret: newAddonSecret)
                     newAddonName = ""; newAddonURL = ""; newAddonSecret = ""
                 }
+                .foregroundStyle(accentFg)
                 .disabled(newAddonURL.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            .listRowBackground(theme.surface)
 
             Section("AutoEQ Presets") {
                 Button {
@@ -155,45 +186,67 @@ public struct SettingsView: View {
                     LabeledContent("15-Band EQ & AutoEQ", value: settings.equalizer.activeAutoEqName ?? settings.equalizer.presetName)
                 }
             }
+            .listRowBackground(theme.surface)
 
             Section("Canvas Video Backgrounds") {
                 Toggle("Spotify-Style Video Canvas", isOn: Bindable(settings).canvasVideoEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.canvasVideoEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); Task { await player.refreshCanvas() } }
                 Toggle("Allow Canvas on Cellular", isOn: Bindable(settings).canvasOnCellular)
+                    .tint(accentFg)
             }
+            .listRowBackground(theme.surface)
 
             Section("SponsorBlock") {
                 Toggle("Skip Non-Music Intros", isOn: Bindable(settings).sponsorBlockEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.sponsorBlockEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Toggle("Skip Mid-Track Sponsor Segments", isOn: Bindable(settings).sponsorBlockSkipSegments)
+                    .tint(accentFg)
                     .onChange(of: settings.sponsorBlockSkipSegments) { _, isOn in UIHaptics.toggle(isOn: isOn) }
             }
+            .listRowBackground(theme.surface)
 
             Section("Audio Engine & Hi-Res") {
                 Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
+                    .tint(accentFg)
                     .onChange(of: settings.preferredHiResOutput) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
                 Toggle("Automix Transitions", isOn: Bindable(settings).automixEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.automixEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Picker("Mix Curve", selection: Bindable(settings).mixShape) {
                     ForEach(MixShape.allCases) { s in Text(s.displayName).tag(s) }
                 }
                 .onChange(of: settings.mixShape) { _, _ in UIHaptics.selection(); player.applyAutomixSettings() }
-                VStack(alignment: .leading) {
-                    Text("Crossfade: \(Int(settings.crossfadeSeconds))s")
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Crossfade")
+                        Spacer()
+                        Text("\(Int(settings.crossfadeSeconds))s")
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
                     Slider(value: Bindable(settings).crossfadeSeconds, in: 0...12, step: 1)
+                        .tint(accentFg)
                         .onChange(of: settings.crossfadeSeconds) { _, _ in UIHaptics.selectionThrottled(minInterval: 0.055); player.applyAutomixSettings() }
                 }
                 Toggle("RMS Skip Silence", isOn: Bindable(settings).skipSilenceEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.skipSilenceEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAutomixSettings() }
                 Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.replayGainEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
             }
+            .listRowBackground(theme.surface)
 
             Section("Haptics (Tactile UI + CoreHaptics Music)") {
                 Toggle("UI Touch Haptics", isOn: Bindable(settings).uiHapticsEnabled)
+                    .tint(accentFg)
                     .onChange(of: settings.uiHapticsEnabled) { _, isOn in if isOn { UIHaptics.prepare(); UIHaptics.doublePulse() } }
                 Button("Test UI Tap") { UIHaptics.firmTap() }
+                    .foregroundStyle(accentFg)
                 Toggle("Enable Music Haptics", isOn: Bindable(settings).musicHaptics.enabled)
+                    .tint(accentFg)
                     .onChange(of: settings.musicHaptics.enabled) { _, isOn in if isOn { UIHaptics.doublePulse() } else { UIHaptics.toggle(isOn: false) } }
                     .onChange(of: settings.musicHaptics) { _, cfg in MusicHapticsEngine.shared.updateConfig(cfg) }
                 Picker("Mode", selection: Bindable(settings).musicHaptics.mode) {
@@ -205,15 +258,21 @@ public struct SettingsView: View {
                 }
                 .onChange(of: settings.musicHaptics.intensity) { _, _ in UIHaptics.selection() }
                 Toggle("Pause in Low Power Mode", isOn: Bindable(settings).musicHaptics.pauseOnLowPowerMode)
+                    .tint(accentFg)
                     .onChange(of: settings.musicHaptics.pauseOnLowPowerMode) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Toggle("Prefer iOS 18 System Music Haptics", isOn: Bindable(settings).musicHaptics.preferSystemMusicHaptics)
+                    .tint(accentFg)
                     .onChange(of: settings.musicHaptics.preferSystemMusicHaptics) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 Button("Preview Beat Groove") { UIHaptics.tap(); player.previewMusicHaptics() }
+                    .foregroundStyle(accentFg)
             }
+            .listRowBackground(theme.surface)
 
             Section("Lyrics") {
                 Toggle("Auto-Romanize Non-Latin", isOn: Bindable(settings).autoRomanize)
+                    .tint(accentFg)
                 Toggle("Auto-Translate", isOn: Bindable(settings).autoTranslate)
+                    .tint(accentFg)
                 Picker("Target Language", selection: Bindable(settings).translationTargetLanguage) {
                     Text("English").tag("en")
                     Text("Spanish").tag("es")
@@ -236,7 +295,9 @@ public struct SettingsView: View {
                 }
                 .onChange(of: settings.translationTargetLanguage) { _, _ in UIHaptics.selection() }
                 Toggle("Bold Lyrics Typography", isOn: Bindable(settings).boldLyricsFont)
+                    .tint(accentFg)
                 Toggle("Keep Screen Awake in Lyrics / Canvas", isOn: Bindable(settings).keepScreenAwakeInLyrics)
+                    .tint(accentFg)
                     .onChange(of: settings.keepScreenAwakeInLyrics) { _, isOn in UIHaptics.toggle(isOn: isOn) }
                 VStack(alignment: .leading, spacing: 4) {
                     HStack {
@@ -247,6 +308,7 @@ public struct SettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                     Slider(value: Bindable(settings).lyricsFontSize, in: 18...34, step: 1)
+                        .tint(accentFg)
                         .onChange(of: settings.lyricsFontSize) { _, _ in UIHaptics.selectionThrottled(minInterval: 0.06) }
                 }
                 Button("Clear Cached Lyrics") {
@@ -257,6 +319,7 @@ public struct SettingsView: View {
                     }
                 }
             }
+            .listRowBackground(theme.surface)
 
             Section("YouTube Music Account") {
                 if settings.ytIsConnected {
@@ -269,8 +332,10 @@ public struct SettingsView: View {
                     }
                 } else {
                     Button("Sign In with YouTube Music") { showYTMWebLogin = true }
+                        .foregroundStyle(accentFg)
                 }
             }
+            .listRowBackground(theme.surface)
 
             Section("Last.fm & ListenBrainz") {
                 LabeledContent("Last.fm", value: settings.lastFmIsConnected ? (settings.lastFmUsername ?? "Connected") : "Not connected")
@@ -292,6 +357,8 @@ public struct SettingsView: View {
                         }
                     }
                 }
+                .foregroundStyle(accentFg)
+
                 if let pendingTok = lastFmPendingToken {
                     Button("Complete Last.fm Login") {
                         UIHaptics.tap()
@@ -307,6 +374,7 @@ public struct SettingsView: View {
                             }
                         }
                     }
+                    .foregroundStyle(accentFg)
                 }
                 if let lastFmAuthStatus {
                     Text(lastFmAuthStatus).font(.caption).foregroundStyle(.secondary)
@@ -315,8 +383,10 @@ public struct SettingsView: View {
                     UIHaptics.success()
                     Task { await settings.saveLastFmCredentials(apiKey: lastFmKeyDraft, apiSecret: lastFmSecretDraft, sessionKey: lastFmSessionDraft, username: lastFmUserDraft) }
                 }
+                .foregroundStyle(accentFg)
                 SecureField("ListenBrainz User Token", text: Bindable(settings).listenBrainzToken)
             }
+            .listRowBackground(theme.surface)
 
             Section("Spotify Account & Library Sync") {
                 LabeledContent("Status", value: SpotifyAuthManager.shared.isConnected ? SpotifyAuthManager.shared.authMode.label : "Not connected")
@@ -324,6 +394,7 @@ public struct SettingsView: View {
                     UIHaptics.tap()
                     showSpotifySync = true
                 }
+                .foregroundStyle(accentFg)
                 SecureField("Quick Bearer Token Paste (Optional)", text: $spotifyTokenDraft)
                 Button("Save Spotify Token") {
                     UIHaptics.success()
@@ -331,11 +402,15 @@ public struct SettingsView: View {
                     settings.saveSpotifyToken(spotifyTokenDraft)
                     spotifyTokenDraft = ""
                 }
+                .foregroundStyle(accentFg)
             }
+            .listRowBackground(theme.surface)
 
             Section("Discord Rich Presence (Gateway WS)") {
                 Toggle("Enable Rich Presence", isOn: Bindable(settings).discordPresenceEnabled)
+                    .tint(accentFg)
                 Toggle("Show When Paused (10m TTL)", isOn: Bindable(settings).discordShowWhenPaused)
+                    .tint(accentFg)
                 LabeledContent("Status", value: settings.discordIsConnected ? "Connected" : "Idle")
                 SecureField("Discord Token (stored in Keychain)", text: $discordTokenDraft)
                 Button("Save Token & Connect") {
@@ -346,19 +421,24 @@ public struct SettingsView: View {
                         await DiscordPresenceClient.shared.update(state: player.state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
                     }
                 }
+                .foregroundStyle(accentFg)
             }
+            .listRowBackground(theme.surface)
 
             Section("Listen Together Server") {
                 TextField("WebSocket URL", text: Bindable(settings).jamServerURL)
                     .autocorrectionDisabled()
                     .textInputAutocapitalization(.never)
             }
+            .listRowBackground(theme.surface)
 
             Section("Storage & Cache Manager") {
-                LabeledContent("Offline Downloads (Kept)", value: formatBytes(downloadsBytes))
-                LabeledContent("Temp Stream Cache", value: formatBytes(streamCacheBytes))
-                LabeledContent("Artwork URLCache", value: formatBytes(artworkCacheBytes))
-                LabeledContent("Canvas Video Cache", value: formatBytes(canvasCacheBytes))
+                storageBreakdownBar(accentFg: accentFg)
+                storageRow("Offline Downloads (Kept)", bytes: downloadsBytes, color: accentFg)
+                storageRow("Temp Stream Cache", bytes: streamCacheBytes, color: .orange)
+                storageRow("Artwork URLCache", bytes: artworkCacheBytes, color: .blue)
+                storageRow("Canvas Video Cache", bytes: canvasCacheBytes, color: .purple)
+
                 Button("Clear Stream Cache") {
                     UIHaptics.warning()
                     clearStreamCache()
@@ -391,6 +471,7 @@ public struct SettingsView: View {
                     }
                 }
             }
+            .listRowBackground(theme.surface)
 
             Section("Backup & Restore (Sideload-Safe)") {
                 Button("Export Library & Settings Backup") {
@@ -404,21 +485,31 @@ public struct SettingsView: View {
                         backupStatus = "Export failed: \(error.localizedDescription)"
                     }
                 }
+                .foregroundStyle(accentFg)
+
                 Button("Restore from Backup JSON") {
                     UIHaptics.tap()
                     showBackupImport = true
                 }
+                .foregroundStyle(accentFg)
+
                 if let backupStatus {
-                    Text(backupStatus).font(.caption).foregroundStyle(theme.accent)
+                    Text(backupStatus).font(.caption).foregroundStyle(accentFg)
                 }
             }
+            .listRowBackground(theme.surface)
 
             Section("About") {
-                LabeledContent("Version", value: "5.2.1 (33)")
+                LabeledContent("Version") {
+                    Text("5.2.1 (33)").monospacedDigit().foregroundStyle(.secondary)
+                }
                 LabeledContent("Engine", value: "AVAudioEngine Dual-Deck + CoreHaptics vDSP")
                 LabeledContent("Bundle ID", value: "com.lastwave.ios")
             }
+            .listRowBackground(theme.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(theme.background)
         .navigationTitle("Settings")
         .task { refreshStorageSizes() }
         .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
@@ -459,6 +550,57 @@ public struct SettingsView: View {
                     .onAppear { player.hidePlaybackChrome = true }
                     .navigationTitle("YouTube Music Sign In")
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { showYTMWebLogin = false } } }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func storageBreakdownBar(accentFg: Color) -> some View {
+        let total = max(1, downloadsBytes + streamCacheBytes + artworkCacheBytes + canvasCacheBytes)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("Total Used")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Text(formatBytes(downloadsBytes + streamCacheBytes + artworkCacheBytes + canvasCacheBytes))
+                    .font(.caption.bold().monospacedDigit())
+            }
+            GeometryReader { geo in
+                let w = max(1, geo.size.width)
+                HStack(spacing: 2) {
+                    if downloadsBytes > 0 {
+                        Capsule().fill(accentFg).frame(width: max(4, w * CGFloat(downloadsBytes) / CGFloat(total)))
+                    }
+                    if streamCacheBytes > 0 {
+                        Capsule().fill(Color.orange).frame(width: max(4, w * CGFloat(streamCacheBytes) / CGFloat(total)))
+                    }
+                    if artworkCacheBytes > 0 {
+                        Capsule().fill(Color.blue).frame(width: max(4, w * CGFloat(artworkCacheBytes) / CGFloat(total)))
+                    }
+                    if canvasCacheBytes > 0 {
+                        Capsule().fill(Color.purple).frame(width: max(4, w * CGFloat(canvasCacheBytes) / CGFloat(total)))
+                    }
+                    if downloadsBytes + streamCacheBytes + artworkCacheBytes + canvasCacheBytes == 0 {
+                        Capsule().fill(theme.subtleFill)
+                    }
+                }
+            }
+            .frame(height: 8)
+            .clipShape(Capsule())
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func storageRow(_ title: String, bytes: Int64, color: Color) -> some View {
+        LabeledContent {
+            Text(formatBytes(bytes))
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(.secondary)
+        } label: {
+            HStack(spacing: 8) {
+                Circle().fill(color).frame(width: 8, height: 8)
+                Text(title)
             }
         }
     }

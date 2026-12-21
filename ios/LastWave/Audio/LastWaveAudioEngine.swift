@@ -39,6 +39,9 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private var activeBackend: ActiveBackend = .avAudioEngine
     private var cachedArtworkURL: String?
     private var cachedArtwork: MPMediaItemArtwork?
+    private var animatedArtworkTrackId: String?
+    private var animatedArtworkKey: String?
+    private var animatedArtworkValue: Any?
 
     private let skipSilence = SkipSilenceDetector()
     private let haptics: MusicHapticsEngine
@@ -922,8 +925,28 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         }
     }
 
+    public func setAnimatedArtwork(trackId: String, key: String, artwork: Any) {
+        stateLock.withLock {
+            animatedArtworkTrackId = trackId
+            animatedArtworkKey = key
+            animatedArtworkValue = artwork
+        }
+        updateNowPlayingInfo()
+    }
+
+    public func clearAnimatedArtwork() {
+        stateLock.withLock {
+            animatedArtworkTrackId = nil
+            animatedArtworkKey = nil
+            animatedArtworkValue = nil
+        }
+        updateNowPlayingInfo()
+    }
+
     private func updateNowPlayingInfo() {
-        let (s, art) = stateLock.withLock { (state, cachedArtwork) }
+        let (s, art, animTrackId, animKey, animVal) = stateLock.withLock {
+            (state, cachedArtwork, animatedArtworkTrackId, animatedArtworkKey, animatedArtworkValue)
+        }
         guard let track = s.current else { return }
         var info: [String: Any] = [
             MPMediaItemPropertyTitle: track.title,
@@ -934,6 +957,9 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             MPNowPlayingInfoPropertyPlaybackRate: s.isPlaying ? Double(s.speed) : 0.0,
         ]
         if let art { info[MPMediaItemPropertyArtwork] = art }
+        if let animTrackId, animTrackId == track.id, let animKey, let animVal {
+            info[animKey] = animVal
+        }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
 }

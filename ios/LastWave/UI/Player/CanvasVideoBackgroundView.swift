@@ -1,9 +1,12 @@
-﻿import AVFoundation
+import AVFoundation
 import SwiftUI
+import UIKit
 
 /// Hardware-accelerated muted looping video canvas (Spotify Canvas style).
-/// Replaces the looping item seamlessly whenever `url` changes across tracks.
+/// Replaces the looping item seamlessly whenever `url` changes across tracks,
+/// and pauses smoothly on first frame when Reduce Motion is enabled.
 public struct CanvasVideoBackgroundView: UIViewRepresentable {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     public let url: URL
 
     public init(url: URL) { self.url = url }
@@ -11,14 +14,17 @@ public struct CanvasVideoBackgroundView: UIViewRepresentable {
     public func makeUIView(context: Context) -> PlayerLayerView {
         let view = PlayerLayerView()
         view.backgroundColor = .clear
+        view.alpha = 0
         view.playerLayer.videoGravity = .resizeAspectFill
-        context.coordinator.load(url: url, into: view.playerLayer)
+        context.coordinator.load(url: url, into: view, reduceMotion: reduceMotion)
         return view
     }
 
     public func updateUIView(_ uiView: PlayerLayerView, context: Context) {
         if context.coordinator.currentURL != url {
-            context.coordinator.load(url: url, into: uiView.playerLayer)
+            context.coordinator.load(url: url, into: uiView, reduceMotion: reduceMotion)
+        } else {
+            context.coordinator.setReduceMotion(reduceMotion)
         }
     }
 
@@ -34,9 +40,10 @@ public struct CanvasVideoBackgroundView: UIViewRepresentable {
         var looper: AVPlayerLooper?
         var currentURL: URL?
 
-        func load(url: URL, into layer: AVPlayerLayer) {
-            teardown(layer: layer)
+        func load(url: URL, into view: PlayerLayerView, reduceMotion: Bool) {
+            teardown(layer: view.playerLayer)
             currentURL = url
+            view.alpha = 0
             let item = AVPlayerItem(url: url)
             item.preferredForwardBufferDuration = 3.0
             let player = AVQueuePlayer()
@@ -45,8 +52,24 @@ public struct CanvasVideoBackgroundView: UIViewRepresentable {
             player.preventsDisplaySleepDuringVideoPlayback = false
             looper = AVPlayerLooper(player: player, templateItem: item)
             queuePlayer = player
-            layer.player = player
-            player.play()
+            view.playerLayer.player = player
+            if reduceMotion {
+                player.pause()
+            } else {
+                player.play()
+            }
+            UIView.animate(withDuration: 0.35) {
+                view.alpha = 1
+            }
+        }
+
+        func setReduceMotion(_ reduceMotion: Bool) {
+            guard let queuePlayer else { return }
+            if reduceMotion {
+                queuePlayer.pause()
+            } else if queuePlayer.rate == 0 {
+                queuePlayer.play()
+            }
         }
 
         func teardown(layer: AVPlayerLayer) {

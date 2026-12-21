@@ -1,10 +1,12 @@
-﻿import SwiftUI
+import SwiftUI
 
 // MARK: - Free-Account Song Recognition Sheet (AudioSignature + AVAudioEngine mic, zero ShazamKit entitlement)
 
 public struct SongRecognizerSheet: View {
     @Environment(PlayerStore.self) private var player
+    @Environment(AppSettingsStore.self) private var settings
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let theme: ResolvedTheme
 
     @State private var isListening = false
@@ -23,12 +25,26 @@ public struct SongRecognizerSheet: View {
 
                 ZStack {
                     if isListening {
+                        ForEach(0..<3, id: \.self) { ring in
+                            Circle()
+                                .stroke(theme.accent.opacity(reduceMotion ? (0.35 - Double(ring) * 0.08) : (pulse ? 0.0 : 0.42)), lineWidth: 2.4)
+                                .frame(
+                                    width: reduceMotion ? CGFloat(142 + ring * 26) : (pulse ? 236 : 118),
+                                    height: reduceMotion ? CGFloat(142 + ring * 26) : (pulse ? 236 : 118)
+                                )
+                                .animation(
+                                    reduceMotion
+                                        ? nil
+                                        : .easeOut(duration: 1.5).repeatForever(autoreverses: false).delay(Double(ring) * 0.42),
+                                    value: pulse
+                                )
+                        }
+                    } else {
                         Circle()
-                            .stroke(theme.accent.opacity(0.35), lineWidth: 3)
-                            .frame(width: pulse ? 210 : 120, height: pulse ? 210 : 120)
-                            .opacity(pulse ? 0 : 0.9)
-                            .animation(.easeOut(duration: 1.3).repeatForever(autoreverses: false), value: pulse)
+                            .fill(theme.accent.opacity(0.12))
+                            .frame(width: 152, height: 152)
                     }
+
                     Button {
                         if !isListening { startListening() }
                     } label: {
@@ -37,26 +53,36 @@ public struct SongRecognizerSheet: View {
                             .foregroundStyle(theme.accent.contrastingForeground)
                             .frame(width: 118, height: 118)
                             .background(theme.accent, in: Circle())
+                            .overlay(Circle().strokeBorder(.white.opacity(0.24), lineWidth: 0.9))
                             .shadow(color: theme.accent.opacity(0.45), radius: 24)
                     }
-                    .buttonStyle(.plain)
+                    .pressScaleFeedback(scale: 0.92)
                     .disabled(isListening)
+                    .accessibilityLabel(isListening ? "Listening for music" : "Identify Song")
+                    .accessibilityHint("Hold near speaker for 4.5 seconds to recognize playing track")
                 }
-                .frame(height: 220)
+                .frame(height: 240)
 
                 if isListening {
                     Text("Listening for music...").font(.headline)
-                    Text("Hold near the speaker for ~4.5 seconds.").font(.caption).foregroundStyle(.secondary)
+                    Text("Hold near the speaker for ~4.5 seconds.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 } else if let song = result {
-                    VStack(spacing: 12) {
+                    VStack(spacing: 14) {
                         AsyncImage(url: song.coverURL.flatMap(URL.init)) { phase in
                             if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                            else { RoundedRectangle(cornerRadius: 16).fill(theme.surfaceElevated) }
+                            else { RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium).fill(theme.surfaceElevated) }
                         }
-                        .frame(width: 110, height: 110)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                        Text(song.title).font(.title3.bold()).multilineTextAlignment(.center)
-                        Text(song.artist).font(.subheadline).foregroundStyle(.secondary)
+                        .frame(width: 116, height: 116)
+                        .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.8))
+
+                        VStack(spacing: 4) {
+                            Text(song.title).font(.title3.bold()).multilineTextAlignment(.center)
+                            Text(song.artist).font(.subheadline).foregroundStyle(.secondary)
+                        }
+
                         Button {
                             UIHaptics.firmTap()
                             Task {
@@ -71,17 +97,28 @@ public struct SongRecognizerSheet: View {
                         } label: {
                             Label("Play in LastWave", systemImage: "play.fill")
                                 .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: 240, minHeight: 46)
+                                .frame(maxWidth: 240, minHeight: 48)
                                 .background(theme.accent, in: Capsule())
                                 .foregroundStyle(theme.accent.contrastingForeground)
                         }
+                        .pressScaleFeedback(scale: 0.96)
                     }
+                    .padding(20)
+                    .liquidGlassChrome(cornerRadius: LastWaveRadius.hero, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
+                    .padding(.horizontal, 24)
                 } else if let err = errorMessage {
                     Text(err).font(.subheadline).foregroundStyle(.red).multilineTextAlignment(.center).padding(.horizontal, 24)
-                    Button("Try Again") { startListening() }.buttonStyle(.borderedProminent)
+                    Button("Try Again") { startListening() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(theme.accent)
+                        .foregroundStyle(theme.accent.contrastingForeground)
                 } else {
                     Text("Tap the microphone to identify a song").font(.headline)
-                    Text("Uses local FFT audio fingerprinting — no paid developer entitlement required.").font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 32)
+                    Text("Uses local FFT audio fingerprinting — no paid developer entitlement required.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 32)
                 }
 
                 Spacer()
@@ -95,7 +132,7 @@ public struct SongRecognizerSheet: View {
 
     private func startListening() {
         isListening = true
-        pulse = true
+        pulse = !reduceMotion
         errorMessage = nil
         result = nil
         UIHaptics.firmTap()
@@ -117,6 +154,7 @@ public struct SongRecognizerSheet: View {
 
 public struct MoodsAndReleasesView: View {
     @Environment(PlayerStore.self) private var player
+    @Environment(LibraryStore.self) private var library
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
     let theme: ResolvedTheme
 
@@ -148,16 +186,26 @@ public struct MoodsAndReleasesView: View {
                                             VStack(alignment: .leading, spacing: 6) {
                                                 AsyncImage(url: item.artworkURL.flatMap(URL.init)) { phase in
                                                     if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                                                    else { RoundedRectangle(cornerRadius: 12).fill(theme.surfaceElevated) }
+                                                    else { RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium).fill(theme.surfaceElevated) }
                                                 }
-                                                .frame(width: 132, height: 132)
-                                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                                .frame(width: 136, height: 136)
+                                                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous))
+                                                .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+
                                                 Text(item.title).font(.caption.weight(.semibold)).foregroundStyle(.primary).lineLimit(1)
                                                 Text(item.subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                                             }
-                                            .frame(width: 132, alignment: .leading)
+                                            .frame(width: 136, alignment: .leading)
                                         }
-                                        .buttonStyle(.plain)
+                                        .pressScaleFeedback(scale: 0.96)
+                                        .contextMenu {
+                                            if let track = item.toPlayableTrack() {
+                                                Button("Play Next", systemImage: "text.line.first.and.arrowtriangle.forward") { UIHaptics.tap(); player.addToQueueNext(track) }
+                                                Button("Add to Queue", systemImage: "text.append") { UIHaptics.tap(); player.appendToQueue(track) }
+                                                Button("Start Radio", systemImage: "dot.radiowaves.left.and.right") { UIHaptics.heavyBeat(); player.startRadio(from: track) }
+                                                Button("Download Offline", systemImage: "arrow.down.circle") { UIHaptics.tap(); library.downloadTrack(track) }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -181,10 +229,11 @@ public struct MoodsAndReleasesView: View {
                                                 .padding(.horizontal, 12)
                                             Spacer()
                                         }
-                                        .frame(height: 50)
-                                        .background(theme.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .frame(height: 52)
+                                        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.chip, style: .continuous))
+                                        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.chip, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
                                     }
-                                    .buttonStyle(.plain)
+                                    .pressScaleFeedback(scale: 0.97)
                                 }
                             }
                         }
@@ -246,6 +295,7 @@ private struct MoodCategoryView: View {
                                             Spacer()
                                             Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                                         }
+                                        .frame(minHeight: 52)
                                     }
                                     .buttonStyle(.plain)
                                 }
@@ -280,6 +330,7 @@ public struct PodcastsView: View {
     public init(theme: ResolvedTheme) { self.theme = theme }
 
     public var body: some View {
+        let accentFg = theme.accentOnSurface
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 20) {
                 if isLoading {
@@ -303,23 +354,34 @@ public struct PodcastsView: View {
                                     HStack(spacing: 12) {
                                         AsyncImage(url: item.artworkURL.flatMap(URL.init)) { phase in
                                             if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                                            else { RoundedRectangle(cornerRadius: 10).fill(theme.surfaceElevated) }
+                                            else { RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb).fill(theme.surfaceElevated) }
                                         }
-                                        .frame(width: 54, height: 54)
-                                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                        VStack(alignment: .leading, spacing: 3) {
+                                        .frame(width: 56, height: 56)
+                                        .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
+                                        VStack(alignment: .leading, spacing: 4) {
                                             Text(item.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary).lineLimit(2)
                                             Text(item.subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                                             if let saved, saved.durationMs > 0 {
-                                                ProgressView(value: Double(saved.positionMs), total: Double(saved.durationMs))
-                                                    .tint(theme.accent)
+                                                VStack(alignment: .leading, spacing: 2) {
+                                                    ProgressView(value: Double(saved.positionMs), total: Double(saved.durationMs))
+                                                        .tint(accentFg)
+                                                    Text("\(formatDurationMs(saved.positionMs)) / \(formatDurationMs(saved.durationMs))")
+                                                        .font(.caption2.monospacedDigit())
+                                                        .foregroundStyle(.secondary)
+                                                }
                                             }
                                         }
                                         Spacer()
-                                        Image(systemName: "play.circle.fill").font(.title3).foregroundStyle(theme.accent)
+                                        Image(systemName: "play.circle.fill")
+                                            .font(.title2)
+                                            .foregroundStyle(accentFg)
                                     }
+                                    .padding(10)
+                                    .frame(minHeight: 68)
+                                    .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous))
+                                    .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
                                 }
-                                .buttonStyle(.plain)
+                                .pressScaleFeedback(scale: 0.98)
                             }
                         }
                     }
