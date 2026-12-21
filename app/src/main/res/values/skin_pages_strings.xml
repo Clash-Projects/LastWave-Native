@@ -25,4 +25,6 @@
     <string name="skin_page_link_skins">Skins</string>
     <string name="skin_page_link_player">Now playing</string>
     <string name="skin_intro_skip">Skip intro</string>
+    <string name="skin_page_settings_hint">Search settings</string>
+    <string name="skin_page_settings_section">From your skin</string>
 </resources>

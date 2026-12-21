@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.skinSettingsRows
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -641,6 +642,13 @@ fun SettingsScreen(
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
         var highlightedSettingId by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
+        val skinPages = com.lastwave.app.ui.skin.skinSettingsPages()
+        LaunchedEffect(Unit) {
+            com.lastwave.app.ui.skin.SkinSettingsLink.take()?.let { (tab, entry) ->
+                activeTab = tab.takeUnless { it == SettingsTab.ROOT }
+                highlightedSettingId = entry
+            }
+        }
 
         val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
         val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
@@ -946,6 +954,7 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        skinSettingsRows(skinPages)
                     }
 
                     SettingsTab.CONNECTORS -> {

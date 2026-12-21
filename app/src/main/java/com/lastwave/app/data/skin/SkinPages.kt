@@ -18,14 +18,27 @@ data class SkinAppPage(
     val header: Boolean = true,
     /** The app page this one stands in for; null is a page of its own, opened with `page:<id>`. */
     val replace: SkinReplace? = null,
-)
+    /** Stands in for [replace] only while this holds. */
+    val condition: SkinCondition? = null,
+    /** Drawn under the status bar, edge to edge. */
+    val edge: Boolean = false,
+    /** Listed as a row in the app's Settings; only for a page of its own. */
+    val inSettings: Boolean = false,
+) {
+    fun applies(skin: Skin): Boolean = condition?.holds(skin::pageValue) != false
+}
+
+/** A `$id` name's value in [Skin.values]; player state names mean nothing on a page. */
+private fun Skin.pageValue(name: String): String? = values[name.removePrefix("$")].takeIf { name.startsWith("$") }
 
 enum class SkinPageBlockType {
     HEADING, TEXT, PICTURE, BUTTON, DIVIDER, SPACE, CARD, ROW, COLUMN, TABS,
     SEARCH, PLAYING, LINKS, STATS,
     SONGS, ALBUMS, ARTISTS, PLAYLISTS,
     /** These three show the open album, artist or playlist. */
-    COVER, HEADER, BIO;
+    COVER, HEADER, BIO,
+    FEED, EXPLORE, LIVESEARCH, ARTIST, SPEEDDIAL, SETTINGS_SEARCH, SETTINGS_CATEGORIES, SETTINGS_ITEM,
+    LYRICS, SHADER, BLUR, PLAYER, STYLES;
 
     val isList get() = this == SONGS || this == ALBUMS || this == ARTISTS || this == PLAYLISTS
     val holdsBlocks get() = this == CARD || this == ROW || this == COLUMN
@@ -74,9 +87,14 @@ data class SkinPageBlock(
     val limit: Int? = null,
     val covers: Boolean = true,
     val links: List<SkinPageGo> = emptyList(),
-    /** The skin's choice setting the tabs switch, without its `$`. */
+    /** The skin's choice setting the tabs switch, without its `$`; for `settings.item` the look it flips. */
     val setting: String? = null,
+    val shader: SkinShaderRef? = null,
+    val blur: Float = 24f,
 )
+
+/** An app look `settings.item` may flip in place: a plain switch from [SkinLooks], with the app's own default. */
+data class SkinSettingItem(val look: String, val key: String, val default: Boolean)
 
 /** A short intro on a cold start: a picture, lines typed out, or both. */
 data class SkinStartup(
@@ -98,13 +116,15 @@ data class SkinStartup(
 /** The blocks that apply right now and have something to show, with the rest taken out at every level. */
 fun SkinAppPage.visibleBlocks(skin: Skin): List<SkinPageBlock> {
     fun visible(block: SkinPageBlock): SkinPageBlock? {
-        if (block.condition?.holds { name -> skin.values[name.removePrefix("$")].takeIf { name.startsWith("$") } } == false) return null
+        if (block.condition?.holds(skin::pageValue) == false) return null
         return when {
             block.type.holdsBlocks ->
                 block.copy(children = block.children.mapNotNull(::visible)).takeIf { it.children.any { child -> !child.type.isFiller } }
             block.go?.page != null && skin.pages.none { it.id == block.go.page && it.replace == null } -> null
             block.type == SkinPageBlockType.TABS -> block.takeIf { skin.settings.any { it.id == block.setting && it.choices.isNotEmpty() } }
             block.type == SkinPageBlockType.PICTURE -> block.takeIf { skin.file(it.image) != null }
+            block.type == SkinPageBlockType.BLUR && block.image != null -> block.takeIf { skin.file(it.image) != null }
+            block.type == SkinPageBlockType.STYLES -> block.takeIf { skin.players.size > 1 || skin.players.any { it.variants.size > 1 } }
             else -> block
         }
     }
@@ -133,6 +153,8 @@ internal object SkinPagesParser {
             // A page meant for somewhere we don't allow has no way in, so it is not kept.
             else -> return null
         }
+        // One that can't be read would be a guess, so the page never stands in.
+        val condition = if (replace != null && "when" in o) SkinCondition.parse(o.string("when")) ?: return null else null
         return SkinAppPage(
             id = id,
             title = o.string("title")?.take(48).orEmpty(),
@@ -140,6 +162,9 @@ internal object SkinPagesParser {
             background = SkinParser.background(o.obj("background")),
             header = o.bool("header") ?: true,
             replace = replace,
+            condition = condition,
+            edge = o.bool("edge") ?: false,
+            inSettings = replace == null && o.bool("inSettings") == true,
         ).takeIf { it.blocks.isNotEmpty() }
     }
 
@@ -151,7 +176,7 @@ internal object SkinPagesParser {
             "nowplaying", "now_playing" -> SkinPageBlockType.PLAYING
             "searchbar", "search_bar" -> SkinPageBlockType.SEARCH
             "library" -> SkinPageBlockType.LINKS
-            else -> SkinPageBlockType.entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: return null
+            else -> SkinPageBlockType.entries.firstOrNull { it.name.equals(name?.replace('.', '_'), ignoreCase = true) } ?: return null
         }
         // An unreadable `when` hides the block: showing it would be a guess.
         val condition = if ("when" in o) SkinCondition.parse(o.string("when")) ?: return null else null
@@ -161,6 +186,7 @@ internal object SkinPagesParser {
         val setting = o.string("setting")?.removePrefix("$")?.lowercase()?.take(32)?.takeIf { it.isNotEmpty() }
         val children = if (type.holdsBlocks && depth < MAX_DEPTH) blocks(o["blocks"], page, MAX_CHILDREN, depth + 1) else emptyList()
         val source = if (type.isList) source(type, o.string("source"), page) ?: return null else null
+        val shader = if (type == SkinPageBlockType.SHADER) SkinParser.shader(o["shader"]) else null
         val usable = when (type) {
             SkinPageBlockType.HEADING, SkinPageBlockType.TEXT -> text.isNotBlank()
             SkinPageBlockType.PICTURE -> image != null
@@ -168,6 +194,8 @@ internal object SkinPagesParser {
             SkinPageBlockType.CARD, SkinPageBlockType.ROW, SkinPageBlockType.COLUMN -> children.isNotEmpty()
             SkinPageBlockType.TABS -> setting != null
             SkinPageBlockType.COVER, SkinPageBlockType.HEADER, SkinPageBlockType.BIO -> page?.hasSubject == true
+            SkinPageBlockType.SHADER -> shader != null
+            SkinPageBlockType.SETTINGS_ITEM -> settingItem(setting) != null
             else -> true
         }
         if (!usable) return null
@@ -204,8 +232,21 @@ internal object SkinPagesParser {
                     ?: DefaultLinks
             },
             setting = setting,
+            shader = shader,
+            blur = o.float("blur")?.coerceIn(0f, 100f) ?: 24f,
         )
     }
+
+    /** Only looks that are a single on/off app setting: nothing a toggle could set half-way. */
+    fun settingItem(id: String?): SkinSettingItem? {
+        val look = SkinLooks.all.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: return null
+        if (look.clean(JsonPrimitive(true)) != "true") return null
+        val key = look.writes("true").entries.singleOrNull()?.takeIf { it.value == "b:true" }?.key ?: return null
+        return SkinSettingItem(look.id, key, key in OnByDefault)
+    }
+
+    /** The app's switches among the looks that start on; the rest start off. */
+    private val OnByDefault = setOf("lw_use_custom_font", "lw_collapsing_nav_bar", "lw_canvas_full_bleed", "lw_use_menu_blur")
 
     /** The named source when this kind of list has it on this page, else the natural one; null when there is none. */
     private fun source(type: SkinPageBlockType, name: String?, page: SkinReplace?): SkinSource? {
