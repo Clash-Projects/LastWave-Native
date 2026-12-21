@@ -27,13 +27,13 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -407,7 +407,7 @@ internal fun EqualizerSheet(
             })
     }
     deleteConfirmFor?.let { name ->
-        androidx.compose.material3.AlertDialog(
+        com.lastwave.app.ui.skin.SkinAlertDialog(
             onDismissRequest = { deleteConfirmFor = null },
             title = { Text("Delete “$name”?") },
             text = { Text("The current sound stays active as Custom.") },
@@ -429,7 +429,7 @@ private fun EqPresetNameDialog(
         mutableStateOf(renaming ?: com.lastwave.app.data.local.nextEqPresetName(eq))
     }
     val problem = com.lastwave.app.data.local.eqPresetNameProblem(name, eq, renaming)
-    androidx.compose.material3.AlertDialog(
+    com.lastwave.app.ui.skin.SkinAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (renaming == null) "Save preset" else "Rename preset") },
         text = {

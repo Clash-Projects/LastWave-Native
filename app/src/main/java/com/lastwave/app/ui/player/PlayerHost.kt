@@ -550,8 +550,10 @@ fun PlayerHost(
             )
         }
     }
+    val skinNav = com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar
     val miniBottomPadding = if (hasBottomNavigation) {
         when {
+            skinNav != null -> skinNav.clearance.dp
             material3NavigationEnabled -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
@@ -841,6 +843,7 @@ internal fun ExpandedPlayer(
             onCollapse = onCollapse,
             isOpen = isOpen,
             lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
         )
         return
     }

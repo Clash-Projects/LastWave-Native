@@ -25,6 +25,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.transform.Transformation
 import com.lastwave.app.data.artwork.ArtworkNormalizer
+import com.lastwave.app.ui.skin.skinCover
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +129,7 @@ fun ArtworkImage(
     }
 
     val retainedPainter = lastSuccessfulPainter
-    Box(modifier = modifier, contentAlignment = alignment) {
+    Box(modifier = modifier.skinCover(), contentAlignment = alignment) {
         if (!requestUrl.isNullOrBlank()) {
             val model = remember(requestUrl, decodeSizePx, transformations, context) {
                 val builder = ImageRequest.Builder(context)

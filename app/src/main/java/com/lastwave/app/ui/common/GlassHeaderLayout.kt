@@ -37,7 +37,8 @@ fun GlassHeaderLayout(
     header: @Composable (modifier: Modifier, backdrop: LayerBackdrop?) -> Unit,
     content: @Composable (topInset: Dp) -> Unit,
 ) {
-    val background = MaterialTheme.colorScheme.background
+    // Opaque also over a skin's app background, or content under the glass would show through it.
+    val background = MaterialTheme.colorScheme.background.copy(alpha = 1f)
     var headerHeightPx by remember { mutableIntStateOf(0) }
     val wash = headerGlassWash()
     val backdrop = rememberLayerBackdrop {

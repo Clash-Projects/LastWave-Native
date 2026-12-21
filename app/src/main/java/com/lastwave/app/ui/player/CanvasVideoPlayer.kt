@@ -217,7 +217,7 @@ fun CanvasVideoPlayer(
  * its own aspect ratio and fills the view, cropping the overflow evenly
  * (the TextureView equivalent of ContentScale.Crop).
  */
-private fun applyCenterCrop(view: TextureView, videoAspect: Float) {
+internal fun applyCenterCrop(view: TextureView, videoAspect: Float) {
     val viewW = view.width.toFloat()
     val viewH = view.height.toFloat()
     if (viewW <= 0f || viewH <= 0f || videoAspect <= 0f) return
