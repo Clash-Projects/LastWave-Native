@@ -87,7 +87,7 @@ import com.lastwave.app.data.model.ArtistAlbumItem
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.AnimatedTopBarSurface
 import com.lastwave.app.ui.common.ArtworkImage
-import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
+import com.lastwave.app.ui.skin.skinDetailFrame
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.groupPositionFor
@@ -144,13 +144,13 @@ fun AlbumDetailScreen(
 
     val albumData = (uiState as? AlbumUiState.Success)?.data
 
-    Box(
+    com.lastwave.app.ui.skin.SkinDetailBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
         // 1. Full-Bleed Cover Art Background at Top with smooth parallax physics
-        if (albumData != null) {
+        if (albumData != null && com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -237,8 +237,9 @@ fun AlbumDetailScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 150.dp)
-                                .padding(horizontal = 4.dp),
+                                .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + com.lastwave.app.ui.skin.skinDetailHeroGap())
+                                .padding(horizontal = 4.dp)
+                                .skinDetailFrame(),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -449,7 +450,7 @@ fun AlbumDetailScreen(
                             (playbackState.current?.artist.isNullOrBlank() || playbackState.current?.artist.equals(track.artist, ignoreCase = true))
 
                         val position = groupPositionFor(index, data.tracks.size)
-                        ExpressiveGroupTrackRow(
+                        com.lastwave.app.ui.skin.SkinDetailTrackRow(
                             title = track.title,
                             subtitle = if (track.artist.isNotBlank() &&
                                 !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(track.artist) &&
