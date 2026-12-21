@@ -68,7 +68,7 @@ private class DataStoreLookSettings(private val dataStore: DataStore<Preferences
         dataStore.edit { p ->
             changes.forEach { (name, value) ->
                 if (value?.startsWith("x:") == true) return@forEach
-                p.asMap().keys.filter { it.name == name }.forEach { p.remove(it) }
+                p.asMap().keys.filter { it.name == name }.forEach { p -= it }
                 if (value != null) p.put(name, value)
             }
         }
