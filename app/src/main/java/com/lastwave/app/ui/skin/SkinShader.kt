@@ -185,13 +185,13 @@ private fun SkinGlShader(skin: Skin, ref: SkinShaderRef, modifier: Modifier) {
 }
 
 @Composable
-private fun rememberProgram(skin: Skin, ref: SkinShaderRef): SkinShaderProgram? {
+internal fun rememberProgram(skin: Skin, ref: SkinShaderRef): SkinShaderProgram? {
     val program by remember(skin.dir, skin.stamp, ref.file) { SkinShaders.program(skin, ref.file) }.collectAsState()
     return program
 }
 
 @Composable
-private fun rememberUniformValues(skin: Skin, program: SkinShaderProgram, ref: SkinShaderRef, live: Boolean): UniformValues {
+internal fun rememberUniformValues(skin: Skin, program: SkinShaderProgram, ref: SkinShaderRef, live: Boolean): UniformValues {
     val names = program.uniforms.keys
     val page = if (live) LocalSkinShaderInputs.current else null
     val active = live && page?.active != false && LocalAmbientAnimationsActive.current
@@ -214,7 +214,7 @@ private fun rememberUniformValues(skin: Skin, program: SkinShaderProgram, ref: S
 }
 
 /** The numbers a shader asked for, as they are now. */
-private class UniformValues(
+internal class UniformValues(
     private val uniforms: Map<String, SkinUniform>,
     private val ref: SkinShaderRef,
     private val time: FloatState?,

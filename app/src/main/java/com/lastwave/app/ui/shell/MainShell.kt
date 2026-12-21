@@ -553,6 +553,13 @@ fun MainShell(
             }
         }
         val currentIsCurrent by androidx.compose.runtime.rememberUpdatedState(isCurrent)
+        val currentOpenPage by androidx.compose.runtime.rememberUpdatedState { page: com.lastwave.app.data.skin.SkinNavPage ->
+            when (page) {
+                com.lastwave.app.data.skin.SkinNavPage.SEARCH -> onOpenSearch()
+                com.lastwave.app.data.skin.SkinNavPage.DISCOVER -> onOpenDiscover()
+                com.lastwave.app.data.skin.SkinNavPage.SETTINGS -> onOpenSettings()
+            }
+        }
         androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs, liquidItems, skin) {
             if (!hideNavTabs) {
                 bottomNavSlot.value = { material3NavigationEnabled ->
@@ -575,8 +582,12 @@ fun MainShell(
                             SkinNavBar(
                                 skin, skinNav, tabs, currentSelectedIndex, currentOnLiquidSelect, currentOnScrubSelect,
                                 navigationBackdrop, barModifier,
+                                onStandalone = { page -> currentOpenPage(page) },
                             )
-                            SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, pillModifier)
+                            // A merged mini player brings the tabs back itself.
+                            if (!skinNav.mergeMini || com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance.current == 0.dp) {
+                                SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, pillModifier)
+                            }
                         } else if (navigationLiquidState != null) {
                             LiquidNavigationBar(
                                 liquidState = navigationLiquidState,

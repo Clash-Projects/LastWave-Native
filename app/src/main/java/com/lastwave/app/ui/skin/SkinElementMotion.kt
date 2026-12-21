@@ -265,7 +265,7 @@ internal fun rememberElementMotion(
 }
 
 /** On top of what the layer already does: the element's own turn, fade and loop. */
-private fun GraphicsLayerScope.add(pose: SkinPose) {
+internal fun GraphicsLayerScope.add(pose: SkinPose) {
     translationX += pose[SkinMotionProperty.X].dp.toPx()
     translationY += pose[SkinMotionProperty.Y].dp.toPx()
     scaleX = (scaleX * pose[SkinMotionProperty.SCALE] * pose[SkinMotionProperty.SCALE_X]).coerceIn(0f, MAX_SCALE)
@@ -282,7 +282,7 @@ private fun SkinPoseTransition.spec(): FiniteAnimationSpec<Float> {
 }
 
 /** Runs on from where it stands until [endMs], at the system's animation speed; with animations off it is there at once. */
-private suspend fun MutableLongState.advanceTo(endMs: Long) {
+internal suspend fun MutableLongState.advanceTo(endMs: Long) {
     val scale = currentCoroutineContext()[MotionDurationScale]?.scaleFactor ?: 1f
     if (scale <= 0f) {
         if (endMs != Long.MAX_VALUE) longValue = endMs
