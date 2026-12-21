@@ -236,6 +236,19 @@ If LastWave has been useful to you, consider supporting its development.
 ---
 
 
+## iOS Port (`ios/`)
+
+A native **Swift 6 / SwiftUI** port lives in [`ios/`](ios/README.md) on the `feat/ios-port` branch, built as an unsigned `.ipa` via GitHub Actions (Xcode 26.6) and compatible with **free Apple Developer accounts** (only `group.com.lastwave.ios` entitlement — zero paid capabilities).
+
+- **Target:** Configured for **iPhone 17 base model** (`iPhone18,3` / `MG6N4HN/A`, `402 × 874 pt`, 120Hz ProMotion).
+- **Audio & DSP:** `AVAudioEngine` dual decks + `AVPlayer` fallback, InnerTube + HTTP Lossless Addon pipeline (plus `lastwave://addon` deep-link, JSON import, and reorder), quick quality switcher, 15-band EQ + offline AutoEQ target curves + Per-Output EQ memory, stronger CoreHaptics / Taptic Engine feedback, soft play/pause fade, and auto-pause on disconnect.
+- **Native Lock Screen & Canvas:** Custom Dynamic Island / Lock Screen Live Activity removed in favor of native iOS Now Playing + **iOS 26 public `MPMediaItemAnimatedArtwork`** looping Lock Screen covers (Spotify Canvas / Tidal `.mp4`) and in-app looping Video Canvas.
+- **Integrations & QOL:** Spotify OAuth PKCE / `sp_dc` sync, multi-provider karaoke lyrics (`.lrc`/`.txt` export, copy, `18–34 pt`), pure-Swift FFT song recognition (zero `ShazamKit`), Action Button shortcuts, Offline-Only Mode, Storage Manager, Gapless Album Protect, crossfade preview, A–B loop, Never-Play blocklist, timestamped bookmarks, QR code share, Smart Shuffle, M3U import/export, duplicate cleaner, custom playlist covers, clipboard link prompt, undo toast, and JSON backup/restore.
+
+See **[`ios/README.md`](ios/README.md)** for full details, limitations, and unsigned `.ipa` build instructions.
+
+---
+
 ## Acknowledgements
 
 LastWave is made possible thanks to these open-source projects:
