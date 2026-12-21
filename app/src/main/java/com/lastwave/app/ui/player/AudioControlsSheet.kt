@@ -907,6 +907,7 @@ internal fun AudioControlsSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(MaterialTheme.shapes.large)
+                                    .then(com.lastwave.app.ui.skin.skinDropdownBorder()?.let { Modifier.border(it, MaterialTheme.shapes.large) } ?: Modifier)
                                     .clickable { engineMenuExpanded = true }
                                     .heightIn(min = 48.dp)
                                     .padding(vertical = 8.dp),
@@ -937,7 +938,7 @@ internal fun AudioControlsSheet(
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
-                                    Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    com.lastwave.app.ui.skin.SkinDropdownChevron(engineMenuExpanded, Icons.Rounded.ExpandMore, 24.dp, tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                             DropdownMenu(expanded = engineMenuExpanded, onDismissRequest = { engineMenuExpanded = false }) {

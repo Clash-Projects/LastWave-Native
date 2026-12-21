@@ -153,7 +153,7 @@ internal fun SkinShaderElement(element: SkinElement, page: SkinPage) {
 @Composable
 internal fun Modifier.skinCover(): Modifier {
     val skin = LocalSkin.current
-    val shader = skin?.theme?.coverShader ?: return this
+    val shader = skin?.coverShader() ?: return this
     return if (LocalSkinCovers.current) then(rememberSkinShader(skin, shader, live = false)) else this
 }
 

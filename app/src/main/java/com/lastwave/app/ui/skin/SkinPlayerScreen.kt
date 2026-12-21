@@ -140,7 +140,7 @@ internal fun SkinPlayerScreen(
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
     val beat = rememberSkinBeat(
         page.active,
-        enabled = spec.followsMusic || motion.clocks.wantsMusic || skin.theme.coverShader?.beat == true,
+        enabled = spec.followsMusic || motion.clocks.wantsMusic || skin.theme.coverShader?.beat == true || skin.chrome.coverShaders.any { it.shader.beat },
         spectrum = spec.hasVisualizer || motion.clocks.wantsSpectrum,
     )
     val swipePx = with(LocalDensity.current) { 96.dp.toPx() }
@@ -370,7 +370,7 @@ private fun SkinArtworkView(page: SkinPage, width: Float) {
                 }
             },
     ) {
-        SkinShaderBox(skin, art.shader ?: skin.theme.coverShader, Modifier.matchParentSize()) {
+        SkinShaderBox(skin, art.shader ?: skin.coverShader { page.state(it) }, Modifier.matchParentSize()) {
             ArtworkImage(
                 name = track.title,
                 artist = track.artist,
