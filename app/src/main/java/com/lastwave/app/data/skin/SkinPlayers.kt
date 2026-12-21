@@ -95,7 +95,8 @@ internal object SkinPlayers {
 
     /** `sheet:<id>` or `page:<id>`, with the id made safe; null for anything else. */
     fun go(name: String?): String? {
-        val kind = name?.substringBefore(':', "")?.lowercase()?.takeIf { it == "sheet" || it == "page" } ?: return null
+        if (name == null) return null
+        val kind = name.substringBefore(':', "").lowercase().takeIf { it == "sheet" || it == "page" } ?: return null
         return SkinParser.safeId(name.substringAfter(':'))?.let { "$kind:$it" }
     }
 
