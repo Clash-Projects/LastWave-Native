@@ -1,3 +1,4 @@
+import CoreImage
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 import UIKit
@@ -8,6 +9,8 @@ public struct QRCodeSheet: View {
     let subtitle: String
     let payload: String
     let theme: ResolvedTheme
+    @State private var copiedLink = false
+    @State private var copyFeedbackTask: Task<Void, Never>?
 
     private static let ciContext = CIContext()
 
@@ -31,7 +34,9 @@ public struct QRCodeSheet: View {
                         .frame(width: 240, height: 240)
                         .padding(18)
                         .background(Color.white, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .shadow(color: .black.opacity(0.24), radius: 18, y: 8)
+                        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.black.opacity(0.08), lineWidth: 0.8))
+                        .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+                        .accessibilityLabel("QR Code for \(title)")
                 } else {
                     ContentUnavailableView("QR Unavailable", systemImage: "qrcode")
                 }
@@ -51,14 +56,25 @@ public struct QRCodeSheet: View {
                     Button {
                         UIPasteboard.general.string = payload
                         UIHaptics.success()
+                        copiedLink = true
+                        copyFeedbackTask?.cancel()
+                        copyFeedbackTask = Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(1500))
+                            guard !Task.isCancelled else { return }
+                            copiedLink = false
+                        }
                     } label: {
-                        Label("Copy Link", systemImage: "doc.on.doc")
+                        Label(copiedLink ? "Copied" : "Copy Link", systemImage: copiedLink ? "checkmark" : "doc.on.doc")
                             .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
                             .padding(.horizontal, 18)
                             .frame(minHeight: 44)
+                            .foregroundStyle(copiedLink ? theme.accentOnSurface : .primary)
                             .background(theme.surfaceElevated, in: Capsule())
+                            .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.plain)
+                    .pressScaleFeedback(scale: 0.95)
 
                     if let qrImage {
                         ShareLink(
@@ -67,12 +83,14 @@ public struct QRCodeSheet: View {
                         ) {
                             Label("Share QR", systemImage: "square.and.arrow.up")
                                 .font(.subheadline.weight(.semibold))
+                                .lineLimit(1)
                                 .padding(.horizontal, 18)
                                 .frame(minHeight: 44)
                                 .background(theme.accent, in: Capsule())
                                 .foregroundStyle(theme.accent.contrastingForeground)
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.95)
                     }
                 }
                 Spacer()
@@ -82,6 +100,7 @@ public struct QRCodeSheet: View {
             .background(theme.background)
             .navigationTitle("Share QR Code")
             .navigationBarTitleDisplayMode(.inline)
+            .onDisappear { copyFeedbackTask?.cancel() }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

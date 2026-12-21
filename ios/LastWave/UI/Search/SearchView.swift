@@ -173,6 +173,7 @@ public struct SearchView: View {
                 if !library.searchHistory.isEmpty {
                     Button("Clear") { UIHaptics.warning(); library.clearSearchHistory() }
                         .font(.caption.weight(.semibold))
+                        .buttonStyle(.plain)
                         .foregroundStyle(theme.accentOnBackground)
                         .frame(minHeight: 36)
                 }
@@ -570,6 +571,8 @@ public struct BrowseEntityDetailView: View {
                                         .foregroundStyle(.secondary)
                                         .contentShape(Rectangle())
                                 }
+                                .menuStyle(.button)
+                                .buttonStyle(.plain)
                                 .accessibilityLabel("More options for \(track.title)")
                             }
                             .padding(.leading, 16)

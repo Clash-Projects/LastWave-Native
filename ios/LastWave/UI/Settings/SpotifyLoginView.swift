@@ -122,6 +122,8 @@ public struct SpotifyLoginView: View {
                     selectedPlaylistIDs.removeAll()
                 }
                 .font(.caption.weight(.semibold))
+                .buttonStyle(.plain)
+                .foregroundStyle(.red)
                 .frame(minHeight: 36)
             }
         }
@@ -142,6 +144,8 @@ public struct SpotifyLoginView: View {
                         importer.cancelImport()
                     }
                     .font(.caption.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.red)
                     .frame(minHeight: 36)
                 }
             }
@@ -184,6 +188,7 @@ public struct SpotifyLoginView: View {
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Refresh Spotify Library")
             }
 
@@ -376,6 +381,7 @@ public struct SpotifyLoginView: View {
                 playlistURLDraft = ""
             }
             .font(.subheadline.weight(.semibold))
+            .buttonStyle(.plain)
             .foregroundStyle(accentFg)
             .frame(minHeight: 40)
             .disabled(playlistURLDraft.trimmingCharacters(in: .whitespaces).isEmpty || importer.isImporting)

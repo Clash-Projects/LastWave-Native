@@ -6,7 +6,6 @@ public struct FullPlayerView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     let theme: ResolvedTheme
     var namespace: Namespace.ID
@@ -31,8 +30,7 @@ public struct FullPlayerView: View {
 
     public var body: some View {
         GeometryReader { geo in
-            let isSplit = (horizontalSizeClass == .regular && geo.size.width >= 680)
-                || (geo.size.width > geo.size.height && geo.size.width >= 540)
+            let isSplit = geo.size.width > geo.size.height && geo.size.width >= 540
             let isCompactHeight = geo.size.height < 500
 
             ZStack {
@@ -154,13 +152,13 @@ public struct FullPlayerView: View {
             bottomDeckBar(compact: false)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.top, 12)
-        .padding(.bottom, 22)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
     }
 
     private func splitLayout(size: CGSize, isCompactHeight: Bool) -> some View {
-        let leftWidth = min(max(220, size.width * 0.44), 440)
-        let artMaxDim = max(148, min(380, size.height - (isCompactHeight ? (showLyrics ? 150 : 98) : 170)))
+        let leftWidth = min(max(220, size.width * 0.42), 360)
+        let artMaxDim = max(148, min(340, size.height - (isCompactHeight ? (showLyrics ? 150 : 98) : 164)))
 
         return VStack(spacing: isCompactHeight ? 6 : 12) {
             topBar(compact: isCompactHeight)
@@ -345,25 +343,31 @@ public struct FullPlayerView: View {
     }
 
     private func topBar(compact: Bool) -> some View {
-        HStack {
-            Button(action: onDismiss) {
-                Image(systemName: "chevron.down")
-                    .font(.title3.weight(.semibold))
-                    .frame(width: 44, height: compact ? 38 : 44)
-                    .contentShape(Rectangle())
+        let barH: CGFloat = compact ? 38 : 44
+        return HStack(spacing: 6) {
+            HStack {
+                Button(action: onDismiss) {
+                    Image(systemName: "chevron.down")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: barH)
+                        .contentShape(Rectangle())
+                }
+                .pressScaleFeedback(scale: 0.90)
+                .accessibilityLabel("Collapse Player")
+                .accessibilityHint("Return to main tabs")
+                Spacer(minLength: 0)
             }
-            .pressScaleFeedback(scale: 0.90)
-            .accessibilityLabel("Collapse Player")
-            .accessibilityHint("Return to main tabs")
-
-            Spacer()
+            .frame(width: 90, alignment: .leading)
+            .layoutPriority(1)
 
             VStack(spacing: 2) {
                 Text(player.state.sourceLabel.uppercased())
                     .font(.system(size: 10, weight: .bold))
                     .tracking(1.1)
-                    .foregroundStyle(.white.opacity(0.76))
+                    .foregroundStyle(.white.opacity(0.80))
                     .lineLimit(1)
+                    .truncationMode(.tail)
                 if player.state.isCrossfading || player.state.deckBlendTelemetry.isActive {
                     HStack(spacing: 4) {
                         Image(systemName: "arrow.triangle.merge")
@@ -371,14 +375,15 @@ public struct FullPlayerView: View {
                     }
                     .font(.system(size: 9, weight: .bold).monospacedDigit())
                     .foregroundStyle(theme.accent)
+                    .lineLimit(1)
                 }
             }
-
-            Spacer()
+            .frame(maxWidth: .infinity)
+            .layoutPriority(0)
 
             HStack(spacing: 2) {
                 AirPlayRouteButton(tintColor: .white, activeTintColor: UIColor(theme.accent))
-                    .frame(width: 44, height: compact ? 38 : 44)
+                    .frame(width: 44, height: barH)
                     .accessibilityLabel("AirPlay & Output Route")
 
                 Menu {
@@ -415,13 +420,18 @@ public struct FullPlayerView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .font(.title3)
-                        .frame(width: 44, height: compact ? 38 : 44)
+                        .foregroundStyle(.white)
+                        .frame(width: 44, height: barH)
                         .contentShape(Rectangle())
                 }
+                .menuStyle(.button)
                 .buttonStyle(.plain)
                 .accessibilityLabel("More Track Options")
             }
+            .frame(width: 90, alignment: .trailing)
+            .layoutPriority(1)
         }
+        .shadow(color: .black.opacity(0.28), radius: 4, y: 1)
         .frame(maxWidth: .infinity)
         .padding(.horizontal, 14)
     }
@@ -442,9 +452,11 @@ public struct FullPlayerView: View {
                     Text("Canvas")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(.white)
+                        .lineLimit(1)
                     Text("Show cover")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.white.opacity(0.72))
+                        .lineLimit(1)
                 }
             }
             .padding(6)
@@ -491,10 +503,11 @@ public struct FullPlayerView: View {
             if isCanvasShowing && showArtworkOverCanvas {
                 Text("Tap artwork to return to Canvas")
                     .font(.caption2.weight(.medium))
-                    .foregroundStyle(.white.opacity(0.72))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .foregroundStyle(.white.opacity(0.78))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
                     .background(.white.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white.opacity(0.20), lineWidth: 0.65))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -534,6 +547,7 @@ public struct FullPlayerView: View {
                 .pressScaleFeedback(scale: 0.88)
                 .accessibilityLabel(player.state.current.map { library.isLiked($0) ? "Unlike Song" : "Like Song" } ?? "Like Song")
             }
+            .padding(.horizontal, compact ? 8 : 20)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -541,7 +555,7 @@ public struct FullPlayerView: View {
                         let badge = player.state.qualityBadge
                         HStack(spacing: 5) {
                             Image(systemName: badge.isExternalDAC ? "cable.connector" : "waveform")
-                            Text(badge.detailSummary)
+                            Text(badge.detailSummary).lineLimit(1)
                         }
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 11)
@@ -549,6 +563,8 @@ public struct FullPlayerView: View {
                         .background(badge.isHiRes || badge.isLossless ? theme.accent.opacity(0.24) : .white.opacity(0.16), in: Capsule())
                         .overlay(Capsule().strokeBorder((badge.isHiRes || badge.isLossless ? theme.accent : .white).opacity(0.28), lineWidth: 0.7))
                         .foregroundStyle(badge.isHiRes || badge.isLossless ? theme.accent : .white)
+                        .frame(minHeight: 36)
+                        .contentShape(Capsule())
                     }
                     .pressScaleFeedback(scale: 0.94)
                     .accessibilityLabel("Signal Path: \(player.state.qualityBadge.detailSummary)")
@@ -561,7 +577,7 @@ public struct FullPlayerView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: settings.canvasVideoEnabled ? "play.rectangle.fill" : "play.rectangle")
-                            Text("Canvas")
+                            Text("Canvas").lineLimit(1)
                         }
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 11)
@@ -569,6 +585,8 @@ public struct FullPlayerView: View {
                         .background(isCanvasShowing ? theme.accent.opacity(0.24) : .white.opacity(0.14), in: Capsule())
                         .overlay(Capsule().strokeBorder((isCanvasShowing ? theme.accent : .white).opacity(0.24), lineWidth: 0.7))
                         .foregroundStyle(isCanvasShowing ? theme.accent : .white)
+                        .frame(minHeight: 36)
+                        .contentShape(Capsule())
                     }
                     .pressScaleFeedback(scale: 0.94)
                     .accessibilityLabel("Looping Video Canvas")
@@ -581,7 +599,7 @@ public struct FullPlayerView: View {
                     } label: {
                         HStack(spacing: 5) {
                             Image(systemName: settings.musicHaptics.enabled ? "iphone.radiowaves.left.and.right" : "iphone")
-                            Text("Haptics")
+                            Text("Haptics").lineLimit(1)
                         }
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 11)
@@ -589,6 +607,8 @@ public struct FullPlayerView: View {
                         .background(settings.musicHaptics.enabled ? theme.accent.opacity(0.24) : .white.opacity(0.14), in: Capsule())
                         .overlay(Capsule().strokeBorder((settings.musicHaptics.enabled ? theme.accent : .white).opacity(0.24), lineWidth: 0.7))
                         .foregroundStyle(settings.musicHaptics.enabled ? theme.accent : .white)
+                        .frame(minHeight: 36)
+                        .contentShape(Capsule())
                     }
                     .pressScaleFeedback(scale: 0.94)
                     .accessibilityLabel("Music Haptics")
@@ -597,7 +617,7 @@ public struct FullPlayerView: View {
                     Button { UIHaptics.tap(); onOpenEQ() } label: {
                         HStack(spacing: 5) {
                             Image(systemName: "slider.vertical.3")
-                            Text(settings.equalizer.enabled ? "EQ On" : "EQ")
+                            Text(settings.equalizer.enabled ? "EQ On" : "EQ").lineLimit(1)
                         }
                         .font(.system(size: 10, weight: .bold))
                         .padding(.horizontal, 11)
@@ -605,6 +625,8 @@ public struct FullPlayerView: View {
                         .background(settings.equalizer.enabled ? theme.accent.opacity(0.24) : .white.opacity(0.14), in: Capsule())
                         .overlay(Capsule().strokeBorder((settings.equalizer.enabled ? theme.accent : .white).opacity(0.24), lineWidth: 0.7))
                         .foregroundStyle(settings.equalizer.enabled ? theme.accent : .white)
+                        .frame(minHeight: 36)
+                        .contentShape(Capsule())
                     }
                     .pressScaleFeedback(scale: 0.94)
                     .accessibilityLabel("Equalizer")
@@ -615,18 +637,20 @@ public struct FullPlayerView: View {
                             .padding(.horizontal, 11)
                             .padding(.vertical, 6)
                             .background(.white.opacity(0.16), in: Capsule())
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 0.7))
                     } else if player.state.sleepAtEndOfTrack {
                         Label("End of track", systemImage: "moon.zzz.fill")
                             .font(.system(size: 10, weight: .bold))
                             .padding(.horizontal, 11)
                             .padding(.vertical, 6)
                             .background(.white.opacity(0.16), in: Capsule())
+                            .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 0.7))
                     }
                 }
+                .padding(.horizontal, compact ? 8 : 20)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, compact ? 8 : 20)
     }
 
     private func transportControls(compact: Bool) -> some View {
@@ -714,6 +738,8 @@ public struct FullPlayerView: View {
             } label: {
                 Label("Lyrics", systemImage: showLyrics ? "quote.bubble.fill" : "quote.bubble")
                     .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.88)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 44)
                     .background(showLyrics ? theme.accent.opacity(0.28) : .white.opacity(0.14), in: Capsule())
@@ -728,10 +754,13 @@ public struct FullPlayerView: View {
             Button { UIHaptics.tap(); showSignalPath = true } label: {
                 Label("Audio", systemImage: "hifispeaker")
                     .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.88)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 44)
                     .background(.white.opacity(0.14), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.20), lineWidth: 0.7))
+                    .foregroundStyle(.white)
                     .contentShape(Capsule())
             }
             .pressScaleFeedback(scale: 0.94)
@@ -742,12 +771,15 @@ public struct FullPlayerView: View {
                     Image(systemName: "list.bullet")
                     Text(player.state.queue.count > 1 ? "Queue · \(player.state.queue.count)" : "Queue")
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.88)
                 }
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 14)
                 .frame(minHeight: 44)
                 .background(.white.opacity(0.14), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.20), lineWidth: 0.7))
+                .foregroundStyle(.white)
                 .contentShape(Capsule())
             }
             .pressScaleFeedback(scale: 0.94)

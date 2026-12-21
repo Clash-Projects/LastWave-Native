@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// SwiftUI port of LastWave Android's signature `WavySeekBar.kt`:
-/// three rolling gradient sine waves over the played track (30 fps),
+/// three rolling gradient sine waves over the played track (up to 120Hz ProMotion),
 /// smootherstep envelope tapering at both ends, flattening crisply when paused
 /// or scrubbing, plus SponsorBlock segment markers and monospaced timestamps.
 public struct WavyProgressBar: View {
@@ -56,7 +56,7 @@ public struct WavyProgressBar: View {
         VStack(spacing: 4) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
-                    TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !wavesActive)) { context in
+                    TimelineView(.animation(paused: !wavesActive)) { context in
                         let elapsed = wavesActive ? context.date.timeIntervalSince(waveStart) : 0
                         Canvas { ctx, size in
                             drawTrack(ctx: &ctx, size: size, elapsed: elapsed, ampScale: ampScale)
@@ -225,11 +225,13 @@ public struct AirPlayRouteButton: UIViewRepresentable {
         picker.activeTintColor = activeTintColor
         picker.prioritizesVideoDevices = false
         picker.backgroundColor = .clear
+        picker.tintAdjustmentMode = .normal
         return picker
     }
 
     public func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
         uiView.tintColor = tintColor
         uiView.activeTintColor = activeTintColor
+        uiView.tintAdjustmentMode = .normal
     }
 }

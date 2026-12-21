@@ -12,6 +12,7 @@ public struct JamView: View {
     @State private var chatDraft = ""
     @State private var selectedMode: JamRoomMode = .collaborative
     @State private var activeRooms: [JamRoomSummary] = []
+    @State private var showQRCode = false
 
     public var body: some View {
         Group {
@@ -25,6 +26,14 @@ public struct JamView: View {
         .navigationTitle("Listen Together")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
+        .sheet(isPresented: $showQRCode) {
+            QRCodeSheet(
+                title: player.jamState.roomName.isEmpty ? "Listen Together" : player.jamState.roomName,
+                subtitle: "Scan to join room code \(player.jamState.roomCode)",
+                payload: "lastwave://jam?code=\(player.jamState.roomCode)",
+                theme: theme
+            )
         }
         .task { activeRooms = await player.fetchJamRooms() }
     }
@@ -129,22 +138,50 @@ public struct JamView: View {
                         .buttonStyle(.plain)
                         .accessibilityLabel("Copy room code \(player.jamState.roomCode)")
 
+                        if !player.jamState.roomCode.isEmpty {
+                            Button {
+                                UIHaptics.tap()
+                                showQRCode = true
+                            } label: {
+                                Label("QR", systemImage: "qrcode")
+                                    .font(.caption2.bold())
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(theme.accent.opacity(0.14), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(accentFg.opacity(0.24), lineWidth: 0.6))
+                                    .foregroundStyle(accentFg)
+                                    .contentShape(Capsule())
+                            }
+                            .pressScaleFeedback(scale: 0.92)
+                            .accessibilityLabel("Show Jam Room QR Code")
+                        }
+
                         Text("· \(player.jamState.participants.count) listeners")
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
                 }
                 Spacer()
                 if player.jamState.isHost {
-                    Button(player.jamState.roomMode.label) { UIHaptics.selection(); player.toggleJamRoomMode() }
-                        .font(.caption.bold())
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 36)
-                        .background(theme.accent.opacity(0.20), in: Capsule())
-                        .foregroundStyle(accentFg)
+                    Button { UIHaptics.selection(); player.toggleJamRoomMode() } label: {
+                        Text(player.jamState.roomMode.label)
+                            .font(.caption.bold())
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 7)
+                            .background(theme.accent.opacity(0.20), in: Capsule())
+                            .overlay(Capsule().strokeBorder(accentFg.opacity(0.24), lineWidth: 0.7))
+                            .foregroundStyle(accentFg)
+                            .frame(minHeight: 36)
+                            .contentShape(Capsule())
+                    }
+                    .pressScaleFeedback(scale: 0.94)
                 }
                 Button("Leave", role: .destructive) { UIHaptics.warning(); player.leaveJamRoom() }
                     .font(.caption.bold())
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.red)
                     .frame(minHeight: 36)
             }
             .padding(14)

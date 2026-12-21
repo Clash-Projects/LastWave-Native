@@ -283,15 +283,25 @@ public struct SignalPathSheet: View {
 
                 if let current = player.state.current {
                     Section("Bookmarks & Notes") {
-                        HStack {
+                        HStack(spacing: 8) {
                             TextField("Note at \(formatDurationMs(player.state.positionMs)) (optional)", text: $bookmarkNote)
-                            Button("Save") {
+                            Button {
                                 UIHaptics.success()
                                 player.addBookmarkForCurrent(note: bookmarkNote)
                                 bookmarkNote = ""
+                            } label: {
+                                Text("Save")
+                                    .font(.caption.weight(.bold))
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 6)
+                                    .background(theme.accent.opacity(0.16), in: Capsule())
+                                    .overlay(Capsule().strokeBorder(activeAccent.opacity(0.24), lineWidth: 0.7))
+                                    .foregroundStyle(activeAccent)
+                                    .frame(minHeight: 36)
+                                    .contentShape(Capsule())
                             }
-                            .font(.caption.weight(.bold))
-                            .foregroundStyle(activeAccent)
+                            .pressScaleFeedback(scale: 0.94)
+                            .accessibilityLabel("Save bookmark at \(formatDurationMs(player.state.positionMs))")
                         }
                         ForEach(settings.bookmarks(for: current)) { bm in
                             Button {
@@ -299,17 +309,27 @@ public struct SignalPathSheet: View {
                                 player.seek(toMs: bm.positionMs)
                                 dismiss()
                             } label: {
-                                HStack {
+                                HStack(spacing: 10) {
                                     Text(formatDurationMs(bm.positionMs))
-                                        .font(.caption.bold().monospacedDigit())
+                                        .font(.caption2.bold().monospacedDigit())
                                         .foregroundStyle(activeAccent)
-                                        .frame(width: 48, alignment: .leading)
+                                        .padding(.horizontal, 8)
+                                        .padding(.vertical, 4)
+                                        .background(theme.accent.opacity(0.14), in: Capsule())
                                     Text(bm.note)
                                         .font(.subheadline)
                                         .foregroundStyle(.primary)
                                         .lineLimit(1)
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "play.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.secondary)
                                 }
+                                .frame(minHeight: 40)
+                                .contentShape(Rectangle())
                             }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Seek to \(formatDurationMs(bm.positionMs))")
                             .swipeActions {
                                 Button(role: .destructive) {
                                     UIHaptics.warning()

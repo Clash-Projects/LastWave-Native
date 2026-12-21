@@ -62,19 +62,29 @@ public struct EqualizerView: View {
                         .font(.subheadline.weight(.semibold))
                         .tint(accentFg)
                         .onChange(of: settings.perOutputEQEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
-                    HStack {
+                    HStack(spacing: 10) {
                         Text("Route: \(player.state.qualityBadge.outputRouteName)")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                         Spacer()
-                        Button("Save for Route") {
+                        Button {
                             UIHaptics.success()
                             settings.saveOutputEQProfile(routeName: player.state.qualityBadge.outputRouteName, settings: draftEQ)
                             player.showToast("Saved EQ for \(player.state.qualityBadge.outputRouteName)")
+                        } label: {
+                            Label("Save for Route", systemImage: "bookmark.fill")
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(1)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 6)
+                                .background(theme.accent.opacity(0.16), in: Capsule())
+                                .overlay(Capsule().strokeBorder(accentFg.opacity(0.24), lineWidth: 0.7))
+                                .foregroundStyle(accentFg)
+                                .frame(minHeight: 36)
+                                .contentShape(Capsule())
                         }
-                        .font(.caption.weight(.semibold))
-                        .buttonStyle(.plain)
-                        .foregroundStyle(accentFg)
+                        .pressScaleFeedback(scale: 0.94)
                     }
                     if !settings.perOutputEQProfiles.isEmpty {
                         Text("Saved routes: \(settings.perOutputEQProfiles.values.map(\.routeName).sorted().joined(separator: ", "))")
@@ -416,42 +426,27 @@ public struct EqualizerView: View {
 
     private func presetsSection(accentFg: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text("Presets").font(.headline)
-                Spacer()
-                Button("Save Preset", systemImage: "plus.circle") { showSavePreset = true }
-                    .font(.caption.weight(.semibold))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(accentFg)
-                    .frame(minHeight: 36)
-                Button("Import", systemImage: "square.and.arrow.down") { showImportEQFile = true }
-                    .font(.caption.weight(.semibold))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(accentFg)
-                    .frame(minHeight: 36)
-                Button("Export", systemImage: "square.and.arrow.up") {
-                    UIHaptics.tap()
-                    let peq: PeqSettings
-                    if !draftEQ.peqFilters.isEmpty {
-                        peq = PeqSettings(preampDb: Double(draftEQ.preampDb), filters: draftEQ.peqFilters)
-                    } else {
-                        let filters = EqualizerConstants.bandFrequenciesHz.enumerated().map { (i, hz) in
-                            PeqFilter(type: .peaking, frequencyHz: hz, gainDb: Double(draftEQ.gainsDb[i]), q: 1.41, enabled: true)
+            Text("Presets").font(.headline)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    eqActionPill("Save Preset", systemImage: "plus.circle", accentFg: accentFg) { showSavePreset = true }
+                    eqActionPill("Import", systemImage: "square.and.arrow.down", accentFg: accentFg) { showImportEQFile = true }
+                    eqActionPill("Export", systemImage: "square.and.arrow.up", accentFg: accentFg) {
+                        UIHaptics.tap()
+                        let peq: PeqSettings
+                        if !draftEQ.peqFilters.isEmpty {
+                            peq = PeqSettings(preampDb: Double(draftEQ.preampDb), filters: draftEQ.peqFilters)
+                        } else {
+                            let filters = EqualizerConstants.bandFrequenciesHz.enumerated().map { (i, hz) in
+                                PeqFilter(type: .peaking, frequencyHz: hz, gainDb: Double(draftEQ.gainsDb[i]), q: 1.41, enabled: true)
+                            }
+                            peq = PeqSettings(preampDb: Double(draftEQ.preampDb), filters: filters)
                         }
-                        peq = PeqSettings(preampDb: Double(draftEQ.preampDb), filters: filters)
+                        exportEQDoc = PlainTextDocument(text: PeqMath.formatParametricEqText(peq))
+                        showExportEQ = true
                     }
-                    exportEQDoc = PlainTextDocument(text: PeqMath.formatParametricEqText(peq))
-                    showExportEQ = true
+                    eqActionPill("Paste", systemImage: "doc.text", accentFg: accentFg) { showImportText = true }
                 }
-                .font(.caption.weight(.semibold))
-                .buttonStyle(.plain)
-                .foregroundStyle(accentFg)
-                .frame(minHeight: 36)
-                Button("Paste", systemImage: "doc.text") { showImportText = true }
-                    .font(.caption.weight(.semibold))
-                    .buttonStyle(.plain)
-                    .foregroundStyle(accentFg)
-                    .frame(minHeight: 36)
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
@@ -481,6 +476,22 @@ public struct EqualizerView: View {
                 }
             }
         }
+    }
+
+    private func eqActionPill(_ title: String, systemImage: String, accentFg: Color, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.caption.weight(.semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 11)
+                .padding(.vertical, 7)
+                .foregroundStyle(accentFg)
+                .background(theme.accent.opacity(0.14), in: Capsule())
+                .overlay(Capsule().strokeBorder(accentFg.opacity(0.24), lineWidth: 0.7))
+                .frame(minHeight: 38)
+                .contentShape(Capsule())
+        }
+        .pressScaleFeedback(scale: 0.94)
     }
 
     private func offlineTargetsSection(accentFg: Color) -> some View {

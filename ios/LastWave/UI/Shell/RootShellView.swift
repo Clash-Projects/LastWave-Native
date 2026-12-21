@@ -105,29 +105,46 @@ public struct RootShellView: View {
                         .font(.title3)
                         .foregroundStyle(theme.accentOnSurface)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(clip.label).font(.caption.weight(.bold))
-                        Text(clip.rawURL).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        Text(clip.label)
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                        Text(clip.rawURL)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
                     }
                     Spacer(minLength: 4)
-                    Button("Open") {
+                    Button {
                         UIHaptics.firmTap()
                         player.acceptClipboardLink()
+                    } label: {
+                        Text("Open")
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .foregroundStyle(theme.accent.contrastingForeground)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
+                            .background(theme.accent, in: Capsule())
+                            .frame(minHeight: 36)
+                            .contentShape(Capsule())
                     }
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(theme.accent.contrastingForeground)
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(theme.accent, in: Capsule())
-                    .buttonStyle(.plain)
+                    .pressScaleFeedback(scale: 0.94)
+                    .accessibilityLabel("Open copied \(clip.label)")
                     Button {
                         UIHaptics.softTap()
                         player.dismissClipboardLink()
                     } label: {
                         Image(systemName: "xmark")
-                            .font(.caption.weight(.bold))
+                            .font(.caption2.weight(.bold))
                             .foregroundStyle(.secondary)
-                            .frame(width: 28, height: 28)
+                            .frame(width: 26, height: 26)
+                            .background(theme.subtleFill, in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .pressScaleFeedback(scale: 0.90)
+                    .accessibilityLabel("Dismiss copied link")
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
@@ -148,15 +165,23 @@ public struct RootShellView: View {
                         .multilineTextAlignment(.center)
                         .lineLimit(2)
                     if let undoLabel = player.toastUndoLabel {
-                        Button(undoLabel) {
+                        Button {
                             UIHaptics.selection()
                             player.triggerUndo()
+                        } label: {
+                            Text(undoLabel)
+                                .font(.caption.weight(.bold))
+                                .lineLimit(1)
+                                .foregroundStyle(theme.accentOnSurface)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(theme.accent.opacity(0.18), in: Capsule())
+                                .overlay(Capsule().strokeBorder(theme.accentOnSurface.opacity(0.26), lineWidth: 0.7))
+                                .frame(minHeight: 34)
+                                .contentShape(Capsule())
                         }
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(theme.accentOnSurface)
-                        .padding(.horizontal, 8).padding(.vertical, 4)
-                        .background(theme.accent.opacity(0.18), in: Capsule())
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.94)
+                        .accessibilityLabel(undoLabel)
                     }
                 }
                 .padding(.horizontal, 16)

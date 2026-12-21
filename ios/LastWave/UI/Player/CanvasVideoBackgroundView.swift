@@ -16,6 +16,7 @@ public struct CanvasVideoBackgroundView: UIViewRepresentable {
         view.backgroundColor = .clear
         view.alpha = 0
         view.playerLayer.videoGravity = .resizeAspectFill
+        view.playerLayer.needsDisplayOnBoundsChange = true
         context.coordinator.load(url: url, into: view, reduceMotion: reduceMotion)
         return view
     }
@@ -58,8 +59,12 @@ public struct CanvasVideoBackgroundView: UIViewRepresentable {
             } else {
                 player.play()
             }
-            UIView.animate(withDuration: 0.35) {
+            if reduceMotion {
                 view.alpha = 1
+            } else {
+                UIView.animate(withDuration: 0.42, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
+                    view.alpha = 1
+                }
             }
         }
 
