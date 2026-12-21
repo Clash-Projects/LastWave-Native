@@ -79,6 +79,7 @@ private fun SkinAppBackdrop(skin: Skin, bg: SkinBackground) {
     val fill = Modifier.fillMaxSize()
     when (bg.type) {
         SkinBackgroundType.DEFAULT -> Unit
+        SkinBackgroundType.SHADER -> SkinShaderBox(skin, bg.shader, fill) {}
         SkinBackgroundType.COLOR -> bg.color?.let { Box(fill.background(it.toColor())) }
         SkinBackgroundType.GRADIENT -> if (bg.colors.isNotEmpty()) Box(fill.background(remember(bg) { skinGradient(bg.colors, bg.angle) }))
         SkinBackgroundType.IMAGE -> remember(skin, bg.image) { skin.file(bg.image) }?.let { image ->
