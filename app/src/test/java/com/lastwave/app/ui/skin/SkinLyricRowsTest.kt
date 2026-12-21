@@ -28,7 +28,33 @@ class SkinLyricRowsTest {
         assertThat(first["line"]).isEqualTo("hello again")
         assertThat(first["word"]).isEqualTo("again")
         val last = rows.tokens(9_000, withWord = true)
-        assertThat(last).isEqualTo(mapOf("line" to "second", "nextline" to "", "prevline" to "hello again", "word" to ""))
+        assertThat(last).isEqualTo(mapOf("line" to "second", "nextline" to "", "prevline" to "hello again", "word" to "", "translation" to ""))
+    }
+
+    @Test fun singingIsOnlyInsideALine() {
+        val rows = lyricRows(LyricsUiState.Success(lines, isSynced = true))!!
+        assertThat(rows.singing(500)).isFalse()
+        assertThat(rows.singing(1_500)).isTrue()
+        // The first line ends at 2 s and the second starts at 3 s.
+        assertThat(rows.singing(2_500)).isFalse()
+        assertThat(rows.singing(3_200)).isTrue()
+        assertThat(rows.singing(9_000)).isFalse()
+    }
+
+    @Test fun translationFollowsTheSungLine() {
+        val rows = lyricRows(LyricsUiState.Success(lines, isSynced = true))!!
+        val translated = listOf("hola otra vez", "segunda")
+        assertThat(rows.tokens(1_500, withWord = false, translated)["translation"]).isEqualTo("hola otra vez")
+        assertThat(rows.tokens(3_200, withWord = false, translated)["translation"]).isEqualTo("segunda")
+        assertThat(rows.tokens(3_200, withWord = false)["translation"]).isEmpty()
+    }
+
+    @Test fun eachWordKnowsWhetherItIsSung() {
+        assertThat(wordStage(index = 0, current = 2, progress = 0f)).isEqualTo(-1)
+        assertThat(wordStage(index = 2, current = 2, progress = 0.4f)).isEqualTo(0)
+        assertThat(wordStage(index = 2, current = 2, progress = 1f)).isEqualTo(-1)
+        assertThat(wordStage(index = 3, current = 2, progress = 0f)).isEqualTo(1)
+        assertThat(wordStage(index = 0, current = -1, progress = 0f)).isEqualTo(1)
     }
 
     @Test fun plainLyricsHaveRowsButNoCurrentLine() {
