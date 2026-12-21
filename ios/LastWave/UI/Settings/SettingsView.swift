@@ -44,7 +44,13 @@ public struct SettingsView: View {
                 LabeledContent("Active Device", value: spec.marketingName)
                 LabeledContent("Hardware", value: "\(spec.chip) · \(spec.screenBadge)")
                     .font(.caption)
-                Button("Switch Device / Re-run Onboarding") {
+                NavigationLink {
+                    DevicePickerView(theme: theme)
+                } label: {
+                    Label("Change Apple Device", systemImage: spec.family == .iPad ? "ipad" : "iphone")
+                        .foregroundStyle(accentFg)
+                }
+                Button("Re-run Setup Onboarding") {
                     UIHaptics.tap()
                     showOnboarding = true
                 }
@@ -303,6 +309,11 @@ public struct SettingsView: View {
             .listRowBackground(theme.surface)
 
             Section("Audio Engine & Hi-Res") {
+                Picker("Streaming Start Mode", selection: Bindable(settings).playbackStreamMode) {
+                    ForEach(PlaybackStreamMode.allCases) { m in Text(m.label).tag(m) }
+                }
+                .onChange(of: settings.playbackStreamMode) { _, _ in UIHaptics.selection() }
+                Text(settings.playbackStreamMode.subtitle).font(.caption).foregroundStyle(.secondary)
                 Toggle("Preferred Hi-Res DAC Output", isOn: Bindable(settings).preferredHiResOutput)
                     .tint(accentFg)
                     .onChange(of: settings.preferredHiResOutput) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }

@@ -6,6 +6,7 @@ public struct SearchView: View {
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
 
     let theme: ResolvedTheme
     @State private var query = ""
@@ -28,7 +29,7 @@ public struct SearchView: View {
     public var body: some View {
         List {
             filterBar
-                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 6, leading: deviceProfile.horizontalPadding, bottom: 8, trailing: deviceProfile.horizontalPadding))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
 
@@ -179,11 +180,12 @@ public struct SearchView: View {
                 }
             }
 
+            let chipCols = Array(repeating: GridItem(.flexible(), spacing: 8), count: max(2, deviceProfile.gridColumns))
             if library.searchHistory.isEmpty {
                 Text("Explore moods or jump back in:")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 8) {
+                LazyVGrid(columns: chipCols, alignment: .leading, spacing: 8) {
                     let seeds: [String] = player.homeMoodChips.isEmpty
                         ? ["Lo-Fi", "Workout", "Acoustic", "Indie", "Hip-Hop", "Ambient"]
                         : player.homeMoodChips.prefix(8).map(\.title)
@@ -206,7 +208,7 @@ public struct SearchView: View {
                     }
                 }
             } else {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 120), spacing: 8)], alignment: .leading, spacing: 8) {
+                LazyVGrid(columns: chipCols, alignment: .leading, spacing: 8) {
                     ForEach(library.searchHistory, id: \.self) { item in
                         Button {
                             UIHaptics.tap()
@@ -227,7 +229,7 @@ public struct SearchView: View {
                 }
             }
         }
-        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 10, trailing: 16))
+        .listRowInsets(EdgeInsets(top: 6, leading: deviceProfile.horizontalPadding, bottom: 10, trailing: deviceProfile.horizontalPadding))
         .listRowSeparator(.hidden)
         .listRowBackground(Color.clear)
     }

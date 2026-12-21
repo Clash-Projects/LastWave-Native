@@ -69,6 +69,7 @@ public final class PlayerStore {
     private var sleepTimerSavedVolume: Float?
     private var playRequestId: Int = 0
     private var activePlayTask: Task<Void, Never>?
+    private var resolvedStreamCache: [String: (stream: ResolvedAudioStream, expiresAt: Date)] = [:]
     private var scrobbledTrackId: String?
     private var lastLiveActivitySync = Date.distantPast
     private var playbackStartedAt = Date()
@@ -260,10 +261,11 @@ public final class PlayerStore {
 
     // MARK: - Transport
 
-    public func playTrack(_ track: PlayableTrack, queue: [PlayableTrack]? = nil, sourceLabel: String = "LastWave", startAtMs: Int64 = 0) {
+    public func playTrack(_ track: PlayableTrack, queue: [PlayableTrack]? = nil, sourceLabel: String = "LastWave", startAtMs: Int64 = 0, forceFreshResolve: Bool = false) {
         activePlayTask?.cancel()
         playRequestId &+= 1
         let myRequestId = playRequestId
+        let tapStart = ProcessInfo.processInfo.systemUptime
         restoredColdSession = false
         if let queue, !queue.isEmpty {
             state.queue = queue
@@ -282,19 +284,35 @@ public final class PlayerStore {
             ? settings.podcastPlaybackSpeed
             : settings.musicPlaybackSpeed
         engine.setSpeedAndPitch(speed: targetSpeed, pitchSemitones: state.pitchSemitones)
+
+        let preferInstant: Bool
+        switch settings.playbackStreamMode {
+        case .instantAVPlayer:
+            preferInstant = true
+        case .fullDSPEngine:
+            preferInstant = false
+        case .auto:
+            preferInstant = !(settings.equalizer.enabled || settings.equalizer.studioMasterClarityEnabled || settings.musicHaptics.enabled)
+        }
+
+        // Kick off SponsorBlock in parallel so it never blocks audio start.
+        if !settings.offlineOnlyMode, settings.sponsorBlockEnabled, let vid = track.videoId {
+            Task { [weak self] in
+                let segs = await SponsorBlockClient.shared.fetchSegments(videoId: vid)
+                guard let self, self.playRequestId == myRequestId else { return }
+                self.activeSponsorSegments = segs
+                if let intro = segs.first(where: { $0.category == "music_offtopic" && $0.startSeconds <= 2.5 && $0.endSeconds > $0.startSeconds }),
+                   self.state.positionMs < 2_500 {
+                    self.skippedSegmentStarts.insert(Int(intro.startSeconds))
+                    self.engine.seek(toMs: Int64(intro.endSeconds * 1000.0))
+                }
+            }
+        }
+
         activePlayTask = Task {
             do {
-                var startMs: Int64 = max(0, startAtMs)
-                if !settings.offlineOnlyMode, settings.sponsorBlockEnabled, let vid = track.videoId {
-                    let segs = await SponsorBlockClient.shared.fetchSegments(videoId: vid)
-                    guard myRequestId == playRequestId, !Task.isCancelled else { return }
-                    activeSponsorSegments = segs
-                    if let intro = segs.first(where: { $0.category == "music_offtopic" && $0.startSeconds <= 2.5 && $0.endSeconds > $0.startSeconds }) {
-                        startMs = Int64((intro.endSeconds - intro.startSeconds) * 1000.0)
-                        skippedSegmentStarts.insert(Int(intro.startSeconds))
-                    }
-                }
-
+                let startMs: Int64 = max(0, startAtMs)
+                let cacheKey = "\(track.id)|\(settings.qualityTier.rawValue)"
                 let resolved: ResolvedAudioStream
                 if let local = library.localDownload(for: track), FileManager.default.fileExists(atPath: local.filePath) {
                     let url = URL(fileURLWithPath: local.filePath)
@@ -306,19 +324,39 @@ public final class PlayerStore {
                         isLossless: local.isLossless, sourceName: "Offline Download",
                         videoId: track.videoId, isHLS: false, isLocalFile: true
                     )
+                } else if !forceFreshResolve, let tempCached = LastWaveAudioEngine.cachedLocalURL(forTrackId: track.id) {
+                    let ext = tempCached.pathExtension.lowercased()
+                    resolved = ResolvedAudioStream(
+                        url: tempCached, mimeType: ext == "flac" ? "audio/flac" : "audio/mp4",
+                        codec: ext.isEmpty ? "m4a" : ext,
+                        durationMs: track.durationMs,
+                        isLossless: ext == "flac" || ext == "wav" || ext == "alac",
+                        sourceName: "Stream Cache",
+                        videoId: track.videoId, isHLS: false, isLocalFile: true
+                    )
                 } else if settings.offlineOnlyMode {
                     state.isBuffering = false
                     state.error = "Offline-Only Mode is enabled"
                     showToast("Offline-Only Mode: download this track first")
                     return
+                } else if !forceFreshResolve, let cached = resolvedStreamCache[cacheKey], cached.expiresAt > Date() {
+                    resolved = cached.stream
                 } else {
-                    resolved = try await LosslessMusicService.shared.resolveBestStream(
+                    let fresh = try await LosslessMusicService.shared.resolveBestStream(
                         for: track,
                         tier: settings.qualityTier,
                         addons: settings.addons,
                         raceMode: settings.addonRaceEnabled,
                         isDownload: false
                     )
+                    resolved = fresh
+                    if !fresh.isLocalFile {
+                        resolvedStreamCache[cacheKey] = (fresh, Date().addingTimeInterval(600))
+                        if resolvedStreamCache.count > 24 {
+                            let now = Date()
+                            resolvedStreamCache = resolvedStreamCache.filter { $0.value.expiresAt > now }
+                        }
+                    }
                 }
                 guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 lastResolvedStream = resolved
@@ -328,16 +366,14 @@ public final class PlayerStore {
                 state.isLossless = resolved.isLossless
                 state.bitDepth = resolved.bitDepth
                 state.samplingRateKHz = resolved.samplingRateKHz
-                saveSession()
-                DiagnosticsLog.shared.record(.stream, .info, "\(track.title) -> \(resolved.sourceName) \(resolved.codec ?? "?") \(resolved.isLossless ? "Lossless" : "\(resolved.bitrateKbps ?? 0)k")")
 
                 do {
-                    try await engine.playResolved(track: track, stream: resolved, startMs: startMs)
+                    try await engine.playResolved(track: track, stream: resolved, startMs: startMs, preferInstantStream: preferInstant, allowStreamCache: !forceFreshResolve)
                 } catch is CancellationError {
                     return
                 } catch {
                     guard myRequestId == playRequestId, !Task.isCancelled else { return }
-                    // If Lossless Addon or first InnerTube client fails (e.g., 403/fMP4/WebM), auto-fallback to fresh InnerTube M4A/HLS
+                    resolvedStreamCache.removeValue(forKey: cacheKey)
                     if let vid = track.videoId, !vid.isEmpty, !resolved.isLocalFile {
                         await retryWithInnerTubeFallback(track: track, previousError: error.localizedDescription, requestId: myRequestId)
                     } else {
@@ -345,20 +381,36 @@ public final class PlayerStore {
                     }
                 }
                 guard myRequestId == playRequestId, !Task.isCancelled else { return }
-                if !settings.offlineOnlyMode {
-                    await LastFmClient.shared.updateNowPlaying(track: track)
-                    await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
-                }
-                guard myRequestId == playRequestId, !Task.isCancelled else { return }
-                await refreshLyrics()
-                guard myRequestId == playRequestId, !Task.isCancelled else { return }
-                await refreshCanvas()
-                guard myRequestId == playRequestId, !Task.isCancelled else { return }
+                let elapsedMs = Int((ProcessInfo.processInfo.systemUptime - tapStart) * 1000.0)
+                DiagnosticsLog.shared.record(.stream, .info, "\(track.title) -> \(resolved.sourceName) \(resolved.codec ?? "?") in \(elapsedMs)ms")
+
+                saveSession()
                 applyAutomixSettings()
-                if !settings.offlineOnlyMode { await prefetchNextTrack() }
-                guard myRequestId == playRequestId, !Task.isCancelled else { return }
+
+                // Fan out secondary network work in parallel so Next/Lyrics/Canvas never stall.
+                Task { [weak self] in
+                    guard let self, self.playRequestId == myRequestId else { return }
+                    await self.refreshLyrics()
+                }
+                Task { [weak self] in
+                    guard let self, self.playRequestId == myRequestId else { return }
+                    await self.refreshCanvas()
+                }
+                if !settings.offlineOnlyMode {
+                    Task { [weak self] in
+                        guard let self, self.playRequestId == myRequestId else { return }
+                        await self.prefetchNextTrack()
+                    }
+                    Task {
+                        await LastFmClient.shared.updateNowPlaying(track: track)
+                        await DiscordPresenceClient.shared.update(state: self.state, enabled: self.settings.discordPresenceEnabled, showWhenPaused: self.settings.discordShowWhenPaused)
+                    }
+                }
                 lastLiveActivitySync = Date()
-                await syncLiveActivityAndWidgets()
+                Task { [weak self] in
+                    guard let self, self.playRequestId == myRequestId else { return }
+                    await self.syncLiveActivityAndWidgets()
+                }
             } catch is CancellationError {
                 return
             } catch {
@@ -474,7 +526,7 @@ public final class PlayerStore {
         showToast("Audio quality: \(tier.label)")
         if reloadCurrent, let cur = state.current {
             let pos = state.positionMs
-            playTrack(cur, queue: state.queue, sourceLabel: state.sourceLabel, startAtMs: pos)
+            playTrack(cur, queue: state.queue, sourceLabel: state.sourceLabel, startAtMs: pos, forceFreshResolve: true)
         }
     }
     public func setABLoopStart() {
@@ -876,9 +928,19 @@ public final class PlayerStore {
         let nextIdx = state.currentIndex + 1
         guard state.queue.indices.contains(nextIdx) else { return }
         let next = state.queue[nextIdx]
-        guard let resolved = try? await LosslessMusicService.shared.resolveBestStream(
-            for: next, tier: settings.qualityTier, addons: settings.addons, raceMode: settings.addonRaceEnabled
-        ) else { return }
+        let cacheKey = "\(next.id)|\(settings.qualityTier.rawValue)"
+        let resolved: ResolvedAudioStream
+        if let cached = resolvedStreamCache[cacheKey], cached.expiresAt > Date() {
+            resolved = cached.stream
+        } else {
+            guard let fresh = try? await LosslessMusicService.shared.resolveBestStream(
+                for: next, tier: settings.qualityTier, addons: settings.addons, raceMode: settings.addonRaceEnabled
+            ) else { return }
+            resolved = fresh
+            if !fresh.isLocalFile {
+                resolvedStreamCache[cacheKey] = (fresh, Date().addingTimeInterval(600))
+            }
+        }
         await engine.queueNext(track: next, streamURL: resolved.url, headers: resolved.requestHeaders, isHLS: resolved.isHLS)
     }
 

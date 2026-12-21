@@ -6,6 +6,7 @@ public struct HomeView: View {
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
     @ScaledMetric(relativeTo: .body) private var quickPickHeight: CGFloat = 66
 
     let theme: ResolvedTheme
@@ -55,7 +56,7 @@ public struct HomeView: View {
                     }
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, deviceProfile.horizontalPadding)
             .padding(.top, 8)
             .padding(.bottom, bottomClearance)
         }
@@ -245,6 +246,7 @@ public struct HomeView: View {
     private func quickPicksCompactGrid(_ shelf: HomeShelfModel) -> some View {
         let queue = shelf.items.compactMap { $0.toPlayableTrack() }
         let rowHeight = max(62, quickPickHeight)
+        let cardW: CGFloat = deviceProfile.isPad ? 292 : (deviceProfile.spec.logicalWidthPt <= 375 ? 252 : 274)
         let rows = [GridItem(.fixed(rowHeight), spacing: 10), GridItem(.fixed(rowHeight), spacing: 10)]
         let accentFg = theme.accentOnSurface
 
@@ -285,7 +287,7 @@ public struct HomeView: View {
                                     .foregroundStyle(accentFg)
                             }
                             .padding(.horizontal, 10)
-                            .frame(width: 274, height: rowHeight)
+                            .frame(width: cardW, height: rowHeight)
                             .background(theme.surface.opacity(0.94), in: RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: LastWaveRadius.row, style: .continuous)
@@ -362,57 +364,76 @@ public struct HomeView: View {
 
     private func shelfSection(_ shelf: HomeShelfModel) -> some View {
         let accentFg = theme.accentOnBackground
+        let cardSide: CGFloat = deviceProfile.spec.logicalWidthPt <= 375 ? 136 : 148
         return VStack(alignment: .leading, spacing: 12) {
             Text(shelf.title)
                 .font(.title3.bold())
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(shelf.items) { item in
-                        let isPlayingItem = item.videoId != nil && player.state.current?.videoId == item.videoId
-                        Button {
-                            UIHaptics.tap()
-                            if let track = item.toPlayableTrack() {
-                                let queue = shelf.items.compactMap { $0.toPlayableTrack() }
-                                player.playTrack(track, queue: queue, sourceLabel: shelf.title)
-                            }
-                        } label: {
-                            VStack(alignment: .leading, spacing: 8) {
-                                AsyncImage(url: item.artworkURL.flatMap(URL.init)) { phase in
-                                    if let img = phase.image {
-                                        img.resizable().aspectRatio(contentMode: .fill)
-                                    } else {
-                                        RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium).fill(theme.surfaceElevated)
-                                            .overlay(Image(systemName: "music.note").foregroundStyle(.secondary))
-                                    }
-                                }
-                                .frame(width: 148, height: 148)
-                                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous)
-                                        .strokeBorder(isPlayingItem ? accentFg.opacity(0.6) : theme.hairlineBorder, lineWidth: isPlayingItem ? 1.5 : 0.7)
-                                )
-                                .shadow(color: .black.opacity(theme.isDark ? 0.28 : 0.08), radius: 10, y: 5)
-
-                                Text(item.title)
-                                    .font(.subheadline.weight(.semibold))
-                                    .lineLimit(1)
-                                    .foregroundStyle(isPlayingItem ? accentFg : .primary)
-                                Text(item.subtitle)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                            .frame(width: 148, alignment: .leading)
-                        }
-                        .pressScaleFeedback(scale: 0.96)
-                        .accessibilityLabel("\(item.title) by \(item.subtitle)")
-                        .contextMenu {
-                            if let track = item.toPlayableTrack() {
-                                trackContextMenu(track)
-                            }
+            if deviceProfile.isPad {
+                let cols = Array(repeating: GridItem(.flexible(), spacing: 14), count: max(2, deviceProfile.gridColumns))
+                LazyVGrid(columns: cols, spacing: 16) {
+                    ForEach(shelf.items.prefix(max(4, deviceProfile.gridColumns * 2))) { item in
+                        shelfItemCard(item, shelf: shelf, cardWidth: nil, accentFg: accentFg)
+                    }
+                }
+            } else {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 14) {
+                        ForEach(shelf.items) { item in
+                            shelfItemCard(item, shelf: shelf, cardWidth: cardSide, accentFg: accentFg)
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private func shelfItemCard(_ item: HomeItemModel, shelf: HomeShelfModel, cardWidth: CGFloat?, accentFg: Color) -> some View {
+        let isPlayingItem = item.videoId != nil && player.state.current?.videoId == item.videoId
+        return Button {
+            UIHaptics.tap()
+            if let track = item.toPlayableTrack() {
+                let queue = shelf.items.compactMap { $0.toPlayableTrack() }
+                player.playTrack(track, queue: queue, sourceLabel: shelf.title)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                Color.clear
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(width: cardWidth, height: cardWidth)
+                    .overlay {
+                        AsyncImage(url: item.artworkURL.flatMap(URL.init)) { phase in
+                            if let img = phase.image {
+                                img.resizable().aspectRatio(contentMode: .fill)
+                            } else {
+                                theme.surfaceElevated
+                                    .overlay(Image(systemName: "music.note").foregroundStyle(.secondary))
+                            }
+                        }
+                    }
+                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous)
+                        .strokeBorder(isPlayingItem ? accentFg.opacity(0.6) : theme.hairlineBorder, lineWidth: isPlayingItem ? 1.5 : 0.7)
+                )
+                .shadow(color: .black.opacity(theme.isDark ? 0.28 : 0.08), radius: 10, y: 5)
+
+                Text(item.title)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                    .foregroundStyle(isPlayingItem ? accentFg : .primary)
+                Text(item.subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .frame(width: cardWidth, alignment: .leading)
+            .frame(maxWidth: cardWidth == nil ? .infinity : nil, alignment: .leading)
+        }
+        .pressScaleFeedback(scale: 0.96)
+        .accessibilityLabel("\(item.title) by \(item.subtitle)")
+        .contextMenu {
+            if let track = item.toPlayableTrack() {
+                trackContextMenu(track)
             }
         }
     }

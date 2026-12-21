@@ -31,7 +31,7 @@ public struct FullPlayerView: View {
 
     public var body: some View {
         GeometryReader { geo in
-            let isSplit = geo.size.width > geo.size.height && geo.size.width >= 540
+            let isSplit = (geo.size.width > geo.size.height) && (deviceProfile.prefersSideBySidePlayer || geo.size.width >= 540)
             let isCompactHeight = geo.size.height < 500
 
             ZStack {
@@ -85,7 +85,7 @@ public struct FullPlayerView: View {
                     splitLayout(size: geo.size, isCompactHeight: isCompactHeight)
                         .frame(width: geo.size.width, height: geo.size.height)
                 } else {
-                    portraitLayout(maxWidth: geo.size.width)
+                    portraitLayout(maxSize: geo.size)
                         .frame(width: geo.size.width, height: geo.size.height)
                 }
             }
@@ -118,58 +118,66 @@ public struct FullPlayerView: View {
         )
     }
 
-    private func portraitLayout(maxWidth: CGFloat) -> some View {
-        let artMax = min(deviceProfile.artworkMaxSize, max(200, maxWidth - (deviceProfile.horizontalPadding * 2 + 16)))
-        return VStack(spacing: 14) {
-            topBar(compact: false)
+    private func portraitLayout(maxSize: CGSize) -> some View {
+        let isShortPhone = maxSize.height < 690
+        let heightBound = isShortPhone ? maxSize.height * 0.36 : maxSize.height * 0.44
+        let artMax = min(deviceProfile.artworkMaxSize, max(196, min(maxSize.width - (deviceProfile.horizontalPadding * 2 + 16), heightBound)))
+        let controlsCap: CGFloat = deviceProfile.isPad ? 540 : .infinity
+
+        return VStack(spacing: isShortPhone ? 8 : 14) {
+            topBar(compact: isShortPhone)
 
             if showLyrics {
                 SyncedLyricsView(theme: theme) { showLyricShare = true }
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: deviceProfile.isPad ? 680 : .infinity, maxHeight: .infinity)
             } else if isCanvasShowing && !showArtworkOverCanvas {
                 canvasOpenStage
             } else {
-                artworkStage(maxDimension: artMax, horizontalPadding: 24)
+                artworkStage(maxDimension: artMax, horizontalPadding: deviceProfile.horizontalPadding + 4)
             }
 
-            trackInfoAndBadges(compact: false)
+            VStack(spacing: isShortPhone ? 8 : 12) {
+                trackInfoAndBadges(compact: isShortPhone)
 
-            if settings.spectrumVisualizerEnabled && !showLyrics {
-                SpectrumVisualizerView(
-                    levels: player.spectrumLevels,
+                if settings.spectrumVisualizerEnabled && !showLyrics {
+                    SpectrumVisualizerView(
+                        levels: player.spectrumLevels,
+                        accent: theme.accent,
+                        secondary: theme.secondary,
+                        isPlaying: player.state.isPlaying,
+                        overCanvas: isCanvasShowing
+                    )
+                    .padding(.horizontal, deviceProfile.horizontalPadding + 4)
+                }
+
+                WavyProgressBar(
+                    progress: player.state.progressFraction,
+                    durationMs: player.state.durationMs,
+                    positionMs: player.state.positionMs,
+                    isPlaying: player.state.isPlaying,
                     accent: theme.accent,
                     secondary: theme.secondary,
-                    isPlaying: player.state.isPlaying
-                )
-                .padding(.horizontal, deviceProfile.horizontalPadding + 4)
+                    sponsorMarkers: player.sponsorMarkerFractions
+                ) { frac in
+                    player.seek(toFraction: frac)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.horizontal, isShortPhone ? deviceProfile.horizontalPadding : 20)
+
+                transportControls(compact: isShortPhone)
+
+                bottomDeckBar(compact: isShortPhone)
             }
-
-            WavyProgressBar(
-                progress: player.state.progressFraction,
-                durationMs: player.state.durationMs,
-                positionMs: player.state.positionMs,
-                isPlaying: player.state.isPlaying,
-                accent: theme.accent,
-                secondary: theme.secondary,
-                sponsorMarkers: player.sponsorMarkerFractions
-            ) { frac in
-                player.seek(toFraction: frac)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 20)
-
-            transportControls(compact: false)
-
-            bottomDeckBar(compact: false)
+            .frame(maxWidth: controlsCap)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.top, 8)
-        .padding(.bottom, 16)
+        .padding(.top, isShortPhone ? 4 : 8)
+        .padding(.bottom, isShortPhone ? 8 : 16)
     }
 
     private func splitLayout(size: CGSize, isCompactHeight: Bool) -> some View {
-        let leftWidth = min(max(220, size.width * 0.42), 360)
-        let artMaxDim = max(148, min(340, size.height - (isCompactHeight ? (showLyrics ? 150 : 98) : 164)))
+        let leftWidth = min(max(220, size.width * (deviceProfile.isPad ? 0.44 : 0.42)), deviceProfile.isPad ? 460 : 360)
+        let artMaxDim = max(148, min(deviceProfile.artworkMaxSize, size.height - (isCompactHeight ? (showLyrics ? 150 : 98) : 164)))
 
         return VStack(spacing: isCompactHeight ? 6 : 12) {
             topBar(compact: isCompactHeight)
@@ -237,6 +245,16 @@ public struct FullPlayerView: View {
                     } else {
                         Spacer(minLength: 0)
                         trackInfoAndBadges(compact: isCompactHeight)
+                        if settings.spectrumVisualizerEnabled && !isCompactHeight {
+                            SpectrumVisualizerView(
+                                levels: player.spectrumLevels,
+                                accent: theme.accent,
+                                secondary: theme.secondary,
+                                isPlaying: player.state.isPlaying,
+                                overCanvas: isCanvasShowing
+                            )
+                            .padding(.horizontal, 8)
+                        }
                         WavyProgressBar(
                             progress: player.state.progressFraction,
                             durationMs: player.state.durationMs,

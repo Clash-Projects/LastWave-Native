@@ -6,37 +6,68 @@ public struct SpectrumVisualizerView: View {
     let accent: Color
     let secondary: Color
     let isPlaying: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var overCanvas: Bool = false
 
-    public init(levels: [Float], accent: Color, secondary: Color, isPlaying: Bool) {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
+
+    public init(levels: [Float], accent: Color, secondary: Color, isPlaying: Bool, overCanvas: Bool = false) {
         self.levels = levels
         self.accent = accent
         self.secondary = secondary
         self.isPlaying = isPlaying
+        self.overCanvas = overCanvas
     }
 
     public var body: some View {
         let count = max(1, levels.count)
-        HStack(alignment: .bottom, spacing: 3) {
+        let spacing: CGFloat = deviceProfile.isPad ? 4 : 2.5
+        let barHeight: CGFloat = deviceProfile.artworkMaxSize <= 250 ? 20 : 26
+        let topCol = overCanvas ? Color.white.mixed(with: accent, fraction: 0.45) : accent
+        let bottomCol = overCanvas ? accent.opacity(0.82) : secondary.opacity(0.78)
+
+        HStack(alignment: .bottom, spacing: spacing) {
             ForEach(0..<count, id: \.self) { i in
                 let raw = CGFloat(levels.indices.contains(i) ? levels[i] : 0)
-                let heightFrac = isPlaying ? max(0.10, min(1.0, raw)) : 0.10
-                let mix = Double(i) / Double(max(1, count - 1))
+                let clamped = isPlaying ? max(0.08, min(1.0, raw)) : 0.08
+                let norm = Double(i) / Double(max(1, count - 1))
+                let centerWeight = 0.48 + 0.52 * (1.0 - abs(norm - 0.5) * 1.35)
+                let barOpacity = isPlaying ? centerWeight : (overCanvas ? 0.28 : 0.20)
+
                 Capsule()
                     .fill(
                         LinearGradient(
-                            colors: [accent.opacity(0.92), secondary.opacity(0.75)],
+                            colors: [topCol.opacity(0.95), bottomCol],
                             startPoint: .top,
                             endPoint: .bottom
                         )
-                        .opacity(isPlaying ? (0.45 + 0.55 * (1.0 - abs(mix - 0.5))) : 0.25)
+                        .opacity(barOpacity)
                     )
                     .frame(maxWidth: .infinity)
-                    .frame(height: 22 * heightFrac)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.08), value: heightFrac)
+                    .frame(height: max(2.5, barHeight * clamped))
+                    .shadow(
+                        color: (!reduceMotion && isPlaying && raw > 0.35)
+                            ? (overCanvas ? Color.black.opacity(0.45) : accent.opacity(0.32))
+                            : .clear,
+                        radius: overCanvas ? 3 : 4,
+                        y: 1
+                    )
+                    .animation(
+                        reduceMotion ? nil : .easeOut(duration: isPlaying ? 0.08 : 0.28),
+                        value: clamped
+                    )
             }
         }
-        .frame(height: 24, alignment: .bottom)
+        .frame(height: barHeight, alignment: .bottom)
+        .padding(.horizontal, overCanvas ? 8 : 0)
+        .padding(.vertical, overCanvas ? 4 : 0)
+        .background {
+            if overCanvas {
+                Capsule()
+                    .fill(Color.black.opacity(0.24))
+                    .overlay(Capsule().strokeBorder(Color.white.opacity(0.12), lineWidth: 0.6))
+            }
+        }
         .accessibilityHidden(true)
     }
 }

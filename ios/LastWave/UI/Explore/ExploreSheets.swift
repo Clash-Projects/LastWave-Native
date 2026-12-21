@@ -156,6 +156,7 @@ public struct MoodsAndReleasesView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(LibraryStore.self) private var library
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
     let theme: ResolvedTheme
 
     @State private var groups: [InnerTubeAPI.MoodGroup] = []
@@ -215,7 +216,7 @@ public struct MoodsAndReleasesView: View {
                     ForEach(groups) { group in
                         VStack(alignment: .leading, spacing: 10) {
                             Text(group.title).font(.title3.bold())
-                            LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: max(2, deviceProfile.gridColumns)), spacing: 10) {
                                 ForEach(group.tiles) { tile in
                                     NavigationLink {
                                         MoodCategoryView(tile: tile, theme: theme)

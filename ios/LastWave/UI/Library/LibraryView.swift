@@ -6,6 +6,7 @@ public struct LibraryView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.lastWaveBottomClearance) private var bottomClearance
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
 
     let theme: ResolvedTheme
     var onOpenEQ: () -> Void
@@ -41,7 +42,7 @@ public struct LibraryView: View {
                     }
                     .padding(.vertical, 2)
                 }
-                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 6, leading: deviceProfile.horizontalPadding, bottom: 6, trailing: deviceProfile.horizontalPadding))
                 .listRowBackground(Color.clear)
             }
 
@@ -77,7 +78,7 @@ public struct LibraryView: View {
                     .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
                 }
                 .pressScaleFeedback(scale: 0.98)
-                .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(EdgeInsets(top: 4, leading: deviceProfile.horizontalPadding, bottom: 8, trailing: deviceProfile.horizontalPadding))
                 .listRowBackground(Color.clear)
 
                 NavigationLink {
@@ -287,42 +288,62 @@ public struct LibraryView: View {
                     Text("Create a playlist or sync from Spotify / Apple Music.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                        .listRowBackground(theme.surface)
                 } else {
-                    ForEach(library.playlists) { pl in
-                        NavigationLink {
-                            PlaylistDetailView(title: pl.title, tracks: pl.tracks, playlistID: pl.id, theme: theme)
-                        } label: {
-                            HStack(spacing: 12) {
-                                AsyncImage(url: pl.tracks.first?.artworkURL.flatMap(URL.init)) { phase in
-                                    if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
-                                    else {
-                                        RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous)
-                                            .fill(theme.surfaceElevated)
-                                            .overlay(Image(systemName: "music.note.list").foregroundStyle(accentFg))
-                                    }
-                                }
-                                .frame(width: 44, height: 44)
-                                .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
+                    let cols = Array(repeating: GridItem(.flexible(), spacing: 12), count: max(2, deviceProfile.gridColumns))
+                    LazyVGrid(columns: cols, spacing: 12) {
+                        ForEach(library.playlists) { pl in
+                            NavigationLink {
+                                PlaylistDetailView(title: pl.title, tracks: pl.tracks, playlistID: pl.id, theme: theme)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Color.clear
+                                        .aspectRatio(1, contentMode: .fit)
+                                        .overlay {
+                                            AsyncImage(url: pl.tracks.first?.artworkURL.flatMap(URL.init)) { phase in
+                                                if let img = phase.image { img.resizable().aspectRatio(contentMode: .fill) }
+                                                else {
+                                                    theme.surfaceElevated
+                                                        .overlay(Image(systemName: "music.note.list").font(.title3).foregroundStyle(accentFg))
+                                                }
+                                            }
+                                        }
+                                        .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: LastWaveRadius.artworkMedium, style: .continuous)
+                                            .strokeBorder(theme.hairlineBorder, lineWidth: 0.7)
+                                    )
 
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(pl.title).font(.headline).lineLimit(1)
-                                    Text("\(pl.tracks.count) tracks · \(pl.subtitle.isEmpty ? pl.mode : pl.subtitle)")
+                                    Text(pl.title)
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                    Text("\(pl.tracks.count) tracks")
                                         .font(.caption.monospacedDigit())
                                         .foregroundStyle(.secondary)
                                         .lineLimit(1)
                                 }
+                                .padding(10)
+                                .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous)
+                                        .strokeBorder(theme.hairlineBorder, lineWidth: 0.7)
+                                )
                             }
-                            .frame(minHeight: 44)
-                        }
-                        .swipeActions {
-                            Button(role: .destructive) { UIHaptics.warning(); library.deletePlaylist(id: pl.id) } label: {
-                                Label("Delete", systemImage: "trash")
+                            .pressScaleFeedback(scale: 0.97)
+                            .contextMenu {
+                                Button("Delete Playlist", systemImage: "trash", role: .destructive) {
+                                    UIHaptics.warning()
+                                    library.deletePlaylist(id: pl.id)
+                                }
                             }
                         }
                     }
+                    .listRowInsets(EdgeInsets(top: 6, leading: deviceProfile.horizontalPadding, bottom: 8, trailing: deviceProfile.horizontalPadding))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
                 }
             }
-            .listRowBackground(theme.surface)
 
             if !library.history.isEmpty {
                 Section("Listening History") {

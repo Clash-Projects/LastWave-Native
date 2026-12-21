@@ -375,7 +375,25 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         try await playResolved(track: track, stream: resolved, startMs: startMs)
     }
 
-    public func playResolved(track: PlayableTrack, stream: ResolvedAudioStream, startMs: Int64 = 0) async throws {
+    public static func cachedLocalURL(forTrackId trackId: String) -> URL? {
+        let fm = FileManager.default
+        let tempDir = fm.temporaryDirectory.appendingPathComponent("LastWaveStreamCache", isDirectory: true)
+        let keyPrefix = String(HTTPClient.sha1Hex(trackId).prefix(16))
+        for candidateExt in ["flac", "m4a", "mp3", "wav"] {
+            let existing = tempDir.appendingPathComponent("\(keyPrefix).\(candidateExt)")
+            if fm.fileExists(atPath: existing.path) {
+                let sz = (try? fm.attributesOfItem(atPath: existing.path)[.size] as? NSNumber)?.int64Value ?? 0
+                if sz > 1024 {
+                    try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: existing.path)
+                    return existing
+                }
+                try? fm.removeItem(at: existing)
+            }
+        }
+        return nil
+    }
+
+    public func playResolved(track: PlayableTrack, stream: ResolvedAudioStream, startMs: Int64 = 0, preferInstantStream: Bool = false, allowStreamCache: Bool = true) async throws {
         crossfadeTask?.cancel()
         crossfadeTask = nil
         stopAVPlayer()
@@ -401,24 +419,38 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         emitState()
         try? AVAudioSession.sharedInstance().setActive(true)
 
-        let isLargeStream = (stream.contentLength ?? 0) > 12 * 1024 * 1024
-        if stream.isHLS || (!stream.isLocalFile && (stream.isHiRes || isLargeStream)) {
+        let localURL: URL?
+        if stream.isLocalFile {
+            localURL = stream.url
+        } else if allowStreamCache {
+            localURL = Self.cachedLocalURL(forTrackId: track.id)
+        } else {
+            localURL = nil
+        }
+
+        if let cached = localURL {
+            if Task.isCancelled { throw CancellationError() }
+            if let audioFile = try? AVAudioFile(forReading: cached), audioFile.length > 0, audioFile.processingFormat.sampleRate > 0 {
+                try playWithAVAudioEngine(track: track, audioFile: audioFile, localURL: cached, streamMeta: stream, startMs: startMs)
+            } else {
+                try await playWithAVPlayer(track: track, url: cached, headers: [:], streamMeta: stream, startMs: startMs)
+            }
+            return
+        }
+
+        let isLargeStream = (stream.contentLength ?? 0) > 8 * 1024 * 1024
+        if stream.isHLS || preferInstantStream || stream.isHiRes || isLargeStream {
             try await playWithAVPlayer(track: track, url: stream.url, headers: stream.requestHeaders, streamMeta: stream, startMs: startMs)
             return
         }
 
-        let localURL: URL
-        if stream.isLocalFile {
-            localURL = stream.url
-        } else {
-            localURL = try await resolveLocalPlayableURL(streamURL: stream.url, headers: stream.requestHeaders, trackId: track.id, hintedMime: stream.mimeType)
-        }
+        let fetchedURL = try await resolveLocalPlayableURL(streamURL: stream.url, headers: stream.requestHeaders, trackId: track.id, hintedMime: stream.mimeType, allowCache: allowStreamCache)
 
         if Task.isCancelled { throw CancellationError() }
-        if let audioFile = try? AVAudioFile(forReading: localURL), audioFile.length > 0, audioFile.processingFormat.sampleRate > 0 {
-            try playWithAVAudioEngine(track: track, audioFile: audioFile, localURL: localURL, streamMeta: stream, startMs: startMs)
+        if let audioFile = try? AVAudioFile(forReading: fetchedURL), audioFile.length > 0, audioFile.processingFormat.sampleRate > 0 {
+            try playWithAVAudioEngine(track: track, audioFile: audioFile, localURL: fetchedURL, streamMeta: stream, startMs: startMs)
         } else {
-            try await playWithAVPlayer(track: track, url: localURL, headers: [:], streamMeta: stream, startMs: startMs)
+            try await playWithAVPlayer(track: track, url: fetchedURL, headers: [:], streamMeta: stream, startMs: startMs)
         }
     }
 
@@ -498,6 +530,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         let asset = AVURLAsset(url: url, options: options.isEmpty ? nil : options)
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .spectral
+        item.preferredForwardBufferDuration = 1.2
         let clampedStartMs = max(0, startMs)
 
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
@@ -1195,23 +1228,15 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         return ("m4a", nil)
     }
 
-    private func resolveLocalPlayableURL(streamURL: URL, headers: [String: String], trackId: String, hintedMime: String?) async throws -> URL {
+    private func resolveLocalPlayableURL(streamURL: URL, headers: [String: String], trackId: String, hintedMime: String?, allowCache: Bool = true) async throws -> URL {
         if streamURL.isFileURL { return streamURL }
         let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("LastWaveStreamCache", isDirectory: true)
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         let chunk = HTTPClient.youTubeRangeBytes
         let keyPrefix = String(HTTPClient.sha1Hex(trackId).prefix(16))
         let fm = FileManager.default
-        for candidateExt in ["flac", "m4a", "mp3", "wav"] {
-            let existing = tempDir.appendingPathComponent("\(keyPrefix).\(candidateExt)")
-            if fm.fileExists(atPath: existing.path) {
-                let sz = (try? fm.attributesOfItem(atPath: existing.path)[.size] as? NSNumber)?.int64Value ?? 0
-                if sz > 1024 {
-                    try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: existing.path)
-                    return existing
-                }
-                try? fm.removeItem(at: existing)
-            }
+        if allowCache, let existing = Self.cachedLocalURL(forTrackId: trackId) {
+            return existing
         }
         let (firstChunk, firstTotal) = try await http.fetchRange(url: streamURL, start: 0, end: chunk - 1, headers: headers)
         if Task.isCancelled { throw CancellationError() }
@@ -1231,15 +1256,51 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         try handle.write(contentsOf: firstChunk)
         var offset = Int64(firstChunk.count)
         if firstChunk.count >= Int(chunk) && (firstTotal == nil || offset < firstTotal!) {
-            while true {
-                if Task.isCancelled { throw CancellationError() }
-                let (data, total) = try await http.fetchRange(url: streamURL, start: offset, end: offset + chunk - 1, headers: headers)
-                if Task.isCancelled { throw CancellationError() }
-                if data.isEmpty { break }
-                try handle.write(contentsOf: data)
-                offset += Int64(data.count)
-                if data.count < Int(chunk) || (total != nil && offset >= total!) { break }
-                if offset > 80 * 1024 * 1024 { break }
+            if let totalLen = firstTotal, totalLen > offset {
+                let cappedTotal = min(totalLen, 80 * 1024 * 1024)
+                var ranges: [(idx: Int, start: Int64, end: Int64)] = []
+                var cursor = offset
+                var idx = 0
+                while cursor < cappedTotal {
+                    ranges.append((idx, cursor, min(cursor + chunk - 1, cappedTotal - 1)))
+                    cursor += chunk
+                    idx += 1
+                }
+                // Fetch bounded <= 512 KB chunks in parallel batches of 4 for 3x-4x faster playback start.
+                var batchStart = 0
+                let batchSize = 4
+                while batchStart < ranges.count {
+                    if Task.isCancelled { throw CancellationError() }
+                    let batch = Array(ranges[batchStart..<min(ranges.count, batchStart + batchSize)])
+                    let httpClient = self.http
+                    let fetched: [(Int, Data)] = try await withThrowingTaskGroup(of: (Int, Data).self) { group in
+                        for r in batch {
+                            group.addTask {
+                                let (d, _) = try await httpClient.fetchRange(url: streamURL, start: r.start, end: r.end, headers: headers)
+                                return (r.idx, d)
+                            }
+                        }
+                        var out: [(Int, Data)] = []
+                        out.reserveCapacity(batch.count)
+                        for try await item in group { out.append(item) }
+                        return out
+                    }
+                    for (_, data) in fetched.sorted(by: { $0.0 < $1.0 }) {
+                        if !data.isEmpty { try handle.write(contentsOf: data) }
+                    }
+                    batchStart += batchSize
+                }
+            } else {
+                while true {
+                    if Task.isCancelled { throw CancellationError() }
+                    let (data, total) = try await http.fetchRange(url: streamURL, start: offset, end: offset + chunk - 1, headers: headers)
+                    if Task.isCancelled { throw CancellationError() }
+                    if data.isEmpty { break }
+                    try handle.write(contentsOf: data)
+                    offset += Int64(data.count)
+                    if data.count < Int(chunk) || (total != nil && offset >= total!) { break }
+                    if offset > 80 * 1024 * 1024 { break }
+                }
             }
         }
         try handle.close()

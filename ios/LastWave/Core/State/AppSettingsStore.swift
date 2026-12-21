@@ -50,6 +50,7 @@ public final class AppSettingsStore {
     public var skipSilenceEnabled: Bool { didSet { defaults.set(skipSilenceEnabled, forKey: "lw_skip_silence") } }
     public var replayGainEnabled: Bool { didSet { defaults.set(replayGainEnabled, forKey: "lw_replay_gain") } }
     public var volumeBoostDb: Double { didSet { defaults.set(volumeBoostDb, forKey: "lw_volume_boost_db") } }
+    public var playbackStreamMode: PlaybackStreamMode { didSet { defaults.set(playbackStreamMode.rawValue, forKey: "lw_stream_mode") } }
     public var preferredHiResOutput: Bool { didSet { defaults.set(preferredHiResOutput, forKey: "lw_hires_output") } }
     public var sponsorBlockEnabled: Bool { didSet { defaults.set(sponsorBlockEnabled, forKey: "lw_sponsorblock") } }
     public var canvasVideoEnabled: Bool { didSet { defaults.set(canvasVideoEnabled, forKey: "lw_canvas_video") } }
@@ -126,6 +127,7 @@ public final class AppSettingsStore {
         self.skipSilenceEnabled = d.bool(forKey: "lw_skip_silence")
         self.replayGainEnabled = d.object(forKey: "lw_replay_gain") as? Bool ?? false
         self.volumeBoostDb = min(6.0, max(0.0, d.object(forKey: "lw_volume_boost_db") as? Double ?? 0.0))
+        self.playbackStreamMode = PlaybackStreamMode(rawValue: d.string(forKey: "lw_stream_mode") ?? "") ?? .auto
         self.preferredHiResOutput = d.object(forKey: "lw_hires_output") as? Bool ?? true
         self.sponsorBlockEnabled = d.object(forKey: "lw_sponsorblock") as? Bool ?? true
         self.canvasVideoEnabled = d.object(forKey: "lw_canvas_video") as? Bool ?? true

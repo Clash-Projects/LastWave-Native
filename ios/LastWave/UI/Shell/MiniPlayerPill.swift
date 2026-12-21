@@ -4,6 +4,7 @@ public struct MiniPlayerPill: View {
     @Environment(PlayerStore.self) private var player
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
     var namespace: Namespace.ID
     var accent: Color
     var theme: ResolvedTheme?
@@ -30,7 +31,7 @@ public struct MiniPlayerPill: View {
                                 .overlay(Image(systemName: "music.note").foregroundStyle(readableAccent))
                         }
                     }
-                    .frame(width: 44, height: 44)
+                    .frame(width: deviceProfile.miniPlayerHeight <= 58 ? 40 : 44, height: deviceProfile.miniPlayerHeight <= 58 ? 40 : 44)
                     .clipShape(RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: LastWaveRadius.artworkThumb, style: .continuous)
@@ -133,7 +134,8 @@ public struct MiniPlayerPill: View {
             .accessibilityHint("Double-tap to open Now Playing, swipe left or right to skip tracks")
             .liquidGlassChrome(cornerRadius: LastWaveRadius.miniPlayer, enabled: settings.liquidGlassEnabled, tintColor: accent)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: accent)
-            .padding(.horizontal, 16)
+            .frame(maxWidth: deviceProfile.maxDockWidth)
+            .padding(.horizontal, deviceProfile.horizontalPadding)
             .gesture(
                 DragGesture(minimumDistance: 24).onEnded { value in
                     let dx = value.translation.width

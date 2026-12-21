@@ -33,10 +33,16 @@ public struct DiagnosticEntry: Identifiable, Equatable, Sendable {
         self.message = message
     }
 
-    public var formattedLine: String {
+    private static let formatterLock = NSLock()
+    private static let lineFormatter: DateFormatter = {
         let df = DateFormatter()
         df.dateFormat = "HH:mm:ss.SSS"
-        return "[\(df.string(from: timestamp))] [\(level.badge)] [\(category.rawValue)] \(message)"
+        return df
+    }()
+
+    public var formattedLine: String {
+        let ts = Self.formatterLock.withLock { Self.lineFormatter.string(from: timestamp) }
+        return "[\(ts)] [\(level.badge)] [\(category.rawValue)] \(message)"
     }
 }
 

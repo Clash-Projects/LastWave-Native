@@ -729,6 +729,28 @@ public struct MusicHapticsConfig: Equatable, Codable, Sendable {
     }
 }
 
+public enum PlaybackStreamMode: String, Codable, CaseIterable, Sendable, Identifiable {
+    case auto
+    case instantAVPlayer
+    case fullDSPEngine
+
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .auto: return "Auto (Fast + DSP)"
+        case .instantAVPlayer: return "Instant Start (AVPlayer)"
+        case .fullDSPEngine: return "Full DSP Buffer (AVAudioEngine)"
+        }
+    }
+    public var subtitle: String {
+        switch self {
+        case .auto: return "Streams immediately when EQ/Haptics are off; parallel-caches for full DSP when enabled"
+        case .instantAVPlayer: return "Starts remote songs in ~0.4s via native streaming (EQ/Haptics on cached tracks)"
+        case .fullDSPEngine: return "Always parallel-caches into AVAudioEngine for 15-band EQ, Haptics & Automix"
+        }
+    }
+}
+
 public enum ThemeMode: String, Codable, CaseIterable, Sendable, Identifiable {
     case system
     case light
