@@ -54,6 +54,7 @@ internal fun SkinMiniPlayer(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier,
+    onExpand: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(spec.corner.dp)
@@ -70,7 +71,7 @@ internal fun SkinMiniPlayer(
         remember(skin, spec.image) { skin.file(spec.image) }?.let { image ->
             AsyncImage(model = image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
         }
-        CompositionLocalProvider(LocalContentColor provides ink) {
+        if (spec.blocks.isNotEmpty()) SkinMiniBlocks(skin, spec, ink, onExpand) else CompositionLocalProvider(LocalContentColor provides ink) {
             Row(Modifier.fillMaxSize().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PlayerArtwork(
                     track = track,

@@ -257,6 +257,8 @@ fun TrackContextMenuSheet(
     onRemoveFromQueue: (() -> Unit)? = null,
     canWatchVideo: Boolean = true,
     onWatchVideo: (() -> Unit)? = null,
+    /** A skin's own rows, put over the app's; given the sheet's dismiss. */
+    skinRows: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
     genreResolverViewModel: GenreRowViewModel = hiltViewModel(),
     startMixViewModel: StartMixMenuViewModel = hiltViewModel(),
     exploreGenreViewModel: ExploreGenreMenuViewModel = hiltViewModel(),
@@ -478,6 +480,7 @@ fun TrackContextMenuSheet(
         },
     ) {
         EdgeToEdgeDialogWindow(blurBehind = true)
+        skinRows?.invoke { dismissMenu() }
         if (useLegacyTrackMenu) {
             ClassicTrackMenuContent(
                 target = target,

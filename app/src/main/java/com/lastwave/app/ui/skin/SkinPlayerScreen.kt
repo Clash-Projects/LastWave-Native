@@ -190,6 +190,7 @@ internal fun SkinPlayerScreen(
             AsyncImage(model = overlay, contentDescription = null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         }
     }
+    SkinGoHost(page)
     }
     SkinActionHost(page)
 }

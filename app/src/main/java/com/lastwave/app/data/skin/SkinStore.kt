@@ -80,6 +80,12 @@ class SkinStore @Inject constructor(
         reload(skinId)
     }
 
+    /** Puts [player] on, and in it the sub-style [variant]; a null [variant] keeps the one last picked there. */
+    suspend fun setPlayer(skinId: String, player: String, variant: String?) = withContext(Dispatchers.IO) {
+        prefs.edit().putString(playerKey(skinId), player).apply { variant?.let { putString(variantKey(skinId, player), it) } }.apply()
+        reload(skinId)
+    }
+
     /** Keeps the user's [value] for a setting, null for the skin's own default. */
     suspend fun setSetting(skinId: String, setting: String, value: String?) = edits.withLock {
         withContext(Dispatchers.IO) {
@@ -210,6 +216,10 @@ class SkinStore @Inject constructor(
 
     private fun settingKey(skinId: String, setting: String) = "setting/$skinId/$setting"
 
+    private fun playerKey(skinId: String) = "player/$skinId"
+
+    private fun variantKey(skinId: String, player: String) = "variant/$skinId/$player"
+
     /** Unpacks a skin zip, replacing an installed skin with the same id. Any id but [expectedId] is refused when there is one. */
     suspend fun import(uri: Uri, expectedId: String? = null): Skin = withContext(Dispatchers.IO) {
         root.mkdirs()
@@ -241,6 +251,8 @@ class SkinStore @Inject constructor(
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
         forget(optionKey(id, ""))
         forget(settingKey(id, ""))
+        prefs.edit().remove(playerKey(id)).apply()
+        forget(variantKey(id, ""))
         SkinCodeConsent(context).forget(id)
         refresh()
     }
@@ -259,6 +271,12 @@ class SkinStore @Inject constructor(
             prefs.getString(settingKey(dir.name, setting), null)
                 ?.takeIf { !it.startsWith("$USER_DIR/") || File(dir, it).isFile }
         },
+        pick = SkinPlayerPick(
+            player = prefs.getString(playerKey(dir.name), null),
+            variants = variantKey(dir.name, "").let { prefix ->
+                prefs.all.mapNotNull { (key, value) -> (value as? String)?.let { key.removePrefix(prefix).takeIf { key.startsWith(prefix) }?.to(it) } }.toMap()
+            },
+        ),
     ) { option ->
         optionKey(dir.name, option).takeIf(prefs::contains)?.let { prefs.getBoolean(it, true) }
     }

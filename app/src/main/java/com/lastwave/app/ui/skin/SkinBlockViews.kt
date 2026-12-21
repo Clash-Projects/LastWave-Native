@@ -242,7 +242,7 @@ private fun SkinButton(element: SkinElement, page: SkinPage, label: String?) {
     Box(Modifier.size(maxOf(size, 48.dp)), contentAlignment = Alignment.Center) {
         if (file != null) {
             AsyncImage(model = file, contentDescription = label, modifier = Modifier.size(size))
-        } else if (action != null || element.menu.isNotEmpty()) {
+        } else if (action != null || element.menu.isNotEmpty() || element.go != null) {
             Icon(
                 action?.let { page.icon(it) } ?: Icons.Rounded.MoreVert,
                 contentDescription = label,
