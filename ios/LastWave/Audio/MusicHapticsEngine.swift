@@ -110,6 +110,9 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     private let window: [Float]
 
     public var onRhythmLevels: (@Sendable (Float, Float) -> Void)?
+    public var onSpectrumLevels: (@Sendable ([Float]) -> Void)?
+    private var smoothedSpectrum: [Float] = Array(repeating: 0, count: 24)
+    private var lastSpectrumEmitTime: TimeInterval = 0
 
     public init() {
         self.fftSetup = vDSP_create_fftsetup(vDSP_Length(log2(Float(1024))), FFTRadix(kFFTRadix2))
@@ -404,6 +407,40 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         }
 
         onRhythmLevels?(rhythm.bass, rhythm.overall)
+        if let spectrumCB = onSpectrumLevels {
+            let nowSpec = ProcessInfo.processInfo.systemUptime
+            let shouldEmitSpec = lock.withLock { () -> Bool in
+                if nowSpec - lastSpectrumEmitTime < 0.045 { return false }
+                lastSpectrumEmitTime = nowSpec
+                return true
+            }
+            if shouldEmitSpec {
+                let minHz: Float = 36
+                let maxHz: Float = min(14_000, Float(sampleRate) * 0.45)
+                let bandCount = 24
+                let logRatio = log(maxHz / minHz)
+                var bars = [Float](repeating: 0, count: bandCount)
+                for b in 0..<bandCount {
+                    let f0 = minHz * exp(logRatio * Float(b) / Float(bandCount))
+                    let f1 = minHz * exp(logRatio * Float(b + 1) / Float(bandCount))
+                    let i0 = min(maxBin, max(1, Int(f0 / binHz)))
+                    let i1 = min(maxBin, max(i0, Int(f1 / binHz)))
+                    var sum: Float = 0
+                    for idx in i0...i1 { sum += magnitudes[idx] }
+                    let rms = sqrt(sum / Float(max(1, i1 - i0 + 1))) / Float(fftSize)
+                    let norm = min(1.0, max(0.0, powf(rms * 26.0, 0.58)))
+                    bars[b] = norm
+                }
+                let smoothed: [Float] = lock.withLock {
+                    for b in 0..<bandCount {
+                        let prev = smoothedSpectrum[b]
+                        smoothedSpectrum[b] = bars[b] > prev ? (prev * 0.35 + bars[b] * 0.65) : (prev * 0.72 + bars[b] * 0.28)
+                    }
+                    return smoothedSpectrum
+                }
+                spectrumCB(smoothed)
+            }
+        }
         guard active, rhythm.kind != .none else { return }
         let scaled = min(1.0, rhythm.drive * cfg.intensity.amplitudeScale)
         let kind = rhythm.kind
@@ -456,11 +493,16 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     }
 
     private func markCoreHapticsFailure() {
-        lock.withLock {
+        let flipped = lock.withLock { () -> Bool in
             coreHapticsStartFailures += 1
-            if config.backend == .auto {
+            if config.backend == .auto && !coreHapticsFailed {
                 coreHapticsFailed = true
+                return true
             }
+            return false
+        }
+        if flipped {
+            DiagnosticsLog.shared.record(.haptics, .warn, "CoreHaptics failed; auto-switched to Taptic Fallback (LiveContainer-safe)")
         }
     }
 
@@ -476,6 +518,7 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
             return false
         }
         if shouldFlip {
+            DiagnosticsLog.shared.record(.haptics, .warn, "CoreHaptics stopped repeatedly; switched to Taptic Fallback")
             Task { @MainActor in LiveContainerTapticFallback.prepare() }
         }
     }

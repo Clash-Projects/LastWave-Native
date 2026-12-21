@@ -22,6 +22,8 @@ public struct EqualizerView: View {
     @State private var showExportEQ = false
     @State private var exportEQDoc: PlainTextDocument?
     @State private var showImportEQFile = false
+    @State private var isComparingBypass = false
+    @State private var savedABEnabledState = true
 
     public var body: some View {
         let accentFg = theme.accentOnSurface
@@ -42,6 +44,31 @@ public struct EqualizerView: View {
                         Text(String(format: "Preamp %+.1f dB", draftEQ.preampDb))
                             .font(.caption.monospacedDigit())
                             .foregroundStyle(.secondary)
+                        Spacer()
+                        Button {
+                            UIHaptics.selection()
+                            if !isComparingBypass {
+                                savedABEnabledState = draftEQ.enabled
+                                isComparingBypass = true
+                                var bypassed = draftEQ
+                                bypassed.enabled = false
+                                bypassed.studioMasterClarityEnabled = false
+                                player.applyEqualizer(bypassed)
+                            } else {
+                                isComparingBypass = false
+                                draftEQ.enabled = savedABEnabledState
+                                player.applyEqualizer(draftEQ)
+                            }
+                        } label: {
+                            Text(isComparingBypass ? "B: FLAT" : "A: EQ")
+                                .font(.system(size: 10, weight: .bold))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(isComparingBypass ? theme.subtleFill : theme.accent, in: Capsule())
+                                .foregroundStyle(isComparingBypass ? .primary : theme.accent.contrastingForeground)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("A/B Compare EQ against flat bypass")
                     }
                 }
                 .padding(14)

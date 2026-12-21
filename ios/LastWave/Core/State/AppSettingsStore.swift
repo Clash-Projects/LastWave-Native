@@ -18,6 +18,15 @@ public final class AppSettingsStore {
     public var boldUIText: Bool { didSet { defaults.set(boldUIText, forKey: "lw_bold_ui_text") } }
     public var uiHapticsEnabled: Bool { didSet { defaults.set(uiHapticsEnabled, forKey: "lw_ui_haptics") } }
     public var offlineOnlyMode: Bool { didSet { defaults.set(offlineOnlyMode, forKey: "lw_offline_only") } }
+    public var hasCompletedOnboarding: Bool { didSet { defaults.set(hasCompletedOnboarding, forKey: "lw_has_completed_onboarding") } }
+    public var selectedDeviceID: String { didSet { defaults.set(selectedDeviceID, forKey: "lw_selected_device_id") } }
+    public var autoDownloadLiked: Bool { didSet { defaults.set(autoDownloadLiked, forKey: "lw_auto_download_liked") } }
+    public var autoDownloadPinnedPlaylists: Bool { didSet { defaults.set(autoDownloadPinnedPlaylists, forKey: "lw_auto_download_pinned") } }
+    public var perOutputLyricsOffsetEnabled: Bool { didSet { defaults.set(perOutputLyricsOffsetEnabled, forKey: "lw_per_output_lyrics_offset_on") } }
+    public var perOutputLyricsOffsetsMs: [String: Int] { didSet { saveCodable(perOutputLyricsOffsetsMs, key: "lw_per_output_lyrics_offsets") } }
+    public var musicPlaybackSpeed: Float { didSet { defaults.set(musicPlaybackSpeed, forKey: "lw_music_speed") } }
+    public var podcastPlaybackSpeed: Float { didSet { defaults.set(podcastPlaybackSpeed, forKey: "lw_podcast_speed") } }
+    public var spectrumVisualizerEnabled: Bool { didSet { defaults.set(spectrumVisualizerEnabled, forKey: "lw_spectrum_enabled") } }
 
     // Audio
     public var qualityTier: AudioQualityTier { didSet { defaults.set(qualityTier.rawValue, forKey: "lw_quality_tier") } }
@@ -87,6 +96,15 @@ public final class AppSettingsStore {
         self.boldUIText = d.bool(forKey: "lw_bold_ui_text")
         self.uiHapticsEnabled = d.object(forKey: "lw_ui_haptics") as? Bool ?? true
         self.offlineOnlyMode = d.bool(forKey: "lw_offline_only")
+        self.hasCompletedOnboarding = d.bool(forKey: "lw_has_completed_onboarding")
+        self.selectedDeviceID = d.string(forKey: "lw_selected_device_id") ?? DeviceCatalog.detectedSpec().machineIdentifier
+        self.autoDownloadLiked = d.bool(forKey: "lw_auto_download_liked")
+        self.autoDownloadPinnedPlaylists = d.bool(forKey: "lw_auto_download_pinned")
+        self.perOutputLyricsOffsetEnabled = d.object(forKey: "lw_per_output_lyrics_offset_on") as? Bool ?? true
+        self.perOutputLyricsOffsetsMs = Self.loadCodable([String: Int].self, key: "lw_per_output_lyrics_offsets", from: d) ?? [:]
+        self.musicPlaybackSpeed = d.object(forKey: "lw_music_speed") as? Float ?? 1.0
+        self.podcastPlaybackSpeed = d.object(forKey: "lw_podcast_speed") as? Float ?? 1.5
+        self.spectrumVisualizerEnabled = d.object(forKey: "lw_spectrum_enabled") as? Bool ?? true
         self.qualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_quality_tier") ?? "") ?? .hiResLossless
         self.downloadQualityTier = AudioQualityTier(rawValue: d.string(forKey: "lw_download_quality_tier") ?? "") ?? .cdLossless
         self.wifiOnlyDownloads = d.bool(forKey: "lw_wifi_only_downloads")
@@ -192,6 +210,25 @@ public final class AppSettingsStore {
     public func outputEQProfile(for routeName: String) -> PerOutputEQProfile? {
         let key = routeName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         return perOutputEQProfiles[key]
+    }
+
+    public func selectedDeviceSpec() -> AppleDeviceSpec {
+        DeviceCatalog.spec(for: selectedDeviceID) ?? DeviceCatalog.detectedSpec()
+    }
+
+    public func layoutProfile() -> DeviceLayoutProfile {
+        selectedDeviceSpec().layoutProfile
+    }
+
+    public func lyricsOffsetMs(forRoute routeName: String) -> Int {
+        let key = routeName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return perOutputLyricsOffsetsMs[key] ?? 0
+    }
+
+    public func setLyricsOffsetMs(_ ms: Int, forRoute routeName: String) {
+        let key = routeName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !key.isEmpty else { return }
+        perOutputLyricsOffsetsMs[key] = max(-3000, min(3000, ms))
     }
 
     public func isTrackBlocked(_ track: PlayableTrack) -> Bool {

@@ -36,6 +36,31 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>com.lastwave.ios.search</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Search Music</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>magnifyingglass</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>com.lastwave.ios.liked</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Play Liked Songs</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>heart.fill</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>com.lastwave.ios.recognize</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Identify Song</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>waveform.badge.magnifyingglass</string>
+		</dict>
+	</array>
 	<key>CADisableMinimumFrameDurationOnPhone</key><true/>
 </dict>
 </plist>

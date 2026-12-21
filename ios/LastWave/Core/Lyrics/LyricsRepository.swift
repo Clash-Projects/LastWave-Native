@@ -5,6 +5,31 @@ import SwiftData
 /// Offline LRC -> Memory -> SwiftData cache -> BetterLyrics (TTML/Karaoke) -> LRCLIB (Synced)
 /// -> YouTube Music timed lyrics -> Kugou (KRC word-sync) -> NetEase (YRC/LRC)
 /// -> YouTube Captions -> Plain fallback (LRCLIB / YouTube / Genius / Local).
+public enum LyricsProvider: String, CaseIterable, Identifiable, Sendable {
+    case auto
+    case betterLyrics
+    case lrclib
+    case youtubeMusic
+    case kugou
+    case netEase
+    case youtubeCaptions
+    case genius
+
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .auto: return "Auto (Best)"
+        case .betterLyrics: return "BetterLyrics"
+        case .lrclib: return "LRCLIB"
+        case .youtubeMusic: return "YouTube Music"
+        case .kugou: return "Kugou (Word)"
+        case .netEase: return "NetEase"
+        case .youtubeCaptions: return "YT Captions"
+        case .genius: return "Genius (Plain)"
+        }
+    }
+}
+
 public actor LyricsRepository: LyricsProviding {
     public static let shared = LyricsRepository()
     private let lrclib: LRCLIBClient
@@ -187,6 +212,70 @@ public actor LyricsRepository: LyricsProviding {
             return storeAndReturn(key: key, payload: Self.plainPayload(plain, prefix: "local", source: "Local"))
         }
         return .empty
+    }
+
+    public func fetchLyrics(for track: PlayableTrack, provider: LyricsProvider, localSyncedLrc: String? = nil, localPlain: String? = nil) async -> LyricsState {
+        if provider == .auto {
+            return await fetchLyrics(for: track, localSyncedLrc: localSyncedLrc, localPlain: localPlain)
+        }
+        let key = track.id
+        let durSec = track.durationMs.map { Int($0 / 1000) }
+        switch provider {
+        case .auto:
+            return await fetchLyrics(for: track, localSyncedLrc: localSyncedLrc, localPlain: localPlain)
+        case .betterLyrics:
+            if let bl = await betterLyrics.fetchWordLyrics(title: track.title, artist: track.artist, durationSeconds: durSec, album: track.album), !bl.isEmpty {
+                return storeAndReturn(key: key, payload: LyricsPayload(lines: bl, isSynced: true, isWordSynced: bl.contains(where: \.hasSyllables), plainLyrics: bl.map(\.text).joined(separator: "\n"), source: "BetterLyrics"))
+            }
+        case .lrclib:
+            if let rec = await lrclib.fetchLyrics(title: track.title, artist: track.artist, album: track.album, durationSeconds: durSec) {
+                if rec.instrumental == true {
+                    return storeAndReturn(key: key, payload: LyricsPayload(lines: [], isSynced: false, isInstrumental: true, source: "LRCLIB"))
+                }
+                if let synced = rec.syncedLyrics, !synced.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    let parsed = LRCParser.parseLrc(synced)
+                    if !parsed.isEmpty {
+                        return storeAndReturn(key: key, payload: LyricsPayload(lines: parsed, isSynced: true, isWordSynced: parsed.contains(where: \.hasSyllables), plainLyrics: rec.plainLyrics, source: "LRCLIB"))
+                    }
+                }
+                if let plain = rec.plainLyrics, !plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    return storeAndReturn(key: key, payload: Self.plainPayload(plain, prefix: "lrclib", source: "LRCLIB"))
+                }
+            }
+        case .youtubeMusic:
+            if let vid = track.videoId, !vid.isEmpty, let ytTab = await innerTube.fetchLyricsTabContent(videoId: vid) {
+                if !ytTab.timedEntries.isEmpty {
+                    let lines = ytTab.timedEntries.enumerated().map { idx, entry in
+                        LyricLine(id: "ytm|\(idx)|\(entry.startMs)", timeMs: entry.startMs, durationMs: entry.durationMs, text: entry.line, isRTL: LRCParser.isRTLText(entry.line))
+                    }
+                    return storeAndReturn(key: key, payload: LyricsPayload(lines: lines, isSynced: true, plainLyrics: ytTab.untimedText, source: "YouTube Music"))
+                }
+                if let plain = ytTab.untimedText, !plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    return storeAndReturn(key: key, payload: Self.plainPayload(plain, prefix: "ytm", source: "YouTube Music"))
+                }
+            }
+        case .kugou:
+            if let kl = await kugou.fetchWordLyrics(title: track.title, artist: track.artist, durationSeconds: durSec), !kl.isEmpty {
+                return storeAndReturn(key: key, payload: LyricsPayload(lines: kl, isSynced: true, isWordSynced: kl.contains(where: \.hasSyllables), plainLyrics: kl.map(\.text).joined(separator: "\n"), source: "Kugou (Word-Sync)"))
+            }
+        case .netEase:
+            if let ne = await netEase.fetchLyrics(title: track.title, artist: track.artist, durationSeconds: durSec) {
+                return storeAndReturn(key: key, payload: ne)
+            }
+        case .youtubeCaptions:
+            if let vid = track.videoId, !vid.isEmpty, let cues = await innerTube.fetchTranscriptCues(videoId: vid), !cues.isEmpty {
+                let lines = cues.enumerated().map { idx, cue in
+                    let next = idx + 1 < cues.count ? cues[idx + 1].0 : cue.0
+                    return LyricLine(id: "ytcap|\(idx)|\(cue.0)", timeMs: cue.0, durationMs: max(0, next - cue.0), text: cue.1, isRTL: LRCParser.isRTLText(cue.1))
+                }
+                return storeAndReturn(key: key, payload: LyricsPayload(lines: lines, isSynced: true, plainLyrics: lines.map(\.text).joined(separator: "\n"), source: "YouTube Captions"))
+            }
+        case .genius:
+            if let g = await genius.fetchPlainLyrics(title: track.title, artist: track.artist), !g.isEmpty {
+                return storeAndReturn(key: key, payload: Self.plainPayload(g, prefix: "genius", source: "Genius"))
+            }
+        }
+        return .error("No lyrics found on \(provider.label)")
     }
 
     public func applyTranslation(trackId: String, payload: LyricsPayload, targetLanguage: String) async -> LyricsPayload {

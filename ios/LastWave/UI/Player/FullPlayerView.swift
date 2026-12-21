@@ -6,6 +6,7 @@ public struct FullPlayerView: View {
     @Environment(LibraryStore.self) private var library
     @Environment(AppSettingsStore.self) private var settings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
 
     let theme: ResolvedTheme
     var namespace: Namespace.ID
@@ -118,7 +119,7 @@ public struct FullPlayerView: View {
     }
 
     private func portraitLayout(maxWidth: CGFloat) -> some View {
-        let artMax = min(340, max(200, maxWidth - 52))
+        let artMax = min(deviceProfile.artworkMaxSize, max(200, maxWidth - (deviceProfile.horizontalPadding * 2 + 16)))
         return VStack(spacing: 14) {
             topBar(compact: false)
 
@@ -132,6 +133,16 @@ public struct FullPlayerView: View {
             }
 
             trackInfoAndBadges(compact: false)
+
+            if settings.spectrumVisualizerEnabled && !showLyrics {
+                SpectrumVisualizerView(
+                    levels: player.spectrumLevels,
+                    accent: theme.accent,
+                    secondary: theme.secondary,
+                    isPlaying: player.state.isPlaying
+                )
+                .padding(.horizontal, deviceProfile.horizontalPadding + 4)
+            }
 
             WavyProgressBar(
                 progress: player.state.progressFraction,

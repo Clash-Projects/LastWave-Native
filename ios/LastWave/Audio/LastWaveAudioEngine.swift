@@ -111,6 +111,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     public var onTrackFinished: (@Sendable () -> Void)?
     public var onPositionTick: (@Sendable (Int64, Int64) -> Void)?
     public var onRhythmLevel: (@Sendable (Float, Float) -> Void)?
+    public var onSpectrumLevels: (@Sendable ([Float]) -> Void)?
     public var onRemoteNext: (@Sendable () -> Void)?
     public var onRemotePrevious: (@Sendable () -> Void)?
     public var onRemoteToggleFavorite: (@Sendable () -> Void)?
@@ -126,6 +127,9 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         observeSessionEvents()
         haptics.onRhythmLevels = { [weak self] bass, overall in
             self?.onRhythmLevel?(bass, overall)
+        }
+        haptics.onSpectrumLevels = { [weak self] bars in
+            self?.onSpectrumLevels?(bars)
         }
     }
 
@@ -298,6 +302,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             }
         }
         NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            DiagnosticsLog.shared.record(.audio, .warn, "mediaServicesWereReset — rebuilding AVAudioEngine graph")
             self?.rebuildAudioGraphAfterReset()
         }
     }
@@ -346,6 +351,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                 try audioEngine.start()
             } catch {
                 // Recover cleanly if mediaserverd or host route reset invalidated the audio graph.
+                DiagnosticsLog.shared.record(.audio, .warn, "AVAudioEngine start failed, rebuilding graph: \(error.localizedDescription)")
                 rebuildAudioGraphAfterReset()
                 audioEngine.prepare()
                 try audioEngine.start()

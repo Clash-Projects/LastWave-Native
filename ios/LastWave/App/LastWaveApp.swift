@@ -1,44 +1,66 @@
-import Darwin
 import SwiftData
 import SwiftUI
+import UIKit
 
-private enum DeviceCompatibility {
-    /// Apple hardware machine identifier for iPhone 17 base model (includes MG6N4HN/A).
-    /// Note: iOS does not expose regional sales part numbers (e.g. MG6N4HN/A) via public APIs.
-    static let allowedMachineIdentifier = "iPhone18,3"
-
-    static let currentMachineIdentifier: String = {
-        var sysInfo = utsname()
-        uname(&sysInfo)
-        let mirror = Mirror(reflecting: sysInfo.machine)
-        return mirror.children.reduce(into: "") { identifier, element in
-            guard let value = element.value as? Int8, value != 0 else { return }
-            identifier.append(Character(UnicodeScalar(UInt8(bitPattern: value))))
+@MainActor
+private enum QuickActionRouter {
+    static func route(shortcutItem: UIApplicationShortcutItem) {
+        switch shortcutItem.type {
+        case "com.lastwave.ios.search":
+            PlayerStore.shared.pendingQuickAction = "search"
+        case "com.lastwave.ios.liked":
+            PlayerStore.shared.pendingQuickAction = "liked"
+        case "com.lastwave.ios.recognize":
+            PlayerStore.shared.pendingQuickAction = "recognize"
+        default:
+            break
         }
-    }()
+    }
+}
 
-    static let isSupported: Bool = {
-        #if targetEnvironment(simulator)
-        return true
-        #else
-        return currentMachineIdentifier == allowedMachineIdentifier
-        #endif
-    }()
+final class LastWaveSceneDelegate: NSObject, UIWindowSceneDelegate {
+    func windowScene(
+        _ windowScene: UIWindowScene,
+        performActionFor shortcutItem: UIApplicationShortcutItem,
+        completionHandler: @escaping (Bool) -> Void
+    ) {
+        Task { @MainActor in
+            QuickActionRouter.route(shortcutItem: shortcutItem)
+            completionHandler(true)
+        }
+    }
+}
+
+final class LastWaveAppDelegate: NSObject, UIApplicationDelegate {
+    func application(
+        _ application: UIApplication,
+        configurationForConnecting connectingSceneSession: UISceneSession,
+        options: UIScene.ConnectionOptions
+    ) -> UISceneConfiguration {
+        if let shortcut = options.shortcutItem {
+            Task { @MainActor in QuickActionRouter.route(shortcutItem: shortcut) }
+        }
+        let cfg = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
+        cfg.delegateClass = LastWaveSceneDelegate.self
+        return cfg
+    }
 }
 
 @main
 struct LastWaveApp: App {
+    @UIApplicationDelegateAdaptor(LastWaveAppDelegate.self) private var appDelegate
     @State private var settings = AppSettingsStore.shared
     @State private var library = LibraryStore.shared
     @State private var player = PlayerStore.shared
     @State private var spotifyAuth = SpotifyAuthManager.shared
     @State private var spotifyImporter = SpotifyImportService.shared
     @State private var eqManager = EQManager.shared
+    @State private var showOnboarding = false
     @Environment(\.scenePhase) private var scenePhase
     private let container: ModelContainer?
 
     init() {
-        guard DeviceCompatibility.isSupported else {
+        guard DeviceSupportCheck.isCurrentHardwareSupported else {
             self.container = nil
             return
         }
@@ -48,11 +70,13 @@ struct LastWaveApp: App {
             LibraryStore.shared.attachContainer(c)
             Task { await LyricsRepository.shared.attachContainer(c) }
         }
+        let detected = DeviceCatalog.detectedSpec()
+        DiagnosticsLog.shared.record(.device, .info, "Launched on \(detected.marketingName) (\(DeviceCatalog.currentMachineIdentifier)) · \(detected.chip)")
     }
 
     var body: some Scene {
         WindowGroup {
-            if DeviceCompatibility.isSupported {
+            if DeviceSupportCheck.isCurrentHardwareSupported {
                 RootShellView()
                     .environment(settings)
                     .environment(library)
@@ -60,28 +84,39 @@ struct LastWaveApp: App {
                     .environment(spotifyAuth)
                     .environment(spotifyImporter)
                     .environment(eqManager)
+                    .environment(\.lastWaveDeviceProfile, settings.layoutProfile())
                     .preferredColorScheme(resolvedColorScheme)
+                    .fullScreenCover(isPresented: $showOnboarding) {
+                        OnboardingView(isRerun: false) { showOnboarding = false }
+                            .environment(settings)
+                            .environment(player)
+                            .environment(spotifyAuth)
+                            .environment(spotifyImporter)
+                    }
                     .onOpenURL { url in player.handleDeepLink(url) }
                     .onChange(of: scenePhase) { _, phase in
                         if phase == .active {
                             UIHaptics.prepare()
                             MusicHapticsEngine.shared.prepareIfNeeded()
                             player.checkClipboardForMusicLink()
+                            DownloadQueueManager.shared.enqueueAutoDownloadsIfEligible()
                         } else if phase == .background || phase == .inactive {
                             player.saveSession()
                         }
                     }
                     .task {
                         UIHaptics.prepare()
+                        if !settings.hasCompletedOnboarding { showOnboarding = true }
                         player.handleWidgetCommandIfAny()
                         player.resumeSavedSessionIfEnabled()
+                        DownloadQueueManager.shared.enqueueAutoDownloadsIfEligible()
                         await player.refreshHome()
                     }
             } else {
                 ContentUnavailableView(
                     "Unsupported Device",
                     systemImage: "iphone.slash",
-                    description: Text("This LastWave build is configured exclusively for iPhone 17 base model (MG6N4HN/A / \(DeviceCompatibility.allowedMachineIdentifier)).\nDetected device: \(DeviceCompatibility.currentMachineIdentifier)")
+                    description: Text("LastWave supports iPhone 11 or newer (A13+) and iPad mini 6th gen / iPad 10th gen / iPad Air 4+ / iPad Pro M1+.\nDetected hardware: \(DeviceCatalog.currentMachineIdentifier)")
                 )
                 .preferredColorScheme(.dark)
             }

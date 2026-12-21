@@ -16,7 +16,17 @@ public final class PlayerStore {
     public var artworkPaletteHexes: [String] = ["#012226", "#063E45", "#147E70", "#C9FB00", "#080F1C", "#38E5B7", "#01181B", "#23656E", "#A6FF38"]
     public var rhythmBassLevel: Float = 0
     public var rhythmOverallLevel: Float = 0
+    public var spectrumLevels: [Float] = Array(repeating: 0, count: 24)
+    public var activeLyricsProvider: LyricsProvider = .auto
+    public var pendingQuickAction: String?
     public var jamState = JamRoomState()
+
+    public var effectiveLyricsOffsetMs: Int {
+        let routeOff = settings.perOutputLyricsOffsetEnabled
+            ? settings.lyricsOffsetMs(forRoute: state.outputRouteName)
+            : 0
+        return settings.lyricsOffsetMs + routeOff
+    }
 
     public var homeShelves: [HomeShelfModel] = []
     public var homeMoodChips: [InnerTubeAPI.HomeMoodChip] = []
@@ -162,7 +172,7 @@ public final class PlayerStore {
             Task { @MainActor in
                 guard let self else { return }
                 self.state.positionMs = posMs; self.state.durationMs = durMs
-                self.updateActiveLyric(positionMs: posMs + Int64(self.settings.lyricsOffsetMs))
+                self.updateActiveLyric(positionMs: posMs + Int64(self.effectiveLyricsOffsetMs))
                 self.checkSponsorBlockSkip(positionMs: posMs)
                 if let a = self.abLoopStartMs, let b = self.abLoopEndMs, b > a + 500, posMs >= b {
                     self.engine.seek(toMs: a)
@@ -198,6 +208,12 @@ public final class PlayerStore {
             Task { @MainActor in
                 self?.rhythmBassLevel = bass
                 self?.rhythmOverallLevel = overall
+            }
+        }
+        engine.onSpectrumLevels = { [weak self] bars in
+            Task { @MainActor in
+                guard let self, self.settings.spectrumVisualizerEnabled else { return }
+                self.spectrumLevels = bars
             }
         }
         engine.onRemoteNext = { [weak self] in
@@ -260,7 +276,12 @@ public final class PlayerStore {
         state.current = track; state.sourceLabel = sourceLabel; state.isBuffering = true; state.error = nil
         scrobbledTrackId = nil; playbackStartedAt = Date(); activeLyricIndex = 0
         activeSponsorSegments = []; skippedSegmentStarts = []; playbackRetryCount = 0
+        activeLyricsProvider = .auto
         abLoopStartMs = nil; abLoopEndMs = nil
+        let targetSpeed = (sourceLabel == "Podcasts" || track.mediaType == .podcastEpisode)
+            ? settings.podcastPlaybackSpeed
+            : settings.musicPlaybackSpeed
+        engine.setSpeedAndPitch(speed: targetSpeed, pitchSemitones: state.pitchSemitones)
         activePlayTask = Task {
             do {
                 var startMs: Int64 = max(0, startAtMs)
@@ -308,6 +329,7 @@ public final class PlayerStore {
                 state.bitDepth = resolved.bitDepth
                 state.samplingRateKHz = resolved.samplingRateKHz
                 saveSession()
+                DiagnosticsLog.shared.record(.stream, .info, "\(track.title) -> \(resolved.sourceName) \(resolved.codec ?? "?") \(resolved.isLossless ? "Lossless" : "\(resolved.bitrateKbps ?? 0)k")")
 
                 do {
                     try await engine.playResolved(track: track, stream: resolved, startMs: startMs)
@@ -341,6 +363,7 @@ public final class PlayerStore {
                 return
             } catch {
                 guard myRequestId == playRequestId else { return }
+                DiagnosticsLog.shared.record(.audio, .error, "Playback failed for \(track.title): \(error.localizedDescription)")
                 state.isBuffering = false; state.error = error.localizedDescription; showToast(error.localizedDescription)
             }
         }
@@ -406,12 +429,19 @@ public final class PlayerStore {
         playTrack(state.queue[prevIdx], queue: state.queue, sourceLabel: state.sourceLabel)
     }
 
-    public func seek(toMs: Int64) { engine.seek(toMs: toMs); updateActiveLyric(positionMs: toMs + Int64(settings.lyricsOffsetMs)) }
+    public func seek(toMs: Int64) { engine.seek(toMs: toMs); updateActiveLyric(positionMs: toMs + Int64(effectiveLyricsOffsetMs)) }
     public func seek(toFraction: Double) { seek(toMs: Int64(Double(state.durationMs) * min(1, max(0, toFraction)))) }
     public func toggleShuffle() { state.shuffleEnabled.toggle(); saveSession() }
     public func cycleRepeat() { state.repeatMode.cycle(); saveSession() }
     public func setVolume(_ v: Float) { engine.setVolume(v) }
-    public func setSpeedAndPitch(speed: Float, pitch: Float) { engine.setSpeedAndPitch(speed: speed, pitchSemitones: pitch) }
+    public func setSpeedAndPitch(speed: Float, pitch: Float) {
+        if state.sourceLabel == "Podcasts" || state.current?.mediaType == .podcastEpisode {
+            settings.podcastPlaybackSpeed = speed
+        } else {
+            settings.musicPlaybackSpeed = speed
+        }
+        engine.setSpeedAndPitch(speed: speed, pitchSemitones: pitch)
+    }
     public func playQueueIndex(_ idx: Int) { guard state.queue.indices.contains(idx) else { return }; playTrack(state.queue[idx], queue: state.queue, sourceLabel: state.sourceLabel) }
     public func moveQueueItem(from: IndexSet, to: Int) { state.queue.move(fromOffsets: from, toOffset: to) }
     public func removeQueueItem(at idx: Int) {
@@ -595,9 +625,16 @@ public final class PlayerStore {
 
     // MARK: - Lyrics, Canvas, Favorites, Haptics, EQ
 
+    public func selectLyricsProvider(_ provider: LyricsProvider) {
+        activeLyricsProvider = provider
+        showToast("Lyrics: \(provider.label)")
+        Task { await refreshLyrics() }
+    }
+
     public func refreshLyrics() async {
         guard let track = state.current else { lyrics = .idle; return }
         let targetId = track.id
+        let chosenProvider = activeLyricsProvider
         lyrics = .loading
         let local = library.localDownload(for: track)
         if settings.offlineOnlyMode {
@@ -605,7 +642,7 @@ public final class PlayerStore {
             if state.current?.id == targetId { lyrics = offline }
             return
         }
-        var fetched = await LyricsRepository.shared.fetchLyrics(for: track, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
+        var fetched = await LyricsRepository.shared.fetchLyrics(for: track, provider: chosenProvider, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
         guard state.current?.id == targetId else { return }
         if case .loaded(var payload) = fetched {
             if settings.autoRomanize { payload = await LyricsRepository.shared.applyRomanization(trackId: track.id, payload: payload) }

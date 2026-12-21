@@ -32,6 +32,7 @@ public struct RootShellView: View {
     @Environment(PlayerStore.self) private var player
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
     @Namespace private var playerNamespace
 
     @State private var selectedTab: MainTab = .home
@@ -47,8 +48,8 @@ public struct RootShellView: View {
     public var body: some View {
         let theme = ResolvedTheme.resolve(settings: settings, colorScheme: colorScheme, artworkDominantHex: player.artworkDominantHex)
         let hasMiniPlayer = player.state.current != nil && !player.hidePlaybackChrome
-        let navBase: CGFloat = settings.liquidGlassEnabled ? 82 : 76
-        let bottomClearance: CGFloat = navBase + (hasMiniPlayer ? 78 : 0) + 18
+        let navBase: CGFloat = settings.liquidGlassEnabled ? deviceProfile.bottomNavHeight : max(70, deviceProfile.bottomNavHeight - 6)
+        let bottomClearance: CGFloat = navBase + (hasMiniPlayer ? deviceProfile.miniPlayerHeight + 12 : 0) + 18
 
         ZStack(alignment: .bottom) {
             theme.background.ignoresSafeArea()
@@ -234,6 +235,28 @@ public struct RootShellView: View {
             }
             player.pendingDeepLinkRoute = nil
         }
+        .onChange(of: player.pendingQuickAction) { _, action in
+            guard let action else { return }
+            switch action {
+            case "search":
+                selectedTab = .search
+            case "liked":
+                let liked = library.likedTracks
+                if !liked.isEmpty {
+                    let shuffled = liked.shuffled()
+                    player.state.shuffleEnabled = true
+                    player.playTrack(shuffled[0], queue: shuffled, sourceLabel: "Liked Songs")
+                    player.isFullPlayerPresented = true
+                } else {
+                    player.showToast("No liked songs yet")
+                }
+            case "recognize":
+                showRecognizer = true
+            default:
+                break
+            }
+            player.pendingQuickAction = nil
+        }
     }
 
     private func floatingPillDock(theme: ResolvedTheme) -> some View {
@@ -292,7 +315,8 @@ public struct RootShellView: View {
                     }
                 }
         )
-        .padding(.horizontal, 20)
+        .frame(maxWidth: deviceProfile.maxDockWidth)
+        .padding(.horizontal, deviceProfile.horizontalPadding)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.4), value: theme.accentHex)
     }
 

@@ -23,6 +23,7 @@ public struct LibraryView: View {
     @State private var trackForPlaylist: PlayableTrack?
     @State private var showLocalFilePicker = false
     @State private var showM3UImporter = false
+    @State private var showDownloadManager = false
 
     public var body: some View {
         let accentFg = theme.accentOnSurface
@@ -35,6 +36,7 @@ public struct LibraryView: View {
                         actionChip("Import", icon: "square.and.arrow.down") { UIHaptics.tap(); showImporter = true }
                         actionChip("M3U", icon: "doc.badge.plus") { UIHaptics.tap(); showM3UImporter = true }
                         actionChip("15-Band EQ", icon: "slider.vertical.3") { UIHaptics.tap(); onOpenEQ() }
+                        actionChip("Downloads", icon: "arrow.down.circle") { UIHaptics.tap(); showDownloadManager = true }
                         actionChip("Jam", icon: "person.2.wave.2") { UIHaptics.tap(); onOpenJam() }
                     }
                     .padding(.vertical, 2)
@@ -116,6 +118,24 @@ public struct LibraryView: View {
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(.secondary)
                         }
+                    }
+                    .frame(minHeight: 44)
+                }
+                .listRowBackground(theme.surface)
+
+                Button {
+                    UIHaptics.tap()
+                    showDownloadManager = true
+                } label: {
+                    HStack(spacing: 12) {
+                        iconBadge("arrow.down.circle.fill", accentFg: accentFg)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Download Manager").font(.headline).foregroundStyle(.primary)
+                            Text(DownloadQueueManager.shared.activeCount > 0 ? "\(DownloadQueueManager.shared.activeCount) queued/active" : "\(library.downloads.count) offline")
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                     }
                     .frame(minHeight: 44)
                 }
@@ -356,6 +376,7 @@ public struct LibraryView: View {
             Button("Cancel", role: .cancel) { newPlaylistTitle = "" }
         }
         .sheet(isPresented: $showImporter) { importerSheet }
+        .sheet(isPresented: $showDownloadManager) { NavigationStack { DownloadManagerView(theme: theme) } }
         .sheet(isPresented: $showSpotifySync) {
             NavigationStack { SpotifyLoginView(theme: theme) }
         }

@@ -37,6 +37,8 @@ public struct StatsWrappedView: View {
             VStack(alignment: .leading, spacing: 20) {
                 wrappedPosterCard
 
+                listeningHeatmapCard(accentFg: accentFg)
+
                 if let shareUIImage {
                     ShareLink(
                         item: Image(uiImage: shareUIImage),
@@ -195,6 +197,59 @@ public struct StatsWrappedView: View {
             RoundedRectangle(cornerRadius: 26, style: .continuous)
                 .strokeBorder(.white.opacity(0.22), lineWidth: 1)
         )
+    }
+
+    private func listeningHeatmapCard(accentFg: Color) -> some View {
+        let map = library.dailyListeningHeatmap(days: 84)
+        let columns = 12
+        let rows = 7
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("12-Week Activity").font(.headline)
+                Spacer()
+                HStack(spacing: 12) {
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text("\(map.currentStreak)d").font(.caption.bold().monospacedDigit()).foregroundStyle(accentFg)
+                        Text("Streak").font(.system(size: 9)).foregroundStyle(.secondary)
+                    }
+                    VStack(alignment: .trailing, spacing: 1) {
+                        Text("\(map.bestStreak)d").font(.caption.bold().monospacedDigit())
+                        Text("Best").font(.system(size: 9)).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            HStack(spacing: 4) {
+                ForEach(0..<columns, id: \.self) { col in
+                    VStack(spacing: 4) {
+                        ForEach(0..<rows, id: \.self) { row in
+                            let idx = col * rows + row
+                            let mins = map.cells.indices.contains(idx) ? map.cells[idx].minutes : 0
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(heatColor(minutes: mins))
+                                .aspectRatio(1, contentMode: .fit)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 6) {
+                Text("Less").font(.system(size: 9)).foregroundStyle(.secondary)
+                ForEach([0, 5, 20, 45, 90], id: \.self) { m in
+                    RoundedRectangle(cornerRadius: 2).fill(heatColor(minutes: m)).frame(width: 10, height: 10)
+                }
+                Text("More").font(.system(size: 9)).foregroundStyle(.secondary)
+            }
+        }
+        .padding(14)
+        .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+    }
+
+    private func heatColor(minutes: Int) -> Color {
+        if minutes <= 0 { return theme.subtleFill }
+        if minutes < 10 { return theme.accent.opacity(0.28) }
+        if minutes < 30 { return theme.accent.opacity(0.50) }
+        if minutes < 60 { return theme.accent.opacity(0.75) }
+        return theme.accent
     }
 
     @MainActor

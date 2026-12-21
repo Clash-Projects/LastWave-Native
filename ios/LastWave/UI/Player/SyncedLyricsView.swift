@@ -35,17 +35,35 @@ public struct SyncedLyricsView: View {
 
     private var controlsBar: some View {
         HStack(spacing: 6) {
-            if case .loaded(let payload) = player.lyrics, let src = payload.source {
-                Text(src.uppercased())
-                    .font(.system(size: 9, weight: .bold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(.white.opacity(0.14), in: Capsule())
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
-                    .layoutPriority(0)
+            Menu {
+                ForEach(LyricsProvider.allCases) { prov in
+                    Button {
+                        UIHaptics.selection()
+                        player.selectLyricsProvider(prov)
+                    } label: {
+                        if player.activeLyricsProvider == prov {
+                            Label(prov.label, systemImage: "checkmark")
+                        } else {
+                            Text(prov.label)
+                        }
+                    }
+                }
+            } label: {
+                let badgeText: String = {
+                    if case .loaded(let payload) = player.lyrics, let src = payload.source { return src.uppercased() }
+                    return player.activeLyricsProvider.label.uppercased()
+                }()
+                HStack(spacing: 3) {
+                    Text(badgeText).font(.system(size: 9, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+                }
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .background(.white.opacity(0.14), in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.18), lineWidth: 0.6))
+                .foregroundStyle(.white)
             }
+            .layoutPriority(0)
+            .accessibilityLabel("Switch lyrics provider")
 
             Spacer(minLength: 4)
 
@@ -101,10 +119,11 @@ public struct SyncedLyricsView: View {
                     UIHaptics.selection()
                     settings.lyricsOffsetMs = 0
                 } label: {
-                    let sec = Double(settings.lyricsOffsetMs) / 1000.0
-                    Text(settings.lyricsOffsetMs == 0 ? "0.0s" : String(format: "%+.2fs", sec))
+                    let eff = player.effectiveLyricsOffsetMs
+                    let sec = Double(eff) / 1000.0
+                    Text(eff == 0 ? "0.0s" : String(format: "%+.2fs", sec))
                         .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(settings.lyricsOffsetMs == 0 ? .white.opacity(0.78) : theme.accent)
+                        .foregroundStyle(eff == 0 ? .white.opacity(0.78) : theme.accent)
                         .frame(minWidth: 38, minHeight: 40)
                         .contentShape(Rectangle())
                 }
@@ -190,7 +209,7 @@ public struct SyncedLyricsView: View {
                                     isPast: payload.isSynced && idx < player.activeLyricIndex,
                                     distanceFromActive: distance,
                                     isManualBrowsing: showSyncButton || !payload.isSynced,
-                                    syncedPosMs: player.state.positionMs + Int64(settings.lyricsOffsetMs)
+                                    syncedPosMs: player.state.positionMs + Int64(player.effectiveLyricsOffsetMs)
                                 )
                                 .id(idx)
                                 .contentShape(Rectangle())

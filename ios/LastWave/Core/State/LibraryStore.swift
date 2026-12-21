@@ -180,37 +180,95 @@ public final class LibraryStore {
     }
 
     public func downloadTrack(_ track: PlayableTrack) {
-        if AppSettingsStore.shared.wifiOnlyDownloads && CanvasRepository.isCellularOnlyNow() {
-            lastError = "Wi-Fi-Only Downloads enabled"
-            return
+        DownloadQueueManager.shared.enqueue(track)
+    }
+
+    public func persistDownloadedDTO(_ dto: DownloadedTrackDTO) {
+        guard let ctx = container?.mainContext else { return }
+        let key = dto.trackKey
+        let desc = FetchDescriptor<DownloadedTrackModel>(predicate: #Predicate { $0.trackKey == key })
+        if let existing = (try? ctx.fetch(desc))?.first {
+            existing.filePath = dto.filePath
+            existing.fileSizeBytes = dto.fileSizeBytes
+            existing.formatBadge = dto.formatBadge
+            existing.durationMs = dto.durationMs
+            existing.bitrateKbps = dto.bitrateKbps
+            existing.isLossless = dto.isLossless
+            existing.syncedLyrics = dto.syncedLyrics
+            existing.plainLyrics = dto.plainLyrics
+            existing.downloadedAt = dto.downloadedAt
+        } else {
+            ctx.insert(DownloadedTrackModel(
+                trackKey: dto.trackKey, title: dto.title, artist: dto.artist, album: dto.album,
+                artworkURL: dto.artworkURL, filePath: dto.filePath, fileSizeBytes: dto.fileSizeBytes,
+                formatBadge: dto.formatBadge, durationMs: dto.durationMs, bitrateKbps: dto.bitrateKbps,
+                isLossless: dto.isLossless, syncedLyrics: dto.syncedLyrics, plainLyrics: dto.plainLyrics
+            ))
         }
-        let key = track.normalizedKey
-        guard activeDownloads[key] == nil else { return }
-        activeDownloads[key] = 0.01
-        let tier = AppSettingsStore.shared.downloadQualityTier
-        let addons = AppSettingsStore.shared.addons
-        let race = AppSettingsStore.shared.addonRaceEnabled
-        Task {
-            do {
-                let dto = try await DownloadManager.shared.download(track: track, tier: tier, addons: addons, raceMode: race) { prog in
-                    Task { @MainActor in LibraryStore.shared.activeDownloads[key] = prog }
-                }
-                activeDownloads.removeValue(forKey: key)
-                if let ctx = container?.mainContext {
-                    ctx.insert(DownloadedTrackModel(
-                        trackKey: dto.trackKey, title: dto.title, artist: dto.artist, album: dto.album,
-                        artworkURL: dto.artworkURL, filePath: dto.filePath, fileSizeBytes: dto.fileSizeBytes,
-                        formatBadge: dto.formatBadge, durationMs: dto.durationMs, bitrateKbps: dto.bitrateKbps,
-                        isLossless: dto.isLossless, syncedLyrics: dto.syncedLyrics, plainLyrics: dto.plainLyrics
-                    ))
-                    try? ctx.save()
-                }
-                reload()
-            } catch {
-                activeDownloads.removeValue(forKey: key)
-                lastError = error.localizedDescription
+        try? ctx.save()
+        reload()
+    }
+
+    public func cleanMissingDownloads() -> Int {
+        guard let ctx = container?.mainContext else { return 0 }
+        let desc = FetchDescriptor<DownloadedTrackModel>()
+        guard let rows = try? ctx.fetch(desc) else { return 0 }
+        var removed = 0
+        for row in rows {
+            if !FileManager.default.fileExists(atPath: row.filePath) {
+                ctx.delete(row)
+                removed += 1
             }
         }
+        if removed > 0 {
+            try? ctx.save()
+            reload()
+            DiagnosticsLog.shared.record(.downloads, .info, "Cleaned \(removed) missing download record(s)")
+        }
+        return removed
+    }
+
+    public func dailyListeningHeatmap(days: Int = 84) -> (cells: [(date: Date, minutes: Int)], currentStreak: Int, bestStreak: Int) {
+        let cal = Calendar.current
+        let today = cal.startOfDay(for: Date())
+        var buckets: [Date: Int64] = [:]
+        if let ctx = container?.mainContext {
+            let desc = FetchDescriptor<ListeningHistoryModel>()
+            if let rows = try? ctx.fetch(desc) {
+                for r in rows {
+                    let day = cal.startOfDay(for: r.listenedAt)
+                    buckets[day, default: 0] += max(0, r.durationMs)
+                }
+            }
+        } else {
+            for r in history {
+                let day = cal.startOfDay(for: r.listenedAt)
+                buckets[day, default: 0] += max(0, r.durationMs)
+            }
+        }
+        var cells: [(date: Date, minutes: Int)] = []
+        cells.reserveCapacity(days)
+        var best = 0
+        var run = 0
+        for offset in stride(from: days - 1, through: 0, by: -1) {
+            let d = cal.date(byAdding: .day, value: -offset, to: today) ?? today
+            let mins = Int((buckets[d] ?? 0) / 60_000)
+            let displayMins = (buckets[d] ?? 0) > 0 ? max(1, mins) : 0
+            cells.append((date: d, minutes: displayMins))
+            if displayMins > 0 {
+                run += 1
+                if run > best { best = run }
+            } else {
+                run = 0
+            }
+        }
+        var cur = 0
+        for c in cells.reversed() {
+            if c.minutes > 0 { cur += 1 }
+            else if c.date == today { continue }
+            else { break }
+        }
+        return (cells, cur, best)
     }
 
     public func importLocalAudioFile(url: URL) async -> Bool {

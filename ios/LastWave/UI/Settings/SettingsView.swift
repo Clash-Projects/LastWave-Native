@@ -11,6 +11,9 @@ public struct SettingsView: View {
     @State private var showYTMWebLogin = false
     @State private var showSpotifySync = false
     @State private var showEQSheet = false
+    @State private var showOnboarding = false
+    @State private var showDiagnostics = false
+    @State private var showDownloadManager = false
     @State private var showBackupExport = false
     @State private var showBackupImport = false
     @State private var backupDocument: LastWaveBackupDocument?
@@ -36,6 +39,19 @@ public struct SettingsView: View {
     public var body: some View {
         let accentFg = theme.accentOnSurface
         Form {
+            Section("Device Profile & Setup") {
+                let spec = settings.selectedDeviceSpec()
+                LabeledContent("Active Device", value: spec.marketingName)
+                LabeledContent("Hardware", value: "\(spec.chip) · \(spec.screenBadge)")
+                    .font(.caption)
+                Button("Switch Device / Re-run Onboarding") {
+                    UIHaptics.tap()
+                    showOnboarding = true
+                }
+                .foregroundStyle(accentFg)
+            }
+            .listRowBackground(theme.surface)
+
             Section("Appearance & Liquid Glass") {
                 Picker("Theme", selection: Bindable(settings).themeMode) {
                     ForEach(ThemeMode.allCases) { m in Text(m.label).tag(m) }
@@ -133,6 +149,26 @@ public struct SettingsView: View {
                 Toggle("Wi-Fi-Only Downloads", isOn: Bindable(settings).wifiOnlyDownloads)
                     .tint(accentFg)
                     .onChange(of: settings.wifiOnlyDownloads) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                Toggle("Auto-Download Liked Songs (Wi-Fi)", isOn: Bindable(settings).autoDownloadLiked)
+                    .tint(accentFg)
+                    .onChange(of: settings.autoDownloadLiked) { _, on in
+                        UIHaptics.toggle(isOn: on)
+                        if on { DownloadQueueManager.shared.enqueueAutoDownloadsIfEligible() }
+                    }
+                Toggle("Auto-Download Pinned Playlists (Wi-Fi)", isOn: Bindable(settings).autoDownloadPinnedPlaylists)
+                    .tint(accentFg)
+                    .onChange(of: settings.autoDownloadPinnedPlaylists) { _, on in
+                        UIHaptics.toggle(isOn: on)
+                        if on { DownloadQueueManager.shared.enqueueAutoDownloadsIfEligible() }
+                    }
+                Button("Open Download Manager") {
+                    UIHaptics.tap()
+                    showDownloadManager = true
+                }
+                .foregroundStyle(accentFg)
+                Toggle("Live Audio Spectrum Visualizer", isOn: Bindable(settings).spectrumVisualizerEnabled)
+                    .tint(accentFg)
+                    .onChange(of: settings.spectrumVisualizerEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
 
                 Toggle("Auto-Resume Last Session on Launch", isOn: Bindable(settings).autoResumeOnLaunch)
                     .tint(accentFg)
@@ -382,6 +418,14 @@ public struct SettingsView: View {
                 .onChange(of: settings.translationTargetLanguage) { _, _ in UIHaptics.selection() }
                 Toggle("Bold Lyrics Typography", isOn: Bindable(settings).boldLyricsFont)
                     .tint(accentFg)
+                Toggle("Per-Output Lyrics Latency Offset", isOn: Bindable(settings).perOutputLyricsOffsetEnabled)
+                    .tint(accentFg)
+                Button("Save Current Offset for \(player.state.outputRouteName)") {
+                    settings.setLyricsOffsetMs(settings.lyricsOffsetMs, forRoute: player.state.outputRouteName)
+                    UIHaptics.success()
+                    player.showToast("Saved \(settings.lyricsOffsetMs)ms for \(player.state.outputRouteName)")
+                }
+                .foregroundStyle(accentFg)
                 Toggle("Keep Screen Awake in Lyrics / Canvas", isOn: Bindable(settings).keepScreenAwakeInLyrics)
                     .tint(accentFg)
                     .onChange(of: settings.keepScreenAwakeInLyrics) { _, isOn in UIHaptics.toggle(isOn: isOn) }
@@ -585,6 +629,19 @@ public struct SettingsView: View {
             }
             .listRowBackground(theme.surface)
 
+            Section("Diagnostics") {
+                Button("View Diagnostics Log") {
+                    UIHaptics.tap()
+                    showDiagnostics = true
+                }
+                .foregroundStyle(accentFg)
+                LabeledContent("Speed Memory") {
+                    Text(String(format: "Music %.2f× · Pod %.2f×", settings.musicPlaybackSpeed, settings.podcastPlaybackSpeed))
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+            .listRowBackground(theme.surface)
+
             Section("About") {
                 LabeledContent("Version") {
                     Text("5.2.1 (33)").monospacedDigit().foregroundStyle(.secondary)
@@ -649,6 +706,9 @@ public struct SettingsView: View {
                 backupStatus = "Restore failed: \(error.localizedDescription)"
             }
         }
+        .sheet(isPresented: $showOnboarding) { OnboardingView(isRerun: true) }
+        .sheet(isPresented: $showDiagnostics) { NavigationStack { DiagnosticsLogView(theme: theme) } }
+        .sheet(isPresented: $showDownloadManager) { NavigationStack { DownloadManagerView(theme: theme) } }
         .sheet(isPresented: $showSpotifySync) {
             NavigationStack { SpotifyLoginView(theme: theme) }
         }
