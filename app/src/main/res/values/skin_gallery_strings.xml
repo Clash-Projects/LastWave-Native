@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_gallery_installed_section">Installed</string>
+    <string name="skin_gallery_samples">Samples</string>
+    <string name="skin_gallery_online">Online</string>
+    <string name="skin_gallery_browse">Browse online skins</string>
+    <string name="skin_gallery_browse_sub">Shared on LastWave\'s GitHub. This also looks for updates to the ones you have.</string>
+    <string name="skin_gallery_check">Check for new skins and updates</string>
+    <string name="skin_gallery_loading">Loading skins…</string>
+    <string name="skin_gallery_offline">You\'re offline. Connect to see online skins.</string>
+    <string name="skin_gallery_failed">Could not load the online skins</string>
+    <string name="skin_gallery_empty">No online skins yet</string>
+    <string name="skin_gallery_get">Get</string>
+    <string name="skin_gallery_installed">Installed</string>
+    <string name="skin_gallery_needs_newer">Needs a newer LastWave</string>
+    <string name="skin_gallery_updated">%1$s is up to date</string>
+    <string name="skin_gallery_install_failed">Could not get this skin</string>
+    <string name="skin_gallery_over_edits_title">Update %1$s?</string>
+    <string name="skin_gallery_over_edits_text">You changed this skin in the editor. The update replaces those changes. Your options and settings stay as they are.</string>
+</resources>

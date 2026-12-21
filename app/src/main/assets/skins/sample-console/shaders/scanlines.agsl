@@ -1,0 +1,8 @@
+uniform shader content;
+uniform float amount;
+
+half4 main(float2 p) {
+    half4 c = content.eval(p);
+    float line = 1.0 - amount * step(2.0, mod(p.y, 4.0));
+    return half4(c.rgb * line, c.a);
+}

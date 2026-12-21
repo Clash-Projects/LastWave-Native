@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "sample-turntable",
+  "name": "Turntable",
+  "author": "LastWave",
+  "version": "1.0",
+  "description": "The cover is the label of a spinning record; tap the arm to play or pause",
+  "preview": "preview.png",
+
+  "theme": {
+    "colors": {
+      "accent": "#E0A458",
+      "dark": { "background": "#1C1917", "surface": "#1C1917", "container": "#2B2622", "ink": "#F3EBE1", "muted": "#B5A99B", "onAccent": "#1C1917", "line": "#4A423B" },
+      "light": { "background": "#F6F0E8", "surface": "#F6F0E8", "container": "#EADFD1", "ink": "#2B2420", "muted": "#6B5E53", "accent": "#96601A", "onAccent": "#FFFFFF", "line": "#CDBDAA" }
+    },
+    "motion": "fade"
+  },
+
+  "player": {
+    "background": { "type": "gradient", "colors": ["#453B33", "#1C1917"], "angle": 20 },
+    "foreground": "#F3EBE1",
+    "accent": "#E0A458",
+    "artwork": { "shape": "circle", "spin": true, "spinSeconds": 6, "frame": "disc.png" },
+    "animations": {
+      "drop": { "seconds": 0.5, "easing": "back-out", "keyframes": [ { "scale": 0.9, "opacity": 0.4 }, { "scale": 1, "opacity": 1 } ] }
+    },
+    "info": { "align": "start", "titleSize": 26, "artistSize": 16 },
+    "elements": [
+      { "type": "topbar", "x": 0.5, "y": 0.045, "width": 0.92 },
+      { "type": "box", "x": 0.5, "y": 0.34, "width": 0.94, "height": 0.5, "corner": 20, "color": "#2B2622" },
+      { "type": "artwork", "x": 0.44, "y": 0.34, "width": 0.78, "enter": { "animation": "drop", "eachSong": true } },
+      { "type": "image", "x": 0.85, "y": 0.31, "width": 0.24, "image": "arm.png", "activeImage": "arm-playing.png", "action": "play" },
+      { "type": "info", "x": 0.5, "y": 0.665, "width": 0.88 },
+      { "type": "seekbar", "x": 0.5, "y": 0.765, "width": 0.88 },
+      { "type": "image", "x": 0.2, "y": 0.865, "width": 0.16, "image": "previous.png", "action": "previous" },
+      { "type": "image", "x": 0.5, "y": 0.865, "width": 0.34, "image": "start.png", "activeImage": "stop.png", "action": "play" },
+      { "type": "image", "x": 0.8, "y": 0.865, "width": 0.16, "image": "next.png", "action": "next" },
+      { "type": "actions", "x": 0.5, "y": 0.955, "width": 0.88 }
+    ]
+  },
+
+  "miniPlayer": {
+    "background": "#2B2622", "foreground": "#F3EBE1", "height": 68, "corner": 34, "artworkShape": "circle"
+  },
+
+  "options": [
+    { "id": "fast", "name": "Faster record", "default": false, "on": { "player": { "artwork": { "spinSeconds": 2.5 } } } }
+  ]
+}

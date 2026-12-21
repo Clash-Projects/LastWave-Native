@@ -1,0 +1,82 @@
+{
+  "format": 1,
+  "id": "sample-console",
+  "name": "Console",
+  "author": "LastWave",
+  "version": "1.0",
+  "description": "Everything as a text screen: typed buttons, terminal lyrics and a folder-tree queue",
+  "preview": "preview.png",
+
+  "theme": {
+    "colors": {
+      "dark": {
+        "background": "#07100C", "surface": "#07100C", "container": "#0E1B14", "ink": "#BFE8D0",
+        "muted": "#7FAA93", "accent": "#7CFFB2", "onAccent": "#07100C", "line": "#2F5544"
+      },
+      "light": {
+        "background": "#F1F7F3", "surface": "#F1F7F3", "container": "#E0ECE4", "ink": "#10261A",
+        "muted": "#476353", "accent": "#0B7A43", "onAccent": "#FFFFFF", "line": "#A9C4B4"
+      }
+    },
+    "corners": "square",
+    "outline": 1,
+    "glass": false,
+    "coverTint": false,
+    "motion": "flicker",
+    "press": "flicker",
+    "lyrics": { "style": "terminal", "header": "lyrics.log", "prompt": "> " },
+    "queue": { "style": "tree", "header": "queue/" },
+    "screenShader": { "file": "shaders/scanlines.agsl", "uniforms": { "amount": 0.12 } }
+  },
+
+  "player": {
+    "background": { "type": "color", "color": "#07100C" },
+    "foreground": "#BFE8D0",
+    "accent": "$phosphor",
+    "artwork": { "shape": "square", "borderWidth": 1, "borderColor": "#2F5544" },
+    "visualizer": { "style": "bars", "thickness": 0.35 },
+    "elements": [
+      { "type": "text", "x": 0.1, "y": 0.05, "text": ">", "color": "$phosphor", "textSize": 16, "bold": true },
+      { "type": "box", "x": 0.155, "y": 0.05, "width": 0.03, "height": 0.024, "color": "$phosphor", "animation": { "type": "blink", "seconds": 1.2, "amount": 1 } },
+      { "type": "text", "x": 0.86, "y": 0.05, "text": "[close]", "textSize": 16, "action": "collapse" },
+
+      { "type": "artwork", "x": 0.27, "y": 0.22, "width": 0.4 },
+      { "type": "text", "x": 0.74, "y": 0.15, "width": 0.4, "align": "start", "text": "track  {index}/{count}", "textSize": 14, "color": "#7FAA93" },
+      { "type": "text", "x": 0.74, "y": 0.185, "width": 0.4, "align": "start", "text": "from   {source}", "textSize": 14, "color": "#7FAA93" },
+      { "type": "text", "x": 0.74, "y": 0.22, "width": 0.4, "align": "start", "text": "codec  {codec}", "textSize": 14, "color": "#7FAA93" },
+      { "type": "text", "x": 0.74, "y": 0.255, "width": 0.4, "align": "start", "text": "left   {left}", "textSize": 14, "color": "#7FAA93" },
+      { "type": "text", "x": 0.74, "y": 0.29, "width": 0.4, "align": "start", "text": "clock  {clock}", "textSize": 14, "color": "#7FAA93" },
+
+      { "type": "text", "x": 0.5, "y": 0.4, "width": 0.88, "align": "start", "text": "{title}", "textSize": 24, "bold": true },
+      { "type": "text", "x": 0.5, "y": 0.445, "width": 0.88, "align": "start", "text": "by {artist}", "textSize": 16 },
+      { "type": "text", "x": 0.5, "y": 0.48, "width": 0.88, "align": "start", "text": "on {album}", "textSize": 14, "color": "#7FAA93" },
+
+      { "type": "visualizer", "x": 0.5, "y": 0.58, "width": 0.88, "height": 0.1 },
+      { "type": "seekbar", "x": 0.5, "y": 0.7, "width": 0.88 },
+
+      { "type": "text", "x": 0.19, "y": 0.8, "text": "[prev]", "textSize": 18, "action": "previous" },
+      { "type": "text", "x": 0.5, "y": 0.8, "text": "[play]", "textSize": 22, "bold": true, "action": "play" },
+      { "type": "text", "x": 0.81, "y": 0.8, "text": "[next]", "textSize": 18, "action": "next" },
+      { "type": "text", "x": 0.19, "y": 0.875, "text": "[shuffle]", "textSize": 16, "action": "shuffle" },
+      { "type": "text", "x": 0.5, "y": 0.875, "text": "[like]", "textSize": 16, "action": "like" },
+      { "type": "text", "x": 0.81, "y": 0.875, "text": "[repeat]", "textSize": 16, "action": "repeat" },
+      { "type": "text", "x": 0.3, "y": 0.95, "text": "[lyrics]", "textSize": 16, "action": "lyrics" },
+      { "type": "text", "x": 0.7, "y": 0.95, "text": "[queue]", "textSize": 16, "action": "queue" }
+    ]
+  },
+
+  "miniPlayer": {
+    "background": "#07100C", "foreground": "#BFE8D0", "height": 60, "corner": 0,
+    "borderWidth": 1, "borderColor": "#2F5544", "artworkShape": "square"
+  },
+
+  "settings": [
+    { "id": "phosphor", "type": "choice", "name": "Screen colour", "default": "#7CFFB2", "choices": [
+      { "id": "#7CFFB2", "name": "Green" }, { "id": "#FFB347", "name": "Amber" }, { "id": "#E6E6E6", "name": "White" }
+    ] }
+  ],
+
+  "options": [
+    { "id": "scanlines", "name": "Scanlines", "off": { "theme": { "screenShader": null } } }
+  ]
+}
