@@ -120,7 +120,7 @@ public struct FullPlayerView: View {
     }
 
     private func portraitLayout(maxWidth: CGFloat) -> some View {
-        let artMax = min(320, max(200, maxWidth - 64))
+        let artMax = min(340, max(200, maxWidth - 52))
         return VStack(spacing: 14) {
             topBar(compact: false)
 
