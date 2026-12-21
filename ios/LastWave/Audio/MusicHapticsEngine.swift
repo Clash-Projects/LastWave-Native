@@ -28,9 +28,9 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     private var lastKickTime: TimeInterval = 0
     private var lastHighTime: TimeInterval = 0
     private var lastWasKick = false
-    private let minPulseSpacingSec: TimeInterval = 0.082
-    private let bassCooldownSec: TimeInterval = 0.105
-    private let highCooldownSec: TimeInterval = 0.115
+    private let minPulseSpacingSec: TimeInterval = 0.068
+    private let bassCooldownSec: TimeInterval = 0.090
+    private let highCooldownSec: TimeInterval = 0.100
 
     // Reusable FFT setup (eager init so deinit never lazily allocates)
     private let fftSize = 1024
@@ -76,8 +76,8 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
             self.ensureEngineStarted()
             guard let engine = self.engine else { return }
             let scale = self.lock.withLock { self.config.intensity.amplitudeScale }
-            let kickStrong = max(0.32, min(1.0, 0.92 * scale))
-            let tickStrong = max(0.24, min(0.88, 0.62 * scale))
+            let kickStrong = max(0.56, min(1.0, 1.0 * scale))
+            let tickStrong = max(0.42, min(0.95, 0.78 * scale))
             let events: [CHHapticEvent] = [
                 // Beat 1: crisp attack + warm sub-bass body
                 CHHapticEvent(
@@ -189,12 +189,12 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
 
         let binHz = Float(sampleRate) / Float(fftSize)
         let maxBin = max(1, magnitudes.count - 1)
-        let bassStart = min(maxBin, max(1, Int(35 / binHz)))
-        let bassEnd = min(maxBin, max(bassStart, Int(130 / binHz)))
-        let vocalStart = min(maxBin, max(bassEnd + 1, Int(300 / binHz)))
+        let bassStart = min(maxBin, max(1, Int(28 / binHz)))
+        let bassEnd = min(maxBin, max(bassStart + 1, Int(165 / binHz)))
+        let vocalStart = min(maxBin, max(bassEnd + 1, Int(260 / binHz)))
         let vocalEnd = min(maxBin, max(vocalStart, Int(2400 / binHz)))
         let highStart = min(maxBin, max(vocalEnd + 1, Int(2400 / binHz)))
-        let highEnd = min(maxBin, max(highStart, Int(7500 / binHz)))
+        let highEnd = min(maxBin, max(highStart, Int(8500 / binHz)))
 
         var bassEnergy: Float = 0
         var vocalEnergy: Float = 0
@@ -223,22 +223,22 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
             fastHighEnv = highEnergy > fastHighEnv ? (fastHighEnv * 0.35 + highEnergy * 0.65) : (fastHighEnv * 0.82 + highEnergy * 0.18)
             slowHighEnv = slowHighEnv * 0.94 + highEnergy * 0.06
 
-            bassPeak = max(fastBassEnv, max(bassPeak * 0.9985, 0.008))
-            vocalPeak = max(fastVocalEnv, max(vocalPeak * 0.9985, 0.008))
-            highPeak = max(fastHighEnv, max(highPeak * 0.9982, 0.005))
+            bassPeak = max(fastBassEnv, max(bassPeak * 0.994, 0.006))
+            vocalPeak = max(fastVocalEnv, max(vocalPeak * 0.994, 0.006))
+            highPeak = max(fastHighEnv, max(highPeak * 0.993, 0.004))
 
             let normBass = min(1, max(0, fastBassEnv / bassPeak))
             let normVocal = min(1, max(0, fastVocalEnv / vocalPeak))
             let normHigh = min(1, max(0, fastHighEnv / highPeak))
 
-            let bassRatio = fastBassEnv / max(slowBassEnv, 0.004)
-            let vocalRatio = fastVocalEnv / max(slowVocalEnv, 0.004)
-            let highRatio = fastHighEnv / max(slowHighEnv, 0.003)
+            let bassRatio = fastBassEnv / max(slowBassEnv, 0.003)
+            let vocalRatio = fastVocalEnv / max(slowVocalEnv, 0.003)
+            let highRatio = fastHighEnv / max(slowHighEnv, 0.0025)
 
             let now = ProcessInfo.processInfo.systemUptime
-            let isKick = (now - lastKickTime >= bassCooldownSec) && fastBassEnv > 0.006 && bassRatio > 1.28 && normBass > 0.44
-            let isAccent = fastVocalEnv > 0.005 && vocalRatio > 1.26 && normVocal > 0.43
-            let isCrispHigh = (now - lastHighTime >= highCooldownSec) && fastHighEnv > 0.004 && highRatio > 1.48 && normHigh > 0.50
+            let isKick = (now - lastKickTime >= bassCooldownSec) && fastBassEnv > 0.0045 && bassRatio > 1.18 && normBass > 0.34
+            let isAccent = fastVocalEnv > 0.004 && vocalRatio > 1.20 && normVocal > 0.36
+            let isCrispHigh = (now - lastHighTime >= highCooldownSec) && fastHighEnv > 0.003 && highRatio > 1.38 && normHigh > 0.42
 
             var drive: Float = 0
             var kind: PulseKind = .none
@@ -250,19 +250,19 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
                     switch cfg.mode {
                     case .bassAndBeats:
                         if isKick {
-                            drive = max(normBass, 0.56); kind = .kick; sharp = bassRatio > 1.50
+                            drive = max(powf(normBass, 0.72), 0.72); kind = .kick; sharp = bassRatio > 1.38
                         }
                     case .vocalsOnly:
                         if !isKick && isAccent {
-                            drive = normVocal; kind = .vocal; sharp = vocalRatio > 1.40
+                            drive = max(powf(normVocal, 0.75), 0.58); kind = .vocal; sharp = vocalRatio > 1.32
                         }
                     case .wholeSong:
                         if isKick {
-                            drive = max(normBass, 0.56); kind = .kick; sharp = bassRatio > 1.50
+                            drive = max(powf(normBass, 0.72), 0.72); kind = .kick; sharp = bassRatio > 1.38
                         } else if isAccent {
-                            drive = normVocal * 0.86; kind = .vocal; sharp = vocalRatio > 1.40
+                            drive = max(powf(normVocal, 0.78) * 0.92, 0.54); kind = .vocal; sharp = vocalRatio > 1.32
                         } else if isCrispHigh {
-                            drive = min(0.72, normHigh * 0.72); kind = .crispHigh; sharp = true
+                            drive = min(0.86, max(0.45, normHigh * 0.88)); kind = .crispHigh; sharp = true
                         }
                     }
                     if kind != .none && drive >= 0.08 {
@@ -309,7 +309,9 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
             guard let created = try? CHHapticEngine() else { return }
             // Keep CoreHaptics purely tactile so it never interferes with AVAudioEngine routing.
             created.playsHapticsOnly = true
-            created.isAutoShutdownEnabled = true
+            // Keep engine warm during active playback so bass drops never suffer wake latency.
+            // reconcileEngine() explicitly stops it on pause, disable, or Low Power Mode.
+            created.isAutoShutdownEnabled = false
             created.stoppedHandler = { [weak self] _ in
                 guard let self else { return }
                 self.workQueue.async { [weak self] in
@@ -335,34 +337,35 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         }
     }
 
-    /// Layered kick drum: crisp tactile transient snap + decaying low-sharpness sub-bass tail.
+    /// Layered kick drum: full-strength transient snap + deep resonant sub-bass body.
     private func playKickPulse(strength: Float, isSharp: Bool) {
         guard let engine else { return }
-        let clamped = max(0.24, min(1.0, strength))
-        let bodyDuration: TimeInterval = isSharp ? 0.072 : 0.056
+        let clamped = max(0.46, min(1.0, strength))
+        let bodyDuration: TimeInterval = isSharp ? 0.096 : 0.078
         let attack = CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: isSharp ? 0.84 : 0.62),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: min(1.0, clamped * 1.0)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: isSharp ? 0.94 : 0.78),
             ],
             relativeTime: 0
         )
         let body = CHHapticEvent(
             eventType: .hapticContinuous,
             parameters: [
-                CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.86),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.20),
+                CHHapticEventParameter(parameterID: .hapticIntensity, value: min(1.0, clamped * 0.98)),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.14),
             ],
-            relativeTime: 0.008,
+            relativeTime: 0.004,
             duration: bodyDuration
         )
         let decayCurve = CHHapticParameterCurve(
             parameterID: .hapticIntensityControl,
             controlPoints: [
                 CHHapticParameterCurve.ControlPoint(relativeTime: 0.0, value: 1.0),
-                CHHapticParameterCurve.ControlPoint(relativeTime: 0.014, value: 0.90),
-                CHHapticParameterCurve.ControlPoint(relativeTime: 0.008 + bodyDuration, value: 0.08),
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0.022, value: 0.96),
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0.052, value: 0.70),
+                CHHapticParameterCurve.ControlPoint(relativeTime: 0.004 + bodyDuration, value: 0.12),
             ],
             relativeTime: 0
         )
@@ -371,10 +374,10 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         try? player.start(atTime: 0)
     }
 
-    /// Expressive vocal accent: crisp phrasing transient on strong onsets or warm mellow swell.
+    /// Expressive vocal accent: crisp phrasing transient on strong onsets or fuller warm swell.
     private func playVocalPulse(strength: Float, isSharp: Bool) {
         guard let engine else { return }
-        let clamped = max(0.18, min(0.95, strength))
+        let clamped = max(0.36, min(1.0, strength))
         let events: [CHHapticEvent]
         var curves: [CHHapticParameterCurve] = []
         if isSharp {
@@ -383,18 +386,18 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
                     eventType: .hapticTransient,
                     parameters: [
                         CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped),
-                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.68),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.78),
                     ],
                     relativeTime: 0
                 ),
                 CHHapticEvent(
                     eventType: .hapticContinuous,
                     parameters: [
-                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.45),
-                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.34),
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.68),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.28),
                     ],
-                    relativeTime: 0.006,
-                    duration: 0.032
+                    relativeTime: 0.004,
+                    duration: 0.044
                 ),
             ]
         } else {
@@ -402,20 +405,20 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
                 CHHapticEvent(
                     eventType: .hapticContinuous,
                     parameters: [
-                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.72),
-                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.30),
+                        CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped * 0.88),
+                        CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.26),
                     ],
                     relativeTime: 0,
-                    duration: 0.044
+                    duration: 0.058
                 )
             ]
             curves = [
                 CHHapticParameterCurve(
                     parameterID: .hapticIntensityControl,
                     controlPoints: [
-                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.0, value: 0.35),
-                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.015, value: 1.0),
-                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.044, value: 0.12),
+                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.0, value: 0.50),
+                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.018, value: 1.0),
+                        CHHapticParameterCurve.ControlPoint(relativeTime: 0.058, value: 0.16),
                     ],
                     relativeTime: 0
                 )
@@ -426,15 +429,15 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         try? player.start(atTime: 0)
     }
 
-    /// Ultra-crisp hi-hat / snare sparkle micro-tap for Whole Song mode.
+    /// Ultra-crisp hi-hat / snare sparkle tick for Whole Song mode.
     private func playCrispTick(strength: Float) {
         guard let engine else { return }
-        let clamped = max(0.16, min(0.68, strength))
+        let clamped = max(0.32, min(0.88, strength))
         let tick = CHHapticEvent(
             eventType: .hapticTransient,
             parameters: [
                 CHHapticEventParameter(parameterID: .hapticIntensity, value: clamped),
-                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.92),
+                CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.98),
             ],
             relativeTime: 0
         )

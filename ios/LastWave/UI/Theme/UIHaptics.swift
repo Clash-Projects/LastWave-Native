@@ -32,28 +32,28 @@ public enum UIHaptics {
     }
 
     /// Crisp everyday tap for chips, cards, list rows, lyric jumps, and toolbar icons.
-    public static func tap(intensity: CGFloat = 0.72) {
+    public static func tap(intensity: CGFloat = 0.88) {
         guard isEnabled else { return }
-        lightGen.impactOccurred(intensity: intensity)
-        lightGen.prepare()
+        mediumGen.impactOccurred(intensity: intensity)
+        mediumGen.prepare()
     }
 
-    /// Gentle cushion tap for sheets, expanding mini player, collapsing full player, and soft actions.
-    public static func softTap(intensity: CGFloat = 0.65) {
+    /// Cushion tap for sheets, expanding mini player, collapsing full player, and soft actions.
+    public static func softTap(intensity: CGFloat = 0.86) {
         guard isEnabled else { return }
         softGen.impactOccurred(intensity: intensity)
         softGen.prepare()
     }
 
     /// Punchy mechanical click for transport actions (play/pause, next/prev) and primary confirmations.
-    public static func firmTap(intensity: CGFloat = 0.88) {
+    public static func firmTap(intensity: CGFloat = 1.0) {
         guard isEnabled else { return }
         rigidGen.impactOccurred(intensity: intensity)
         rigidGen.prepare()
     }
 
     /// Deep thud for major highlights (liking a track, starting a station/radio).
-    public static func heavyBeat(intensity: CGFloat = 0.92) {
+    public static func heavyBeat(intensity: CGFloat = 1.0) {
         guard isEnabled else { return }
         heavyGen.impactOccurred(intensity: intensity)
         heavyGen.prepare()
@@ -82,7 +82,7 @@ public enum UIHaptics {
         if abs(value - snapValue) <= tolerance {
             if lastSliderSnapBand != id {
                 lastSliderSnapBand = id
-                rigidGen.impactOccurred(intensity: 0.78)
+                rigidGen.impactOccurred(intensity: 0.96)
                 rigidGen.prepare()
             }
             return
@@ -91,27 +91,28 @@ public enum UIHaptics {
         selectionThrottled(minInterval: 0.048)
     }
 
-    /// Distinct ON/OFF toggle feel: firmer rigid click when enabling, softer release when disabling.
+    /// Distinct ON/OFF toggle feel: crisp max rigid click when enabling, defined release when disabling.
     public static func toggle(isOn: Bool) {
         guard isEnabled else { return }
         if isOn {
-            rigidGen.impactOccurred(intensity: 0.84)
+            rigidGen.impactOccurred(intensity: 1.0)
             rigidGen.prepare()
         } else {
-            softGen.impactOccurred(intensity: 0.56)
-            softGen.prepare()
+            mediumGen.impactOccurred(intensity: 0.74)
+            mediumGen.prepare()
         }
     }
 
-    /// Playful double-tap cadence for turning on Music Haptics or confirming special modes.
+    /// Punchy double-tap cadence for turning on Music Haptics or confirming special modes.
     public static func doublePulse() {
         guard isEnabled else { return }
-        rigidGen.impactOccurred(intensity: 0.78)
+        rigidGen.impactOccurred(intensity: 0.95)
+        rigidGen.prepare()
         Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(72))
+            try? await Task.sleep(for: .milliseconds(68))
             guard isEnabled else { return }
-            mediumGen.impactOccurred(intensity: 0.92)
-            mediumGen.prepare()
+            heavyGen.impactOccurred(intensity: 1.0)
+            heavyGen.prepare()
         }
     }
 

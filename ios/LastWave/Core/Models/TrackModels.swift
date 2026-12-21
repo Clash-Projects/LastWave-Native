@@ -661,8 +661,8 @@ public enum MusicHapticsIntensity: String, Codable, CaseIterable, Sendable, Iden
     public var label: String { rawValue.capitalized }
     public var amplitudeScale: Float {
         switch self {
-        case .light: return 0.40
-        case .medium: return 0.70
+        case .light: return 0.62
+        case .medium: return 0.88
         case .strong: return 1.00
         }
     }
