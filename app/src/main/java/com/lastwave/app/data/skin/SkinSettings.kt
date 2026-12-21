@@ -120,7 +120,8 @@ internal fun applySettings(manifest: JsonObject, settings: List<SkinSetting>, va
         // Nothing a skin can say sits this deep; going on would let a hostile file run the stack out.
         depth > MAX_DEPTH -> element
         element is JsonObject -> JsonObject(
-            buildMap { element.forEach { (key, value) -> fill(value, depth + 1)?.let { put(key, it) } } },
+            // A `when` names the setting itself; filled in, `"$crt"` would read as `true` and stop being a condition.
+            buildMap { element.forEach { (key, value) -> (if (key == "when") value else fill(value, depth + 1))?.let { put(key, it) } } },
         )
         element is JsonArray -> JsonArray(element.mapNotNull { fill(it, depth + 1) })
         element is JsonPrimitive && element.isString && '$' in element.content -> {

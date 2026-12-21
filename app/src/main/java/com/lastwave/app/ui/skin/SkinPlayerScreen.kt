@@ -277,7 +277,7 @@ internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkW
 }
 
 @Composable
-private fun SkinPlayerBackground(skin: Skin, spec: SkinPlayer, track: PlayableTrack) {
+internal fun SkinPlayerBackground(skin: Skin, spec: SkinPlayer, track: PlayableTrack) {
     val bg = spec.background
     val fallback = MaterialTheme.colorScheme.background
     Box(Modifier.fillMaxSize().background(bg.color?.toColor() ?: fallback)) {

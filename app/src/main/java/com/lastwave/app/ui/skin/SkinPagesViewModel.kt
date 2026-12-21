@@ -16,6 +16,7 @@ import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.skin.SkinBlockType
 import com.lastwave.app.data.skin.SkinSource
+import com.lastwave.app.data.skin.SkinStore
 import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
@@ -25,10 +26,7 @@ import com.lastwave.app.ui.settings.toPlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -37,7 +35,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.shareIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -64,6 +61,7 @@ class SkinPagesViewModel @Inject constructor(
     private val localStats: LocalStatsRepository,
     private val feedRepository: FeedRepository,
     private val musicPlayer: MusicPlayer,
+    private val skinStore: SkinStore,
 ) : ViewModel() {
 
     private val saved = playlistRepository.playlists.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
@@ -74,13 +72,8 @@ class SkinPagesViewModel @Inject constructor(
         .catch { Log.w(TAG, "listening stats unavailable", it) }
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
-    private val _picked = MutableStateFlow<Map<String, String>>(emptyMap())
-
-    /** Setting values picked in a page's tabs, over the skin's own. */
-    val picked: StateFlow<Map<String, String>> = _picked.asStateFlow()
-
-    // shortcut: a pick lasts as long as the page, save it through SkinStore once that can store setting values.
-    fun pick(setting: String, value: String) = _picked.update { it + (setting to value) }
+    /** The same as picking it in the skin's settings: saved, and the whole app follows. */
+    fun pick(skinId: String, setting: String, value: String) = viewModelScope.launch { skinStore.setSetting(skinId, setting, value) }
 
     /** The home feed as last loaded; pages other than Home show it without starting a load of their own. */
     fun cachedFeed(): FeedData? = feedRepository.getCachedFeed()

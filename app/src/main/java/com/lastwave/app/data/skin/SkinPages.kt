@@ -47,8 +47,6 @@ enum class SkinRoute {
 /** [page] is set for [SkinRoute.PAGE] only. */
 data class SkinGo(val route: SkinRoute, val page: String? = null)
 
-data class SkinTab(val value: String, val name: String)
-
 data class SkinBlock(
     val type: SkinBlockType,
     val condition: SkinCondition? = null,
@@ -76,9 +74,8 @@ data class SkinBlock(
     val limit: Int? = null,
     val covers: Boolean = true,
     val links: List<SkinGo> = emptyList(),
-    /** The skin setting the tabs change, without its `$`. */
+    /** The skin's choice setting the tabs switch, without its `$`. */
     val setting: String? = null,
-    val tabs: List<SkinTab> = emptyList(),
 )
 
 /** A short intro on a cold start: a picture, lines typed out, or both. */
@@ -93,13 +90,14 @@ data class SkinStartup(
 )
 
 /** The blocks that apply right now and have something to show, with the rest taken out at every level. */
-fun SkinAppPage.visibleBlocks(skin: Skin, values: Map<String, String>): List<SkinBlock> {
+fun SkinAppPage.visibleBlocks(skin: Skin): List<SkinBlock> {
     fun visible(block: SkinBlock): SkinBlock? {
-        if (block.condition?.holds { name -> values[name.removePrefix("$")].takeIf { name.startsWith("$") } } == false) return null
+        if (block.condition?.holds { name -> skin.values[name.removePrefix("$")].takeIf { name.startsWith("$") } } == false) return null
         return when {
             block.type.holdsBlocks ->
                 block.copy(children = block.children.mapNotNull(::visible)).takeIf { it.children.any { child -> !child.type.isFiller } }
             block.go?.page != null && skin.pages.none { it.id == block.go.page && it.replace == null } -> null
+            block.type == SkinBlockType.TABS -> block.takeIf { skin.settings.any { it.id == block.setting && it.choices.isNotEmpty() } }
             block.type == SkinBlockType.PICTURE -> block.takeIf { skin.file(it.image) != null }
             else -> block
         }
@@ -155,10 +153,6 @@ internal object SkinPagesParser {
         val image = o.path("image")
         val go = go(o.string("go"), page)
         val setting = o.string("setting")?.removePrefix("$")?.lowercase()?.take(32)?.takeIf { it.isNotEmpty() }
-        val tabs = (o["tabs"] as? JsonArray)?.take(6)?.mapNotNull { tab ->
-            val value = ((tab as? JsonPrimitive)?.contentOrNull ?: (tab as? JsonObject)?.string("value"))?.take(48) ?: return@mapNotNull null
-            SkinTab(value, (tab as? JsonObject)?.string("name")?.take(32) ?: value)
-        } ?: emptyList()
         val children = if (type.holdsBlocks && depth < MAX_DEPTH) blocks(o["blocks"], page, MAX_CHILDREN, depth + 1) else emptyList()
         val source = if (type.isList) source(type, o.string("source"), page) ?: return null else null
         val usable = when (type) {
@@ -166,7 +160,7 @@ internal object SkinPagesParser {
             SkinBlockType.PICTURE -> image != null
             SkinBlockType.BUTTON -> text.isNotBlank() && go != null
             SkinBlockType.CARD, SkinBlockType.ROW, SkinBlockType.COLUMN -> children.isNotEmpty()
-            SkinBlockType.TABS -> setting != null && tabs.isNotEmpty()
+            SkinBlockType.TABS -> setting != null
             SkinBlockType.COVER, SkinBlockType.HEADER, SkinBlockType.BIO -> page?.hasSubject == true
             else -> true
         }
@@ -204,7 +198,6 @@ internal object SkinPagesParser {
                     ?: DefaultLinks
             },
             setting = setting,
-            tabs = tabs,
         )
     }
 
