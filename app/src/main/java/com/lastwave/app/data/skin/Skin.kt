@@ -31,6 +31,11 @@ data class Skin(
     val settings: List<SkinSetting> = emptyList(),
     /** Compiled code for its `surface`; runs only in a sandbox and only once the user allows it. */
     val code: SkinCodeRef? = null,
+    /** The players the user can pick from; empty for a skin with a lone `player`. */
+    val players: List<SkinPlayerChoice> = emptyList(),
+    val playerId: String? = null,
+    val variantId: String? = null,
+    val sheets: List<SkinSheet> = emptyList(),
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -198,10 +203,12 @@ data class SkinElement(
     /** Shows only while all of these hold. */
     val conditions: List<SkinCondition> = emptyList(),
     val block: SkinBlock = SkinBlock(),
+    /** `sheet:<id>` or `page:<id>` to open on a tap. */
+    val go: String? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
-data class SkinMenuItem(val action: SkinAction? = null, val toggle: String? = null)
+data class SkinMenuItem(val action: SkinAction? = null, val toggle: String? = null, val go: String? = null)
 
 enum class SkinBackgroundType { DEFAULT, COLOR, GRADIENT, IMAGE, ARTWORK, SHADER }
 
@@ -287,6 +294,10 @@ data class SkinMini(
     val previous: Boolean = false,
     val progress: Boolean = true,
     val uppercase: Boolean = false,
+    /** Drawn in place of the bar's own face, placed like a free-form page's elements. */
+    val blocks: List<SkinElement> = emptyList(),
+    /** dp at each side; null keeps the app's. */
+    val margin: Float? = null,
 )
 
 data class SkinPlayer(
@@ -306,4 +317,6 @@ data class SkinPlayer(
     val backgroundShader: SkinShaderRef? = null,
     /** Keyframe animations by name, for the elements to use. */
     val animations: Map<String, SkinAnimation> = emptyMap(),
+    /** Rows put above the app's own in the player's overflow menu. */
+    val menu: List<SkinMenuRow> = emptyList(),
 )

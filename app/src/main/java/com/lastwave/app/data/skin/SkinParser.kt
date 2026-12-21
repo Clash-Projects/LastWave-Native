@@ -30,6 +30,7 @@ object SkinParser {
         dir: File,
         fallbackId: String,
         saved: (String) -> String? = { null },
+        pick: SkinPlayerPick = SkinPlayerPick(),
         choice: (String) -> Boolean? = { null },
     ): Skin {
         val manifest = readManifest(text)
@@ -43,8 +44,11 @@ object SkinParser {
         // Each option changes the manifest before it is read, so it can switch anything a skin can say.
         val optioned = options.fold(manifest) { merged, (o, option) -> merge(merged, o.obj(if (option.on) "on" else "off")) }
         val settings = readSettings(manifest)
-        val values = settings.associate { it.id to it.clean(saved(it.id)) }
+        // The picked sub-style may hold some settings, so it is found before they are filled in.
+        val held = SkinPlayers.resolve(optioned, pick).held
+        val values = settings.associate { it.id to (held[it.id]?.let(it::valid) ?: it.clean(saved(it.id))) }
         val root = applySettings(optioned, settings, values)
+        val players = SkinPlayers.resolve(root, pick)
         val format = root.float("format")?.toInt() ?: FORMAT
         if (format > FORMAT) throw InvalidSkin("skin needs a newer LastWave (format $format)")
         val name = root.string("name")?.take(48)?.takeIf { it.isNotBlank() }
@@ -56,7 +60,7 @@ object SkinParser {
             version = root.string("version")?.take(16),
             dir = dir,
             theme = theme(root["theme"] as? JsonObject),
-            player = (root["player"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::player),
+            player = players.spec?.takeIf { it.bool("enabled") != false }?.let(::player),
             mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
             options = options.map { it.second },
@@ -66,6 +70,10 @@ object SkinParser {
             values = values,
             settings = settings,
             code = SkinCodeRef.parse(root.obj("code")),
+            players = players.choices,
+            playerId = players.player,
+            variantId = players.variant,
+            sheets = SkinPlayers.sheets(root["sheets"]),
         )
     }
 
@@ -219,6 +227,7 @@ object SkinParser {
             overlay = o.path("overlay"),
             backgroundShader = shader(o["backgroundShader"]),
             animations = SkinMotionParser.animations(o.obj("animations")),
+            menu = SkinPlayers.menu(o["menu"]),
         )
     }
 
@@ -272,7 +281,7 @@ object SkinParser {
             toggle = toggle(o.string("action")),
             menu = (o["menu"] as? JsonArray)?.take(12)?.mapNotNull { item ->
                 val name = (item as? JsonPrimitive)?.contentOrNull
-                SkinMenuItem(action(name), toggle(name)).takeIf { it.action != null || it.toggle != null }
+                SkinMenuItem(action(name), toggle(name), SkinPlayers.go(name)).takeIf { it.action != null || it.toggle != null || it.go != null }
             } ?: emptyList(),
             group = o.string("group")?.take(32),
             hidden = o.bool("hidden") ?: false,
@@ -283,11 +292,12 @@ object SkinParser {
             weight = o.float("weight")?.takeIf { it > 0f }?.coerceIn(0.01f, 100f) ?: if (type == SkinPlayerElement.SPACER) 1f else null,
             conditions = conditions(o["when"]),
             block = block(o, type, nest),
+            go = SkinPlayers.go(o.string("action")),
         )
     }
 
     /** `add_to_playlist`, `add-to-playlist` and `addToPlaylist` are the same action. */
-    private fun action(name: String?): SkinAction? {
+    internal fun action(name: String?): SkinAction? {
         val letters = name?.filter { it != '_' && it != '-' } ?: return null
         return SkinAction.entries.firstOrNull { it.name.replace("_", "").equals(letters, ignoreCase = true) }
     }
@@ -372,6 +382,8 @@ object SkinParser {
         previous = o.bool("previous") ?: false,
         progress = o.bool("progress") ?: true,
         uppercase = o.bool("uppercase") ?: false,
+        blocks = SkinNest().elements(o["blocks"]),
+        margin = o.float("margin")?.coerceIn(0f, 48f),
     )
 
     private fun visualizer(o: JsonObject?): SkinVisualizer {
