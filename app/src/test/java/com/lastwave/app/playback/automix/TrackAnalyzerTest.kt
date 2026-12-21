@@ -87,4 +87,11 @@ class TrackAnalyzerTest {
         assertTrue("columns ${analysis.bands.size}", abs(analysis.bands.size - 200) <= 2)
         assertTrue(analysis.bands.any { (it shr 16) and 0xFF > 150 })
     }
+
+    @Test
+    fun fractionalTempo_isRecoveredWithinTightTolerance() {
+        val analysis = TrackAnalyzer.analyze(AutoMixSignals.song(123.45, 35.0, firstDownbeatS = 0.25), RATE, 0.0)
+        val grid = requireNotNull(analysis.grid) { "no grid" }
+        assertEquals(123.45, grid.bpm.toDouble(), 0.20)
+    }
 }

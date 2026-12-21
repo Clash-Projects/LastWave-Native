@@ -56,5 +56,7 @@ class KickTapTest {
         // Scattered onsets are not evidence of a steady kick.
         assertNull(KickTiming.offsetMs(longArrayOf(1_000_000, 1_620_000, 2_130_000, 2_740_000, 3_010_000), grid))
         assertNull(KickTiming.offsetMs(longArrayOf(1_000_000, 1_500_000), grid))
+        val fastLock = KickTiming.offsetMs(longArrayOf(1_012_000, 1_511_000, 2_013_000), grid)!!
+        assertTrue("3-kick offset $fastLock", abs(fastLock - 12.0) <= 1.0)
     }
 }

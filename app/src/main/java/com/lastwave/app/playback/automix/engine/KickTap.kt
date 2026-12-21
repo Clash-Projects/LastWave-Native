@@ -120,7 +120,7 @@ class KickTap {
 
 /** How far a deck's real kicks sit from its analysed beat grid. */
 object KickTiming {
-    private const val MIN_KICKS = 4
+    private const val MIN_KICKS = 3
     private const val RECENT_KICKS = 16
 
     /**

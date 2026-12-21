@@ -56,6 +56,29 @@ class AutoMixRenderTest {
     }
 
     @Test
+    fun dualDeckTempoBridge_staysOnBeatWithoutClippingOrDipping() {
+        val outgoing = AutoMixSignals.song(120.0, 60.0, firstDownbeatS = 0.25, tailSilenceS = 1.0, seed = 11)
+        val incoming = AutoMixSignals.song(130.0, 60.0, firstDownbeatS = 0.40, leadSilenceS = 0.2, seed = 12)
+        val rendered = render(outgoing, incoming, "beatmix-bridge")
+        val plan = rendered.plan
+        assertTrue("expected bridged beatmix, got ${plan.style}", plan.beatLocked)
+        assertTrue(plan.outgoingTempoRatio > 1.03f)
+        assertTrue(plan.incomingTempoRatio < 0.97f)
+
+        val outBeat = 60_000.0 / 120
+        val inBeat = 60_000.0 / 130
+        var t = 250.0 + Math.ceil((plan.cueOutMs - 250.0) / outBeat) * outBeat
+        while (t < plan.endOutMs) {
+            val inMs = plan.incomingTimeFor(t.toLong()) - 600.0
+            val phase = ((inMs % inBeat) + inBeat) % inBeat
+            val error = minOf(phase, inBeat - phase)
+            assertTrue("bridged beat at ${t.toLong()}ms is ${error.toInt()}ms off", error <= 20.0)
+            t += outBeat
+        }
+        assertHealthy(rendered)
+    }
+
+    @Test
     fun beatlessMaterial_fadesCleanly() {
         val outgoing = AutoMixSignals.noise(60.0, seed = 5).also { pcm -> for (i in pcm.indices) pcm[i] *= 0.5f }
         val incoming = AutoMixSignals.song(120.0, 60.0, padLevel = 0.2, seed = 6)

@@ -16,6 +16,7 @@ import com.lastwave.app.playback.automix.api.TransitionDurationMode
 import com.lastwave.app.playback.automix.api.TransitionStyle
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import kotlin.math.sqrt
 
 sealed interface MixDecision
 
@@ -35,8 +36,12 @@ data class MixPlan(
     val overlapMs: Long,
     val shape: MixShape,
     val style: TransitionStyle,
-    /** Incoming playback speed while beat-locked; 1 otherwise. */
+    /** Relative incoming-to-outgoing media speed while beat-locked; 1 otherwise. */
     val tempoRatio: Float = 1f,
+    /** Outgoing deck speed during a dual-deck tempo bridge; 1 when unstretched. */
+    val outgoingTempoRatio: Float = 1f,
+    /** Incoming deck speed while beat-locked (outgoingTempoRatio * tempoRatio). */
+    val incomingTempoRatio: Float = tempoRatio,
     val beatLocked: Boolean = false,
     /** Outgoing time at which the low end moves to the incoming deck. */
     val bassSwapAtMs: Long? = null,
@@ -79,7 +84,8 @@ object TransitionPlanner {
     const val MIN_TRACK_MS = 30_000L
     private const val MIN_BEAT_CONFIDENCE = 0.6f
     private const val MIN_KEY_CONFIDENCE = 0.5f
-    private const val MAX_TEMPO_STRETCH = 0.06f
+    private const val SINGLE_DECK_STRETCH = 0.025f
+    private const val MAX_TEMPO_STRETCH = 0.10f
     private const val MAX_INTRO_TRIM_MS = 10_000L
     private const val MAX_OUTRO_TRIM_MS = 20_000L
     private const val AUTO_BEATMIX_MAX_MS = 20_000L
@@ -123,7 +129,8 @@ object TransitionPlanner {
         if (input.userSpeed != 1f || input.userPitch != 1f || outro == null || intro == null) return null
         val outGrid = outro.grid?.takeIf { it.confidence >= MIN_BEAT_CONFIDENCE } ?: return null
         val inGrid = intro.grid?.takeIf { it.confidence >= MIN_BEAT_CONFIDENCE } ?: return null
-        val ratio = tempoRatio(outGrid, inGrid) ?: return null
+        val bridge = tempoBridge(outGrid, inGrid) ?: return null
+        val ratio = bridge.relativeRatio
         val keys = keyPair(outro, intro)
         val clash = keys?.let {
             AutoMixCamelotClassifier.evaluateCompatibility(it.first, it.second).tier == HarmonicCompatibilityTier.DISSONANT
@@ -160,10 +167,12 @@ object TransitionPlanner {
             shape = shape,
             style = TransitionStyle.HARMONIC_BEATMIX,
             tempoRatio = ratio,
+            outgoingTempoRatio = bridge.outgoingSpeed,
+            incomingTempoRatio = bridge.incomingSpeed,
             beatLocked = true,
             bassSwapAtMs = swapAt,
             bassSwapRampMs = outGrid.beatMs.roundToLong(),
-            bpm = outGrid.bpm,
+            bpm = outGrid.bpm * bridge.outgoingSpeed,
             keyPair = keys?.let { "${it.first} \u2192 ${it.second}" },
             vocalSafe = verdict.vocalsKnown && verdict.clashMs == 0.0 && !verdict.cutsLine,
             outGrid = outGrid,
@@ -267,12 +276,33 @@ object TransitionPlanner {
             overlap = maxOf(MIN_VOCAL_FADE_MS, (firstLine - inStart) * 2).coerceAtMost(outEnd - cueOut)
             cueOut = outEnd - overlap
         }
-        val outVocals = outSig?.hasVocalsBetween(cueOut, outEnd)
-        val inVocals = inSig?.hasVocalsBetween(inStart, inStart + overlap)
+        var cueIn = inStart
+        val outGrid = outro?.grid?.takeIf { it.confidence >= MIN_BEAT_CONFIDENCE }
+        val inGrid = intro?.grid?.takeIf { it.confidence >= MIN_BEAT_CONFIDENCE }
+        var outVocals = outSig?.hasVocalsBetween(cueOut, outEnd)
+        var inVocals = inSig?.hasVocalsBetween(cueIn, cueIn + overlap)
         if (outVocals == true && inVocals == true && overlap > VOCAL_CLASH_MS) {
             overlap = VOCAL_CLASH_MS
             cueOut = outEnd - overlap
         }
+        // Even when tempos are too far apart to beat-lock, align non-cold fades to bar downbeats.
+        if (outGrid != null && outro != null && shape != MixShape.HOLD_OUTGOING &&
+            outro.ending != EndingStyle.FADE_OUT && lineEnd == null && !(outVocals == true && inVocals == true)
+        ) {
+            val snapped = outGrid.downbeatAtOrBefore(cueOut.toDouble()).roundToLong()
+            if (snapped >= outro.startMs && outEnd - snapped in MIN_VOCAL_FADE_MS..(input.outgoingDurationMs * 0.4).toLong()) {
+                cueOut = snapped
+                overlap = outEnd - cueOut
+            }
+        }
+        if (inGrid != null && intro != null && inVocals != true) {
+            val snappedIn = inGrid.downbeatAtOrAfter(inStart.toDouble()).roundToLong()
+            if (snappedIn - inStart in 0L..MAX_FADE_DOWNBEAT_SNAP_MS && snappedIn < intro.endMs - overlap) {
+                cueIn = snappedIn
+            }
+        }
+        outVocals = outSig?.hasVocalsBetween(cueOut, outEnd)
+        inVocals = inSig?.hasVocalsBetween(cueIn, cueIn + overlap)
         val swap = input.settings.spectralFilterSweepsEnabled && when (shape) {
             MixShape.HOLD_OUTGOING -> overlap >= 1_500L
             else -> overlap >= 6_000L
@@ -280,7 +310,7 @@ object TransitionPlanner {
         if (swap && shape == MixShape.EQUAL_POWER) shape = MixShape.BASS_SWAP
         return MixPlan(
             cueOutMs = cueOut,
-            cueInMs = inStart,
+            cueInMs = cueIn,
             overlapMs = overlap,
             shape = shape,
             style = if (swap) TransitionStyle.SPECTRAL_SWEEP else TransitionStyle.PERCEPTUAL_FADE,
@@ -295,12 +325,27 @@ object TransitionPlanner {
         )
     }
 
-    /** Incoming speed that matches the outgoing tempo, allowing half/double time, or null if too far. */
-    private fun tempoRatio(outGrid: BeatGrid, inGrid: BeatGrid): Float? =
-        listOf(0.5f, 1f, 2f)
-            .map { factor -> outGrid.bpm / (inGrid.bpm * factor) }
-            .minBy { abs(it - 1f) }
-            .takeIf { abs(it - 1f) <= MAX_TEMPO_STRETCH }
+    private class TempoBridge(val relativeRatio: Float, val outgoingSpeed: Float, val incomingSpeed: Float)
+
+    /**
+     * Bridges two tempos (allowing half/double time). Small gaps (<= 2.5%) stretch
+     * only the incoming deck; wider gaps up to 10% meet halfway so neither deck
+     * shifts more than ~5%.
+     */
+    private fun tempoBridge(outGrid: BeatGrid, inGrid: BeatGrid): TempoBridge? {
+        val factor = listOf(0.5f, 1f, 2f).minBy { f -> abs(outGrid.bpm / (inGrid.bpm * f) - 1f) }
+        val effectiveInBpm = inGrid.bpm * factor
+        val relativeRatio = outGrid.bpm / effectiveInBpm
+        val diff = abs(relativeRatio - 1f)
+        if (diff > MAX_TEMPO_STRETCH) return null
+        if (diff <= SINGLE_DECK_STRETCH) {
+            return TempoBridge(relativeRatio = relativeRatio, outgoingSpeed = 1f, incomingSpeed = relativeRatio)
+        }
+        val meetBpm = sqrt(outGrid.bpm * effectiveInBpm)
+        val outSpeed = meetBpm / outGrid.bpm
+        val inSpeed = meetBpm / effectiveInBpm
+        return TempoBridge(relativeRatio = inSpeed / outSpeed, outgoingSpeed = outSpeed, incomingSpeed = inSpeed)
+    }
 
     private fun keyPair(outro: WindowAnalysis?, intro: WindowAnalysis?): Pair<CamelotKey, CamelotKey>? {
         val out = outro?.camelotKey?.takeIf { outro.keyConfidence >= MIN_KEY_CONFIDENCE } ?: return null
@@ -309,6 +354,7 @@ object TransitionPlanner {
     }
 
     private const val VOCAL_CLASH_MS = 4_000L
+    private const val MAX_FADE_DOWNBEAT_SNAP_MS = 1_500L
     private const val MIN_VOCAL_FADE_MS = 3_000L
     // Each bar earlier drops that much of the outgoing outro; four bars is a DJ-sized trade.
     private const val MAX_PHRASE_SEARCH_BARS = 4

@@ -282,7 +282,33 @@ object TrackAnalyzer {
             }
             step++
         }
-        val (phase, _) = bestPhase(novelty, bestPeriod, 0, novelty.size)
+        // Sub-sample golden-section refinement (~0.001% precision) so long blends do not drift.
+        var lo = bestPeriod * 0.999
+        var hi = bestPeriod * 1.001
+        val phi = 0.6180339887498949
+        var c = hi - (hi - lo) * phi
+        var d = lo + (hi - lo) * phi
+        var fc = bestPhase(novelty, c, 0, novelty.size).second
+        var fd = bestPhase(novelty, d, 0, novelty.size).second
+        repeat(12) {
+            if (fc > fd) {
+                hi = d; d = c; fd = fc
+                c = hi - (hi - lo) * phi
+                fc = bestPhase(novelty, c, 0, novelty.size).second
+            } else {
+                lo = c; c = d; fc = fd
+                d = lo + (hi - lo) * phi
+                fd = bestPhase(novelty, d, 0, novelty.size).second
+            }
+        }
+        val mid = (lo + hi) * 0.5
+        val fMid = bestPhase(novelty, mid, 0, novelty.size).second
+        if (fc > bestScore) { bestScore = fc; bestPeriod = c }
+        if (fd > bestScore) { bestScore = fd; bestPeriod = d }
+        if (fMid > bestScore) { bestPeriod = mid }
+
+        val coarsePhase = bestPhase(novelty, bestPeriod, 0, novelty.size).first
+        val phase = refinePhase(novelty, bestPeriod, coarsePhase)
         val beats = generateSequence(phase) { it + bestPeriod }.takeWhile { it < novelty.size - 1 }.toList()
         if (beats.size < 16) return null
 
@@ -296,14 +322,34 @@ object TrackAnalyzer {
         var confidence = ((hitRate - 0.3) / 0.6).coerceIn(0.0, 1.0)
         if (!stable) confidence *= 0.5
 
-        // Bar phase: the beat slot carrying the most kick energy starts the bar.
-        val slotScores = DoubleArray(BeatGrid.BEATS_PER_BAR)
+        // Bar phase: the beat slot carrying the most kick energy starts the bar,
+        // with a small mid-band contrast tie-breaker for 4-on-the-floor beats.
+        val bassScores = DoubleArray(BeatGrid.BEATS_PER_BAR)
+        val contrastScores = DoubleArray(BeatGrid.BEATS_PER_BAR)
+        val midBand = onsets.bandEnergy[1]
+        val halfBeat = (bestPeriod * 0.5).roundToInt().coerceAtLeast(1)
         beats.forEachIndexed { index, frame ->
-            slotScores[index % BeatGrid.BEATS_PER_BAR] += peakNear(onsets.bassNovelty, frame)
+            val slot = index % BeatGrid.BEATS_PER_BAR
+            bassScores[slot] += peakNear(onsets.bassNovelty, frame)
+            val center = frame.roundToInt()
+            if (center - halfBeat >= 0 && center + halfBeat < midBand.size) {
+                var before = 0.0
+                var after = 0.0
+                for (k in 1..halfBeat) {
+                    before += midBand[center - k]
+                    after += midBand[center + k - 1]
+                }
+                contrastScores[slot] += abs(after - before) / (before + after + 1e-12)
+            }
+        }
+        val bassMax = bassScores.max().coerceAtLeast(1e-12)
+        val contrastMax = contrastScores.max().coerceAtLeast(1e-12)
+        val slotScores = DoubleArray(BeatGrid.BEATS_PER_BAR) { slot ->
+            bassScores[slot] / bassMax + 0.10 * (contrastScores[slot] / contrastMax)
         }
         val ranked = slotScores.indices.sortedByDescending { slotScores[it] }
         val top = slotScores[ranked[0]]
-        val barConfidence = if (top <= 0.0) 0.0 else ((top - slotScores[ranked[1]]) / top).coerceIn(0.0, 1.0)
+        val barConfidence = if (bassScores.max() <= 0.0 || top <= 0.0) 0.0 else ((top - slotScores[ranked[1]]) / top).coerceIn(0.0, 1.0)
         return GridFit(
             bpm = 60.0 * framesPerSecond / bestPeriod,
             downbeatFrame = beats[ranked[0]],
@@ -342,15 +388,7 @@ object TrackAnalyzer {
         var bestScore = -1.0
         var phase = 0.0
         while (phase < period) {
-            var sum = 0.0
-            var count = 0
-            var frame = from + phase
-            while (frame < until - 1) {
-                sum += interpolate(novelty, frame)
-                count++
-                frame += period
-            }
-            val score = if (count == 0) 0.0 else sum / count
+            val score = combScore(novelty, period, from + phase, until)
             if (score > bestScore) {
                 bestScore = score
                 bestPhase = from + phase
@@ -359,6 +397,37 @@ object TrackAnalyzer {
         }
         // Report the phase relative to frame 0 so the halves are comparable.
         return (bestPhase % period) to bestScore
+    }
+
+    /** Refines a coarse phase estimate to 0.1-frame (~1.2 ms) precision. */
+    private fun refinePhase(novelty: FloatArray, period: Double, coarsePhase: Double): Double {
+        var best = coarsePhase
+        var bestScore = combScore(novelty, period, coarsePhase, novelty.size)
+        var step = -4
+        while (step <= 4) {
+            if (step != 0) {
+                val candidate = ((coarsePhase + step * 0.1) % period + period) % period
+                val score = combScore(novelty, period, candidate, novelty.size)
+                if (score > bestScore) {
+                    bestScore = score
+                    best = candidate
+                }
+            }
+            step++
+        }
+        return best
+    }
+
+    private fun combScore(novelty: FloatArray, period: Double, startFrame: Double, until: Int): Double {
+        var sum = 0.0
+        var count = 0
+        var frame = startFrame
+        while (frame < until - 1) {
+            sum += interpolate(novelty, frame)
+            count++
+            frame += period
+        }
+        return if (count == 0) 0.0 else sum / count
     }
 
     private fun beatHitRate(novelty: FloatArray, beats: List<Double>): Double {

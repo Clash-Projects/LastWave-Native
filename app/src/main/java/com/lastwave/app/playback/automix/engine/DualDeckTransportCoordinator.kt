@@ -105,6 +105,7 @@ class DualDeckTransportCoordinator @Inject constructor(
     private var session: Session? = null
     private var tempoRestore: Job? = null
     private var tempoOwned: Pair<ExoPlayer, PlaybackParameters>? = null
+    private var preRampOwned: Triple<ExoPlayer, PlaybackParameters, Float>? = null
     private var swapping = false
     private var armedKicks: KickTap? = null
     /** The songs and analysis the current decision was made from, for the mix view. */
@@ -164,8 +165,11 @@ class DualDeckTransportCoordinator @Inject constructor(
      * stretching it for a beat match; null when AutoMix does not own its tempo.
      */
     fun userParametersFor(player: Player): PlaybackParameters? =
-        session?.takeIf { it.incoming === player && it.plan.beatLocked }?.userParameters
+        session?.takeIf {
+            it.plan.beatLocked && (it.incoming === player || (it.outgoing === player && abs(it.plan.outgoingTempoRatio - 1f) > 0.001f))
+        }?.userParameters
             ?: tempoOwned?.takeIf { it.first === player }?.second
+            ?: preRampOwned?.takeIf { it.first === player }?.second
 
     /**
      * The host ticker only needs its fine cadence from just before the planned
@@ -177,7 +181,7 @@ class DualDeckTransportCoordinator @Inject constructor(
 
     /** Where the incoming deck starts: a beat-locked plan leads in silently to lock phase. */
     private fun MixPlan.startInMs(): Long =
-        (cueInMs - (if (beatLocked) LOCK_LEAD_MS * tempoRatio else 0f).toLong()).coerceAtLeast(0L)
+        (cueInMs - (if (beatLocked) LOCK_LEAD_MS * incomingTempoRatio else 0f).toLong()).coerceAtLeast(0L)
 
     /** Outgoing position at which [startInMs] must begin playing. */
     private fun MixPlan.startOutAtMs(): Long = cueOutMs - ((cueInMs - startInMs()) / tempoRatio).toLong()
@@ -249,7 +253,11 @@ class DualDeckTransportCoordinator @Inject constructor(
             // incoming one's during the silent lock-in.
             if (plan.beatLocked) armedKicks = deckSink?.invoke(tick.primary)?.kicks?.also { it.enabled = true }
         }
-        if (transportPaused || !tick.primary.playWhenReady || standby.playbackState != Player.STATE_READY) return
+        if (transportPaused || !tick.primary.playWhenReady) return
+        if (plan.beatLocked && abs(plan.outgoingTempoRatio - 1f) > 0.001f) {
+            maybePreRampOutgoing(tick.primary, plan, tick.positionMs, userParameters)
+        }
+        if (standby.playbackState != Player.STATE_READY) return
         if (tick.positionMs < plan.startOutAtMs()) return
         val runPlan = if (tick.positionMs > plan.cueOutMs + LATE_START_TOLERANCE_MS) {
             latePlan(plan, tick.positionMs) ?: return
@@ -277,13 +285,17 @@ class DualDeckTransportCoordinator @Inject constructor(
     }
 
     private fun start(outgoing: ExoPlayer, incoming: ExoPlayer, plan: MixPlan, startIn: Long) {
-        finishTempoGlide()
-        val userParameters = outgoing.playbackParameters
+        val userParameters = userParametersFor(outgoing) ?: outgoing.playbackParameters
+        cancelTempoRamps()
         val outSink = deckSink?.invoke(outgoing)
         val inSink = deckSink?.invoke(incoming)
         incoming.volume = 0f
         if (abs(incoming.currentPosition - startIn) > CUE_TOLERANCE_MS) incoming.seekTo(startIn)
-        incoming.playbackParameters = if (plan.beatLocked) PlaybackParameters(plan.tempoRatio, 1f) else userParameters
+        val targetOutSpeed = if (plan.beatLocked) plan.outgoingTempoRatio else userParameters.speed
+        if (abs(outgoing.playbackParameters.speed - targetOutSpeed) > 0.001f) {
+            runCatching { outgoing.playbackParameters = PlaybackParameters(targetOutSpeed, userParameters.pitch) }
+        }
+        incoming.playbackParameters = if (plan.beatLocked) PlaybackParameters(plan.incomingTempoRatio, 1f) else userParameters
         plan.bassSwapAtMs?.let { swapAt ->
             val rampUs = plan.bassSwapRampMs * 1000
             val swapInUs = plan.incomingTimeFor(swapAt) * 1000
@@ -331,7 +343,15 @@ class DualDeckTransportCoordinator @Inject constructor(
     }
 
     private suspend fun run(active: Session) {
-        val lock = if (active.plan.beatLocked) PhaseLock(active.plan, active.outgoingTaps?.kicks, active.incomingTaps?.kicks) else null
+        val lock = if (active.plan.beatLocked) {
+            PhaseLock(
+                plan = active.plan,
+                outgoingKicks = active.outgoingTaps?.kicks,
+                incomingKicks = active.incomingTaps?.kicks,
+                outKicksSinceUs = (active.plan.cueOutMs - KICK_LOOKBACK_MS).coerceAtLeast(0L) * 1000L,
+                inKicksSinceUs = active.plan.startInMs() * 1000L,
+            )
+        } else null
         val level = LevelGuide(active.outgoingTaps?.level, active.incomingTaps?.level)
         while (scope.isActive) {
             delay(TICK_MS)
@@ -363,7 +383,7 @@ class DualDeckTransportCoordinator @Inject constructor(
                 handOver(active)
             }
             // A deck that never starts must not hold the queue forever.
-            val overdue = elapsed > active.plan.overlapMs / active.plan.tempoRatio + LOCK_LEAD_MS + WATCHDOG_SLACK_MS
+            val overdue = elapsed > active.plan.overlapMs / active.plan.outgoingTempoRatio + LOCK_LEAD_MS + WATCHDOG_SLACK_MS
             if (progress >= 1f || overdue) break
         }
         complete(active)
@@ -415,9 +435,11 @@ class DualDeckTransportCoordinator @Inject constructor(
         finishTempoGlide()
         val active = session
         if (active == null) {
+            restorePreRamp()
             resetPlan()
             return
         }
+        preRampOwned = null
         session = null
         active.job?.cancel()
         stopKickTaps(active)
@@ -432,6 +454,7 @@ class DualDeckTransportCoordinator @Inject constructor(
         } else {
             silence(active.incoming)
             runCatching { active.incoming.playbackParameters = active.userParameters }
+            if (active.plan.beatLocked) runCatching { active.outgoing.playbackParameters = active.userParameters }
             active.outgoing.volume = baseVolume
             active.incomingTaps?.eq?.clear()
             active.outgoingTaps?.eq?.restore()
@@ -472,9 +495,43 @@ class DualDeckTransportCoordinator @Inject constructor(
         }
     }
 
+    private fun maybePreRampOutgoing(
+        primary: ExoPlayer,
+        plan: MixPlan,
+        positionMs: Long,
+        userParameters: PlaybackParameters,
+    ) {
+        val rampEnd = plan.startOutAtMs()
+        val rampStart = (rampEnd - PRE_TEMPO_RAMP_MS).coerceAtLeast(0L)
+        if (positionMs < rampStart) return
+        val active = preRampOwned?.takeIf { it.first === primary } ?: run {
+            if (tempoOwned?.first === primary) cancelTempoRamps()
+            Triple(primary, userParameters, primary.playbackParameters.speed).also { preRampOwned = it }
+        }
+        val frac = ((positionMs - rampStart).toFloat() / (rampEnd - rampStart).coerceAtLeast(1L)).coerceIn(0f, 1f)
+        val targetSpeed = active.third + (plan.outgoingTempoRatio - active.third) * frac
+        if (abs(primary.playbackParameters.speed - targetSpeed) >= MIN_PRE_RAMP_STEP) {
+            runCatching { primary.playbackParameters = PlaybackParameters(targetSpeed, userParameters.pitch) }
+        }
+    }
+
+    private fun cancelTempoRamps() {
+        tempoRestore?.cancel()
+        tempoRestore = null
+        tempoOwned = null
+        preRampOwned = null
+    }
+
+    private fun restorePreRamp() {
+        val ramp = preRampOwned ?: return
+        preRampOwned = null
+        runCatching { ramp.first.playbackParameters = ramp.second }
+    }
+
     private fun finishTempoGlide() {
         val owned = tempoOwned ?: return
         tempoRestore?.cancel()
+        tempoRestore = null
         tempoOwned = null
         runCatching { owned.first.playbackParameters = owned.second }
     }
@@ -510,6 +567,7 @@ class DualDeckTransportCoordinator @Inject constructor(
     }
 
     private fun resetPlan(keepTelemetry: Boolean = false) {
+        restorePreRamp()
         armedKicks?.enabled = false
         armedKicks = null
         pairKey = null
@@ -569,8 +627,8 @@ class DualDeckTransportCoordinator @Inject constructor(
 
     private fun describe(plan: MixPlan) =
         "${plan.style} ${plan.shape} out=${plan.cueOutMs}ms in=${plan.cueInMs}ms len=${plan.overlapMs}ms " +
-            "tempo=${plan.tempoRatio} bpm=${plan.bpm} keys=${plan.keyPair} bassSwap=${plan.bassSwapAtMs} " +
-            "vocalSafe=${plan.vocalSafe}"
+            "tempo=${plan.tempoRatio}(out=${plan.outgoingTempoRatio},in=${plan.incomingTempoRatio}) bpm=${plan.bpm} " +
+            "keys=${plan.keyPair} bassSwap=${plan.bassSwapAtMs} vocalSafe=${plan.vocalSafe}"
 
     /**
      * Keeps the summed level on a straight line from the outgoing song's own
@@ -623,11 +681,15 @@ class DualDeckTransportCoordinator @Inject constructor(
         private val plan: MixPlan,
         private val outgoingKicks: KickTap?,
         private val incomingKicks: KickTap?,
+        private val outKicksSinceUs: Long,
+        private val inKicksSinceUs: Long,
     ) {
         private var smoothed = 0.0
+        private var integralNudge = 0.0
         private var samples = 0
         private var seeks = 0
-        private var lastSpeed = plan.tempoRatio
+        private var lastSpeed = plan.incomingTempoRatio
+        private var lastUpdateMs = SystemClock.elapsedRealtime()
         private var givenUp = false
         private var badSinceMs = 0L
         /** How long a seek takes to become audible; learned from the first seek's miss. */
@@ -638,17 +700,26 @@ class DualDeckTransportCoordinator @Inject constructor(
 
         fun reset() {
             samples = 0
+            lastUpdateMs = SystemClock.elapsedRealtime()
         }
 
         fun update(outgoing: ExoPlayer, incoming: ExoPlayer, progress: Float) {
-            if (givenUp || progress >= RELEASE_PROGRESS) {
-                setSpeed(incoming, plan.tempoRatio)
+            if (givenUp) {
+                setSpeed(incoming, plan.incomingTempoRatio)
+                return
+            }
+            if (progress >= RELEASE_PROGRESS) {
+                setSpeed(incoming, (plan.incomingTempoRatio * (1.0 + integralNudge)).toFloat())
                 return
             }
             if (!incoming.isPlaying || !outgoing.isPlaying) {
                 samples = 0
+                lastUpdateMs = SystemClock.elapsedRealtime()
                 return
             }
+            val now = SystemClock.elapsedRealtime()
+            val dtSec = ((now - lastUpdateMs).coerceIn(1L, 200L)) / 1000.0
+            lastUpdateMs = now
             updateCorrection()
             val error = incoming.currentPosition - plan.incomingTimeFor(outgoing.currentPosition) - correctionMs
             smoothed = if (samples == 0) error else smoothed * 0.7 + error * 0.3
@@ -656,14 +727,16 @@ class DualDeckTransportCoordinator @Inject constructor(
             if (measuringSeek) {
                 // The outgoing deck kept moving while the seek refilled: that delay shows as a lag.
                 measuringSeek = false
-                seekLatencyMs = (seekLatencyMs - smoothed / plan.tempoRatio).coerceIn(0.0, MAX_SEEK_LATENCY_MS)
+                seekLatencyMs = (seekLatencyMs - smoothed / plan.incomingTempoRatio).coerceIn(0.0, MAX_SEEK_LATENCY_MS)
             }
-            val now = SystemClock.elapsedRealtime()
-            if (abs(smoothed) > SEEK_THRESHOLD_MS && seeks < MAX_SEEKS && progress < SEEK_WINDOW_PROGRESS) {
+            val inGain = MixCurve.gains(progress, plan.shape).second
+            if (abs(smoothed) > SEEK_THRESHOLD_MS && seeks < MAX_SEEKS &&
+                progress < SEEK_WINDOW_PROGRESS && inGain < SEEK_MAX_AUDIBLE_GAIN
+            ) {
                 seeks++
                 samples = 0
                 measuringSeek = true
-                val target = incoming.currentPosition - smoothed + seekLatencyMs * plan.tempoRatio
+                val target = incoming.currentPosition - smoothed + seekLatencyMs * plan.incomingTempoRatio
                 incoming.seekTo(target.toLong().coerceAtLeast(0L))
                 return
             }
@@ -675,9 +748,14 @@ class DualDeckTransportCoordinator @Inject constructor(
                 }
             } else {
                 badSinceMs = 0L
+                if (abs(smoothed) >= DEADBAND_MS) {
+                    integralNudge = (integralNudge - smoothed * dtSec / INTEGRAL_TIME_MS_S)
+                        .coerceIn(-MAX_INTEGRAL_NUDGE, MAX_INTEGRAL_NUDGE)
+                }
             }
-            val correction = if (abs(smoothed) < DEADBAND_MS) 0.0 else (-smoothed / CORRECTION_HORIZON_MS).coerceIn(-MAX_NUDGE, MAX_NUDGE)
-            setSpeed(incoming, (plan.tempoRatio * (1.0 + correction)).toFloat())
+            val pTerm = if (abs(smoothed) < DEADBAND_MS) 0.0 else (-smoothed / CORRECTION_HORIZON_MS)
+            val correction = (pTerm + integralNudge).coerceIn(-MAX_NUDGE, MAX_NUDGE)
+            setSpeed(incoming, (plan.incomingTempoRatio * (1.0 + correction)).toFloat())
         }
 
         /**
@@ -688,8 +766,8 @@ class DualDeckTransportCoordinator @Inject constructor(
         private fun updateCorrection() {
             val outGrid = plan.outGrid ?: return
             val inGrid = plan.inGrid ?: return
-            val inOffset = KickTiming.offsetMs(incomingKicks?.onsetsSince(0L), inGrid) ?: return
-            val outOffset = KickTiming.offsetMs(outgoingKicks?.onsetsSince(0L), outGrid) ?: return
+            val inOffset = KickTiming.offsetMs(incomingKicks?.onsetsSince(inKicksSinceUs), inGrid) ?: return
+            val outOffset = KickTiming.offsetMs(outgoingKicks?.onsetsSince(outKicksSinceUs), outGrid) ?: return
             correctionMs = inOffset - outOffset * plan.tempoRatio
             if (!loggedCorrection) {
                 loggedCorrection = true
@@ -708,11 +786,14 @@ class DualDeckTransportCoordinator @Inject constructor(
             const val SEEK_THRESHOLD_MS = 25.0
             const val MAX_SEEKS = 3
             const val MAX_SEEK_LATENCY_MS = 400.0
-            const val SEEK_WINDOW_PROGRESS = 0.15f
+            const val SEEK_WINDOW_PROGRESS = 0.20f
+            const val SEEK_MAX_AUDIBLE_GAIN = 0.25f
             const val RELEASE_PROGRESS = 0.9f
-            const val DEADBAND_MS = 4.0
+            const val DEADBAND_MS = 3.0
             const val CORRECTION_HORIZON_MS = 1_500.0
-            const val MAX_NUDGE = 0.015
+            const val INTEGRAL_TIME_MS_S = 10_000.0
+            const val MAX_INTEGRAL_NUDGE = 0.012
+            const val MAX_NUDGE = 0.020
             const val MIN_SPEED_STEP = 0.001f
             const val GIVE_UP_MS = 120.0
             const val GIVE_UP_AFTER_MS = 4_000L
@@ -735,7 +816,10 @@ class DualDeckTransportCoordinator @Inject constructor(
         private const val LATE_FADE_MS = 6_000L
         private const val WATCHDOG_SLACK_MS = 20_000L
         private const val COMPLETED_BADGE_MS = 1_500L
-        private const val GLIDE_STEPS = 40
+        private const val PRE_TEMPO_RAMP_MS = 8_000L
+        private const val MIN_PRE_RAMP_STEP = 0.002f
+        private const val KICK_LOOKBACK_MS = 16_000L
+        private const val GLIDE_STEPS = 120
         private const val GLIDE_STEP_MS = 100L
         private const val BPM_DISPLAY_CONFIDENCE = 0.6f
         private const val KEY_DISPLAY_CONFIDENCE = 0.5f

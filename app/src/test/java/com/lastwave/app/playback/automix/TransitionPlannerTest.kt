@@ -250,4 +250,30 @@ class TransitionPlannerTest {
         assertTrue(check.hidesEntry)
         assertTrue(check.known)
     }
+
+    @Test
+    fun widerTempos_bridgeSymmetricallyBetweenBothDecks() {
+        val out120 = window(160_000, 200_000, bpm = 120f, audibleEnd = 197_000)
+        val in130 = window(0, 40_000, bpm = 130f, downbeat = 400.0, audibleStart = 200)
+        val plan = plan(outSig(out120), inSig(in130)) as MixPlan
+        assertTrue(plan.beatLocked)
+        assertTrue("expected outgoing speedup, got ${plan.outgoingTempoRatio}", plan.outgoingTempoRatio > 1.03f)
+        assertTrue("expected incoming slowdown, got ${plan.incomingTempoRatio}", plan.incomingTempoRatio < 0.97f)
+        assertTrue(abs(plan.outgoingTempoRatio - 1f) <= 0.05f)
+        assertTrue(abs(plan.incomingTempoRatio - 1f) <= 0.05f)
+        assertEquals(120f / 130f, plan.incomingTempoRatio / plan.outgoingTempoRatio, 1e-4f)
+        assertEquals(plan.tempoRatio, plan.incomingTempoRatio / plan.outgoingTempoRatio, 1e-4f)
+    }
+
+    @Test
+    fun farTempos_stillSnapFadeToDownbeats() {
+        val out124 = window(160_000, 200_000, bpm = 124f, downbeat = 160_120.0, audibleEnd = 197_000)
+        val in140 = window(0, 40_000, bpm = 140f, downbeat = 450.0, audibleStart = 100)
+        val plan = plan(outSig(out124), inSig(in140)) as MixPlan
+        assertFalse(plan.beatLocked)
+        val outBar = 4 * 60_000.0 / 124
+        val inBar = 4 * 60_000.0 / 140
+        assertEquals(0.0, ((plan.cueOutMs - 160_120.0) / outBar).let { it - Math.round(it) }, 0.01)
+        assertEquals(0.0, ((plan.cueInMs - 450.0) / inBar).let { it - Math.round(it) }, 0.01)
+    }
 }
