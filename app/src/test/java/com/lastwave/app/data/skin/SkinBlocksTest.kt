@@ -40,12 +40,13 @@ class SkinBlocksTest {
             at = at.block.children.single()
             depth++
         }
-        assertThat(depth).isEqualTo(4)
-        val many = (1..300).joinToString(",") { """{ "type": "text" }""" }
-        val nested = """[{ "type": "stack", "children": [$many] }, $many]"""
-        val read = SkinNest().elements(Json.parseToJsonElement(nested))
+        // Six levels: the page's column and five inside it.
+        assertThat(depth).isEqualTo(5)
+        val many = (1..100).joinToString(",") { """{ "type": "text" }""" }
+        val stacks = (1..4).joinToString(",") { """{ "type": "stack", "children": [$many] }""" }
+        val read = SkinNest().elements(Json.parseToJsonElement("[$stacks]"))
         assertThat(read.first().block.children).hasSize(64)
-        assertThat(read.size + 64).isAtMost(200)
+        assertThat(read.sumOf { 1 + it.block.children.size }).isEqualTo(200)
     }
 
     @Test fun progressWithoutAStyleStaysTheSeekBar() {
