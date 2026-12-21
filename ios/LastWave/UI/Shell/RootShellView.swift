@@ -54,23 +54,36 @@ public struct RootShellView: View {
         ZStack(alignment: .bottom) {
             theme.background.ignoresSafeArea()
 
-            TabView(selection: $selectedTab) {
+            // Persistent sibling NavigationStacks avoid iOS 26 UIPageViewController
+            // navigation-bar reparenting crashes caused by TabView(.page) + NavigationStack.
+            ZStack {
                 NavigationStack {
                     HomeView(theme: theme, onOpenSettings: { showSettings = true }, onOpenJam: { showJam = true }, onOpenEQ: { showEQ = true })
                 }
-                .tag(MainTab.home)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .opacity(selectedTab == .home ? 1 : 0)
+                .allowsHitTesting(selectedTab == .home)
+                .accessibilityHidden(selectedTab != .home)
+                .zIndex(selectedTab == .home ? 1 : 0)
 
                 NavigationStack {
                     SearchView(theme: theme)
                 }
-                .tag(MainTab.search)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .opacity(selectedTab == .search ? 1 : 0)
+                .allowsHitTesting(selectedTab == .search)
+                .accessibilityHidden(selectedTab != .search)
+                .zIndex(selectedTab == .search ? 1 : 0)
 
                 NavigationStack {
                     LibraryView(theme: theme, onOpenEQ: { showEQ = true }, onOpenJam: { showJam = true })
                 }
-                .tag(MainTab.library)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .opacity(selectedTab == .library ? 1 : 0)
+                .allowsHitTesting(selectedTab == .library)
+                .accessibilityHidden(selectedTab != .library)
+                .zIndex(selectedTab == .library ? 1 : 0)
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
             .environment(\.lastWaveBottomClearance, bottomClearance)
 
             if !player.isFullPlayerPresented && !player.hidePlaybackChrome {
