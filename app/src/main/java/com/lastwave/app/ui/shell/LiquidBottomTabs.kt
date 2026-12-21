@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +57,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.fastRoundToInt
 import androidx.compose.ui.util.lerp
@@ -84,6 +84,7 @@ internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
 
 @Composable
 internal fun RowScope.LiquidBottomTab(
+    selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
@@ -92,7 +93,8 @@ internal fun RowScope.LiquidBottomTab(
     Column(
         modifier
             .clip(Capsule())
-            .clickable(
+            .selectable(
+                selected = selected,
                 interactionSource = null,
                 indication = null,
                 role = Role.Tab,
@@ -115,6 +117,7 @@ internal fun RowScope.LiquidBottomTab(
 internal fun LiquidBottomTabs(
     selectedTabIndex: () -> Int,
     onTabSelected: (index: Int) -> Unit,
+    onSelectedTabTapped: (index: Int) -> Unit,
     backdrop: Backdrop,
     tabsCount: Int,
     isDark: Boolean,
@@ -130,8 +133,8 @@ internal fun LiquidBottomTabs(
     val blurRadiusDp = 8f
     val containerColor = when {
         !blurEnabled -> MaterialTheme.colorScheme.surfaceContainerHigh
-        isLightTheme -> Color(0xFFFAFAFA).copy(alpha = 0.45f)
-        else -> Color(0xFF141416).copy(alpha = 0.50f)
+        isLightTheme -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.45f)
+        else -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.50f)
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
@@ -161,10 +164,12 @@ internal fun LiquidBottomTabs(
         val currentIsLtr by rememberUpdatedState(isLtr)
         val currentSelectedTabIndex by rememberUpdatedState(selectedTabIndex)
         val currentOnTabSelected by rememberUpdatedState(onTabSelected)
+        val currentOnSelectedTabTapped by rememberUpdatedState(onSelectedTabTapped)
 
         val animationScope = rememberCoroutineScope()
         var currentIndex by remember { mutableIntStateOf(selectedTabIndex().fastCoerceIn(0, tabsCount - 1)) }
         val dampedDragAnimation = remember(animationScope, tabsCount) {
+            var dragged = false
             DampedDragAnimation(
                 animationScope = animationScope,
                 initialValue = currentSelectedTabIndex().fastCoerceIn(0, tabsCount - 1).toFloat(),
@@ -172,21 +177,29 @@ internal fun LiquidBottomTabs(
                 visibilityThreshold = 0.001f,
                 initialScale = 1f,
                 pressedScale = 78f / 56f,
-                onDragStarted = {},
+                onDragStarted = { dragged = false },
                 onDragStopped = {
                     val targetIndex = targetValue.fastRoundToInt().fastCoerceIn(0, tabsCount - 1)
                     currentIndex = targetIndex
                     animateToValue(targetIndex.toFloat())
-                    // Only a drag may move the pager. Pager updates must never call back into
-                    // onTabSelected, otherwise every page passed mid-animation retargets the jump.
-                    if (targetIndex != currentSelectedTabIndex()) {
-                        currentOnTabSelected(targetIndex)
+                    val currentSelected = currentSelectedTabIndex()
+                    if (dragged) {
+                        // Only a drag may move the pager via scrub. Pager updates must never call
+                        // back into onTabSelected, otherwise every page passed mid-animation retargets.
+                        if (targetIndex != currentSelected) {
+                            currentOnTabSelected(targetIndex)
+                        }
+                    } else {
+                        // The lens sits above the active tab and intercepts its tap; forward plain
+                        // taps so Feed re-tap refresh / return-to-home works identically.
+                        currentOnSelectedTabTapped(currentSelected)
                     }
                     animationScope.launch {
                         offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
                     }
                 },
                 onDrag = { _, dragAmount ->
+                    if (abs(dragAmount.x) > 1f) dragged = true
                     updateValue(
                         (targetValue + dragAmount.x / currentTabWidth * if (currentIsLtr) 1f else -1f)
                             .fastCoerceIn(0f, (tabsCount - 1).toFloat()),
@@ -407,6 +420,7 @@ internal fun LiquidBottomTabsBar(
         LiquidBottomTabs(
             selectedTabIndex = { selectedIndex },
             onTabSelected = onScrubSelect,
+            onSelectedTabTapped = onSelect,
             backdrop = backdrop,
             tabsCount = tabs.size,
             isDark = isDark,
@@ -423,6 +437,7 @@ internal fun LiquidBottomTabsBar(
                 val tint = if (selected) accentColor else inactiveColor
                 val label = stringResource(tab.labelRes)
                 LiquidBottomTab(
+                    selected = selected,
                     onClick = { onSelect(idx) },
                 ) {
                     Icon(
@@ -433,8 +448,9 @@ internal fun LiquidBottomTabsBar(
                     )
                     Text(
                         text = label,
-                        fontSize = 11.5.sp,
-                        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
                         color = tint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -459,8 +475,8 @@ internal fun LiquidBottomTabsPill(
     val accentColor = MaterialTheme.colorScheme.primary
     val containerColor = when {
         !glassCapable -> MaterialTheme.colorScheme.surfaceContainerHigh
-        isLightTheme -> Color(0xFFFAFAFA).copy(alpha = 0.45f)
-        else -> Color(0xFF141416).copy(alpha = 0.50f)
+        isLightTheme -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.45f)
+        else -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.50f)
     }
 
     Box(
