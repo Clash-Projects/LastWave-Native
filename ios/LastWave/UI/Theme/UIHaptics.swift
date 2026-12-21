@@ -1,3 +1,4 @@
+import AudioToolbox
 import UIKit
 
 /// Centralized pre-warmed Taptic Engine helper for crisp, instant UI feedback
@@ -17,6 +18,15 @@ public enum UIHaptics {
 
     private static var isEnabled: Bool {
         AppSettingsStore.shared.uiHapticsEnabled
+    }
+
+    private static var useSystemSoundFallback: Bool {
+        AppSettingsStore.shared.musicHaptics.backend == .tapticFallback
+    }
+
+    /// Silent Taptic Engine system sound IDs (1519 = Peek, 1520 = Pop) that also pass through LiveContainer.
+    private static func playSystemTaptic(_ id: SystemSoundID) {
+        AudioServicesPlaySystemSound(id)
     }
 
     /// Pre-warms generators so the very first tap fires with minimal latency.
@@ -49,6 +59,7 @@ public enum UIHaptics {
     public static func firmTap(intensity: CGFloat = 1.0) {
         guard isEnabled else { return }
         rigidGen.impactOccurred(intensity: intensity)
+        if useSystemSoundFallback { playSystemTaptic(1519) }
         rigidGen.prepare()
     }
 
@@ -56,6 +67,7 @@ public enum UIHaptics {
     public static func heavyBeat(intensity: CGFloat = 1.0) {
         guard isEnabled else { return }
         heavyGen.impactOccurred(intensity: intensity)
+        if useSystemSoundFallback { playSystemTaptic(1520) }
         heavyGen.prepare()
     }
 
@@ -107,11 +119,13 @@ public enum UIHaptics {
     public static func doublePulse() {
         guard isEnabled else { return }
         rigidGen.impactOccurred(intensity: 0.95)
+        if useSystemSoundFallback { playSystemTaptic(1519) }
         rigidGen.prepare()
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(68))
             guard isEnabled else { return }
             heavyGen.impactOccurred(intensity: 1.0)
+            if useSystemSoundFallback { playSystemTaptic(1520) }
             heavyGen.prepare()
         }
     }

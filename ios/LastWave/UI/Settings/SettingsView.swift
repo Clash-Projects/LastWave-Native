@@ -301,6 +301,18 @@ public struct SettingsView: View {
                 Toggle("ReplayGain / LUFS Normalization", isOn: Bindable(settings).replayGainEnabled)
                     .tint(accentFg)
                     .onChange(of: settings.replayGainEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn); player.applyAudioPreferences() }
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack {
+                        Text("Output Gain Boost")
+                        Spacer()
+                        Text(String(format: "+%.1f dB", settings.volumeBoostDb))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(value: Bindable(settings).volumeBoostDb, in: 0...6, step: 0.5)
+                        .tint(accentFg)
+                        .onChange(of: settings.volumeBoostDb) { _, _ in UIHaptics.selectionThrottled(minInterval: 0.055); player.applyAudioPreferences() }
+                }
             }
             .listRowBackground(theme.surface)
 
@@ -322,6 +334,15 @@ public struct SettingsView: View {
                     ForEach(MusicHapticsIntensity.allCases) { i in Text(i.label).tag(i) }
                 }
                 .onChange(of: settings.musicHaptics.intensity) { _, _ in UIHaptics.selection() }
+                Picker("Haptics Engine", selection: Bindable(settings).musicHaptics.backend) {
+                    ForEach(MusicHapticsBackend.allCases) { b in Text(b.label).tag(b) }
+                }
+                .onChange(of: settings.musicHaptics.backend) { _, _ in UIHaptics.selection() }
+                LabeledContent("Active Backend") {
+                    Text(MusicHapticsEngine.shared.activeBackendLabel)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 Toggle("Pause in Low Power Mode", isOn: Bindable(settings).musicHaptics.pauseOnLowPowerMode)
                     .tint(accentFg)
                     .onChange(of: settings.musicHaptics.pauseOnLowPowerMode) { _, isOn in UIHaptics.toggle(isOn: isOn) }

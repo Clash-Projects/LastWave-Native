@@ -56,6 +56,9 @@ public final class PlayerStore {
     private let settings: AppSettingsStore
     private let library: LibraryStore
     private var sleepTimerTask: Task<Void, Never>?
+    private var sleepTimerSavedVolume: Float?
+    private var playRequestId: Int = 0
+    private var activePlayTask: Task<Void, Never>?
     private var scrobbledTrackId: String?
     private var lastLiveActivitySync = Date.distantPast
     private var playbackStartedAt = Date()
@@ -83,11 +86,15 @@ public final class PlayerStore {
         wireCallbacks()
         engine.applyEqualizer(settings.equalizer)
         engine.setReplayGain(trackGainDb: 0, enabled: settings.replayGainEnabled)
+        engine.setVolumeBoostDb(Float(settings.volumeBoostDb))
         engine.setSkipSilenceEnabled(settings.skipSilenceEnabled)
         engine.setAutomix(enabled: settings.automixEnabled, crossfadeSeconds: settings.crossfadeSeconds, mixShape: settings.mixShape)
         MusicHapticsEngine.shared.updateConfig(settings.musicHaptics)
         restoreSession()
         observeWidgetDarwinNotification()
+        Task.detached(priority: .background) {
+            LastWaveAudioEngine.pruneStreamCache(maxBytes: 150 * 1024 * 1024)
+        }
     }
 
     public func saveSession() {
@@ -215,10 +222,11 @@ public final class PlayerStore {
         engine.onPlaybackFailed = { [weak self] errMsg in
             Task { @MainActor in
                 guard let self, let cur = self.state.current else { return }
+                let reqId = self.playRequestId
                 if self.playbackRetryCount < 1 {
                     self.playbackRetryCount += 1
-                    await self.retryWithInnerTubeFallback(track: cur, previousError: errMsg)
-                } else {
+                    await self.retryWithInnerTubeFallback(track: cur, previousError: errMsg, requestId: reqId)
+                } else if self.playRequestId == reqId {
                     self.state.error = errMsg
                     self.showToast(errMsg)
                 }
@@ -237,6 +245,9 @@ public final class PlayerStore {
     // MARK: - Transport
 
     public func playTrack(_ track: PlayableTrack, queue: [PlayableTrack]? = nil, sourceLabel: String = "LastWave", startAtMs: Int64 = 0) {
+        activePlayTask?.cancel()
+        playRequestId &+= 1
+        let myRequestId = playRequestId
         restoredColdSession = false
         if let queue, !queue.isEmpty {
             state.queue = queue
@@ -250,11 +261,12 @@ public final class PlayerStore {
         scrobbledTrackId = nil; playbackStartedAt = Date(); activeLyricIndex = 0
         activeSponsorSegments = []; skippedSegmentStarts = []; playbackRetryCount = 0
         abLoopStartMs = nil; abLoopEndMs = nil
-        Task {
+        activePlayTask = Task {
             do {
                 var startMs: Int64 = max(0, startAtMs)
                 if !settings.offlineOnlyMode, settings.sponsorBlockEnabled, let vid = track.videoId {
                     let segs = await SponsorBlockClient.shared.fetchSegments(videoId: vid)
+                    guard myRequestId == playRequestId, !Task.isCancelled else { return }
                     activeSponsorSegments = segs
                     if let intro = segs.first(where: { $0.category == "music_offtopic" && $0.startSeconds <= 2.5 && $0.endSeconds > $0.startSeconds }) {
                         startMs = Int64((intro.endSeconds - intro.startSeconds) * 1000.0)
@@ -287,6 +299,7 @@ public final class PlayerStore {
                         isDownload: false
                     )
                 }
+                guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 lastResolvedStream = resolved
                 activeStreamSource = resolved.sourceName
                 state.bitrateKbps = resolved.bitrateKbps
@@ -298,25 +311,36 @@ public final class PlayerStore {
 
                 do {
                     try await engine.playResolved(track: track, stream: resolved, startMs: startMs)
+                } catch is CancellationError {
+                    return
                 } catch {
+                    guard myRequestId == playRequestId, !Task.isCancelled else { return }
                     // If Lossless Addon or first InnerTube client fails (e.g., 403/fMP4/WebM), auto-fallback to fresh InnerTube M4A/HLS
                     if let vid = track.videoId, !vid.isEmpty, !resolved.isLocalFile {
-                        await retryWithInnerTubeFallback(track: track, previousError: error.localizedDescription)
+                        await retryWithInnerTubeFallback(track: track, previousError: error.localizedDescription, requestId: myRequestId)
                     } else {
                         throw error
                     }
                 }
+                guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 if !settings.offlineOnlyMode {
                     await LastFmClient.shared.updateNowPlaying(track: track)
                     await DiscordPresenceClient.shared.update(state: state, enabled: settings.discordPresenceEnabled, showWhenPaused: settings.discordShowWhenPaused)
                 }
+                guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 await refreshLyrics()
+                guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 await refreshCanvas()
+                guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 applyAutomixSettings()
                 if !settings.offlineOnlyMode { await prefetchNextTrack() }
+                guard myRequestId == playRequestId, !Task.isCancelled else { return }
                 lastLiveActivitySync = Date()
                 await syncLiveActivityAndWidgets()
+            } catch is CancellationError {
+                return
             } catch {
+                guard myRequestId == playRequestId else { return }
                 state.isBuffering = false; state.error = error.localizedDescription; showToast(error.localizedDescription)
             }
         }
@@ -535,12 +559,14 @@ public final class PlayerStore {
 
     public func setSleepTimer(minutes: Int) {
         cancelSleepTimer()
-        let savedVolume = state.appVolume
+        let savedVolume = max(0.05, state.appVolume)
+        sleepTimerSavedVolume = savedVolume
         var rem = Int64(minutes * 60 * 1000)
         state.sleepTimerRemainingMs = rem; state.sleepAtEndOfTrack = false
         sleepTimerTask = Task {
             while rem > 0 && !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { break }
                 rem -= 1000; state.sleepTimerRemainingMs = max(0, rem)
                 if rem <= 10_000 && rem > 0 {
                     engine.setVolume(savedVolume * Float(Double(rem) / 10_000.0))
@@ -548,6 +574,7 @@ public final class PlayerStore {
             }
             if !Task.isCancelled {
                 state.sleepTimerRemainingMs = nil
+                sleepTimerSavedVolume = nil
                 engine.pause()
                 engine.setVolume(savedVolume)
             }
@@ -555,25 +582,38 @@ public final class PlayerStore {
     }
 
     public func setSleepAtEndOfTrack(_ enabled: Bool) { cancelSleepTimer(); state.sleepAtEndOfTrack = enabled }
-    public func cancelSleepTimer() { sleepTimerTask?.cancel(); sleepTimerTask = nil; state.sleepTimerRemainingMs = nil; state.sleepAtEndOfTrack = false }
+    public func cancelSleepTimer() {
+        sleepTimerTask?.cancel()
+        sleepTimerTask = nil
+        if let saved = sleepTimerSavedVolume {
+            sleepTimerSavedVolume = nil
+            engine.setVolume(saved)
+        }
+        state.sleepTimerRemainingMs = nil
+        state.sleepAtEndOfTrack = false
+    }
 
     // MARK: - Lyrics, Canvas, Favorites, Haptics, EQ
 
     public func refreshLyrics() async {
         guard let track = state.current else { lyrics = .idle; return }
+        let targetId = track.id
         lyrics = .loading
         let local = library.localDownload(for: track)
         if settings.offlineOnlyMode {
-            lyrics = await LyricsRepository.shared.fetchOfflineLyrics(for: track, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
+            let offline = await LyricsRepository.shared.fetchOfflineLyrics(for: track, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
+            if state.current?.id == targetId { lyrics = offline }
             return
         }
         var fetched = await LyricsRepository.shared.fetchLyrics(for: track, localSyncedLrc: local?.syncedLyrics, localPlain: local?.plainLyrics)
+        guard state.current?.id == targetId else { return }
         if case .loaded(var payload) = fetched {
             if settings.autoRomanize { payload = await LyricsRepository.shared.applyRomanization(trackId: track.id, payload: payload) }
+            guard state.current?.id == targetId else { return }
             if settings.autoTranslate { payload = await LyricsRepository.shared.applyTranslation(trackId: track.id, payload: payload, targetLanguage: settings.translationTargetLanguage) }
             fetched = .loaded(payload)
         }
-        lyrics = fetched
+        if state.current?.id == targetId { lyrics = fetched }
     }
 
     public func toggleTranslation() {
@@ -666,6 +706,7 @@ public final class PlayerStore {
 
     public func applyAudioPreferences() {
         engine.setReplayGain(trackGainDb: 0, enabled: settings.replayGainEnabled)
+        engine.setVolumeBoostDb(Float(settings.volumeBoostDb))
         engine.configureAudioSession(preferredHiRes: settings.preferredHiResOutput)
         applyAutomixSettings()
     }
@@ -748,7 +789,8 @@ public final class PlayerStore {
         }, SharedConstants.darwinCommandNotification as CFString, nil, .deliverImmediately)
     }
 
-    private func retryWithInnerTubeFallback(track: PlayableTrack, previousError: String) async {
+    private func retryWithInnerTubeFallback(track: PlayableTrack, previousError: String, requestId: Int) async {
+        guard requestId == playRequestId, !Task.isCancelled else { return }
         guard !settings.offlineOnlyMode, let vid = track.videoId, !vid.isEmpty else {
             state.isBuffering = false; state.error = previousError; showToast(previousError); return
         }
@@ -761,14 +803,19 @@ public final class PlayerStore {
             )
             await InnerTubeAPI.shared.reportPlaybackFailure(videoId: vid, stream: fake)
         }
+        guard requestId == playRequestId, !Task.isCancelled else { return }
         do {
             let fallback = try await InnerTubeAPI.shared.resolveAudioStream(
                 videoId: vid, maxBitrateBps: settings.qualityTier.maxYouTubeBitrateBps, allowOpusFallback: false
             ).toResolvedAudioStream()
+            guard requestId == playRequestId, !Task.isCancelled else { return }
             lastResolvedStream = fallback
             activeStreamSource = fallback.sourceName
             try await engine.playResolved(track: track, stream: fallback, startMs: max(0, state.positionMs))
+        } catch is CancellationError {
+            return
         } catch {
+            guard requestId == playRequestId else { return }
             state.isBuffering = false; state.error = error.localizedDescription; showToast(error.localizedDescription)
         }
     }

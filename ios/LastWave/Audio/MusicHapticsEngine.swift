@@ -1,9 +1,77 @@
 import Accelerate
+import AudioToolbox
 import CoreHaptics
 import Foundation
+import UIKit
+
+@MainActor
+private enum LiveContainerTapticFallback {
+    private static let heavy = UIImpactFeedbackGenerator(style: .heavy)
+    private static let rigid = UIImpactFeedbackGenerator(style: .rigid)
+    private static let medium = UIImpactFeedbackGenerator(style: .medium)
+    private static var lastFireTime: TimeInterval = 0
+
+    static func prepare() {
+        heavy.prepare()
+        rigid.prepare()
+        medium.prepare()
+    }
+
+    static func pulseKick(strength: Float, isSharp: Bool) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastFireTime >= 0.088 else { return }
+        lastFireTime = now
+        let intensity = CGFloat(max(0.60, min(1.0, strength)))
+        if isSharp {
+            rigid.impactOccurred(intensity: intensity)
+            rigid.prepare()
+        } else {
+            heavy.impactOccurred(intensity: intensity)
+            heavy.prepare()
+        }
+        // Silent Taptic Engine "Pop" (1520) passes through LiveContainer even if CHHapticEngine fails.
+        AudioServicesPlaySystemSound(1520)
+    }
+
+    static func pulseAccent(strength: Float, isHigh: Bool) {
+        let now = ProcessInfo.processInfo.systemUptime
+        guard now - lastFireTime >= 0.105 else { return }
+        lastFireTime = now
+        let intensity = CGFloat(max(0.45, min(0.95, strength)))
+        if isHigh {
+            rigid.impactOccurred(intensity: intensity * 0.85)
+            rigid.prepare()
+        } else {
+            medium.impactOccurred(intensity: intensity)
+            medium.prepare()
+        }
+        AudioServicesPlaySystemSound(1519)
+    }
+
+    static func playPreviewGroove(scale: Float) {
+        let kick = max(0.70, min(1.0, scale))
+        let tick = max(0.55, min(0.95, 0.82 * scale))
+        heavy.impactOccurred(intensity: CGFloat(kick))
+        AudioServicesPlaySystemSound(1520)
+        heavy.prepare()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(165))
+            rigid.impactOccurred(intensity: CGFloat(tick))
+            AudioServicesPlaySystemSound(1519)
+            rigid.prepare()
+            try? await Task.sleep(for: .milliseconds(130))
+            medium.impactOccurred(intensity: CGFloat(kick * 0.9))
+            medium.prepare()
+            try? await Task.sleep(for: .milliseconds(110))
+            heavy.impactOccurred(intensity: CGFloat(kick))
+            AudioServicesPlaySystemSound(1520)
+            heavy.prepare()
+        }
+    }
+}
 
 /// CoreHaptics + Accelerate/vDSP 3-band FFT analyzer (sub-bass kick, vocal/mid body, crisp hi-hat/snare)
-/// with layered transient + decaying sub-bass curve pulses so music hits tight without muddying audio.
+/// with automatic LiveContainer-safe Taptic Fallback (`UIImpactFeedbackGenerator` + `AudioServicesPlaySystemSound`).
 public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Sendable {
     public static let shared = MusicHapticsEngine()
 
@@ -13,6 +81,10 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     private var engineStarted = false
     private var config = MusicHapticsConfig()
     private var isPlaying = false
+    private var isProcessingPCM = false
+    private var coreHapticsFailed = false
+    private var coreHapticsStartFailures = 0
+    private var recentEngineStops: [TimeInterval] = []
 
     // 3-band envelope / onset detection state
     private var fastBassEnv: Float = 0
@@ -54,8 +126,32 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         if let setup = fftSetup { vDSP_destroy_fftsetup(setup) }
     }
 
+    public var activeBackendLabel: String {
+        let (cfg, failed) = lock.withLock { (config, coreHapticsFailed) }
+        switch cfg.backend {
+        case .tapticFallback:
+            return "Taptic Fallback (LiveContainer)"
+        case .coreHaptics:
+            return CHHapticEngine.capabilitiesForHardware().supportsHaptics && !failed
+                ? "CoreHaptics" : "CoreHaptics Unavailable"
+        case .auto:
+            if !CHHapticEngine.capabilitiesForHardware().supportsHaptics {
+                return "Taptic Fallback (No CoreHaptics)"
+            }
+            return failed ? "Taptic Fallback (Auto-switched)" : "CoreHaptics (Auto)"
+        }
+    }
+
     public func updateConfig(_ config: MusicHapticsConfig) {
-        lock.withLock { self.config = config }
+        lock.withLock {
+            let backendChanged = self.config.backend != config.backend
+            self.config = config
+            if backendChanged {
+                self.coreHapticsFailed = false
+                self.coreHapticsStartFailures = 0
+                self.recentEngineStops.removeAll()
+            }
+        }
         workQueue.async { [weak self] in self?.reconcileEngine() }
     }
 
@@ -69,13 +165,35 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         workQueue.async { [weak self] in self?.reconcileEngine() }
     }
 
+    /// Non-blocking PCM enqueue for real-time audio render taps; drops frames when busy.
+    public func enqueuePCMBuffer(samples: [Float], sampleRate: Double, channelCount: Int) {
+        let shouldAccept = lock.withLock { () -> Bool in
+            if isProcessingPCM { return false }
+            isProcessingPCM = true
+            return true
+        }
+        guard shouldAccept else { return }
+        workQueue.async { [weak self] in
+            guard let self else { return }
+            defer { self.lock.withLock { self.isProcessingPCM = false } }
+            self.processPCMBuffer(samples: samples, sampleRate: sampleRate, channelCount: channelCount)
+        }
+    }
+
     /// Plays a short 3-beat groove preview (kick thump, crisp snare tick, double-kick finish).
     public func triggerPreviewPulse() {
         workQueue.async { [weak self] in
             guard let self else { return }
+            let (cfg, scale) = self.lock.withLock { (self.config, self.config.intensity.amplitudeScale) }
+            if self.shouldUseTapticFallback(for: cfg) {
+                Task { @MainActor in LiveContainerTapticFallback.playPreviewGroove(scale: scale) }
+                return
+            }
             self.ensureEngineStarted()
-            guard let engine = self.engine else { return }
-            let scale = self.lock.withLock { self.config.intensity.amplitudeScale }
+            guard !self.shouldUseTapticFallback(for: cfg), let engine = self.engine else {
+                Task { @MainActor in LiveContainerTapticFallback.playPreviewGroove(scale: scale) }
+                return
+            }
             let kickStrong = max(0.56, min(1.0, 1.0 * scale))
             let tickStrong = max(0.42, min(0.95, 0.78 * scale))
             let events: [CHHapticEvent] = [
@@ -134,8 +252,16 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
                 ),
             ]
             guard let pattern = try? CHHapticPattern(events: events, parameters: []),
-                  let player = try? engine.makePlayer(with: pattern) else { return }
-            try? player.start(atTime: 0)
+                  let player = try? engine.makePlayer(with: pattern) else {
+                Task { @MainActor in LiveContainerTapticFallback.playPreviewGroove(scale: scale) }
+                return
+            }
+            do {
+                try player.start(atTime: 0)
+            } catch {
+                self.markCoreHapticsFailure()
+                Task { @MainActor in LiveContainerTapticFallback.playPreviewGroove(scale: scale) }
+            }
         }
     }
 
@@ -174,7 +300,8 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
 
         real.withUnsafeMutableBufferPointer { realBuf in
             imag.withUnsafeMutableBufferPointer { imagBuf in
-                var split = DSPSplitComplex(realp: realBuf.baseAddress!, imagp: imagBuf.baseAddress!)
+                guard let realPtr = realBuf.baseAddress, let imagPtr = imagBuf.baseAddress else { return }
+                var split = DSPSplitComplex(realp: realPtr, imagp: imagPtr)
                 mono.withUnsafeBytes { raw in
                     raw.bindMemory(to: DSPComplex.self).baseAddress.map { ptr in
                         vDSP_ctoz(ptr, 2, &split, 1, vDSP_Length(fftSize / 2))
@@ -279,61 +406,142 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         onRhythmLevels?(rhythm.bass, rhythm.overall)
         guard active, rhythm.kind != .none else { return }
         let scaled = min(1.0, rhythm.drive * cfg.intensity.amplitudeScale)
+        let kind = rhythm.kind
+        let isSharp = rhythm.sharp
         workQueue.async { [weak self] in
             guard let self else { return }
+            let latestCfg = self.lock.withLock { self.config }
+            if self.shouldUseTapticFallback(for: latestCfg) {
+                Task { @MainActor in
+                    switch kind {
+                    case .kick: LiveContainerTapticFallback.pulseKick(strength: scaled, isSharp: isSharp)
+                    case .vocal: LiveContainerTapticFallback.pulseAccent(strength: scaled, isHigh: false)
+                    case .crispHigh: LiveContainerTapticFallback.pulseAccent(strength: scaled, isHigh: true)
+                    case .none: break
+                    }
+                }
+                return
+            }
             self.ensureEngineStarted()
-            switch rhythm.kind {
-            case .kick: self.playKickPulse(strength: scaled, isSharp: rhythm.sharp)
-            case .vocal: self.playVocalPulse(strength: scaled, isSharp: rhythm.sharp)
+            if self.shouldUseTapticFallback(for: latestCfg) || !self.engineStarted {
+                Task { @MainActor in
+                    switch kind {
+                    case .kick: LiveContainerTapticFallback.pulseKick(strength: scaled, isSharp: isSharp)
+                    case .vocal: LiveContainerTapticFallback.pulseAccent(strength: scaled, isHigh: false)
+                    case .crispHigh: LiveContainerTapticFallback.pulseAccent(strength: scaled, isHigh: true)
+                    case .none: break
+                    }
+                }
+                return
+            }
+            switch kind {
+            case .kick: self.playKickPulse(strength: scaled, isSharp: isSharp)
+            case .vocal: self.playVocalPulse(strength: scaled, isSharp: isSharp)
             case .crispHigh: self.playCrispTick(strength: scaled)
             case .none: break
             }
         }
     }
 
+    private func shouldUseTapticFallback(for cfg: MusicHapticsConfig) -> Bool {
+        switch cfg.backend {
+        case .tapticFallback:
+            return true
+        case .coreHaptics:
+            return !CHHapticEngine.capabilitiesForHardware().supportsHaptics
+        case .auto:
+            if !CHHapticEngine.capabilitiesForHardware().supportsHaptics { return true }
+            return lock.withLock { coreHapticsFailed }
+        }
+    }
+
+    private func markCoreHapticsFailure() {
+        lock.withLock {
+            coreHapticsStartFailures += 1
+            if config.backend == .auto {
+                coreHapticsFailed = true
+            }
+        }
+    }
+
+    private func recordEngineStop() {
+        let now = ProcessInfo.processInfo.systemUptime
+        let shouldFlip: Bool = lock.withLock {
+            recentEngineStops.removeAll { now - $0 > 4.0 }
+            recentEngineStops.append(now)
+            if config.backend == .auto && recentEngineStops.count >= 2 {
+                coreHapticsFailed = true
+                return true
+            }
+            return false
+        }
+        if shouldFlip {
+            Task { @MainActor in LiveContainerTapticFallback.prepare() }
+        }
+    }
+
     private func reconcileEngine() {
-        let (shouldRun, pauseLPM) = lock.withLock { (isPlaying && config.enabled, config.pauseOnLowPowerMode) }
+        let (shouldRun, pauseLPM, cfg) = lock.withLock { (isPlaying && config.enabled, config.pauseOnLowPowerMode, config) }
         if !shouldRun || (pauseLPM && ProcessInfo.processInfo.isLowPowerModeEnabled) {
             if engineStarted {
                 engineStarted = false
                 engine?.stop(completionHandler: nil)
             }
+            return
+        }
+        if shouldUseTapticFallback(for: cfg) {
+            if engineStarted {
+                engineStarted = false
+                engine?.stop(completionHandler: nil)
+            }
+            Task { @MainActor in LiveContainerTapticFallback.prepare() }
         } else {
             ensureEngineStarted()
         }
     }
 
     private func ensureEngineStarted() {
-        guard CHHapticEngine.capabilitiesForHardware().supportsHaptics else { return }
+        let cfg = lock.withLock { config }
+        guard cfg.backend != .tapticFallback, CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
+            return
+        }
         if engine == nil {
-            guard let created = try? CHHapticEngine() else { return }
-            // Keep CoreHaptics purely tactile so it never interferes with AVAudioEngine routing.
-            created.playsHapticsOnly = true
-            // Keep engine warm during active playback so bass drops never suffer wake latency.
-            // reconcileEngine() explicitly stops it on pause, disable, or Low Power Mode.
-            created.isAutoShutdownEnabled = false
-            created.stoppedHandler = { [weak self] _ in
-                guard let self else { return }
-                self.workQueue.async { [weak self] in
-                    self?.engineStarted = false
-                }
-            }
-            created.resetHandler = { [weak self] in
-                guard let self else { return }
-                self.workQueue.async { [weak self] in
+            do {
+                let created = try CHHapticEngine()
+                // Keep CoreHaptics purely tactile so it never interferes with AVAudioEngine routing.
+                created.playsHapticsOnly = true
+                // Keep engine warm during active playback so bass drops never suffer wake latency.
+                created.isAutoShutdownEnabled = false
+                created.stoppedHandler = { [weak self] _ in
                     guard let self else { return }
-                    self.engineStarted = false
-                    self.reconcileEngine()
+                    self.workQueue.async { [weak self] in
+                        self?.engineStarted = false
+                        self?.recordEngineStop()
+                    }
                 }
+                created.resetHandler = { [weak self] in
+                    guard let self else { return }
+                    self.workQueue.async { [weak self] in
+                        guard let self else { return }
+                        self.engineStarted = false
+                        self.recordEngineStop()
+                        self.reconcileEngine()
+                    }
+                }
+                engine = created
+            } catch {
+                markCoreHapticsFailure()
+                return
             }
-            engine = created
         }
         guard !engineStarted else { return }
         do {
             try engine?.start()
             engineStarted = true
+            lock.withLock { coreHapticsStartFailures = 0 }
         } catch {
             engineStarted = false
+            markCoreHapticsFailure()
         }
     }
 
@@ -371,7 +579,13 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         )
         guard let pattern = try? CHHapticPattern(events: [attack, body], parameterCurves: [decayCurve]),
               let player = try? engine.makePlayer(with: pattern) else { return }
-        try? player.start(atTime: 0)
+        do {
+            try player.start(atTime: 0)
+        } catch {
+            engineStarted = false
+            markCoreHapticsFailure()
+            Task { @MainActor in LiveContainerTapticFallback.pulseKick(strength: clamped, isSharp: isSharp) }
+        }
     }
 
     /// Expressive vocal accent: crisp phrasing transient on strong onsets or fuller warm swell.
@@ -426,7 +640,13 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         }
         guard let pattern = try? CHHapticPattern(events: events, parameterCurves: curves),
               let player = try? engine.makePlayer(with: pattern) else { return }
-        try? player.start(atTime: 0)
+        do {
+            try player.start(atTime: 0)
+        } catch {
+            engineStarted = false
+            markCoreHapticsFailure()
+            Task { @MainActor in LiveContainerTapticFallback.pulseAccent(strength: clamped, isHigh: false) }
+        }
     }
 
     /// Ultra-crisp hi-hat / snare sparkle tick for Whole Song mode.
@@ -443,7 +663,13 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         )
         guard let pattern = try? CHHapticPattern(events: [tick], parameters: []),
               let player = try? engine.makePlayer(with: pattern) else { return }
-        try? player.start(atTime: 0)
+        do {
+            try player.start(atTime: 0)
+        } catch {
+            engineStarted = false
+            markCoreHapticsFailure()
+            Task { @MainActor in LiveContainerTapticFallback.pulseAccent(strength: clamped, isHigh: true) }
+        }
     }
 
     public static var hardwareSupportsHaptics: Bool {

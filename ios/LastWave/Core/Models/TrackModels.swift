@@ -668,19 +668,64 @@ public enum MusicHapticsIntensity: String, Codable, CaseIterable, Sendable, Iden
     }
 }
 
+public enum MusicHapticsBackend: String, Codable, CaseIterable, Sendable, Identifiable {
+    case auto
+    case coreHaptics
+    case tapticFallback
+
+    public var id: String { rawValue }
+    public var label: String {
+        switch self {
+        case .auto: return "Auto (CoreHaptics → Taptic)"
+        case .coreHaptics: return "CoreHaptics Only"
+        case .tapticFallback: return "Taptic Fallback (LiveContainer)"
+        }
+    }
+    public var subtitle: String {
+        switch self {
+        case .auto: return "Uses CoreHaptics and falls back automatically if the host blocks it"
+        case .coreHaptics: return "Full layered CoreHaptics patterns (best when sideloaded directly)"
+        case .tapticFallback: return "Uses UIImpactFeedback + system Taptic pops (reliable inside LiveContainer)"
+        }
+    }
+}
+
 public struct MusicHapticsConfig: Equatable, Codable, Sendable {
     public var enabled: Bool
     public var mode: MusicHapticsMode
     public var intensity: MusicHapticsIntensity
     public var pauseOnLowPowerMode: Bool
     public var preferSystemMusicHaptics: Bool
+    public var backend: MusicHapticsBackend
 
-    public init(enabled: Bool = false, mode: MusicHapticsMode = .wholeSong, intensity: MusicHapticsIntensity = .medium, pauseOnLowPowerMode: Bool = true, preferSystemMusicHaptics: Bool = true) {
+    public init(
+        enabled: Bool = false,
+        mode: MusicHapticsMode = .wholeSong,
+        intensity: MusicHapticsIntensity = .medium,
+        pauseOnLowPowerMode: Bool = true,
+        preferSystemMusicHaptics: Bool = true,
+        backend: MusicHapticsBackend = .auto
+    ) {
         self.enabled = enabled
         self.mode = mode
         self.intensity = intensity
         self.pauseOnLowPowerMode = pauseOnLowPowerMode
         self.preferSystemMusicHaptics = preferSystemMusicHaptics
+        self.backend = backend
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case enabled, mode, intensity, pauseOnLowPowerMode, preferSystemMusicHaptics, backend
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.enabled = try c.decodeIfPresent(Bool.self, forKey: .enabled) ?? false
+        self.mode = try c.decodeIfPresent(MusicHapticsMode.self, forKey: .mode) ?? .wholeSong
+        self.intensity = try c.decodeIfPresent(MusicHapticsIntensity.self, forKey: .intensity) ?? .medium
+        self.pauseOnLowPowerMode = try c.decodeIfPresent(Bool.self, forKey: .pauseOnLowPowerMode) ?? true
+        self.preferSystemMusicHaptics = try c.decodeIfPresent(Bool.self, forKey: .preferSystemMusicHaptics) ?? true
+        self.backend = try c.decodeIfPresent(MusicHapticsBackend.self, forKey: .backend) ?? .auto
     }
 }
 

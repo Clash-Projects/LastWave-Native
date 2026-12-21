@@ -66,15 +66,46 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private var crossfadeSeconds: Double = 6.0
     private var mixShape: MixShape = .equalPower
     private var replayGainDb: Float = 0
-    private var replayGainEnabled = true
+    private var replayGainEnabled = false
     private var eqPreampDb: Float = 0
     private var isCrossfadingNow = false
     private var crossfadeTask: Task<Void, Never>?
     private var tickerTask: Task<Void, Never>?
+    private final class PlayGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var resumed = false
+        private let continuation: CheckedContinuation<Void, Error>
+        init(_ c: CheckedContinuation<Void, Error>) { self.continuation = c }
+        func resumeOnce() {
+            let fire = lock.withLock { () -> Bool in
+                if resumed { return false }; resumed = true; return true
+            }
+            if fire { continuation.resume() }
+        }
+        func failOnce(_ error: Error) {
+            let fire = lock.withLock { () -> Bool in
+                if resumed { return false }; resumed = true; return true
+            }
+            if fire { continuation.resume(throwing: error) }
+        }
+    }
+
     private var activeTempFiles: [URL] = []
+    private var activeFileURLA: URL?
+    private var activeFileURLB: URL?
     private var preparedNextForTrackId: String?
     private var fadeGeneration: Int = 0
+    private var deckGenerationA: Int = 0
+    private var deckGenerationB: Int = 0
+    private var avPlayerGeneration: Int = 0
+    private var pendingPlayGate: PlayGate?
+    private var avPlayerTimeoutTask: Task<Void, Never>?
+    private var tapInstalled = false
+    private var volumeBoostDb: Float = 0.0
     private var lastReportedRouteName: String = ""
+    private var isCheckingSilence = false
+    private var lastAppliedEQ = EqualizerSettings()
+    private let skipSilenceQueue = DispatchQueue(label: "com.lastwave.ios.skipsilence", qos: .utility)
 
     public var onStateChange: (@Sendable (MusicPlayerState) -> Void)?
     public var onTrackFinished: (@Sendable () -> Void)?
@@ -100,7 +131,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
 
     private func configureAudioGraph() {
         for node in [deckA, deckB, mixerA, mixerB, preEQMixer, eqNode, bassBoostNode, spatialNode, timePitch, loudnessMixer] as [AVAudioNode] {
-            audioEngine.attach(node)
+            if node.engine == nil { audioEngine.attach(node) }
         }
         audioEngine.connect(deckA, to: mixerA, format: nil)
         audioEngine.connect(deckB, to: mixerB, format: nil)
@@ -136,24 +167,84 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             b.bypass = false
         }
 
+        spatialNode.bypass = true
+        audioEngine.prepare()
+        installMainMixerTapIfPossible()
+    }
+
+    private func installMainMixerTapIfPossible() {
+        let alreadyInstalled = stateLock.withLock { tapInstalled }
+        if alreadyInstalled {
+            audioEngine.mainMixerNode.removeTap(onBus: 0)
+            stateLock.withLock { tapInstalled = false }
+        }
+        let fmt = audioEngine.mainMixerNode.outputFormat(forBus: 0)
+        guard fmt.sampleRate > 0, fmt.channelCount > 0 else { return }
         audioEngine.mainMixerNode.installTap(onBus: 0, bufferSize: 1024, format: nil) { [weak self] buffer, _ in
             guard let self, let channelData = buffer.floatChannelData else { return }
             let frameCount = Int(buffer.frameLength)
             let channels = Int(buffer.format.channelCount)
             guard frameCount > 0, channels > 0 else { return }
             let sr = buffer.format.sampleRate
+            guard sr > 0 else { return }
             let sampleCount = min(frameCount, 1024)
-            var interleaved = [Float](repeating: 0, count: sampleCount * channels)
+            let chCount = min(channels, 2)
+            var interleaved = [Float](repeating: 0, count: sampleCount * chCount)
             for f in 0..<sampleCount {
-                for c in 0..<channels { interleaved[f * channels + c] = channelData[c][f] }
+                let base = f * chCount
+                for c in 0..<chCount { interleaved[base + c] = channelData[c][f] }
             }
-            self.haptics.processPCMBuffer(samples: interleaved, sampleRate: sr, channelCount: channels)
-            if channels == 1 || frameCount >= 256 {
-                let mono = Array(UnsafeBufferPointer(start: channelData[0], count: min(frameCount, 512)))
-                if self.skipSilence.analyze(samples: mono, sampleRate: sr) {
-                    self.skipForwardBriefly()
+            // Non-blocking enqueue onto dedicated haptics queue (never run FFT on CoreAudio thread).
+            self.haptics.enqueuePCMBuffer(samples: interleaved, sampleRate: sr, channelCount: chCount)
+
+            // Analyze silence off the render thread and dispatch seeks safely onto main queue.
+            if frameCount >= 256 {
+                let check = self.stateLock.withLock { () -> Bool in
+                    if self.isCheckingSilence { return false }
+                    self.isCheckingSilence = true
+                    return true
+                }
+                if check {
+                    let mono = Array(UnsafeBufferPointer(start: channelData[0], count: min(frameCount, 512)))
+                    self.skipSilenceQueue.async { [weak self] in
+                        guard let self else { return }
+                        defer { self.stateLock.withLock { self.isCheckingSilence = false } }
+                        if self.skipSilence.analyze(samples: mono, sampleRate: sr) {
+                            DispatchQueue.main.async { [weak self] in self?.skipForwardBriefly() }
+                        }
+                    }
                 }
             }
+        }
+        stateLock.withLock { tapInstalled = true }
+    }
+
+    private func safeStopNode(_ node: AVAudioPlayerNode) {
+        guard node.engine != nil else { return }
+        node.stop()
+    }
+
+    private func safeFrameCount(_ raw: AVAudioFramePosition) -> AVAudioFrameCount {
+        AVAudioFrameCount(max(0, min(raw, Int64(UInt32.max))))
+    }
+
+    private func rebuildAudioGraphAfterReset() {
+        let wasPlaying = stateLock.withLock { state.isPlaying }
+        if stateLock.withLock({ tapInstalled }) {
+            audioEngine.mainMixerNode.removeTap(onBus: 0)
+            stateLock.withLock { tapInstalled = false }
+        }
+        safeStopNode(deckA)
+        safeStopNode(deckB)
+        audioEngine.stop()
+        audioEngine.reset()
+        configureAudioGraph()
+        configureAudioSession(preferredHiRes: true)
+        let eq = stateLock.withLock { lastAppliedEQ }
+        applyEqualizer(eq)
+        if wasPlaying {
+            stateLock.withLock { state.isPlaying = false }
+            emitState()
         }
     }
 
@@ -207,7 +298,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             }
         }
         NotificationCenter.default.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
-            self?.configureAudioSession(preferredHiRes: true)
+            self?.rebuildAudioGraphAfterReset()
         }
     }
 
@@ -239,8 +330,27 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     private func ensureEngineRunning() throws {
-        try AVAudioSession.sharedInstance().setActive(true)
-        if !audioEngine.isRunning { try audioEngine.start() }
+        let session = AVAudioSession.sharedInstance()
+        do {
+            try session.setActive(true)
+        } catch {
+            try session.setCategory(.playback, mode: .default, options: [.allowAirPlay, .allowBluetoothA2DP])
+            try session.setActive(true)
+        }
+        if !stateLock.withLock({ tapInstalled }) {
+            installMainMixerTapIfPossible()
+        }
+        if !audioEngine.isRunning {
+            do {
+                audioEngine.prepare()
+                try audioEngine.start()
+            } catch {
+                // Recover cleanly if mediaserverd or host route reset invalidated the audio graph.
+                rebuildAudioGraphAfterReset()
+                audioEngine.prepare()
+                try audioEngine.start()
+            }
+        }
     }
 
     // MARK: - Unified Play Entry Points
@@ -261,9 +371,12 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
 
     public func playResolved(track: PlayableTrack, stream: ResolvedAudioStream, startMs: Int64 = 0) async throws {
         crossfadeTask?.cancel()
+        crossfadeTask = nil
         stopAVPlayer()
-        deckA.stop(); deckB.stop()
         stateLock.withLock {
+            fadeGeneration &+= 1
+            deckGenerationA &+= 1
+            deckGenerationB &+= 1
             state.current = track
             state.isBuffering = true
             state.error = nil
@@ -277,6 +390,8 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             isCrossfadingNow = false
             preparedNextForTrackId = nil
         }
+        safeStopNode(deckA)
+        safeStopNode(deckB)
         emitState()
         try? AVAudioSession.sharedInstance().setActive(true)
 
@@ -293,7 +408,8 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             localURL = try await resolveLocalPlayableURL(streamURL: stream.url, headers: stream.requestHeaders, trackId: track.id, hintedMime: stream.mimeType)
         }
 
-        if let audioFile = try? AVAudioFile(forReading: localURL), audioFile.length > 0 {
+        if Task.isCancelled { throw CancellationError() }
+        if let audioFile = try? AVAudioFile(forReading: localURL), audioFile.length > 0, audioFile.processingFormat.sampleRate > 0 {
             try playWithAVAudioEngine(track: track, audioFile: audioFile, localURL: localURL, streamMeta: stream, startMs: startMs)
         } else {
             try await playWithAVPlayer(track: track, url: localURL, headers: [:], streamMeta: stream, startMs: startMs)
@@ -303,26 +419,37 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     private func playWithAVAudioEngine(track: PlayableTrack, audioFile: AVAudioFile, localURL: URL, streamMeta: ResolvedAudioStream, startMs: Int64) throws {
         try ensureEngineRunning()
         let sampleRate = audioFile.processingFormat.sampleRate
-        let durationMs = Int64(Double(audioFile.length) / max(1, sampleRate) * 1000.0)
-        let startFrame = max(0, min(audioFile.length, AVAudioFramePosition(Double(startMs) / 1000.0 * sampleRate)))
-        let isA = stateLock.withLock {
+        guard sampleRate > 0, audioFile.length > 0 else {
+            throw AudioPlaybackError.decoderFailed("Audio file has invalid format")
+        }
+        let durationMs = Int64(Double(audioFile.length) / sampleRate * 1000.0)
+        let clampedStartMs = max(0, startMs)
+        let startFrame = max(0, min(audioFile.length, AVAudioFramePosition(Double(clampedStartMs) / 1000.0 * sampleRate)))
+        let (isA, deckGen, appVol) = stateLock.withLock { () -> (Bool, Int, Float) in
             activeBackend = .avAudioEngine
-            return activeDeckIsA
+            replayGainDb = 0
+            let useA = activeDeckIsA
+            if useA { deckGenerationA &+= 1 } else { deckGenerationB &+= 1 }
+            return (useA, useA ? deckGenerationA : deckGenerationB, state.appVolume)
         }
         let activeNode = isA ? deckA : deckB
         let otherNode = isA ? deckB : deckA
         let activeMixer = isA ? mixerA : mixerB
         let otherMixer = isA ? mixerB : mixerA
 
-        activeNode.stop(); otherNode.stop()
+        safeStopNode(activeNode)
+        safeStopNode(otherNode)
         activeMixer.outputVolume = 1.0
         otherMixer.outputVolume = 0.0
+        audioEngine.mainMixerNode.outputVolume = appVol
+        loudnessMixer.outputVolume = effectiveEngineLoudnessGain()
 
-        let remaining = AVAudioFrameCount(max(0, audioFile.length - startFrame))
-        if remaining > 0 {
-            activeNode.scheduleSegment(audioFile, startingFrame: startFrame, frameCount: remaining, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-                self?.handleNaturalDeckCompletion(deckIsA: isA)
-            }
+        let remaining = safeFrameCount(audioFile.length - startFrame)
+        guard remaining > 0 else {
+            throw AudioPlaybackError.decoderFailed("Audio file is empty")
+        }
+        activeNode.scheduleSegment(audioFile, startingFrame: startFrame, frameCount: remaining, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            self?.handleNaturalDeckCompletion(deckIsA: isA, generation: deckGen)
         }
         activeNode.play()
         skipSilence.reset()
@@ -332,19 +459,24 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         let bitDepth = (fmt.settings[AVLinearPCMBitDepthKey] as? Int) ?? streamMeta.bitDepth
         let isLossless = streamMeta.isLossless || ext == "flac" || ext == "alac" || ext == "wav"
         stateLock.withLock {
-            if isA { fileA = audioFile; trackA = track; seekOffsetFramesA = startFrame; deckStartSampleTimeA = activeNode.lastRenderTime?.sampleTime ?? 0 }
-            else { fileB = audioFile; trackB = track; seekOffsetFramesB = startFrame; deckStartSampleTimeB = activeNode.lastRenderTime?.sampleTime ?? 0 }
+            if isA {
+                fileA = audioFile; trackA = track; activeFileURLA = localURL
+                seekOffsetFramesA = startFrame; deckStartSampleTimeA = activeNode.lastRenderTime?.sampleTime ?? 0
+            } else {
+                fileB = audioFile; trackB = track; activeFileURLB = localURL
+                seekOffsetFramesB = startFrame; deckStartSampleTimeB = activeNode.lastRenderTime?.sampleTime ?? 0
+            }
             state.current = track
             state.isBuffering = false
             state.isPlaying = true
-            state.positionMs = startMs
+            state.positionMs = clampedStartMs
             state.durationMs = durationMs > 0 ? durationMs : (streamMeta.durationMs ?? track.durationMs ?? 0)
             state.samplingRateKHz = streamMeta.samplingRateKHz ?? (sampleRate / 1000.0)
             state.bitDepth = bitDepth ?? (isLossless ? 16 : nil)
             state.isLossless = isLossless
             state.audioCodec = streamMeta.codec ?? (ext.isEmpty ? "aac" : ext)
         }
-        estimateAndApplyLoudness(from: localURL)
+        estimateAndApplyLoudness(from: localURL, trackId: track.id)
         haptics.setPlaybackActive(true)
         emitState()
         updateNowPlayingInfo()
@@ -360,45 +492,65 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         let asset = AVURLAsset(url: url, options: options.isEmpty ? nil : options)
         let item = AVPlayerItem(asset: asset)
         item.audioTimePitchAlgorithm = .spectral
+        let clampedStartMs = max(0, startMs)
 
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            final class OnceGate: @unchecked Sendable {
-                private let lock = NSLock()
-                private var resumed = false
-                private let continuation: CheckedContinuation<Void, Error>
-                init(_ c: CheckedContinuation<Void, Error>) { self.continuation = c }
-                func resumeOnce() {
-                    let fire = lock.withLock { () -> Bool in
-                        if resumed { return false }; resumed = true; return true
+            let gate = PlayGate(cont)
+            let gen = self.stateLock.withLock { () -> Int in
+                self.avPlayerTimeoutTask?.cancel()
+                self.pendingPlayGate?.failOnce(CancellationError())
+                self.avPlayerGeneration &+= 1
+                self.pendingPlayGate = gate
+                self.activeBackend = .avPlayer
+                self.replayGainDb = 0
+                return self.avPlayerGeneration
+            }
+            let timeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(20))
+                guard !Task.isCancelled, let self else { return }
+                let timedOutGate: PlayGate? = self.stateLock.withLock {
+                    guard self.avPlayerGeneration == gen else { return nil }
+                    let g = self.pendingPlayGate
+                    self.pendingPlayGate = nil
+                    if g != nil {
+                        self.state.isBuffering = false
+                        self.state.isPlaying = false
+                        self.state.error = "Stream timed out"
                     }
-                    if fire { continuation.resume() }
+                    return g
                 }
-                func failOnce(_ error: Error) {
-                    let fire = lock.withLock { () -> Bool in
-                        if resumed { return false }; resumed = true; return true
-                    }
-                    if fire { continuation.resume(throwing: error) }
+                if let timedOutGate {
+                    self.emitState()
+                    timedOutGate.failOnce(AudioPlaybackError.decoderFailed("Stream timed out"))
                 }
             }
-            let gate = OnceGate(cont)
+            self.stateLock.withLock { self.avPlayerTimeoutTask = timeout }
+
             DispatchQueue.main.async { [weak self] in
-                guard let self else { gate.resumeOnce(); return }
+                guard let self else { gate.failOnce(CancellationError()); return }
+                guard self.stateLock.withLock({ self.avPlayerGeneration == gen }) else {
+                    gate.failOnce(CancellationError())
+                    return
+                }
+                self.playerStatusObservation?.invalidate()
+                self.playerStatusObservation = nil
+                self.avPlayerB?.pause(); self.avPlayerB?.replaceCurrentItem(with: nil); self.avPlayerB = nil
                 let player = AVPlayer(playerItem: item)
                 player.automaticallyWaitsToMinimizeStalling = true
                 player.volume = self.effectiveAVPlayerVolume()
                 self.avPlayer = player
-                self.stateLock.withLock { self.activeBackend = .avPlayer }
 
                 if let endObs = self.playerItemEndObserver { NotificationCenter.default.removeObserver(endObs) }
                 if let failObs = self.playerItemFailObserver { NotificationCenter.default.removeObserver(failObs) }
                 self.playerItemEndObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { [weak self] _ in
                     guard let self else { return }
-                    let fading = self.stateLock.withLock { self.isCrossfadingNow }
-                    if !fading { self.onTrackFinished?() }
+                    let shouldFire = self.stateLock.withLock { self.avPlayerGeneration == gen && !self.isCrossfadingNow }
+                    if shouldFire { self.onTrackFinished?() }
                 }
                 self.playerItemFailObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: item, queue: .main) { [weak self] note in
+                    guard let self, self.stateLock.withLock({ self.avPlayerGeneration == gen }) else { return }
                     let err = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?.localizedDescription ?? "Stream failed"
-                    self?.onPlaybackFailed?(err)
+                    self.onPlaybackFailed?(err)
                 }
 
                 self.playerStatusObservation = item.observe(\.status, options: [.new, .initial]) { [weak self] observed, _ in
@@ -406,15 +558,27 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                     case .readyToPlay:
                         let durSec = CMTimeGetSeconds(observed.duration)
                         DispatchQueue.main.async { [weak self] in
-                            guard let self, let activePlayer = self.avPlayer else { gate.resumeOnce(); return }
-                            if startMs > 0 { activePlayer.seek(to: CMTime(value: startMs, timescale: 1000)) }
-                            activePlayer.play()
+                            guard let self else { gate.failOnce(CancellationError()); return }
+                            guard self.stateLock.withLock({ self.avPlayerGeneration == gen }),
+                                  let activePlayer = self.avPlayer else {
+                                gate.failOnce(CancellationError())
+                                return
+                            }
+                            self.stateLock.withLock {
+                                self.avPlayerTimeoutTask?.cancel()
+                                self.avPlayerTimeoutTask = nil
+                                self.pendingPlayGate = nil
+                            }
+                            activePlayer.volume = self.effectiveAVPlayerVolume()
+                            if clampedStartMs > 0 { activePlayer.seek(to: CMTime(value: clampedStartMs, timescale: 1000)) }
+                            let speed = self.stateLock.withLock { self.state.speed }
+                            activePlayer.playImmediately(atRate: speed)
                             let durMs = durSec.isFinite && durSec > 0 ? Int64(durSec * 1000) : (streamMeta.durationMs ?? track.durationMs ?? 0)
                             self.stateLock.withLock {
                                 self.state.current = track
                                 self.state.isBuffering = false
                                 self.state.isPlaying = true
-                                self.state.positionMs = startMs
+                                self.state.positionMs = clampedStartMs
                                 self.state.durationMs = durMs
                             }
                             self.haptics.setPlaybackActive(true)
@@ -425,13 +589,20 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                             gate.resumeOnce()
                         }
                     case .failed:
-                        let reason = observed.error?.localizedDescription ?? "AVPlayer could not decode stream"
-                        self?.stateLock.withLock {
-                            self?.state.isBuffering = false
-                            self?.state.isPlaying = false
-                            self?.state.error = reason
+                        guard let self, self.stateLock.withLock({ self.avPlayerGeneration == gen }) else {
+                            gate.failOnce(CancellationError())
+                            return
                         }
-                        self?.emitState()
+                        let reason = observed.error?.localizedDescription ?? "AVPlayer could not decode stream"
+                        self.stateLock.withLock {
+                            self.avPlayerTimeoutTask?.cancel()
+                            self.avPlayerTimeoutTask = nil
+                            self.pendingPlayGate = nil
+                            self.state.isBuffering = false
+                            self.state.isPlaying = false
+                            self.state.error = reason
+                        }
+                        self.emitState()
                         gate.failOnce(AudioPlaybackError.decoderFailed(reason))
                     default:
                         break
@@ -442,16 +613,30 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     private func stopAVPlayer() {
-        playerStatusObservation?.invalidate()
-        playerStatusObservation = nil
-        playerBStatusObservation?.invalidate()
-        playerBStatusObservation = nil
-        if let endObs = playerItemEndObserver { NotificationCenter.default.removeObserver(endObs); playerItemEndObserver = nil }
-        if let failObs = playerItemFailObserver { NotificationCenter.default.removeObserver(failObs); playerItemFailObserver = nil }
-        DispatchQueue.main.async { [weak self] in
-            self?.avPlayer?.pause(); self?.avPlayer?.replaceCurrentItem(with: nil); self?.avPlayer = nil
-            self?.avPlayerB?.pause(); self?.avPlayerB?.replaceCurrentItem(with: nil); self?.avPlayerB = nil
+        let (stopGen, pending, timeout) = stateLock.withLock { () -> (Int, PlayGate?, Task<Void, Never>?) in
+            avPlayerGeneration &+= 1
+            let g = pendingPlayGate
+            pendingPlayGate = nil
+            let t = avPlayerTimeoutTask
+            avPlayerTimeoutTask = nil
+            return (avPlayerGeneration, g, t)
         }
+        timeout?.cancel()
+        pending?.failOnce(CancellationError())
+        let teardown: @Sendable () -> Void = { [weak self] in
+            guard let self else { return }
+            guard self.stateLock.withLock({ self.avPlayerGeneration == stopGen }) else { return }
+            self.playerStatusObservation?.invalidate()
+            self.playerStatusObservation = nil
+            self.playerBStatusObservation?.invalidate()
+            self.playerBStatusObservation = nil
+            if let endObs = self.playerItemEndObserver { NotificationCenter.default.removeObserver(endObs); self.playerItemEndObserver = nil }
+            if let failObs = self.playerItemFailObserver { NotificationCenter.default.removeObserver(failObs); self.playerItemFailObserver = nil }
+            self.avPlayer?.pause(); self.avPlayer?.replaceCurrentItem(with: nil); self.avPlayer = nil
+            self.avPlayerB?.pause(); self.avPlayerB?.replaceCurrentItem(with: nil); self.avPlayerB = nil
+        }
+        if Thread.isMainThread { teardown() }
+        else { DispatchQueue.main.async(execute: teardown) }
     }
 
     public func queueNext(track: PlayableTrack, streamURL: URL, headers: [String: String]) async {
@@ -476,17 +661,19 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     public func pause() {
-        let (backend, gen, targetVol, wasPlaying) = stateLock.withLock { () -> (ActiveBackend, Int, Float, Bool) in
+        let (backend, gen, wasPlaying) = stateLock.withLock { () -> (ActiveBackend, Int, Bool) in
             fadeGeneration &+= 1
             let was = state.isPlaying
             state.isPlaying = false
-            return (activeBackend, fadeGeneration, state.appVolume, was)
+            return (activeBackend, fadeGeneration, was)
         }
+        let targetGain = backend == .avPlayer ? effectiveAVPlayerVolume() : effectiveEngineLoudnessGain()
         haptics.setPlaybackActive(false)
         emitState()
         updateNowPlayingInfo()
-        guard wasPlaying, targetVol > 0.02 else {
+        guard wasPlaying, targetGain > 0.02 else {
             executeImmediatePause(backend: backend)
+            applyInstantGain(targetGain, backend: backend)
             return
         }
         Task { [weak self] in
@@ -494,12 +681,12 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             for i in 1...steps {
                 try? await Task.sleep(for: .milliseconds(28))
                 guard let self, self.stateLock.withLock({ self.fadeGeneration == gen }) else { return }
-                let level = targetVol * Float(steps - i) / Float(steps)
+                let level = targetGain * Float(steps - i) / Float(steps)
                 self.applyInstantGain(level, backend: backend)
             }
             guard let self, self.stateLock.withLock({ self.fadeGeneration == gen }) else { return }
             self.executeImmediatePause(backend: backend)
-            self.applyInstantGain(targetVol, backend: backend)
+            self.applyInstantGain(targetGain, backend: backend)
         }
     }
 
@@ -507,36 +694,51 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         if backend == .avPlayer {
             DispatchQueue.main.async { [weak self] in self?.avPlayer?.pause() }
         } else {
-            let isA = stateLock.withLock { activeDeckIsA }
-            (isA ? deckA : deckB).pause()
-            if isCrossfadingNow { (isA ? deckB : deckA).pause() }
+            let (isA, fading) = stateLock.withLock { (activeDeckIsA, isCrossfadingNow) }
+            let primary = isA ? deckA : deckB
+            if primary.engine != nil { primary.pause() }
+            if fading {
+                let secondary = isA ? deckB : deckA
+                if secondary.engine != nil { secondary.pause() }
+            }
         }
     }
 
     private func applyInstantGain(_ level: Float, backend: ActiveBackend) {
-        let clamped = max(0, min(1, level))
         if backend == .avPlayer {
+            let clamped = max(0, min(1.0, level))
             DispatchQueue.main.async { [weak self] in self?.avPlayer?.volume = clamped }
         } else {
-            loudnessMixer.outputVolume = clamped
+            loudnessMixer.outputVolume = max(0, min(2.0, level))
         }
     }
 
     public func resume() {
-        let (backend, gen, targetVol) = stateLock.withLock { () -> (ActiveBackend, Int, Float) in
+        let (backend, gen, isA, hasFile, appVol, fading) = stateLock.withLock { () -> (ActiveBackend, Int, Bool, Bool, Float, Bool) in
             fadeGeneration &+= 1
-            return (activeBackend, fadeGeneration, state.appVolume)
+            let useA = activeDeckIsA
+            return (activeBackend, fadeGeneration, useA, (useA ? fileA : fileB) != nil, state.appVolume, isCrossfadingNow)
         }
-        try? AVAudioSession.sharedInstance().setActive(true)
-        applyInstantGain(0, backend: backend)
+        let targetGain = backend == .avPlayer ? effectiveAVPlayerVolume() : effectiveEngineLoudnessGain()
         if backend == .avPlayer {
             let rate = stateLock.withLock { state.speed }
-            DispatchQueue.main.async { [weak self] in self?.avPlayer?.playImmediately(atRate: rate) }
+            try? AVAudioSession.sharedInstance().setActive(true)
+            applyInstantGain(0, backend: .avPlayer)
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let p = self.avPlayer else { return }
+                p.playImmediately(atRate: rate)
+            }
         } else {
+            guard hasFile else { return }
             do { try ensureEngineRunning() } catch { return }
-            let isA = stateLock.withLock { activeDeckIsA }
-            (isA ? deckA : deckB).play()
-            if isCrossfadingNow { (isA ? deckB : deckA).play() }
+            audioEngine.mainMixerNode.outputVolume = appVol
+            applyInstantGain(0, backend: .avAudioEngine)
+            let primary = isA ? deckA : deckB
+            if primary.engine != nil { primary.play() }
+            if fading {
+                let secondary = isA ? deckB : deckA
+                if secondary.engine != nil { secondary.play() }
+            }
         }
         stateLock.withLock { state.isPlaying = true }
         haptics.setPlaybackActive(true)
@@ -547,7 +749,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             for i in 1...steps {
                 try? await Task.sleep(for: .milliseconds(28))
                 guard let self, self.stateLock.withLock({ self.fadeGeneration == gen }) else { return }
-                let level = targetVol * Float(i) / Float(steps)
+                let level = targetGain * Float(i) / Float(steps)
                 self.applyInstantGain(level, backend: backend)
             }
         }
@@ -566,15 +768,20 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             return
         }
         let snapshot = stateLock.withLock { (activeDeckIsA, activeDeckIsA ? fileA : fileB, state.isPlaying) }
-        guard let file = snapshot.1 else { return }
+        guard let file = snapshot.1, file.length > 0, file.processingFormat.sampleRate > 0 else { return }
+        do { try ensureEngineRunning() } catch { return }
         let sr = file.processingFormat.sampleRate
         let targetFrame = max(0, min(file.length, AVAudioFramePosition(Double(clampedMs) / 1000.0 * sr)))
-        let remaining = AVAudioFrameCount(max(0, file.length - targetFrame))
+        let remaining = safeFrameCount(file.length - targetFrame)
         let node = snapshot.0 ? deckA : deckB
-        node.stop()
+        let deckGen = stateLock.withLock { () -> Int in
+            if snapshot.0 { deckGenerationA &+= 1; return deckGenerationA }
+            else { deckGenerationB &+= 1; return deckGenerationB }
+        }
+        safeStopNode(node)
         if remaining > 0 {
             node.scheduleSegment(file, startingFrame: targetFrame, frameCount: remaining, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-                self?.handleNaturalDeckCompletion(deckIsA: snapshot.0)
+                self?.handleNaturalDeckCompletion(deckIsA: snapshot.0, generation: deckGen)
             }
         }
         stateLock.withLock {
@@ -582,7 +789,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             else { seekOffsetFramesB = targetFrame; deckStartSampleTimeB = node.lastRenderTime?.sampleTime ?? 0 }
             state.positionMs = clampedMs
         }
-        if snapshot.2 { node.play() }
+        if snapshot.2 && remaining > 0 { node.play() }
         emitState()
         updateNowPlayingInfo()
     }
@@ -614,10 +821,11 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     public func applyEqualizer(_ settings: EqualizerSettings) {
+        stateLock.withLock { lastAppliedEQ = settings }
         let clarityOn = settings.studioMasterClarityEnabled
         let anyEQ = settings.enabled || clarityOn
         eqNode.bypass = !anyEQ
-        eqPreampDb = settings.enabled ? settings.preampDb : 0
+        stateLock.withLock { eqPreampDb = settings.enabled ? settings.preampDb : 0 }
         let preset = ClarityPreset.fromIndex(settings.clarityPresetIndex)
         let trims = preset.trimsDb
         for i in 0..<min(15, eqNode.bands.count) {
@@ -634,7 +842,9 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         let bass = max(0, min(12, settings.bassBoostDb))
         bassBoostNode.bands[0].gain = bass
         bassBoostNode.bypass = bass < 0.1
-        spatialNode.wetDryMix = min(35, max(0, settings.virtualizerMix * 0.35))
+        let mix = min(35, max(0, settings.virtualizerMix * 0.35))
+        spatialNode.wetDryMix = mix
+        spatialNode.bypass = mix < 0.5
         applyLoudnessGain()
     }
 
@@ -646,13 +856,24 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         applyLoudnessGain()
     }
 
-    private func effectiveAVPlayerVolume() -> Float {
-        let (appVol, rg, pre, rgOn) = stateLock.withLock { (state.appVolume, replayGainDb, eqPreampDb, replayGainEnabled) }
-        let linear = min(1.0, LoudnessNormalizer.linearGain(trackGainDb: rg, preampDb: pre, enabled: rgOn))
-        return min(1.0, max(0.0, appVol * linear))
+    public func setVolumeBoostDb(_ db: Float) {
+        stateLock.withLock { volumeBoostDb = min(6.0, max(0.0, db)) }
+        applyLoudnessGain()
     }
 
-    private func estimateAndApplyLoudness(from url: URL) {
+    private func effectiveEngineLoudnessGain() -> Float {
+        let (rg, pre, boost, rgOn) = stateLock.withLock { (replayGainDb, eqPreampDb, volumeBoostDb, replayGainEnabled) }
+        return LoudnessNormalizer.linearGain(trackGainDb: rg, preampDb: pre, boostDb: boost, enabled: rgOn)
+    }
+
+    private func effectiveAVPlayerVolume() -> Float {
+        // AVPlayer bypasses eqNode, so never apply negative eqPreampDb here.
+        let (appVol, boost) = stateLock.withLock { (state.appVolume, volumeBoostDb) }
+        let boostLinear = min(1.0, max(0.0, pow(10.0, min(6.0, max(0.0, boost)) / 20.0)))
+        return min(1.0, max(0.0, appVol * boostLinear))
+    }
+
+    private func estimateAndApplyLoudness(from url: URL, trackId: String) {
         let enabled = stateLock.withLock { replayGainEnabled }
         guard enabled else { return }
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -660,6 +881,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                   let probeFile = try? AVAudioFile(forReading: url),
                   probeFile.length > 0 else { return }
             let sr = probeFile.processingFormat.sampleRate
+            guard sr > 0 else { return }
             let maxFrames = min(Int(probeFile.length), Int(sr * 2.5))
             guard maxFrames > 256,
                   let buf = AVAudioPCMBuffer(pcmFormat: probeFile.processingFormat, frameCapacity: AVAudioFrameCount(maxFrames)) else { return }
@@ -670,14 +892,15 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                 guard let ch0 = buf.floatChannelData?[0], buf.frameLength > 0 else { return }
                 let samples = Array(UnsafeBufferPointer(start: ch0, count: Int(buf.frameLength)))
                 let gainDb = LoudnessNormalizer.estimateGainDb(from: samples)
-                self.setReplayGain(trackGainDb: gainDb, enabled: self.stateLock.withLock { self.replayGainEnabled })
+                let stillCurrent = self.stateLock.withLock { self.state.current?.id == trackId && self.replayGainEnabled }
+                guard stillCurrent else { return }
+                self.setReplayGain(trackGainDb: gainDb, enabled: true)
             } catch {}
         }
     }
 
     private func applyLoudnessGain() {
-        let (rg, pre, rgOn) = stateLock.withLock { (replayGainDb, eqPreampDb, replayGainEnabled) }
-        loudnessMixer.outputVolume = LoudnessNormalizer.linearGain(trackGainDb: rg, preampDb: pre, enabled: rgOn)
+        loudnessMixer.outputVolume = effectiveEngineLoudnessGain()
         let avVol = effectiveAVPlayerVolume()
         let isAVP = stateLock.withLock { activeBackend == .avPlayer && !isCrossfadingNow }
         if isAVP {
@@ -696,33 +919,59 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     public func stop() {
-        crossfadeTask?.cancel(); tickerTask?.cancel()
+        crossfadeTask?.cancel(); crossfadeTask = nil
+        tickerTask?.cancel(); tickerTask = nil
         stopAVPlayer()
-        deckA.stop(); deckB.stop()
+        stateLock.withLock {
+            fadeGeneration &+= 1
+            deckGenerationA &+= 1
+            deckGenerationB &+= 1
+            isCrossfadingNow = false
+            state.isPlaying = false
+            state.positionMs = 0
+            state.isCrossfading = false
+            state.deckBlendTelemetry = .idle
+        }
+        safeStopNode(deckA)
+        safeStopNode(deckB)
         haptics.setPlaybackActive(false)
-        stateLock.withLock { state.isPlaying = false; state.positionMs = 0; state.isCrossfading = false; state.deckBlendTelemetry = .idle }
         emitState()
     }
 
-    private func handleNaturalDeckCompletion(deckIsA: Bool) {
-        let shouldFire = stateLock.withLock { deckIsA == activeDeckIsA && !isCrossfadingNow }
+    private func handleNaturalDeckCompletion(deckIsA: Bool, generation: Int) {
+        let shouldFire = stateLock.withLock { () -> Bool in
+            let expected = deckIsA ? deckGenerationA : deckGenerationB
+            return deckIsA == activeDeckIsA && generation == expected && !isCrossfadingNow
+        }
         if shouldFire { onTrackFinished?() }
     }
 
     private func beginCrossfadeIfReady() {
         let cfg = stateLock.withLock { (automixEnabled, crossfadeSeconds, mixShape, activeDeckIsA, activeDeckIsA ? fileB : fileA, activeDeckIsA ? trackB : trackA, isCrossfadingNow, activeBackend) }
-        guard cfg.7 == .avAudioEngine, cfg.0, cfg.1 > 0.5, !cfg.6, let nextFile = cfg.4, let nextTrack = cfg.5 else { return }
+        guard cfg.7 == .avAudioEngine, cfg.0, cfg.1 > 0.5, !cfg.6, let nextFile = cfg.4, nextFile.length > 0, let nextTrack = cfg.5 else { return }
+        do { try ensureEngineRunning() } catch { return }
         let outgoingIsA = cfg.3
         let outMixer = outgoingIsA ? mixerA : mixerB
         let inMixer = outgoingIsA ? mixerB : mixerA
         let inNode = outgoingIsA ? deckB : deckA
         let duration = cfg.1
         let shape = cfg.2
+        let nextDurationMs = Int64(Double(nextFile.length) / max(1, nextFile.processingFormat.sampleRate) * 1000.0)
 
-        stateLock.withLock { isCrossfadingNow = true; state.isCrossfading = true }
-        inNode.stop()
-        inNode.scheduleSegment(nextFile, startingFrame: 0, frameCount: AVAudioFrameCount(nextFile.length), at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            self?.handleNaturalDeckCompletion(deckIsA: !outgoingIsA)
+        let inGen = stateLock.withLock { () -> Int in
+            isCrossfadingNow = true
+            state.isCrossfading = true
+            if outgoingIsA { deckGenerationB &+= 1; return deckGenerationB }
+            else { deckGenerationA &+= 1; return deckGenerationA }
+        }
+        safeStopNode(inNode)
+        let inFrames = safeFrameCount(nextFile.length)
+        guard inFrames > 0 else {
+            stateLock.withLock { isCrossfadingNow = false; state.isCrossfading = false }
+            return
+        }
+        inNode.scheduleSegment(nextFile, startingFrame: 0, frameCount: inFrames, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            self?.handleNaturalDeckCompletion(deckIsA: !outgoingIsA, generation: inGen)
         }
         inMixer.outputVolume = 0
         inNode.play()
@@ -749,18 +998,28 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                     }
                 }
                 self?.emitState()
-                try? await Task.sleep(for: .milliseconds(Int((duration * 1000) / Double(steps))))
+                try? await Task.sleep(for: .milliseconds(max(30, Int((duration * 1000) / Double(steps)))))
             }
-            guard let self else { return }
-            (outgoingIsA ? self.deckA : self.deckB).stop()
+            guard !Task.isCancelled, let self else { return }
+            let stillValid = self.stateLock.withLock { (outgoingIsA ? self.deckGenerationB : self.deckGenerationA) == inGen && self.isCrossfadingNow }
+            guard stillValid else { return }
+            self.safeStopNode(outgoingIsA ? self.deckA : self.deckB)
             outMixer.outputVolume = 0; inMixer.outputVolume = 1
+            let startSampleTime = (outgoingIsA ? self.deckB : self.deckA).lastRenderTime?.sampleTime ?? 0
             self.stateLock.withLock {
                 self.activeDeckIsA = !outgoingIsA
+                if outgoingIsA {
+                    self.seekOffsetFramesB = 0
+                    self.deckStartSampleTimeB = startSampleTime
+                } else {
+                    self.seekOffsetFramesA = 0
+                    self.deckStartSampleTimeA = startSampleTime
+                }
                 self.isCrossfadingNow = false
                 self.state.isCrossfading = false
                 self.state.deckBlendTelemetry = .idle
                 self.state.current = nextTrack
-                self.state.durationMs = Int64(Double(nextFile.length) / max(1, nextFile.processingFormat.sampleRate) * 1000.0)
+                self.state.durationMs = nextDurationMs
             }
             self.emitState()
             self.updateNowPlayingInfo()
@@ -770,13 +1029,13 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
 
     private func beginAVPlayerCrossfadeIfReady() {
         let cfg = stateLock.withLock {
-            (automixEnabled, crossfadeSeconds, mixShape, isCrossfadingNow, activeBackend, remoteNextTrack, remoteNextURL, remoteNextHeaders)
+            (automixEnabled, crossfadeSeconds, mixShape, isCrossfadingNow, activeBackend, remoteNextTrack, remoteNextURL, remoteNextHeaders, avPlayerGeneration)
         }
         guard cfg.4 == .avPlayer, cfg.0, cfg.1 > 0.5, !cfg.3, let nextTrack = cfg.5, let nextURL = cfg.6 else { return }
         let duration = cfg.1
         let shape = cfg.2
         let headers = cfg.7
-        let targetVol = effectiveAVPlayerVolume()
+        let avGen = cfg.8
 
         stateLock.withLock { isCrossfadingNow = true; state.isCrossfading = true }
 
@@ -784,6 +1043,7 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         crossfadeTask = Task { [weak self] in
             guard let self else { return }
             let nextDurMs: Int64 = await MainActor.run {
+                guard self.stateLock.withLock({ self.avPlayerGeneration == avGen }) else { return 0 }
                 var options: [String: Any] = [:]
                 if !nextURL.isFileURL && !headers.isEmpty {
                     options["AVURLAssetHTTPHeaderFieldsKey"] = headers
@@ -803,12 +1063,14 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
             let steps = 32
             var handedOver = false
             for step in 0...steps {
-                if Task.isCancelled { return }
+                if Task.isCancelled || !self.stateLock.withLock({ self.avPlayerGeneration == avGen }) { return }
                 let progress = Double(step) / Double(steps)
                 let (outG, inG) = MixCurve.gains(progress: progress, shape: shape)
+                let vol = self.effectiveAVPlayerVolume()
                 await MainActor.run {
-                    self.avPlayer?.volume = outG * targetVol
-                    self.avPlayerB?.volume = inG * targetVol
+                    guard self.stateLock.withLock({ self.avPlayerGeneration == avGen }) else { return }
+                    self.avPlayer?.volume = min(1.0, outG * vol)
+                    self.avPlayerB?.volume = min(1.0, inG * vol)
                 }
                 self.stateLock.withLock {
                     self.state.deckBlendTelemetry = DeckBlendTelemetry(
@@ -824,31 +1086,35 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                 self.emitState()
                 try? await Task.sleep(for: .milliseconds(max(40, Int((duration * 1000.0) / Double(steps)))))
             }
-            let finalDurMs: Int64 = await MainActor.run {
+            guard !Task.isCancelled, self.stateLock.withLock({ self.avPlayerGeneration == avGen }) else { return }
+            let finalDurMs: Int64? = await MainActor.run {
+                guard self.stateLock.withLock({ self.avPlayerGeneration == avGen }) else { return nil }
                 let outgoing = self.avPlayer
                 outgoing?.pause()
                 outgoing?.replaceCurrentItem(with: nil)
                 let promoted = self.avPlayerB
                 self.avPlayer = promoted
                 self.avPlayerB = nil
-                promoted?.volume = targetVol
+                promoted?.volume = self.effectiveAVPlayerVolume()
                 if let endObs = self.playerItemEndObserver { NotificationCenter.default.removeObserver(endObs); self.playerItemEndObserver = nil }
                 if let failObs = self.playerItemFailObserver { NotificationCenter.default.removeObserver(failObs); self.playerItemFailObserver = nil }
                 if let curItem = promoted?.currentItem {
                     self.playerItemEndObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: curItem, queue: .main) { [weak self] _ in
                         guard let self else { return }
-                        let fading = self.stateLock.withLock { self.isCrossfadingNow }
-                        if !fading { self.onTrackFinished?() }
+                        let shouldFire = self.stateLock.withLock { self.avPlayerGeneration == avGen && !self.isCrossfadingNow }
+                        if shouldFire { self.onTrackFinished?() }
                     }
                     self.playerItemFailObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: curItem, queue: .main) { [weak self] note in
+                        guard let self, self.stateLock.withLock({ self.avPlayerGeneration == avGen }) else { return }
                         let err = (note.userInfo?[AVPlayerItemFailedToPlayToEndTimeErrorKey] as? Error)?.localizedDescription ?? "Stream failed"
-                        self?.onPlaybackFailed?(err)
+                        self.onPlaybackFailed?(err)
                     }
                     let secs = CMTimeGetSeconds(curItem.duration)
                     if secs.isFinite && secs > 0 { return Int64(secs * 1000.0) }
                 }
                 return nextDurMs
             }
+            guard let finalDurMs else { return }
             self.stateLock.withLock {
                 self.isCrossfadingNow = false
                 self.state.isCrossfading = false
@@ -886,12 +1152,13 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                     }
                     continue
                 }
-                guard let file = snap.3 else { continue }
+                guard let file = snap.3, self.audioEngine.isRunning else { continue }
                 let node = snap.2 ? self.deckA : self.deckB
-                if let nodeTime = node.lastRenderTime, let playerTime = node.playerTime(forNodeTime: nodeTime) {
+                if let nodeTime = node.lastRenderTime, nodeTime.isSampleTimeValid,
+                   let playerTime = node.playerTime(forNodeTime: nodeTime) {
                     let sr = max(1, file.processingFormat.sampleRate)
                     let posMs = Int64(Double(snap.4 + playerTime.sampleTime) / sr * 1000.0)
-                    let clamped = min(max(0, posMs), max(snap.5, posMs))
+                    let clamped = snap.5 > 0 ? min(max(0, posMs), snap.5) : max(0, posMs)
                     self.stateLock.withLock { self.state.positionMs = clamped }
                     self.onPositionTick?(clamped, snap.5)
                     if snap.7 && snap.8 && snap.5 > 0 && Double(snap.5 - clamped) <= snap.6 * 1000.0 {
@@ -928,24 +1195,40 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         try? FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         let chunk = HTTPClient.youTubeRangeBytes
         let keyPrefix = String(HTTPClient.sha1Hex(trackId).prefix(16))
+        let fm = FileManager.default
         for candidateExt in ["flac", "m4a", "mp3", "wav"] {
             let existing = tempDir.appendingPathComponent("\(keyPrefix).\(candidateExt)")
-            if FileManager.default.fileExists(atPath: existing.path) { return existing }
+            if fm.fileExists(atPath: existing.path) {
+                let sz = (try? fm.attributesOfItem(atPath: existing.path)[.size] as? NSNumber)?.int64Value ?? 0
+                if sz > 1024 {
+                    try? fm.setAttributes([.modificationDate: Date()], ofItemAtPath: existing.path)
+                    return existing
+                }
+                try? fm.removeItem(at: existing)
+            }
         }
         let (firstChunk, firstTotal) = try await http.fetchRange(url: streamURL, start: 0, end: chunk - 1, headers: headers)
+        if Task.isCancelled { throw CancellationError() }
         guard !firstChunk.isEmpty else { throw AudioPlaybackError.streamRejected(0) }
         let sniff = Self.sniffAudioExtension(data: firstChunk, hintedMime: hintedMime, url: streamURL)
         if let unsupported = sniff.unsupported { throw AudioPlaybackError.unsupportedContainer(unsupported) }
         let ext = sniff.ext ?? "m4a"
         let fileURL = tempDir.appendingPathComponent("\(keyPrefix).\(ext)")
-        FileManager.default.createFile(atPath: fileURL.path, contents: nil)
-        let handle = try FileHandle(forWritingTo: fileURL)
-        defer { try? handle.close() }
+        let partURL = tempDir.appendingPathComponent("\(keyPrefix).\(ext).part")
+        try? fm.removeItem(at: partURL)
+        fm.createFile(atPath: partURL.path, contents: nil)
+        var committed = false
+        defer { if !committed { try? fm.removeItem(at: partURL) } }
+        let handle = try FileHandle(forWritingTo: partURL)
+        var closed = false
+        defer { if !closed { try? handle.close() } }
         try handle.write(contentsOf: firstChunk)
         var offset = Int64(firstChunk.count)
         if firstChunk.count >= Int(chunk) && (firstTotal == nil || offset < firstTotal!) {
             while true {
+                if Task.isCancelled { throw CancellationError() }
                 let (data, total) = try await http.fetchRange(url: streamURL, start: offset, end: offset + chunk - 1, headers: headers)
+                if Task.isCancelled { throw CancellationError() }
                 if data.isEmpty { break }
                 try handle.write(contentsOf: data)
                 offset += Int64(data.count)
@@ -953,11 +1236,48 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
                 if offset > 80 * 1024 * 1024 { break }
             }
         }
-        stateLock.withLock {
+        try handle.close()
+        closed = true
+        try? fm.removeItem(at: fileURL)
+        try fm.moveItem(at: partURL, to: fileURL)
+        committed = true
+        let protectedURLs: Set<URL> = stateLock.withLock {
+            activeTempFiles.removeAll { $0 == fileURL }
             activeTempFiles.append(fileURL)
-            if activeTempFiles.count > 8 { try? FileManager.default.removeItem(at: activeTempFiles.removeFirst()) }
+            let protected = Set([activeFileURLA, activeFileURLB].compactMap { $0 })
+            if activeTempFiles.count > 8 {
+                if let evictIdx = activeTempFiles.firstIndex(where: { !protected.contains($0) }) {
+                    let evicted = activeTempFiles.remove(at: evictIdx)
+                    try? fm.removeItem(at: evicted)
+                }
+            }
+            return protected
         }
+        Self.pruneStreamCache(maxBytes: 180 * 1024 * 1024, protecting: protectedURLs)
         return fileURL
+    }
+
+    public static func pruneStreamCache(maxBytes: Int64 = 180 * 1024 * 1024, protecting: Set<URL> = []) {
+        let fm = FileManager.default
+        let tempDir = fm.temporaryDirectory.appendingPathComponent("LastWaveStreamCache", isDirectory: true)
+        guard let urls = try? fm.contentsOfDirectory(at: tempDir, includingPropertiesForKeys: [.fileSizeKey, .contentModificationDateKey], options: [.skipsHiddenFiles]) else { return }
+        var total: Int64 = 0
+        var entries: [(url: URL, size: Int64, date: Date)] = []
+        for u in urls {
+            if u.pathExtension == "part" { continue }
+            let vals = try? u.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+            let sz = Int64(vals?.fileSize ?? 0)
+            let dt = vals?.contentModificationDate ?? .distantPast
+            total += sz
+            entries.append((u, sz, dt))
+        }
+        guard total > maxBytes else { return }
+        for entry in entries.sorted(by: { $0.date < $1.date }) {
+            if total <= maxBytes { break }
+            if protecting.contains(entry.url) { continue }
+            try? fm.removeItem(at: entry.url)
+            total -= entry.size
+        }
     }
 
     private func emitState() {
@@ -966,8 +1286,13 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
     }
 
     private func fetchArtworkForNowPlaying(_ rawURL: String?) {
-        guard let rawURL, !rawURL.isEmpty, rawURL != cachedArtworkURL, let url = URL(string: rawURL) else { return }
-        cachedArtworkURL = rawURL
+        guard let rawURL, !rawURL.isEmpty, let url = URL(string: rawURL) else { return }
+        let shouldFetch = stateLock.withLock { () -> Bool in
+            if cachedArtworkURL == rawURL { return false }
+            cachedArtworkURL = rawURL
+            return true
+        }
+        guard shouldFetch else { return }
         Task { [weak self] in
             guard let (data, _) = try? await HTTPClient.shared.data(for: URLRequest(url: url), maxBytes: 4 * 1024 * 1024),
                   let image = UIImage(data: data) else { return }
@@ -1012,6 +1337,18 @@ public final class LastWaveAudioEngine: AudioEngineProtocol, @unchecked Sendable
         if let animTrackId, animTrackId == track.id, let animKey, let animVal {
             info[animKey] = animVal
         }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        if Thread.isMainThread {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        } else {
+            let sendableBox = NowPlayingBox(info: info)
+            DispatchQueue.main.async {
+                MPNowPlayingInfoCenter.default().nowPlayingInfo = sendableBox.info
+            }
+        }
+    }
+
+    private final class NowPlayingBox: @unchecked Sendable {
+        let info: [String: Any]
+        init(info: [String: Any]) { self.info = info }
     }
 }
