@@ -106,6 +106,7 @@ struct LastWaveApp: App {
                     }
                     .task {
                         UIHaptics.prepare()
+                        MusicHapticsEngine.shared.setHighRefreshEnabled(settings.proMotionHighRefreshEnabled && settings.layoutProfile().isProMotion)
                         if !settings.hasCompletedOnboarding { showOnboarding = true }
                         player.handleWidgetCommandIfAny()
                         player.resumeSavedSessionIfEnabled()

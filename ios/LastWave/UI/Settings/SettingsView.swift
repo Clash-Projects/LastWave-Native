@@ -77,6 +77,17 @@ public struct SettingsView: View {
                     .tint(accentFg)
                     .onChange(of: settings.boldUIText) { _, isOn in UIHaptics.toggle(isOn: isOn) }
 
+                let specSupports120 = settings.layoutProfile().isProMotion
+                Toggle("ProMotion 120Hz Animations", isOn: Bindable(settings).proMotionHighRefreshEnabled)
+                    .tint(accentFg)
+                    .disabled(!specSupports120)
+                    .onChange(of: settings.proMotionHighRefreshEnabled) { _, isOn in UIHaptics.toggle(isOn: isOn) }
+                Text(specSupports120
+                    ? (settings.proMotionHighRefreshEnabled ? "120Hz wave & visualizer pacing (drops to 60Hz in Low Power Mode)." : "Capped at 60Hz to save battery.")
+                    : "Your selected device uses a 60Hz display.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 Picker("Accent Source", selection: Bindable(settings).accentMode) {
                     ForEach(AccentMode.allCases) { m in Text(m.label).tag(m) }
                 }

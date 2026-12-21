@@ -17,6 +17,7 @@ public struct WavyProgressBar: View {
     public var onSeekFraction: (Double) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
     @State private var isDragging = false
     @State private var dragFraction: Double = 0
     @State private var waveStart = Date()
@@ -56,7 +57,8 @@ public struct WavyProgressBar: View {
         VStack(spacing: 4) {
             GeometryReader { geo in
                 ZStack(alignment: .topLeading) {
-                    TimelineView(.animation(paused: !wavesActive)) { context in
+                    let use120Hz = deviceProfile.isProMotion && AppSettingsStore.shared.proMotionHighRefreshEnabled && !ProcessInfo.processInfo.isLowPowerModeEnabled
+                    TimelineView(.animation(minimumInterval: use120Hz ? (1.0 / 120.0) : (1.0 / 60.0), paused: !wavesActive)) { context in
                         let elapsed = wavesActive ? context.date.timeIntervalSince(waveStart) : 0
                         Canvas { ctx, size in
                             drawTrack(ctx: &ctx, size: size, elapsed: elapsed, ampScale: ampScale)

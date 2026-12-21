@@ -1,17 +1,20 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// First-run Liquid Glass onboarding supporting iPhone 11+ and iPad mini 6+ / A14+ / M-series.
+/// First-run Liquid Glass onboarding supporting iPhone 11+ and iPad mini 6+ / A13–A19 Pro / M1–M4.
 public struct OnboardingView: View {
     @Environment(AppSettingsStore.self) private var settings
     @Environment(PlayerStore.self) private var player
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.lastWaveDeviceProfile) private var deviceProfile
     @Environment(\.dismiss) private var dismiss
 
     let isRerun: Bool
     var onComplete: () -> Void
 
     @State private var step = 0
+    @State private var goingForward = true
     @State private var deviceSearch = ""
     @State private var familyFilter: Int = 0
     @State private var addonName = ""
@@ -33,6 +36,16 @@ public struct OnboardingView: View {
 
     private var selectedSpec: AppleDeviceSpec { settings.selectedDeviceSpec() }
 
+    private var ambientHexes: [String] {
+        if !player.artworkPaletteHexes.isEmpty { return player.artworkPaletteHexes }
+        let pal = LastWavePalette.byID(settings.selectedPaletteID)
+        return [
+            pal.surfaceHex, theme.accentHex, pal.surfaceHex,
+            pal.secondaryHex, "#071E22", theme.accentHex,
+            pal.surfaceHex, pal.secondaryHex, "#08141A",
+        ]
+    }
+
     private var filteredDevices: [AppleDeviceSpec] {
         let base: [AppleDeviceSpec]
         switch familyFilter {
@@ -51,27 +64,34 @@ public struct OnboardingView: View {
 
     public var body: some View {
         let accentFg = theme.accentOnSurface
+        let stepTransition: AnyTransition = reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: .move(edge: goingForward ? .trailing : .leading).combined(with: .opacity),
+                removal: .move(edge: goingForward ? .leading : .trailing).combined(with: .opacity)
+            )
+
         NavigationStack {
             ZStack {
-                theme.background.ignoresSafeArea()
-                VStack(spacing: 0) {
-                    HStack(spacing: 8) {
-                        ForEach(0..<4, id: \.self) { idx in
-                            Capsule().fill(idx <= step ? accentFg : theme.subtleFill).frame(height: 5)
-                        }
-                    }
-                    .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 8)
+                onboardingBackdrop
 
-                    Group {
+                VStack(spacing: 0) {
+                    stepProgressHeader(accentFg: accentFg)
+
+                    ZStack {
                         switch step {
-                        case 0: deviceStep(accentFg: accentFg)
-                        case 1: audioAddonStep(accentFg: accentFg)
-                        case 2: accountsStep(accentFg: accentFg)
-                        default: finishStep(accentFg: accentFg)
+                        case 0:
+                            deviceStep(accentFg: accentFg).id(0).transition(stepTransition)
+                        case 1:
+                            audioAddonStep(accentFg: accentFg).id(1).transition(stepTransition)
+                        case 2:
+                            accountsStep(accentFg: accentFg).id(2).transition(stepTransition)
+                        default:
+                            finishStep(accentFg: accentFg).id(3).transition(stepTransition)
                         }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .animation(.easeInOut(duration: 0.25), value: step)
+                    .animation(reduceMotion ? nil : ExpressiveMotion.spring, value: step)
 
                     bottomNavBar(accentFg: accentFg)
                 }
@@ -110,70 +130,197 @@ public struct OnboardingView: View {
         }
     }
 
+    @ViewBuilder
+    private var onboardingBackdrop: some View {
+        ZStack {
+            theme.background.ignoresSafeArea()
+            MeshArtworkBackground(
+                paletteHexes: ambientHexes,
+                pulseLevel: player.state.isPlaying ? player.rhythmBassLevel : 0,
+                amoled: settings.amoledPureBlack
+            )
+            .opacity(theme.isDark ? (settings.amoledPureBlack ? 0.34 : 0.62) : 0.14)
+            .ignoresSafeArea()
+
+            RadialGradient(
+                colors: [theme.accent.opacity(theme.isDark ? 0.16 : 0.10), .clear],
+                center: .top,
+                startRadius: 20,
+                endRadius: 420
+            )
+            .ignoresSafeArea()
+        }
+    }
+
+    private func stepProgressHeader(accentFg: Color) -> some View {
+        HStack(spacing: 8) {
+            ForEach(0..<4, id: \.self) { idx in
+                let active = idx == step
+                let done = idx < step
+                Capsule()
+                    .fill(active || done ? accentFg : theme.subtleFill)
+                    .opacity(done ? 0.55 : 1.0)
+                    .frame(height: active ? 6 : 5)
+                    .shadow(color: (!reduceMotion && active) ? accentFg.opacity(0.45) : .clear, radius: 6, y: 1)
+                    .animation(reduceMotion ? nil : ExpressiveMotion.spring, value: step)
+            }
+        }
+        .padding(.horizontal, deviceProfile.horizontalPadding)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Onboarding step \(step + 1) of 4")
+    }
+
     private func deviceStep(accentFg: Color) -> some View {
         let detected = DeviceCatalog.detectedSpec()
+        let hPad = deviceProfile.horizontalPadding
+        let usingDetected = selectedSpec.matches(detected.machineIdentifier)
+
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-                Label("Step 1 of 4 · Device Profile", systemImage: "iphone.and.ipad").font(.caption.bold()).foregroundStyle(accentFg)
-                Text("Select Your Apple Device").font(.largeTitle.bold())
-                Text("Tunes layout sizing, dock width, download speed, and haptics from your exact Apple device spec instead of guessing.")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            .padding(.horizontal, 20)
-
-            HStack(spacing: 10) {
-                Image(systemName: detected.family == .iPad ? "ipad" : "iphone").font(.title3).foregroundStyle(accentFg)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Detected: \(detected.marketingName)").font(.subheadline.weight(.semibold))
-                    Text("\(detected.chip) · \(detected.screenBadge) · \(detected.performanceTier.label)").font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Use") { UIHaptics.selection(); settings.selectedDeviceID = detected.machineIdentifier }
+                Label("Step 1 of 4 · Device Profile", systemImage: "iphone.and.ipad")
                     .font(.caption.bold())
-                    .padding(.horizontal, 12).padding(.vertical, 6)
-                    .background(selectedSpec.matches(detected.machineIdentifier) ? accentFg : theme.subtleFill, in: Capsule())
-                    .foregroundStyle(selectedSpec.matches(detected.machineIdentifier) ? theme.accent.contrastingForeground : .primary)
+                    .foregroundStyle(accentFg)
+                Text("Select Your Apple Device")
+                    .font(.largeTitle.bold())
+                Text("Tunes layout sizing, dock width, download speed, and haptics from your exact Apple hardware.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            .padding(12)
+            .padding(.horizontal, hPad)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    Image(systemName: detected.family == .iPad ? "ipad" : "iphone")
+                        .font(.title2.weight(.semibold))
+                        .foregroundStyle(accentFg)
+                        .frame(width: 44, height: 44)
+                        .background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: LastWaveRadius.chip, style: .continuous))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Detected: \(detected.marketingName)")
+                            .font(.subheadline.weight(.bold))
+                            .lineLimit(1)
+                        Text(detected.performanceTier.label)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 6)
+                    Button {
+                        UIHaptics.selection()
+                        settings.selectedDeviceID = detected.machineIdentifier
+                    } label: {
+                        Label(usingDetected ? "Active" : "Use", systemImage: usingDetected ? "checkmark" : "sparkles")
+                            .font(.caption.bold())
+                            .padding(.horizontal, 12)
+                            .frame(minWidth: 64, minHeight: 38)
+                            .background(usingDetected ? theme.accent : theme.subtleFill, in: Capsule())
+                            .overlay(Capsule().strokeBorder(usingDetected ? .clear : theme.hairlineBorder, lineWidth: 0.7))
+                            .foregroundStyle(usingDetected ? theme.accent.contrastingForeground : .primary)
+                            .contentShape(Capsule())
+                    }
+                    .pressScaleFeedback(scale: 0.94)
+                    .accessibilityLabel("Use detected \(detected.marketingName)")
+                }
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        capabilityPill(detected.chip, icon: "cpu", highlight: true, accentFg: accentFg)
+                        capabilityPill(detected.isProMotion ? "120Hz ProMotion" : "60Hz Display", icon: "sparkles", highlight: detected.isProMotion, accentFg: accentFg)
+                        capabilityPill(detected.supportsHaptics ? "Taptic Engine" : "Audio-Only", icon: detected.supportsHaptics ? "hand.tap" : "speaker.wave.2", highlight: detected.supportsHaptics, accentFg: accentFg)
+                        capabilityPill(detected.screenBadge, icon: detected.family == .iPad ? "ipad" : "iphone", highlight: false, accentFg: accentFg)
+                    }
+                }
+            }
+            .padding(14)
             .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.14, tintColor: theme.accent)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, hPad)
 
             Picker("Family", selection: $familyFilter) {
                 Text("All").tag(0)
                 Text("iPhone 11+").tag(1)
                 Text("iPad mini 6+").tag(2)
             }
-            .pickerStyle(.segmented).padding(.horizontal, 20)
+            .pickerStyle(.segmented)
+            .padding(.horizontal, hPad)
             .onChange(of: familyFilter) { _, _ in UIHaptics.selection() }
 
-            TextField("Search model or chip (iPhone 17, mini 6, M4)", text: $deviceSearch)
-                .textFieldStyle(.roundedBorder).padding(.horizontal, 20)
+            TextField("Search model or chip (A13–A19 Pro, M1–M4)", text: $deviceSearch)
+                .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, hPad)
 
-            List(filteredDevices) { spec in
-                let isSelected = selectedSpec.machineIdentifier == spec.machineIdentifier
-                Button { UIHaptics.selection(); settings.selectedDeviceID = spec.machineIdentifier } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: spec.family == .iPad ? "ipad" : "iphone")
-                            .font(.title3).foregroundStyle(isSelected ? accentFg : .secondary).frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(spec.marketingName).font(.subheadline.weight(isSelected ? .bold : .medium)).foregroundStyle(.primary)
-                            Text("\(spec.chip) · \(spec.screenBadge)" + (spec.supportsHaptics ? " · Taptic" : " · Audio Only"))
-                                .font(.caption).foregroundStyle(.secondary)
+            if filteredDevices.isEmpty {
+                ContentUnavailableView.search(text: deviceSearch)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List(filteredDevices) { spec in
+                    let isSelected = selectedSpec.machineIdentifier == spec.machineIdentifier
+                    Button {
+                        UIHaptics.selection()
+                        settings.selectedDeviceID = spec.machineIdentifier
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: spec.family == .iPad ? "ipad" : "iphone")
+                                .font(.title3)
+                                .foregroundStyle(isSelected ? accentFg : .secondary)
+                                .frame(width: 28)
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 6) {
+                                    Text(spec.marketingName)
+                                        .font(.subheadline.weight(isSelected ? .bold : .medium))
+                                        .foregroundStyle(.primary)
+                                        .lineLimit(1)
+                                    Text(spec.chip)
+                                        .font(.system(size: 10, weight: .bold))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .background(isSelected ? theme.accent.opacity(0.20) : theme.subtleFill, in: Capsule())
+                                        .foregroundStyle(isSelected ? accentFg : .secondary)
+                                }
+                                HStack(spacing: 6) {
+                                    Text(spec.screenBadge)
+                                    Text("·")
+                                    Text(spec.supportsHaptics ? "Taptic" : "Audio-Only")
+                                        .foregroundStyle(spec.supportsHaptics ? accentFg : .secondary)
+                                }
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            if isSelected {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(accentFg)
+                            }
                         }
-                        Spacer()
-                        if isSelected { Image(systemName: "checkmark.circle.fill").foregroundStyle(accentFg) }
+                        .frame(minHeight: 46)
+                        .contentShape(Rectangle())
                     }
-                    .frame(minHeight: 44)
+                    .buttonStyle(.plain)
+                    .listRowBackground(isSelected ? theme.accent.opacity(0.12) : theme.surface)
                 }
-                .listRowBackground(isSelected ? theme.accent.opacity(0.12) : theme.surface)
+                .listStyle(.insetGrouped)
+                .scrollContentBackground(.hidden)
             }
-            .listStyle(.insetGrouped).scrollContentBackground(.hidden)
         }
         .padding(.top, 6)
     }
 
+    private func capabilityPill(_ text: String, icon: String, highlight: Bool, accentFg: Color) -> some View {
+        Label(text, systemImage: icon)
+            .font(.system(size: 10, weight: .semibold).monospacedDigit())
+            .lineLimit(1)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(highlight ? theme.accent.opacity(0.18) : theme.subtleFill, in: Capsule())
+            .overlay(Capsule().strokeBorder(highlight ? accentFg.opacity(0.24) : theme.hairlineBorder, lineWidth: 0.6))
+            .foregroundStyle(highlight ? accentFg : .secondary)
+    }
+
     private func audioAddonStep(accentFg: Color) -> some View {
-        ScrollView {
+        let hPad = deviceProfile.horizontalPadding
+        return ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Step 2 of 4 · Optional", systemImage: "waveform").font(.caption.bold()).foregroundStyle(accentFg)
@@ -191,13 +338,15 @@ public struct OnboardingView: View {
                                     Text(tier.subtitle).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
-                                Image(systemName: selected ? "checkmark.circle.fill" : "circle").foregroundStyle(selected ? accentFg : .secondary)
+                                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(selected ? accentFg : .secondary)
                             }
                             .padding(14)
+                            .frame(minHeight: 54)
                             .background(selected ? theme.accent.opacity(0.14) : theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(selected ? accentFg : theme.hairlineBorder, lineWidth: selected ? 1.4 : 0.7))
                         }
-                        .buttonStyle(.plain)
+                        .pressScaleFeedback(scale: 0.98)
                     }
                 }
                 VStack(alignment: .leading, spacing: 10) {
@@ -206,15 +355,38 @@ public struct OnboardingView: View {
                     TextField("Base URL (https://...)", text: $addonURL).textFieldStyle(.roundedBorder).autocorrectionDisabled().textInputAutocapitalization(.never)
                     SecureField("Client Secret (Optional)", text: $addonSecret).textFieldStyle(.roundedBorder)
                     HStack(spacing: 10) {
-                        Button("Add Addon") {
+                        let emptyURL = addonURL.trimmingCharacters(in: .whitespaces).isEmpty
+                        Button {
                             UIHaptics.success()
                             settings.addAddon(name: addonName, url: addonURL, secret: addonSecret)
                             addonStatus = "Added \(addonName.isEmpty ? "Lossless Addon" : addonName)."
                             addonName = ""; addonURL = ""; addonSecret = ""
+                        } label: {
+                            Text("Add Addon")
+                                .font(.caption.weight(.bold))
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .background(emptyURL ? theme.subtleFill : theme.accent, in: Capsule())
+                                .foregroundStyle(emptyURL ? .secondary : theme.accent.contrastingForeground)
+                                .contentShape(Capsule())
                         }
-                        .buttonStyle(.borderedProminent).tint(theme.accent).foregroundStyle(theme.accent.contrastingForeground)
-                        .disabled(addonURL.trimmingCharacters(in: .whitespaces).isEmpty)
-                        Button("Import JSON / .lwp") { UIHaptics.tap(); showAddonFileImporter = true }.buttonStyle(.bordered)
+                        .pressScaleFeedback(scale: 0.95)
+                        .disabled(emptyURL)
+
+                        Button {
+                            UIHaptics.tap()
+                            showAddonFileImporter = true
+                        } label: {
+                            Text("Import JSON / .lwp")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .frame(minHeight: 44)
+                                .background(theme.surfaceElevated, in: Capsule())
+                                .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+                                .foregroundStyle(.primary)
+                                .contentShape(Capsule())
+                        }
+                        .pressScaleFeedback(scale: 0.95)
                     }
                     if let addonStatus { Text(addonStatus).font(.caption).foregroundStyle(accentFg) }
                     if !settings.addons.isEmpty {
@@ -222,10 +394,9 @@ public struct OnboardingView: View {
                     }
                 }
                 .padding(16)
-                .background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous).strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+                .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.10, tintColor: theme.accent)
             }
-            .padding(20)
+            .padding(hPad)
         }
     }
 
@@ -242,7 +413,7 @@ public struct OnboardingView: View {
                 accountCard(title: "YouTube Music Account", subtitle: settings.ytIsConnected ? "Connected as \(settings.ytAccountName ?? "Account")" : "Sync likes, history, and personal playlists", icon: "play.rectangle.fill", connected: settings.ytIsConnected, accentFg: accentFg) { showYTMSheet = true }
                 Text("Last.fm, ListenBrainz, and Discord Rich Presence are available in Settings → Integrations.").font(.caption).foregroundStyle(.secondary)
             }
-            .padding(20)
+            .padding(deviceProfile.horizontalPadding)
         }
     }
 
@@ -250,7 +421,7 @@ public struct OnboardingView: View {
         Button { UIHaptics.tap(); action() } label: {
             HStack(spacing: 14) {
                 Image(systemName: connected ? "checkmark.seal.fill" : icon).font(.title2).foregroundStyle(accentFg)
-                    .frame(width: 46, height: 46).background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .frame(width: 46, height: 46).background(theme.accent.opacity(0.16), in: RoundedRectangle(cornerRadius: LastWaveRadius.chip, style: .continuous))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).font(.headline).foregroundStyle(.primary)
                     Text(subtitle).font(.caption).foregroundStyle(.secondary)
@@ -259,9 +430,10 @@ public struct OnboardingView: View {
                 Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
             }
             .padding(14)
+            .frame(minHeight: 60)
             .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.12, tintColor: theme.accent)
         }
-        .buttonStyle(.plain)
+        .pressScaleFeedback(scale: 0.98)
     }
 
     private func finishStep(accentFg: Color) -> some View {
@@ -270,7 +442,15 @@ public struct OnboardingView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Label("Step 4 of 4 · Ready", systemImage: "sparkles").font(.caption.bold()).foregroundStyle(accentFg)
                     Text("Appearance & Haptics").font(.title.bold())
-                    Text("Configured for \(selectedSpec.marketingName) (\(selectedSpec.chip)).").font(.subheadline).foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        Text("Configured for \(selectedSpec.marketingName)")
+                        Text(selectedSpec.chip)
+                            .font(.system(size: 10, weight: .bold))
+                            .padding(.horizontal, 7).padding(.vertical, 2)
+                            .background(theme.accent.opacity(0.18), in: Capsule())
+                            .foregroundStyle(accentFg)
+                    }
+                    .font(.subheadline).foregroundStyle(.secondary)
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     Picker("Theme", selection: Bindable(settings).themeMode) { ForEach(ThemeMode.allCases) { m in Text(m.label).tag(m) } }.pickerStyle(.segmented)
@@ -278,7 +458,8 @@ public struct OnboardingView: View {
                     Toggle("Liquid Glass Surfaces", isOn: Bindable(settings).liquidGlassEnabled).tint(accentFg)
                     Toggle("Live Audio Spectrum Bars", isOn: Bindable(settings).spectrumVisualizerEnabled).tint(accentFg)
                 }
-                .padding(16).background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+                .padding(16)
+                .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.10, tintColor: theme.accent)
 
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Music Haptics").font(.headline)
@@ -291,28 +472,73 @@ public struct OnboardingView: View {
                         Label("Selected iPad profile has no Taptic Engine — music haptics are bypassed automatically.", systemImage: "ipad").font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                .padding(16).background(theme.surface, in: RoundedRectangle(cornerRadius: LastWaveRadius.card, style: .continuous))
+                .padding(16)
+                .liquidGlassChrome(cornerRadius: LastWaveRadius.card, enabled: settings.liquidGlassEnabled, tintOpacity: 0.10, tintColor: theme.accent)
             }
-            .padding(20)
+            .padding(deviceProfile.horizontalPadding)
         }
     }
 
     private func bottomNavBar(accentFg: Color) -> some View {
         HStack(spacing: 12) {
-            if step > 0 { Button("Back") { UIHaptics.softTap(); step -= 1 }.buttonStyle(.bordered).frame(minHeight: 48) }
+            if step > 0 {
+                Button {
+                    UIHaptics.softTap()
+                    goingForward = false
+                    withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { step -= 1 }
+                } label: {
+                    Text("Back")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 18)
+                        .frame(minHeight: 48)
+                        .background(theme.surfaceElevated, in: Capsule())
+                        .overlay(Capsule().strokeBorder(theme.hairlineBorder, lineWidth: 0.7))
+                        .foregroundStyle(.primary)
+                        .contentShape(Capsule())
+                }
+                .pressScaleFeedback(scale: 0.95)
+            }
             Spacer()
-            if step == 1 || step == 2 { Button("Skip") { UIHaptics.softTap(); step += 1 }.foregroundStyle(.secondary).frame(minHeight: 48) }
-            Button(step < 3 ? "Continue" : "Start Listening") {
+            if step == 1 || step == 2 {
+                Button {
+                    UIHaptics.softTap()
+                    goingForward = true
+                    withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { step += 1 }
+                } label: {
+                    Text("Skip")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .frame(minWidth: 56, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .pressScaleFeedback(scale: 0.95)
+            }
+            Button {
                 UIHaptics.firmTap()
-                if step < 3 { step += 1 } else {
+                if step < 3 {
+                    goingForward = true
+                    withAnimation(reduceMotion ? nil : ExpressiveMotion.spring) { step += 1 }
+                } else {
                     settings.hasCompletedOnboarding = true
                     DiagnosticsLog.shared.record(.device, .info, "Profile confirmed: \(selectedSpec.marketingName) (\(selectedSpec.machineIdentifier))")
                     onComplete(); dismiss()
                 }
+            } label: {
+                Text(step < 3 ? "Continue" : "Start Listening")
+                    .font(.subheadline.weight(.bold))
+                    .padding(.horizontal, 24)
+                    .frame(minHeight: 48)
+                    .background(theme.accent, in: Capsule())
+                    .foregroundStyle(theme.accent.contrastingForeground)
+                    .contentShape(Capsule())
             }
-            .font(.subheadline.weight(.bold)).padding(.horizontal, 24).frame(minHeight: 48)
-            .background(theme.accent, in: Capsule()).foregroundStyle(theme.accent.contrastingForeground)
+            .pressScaleFeedback(scale: 0.96)
         }
-        .padding(.horizontal, 20).padding(.vertical, 12).background(theme.surface.opacity(0.95))
+        .padding(.horizontal, deviceProfile.horizontalPadding)
+        .padding(.vertical, 12)
+        .background(theme.surface.opacity(settings.liquidGlassEnabled ? 0.85 : 0.96))
+        .overlay(alignment: .top) {
+            Rectangle().fill(theme.hairlineBorder).frame(height: 0.6)
+        }
     }
 }

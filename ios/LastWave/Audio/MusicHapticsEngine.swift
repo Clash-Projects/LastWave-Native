@@ -113,6 +113,11 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
     public var onSpectrumLevels: (@Sendable ([Float]) -> Void)?
     private var smoothedSpectrum: [Float] = Array(repeating: 0, count: 24)
     private var lastSpectrumEmitTime: TimeInterval = 0
+    private var highRefreshSpectrum: Bool = false
+
+    public func setHighRefreshEnabled(_ enabled: Bool) {
+        lock.withLock { highRefreshSpectrum = enabled }
+    }
 
     public init() {
         self.fftSetup = vDSP_create_fftsetup(vDSP_Length(log2(Float(1024))), FFTRadix(kFFTRadix2))
@@ -410,7 +415,8 @@ public final class MusicHapticsEngine: MusicHapticsControlling, @unchecked Senda
         if let spectrumCB = onSpectrumLevels {
             let nowSpec = ProcessInfo.processInfo.systemUptime
             let shouldEmitSpec = lock.withLock { () -> Bool in
-                if nowSpec - lastSpectrumEmitTime < 0.045 { return false }
+                let minStep = (highRefreshSpectrum && !ProcessInfo.processInfo.isLowPowerModeEnabled) ? 0.018 : 0.045
+                if nowSpec - lastSpectrumEmitTime < minStep { return false }
                 lastSpectrumEmitTime = nowSpec
                 return true
             }
