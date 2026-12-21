@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.RenderEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.unit.dp
-import androidx.media3.common.Player
 import com.lastwave.app.data.skin.SkinAnimation
 import com.lastwave.app.data.skin.SkinBeatTrigger
 import com.lastwave.app.data.skin.SkinClock
@@ -295,15 +294,6 @@ private suspend fun MutableLongState.advanceTo(endMs: Long) {
     while (longValue < endMs) {
         longValue = withFrameNanos { from + ((it - start) / (1_000_000.0 * scale)).toLong() }.coerceAtMost(endMs)
     }
-}
-
-/** Stands in for the page's full state lookup: the states a pose needs most, and the skin's settings. */
-internal fun SkinPage.motionState(name: String): String? = when (name) {
-    "playing" -> state.isPlaying.toString()
-    "liked" -> isLiked.toString()
-    "shuffle" -> state.shuffleEnabled.toString()
-    "repeat" -> (state.repeatMode != Player.REPEAT_MODE_OFF).toString()
-    else -> if (name.startsWith("$")) skin.values[name.removePrefix("$")] else null
 }
 
 private const val CLOCK_INTERVAL_MS = 33L

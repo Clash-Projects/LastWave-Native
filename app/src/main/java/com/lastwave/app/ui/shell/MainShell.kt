@@ -188,6 +188,7 @@ class MainShellViewModel @Inject constructor(
     val appUpdateManager: com.lastwave.app.data.update.AppUpdateManager,
     val ytAuthManager: com.lastwave.app.data.ytmusic.YtMusicAuthManager,
     val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
+    val routeNavigator: com.lastwave.app.ui.navigation.AppRouteNavigator,
 ) : ViewModel() {
     val updateInfo = appUpdateManager.updateInfo
     val ytConnection = ytAuthManager.connection
@@ -534,6 +535,12 @@ fun MainShell(
         }
         val currentOnScrubSelect by androidx.compose.runtime.rememberUpdatedState { index: Int ->
             selectLiquidTab(index, refreshIfSelected = false)
+        }
+        LaunchedEffect(Unit) {
+            mainShellViewModel.routeNavigator.tabRequests.collect { tab ->
+                onReturnToHome()
+                currentOnScrubSelect(tabs.indexOf(tab))
+            }
         }
 
         val tabLabels = tabs.map { stringResource(it.labelRes) }

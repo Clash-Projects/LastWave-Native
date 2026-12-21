@@ -45,6 +45,7 @@ import com.lastwave.app.data.skin.SkinMedia
 import com.lastwave.app.data.skin.SkinMediaType
 import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
+import com.lastwave.app.data.skin.allElements
 import com.lastwave.app.diagnostics.AppLog
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayer
@@ -96,7 +97,7 @@ internal fun rememberSkinPageLocals(page: SkinPage, media: SkinMediaInputs?, tou
 
 private val SkinPlayer.coverMedia: SkinMedia?
     get() = artwork.media?.takeIf {
-        if (pages.isEmpty()) SkinPlayerElement.ARTWORK in layout else pages.any { page -> page.any { it.type == SkinPlayerElement.ARTWORK } }
+        if (pages.isEmpty()) SkinPlayerElement.ARTWORK in layout else allElements.any { it.type == SkinPlayerElement.ARTWORK }
     }
 
 /**

@@ -27,6 +27,7 @@ import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
 import com.lastwave.app.data.skin.SkinVisualizer
 import com.lastwave.app.data.skin.SkinVisualizerStyle
+import com.lastwave.app.data.skin.allElements
 import com.lastwave.app.playback.rhythm.FluidRhythmEngine
 import kotlinx.coroutines.delay
 import kotlin.math.PI
@@ -61,11 +62,12 @@ internal val LocalSkinBeat = compositionLocalOf<SkinBeat?> { null }
 internal const val BEAT_SWELL = 0.25f
 
 internal val SkinPlayer.hasVisualizer: Boolean
-    get() = if (pages.isEmpty()) SkinPlayerElement.VISUALIZER in layout else pages.any { page -> page.any { it.type == SkinPlayerElement.VISUALIZER } }
+    get() = if (pages.isEmpty()) SkinPlayerElement.VISUALIZER in layout else allElements.any { it.type == SkinPlayerElement.VISUALIZER }
 
 internal val SkinPlayer.followsMusic: Boolean
     get() = hasVisualizer || artwork.beat > 0f || backgroundShader?.beat == true || artwork.shader?.beat == true ||
-        background.shader?.beat == true || background.layers.any { it.shader?.beat == true } || pages.any { page -> page.any { it.loop?.type == SkinLoopType.BEAT || it.shader?.beat == true } }
+        background.shader?.beat == true || background.layers.any { it.shader?.beat == true } ||
+        allElements.any { it.loop?.type == SkinLoopType.BEAT || it.shader?.beat == true }
 
 /** Advances the app's one beat engine for the skinned page; null when the skin does not use the beat. */
 @Composable

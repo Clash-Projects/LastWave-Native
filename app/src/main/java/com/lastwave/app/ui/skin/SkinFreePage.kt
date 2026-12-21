@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.skin
 
+import android.content.Context
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -7,10 +8,8 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
@@ -18,6 +17,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -29,13 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,8 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
-import com.lastwave.app.R
-import com.lastwave.app.data.skin.SkinAction
 import com.lastwave.app.data.skin.SkinAlign
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinLoop
@@ -64,23 +60,31 @@ import kotlin.math.sin
 /** A Now Playing page whose elements sit wherever the skin puts them. */
 @Composable
 internal fun SkinFreePage(page: SkinPage, elements: List<SkinElement>, modifier: Modifier) {
-    Box(modifier) {
-        elements.forEach { element ->
-            if (element.group == null) {
-                SkinElementView(element, page)
-            } else {
-                AnimatedVisibility(
-                    visible = page.isVisible(element),
-                    enter = SkinTransitions.enter(page.skin.theme) ?: fadeIn(),
-                    exit = SkinTransitions.exit(page.skin.theme) ?: fadeOut(),
-                ) { SkinElementView(element, page) }
-            }
+    val area = remember { SkinArea() }
+    CompositionLocalProvider(LocalSkinArea provides area) {
+        Box(modifier.measureSkinArea(area)) {
+            elements.forEach { SkinLayeredElement(it, page) }
         }
     }
 }
 
+/** An element that lies over its neighbours, so it can fade in and out. */
 @Composable
-private fun SkinElementView(element: SkinElement, page: SkinPage) {
+internal fun SkinLayeredElement(element: SkinElement, page: SkinPage, slot: Modifier? = null) {
+    if (element.group == null && element.conditions.isEmpty()) {
+        SkinElementView(element, page, slot)
+    } else {
+        AnimatedVisibility(
+            visible = page.shows(element),
+            enter = SkinTransitions.enter(page.skin.theme) ?: fadeIn(),
+            exit = SkinTransitions.exit(page.skin.theme) ?: fadeOut(),
+        ) { SkinElementView(element, page, slot) }
+    }
+}
+
+/** [slot] is the place a container gives the element; null puts it where its x and y say. */
+@Composable
+internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifier? = null) {
     var menuOpen by remember { mutableStateOf(false) }
     val sounds = LocalSkinSounds.current
     val run: (() -> Unit)? = when {
@@ -92,18 +96,19 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
     val onTap = run?.let { tap -> { sounds?.play(SkinSound.TAP); tap() } }
     val label = element.action?.let { actionLabel(it, page) } ?: element.toggle
     Box(
-        Modifier
-            .placeOnPage(element, element.pageWidth(page.spec))
-            .skinLoop(element, page.active, rememberElementMotion(element, page, page::motionState))
+        (slot?.sizeInContainer(element, element.pageWidth(page.spec), LocalSkinArea.current)
+            ?: Modifier.placeOnPage(element, element.pageWidth(page.spec)))
+            .skinLoop(element, page.active, rememberElementMotion(element, page) { page.state(it) })
             .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onTap) else Modifier),
         propagateMinConstraints = true,
     ) {
         when (element.type) {
             SkinPlayerElement.TEXT -> SkinText(element, page)
             SkinPlayerElement.IMAGE -> SkinPicture(element, page)
-            SkinPlayerElement.BOX -> Box(
-                Modifier.fillMaxSize().background(element.color?.toColor() ?: Color.Black, RoundedCornerShape(element.corner.dp)),
-            )
+            SkinPlayerElement.BOX, SkinPlayerElement.ROW, SkinPlayerElement.COLUMN, SkinPlayerElement.STACK,
+            SkinPlayerElement.SCROLL, SkinPlayerElement.VOLUME, SkinPlayerElement.PROGRESS, SkinPlayerElement.BUTTON,
+            SkinPlayerElement.VECTOR,
+            -> SkinBlockView(element, page, inside = slot != null, label)
             SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
             SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
             SkinPlayerElement.SHADER -> SkinShaderElement(element, page)
@@ -126,24 +131,12 @@ private fun SkinElementView(element: SkinElement, page: SkinPage) {
     }
 }
 
-@Composable
-internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringResource(
-    when (action) {
-        SkinAction.PLAY -> if (page.state.isPlaying) R.string.skin_cd_pause else R.string.skin_cd_play
-        SkinAction.NEXT -> R.string.desc_next
-        SkinAction.PREVIOUS -> R.string.desc_previous
-        SkinAction.SHUFFLE -> R.string.desc_shuffle
-        SkinAction.REPEAT -> R.string.desc_repeat
-        SkinAction.LIKE -> R.string.skin_cd_like
-        SkinAction.LYRICS -> R.string.skin_cd_lyrics
-        SkinAction.QUEUE -> R.string.skin_cd_queue
-        SkinAction.COLLAPSE -> R.string.skin_cd_collapse
-    },
-)
-
 /** The element's share of the page's width, or null to fit its content. */
 internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (type) {
-    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SHADER -> null
+    SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SHADER, SkinPlayerElement.SPACER,
+    SkinPlayerElement.ROW, SkinPlayerElement.COLUMN, SkinPlayerElement.STACK, SkinPlayerElement.SCROLL, SkinPlayerElement.BUTTON,
+    SkinPlayerElement.VECTOR,
+    -> null
     SkinPlayerElement.ARTWORK -> player.artwork.size
     else -> 0.88f
 }
@@ -244,12 +237,13 @@ private fun skinText(template: String, page: SkinPage): String {
     val track = page.track
     val state = page.state
     // Only text that shows a time follows the playhead, and only once a second.
-    val seconds = if (listOf("{time}", "{left}").any { it in template }) {
+    val seconds = if (listOf("{time}", "{left}", "{percent}").any { it in template }) {
         val progress = page.progressState.collectAsStateWithLifecycle()
         val second by remember(page.progressState) { derivedStateOf { progress.value.positionMs / 1000 } }
         second
     } else 0L
-    val clock = if ("{clock}" in template) rememberClock() else ""
+    val clock = if ("{clock}" in template) rememberClock(DateFormat::getTimeFormat) else ""
+    val date = if ("{date}" in template) rememberClock(DateFormat::getMediumDateFormat) else ""
     val lyrics = rememberLyricTokens(template, page)
     val duration = (track.durationMs?.takeIf { it > 0 } ?: state.durationMs) / 1000
     return fillSkinText(template) { token ->
@@ -265,18 +259,20 @@ private fun skinText(template: String, page: SkinPage): String {
             "count" -> "${state.queue.size}"
             "codec" -> state.audioCodec.orEmpty()
             "clock" -> clock
-            else -> lyrics[token]
+            "date" -> date
+            "percent" -> "${if (duration > 0) (seconds * 100 / duration).coerceIn(0, 100) else 0}"
+            else -> lyrics[token] ?: stateToken(token, state, page::nextTrack)
         }
     }
 }
 
 @Composable
-private fun rememberClock(): String {
+private fun rememberClock(format: (Context) -> java.text.DateFormat): String {
     val context = LocalContext.current
     val clock by produceState("") {
-        val format = DateFormat.getTimeFormat(context)
+        val formatter = format(context)
         while (true) {
-            value = format.format(Date())
+            value = formatter.format(Date())
             delay(60_000 - System.currentTimeMillis() % 60_000)
         }
     }
