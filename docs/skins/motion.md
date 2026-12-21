@@ -86,3 +86,11 @@ Each has the keys of `background` and must name its `type`. The outer `color` li
 
 With animations turned off in Android, loops, events and music clocks do nothing, `once` and `enter` animations are
 at their last keyframe at once, and states switch without a transition. `progress` and `line` still follow the song.
+
+## Round two
+
+- `enter` also takes a ready animation by name, with no keyframes to write: `fade`, `rise`, `drop`, `zoom`, `slidestart`,
+  `slideend`. An animation of your own with the same name wins.
+- An element's `animation` also takes `shake`, `drift` and `zoom`, with `seconds` and `amount` as the others.
+- `clock: "word"` follows the syllable being sung, 0 to 1, with word-timed lyrics; it stays at 0 without them and between words.
+- `origin` (see [blocks](blocks.md)) sets the point keyframe `rotate` and `scale` turn and grow about.

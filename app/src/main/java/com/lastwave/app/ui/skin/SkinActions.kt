@@ -72,6 +72,7 @@ import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
 import com.lastwave.app.data.lyrics.providerForSource
 import com.lastwave.app.data.skin.SkinAction
+import com.lastwave.app.data.skin.SkinCommand
 import com.lastwave.app.data.skin.SkinIcon
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.ui.common.DownloadMenuViewModel
@@ -108,6 +109,9 @@ import com.lastwave.app.ui.shell.MainTab
 internal class SkinActions {
     /** The action whose sheet or screen [SkinActionHost] is to open. */
     var open by mutableStateOf<SkinAction?>(null)
+
+    /** A tapped `set:`, `link:`, `search:` or `app:` action, done by [SkinCommandHost]. */
+    var command by mutableStateOf<SkinCommand?>(null)
 
     /** The way up the page asked for, an [ActivityInfo] constant; null leaves the screen alone. */
     var orientation by mutableStateOf<Int?>(null)
@@ -165,6 +169,7 @@ private fun SkinPage.changeVolume(by: Float) = player.setAppVolume(player.state.
 internal fun SkinActionHost(page: SkinPage) {
     val actions = page.actions
     actions.orientation?.let { SkinOrientation(it) }
+    actions.command?.let { SkinCommandHost(page, it) }
     val action = actions.open ?: return
     val viewModel = LocalPlayerViewModel.current ?: return
     val settings by viewModel.settings.collectAsStateWithLifecycle()

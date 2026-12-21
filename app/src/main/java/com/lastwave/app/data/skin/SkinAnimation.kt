@@ -83,7 +83,7 @@ data class SkinTrack(val property: SkinMotionProperty, val keys: List<SkinKey>) 
 enum class SkinRepeat { ONCE, LOOP, PINGPONG }
 
 /** What moves an animation along: [TIME], or a value from 0 to 1 that is its position. */
-enum class SkinClock { TIME, PROGRESS, BEAT, BASS, MID, TREBLE, LINE }
+enum class SkinClock { TIME, PROGRESS, BEAT, BASS, MID, TREBLE, LINE, WORD }
 
 data class SkinAnimation(
     val tracks: List<SkinTrack>,

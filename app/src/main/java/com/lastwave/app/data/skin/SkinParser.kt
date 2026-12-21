@@ -283,6 +283,7 @@ object SkinParser {
             weight = o.float("weight")?.takeIf { it > 0f }?.coerceIn(0.01f, 100f) ?: if (type == SkinPlayerElement.SPACER) 1f else null,
             conditions = conditions(o["when"]),
             block = block(o, type, nest),
+            extra = elementExtra(o),
         )
     }
 

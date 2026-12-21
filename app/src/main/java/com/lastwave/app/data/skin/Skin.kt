@@ -137,10 +137,12 @@ enum class SkinPlayerElement {
     TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE, SHADER, SURFACE,
     /** Free-form pages only, like the seven before them; see [SkinBlock]. */
     ROW, COLUMN, STACK, SCROLL, VOLUME, PROGRESS, BUTTON, VECTOR,
+    /** Free-form pages only; see [SkinElementExtra]. */
+    BLUR, BOTTOMBAR, APP_LYRICS, APP_QUEUE,
 }
 
 /** [BEAT] follows the music instead of a clock. */
-enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }
+enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT, SHAKE, DRIFT, ZOOM }
 
 /** An element's endless animation; runs only while music plays. */
 data class SkinLoop(val type: SkinLoopType, val seconds: Float = 4f, val amount: Float = 0.5f)
@@ -198,6 +200,7 @@ data class SkinElement(
     /** Shows only while all of these hold. */
     val conditions: List<SkinCondition> = emptyList(),
     val block: SkinBlock = SkinBlock(),
+    val extra: SkinElementExtra = SkinElementExtra(),
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
@@ -246,7 +249,7 @@ data class SkinArtwork(
 
 enum class SkinAlign { START, CENTER }
 
-enum class SkinVisualizerStyle { BARS, MIRROR, LINE, RING }
+enum class SkinVisualizerStyle { BARS, MIRROR, LINE, RING, DOTS }
 
 data class SkinVisualizer(
     val style: SkinVisualizerStyle = SkinVisualizerStyle.BARS,

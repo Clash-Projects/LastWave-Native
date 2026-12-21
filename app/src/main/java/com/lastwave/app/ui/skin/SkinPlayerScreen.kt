@@ -95,7 +95,6 @@ import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.MainControls
 import com.lastwave.app.ui.player.SeekBar
 import com.lastwave.app.ui.player.rememberPlayerWindowActive
-import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.cos
@@ -135,8 +134,9 @@ internal fun SkinPlayerScreen(
         landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE,
         actions = remember(skin.id) { SkinActions() },
         code = rememberSkinCode(skin, isOpen),
+        facts = rememberSkinFacts(spec, track, lyrics, progressState),
     )
-    val glass = if (remember(spec) { spec.allElements.any { it.block.glass } }) rememberLayerBackdrop() else null
+    val glass = if (remember(spec) { spec.allElements.any { it.block.glass || it.type == SkinPlayerElement.BLUR } }) rememberLayerBackdrop() else null
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
     val beat = rememberSkinBeat(
         page.active,
@@ -152,7 +152,7 @@ internal fun SkinPlayerScreen(
         LocalSkinBeat provides beat, LocalSkinMotionHost provides motion, *rememberSkinPageLocals(page, media, touch), LocalSkinGlass provides glass,
     ) {
     Box(Modifier.fillMaxSize().trackSkinTouch(touch)) {
-        SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize().liquidGlassSource(glass)) {
+        SkinShaderBox(skin, spec.backgroundShader, Modifier.fillMaxSize().skinBackdropSource(glass, spec)) {
             SkinMovingBackground(page)
         }
         CompositionLocalProvider(LocalPlayerForeground provides foreground, LocalContentColor provides foreground) {
@@ -216,6 +216,7 @@ internal class SkinPage(
     val landscape: Boolean = false,
     val actions: SkinActions = SkinActions(),
     val code: SkinCodeState? = null,
+    val facts: SkinFacts? = null,
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
@@ -244,6 +245,7 @@ internal fun SkinPlayerPart(element: SkinPlayerElement, page: SkinPage, artworkW
         SkinPlayerElement.LYRICS, SkinPlayerElement.QUEUE, SkinPlayerElement.SHADER, SkinPlayerElement.SURFACE,
         SkinPlayerElement.ROW, SkinPlayerElement.COLUMN, SkinPlayerElement.STACK, SkinPlayerElement.SCROLL,
         SkinPlayerElement.VOLUME, SkinPlayerElement.PROGRESS, SkinPlayerElement.BUTTON, SkinPlayerElement.VECTOR,
+        SkinPlayerElement.BLUR, SkinPlayerElement.BOTTOMBAR, SkinPlayerElement.APP_LYRICS, SkinPlayerElement.APP_QUEUE,
         -> Unit
         SkinPlayerElement.TOP_BAR -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onCollapse)

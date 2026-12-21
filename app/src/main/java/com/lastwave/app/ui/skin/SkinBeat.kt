@@ -124,6 +124,15 @@ internal fun SkinVisualizerView(spec: SkinVisualizer, accent: Color) {
                 }
                 drawPath(path, color, style = Stroke(stroke * 0.3f, cap = StrokeCap.Round, join = StrokeJoin.Round))
             }
+            SkinVisualizerStyle.DOTS -> {
+                // A column of dots per band, lit from the bottom up.
+                val rows = (size.height / slot).toInt().coerceAtLeast(1)
+                bands.forEachIndexed { i, level ->
+                    repeat((level * rows).toInt().coerceIn(0, rows)) { row ->
+                        drawCircle(color, stroke / 2, Offset(slot * (i + 0.5f), size.height - slot * (row + 0.5f)))
+                    }
+                }
+            }
             SkinVisualizerStyle.RING -> {
                 // Both halves carry every band, so the ring has no seam between lowest and highest.
                 val outer = min(size.width, size.height) / 2

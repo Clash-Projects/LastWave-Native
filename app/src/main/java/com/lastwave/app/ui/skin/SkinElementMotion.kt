@@ -31,6 +31,7 @@ import com.lastwave.app.data.skin.SkinBeatTrigger
 import com.lastwave.app.data.skin.SkinClock
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.data.skin.SkinElementMotion
+import com.lastwave.app.data.skin.SkinEnterPresets
 import com.lastwave.app.data.skin.SkinEvent
 import com.lastwave.app.data.skin.SkinMoment
 import com.lastwave.app.data.skin.SkinMotionProperty
@@ -39,6 +40,7 @@ import com.lastwave.app.data.skin.SkinPoseTransition
 import com.lastwave.app.data.skin.SkinRepeat
 import com.lastwave.app.data.skin.lineProgress
 import com.lastwave.app.data.skin.spectrumLevel
+import com.lastwave.app.data.skin.wordProgress
 import com.lastwave.app.playback.rhythm.FluidRhythmEngine
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.activeLineIndex
@@ -57,6 +59,7 @@ import kotlin.math.roundToInt
 internal class SkinClocks {
     var progress by mutableFloatStateOf(0f)
     var line by mutableFloatStateOf(0f)
+    var word by mutableFloatStateOf(0f)
     val events = MutableSharedFlow<SkinEvent>(extraBufferCapacity = 16)
 
     /** How often the player opened, so `enter` starts over each time. */
@@ -103,7 +106,7 @@ internal fun rememberSkinMotionHost(page: SkinPage, open: Boolean, lyrics: Lyric
         seen[0]?.let { before -> moment.eventsSince(before).forEach { clocks.events.tryEmit(it) } }
         seen[0] = moment
     }
-    val wantsLine = clocks.wants(SkinClock.LINE)
+    val wantsLine = clocks.wants(SkinClock.LINE) || clocks.wants(SkinClock.WORD)
     if (wantsLine || clocks.wants(SkinClock.PROGRESS)) {
         val lines = (lyrics as? LyricsUiState.Success)?.takeIf { it.isSynced && wantsLine }?.lines.orEmpty()
         LaunchedEffect(page.active, page.progressState, state.speed, lines, lyricsOffsetMs) {
@@ -118,6 +121,7 @@ internal fun rememberSkinMotionHost(page: SkinPage, open: Boolean, lyrics: Lyric
                     val index = activeLineIndex(lines, sung)
                     clocks.line = lines.getOrNull(index)
                         ?.let { lineProgress(sung, it.timeMs, it.durationMs, lines.getOrNull(index + 1)?.timeMs) } ?: 0f
+                    clocks.word = lines.getOrNull(index)?.let { wordProgress(sung, it.syllables) } ?: 0f
                     if (current != null && index != current && index >= 0) clocks.events.tryEmit(SkinEvent.LINE)
                     current = index
                     if (!page.active) break
@@ -140,7 +144,7 @@ private class SkinShot(val animation: SkinAnimation) {
 private class SkinMover(motion: SkinElementMotion, animations: Map<String, SkinAnimation>, still: Boolean) {
     /** The song and lyric clocks tell something instead of moving for show, so they go on when [still]. */
     val loops = motion.animate.mapNotNull { animations[it] }.filter {
-        !still || it.clock == SkinClock.PROGRESS || it.clock == SkinClock.LINE ||
+        !still || it.clock == SkinClock.PROGRESS || it.clock == SkinClock.LINE || it.clock == SkinClock.WORD ||
             (it.clock == SkinClock.TIME && it.repeat == SkinRepeat.ONCE)
     }
     val timedEndMs = loops.filter { it.clock == SkinClock.TIME }
@@ -148,7 +152,7 @@ private class SkinMover(motion: SkinElementMotion, animations: Map<String, SkinA
     /** [still] starts where everything has already landed. */
     val startMs = if (still) Long.MAX_VALUE else 0L
     val time = mutableLongStateOf(startMs)
-    val enter = motion.enter?.let { animations[it.animation] }
+    val enter = motion.enter?.let { animations[it.animation] ?: SkinEnterPresets[it.animation.lowercase()] }
     val shots: Map<SkinEvent, SkinShot> = if (still) emptyMap() else {
         motion.on.mapNotNull { (event, name) -> animations[name]?.let { event to SkinShot(it) } }.toMap()
     }
@@ -244,6 +248,7 @@ internal fun rememberElementMotion(
                 SkinClock.TIME -> animation.positionAt(mover.time.longValue)
                 SkinClock.PROGRESS -> host.clocks.progress
                 SkinClock.LINE -> host.clocks.line
+                SkinClock.WORD -> host.clocks.word
                 SkinClock.BEAT -> beat?.level ?: 0f
                 // The bands are a plain array; reading the frame is what redraws this when they change.
                 else -> if (beat != null && beat.frame > 0) spectrumLevel(FluidRhythmEngine.bands, animation.clock) else 0f

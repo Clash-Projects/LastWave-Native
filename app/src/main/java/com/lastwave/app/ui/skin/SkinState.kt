@@ -18,6 +18,8 @@ internal fun SkinPage.state(name: String): String? = when (name) {
     "landscape" -> landscape.toString()
     "liked" -> isLiked.toString()
     "hasnext" -> (nextTrack() != null).toString()
+    "singing" -> facts?.singing?.value?.toString()
+    "genres" -> facts?.genre?.isNotBlank()?.toString()
     else -> if (name.startsWith("$")) skin.values[name.removePrefix("$")] else playerState(name, state)
 }
 

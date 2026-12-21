@@ -21,4 +21,7 @@
     <string name="skin_act_discover">Discover</string>
     <string name="skin_block_progress">Song progress</string>
     <string name="skin_block_volume">Volume</string>
+    <string name="skin_cmd_set">Change skin setting</string>
+    <string name="skin_cmd_link">Open in browser</string>
+    <string name="skin_cmd_app">Change app look</string>
 </resources>
