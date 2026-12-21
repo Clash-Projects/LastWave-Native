@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -97,7 +98,7 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
     Box(
         (slot?.sizeInContainer(element, element.pageWidth(page.spec), LocalSkinArea.current)
             ?: Modifier.placeOnPage(element, element.pageWidth(page.spec)))
-            .skinLoop(element, page.active)
+            .skinLoop(element, page.active, rememberElementMotion(element, page) { page.state(it) })
             .then(if (onTap != null) Modifier.clickable(role = Role.Button, onClickLabel = label, onClick = onTap) else Modifier),
         propagateMinConstraints = true,
     ) {
@@ -108,6 +109,8 @@ internal fun SkinElementView(element: SkinElement, page: SkinPage, slot: Modifie
             SkinPlayerElement.SCROLL, SkinPlayerElement.VOLUME, SkinPlayerElement.PROGRESS, SkinPlayerElement.BUTTON,
             SkinPlayerElement.VECTOR,
             -> SkinBlockView(element, page, inside = slot != null, label)
+            SkinPlayerElement.LYRICS -> SkinLyricsElement(element, page)
+            SkinPlayerElement.QUEUE -> SkinQueueElement(element, page)
             else -> SkinPlayerPart(element.type, page, artworkWidth = 1f)
         }
         if (element.menu.isNotEmpty()) {
@@ -170,17 +173,20 @@ internal fun rememberSkinPhase(running: Boolean, seconds: Float): State<Float> {
     return phase.asState()
 }
 
-/** The element's fixed turn and fade plus its loop, all in one layer so nothing recomposes. */
+/** The element's fixed turn and fade, its loop and its [motion], all in one layer so nothing recomposes. */
 @Composable
-private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
+private fun Modifier.skinLoop(element: SkinElement, active: Boolean, motion: (GraphicsLayerScope.() -> Unit)?): Modifier {
     val loop = element.loop
     val phase = rememberSkinPhase(active && loop != null && loop.type != SkinLoopType.BEAT, loop?.seconds ?: 1f)
     val beat = LocalSkinBeat.current
-    if (loop == null && element.rotation == 0f && element.alpha == 1f) return this
+    if (loop == null && motion == null && element.rotation == 0f && element.alpha == 1f) return this
     return graphicsLayer {
         rotationZ = element.rotation
         alpha = element.alpha
-        if (loop == null) return@graphicsLayer
+        if (loop == null) {
+            motion?.invoke(this)
+            return@graphicsLayer
+        }
         val wave = sin(phase.value * 2 * PI).toFloat() * loop.amount
         when (loop.type) {
             SkinLoopType.SPIN -> rotationZ += phase.value * 360f
@@ -190,6 +196,7 @@ private fun Modifier.skinLoop(element: SkinElement, active: Boolean): Modifier {
             SkinLoopType.BLINK -> if (active && phase.value % 1f >= 0.5f) alpha *= 1f - loop.amount
             SkinLoopType.BEAT -> { scaleX = 1f + (beat?.level ?: 0f) * loop.amount * BEAT_SWELL; scaleY = scaleX }
         }
+        motion?.invoke(this)
     }
 }
 
@@ -235,6 +242,7 @@ private fun skinText(template: String, page: SkinPage): String {
     } else 0L
     val clock = if ("{clock}" in template) rememberClock(DateFormat::getTimeFormat) else ""
     val date = if ("{date}" in template) rememberClock(DateFormat::getMediumDateFormat) else ""
+    val lyrics = rememberLyricTokens(template, page)
     val duration = (track.durationMs?.takeIf { it > 0 } ?: state.durationMs) / 1000
     return fillSkinText(template) { token ->
         when (token) {
@@ -251,7 +259,7 @@ private fun skinText(template: String, page: SkinPage): String {
             "clock" -> clock
             "date" -> date
             "percent" -> "${if (duration > 0) (seconds * 100 / duration).coerceIn(0, 100) else 0}"
-            else -> stateToken(token, state, page::nextTrack)
+            else -> lyrics[token] ?: stateToken(token, state, page::nextTrack)
         }
     }
 }

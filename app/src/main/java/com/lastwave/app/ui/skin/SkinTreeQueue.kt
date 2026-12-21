@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +62,11 @@ internal fun SkinTreeQueue(
     val text = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp, color = colors.onBackground)
     val queue = state.queue
     val folders = QueueFolders(queue.size, state.currentIndex)
+    val keys = remember(queue) { queueKeys(queue) }
+    val list = rememberLazyListState()
+    // Songs stay in their folder: one dragged into a folded one would vanish under the finger.
+    val ranges = remember(queue.size, state.currentIndex) { listOf(folders.played, folders.next) }
+    val reorder = rememberQueueReorder(list, player, keys, ranges)
     // Played starts folded, so the page opens on the playing song.
     var playedOpen by rememberSaveable { mutableStateOf(false) }
     var nextOpen by rememberSaveable { mutableStateOf(true) }
@@ -81,7 +88,7 @@ internal fun SkinTreeQueue(
             TerminalButton("[x]", stringResource(R.string.skin_cd_collapse), text, onClose)
         }
         HorizontalDivider(color = colors.outline)
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 12.dp)) {
+        LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(vertical = 12.dp)) {
             fun folder(name: String, songs: IntRange, open: Boolean, last: Boolean, style: TextStyle, onToggle: (() -> Unit)?) {
                 if (songs.isEmpty()) return
                 item {
@@ -96,13 +103,14 @@ internal fun SkinTreeQueue(
                     )
                 }
                 if (!open) return
-                items(songs.count()) { row ->
+                items(songs.count(), key = { keys[songs.first + it] }) { row ->
                     val index = songs.first + row
                     val track = queue[index]
                     val branch = (if (last) "    " else "│   ") + if (index == songs.last) "└── " else "├── "
                     Row(
                         Modifier
                             .fillMaxWidth()
+                            .queueRow(this, reorder, keys[index])
                             .clickable(role = Role.Button) { player.seekToQueueItem(index) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -113,6 +121,15 @@ internal fun SkinTreeQueue(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
+                        if (spec.reorder && onToggle != null && songs.first != songs.last) {
+                            Text(
+                                "[=]",
+                                style = text.copy(color = colors.onSurfaceVariant, fontWeight = FontWeight.Bold),
+                                modifier = Modifier
+                                    .queueHandle(reorder, keys[index], track.title)
+                                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                            )
+                        }
                         TerminalButton("[rm]", "$removeLabel: ${track.title}", text.copy(color = colors.onSurfaceVariant)) {
                             player.removeQueueItem(index)
                         }

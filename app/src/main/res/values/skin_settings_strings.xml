@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_set_title">Skin settings</string>
+    <string name="skin_set_reset_title">Reset this skin\'s settings?</string>
+    <string name="skin_set_picture_failed">This picture can\'t be used</string>
+    <string name="skin_set_undo">Undo</string>
+    <string name="skin_set_redo">Redo</string>
+</resources>

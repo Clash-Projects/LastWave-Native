@@ -4,6 +4,7 @@ import androidx.media3.common.Player
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.ui.player.LyricsUiState
 
 /** Whether [element] shows now: its group is open and its conditions hold. */
 internal fun SkinPage.shows(element: SkinElement): Boolean =
@@ -11,7 +12,9 @@ internal fun SkinPage.shows(element: SkinElement): Boolean =
 
 /** What a condition's name means right now; null for a name nobody knows, which counts as off. */
 internal fun SkinPage.state(name: String): String? = when (name) {
-    "lyrics" -> hasLyrics.toString()
+    "lyrics" -> (lyrics?.state as? LyricsUiState.Success)?.let { found ->
+        !found.isInstrumental && (found.lines.any { it.text.isNotBlank() } || !found.plainLyrics.isNullOrBlank())
+    }.toString()
     "landscape" -> landscape.toString()
     "liked" -> isLiked.toString()
     "hasnext" -> (nextTrack() != null).toString()

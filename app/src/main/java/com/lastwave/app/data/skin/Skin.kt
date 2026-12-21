@@ -24,6 +24,7 @@ data class Skin(
     val options: List<SkinOption> = emptyList(),
     /** What the user set for each of the skin's settings, by id; a switch reads as "true" or "false". */
     val values: Map<String, String> = emptyMap(),
+    val settings: List<SkinSetting> = emptyList(),
 ) {
     /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
@@ -70,13 +71,15 @@ data class SkinLyrics(
     val timestamps: Boolean = true,
     val cursor: Boolean = true,
     val transport: Boolean = true,
+    /** Buttons to translate, romanize and share. */
+    val tools: Boolean = true,
 )
 
 /** Moments a skin can give a sound. [TAP] is its own buttons, not every tap in the app. */
 enum class SkinSound { TAP, SCREEN, OPEN, CLOSE }
 
 /** The queue as a folder tree: played, playing and next, each of which folds. */
-data class SkinQueue(val header: String = "queue/")
+data class SkinQueue(val header: String = "queue/", val reorder: Boolean = true)
 
 data class SkinShaderRef(
     val file: String,
@@ -114,12 +117,15 @@ data class SkinTheme(
     val soundVolume: Float = 0.5f,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
+    /** The `custom` lyrics and queue pages. */
+    val lyricsLook: SkinLyricsLook? = null,
+    val queueLook: SkinQueueLook? = null,
 )
 
-/** [TEXT], [IMAGE] and [BOX] only make sense on a free-form page; [SPACER] only in a `layout`. */
+/** [TEXT], [IMAGE], [BOX], [LYRICS] and [QUEUE] only make sense on a free-form page; [SPACER] only in a `layout`. */
 enum class SkinPlayerElement {
-    TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX,
-    /** Free-form pages only, like the three before them; see [SkinBlock]. */
+    TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, LYRICS, QUEUE,
+    /** Free-form pages only, like the five before them; see [SkinBlock]. */
     ROW, COLUMN, STACK, SCROLL, VOLUME, PROGRESS, BUTTON, VECTOR,
 }
 
@@ -171,6 +177,10 @@ data class SkinElement(
     val group: String? = null,
     /** Starts out hidden until something toggles its [group]. */
     val hidden: Boolean = false,
+    val motion: SkinElementMotion? = null,
+    /** For a lyrics or queue element; null takes the look of the skin's own page. */
+    val lyrics: SkinLyricsLook? = null,
+    val queue: SkinQueueLook? = null,
     /** Share of the room a row or column has left over; null takes only its own size. */
     val weight: Float? = null,
     /** Shows only while all of these hold. */
@@ -192,6 +202,10 @@ data class SkinBackground(
     val image: String? = null,
     val blur: Float = 0f,
     val dim: Float = 0f,
+    val opacity: Float = 1f,
+    val loop: SkinBackgroundLoop? = null,
+    /** Drawn over [color] instead of this background's own [type]; [dim] covers them all. */
+    val layers: List<SkinBackground> = emptyList(),
 )
 
 enum class SkinArtworkShape { ROUNDED, SQUARE, CIRCLE }
@@ -273,4 +287,6 @@ data class SkinPlayer(
     /** Picture drawn over the whole player, never taking touches. */
     val overlay: String? = null,
     val backgroundShader: SkinShaderRef? = null,
+    /** Keyframe animations by name, for the elements to use. */
+    val animations: Map<String, SkinAnimation> = emptyMap(),
 )
