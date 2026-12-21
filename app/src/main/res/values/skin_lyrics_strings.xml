@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_queue_move_up">Move up</string>
+    <string name="skin_queue_move_down">Move down</string>
+</resources>

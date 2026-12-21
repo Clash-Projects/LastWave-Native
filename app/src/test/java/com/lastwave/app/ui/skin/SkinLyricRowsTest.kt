@@ -1,0 +1,57 @@
+package com.lastwave.app.ui.skin
+
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
+import com.lastwave.app.ui.player.LyricsUiState
+import org.junit.Test
+
+class SkinLyricRowsTest {
+    private val lines = listOf(
+        LyricLine(
+            1_000, 1_000, "hello again",
+            listOf(
+                LyricSyllable(1_000, 300, "hello"),
+                LyricSyllable(1_400, 200, "a"),
+                LyricSyllable(1_600, 200, "gain", appendToPrevious = true),
+            ),
+        ),
+        LyricLine(3_000, 500, "second"),
+    )
+
+    @Test fun tokensFollowThePlayhead() {
+        val rows = lyricRows(LyricsUiState.Success(lines, isSynced = true))!!
+        val early = rows.tokens(0, withWord = true)
+        assertThat(early["line"]).isEmpty()
+        assertThat(early["nextline"]).isEqualTo("hello again")
+        val first = rows.tokens(1_450, withWord = true)
+        assertThat(first["line"]).isEqualTo("hello again")
+        assertThat(first["word"]).isEqualTo("again")
+        val last = rows.tokens(9_000, withWord = true)
+        assertThat(last).isEqualTo(mapOf("line" to "second", "nextline" to "", "prevline" to "hello again", "word" to ""))
+    }
+
+    @Test fun plainLyricsHaveRowsButNoCurrentLine() {
+        val rows = lyricRows(LyricsUiState.Success(emptyList(), isSynced = false, plainLyrics = "one\n\ntwo"))!!
+        assertThat(rows.rows.map { it.main.text }).containsExactly("one", "two").inOrder()
+        assertThat(rows.at(5_000)).isEqualTo(-1)
+        assertThat(rows.tokens(5_000, withWord = false).values.toSet()).containsExactly("")
+    }
+
+    @Test fun noWordsGiveNoRows() {
+        assertThat(lyricRows(LyricsUiState.Loading)).isNull()
+        assertThat(lyricRows(LyricsUiState.Success(lines, isSynced = true, isInstrumental = true))).isNull()
+        assertThat(lyricRows(LyricsUiState.Success(emptyList(), isSynced = false))).isNull()
+    }
+
+    @Test fun theWindowSplitsAtTheAnchor() {
+        assertThat(lyricWindow(10, 5, 0.5f)).isEqualTo(8..12)
+        assertThat(lyricWindow(10, 3, 0f)).isEqualTo(10..12)
+        assertThat(lyricWindow(-1, 1, 1f)).isEqualTo(0..0)
+    }
+
+    @Test fun aSlowerSpringIsSofter() {
+        assertThat(springStiffness(1_000)).isWithin(0.1f).of(39.5f)
+        assertThat(springStiffness(0)).isEqualTo(springStiffness(50))
+    }
+}
