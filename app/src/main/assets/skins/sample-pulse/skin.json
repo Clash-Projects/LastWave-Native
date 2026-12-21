@@ -22,12 +22,15 @@
     "foreground": "#F3EAFF",
     "accent": "#FF5CC4",
     "artwork": { "shape": "circle", "borderWidth": 2, "borderColor": "#FF5CC4", "beat": 0.35 },
-    "visualizer": { "style": "ring", "height": 320, "color": "#35E6FF", "thickness": 0.5 },
+    "visualizer": { "style": "ring", "height": 320, "color": "$ring", "thickness": 0.5 },
     "seekbar": "wavy",
+    "animations": {
+      "rise": { "seconds": 0.6, "easing": "back-out", "keyframes": [ { "y": 24, "opacity": 0 }, { "y": 0, "opacity": 1 } ] }
+    },
     "elements": [
       { "type": "topbar", "x": 0.5, "y": 0.04, "width": 0.92 },
-      { "type": "text", "x": 0.5, "y": 0.115, "width": 0.86, "text": "{title}", "textSize": 26, "bold": true },
-      { "type": "text", "x": 0.5, "y": 0.16, "width": 0.86, "text": "{artist}", "textSize": 16, "color": "#35E6FF" },
+      { "type": "text", "x": 0.5, "y": 0.115, "width": 0.86, "text": "{title}", "textSize": 26, "bold": true, "enter": { "animation": "rise", "eachSong": true } },
+      { "type": "text", "x": 0.5, "y": 0.16, "width": 0.86, "text": "{artist}", "textSize": 16, "color": "$ring", "enter": { "animation": "rise", "eachSong": true } },
       { "type": "visualizer", "x": 0.5, "y": 0.42, "width": 0.96, "height": 0.44 },
       { "type": "artwork", "x": 0.5, "y": 0.42, "width": 0.46 },
       { "type": "seekbar", "x": 0.5, "y": 0.725, "width": 0.88 },
@@ -40,6 +43,10 @@
     "background": "#190F2A", "foreground": "#F3EAFF", "height": 64, "corner": 32,
     "borderWidth": 1.5, "borderColor": "#FF5CC4", "artworkShape": "circle"
   },
+
+  "settings": [
+    { "id": "ring", "type": "color", "name": "Ring colour", "default": "#35E6FF" }
+  ],
 
   "options": [
     { "id": "glow", "name": "Glow behind the cover", "off": { "player": { "backgroundShader": null } } },

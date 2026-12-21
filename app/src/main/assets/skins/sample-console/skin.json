@@ -32,12 +32,12 @@
   "player": {
     "background": { "type": "color", "color": "#07100C" },
     "foreground": "#BFE8D0",
-    "accent": "#7CFFB2",
+    "accent": "$phosphor",
     "artwork": { "shape": "square", "borderWidth": 1, "borderColor": "#2F5544" },
     "visualizer": { "style": "bars", "thickness": 0.35 },
     "elements": [
-      { "type": "text", "x": 0.1, "y": 0.05, "text": ">", "color": "#7CFFB2", "textSize": 16, "bold": true },
-      { "type": "box", "x": 0.155, "y": 0.05, "width": 0.03, "height": 0.024, "color": "#7CFFB2", "animation": { "type": "blink", "seconds": 1.2, "amount": 1 } },
+      { "type": "text", "x": 0.1, "y": 0.05, "text": ">", "color": "$phosphor", "textSize": 16, "bold": true },
+      { "type": "box", "x": 0.155, "y": 0.05, "width": 0.03, "height": 0.024, "color": "$phosphor", "animation": { "type": "blink", "seconds": 1.2, "amount": 1 } },
       { "type": "text", "x": 0.86, "y": 0.05, "text": "[close]", "textSize": 16, "action": "collapse" },
 
       { "type": "artwork", "x": 0.27, "y": 0.22, "width": 0.4 },
@@ -69,6 +69,12 @@
     "background": "#07100C", "foreground": "#BFE8D0", "height": 60, "corner": 0,
     "borderWidth": 1, "borderColor": "#2F5544", "artworkShape": "square"
   },
+
+  "settings": [
+    { "id": "phosphor", "type": "choice", "name": "Screen colour", "default": "#7CFFB2", "choices": [
+      { "id": "#7CFFB2", "name": "Green" }, { "id": "#FFB347", "name": "Amber" }, { "id": "#E6E6E6", "name": "White" }
+    ] }
+  ],
 
   "options": [
     { "id": "scanlines", "name": "Scanlines", "off": { "theme": { "screenShader": null } } }

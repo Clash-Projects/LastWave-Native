@@ -23,6 +23,9 @@
     "foreground": "#1D1B18",
     "accent": "#B3261E",
     "artwork": { "shape": "square", "shader": "shaders/print.agsl" },
+    "animations": {
+      "slide": { "seconds": 0.45, "easing": "ease-out", "keyframes": [ { "x": -32, "opacity": 0 }, { "x": 0, "opacity": 1 } ] }
+    },
     "elements": [
       { "type": "text", "x": 0.15, "y": 0.045, "text": "Lyrics", "textSize": 16, "action": "lyrics" },
       { "type": "text", "x": 0.37, "y": 0.045, "text": "Queue", "textSize": 16, "action": "queue" },
@@ -30,7 +33,7 @@
 
       { "type": "text", "x": 0.5, "y": 0.175, "width": 0.88, "align": "start", "text": "{index}", "textSize": 96, "bold": true, "alpha": 0.16 },
       { "type": "box", "x": 0.13, "y": 0.27, "width": 0.14, "height": 0.006, "color": "#B3261E" },
-      { "type": "text", "x": 0.5, "y": 0.37, "width": 0.88, "height": 0.16, "align": "start", "text": "{title}", "textSize": 34, "bold": true },
+      { "type": "text", "x": 0.5, "y": 0.37, "width": 0.88, "height": 0.16, "align": "start", "text": "{title}", "textSize": 34, "bold": true, "enter": { "animation": "slide", "eachSong": true } },
       { "type": "text", "x": 0.5, "y": 0.49, "width": 0.88, "align": "start", "text": "{artist}", "textSize": 18 },
       { "type": "text", "x": 0.5, "y": 0.53, "width": 0.88, "align": "start", "text": "{album}", "textSize": 14, "alpha": 0.65 },
 
