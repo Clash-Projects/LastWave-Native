@@ -46,6 +46,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.lastwave.app.util.AppLocaleManager>
     @Inject lateinit var settingsPreferences: SettingsPreferences
+    @Inject lateinit var skinLookSync: dagger.Lazy<com.lastwave.app.data.skin.SkinLookSync>
 
     @Volatile private var cacheTrackingImageLoader: ImageLoader? = null
     private val artworkCacheRefreshAt = AtomicLong(0L)
@@ -106,6 +107,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         applicationScope.launch(Dispatchers.IO) {
             runCatching { themeRepository.get().reconcileAppIcon() }
         }
+        // Its own coroutine: it collects for as long as the app lives.
+        applicationScope.launch(Dispatchers.IO) { runCatching { skinLookSync.get() }.getOrNull()?.run() }
         applicationScope.launch(Dispatchers.IO) {
             // Warm the InnerTube web config (visitor data) so the first
             // playback's direct-URL fast path can attach it immediately.

@@ -33,10 +33,19 @@ class SkinStore @Inject constructor(
     private val root = File(context.filesDir, "skins")
     private val prefs = context.getSharedPreferences("lastwave_skins", Context.MODE_PRIVATE)
 
+    // Before [_active]: resolving layered skins at start looks here.
+    private val _installed = MutableStateFlow<List<Skin>>(emptyList())
+    val installed: StateFlow<List<Skin>> = _installed.asStateFlow()
+
     // Read on the calling thread: an async load would draw the first frames in
     // the default look and then snap to the skin. Only costs anything when a skin is on.
     private val _active = MutableStateFlow(loadActiveGuarded())
+    /** The skin on, with any [layers] resolved into it. */
     val active: StateFlow<Skin?> = _active.asStateFlow()
+
+    private val _layers = MutableStateFlow(readLayers())
+    /** More skins on under the active one, in order: for each part the first that sets it wins. */
+    val layers: StateFlow<List<String>> = _layers.asStateFlow()
 
     /** True once after the crash guard turned a skin off, so Settings can say why. */
     fun consumeTurnedOffAfterCrashes(): Boolean =
@@ -54,16 +63,39 @@ class SkinStore @Inject constructor(
         val starts = prefs.getInt(KEY_UNSTABLE_STARTS, 0)
         if (starts >= MAX_UNSTABLE_STARTS) {
             Log.w(TAG, "skin $id turned off after $starts unstable starts")
-            prefs.edit().remove(KEY_ACTIVE).putInt(KEY_UNSTABLE_STARTS, 0).putBoolean(KEY_TURNED_OFF, true).apply()
+            prefs.edit().remove(KEY_ACTIVE).remove(KEY_LAYERS).putInt(KEY_UNSTABLE_STARTS, 0).putBoolean(KEY_TURNED_OFF, true).apply()
             return null
         }
         // commit, not apply: the count must be on disk before a crash can happen.
         prefs.edit().putInt(KEY_UNSTABLE_STARTS, starts + 1).commit()
-        return load(id)
+        return effective(id, readLayers())
     }
 
-    private val _installed = MutableStateFlow<List<Skin>>(emptyList())
-    val installed: StateFlow<List<Skin>> = _installed.asStateFlow()
+    private fun readLayers(): List<String> =
+        prefs.getString(KEY_LAYERS, null)?.split(',')?.mapNotNull(SkinParser::safeId)?.distinct()?.take(MAX_LAYERS) ?: emptyList()
+
+    /** The skins on, first wins; [layers] other than [id] that can't be read are skipped. */
+    private fun effective(id: String?, layers: List<String>): Skin? {
+        fun skin(key: String) = _installed.value.firstOrNull { it.id == key } ?: load(key)
+        val first = skin(id ?: return null) ?: return null
+        val rest = layers.filter { it != id }.mapNotNull(::skin)
+        if (rest.isEmpty()) return first
+        // A bad combination must not take the skin the user picked down with it.
+        return runCatching { SkinLayers.combine(listOf(first) + rest, ::resolved) }
+            .onFailure { Log.w(TAG, "skins layered on $id unreadable", it) }
+            .getOrDefault(first)
+    }
+
+    private fun resolved(skin: Skin): JsonObject? =
+        read(skin.id)?.let { SkinParser.resolve(it, saved(skin.dir), choice(skin.dir)).root }
+
+    /** Puts [ids] on under the active skin, in this order. */
+    fun setLayers(ids: List<String>) {
+        val clean = ids.mapNotNull(SkinParser::safeId).distinct().filter { it != prefs.getString(KEY_ACTIVE, null) }.take(MAX_LAYERS)
+        prefs.edit().putString(KEY_LAYERS, clean.joinToString(",")).putInt(KEY_UNSTABLE_STARTS, 0).apply()
+        _layers.value = clean
+        _active.value = effective(_active.value?.id, clean)
+    }
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
         _installed.value = root.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
@@ -71,8 +103,11 @@ class SkinStore @Inject constructor(
     }
 
     fun setActive(id: String?) {
-        prefs.edit().putString(KEY_ACTIVE, id).putInt(KEY_UNSTABLE_STARTS, 0).apply()
-        _active.value = id?.let { key -> _installed.value.firstOrNull { it.id == key } ?: load(key) }
+        // Turning every skin off drops the layers too; the newly picked one is not also a layer.
+        val layers = if (id == null) emptyList() else _layers.value - id
+        prefs.edit().putString(KEY_ACTIVE, id).putString(KEY_LAYERS, layers.joinToString(",")).putInt(KEY_UNSTABLE_STARTS, 0).apply()
+        _layers.value = layers
+        _active.value = effective(id, layers)
     }
 
     suspend fun setOption(skinId: String, option: String, on: Boolean) = withContext(Dispatchers.IO) {
@@ -203,7 +238,12 @@ class SkinStore @Inject constructor(
     private fun reload(id: String) {
         val skin = load(id) ?: return
         _installed.update { list -> list.map { if (it.id == id) skin else it } }
-        _active.update { if (it?.id == id) skin else it }
+        refreshActive(id)
+    }
+
+    private fun refreshActive(id: String) {
+        val on = _active.value?.id ?: return
+        if (id == on || id in _layers.value) _active.value = effective(on, _layers.value)
     }
 
     private fun optionKey(skinId: String, option: String) = "option/$skinId/$option"
@@ -229,7 +269,7 @@ class SkinStore @Inject constructor(
             val skin = load(parsed.id) ?: throw IOException("could not read skin ${parsed.id}")
             SkinCodeConsent(context).recheck(skin)
             refresh()
-            if (_active.value?.id == skin.id) _active.value = skin
+            refreshActive(skin.id)
             skin
         } finally {
             incoming.deleteRecursively()
@@ -238,6 +278,7 @@ class SkinStore @Inject constructor(
 
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         if (_active.value?.id == id) setActive(null)
+        if (id in _layers.value) setLayers(_layers.value - id)
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
         forget(optionKey(id, ""))
         forget(settingKey(id, ""))
@@ -253,13 +294,15 @@ class SkinStore @Inject constructor(
             .getOrNull()
     }
 
-    private fun parseInstalled(manifest: File, dir: File, id: String) = SkinParser.parse(
-        manifest.readText(), dir, id,
-        saved = { setting ->
-            prefs.getString(settingKey(dir.name, setting), null)
-                ?.takeIf { !it.startsWith("$USER_DIR/") || File(dir, it).isFile }
-        },
-    ) { option ->
+    private fun parseInstalled(manifest: File, dir: File, id: String) =
+        SkinParser.parse(manifest.readText(), dir, id, saved = saved(dir), choice = choice(dir))
+
+    private fun saved(dir: File): (String) -> String? = { setting ->
+        prefs.getString(settingKey(dir.name, setting), null)
+            ?.takeIf { !it.startsWith("$USER_DIR/") || File(dir, it).isFile }
+    }
+
+    private fun choice(dir: File): (String) -> Boolean? = { option ->
         optionKey(dir.name, option).takeIf(prefs::contains)?.let { prefs.getBoolean(it, true) }
     }
 
@@ -315,6 +358,8 @@ class SkinStore @Inject constructor(
         const val KEY_ACTIVE = "active"
         const val KEY_UNSTABLE_STARTS = "unstable_starts"
         const val KEY_TURNED_OFF = "turned_off_after_crashes"
+        const val KEY_LAYERS = "layers"
+        const val MAX_LAYERS = 8
         const val MAX_UNSTABLE_STARTS = 3
         const val MAX_FILES = 300
         const val MAX_FILE_BYTES = 24L * 1024 * 1024
