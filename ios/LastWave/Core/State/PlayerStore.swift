@@ -477,7 +477,7 @@ public final class PlayerStore {
         pendingClipboardLink = nil
         switch link.kind {
         case .youtubeTrack(let vid):
-            let t = PlayableTrack(id: vid, title: "YouTube Track", artist: "Loading…", videoId: vid)
+            let t = PlayableTrack(title: "YouTube Track", artist: "Loading…", videoId: vid)
             isFullPlayerPresented = true
             playTrack(t, sourceLabel: "Copied Link")
         case .youtubePlaylist(let listId):

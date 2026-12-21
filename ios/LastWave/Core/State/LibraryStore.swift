@@ -143,12 +143,12 @@ public final class LibraryStore {
             let vid = M3UCodec.extractYouTubeVideoId(from: e.url)
             let safeURL = (e.url?.hasPrefix("http") == true && vid == nil) ? e.url : nil
             let t = PlayableTrack(
-                id: vid ?? "m3u_\(idx)_\(HTTPClient.sha1Hex("\(e.artist)|\(e.title)").prefix(8))",
                 title: e.title,
                 artist: e.artist,
-                durationMs: e.durationSeconds > 0 ? Int64(e.durationSeconds) * 1000 : nil,
                 videoId: vid,
-                playbackURL: safeURL
+                internalTrackId: vid == nil ? "m3u_\(idx)_\(HTTPClient.sha1Hex("\(e.artist)|\(e.title)").prefix(8))" : nil,
+                playbackURL: safeURL,
+                durationMs: e.durationSeconds > 0 ? Int64(e.durationSeconds) * 1000 : nil
             )
             tracks.append(t)
         }
