@@ -210,8 +210,8 @@ class SkinStore @Inject constructor(
 
     private fun settingKey(skinId: String, setting: String) = "setting/$skinId/$setting"
 
-    /** Unpacks a skin zip, replacing an installed skin with the same id. */
-    suspend fun import(uri: Uri): Skin = withContext(Dispatchers.IO) {
+    /** Unpacks a skin zip, replacing an installed skin with the same id. Any id but [expectedId] is refused when there is one. */
+    suspend fun import(uri: Uri, expectedId: String? = null): Skin = withContext(Dispatchers.IO) {
         root.mkdirs()
         val incoming = File(root, ".incoming-${System.nanoTime()}")
         try {
@@ -219,6 +219,7 @@ class SkinStore @Inject constructor(
             val skinDir = manifestDir(incoming) ?: throw SkinParser.InvalidSkin("no skin.json in the zip")
             val fallbackId = uri.lastPathSegment?.substringAfterLast('/')?.substringBeforeLast('.') ?: "skin"
             val parsed = SkinParser.parse(File(skinDir, SkinParser.MANIFEST).readText(), skinDir, fallbackId)
+            if (expectedId != null && parsed.id != expectedId) throw SkinParser.InvalidSkin("the skin inside is ${parsed.id}, not $expectedId")
             val target = File(root, parsed.id)
             // A zip never brings hidden folders, so this one holds only what the user picked.
             File(target, USER_DIR).renameTo(File(skinDir, USER_DIR))

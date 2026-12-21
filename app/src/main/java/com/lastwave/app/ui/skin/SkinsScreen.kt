@@ -122,8 +122,9 @@ fun SkinsScreen(
             }
             SkinsViewModel.ImportNotice.TurnedOffAfterCrashes -> context.getString(R.string.skin_turned_off_after_crashes)
         }
-        viewModel.clearNotice()
         snackbar.showSnackbar(message)
+        // After, not before: clearing restarts this effect, which would take the message down at once.
+        viewModel.clearNotice()
     }
 
     pendingDelete?.let { skin ->
@@ -141,6 +142,8 @@ fun SkinsScreen(
             },
         )
     }
+
+    val gallery = skinGallery(installed, snackbar)
 
     Scaffold(
         topBar = {
@@ -171,6 +174,7 @@ fun SkinsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         ) {
+            item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
             item(key = "default") {
                 SkinRow(
                     title = stringResource(R.string.skin_default),
@@ -222,6 +226,7 @@ fun SkinsScreen(
                     )
                 }
             }
+            gallery()
         }
     }
 }
