@@ -85,6 +85,8 @@ data class SkinShaderRef(
     /** Adds a `beat` uniform, 0 to 1 with the music; only the Now Playing page has one. */
     val beat: Boolean = false,
     val uniforms: Map<String, Float> = emptyMap(),
+    /** Drawn instead where a shader that makes its own picture can't run. */
+    val fallback: SkinColor? = null,
 )
 
 data class SkinTheme(
@@ -114,10 +116,12 @@ data class SkinTheme(
     val soundVolume: Float = 0.5f,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
+    /** Runs over covers: live on the skinned player's, still everywhere else. */
+    val coverShader: SkinShaderRef? = null,
 )
 
-/** [TEXT], [IMAGE] and [BOX] only make sense on a free-form page; [SPACER] only in a `layout`. */
-enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX }
+/** [TEXT], [IMAGE], [BOX] and [SHADER] only make sense on a free-form page; [SPACER] only in a `layout`. */
+enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER, VISUALIZER, TEXT, IMAGE, BOX, SHADER }
 
 /** [BEAT] follows the music instead of a clock. */
 enum class SkinLoopType { SPIN, PULSE, FLOAT, SWAY, BLINK, BEAT }
@@ -158,12 +162,14 @@ data class SkinElement(
     val group: String? = null,
     /** Starts out hidden until something toggles its [group]. */
     val hidden: Boolean = false,
+    /** What a [SkinPlayerElement.SHADER] draws; over [image] when there is one. */
+    val shader: SkinShaderRef? = null,
 )
 
 /** Runs [action], or shows and hides the group [toggle]. */
 data class SkinMenuItem(val action: SkinAction? = null, val toggle: String? = null)
 
-enum class SkinBackgroundType { DEFAULT, COLOR, GRADIENT, IMAGE, ARTWORK }
+enum class SkinBackgroundType { DEFAULT, COLOR, GRADIENT, IMAGE, ARTWORK, SHADER }
 
 data class SkinBackground(
     val type: SkinBackgroundType = SkinBackgroundType.DEFAULT,
@@ -174,6 +180,9 @@ data class SkinBackground(
     val image: String? = null,
     val blur: Float = 0f,
     val dim: Float = 0f,
+    val shader: SkinShaderRef? = null,
+    /** Plays over the rest of the background once it is ready. */
+    val media: SkinMedia? = null,
 )
 
 enum class SkinArtworkShape { ROUNDED, SQUARE, CIRCLE }
@@ -193,6 +202,8 @@ data class SkinArtwork(
     /** How much the cover swells with the beat. */
     val beat: Float = 0f,
     val shader: SkinShaderRef? = null,
+    /** Plays over the cover once it is ready. */
+    val media: SkinMedia? = null,
 )
 
 enum class SkinAlign { START, CENTER }

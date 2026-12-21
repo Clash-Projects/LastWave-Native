@@ -252,6 +252,6 @@ class SkinStore @Inject constructor(
         const val MAX_FILES = 300
         const val MAX_FILE_BYTES = 24L * 1024 * 1024
         const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
-        val Kinds = setOf("json", "png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "agsl", "ogg", "wav", "mp3")
+        val Kinds = setOf("json", "png", "jpg", "jpeg", "webp", "gif", "ttf", "otf", "agsl", "ogg", "wav", "mp3", "mp4")
     }
 }

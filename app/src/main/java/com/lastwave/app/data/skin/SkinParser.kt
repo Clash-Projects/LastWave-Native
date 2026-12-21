@@ -127,6 +127,7 @@ object SkinParser {
             } ?: emptyMap(),
             soundVolume = o.float("soundVolume")?.coerceIn(0f, 1f) ?: 0.5f,
             screenShader = shader(o["screenShader"]),
+            coverShader = shader(o["coverShader"]),
         )
     }
 
@@ -212,6 +213,7 @@ object SkinParser {
         "text" -> SkinPlayerElement.TEXT
         "image" -> SkinPlayerElement.IMAGE
         "box" -> SkinPlayerElement.BOX
+        "shader" -> SkinPlayerElement.SHADER
         else -> null
     }
 
@@ -250,6 +252,7 @@ object SkinParser {
             } ?: emptyList(),
             group = o.string("group")?.take(32),
             hidden = o.bool("hidden") ?: false,
+            shader = shader(o["shader"]),
         )
     }
 
@@ -278,6 +281,7 @@ object SkinParser {
             "gradient" -> SkinBackgroundType.GRADIENT
             "image" -> SkinBackgroundType.IMAGE
             "artwork" -> SkinBackgroundType.ARTWORK
+            "shader" -> SkinBackgroundType.SHADER
             else -> SkinBackgroundType.DEFAULT
         }
         return SkinBackground(
@@ -289,6 +293,8 @@ object SkinParser {
             image = o.path("image"),
             blur = o.float("blur")?.coerceIn(0f, 100f) ?: 0f,
             dim = o.float("dim")?.coerceIn(0f, 1f) ?: 0f,
+            shader = shader(o["shader"]),
+            media = o.media(),
         )
     }
 
@@ -306,6 +312,7 @@ object SkinParser {
             frame = o.path("frame"),
             beat = o.float("beat")?.coerceIn(0f, 1f) ?: 0f,
             shader = shader(o["shader"]),
+            media = o.media(),
         )
     }
 
@@ -360,7 +367,7 @@ object SkinParser {
         val uniforms = o?.obj("uniforms")?.entries?.take(16)?.mapNotNull { (key, value) ->
             (value as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }?.let { key.take(32) to it }
         }?.toMap() ?: emptyMap()
-        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, beat = o?.bool("beat") ?: false, uniforms = uniforms)
+        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, beat = o?.bool("beat") ?: false, uniforms = uniforms, fallback = color(o?.string("fallback")))
     }
 
     /** A relative path inside the skin, or null for anything that climbs out of it. */
@@ -371,7 +378,7 @@ object SkinParser {
         return path
     }
 
-    private val FreeOnly = setOf(SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX)
+    private val FreeOnly = setOf(SkinPlayerElement.TEXT, SkinPlayerElement.IMAGE, SkinPlayerElement.BOX, SkinPlayerElement.SHADER)
 
     private val DefaultLayout = listOf(
         SkinPlayerElement.TOP_BAR,

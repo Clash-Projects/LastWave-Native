@@ -840,6 +840,7 @@ internal fun ExpandedPlayer(
             onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
             onCollapse = onCollapse,
             isOpen = isOpen,
+            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
         )
         return
     }
