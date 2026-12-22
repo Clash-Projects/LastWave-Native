@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Som aberto e claro cristalino • detalhe do ar • separação limpa</string>
     <string name="settings_studio_clarity_off">Saída original sem forma</string>
     <string name="settings_canvas_enabled">Tela de Álbum Animada</string>
-    <string name="settings_canvas_enabled_sub">Loops de arte de movimento de streaming de Apple Music, Tidal e comunidade</string>
+    <string name="settings_canvas_enabled_sub">Loops de arte de movimento de streaming de Apple Music e comunidade</string>
     <string name="settings_canvas_full_bleed">Arte em tela cheia</string>
     <string name="settings_canvas_full_bleed_sub">Artes de borda na tela cheia para faixas estáticas e animadas</string>
     <string name="settings_canvas_gradient_blur">Desfoque no gradiente na tela</string>

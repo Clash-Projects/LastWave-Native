@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Suono aperto e cristallino • dettaglio arioso • separazione profonda e pulita</string>
     <string name="settings_studio_clarity_off">Uscita originale, senza elaborazione</string>
     <string name="settings_canvas_enabled">Canvas animato dell\'album</string>
-    <string name="settings_canvas_enabled_sub">Riproduci loop di copertine in movimento da Apple Music, Tidal e dalla community</string>
+    <string name="settings_canvas_enabled_sub">Riproduci loop di copertine in movimento da Apple Music e dalla community</string>
     <string name="settings_canvas_full_bleed">Copertina a schermo intero</string>
     <string name="settings_canvas_full_bleed_sub">Copertina da bordo a bordo per brani statici e animati</string>
     <string name="settings_canvas_gradient_blur">Sfocatura a gradiente sul canvas</string>

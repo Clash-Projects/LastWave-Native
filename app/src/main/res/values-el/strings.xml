@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Κρυστάλλινος ήχος • ευάερα λεπτομέρεια • βαθύς καθαρός διαχωρισμός</string>
     <string name="settings_studio_clarity_off">Αρχική έξοδος χωρίς σχήμα</string>
     <string name="settings_canvas_enabled">Κινούμενο Άλμπουμ Καμβά</string>
-    <string name="settings_canvas_enabled_sub">Μεταδώστε κινούμενα έργα τέχνης βρόχους από την Apple Music, Tidal και κοινότητα</string>
+    <string name="settings_canvas_enabled_sub">Μεταδώστε κινούμενα έργα τέχνης βρόχους από την Apple Music και κοινότητα</string>
     <string name="settings_canvas_full_bleed">Γραφικό Πλήρους Οθόνης</string>
     <string name="settings_canvas_full_bleed_sub">Εργασίες πλήρους οθόνης για στατικές και κινούμενες τροχιές</string>
     <string name="settings_canvas_gradient_blur">Θόλωμα κλίσης σε καμβά</string>

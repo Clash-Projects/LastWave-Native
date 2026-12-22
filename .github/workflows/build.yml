@@ -109,6 +109,7 @@ jobs:
           --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
           --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
           --tests 'com.lastwave.app.data.discover.*'
+          --tests 'com.lastwave.app.data.canvas.*'
           --tests 'com.lastwave.app.data.newreleases.*'
           --tests 'com.lastwave.app.ui.feed.*'
           --tests 'com.lastwave.app.ui.home.*'

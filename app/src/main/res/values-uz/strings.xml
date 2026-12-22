@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristalldek tiniq ochiq ovoz • yengil tafsilotlar • chuqur va toza ajratish</string>
     <string name="settings_studio_clarity_off">Asl ishlov berilmagan chiqish</string>
     <string name="settings_canvas_enabled">Animatsiyali albom Canvas</string>
-    <string name="settings_canvas_enabled_sub">Apple Music, Tidal va hamjamiyatdan harakatlanuvchi muqova sikllarini strim qilish</string>
+    <string name="settings_canvas_enabled_sub">Apple Music va hamjamiyatdan harakatlanuvchi muqova sikllarini strim qilish</string>
     <string name="settings_canvas_full_bleed">To\'liq ekranli muqova</string>
     <string name="settings_canvas_full_bleed_sub">Statik va animatsiyali treklar uchun chetdan chetgacha to\'liq ekranli muqova</string>
     <string name="settings_canvas_gradient_blur">Canvas ustida gradiyent xiralashtirish</string>

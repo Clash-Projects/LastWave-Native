@@ -193,7 +193,7 @@
     <string name="settings_studio_clarity_on">Kristalhelder oop klank • lugtige detail • diep skoon skeiding</string>
     <string name="settings_studio_clarity_off">Oorspronklike ongevormde uitset</string>
     <string name="settings_canvas_enabled">Geanimeerde albumdoek</string>
-    <string name="settings_canvas_enabled_sub">Stroom bewegende kunswerk-lusse vanaf Apple Music, Tidal en die gemeenskap</string>
+    <string name="settings_canvas_enabled_sub">Stroom bewegende kunswerk-lusse vanaf Apple Music en die gemeenskap</string>
     <string name="settings_canvas_full_bleed">Volskermkunswerk</string>
     <string name="settings_canvas_full_bleed_sub">Volskerm rand-tot-rand-kunswerk vir statiese en geanimeerde snitte</string>
     <string name="settings_canvas_gradient_blur">Gradiëntvervaging op doek</string>

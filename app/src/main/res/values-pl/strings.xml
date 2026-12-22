@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Dźwięk otwarty w krysztale przezroczysty • szczegółowość powietrza • głębokie czyste rozdzielenie</string>
     <string name="settings_studio_clarity_off">Oryginalne dane wyjściowe bez kształtu</string>
     <string name="settings_canvas_enabled">Animowane płótno albumu</string>
-    <string name="settings_canvas_enabled_sub">Pętle grafiki strumieni z Apple Music, Tidal i społeczności</string>
+    <string name="settings_canvas_enabled_sub">Pętle grafiki strumieni z Apple Music i społeczności</string>
     <string name="settings_canvas_full_bleed">Grafika pełnoekranowa</string>
     <string name="settings_canvas_full_bleed_sub">Pełnoekranowa grafika od krawędzi do statycznych i animowanych utworów</string>
     <string name="settings_canvas_gradient_blur">Gradientne rozmycie na płótnie</string>

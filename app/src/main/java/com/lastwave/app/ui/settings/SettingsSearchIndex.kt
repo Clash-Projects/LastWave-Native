@@ -1380,9 +1380,9 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "spotify.prefer_canvas",
                     title = "Prefer Spotify Canvas",
-                    subtitle = "Ask Spotify first, before Apple Music, Tidal and community artwork",
+                    subtitle = "Ask Spotify first, before Apple Music and community artwork",
                     keywords = listOf(
-                        "spotify canvas", "prefer", "priority", "first", "apple music", "tidal"
+                        "spotify canvas", "prefer", "priority", "first", "apple music"
                     ),
                     icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

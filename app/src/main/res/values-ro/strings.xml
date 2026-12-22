@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Sunet deschis de cristal • Detaliu de lapte • Separare curată profundă</string>
     <string name="settings_studio_clarity_off">Ieșire originală nemodelată</string>
     <string name="settings_canvas_enabled">Canvas de album animat</string>
-    <string name="settings_canvas_enabled_sub">Stream prin bucle de artă de mișcare din Apple Music, Tidal și comunitate</string>
+    <string name="settings_canvas_enabled_sub">Stream prin bucle de artă de mișcare din Apple Music și comunitate</string>
     <string name="settings_canvas_full_bleed">Artwork ecran complet</string>
     <string name="settings_canvas_full_bleed_sub">Edge-to-edge pe tot ecranul pentru melodii statice și animate</string>
     <string name="settings_canvas_gradient_blur">Blurare Gradient pe pânză</string>

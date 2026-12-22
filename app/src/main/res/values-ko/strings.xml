@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">크리스털처럼 맑고 개방적인 사운드 • 풍부한 디테일 • 깊고 깨끗한 분리</string>
     <string name="settings_studio_clarity_off">원본 무처리 출력</string>
     <string name="settings_canvas_enabled">애니메이션 앨범 캔버스</string>
-    <string name="settings_canvas_enabled_sub">Apple Music, Tidal 및 커뮤니티에서 모션 아트워크 루프 스트리밍</string>
+    <string name="settings_canvas_enabled_sub">Apple Music 및 커뮤니티에서 모션 아트워크 루프 스트리밍</string>
     <string name="settings_canvas_full_bleed">전체 화면 아트워크</string>
     <string name="settings_canvas_full_bleed_sub">정적 및 애니메이션 트랙을 위한 전체 화면 전체 화면 아트웍</string>
     <string name="settings_canvas_gradient_blur">캔버스 그라데이션 블러</string>

@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Кристалічно чисті відкриті звуки • деталь авіакомпанії • глибока чиста сепарація</string>
     <string name="settings_studio_clarity_off">Початковий вихід для нерегулярної форми</string>
     <string name="settings_canvas_enabled">Анімоване полотно з альбому</string>
-    <string name="settings_canvas_enabled_sub">Потік файлу руху від Apple Music, Tidal і спільноти</string>
+    <string name="settings_canvas_enabled_sub">Потік файлу руху від Apple Music і спільноти</string>
     <string name="settings_canvas_full_bleed">Повноекранний живопис</string>
     <string name="settings_canvas_full_bleed_sub">Для статичних та анімованих композицій в повноекранному режимі редагування екрану</string>
     <string name="settings_canvas_gradient_blur">Розмиття градієнта на полотні</string>
