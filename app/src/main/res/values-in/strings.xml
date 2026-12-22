@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Gunakan warna wallpaper</string>
     <string name="settings_dynamic_now_playing">Dinamis Saat Diputar</string>
     <string name="settings_dynamic_now_playing_sub">Sesuaikan sampul</string>
+    <string name="settings_app_font">Font aplikasi</string>
     <string name="settings_app_font_sub">Tampilan khusus di seluruh aplikasi</string>
     <string name="settings_bold_font">\"Gunakan huruf tebal\"</string>
     <string name="settings_bold_font_sub">\"Buat semua huruf jadi kecil, Termasuk lirik\"</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Suara terbuka jernih • detail lapang • pemisahan dalam yang bersih</string>
     <string name="settings_studio_clarity_off">Output asli tanpa proses</string>
     <string name="settings_canvas_enabled">Kanvas Album Animasi</string>
-    <string name="settings_canvas_enabled_sub">Streaming loop karya seni gerak dari Apple Music, Tidal, dan komunitas</string>
+    <string name="settings_canvas_enabled_sub">Streaming loop karya seni gerak dari Apple Music, dan komunitas</string>
     <string name="settings_canvas_full_bleed">Karya Seni Layar Penuh</string>
     <string name="settings_canvas_full_bleed_sub">Karya seni tepi-ke-tepi layar penuh untuk trek statis dan animasi</string>
     <string name="settings_canvas_gradient_blur">\"Gradasi buram pada kanvas\"</string>
