@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Usar as cores do papel de parede</string>
     <string name="settings_dynamic_now_playing">Dinâmica em reprodução</string>
     <string name="settings_dynamic_now_playing_sub">Combinar com a capa</string>
+    <string name="settings_app_font">Fonte do aplicativo</string>
     <string name="settings_app_font_sub">Um visual personalizado no app todo</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Faz com que todo o texto seja mais grosseiro, com que as letras sejam incluídas</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Som aberto cristalino • detalhes arejados • separação profunda e limpa</string>
     <string name="settings_studio_clarity_off">Saída original sem processamento</string>
     <string name="settings_canvas_enabled">Tela de álbum animado</string>
-    <string name="settings_canvas_enabled_sub">Transmita loops de arte em movimento do Apple Music, Tidal e comunidade</string>
+    <string name="settings_canvas_enabled_sub">Transmita loops de arte em movimento do Apple Music e comunidade</string>
     <string name="settings_canvas_full_bleed">Arte em tela cheia</string>
     <string name="settings_canvas_full_bleed_sub">Arte de ponta a ponta em tela cheia para faixas estáticas e animadas</string>
     <string name="settings_canvas_gradient_blur">Desfoque no gradiente na tela</string>
