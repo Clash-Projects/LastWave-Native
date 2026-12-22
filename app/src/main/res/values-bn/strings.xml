@@ -195,7 +195,6 @@
     <string name="settings_studio_clarity_on">স্ফটিক-স্বচ্ছ খোলা শব্দ • বায়বীয় বিবরণ • গভীর পরিষ্কার বিচ্ছেদ</string>
     <string name="settings_studio_clarity_off">আসল আকৃতিবিহীন আউটপুট</string>
     <string name="settings_canvas_enabled">অ্যানিমেটেড অ্যালবাম ক্যানভাস</string>
-    <string name="settings_canvas_enabled_sub">অ্যাপল মিউজিক, টাইডাল এবং সম্প্রদায় থেকে স্ট্রিম মোশন আর্টওয়ার্ক লুপ</string>
     <string name="settings_canvas_full_bleed">ফুল স্ক্রীন আর্টওয়ার্ক</string>
     <string name="settings_canvas_full_bleed_sub">স্ট্যাটিক এবং অ্যানিমেটেড ট্র্যাকের জন্য পূর্ণ স্ক্রীন এজ-টু-এজ আর্টওয়ার্ক</string>
     <string name="settings_canvas_gradient_blur">ক্যানভাসে গ্রেডিয়েন্ট ব্লার</string>
