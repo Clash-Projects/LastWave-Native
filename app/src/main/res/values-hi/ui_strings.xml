@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"एंड्रॉइड देशी हैप्टिक्स"</string>
     <string name="profile_settings_sub" formatted="false">"ऐप प्राथमिकताएं और ऑडियो विकल्प"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"अपने ब्राउज़र में स्वीकृत करें. आप किसी भी समय डिस्कनेक्ट कर सकते हैं - आँकड़े स्थानीय रूप से काम करते रहते हैं।"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal और सामुदायिक कलाकृति से पहले Spotify से पूछें"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music और सामुदायिक कलाकृति से पहले Spotify से पूछें"</string>
     <string name="player_audio_controls" formatted="false">"ऑडियो नियंत्रण"</string>
     <string name="set_automix" formatted="false">"ऑटोमिक्स"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"मिलते-जुलते गाने ऑटोप्ले करें"</string>
