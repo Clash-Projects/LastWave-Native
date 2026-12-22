@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Käytä taustakuvan värejä</string>
     <string name="settings_dynamic_now_playing">Dynaaminen Nyt Soi</string>
     <string name="settings_dynamic_now_playing_sub">Ottelun pelaajan taideteos</string>
+    <string name="settings_app_font">Käytä Sovelluksen Kirjasinta</string>
     <string name="settings_app_font_sub">Mukautettu ulkoasu koko sovelluksen läpi</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Tekee kaiken tekstin paksumman, sanoitukset sisältyvät</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristallinkirkas avoin ääni • ilmava yksityiskohta • syvä puhdas erotus</string>
     <string name="settings_studio_clarity_off">Alkuperäinen muotoilematon ulostulo</string>
     <string name="settings_canvas_enabled">Animoitu Albumin Kanava</string>
-    <string name="settings_canvas_enabled_sub">Stream motion taideteoksia silmukat Apple Music, Tidal ja yhteisö</string>
+    <string name="settings_canvas_enabled_sub">Stream motion taideteoksia silmukat Apple Music ja yhteisö</string>
     <string name="settings_canvas_full_bleed">Koko Näytön Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Koko näytön reunasta reunaan ulottuva taideteos staattisia ja animoituja kappaleita varten</string>
     <string name="settings_canvas_gradient_blur">Liukuva sumennus kankaalle</string>
