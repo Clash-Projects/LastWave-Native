@@ -191,7 +191,6 @@
     <string name="settings_studio_clarity_on">Krystall klar åpen lyd • luftig detalj • ren ren separasjon</string>
     <string name="settings_studio_clarity_off">Opprinnelig uformet utgang</string>
     <string name="settings_canvas_enabled">Animert Album Kanyler</string>
-    <string name="settings_canvas_enabled_sub">Stream motion arts-løkker fra Apple Music, tidevann og andre samfunn</string>
     <string name="settings_canvas_full_bleed">Full skjerm kunstverk</string>
     <string name="settings_canvas_full_bleed_sub">Komplett skjerm-til-kant-grafikk for statiske og animerte spor</string>
     <string name="settings_canvas_gradient_blur">Gradient uskarphet på lerret</string>
