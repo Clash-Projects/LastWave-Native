@@ -20,13 +20,6 @@ private const val MEMORY_CACHE_CAPACITY = 64
 // A failed request looks the same as "no canvas", so a miss is only trusted briefly.
 private const val MISS_TTL_MS = 10L * 60 * 1000
 
-private val collapseSpaceRegex = Regex("\\s+")
-private val titleNoiseRegex = Regex(
-    """\((?:from|official|lyrical|video|audio)[^)]*\)|\[[^]]*]|""" +
-        """\b(?:official (?:video|audio|music video)|lyrical|full song|4k video)\b""",
-    RegexOption.IGNORE_CASE,
-)
-
 @Singleton
 class CanvasRepository @Inject constructor(
     private val okHttpClient: OkHttpClient,
@@ -131,7 +124,7 @@ class CanvasRepository @Inject constructor(
     fun hasResolved(title: String, artist: String, trackId: String? = null): Boolean {
         val (idKey, nameKey) = trackCacheKeys(title, artist, trackId)
         return synchronized(cacheGuard) {
-            (idKey != null && lruCache.containsKey(idKey)) || lruCache.containsKey(nameKey)
+            listOfNotNull(idKey, nameKey).any { lruCache[it]?.satisfies(false) == true }
         }
     }
 
@@ -259,14 +252,5 @@ class CanvasRepository @Inject constructor(
         }
         Log.d(REPO_LOG_TAG, "No canvas from any provider")
         return null
-    }
-
-    private fun stripNoise(raw: String): String {
-        val cleaned = raw
-            .replace(titleNoiseRegex, " ")
-            .substringBefore(" | ")
-            .replace(collapseSpaceRegex, " ")
-            .trim()
-        return cleaned.ifEmpty { raw }
     }
 }

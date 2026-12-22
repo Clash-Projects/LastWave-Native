@@ -22,6 +22,11 @@ private val symbolStripRegex = Regex("[^\\p{L}\\p{M}\\p{N}\\s]")
 // Soundtrack credit, written as (From "Film") or - From "Film" depending on the catalog.
 private val filmCreditRegex = Regex("""\s*[(\[]from\b[^)\]]*[)\]]?|\s+-\s+from\b.*$""", RegexOption.IGNORE_CASE)
 private val spaceCollapseRegex = Regex("\\s+")
+private val titleNoiseRegex = Regex(
+    """\((?:from|official|lyric|video|audio|music video|visuali[sz]er|hd|4k)[^)]*\)|\[[^]]*]|""" +
+        """\b(?:official (?:video|audio|music video)|lyrical|full song|4k video)\b""",
+    RegexOption.IGNORE_CASE,
+)
 private val artistSplitRegex = Regex(
     "(?:\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)",
     RegexOption.IGNORE_CASE,
@@ -65,6 +70,15 @@ internal fun String.normalizeForMatch(): String {
     return spaceCollapseRegex.replace(symbolStripRegex.replace(ascii, " "), " ").trim()
 }
 
+internal fun stripNoise(raw: String): String {
+    val cleaned = raw
+        .replace(titleNoiseRegex, " ")
+        .substringBefore(" | ")
+        .replace(spaceCollapseRegex, " ")
+        .trim()
+    return cleaned.ifEmpty { raw }
+}
+
 internal fun splitArtists(raw: String): List<String> =
     raw.split(artistSplitRegex)
         .mapNotNull { part -> part.normalizeForMatch().takeIf { it.isNotEmpty() } }
@@ -89,9 +103,14 @@ internal fun canvasGet(
     }
 }
 
-internal fun isSameSong(name: String?, artists: List<String>, wantTitle: String, wantArtist: String): Boolean =
-    name != null && sameRecordingTitle(name, wantTitle) &&
+/** [wantTitle] may be a raw video title: radio and lyrics search with it uncleaned. */
+internal fun isSameSong(name: String?, artists: List<String>, wantTitle: String, wantArtist: String): Boolean {
+    if (name == null) return false
+    val artistPrefix = "$wantArtist - "
+    val title = if (wantTitle.startsWith(artistPrefix, ignoreCase = true)) wantTitle.drop(artistPrefix.length) else wantTitle
+    return sameRecordingTitle(name, stripNoise(title)) &&
         (artists.isEmpty() || sameCreditedArtists(wantArtist, artists.joinToString(", ")))
+}
 
 private fun sameCreditedArtists(wantedRaw: String, actualRaw: String): Boolean {
     val wantedList = splitArtists(wantedRaw)

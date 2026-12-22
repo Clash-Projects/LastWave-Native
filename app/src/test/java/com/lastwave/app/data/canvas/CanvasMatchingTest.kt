@@ -140,6 +140,20 @@ class CanvasMatchingTest {
     }
 
     @Test
+    fun testRawVideoTitlesMatchTheSong() {
+        val artists = listOf("The Weeknd")
+        for (raw in listOf(
+            "Blinding Lights (Official Video)",
+            "Blinding Lights (Lyrics)",
+            "Blinding Lights [4K]",
+            "The Weeknd - Blinding Lights (Official Music Video)",
+        )) {
+            assertThat(isSameSong("Blinding Lights", artists, raw, "The Weeknd")).isTrue()
+        }
+        assertThat(isSameSong("Save Your Tears", artists, "Blinding Lights (Official Video)", "The Weeknd")).isFalse()
+    }
+
+    @Test
     fun testFilmAndLongFeatureCreditsAreTheSameSong() {
         assertThat(isSameSong("Kesariya (From \"Brahmastra\")", listOf("Pritam", "Arijit Singh"), "Kesariya", "Pritam, Arijit Singh")).isTrue()
         assertThat(isSameSong("Kesariya - From \"Brahmastra\"", listOf("Pritam"), "Kesariya", "Pritam")).isTrue()
