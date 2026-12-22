@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">שימוש בצבעי הטפט שלך</string>
     <string name="settings_dynamic_now_playing">מתנגן כעת דינמי</string>
     <string name="settings_dynamic_now_playing_sub">התאמה לעטיפת הנגן</string>
+    <string name="settings_app_font">שימוש בגופן האפליקציה</string>
     <string name="settings_app_font_sub">מראה מותאם אישית בכל האפליקציה</string>
     <string name="settings_bold_font">שימוש בגופן מודגש</string>
     <string name="settings_bold_font_sub">הופך את כל הטקסט לעבה יותר, כולל מילות השיר</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">צליל פתוח וצלול כבדולח • פירוט אוורירי • הפרדה עמוקה ונקייה</string>
     <string name="settings_studio_clarity_off">פלט מקורי ללא עיבוד</string>
     <string name="settings_canvas_enabled">Canvas אלבום מונפש</string>
-    <string name="settings_canvas_enabled_sub">הזרמת לולאות עטיפה מונפשות מ-Apple Music, Tidal והקהילה</string>
+    <string name="settings_canvas_enabled_sub">הזרמת לולאות עטיפה מונפשות מ-Apple Music והקהילה</string>
     <string name="settings_canvas_full_bleed">עטיפה במסך מלא</string>
     <string name="settings_canvas_full_bleed_sub">עטיפה במסך מלא מקצה לקצה לרצועות סטטיות ומונפשות</string>
     <string name="settings_canvas_gradient_blur">טשטוש הדרגתי על Canvas</string>
