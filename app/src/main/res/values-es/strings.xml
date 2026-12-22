@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Usar los colores del fondo de pantalla</string>
     <string name="settings_dynamic_now_playing">En reproducción dinámico</string>
     <string name="settings_dynamic_now_playing_sub">Combinar reproductor con la carátula</string>
+    <string name="settings_app_font">Fuente de la aplicación</string>
     <string name="settings_app_font_sub">Un aspecto personalizado en toda la app</string>
     <string name="settings_bold_font">Usar fuente en negrita</string>
     <string name="settings_bold_font_sub">Engrosa todo el texto, incluidas las letras</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Sonido abierto cristalino • detalle aéreo • separación profunda y limpia</string>
     <string name="settings_studio_clarity_off">Salida original sin procesar</string>
     <string name="settings_canvas_enabled">Lienzo de álbum animado</string>
-    <string name="settings_canvas_enabled_sub">Transmita bucles de arte en movimiento de Apple Music, Tidal y la red</string>
+    <string name="settings_canvas_enabled_sub">Transmita bucles de arte en movimiento de Apple Music y la red</string>
     <string name="settings_canvas_full_bleed">Ilustraciones en pantalla completa</string>
     <string name="settings_canvas_full_bleed_sub">Ilustraciones de borde a borde en pantalla completa para pistas estáticas y animadas</string>
     <string name="settings_canvas_gradient_blur">Desenfoque degradado en el lienzo</string>
