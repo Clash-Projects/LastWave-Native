@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Dùng màu từ hình nền của bạn</string>
     <string name="settings_dynamic_now_playing">Đang phát động</string>
     <string name="settings_dynamic_now_playing_sub">Khớp màu với ảnh bìa trình phát</string>
+    <string name="settings_app_font">Dùng phông chữ của ứng dụng</string>
     <string name="settings_app_font_sub">Diện mạo riêng trên toàn bộ ứng dụng</string>
     <string name="settings_bold_font">Dùng phông chữ đậm</string>
     <string name="settings_bold_font_sub">Làm tất cả chữ dày hơn, bao gồm cả lời bài hát</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Âm thanh trong trẻo, thoáng đãng • chi tiết rõ • tách lớp sâu và sạch</string>
     <string name="settings_studio_clarity_off">Đầu ra gốc, không xử lý</string>
     <string name="settings_canvas_enabled">Canvas album chuyển động</string>
-    <string name="settings_canvas_enabled_sub">Phát ảnh bìa chuyển động lặp từ Apple Music, Tidal và cộng đồng</string>
+    <string name="settings_canvas_enabled_sub">Phát ảnh bìa chuyển động lặp từ Apple Music và cộng đồng</string>
     <string name="settings_canvas_full_bleed">Ảnh bìa toàn màn hình</string>
     <string name="settings_canvas_full_bleed_sub">Ảnh bìa tràn viền toàn màn hình cho bài tĩnh và bài chuyển động</string>
     <string name="settings_canvas_gradient_blur">Làm mờ chuyển sắc trên canvas</string>
