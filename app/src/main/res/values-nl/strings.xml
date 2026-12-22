@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Gebruik de kleuren van je achtergrond</string>
     <string name="settings_dynamic_now_playing">Dynamische nu spelen</string>
     <string name="settings_dynamic_now_playing_sub">Wedstrijd speler artwork</string>
+    <string name="settings_app_font">Toepassing lettertype gebruiken</string>
     <string name="settings_app_font_sub">Een aangepaste kijk op de hele app</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Maakt alle tekst dikker, inclusief songteksten</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristal-duidelijk open geluid • lucht detail • diepe scheiding</string>
     <string name="settings_studio_clarity_off">Originele ongevormige uitvoer</string>
     <string name="settings_canvas_enabled">Geanimeerd Album Canvas</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork lussen van Apple Music, Tidal en community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork lussen van Apple Music en community</string>
     <string name="settings_canvas_full_bleed">Volledig Scherm Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Volledig scherm van rand-rand bestanden voor statische en geanimeerde tracks</string>
     <string name="settings_canvas_gradient_blur">Kleurovergang vervaging op canvas</string>
