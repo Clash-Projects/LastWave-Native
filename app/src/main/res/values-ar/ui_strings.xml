@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"الاهتزاز الأصلي في اندرويد"</string>
     <string name="profile_settings_sub" formatted="false">"تفضيلات التطبيق وخيارات الصوت"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"وافق في متصفحك. يمكنك قطع الاتصال في أي وقت — تستمر الإحصائيات بالعمل محليًا."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"اسأل سبوتيفاي أولًا، قبل Apple Music و Tidal وصور الأغلفة المجتمعية"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"اسأل سبوتيفاي أولًا، قبل Apple Music وصور الأغلفة المجتمعية"</string>
     <string name="player_audio_controls" formatted="false">"عناصر التحكم في الصوت"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"تشغيل أغانٍ مشابهة تلقائيًا"</string>
