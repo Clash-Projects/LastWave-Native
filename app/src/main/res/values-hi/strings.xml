@@ -191,7 +191,6 @@
     <string name="settings_studio_clarity_on">क्रिस्टल-स्पष्ट खुली ध्वनि • हवादार विवरण • गहरा साफ़ पृथक्करण</string>
     <string name="settings_studio_clarity_off">मूल असंसाधित आउटपुट</string>
     <string name="settings_canvas_enabled">एनिमेटेड एल्बम कैनवास</string>
-    <string name="settings_canvas_enabled_sub">एप्पल म्यूजिक, टाइडल और नेटवर्क से मोशन आर्ट लूप स्ट्रीम करें</string>
     <string name="settings_canvas_full_bleed">पूर्ण स्क्रीन कलाकृति</string>
     <string name="settings_canvas_full_bleed_sub">स्थिर और एनिमेटेड ट्रैक के लिए पूर्ण स्क्रीन किनारे से किनारे तक कलाकृति</string>
     <string name="settings_canvas_gradient_blur">कैनवास पर ग्रेडिएंट ब्लर</string>
