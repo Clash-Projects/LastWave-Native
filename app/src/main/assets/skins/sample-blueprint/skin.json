@@ -1,0 +1,52 @@
+{
+  "format": 1,
+  "id": "sample-blueprint",
+  "name": "Blueprint",
+  "author": "LastWave",
+  "version": "1.0",
+  "description": "The song drawn up as a plan: a white-line cover on a blue grid, with every part labelled and measured",
+  "preview": "preview.png",
+
+  "theme": {
+    "colors": {
+      "dark": { "background": "#0B2A52", "surface": "#0B2A52", "container": "#123766", "ink": "#E8F1FF", "muted": "#9DB7DA", "accent": "#FFFFFF", "onAccent": "#0B2A52", "line": "#2D5A92" },
+      "light": { "background": "#EAF2FC", "surface": "#EAF2FC", "container": "#D9E6F7", "ink": "#0B2A52", "muted": "#43638C", "accent": "#1F5FB4", "onAccent": "#FFFFFF", "line": "#A9C3E4" }
+    },
+    "corners": "square",
+    "glass": false,
+    "motion": "cut"
+  },
+
+  "player": {
+    "background": { "type": "color", "color": "#0B2A52" },
+    "backgroundShader": { "file": "shaders/grid.agsl" },
+    "foreground": "#E8F1FF",
+    "accent": "#FFFFFF",
+    "artwork": { "shape": "square", "borderWidth": 2, "borderColor": "#E8F1FF" },
+    "elements": [
+      { "type": "text", "x": 0.14, "y": 0.05, "text": "CLOSE", "textSize": 13, "action": "collapse" },
+      { "type": "text", "x": 0.5, "y": 0.05, "text": "SHEET {index} / {count}", "textSize": 12, "alpha": 0.7 },
+      { "type": "text", "x": 0.86, "y": 0.05, "text": "LYRICS", "textSize": 13, "action": "lyrics" },
+
+      { "type": "text", "x": 0.5, "y": 0.1, "text": "|<-------- {duration} -------->|", "textSize": 12, "alpha": 0.7 },
+      { "type": "artwork", "x": 0.5, "y": 0.32, "width": 0.7 },
+      { "type": "text", "x": 0.5, "y": 0.555, "text": "FIG. 1  COVER", "textSize": 11, "alpha": 0.7 },
+
+      { "type": "text", "x": 0.5, "y": 0.61, "width": 0.84, "align": "start", "text": "TITLE", "textSize": 10, "alpha": 0.6 },
+      { "type": "text", "x": 0.5, "y": 0.645, "width": 0.84, "height": 0.05, "align": "start", "text": "{title}", "textSize": 24, "bold": true },
+      { "type": "text", "x": 0.29, "y": 0.7, "width": 0.42, "align": "start", "text": "ARTIST", "textSize": 10, "alpha": 0.6 },
+      { "type": "text", "x": 0.29, "y": 0.73, "width": 0.42, "align": "start", "text": "{artist}", "textSize": 15 },
+      { "type": "text", "x": 0.71, "y": 0.7, "width": 0.42, "align": "start", "text": "AT", "textSize": 10, "alpha": 0.6 },
+      { "type": "text", "x": 0.71, "y": 0.73, "width": 0.42, "align": "start", "text": "{time}", "textSize": 15 },
+
+      { "type": "seekbar", "x": 0.5, "y": 0.82, "width": 0.84 },
+      { "type": "button", "x": 0.2, "y": 0.92, "action": "shuffle" },
+      { "type": "button", "x": 0.35, "y": 0.92, "action": "previous" },
+      { "type": "button", "x": 0.5, "y": 0.92, "action": "play", "size": 64 },
+      { "type": "button", "x": 0.65, "y": 0.92, "action": "next" },
+      { "type": "button", "x": 0.8, "y": 0.92, "action": "repeat" }
+    ]
+  },
+
+  "miniPlayer": { "height": 56, "corner": 0, "borderWidth": 1, "artworkShape": "square" }
+}

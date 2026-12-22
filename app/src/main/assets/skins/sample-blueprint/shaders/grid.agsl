@@ -1,0 +1,14 @@
+uniform shader content;
+uniform float2 resolution;
+
+// Drafting paper: fine lines every few millimetres, a stronger one every fifth.
+half4 main(float2 p) {
+    half4 c = content.eval(p);
+    float cell = resolution.x / 30.0;
+    float2 g = abs(fract(p / cell + 0.5) - 0.5) * cell;
+    float2 G = abs(fract(p / (cell * 5.0) + 0.5) - 0.5) * cell * 5.0;
+    float fine = 1.0 - smoothstep(0.0, 1.2, min(g.x, g.y));
+    float bold = 1.0 - smoothstep(0.0, 1.6, min(G.x, G.y));
+    float line = max(fine * 0.12, bold * 0.28);
+    return half4(mix(c.rgb, half3(0.91, 0.95, 1.0), half(line)), c.a);
+}

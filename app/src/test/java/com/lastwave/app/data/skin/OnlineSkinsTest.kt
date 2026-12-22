@@ -129,9 +129,9 @@ class OnlineSkinsTest {
 
     // An entry exactly as the plugins repository's CI writes it, extra keys included.
     @Test fun readsThePluginRepositorysEntries() {
-        val text = """[{"id": "sample-clock", "name": "Clock", "author": "LastWave", "version": "1.0", "description": "A clock hand that sweeps the song and swells with the beat, drawn by the skin's own code", "download": "https://github.com/Clash-Projects/LastWaveNative-Plugins/releases/download/lwp/sample-clock-1.0-f3304ed54b32.lwp", "sha256": "f3304ed54b328a88c25d497c7b6a4b1cbba25bfddc9f348814eceaa9a1038051", "size": 2124, "format": 1, "code": true}]"""
+        val text = """[{"id": "sample-lissajous", "name": "Lissajous", "author": "LastWave", "version": "1.0", "description": "A looping curve whose shape is picked by each song and swells with the beat, drawn by the skin's own code", "download": "https://github.com/Clash-Projects/LastWaveNative-Plugins/releases/download/lwp/sample-lissajous-1.0-d66529c4142e.lwp", "sha256": "d66529c4142ee4c9c3e4516be7ed20bd9988b417599c58765d2a574a37a56c6f", "size": 2422, "format": 1, "code": true}]"""
         val skin = OnlineSkins.parse(text).single()
-        assertThat(skin.id).isEqualTo("sample-clock")
+        assertThat(skin.id).isEqualTo("sample-lissajous")
         assertThat(skin.download.encodedPath).endsWith(".lwp")
     }
 }
