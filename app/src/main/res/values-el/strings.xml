@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Χρησιμοποιήστε τα χρώματα της ταπετσαρίας σας</string>
     <string name="settings_dynamic_now_playing">Δυναμική Τώρα Παίζει</string>
     <string name="settings_dynamic_now_playing_sub">Ταίριασμα εξώφυλλο παίκτη</string>
+    <string name="settings_app_font">Χρήση Γραμματοσειράς Εφαρμογής</string>
     <string name="settings_app_font_sub">Μια προσαρμοσμένη εμφάνιση σε ολόκληρη την εφαρμογή</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Κάνει όλο το κείμενο παχύτερο, συμπεριλαμβανόμενους στίχους</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Κρυστάλλινος ήχος • ευάερα λεπτομέρεια • βαθύς καθαρός διαχωρισμός</string>
     <string name="settings_studio_clarity_off">Αρχική έξοδος χωρίς σχήμα</string>
     <string name="settings_canvas_enabled">Κινούμενο Άλμπουμ Καμβά</string>
-    <string name="settings_canvas_enabled_sub">Μεταδώστε κινούμενα έργα τέχνης βρόχους από την Apple Music, Tidal και κοινότητα</string>
+    <string name="settings_canvas_enabled_sub">Μεταδώστε κινούμενα έργα τέχνης βρόχους από την Apple Music και κοινότητα</string>
     <string name="settings_canvas_full_bleed">Γραφικό Πλήρους Οθόνης</string>
     <string name="settings_canvas_full_bleed_sub">Εργασίες πλήρους οθόνης για στατικές και κινούμενες τροχιές</string>
     <string name="settings_canvas_gradient_blur">Θόλωμα κλίσης σε καμβά</string>
