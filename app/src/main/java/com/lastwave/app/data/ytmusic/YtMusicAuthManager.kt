@@ -105,15 +105,49 @@ class YtMusicAuthManager @Inject constructor(
     suspend fun updateAccountIdentity(accountName: String, channelHandle: String?, photoUrl: String?) {
         val current = connection.value
         if (!current.isConnected) return
-        // A display-identity refresh must never reset the selected channel.
-        preferences.saveConnection(
-            current.cookies,
-            accountName,
-            channelHandle,
-            photoUrl,
+        val name = accountName.ifBlank { return }
+        _connection.value = current.copy(
+            accountName = name,
+            channelHandle = channelHandle,
+            photoUrl = photoUrl,
+        )
+        // Reuse atomic identity+channel write so timestamps and syncEnabled stay untouched.
+        preferences.saveChannelSelection(
             onBehalfOfUser = current.onBehalfOfUser,
             authUserIndex = current.authUserIndex,
+            accountName = name,
+            channelHandle = channelHandle,
+            photoUrl = photoUrl,
             pageId = current.pageId,
+        )
+    }
+
+    /** Optimistically switches the active channel and persists it atomically. */
+    suspend fun selectChannel(
+        onBehalfOfUser: String?,
+        authUserIndex: Int?,
+        accountName: String,
+        channelHandle: String?,
+        photoUrl: String?,
+        pageId: String = "",
+    ) {
+        val current = connection.value
+        if (!current.isConnected) return
+        _connection.value = current.copy(
+            onBehalfOfUser = onBehalfOfUser?.takeIf { it.isNotBlank() },
+            authUserIndex = authUserIndex,
+            accountName = accountName,
+            channelHandle = channelHandle,
+            photoUrl = photoUrl,
+            pageId = pageId,
+        )
+        preferences.saveChannelSelection(
+            onBehalfOfUser = onBehalfOfUser,
+            authUserIndex = authUserIndex,
+            accountName = accountName,
+            channelHandle = channelHandle,
+            photoUrl = photoUrl,
+            pageId = pageId,
         )
     }
 
@@ -140,65 +174,93 @@ class YtMusicAuthManager @Inject constructor(
     /**
      * Attempts to read updated session cookies from Android's system CookieManager.
      * If valid credentials are found and differ from the active connection,
-     * updates the connection in preferences automatically.
-     * Returns true if fresh cookies were found and saved.
+     * updates only the cookies in memory and preferences (preserving channel,
+     * connectedAtMillis, and syncEnabled). Returns true if fresh cookies were saved.
      */
-    suspend fun refreshCookiesFromCookieManager(): Boolean = withContext(Dispatchers.IO) {
-        val current = connection.value
-        if (!current.isConnected) return@withContext false
+    suspend fun refreshCookiesFromCookieManager(): Boolean =
+        refreshCookiesForAccount(connection.value) != null
 
+    /** Refreshes cookies only if [expected] is still the active connection. */
+    suspend fun refreshCookiesForAccount(expected: YtConnection): YtConnection? = withContext(Dispatchers.IO) {
+        if (!expected.isConnected || connection.value != expected) return@withContext null
         try {
-            val cm = CookieManager.getInstance()
-            cm.flush()
-            val domains = listOf(
-                "https://music.youtube.com",
-                "https://www.youtube.com",
-                "https://accounts.google.com",
-                "https://youtube.com",
-            )
-            val combined = domains.mapNotNull { cm.getCookie(it)?.takeIf(String::isNotBlank) }
-                .joinToString("; ")
-            if (combined.isBlank()) return@withContext false
-            val cookies = parseCookieHeader(combined)
-            val hasSapisid = cookies.containsKey("SAPISID") || cookies.containsKey(COOKIE_SAPISID_PRIMARY) || cookies.containsKey("APISID")
-            val hasSid = cookies.containsKey("SID") || cookies.containsKey("__Secure-3PSID")
-            if (!hasSapisid || !hasSid) return@withContext false
-
-            if (current.cookies == cookies) return@withContext false
-
-            preferences.saveConnection(
-                cookies = cookies,
-                accountName = current.accountName.ifBlank { "Google account" },
-                channelHandle = current.channelHandle,
-                photoUrl = current.photoUrl,
-                onBehalfOfUser = current.onBehalfOfUser,
-                authUserIndex = current.authUserIndex,
-                pageId = current.pageId,
-            )
+            val raw = readYouTubeSessionCookies() ?: return@withContext null
+            val cookies = parseCookieHeader(raw)
+            if (!hasRequiredSessionTokens(cookies) || expected.cookies == cookies) return@withContext null
+            // Re-check before mutating so a sign-out or channel switch during flush wins.
+            if (connection.value != expected) return@withContext null
+            val updated = expected.copy(cookies = cookies)
+            _connection.value = updated
+            preferences.saveRefreshedCookies(cookies)
             Log.i(TAG, "Auto-refreshed YouTube Music session cookies from CookieManager")
-            true
+            updated
         } catch (e: Throwable) {
             Log.w(TAG, "Could not auto-refresh cookies from CookieManager", e)
-            false
+            null
         }
     }
 
+    companion object {
+        private const val TAG = "YtMusicAuthManager"
+        const val PLACEHOLDER_ACCOUNT_NAME = "Google account"
+        private const val COOKIE_SAPISID_PRIMARY = "__Secure-3PAPISID"
+        private const val AUTH_ORIGIN = "https://music.youtube.com"
+        // Lowest -> highest precedence so music.youtube.com cookies always win over accounts/youtube.com.
+        internal val YOUTUBE_COOKIE_DOMAINS = listOf(
+            "https://youtube.com",
+            "https://accounts.google.com",
+            "https://www.youtube.com",
+            "https://music.youtube.com",
+        )
 
-    private fun parseCookieHeader(raw: String): Map<String, String> =
-        raw.split(';')
-            .mapNotNull { pair ->
-                val idx = pair.indexOf('=')
-                if (idx <= 0) null else {
-                    val name = pair.substring(0, idx).trim()
-                    val value = pair.substring(idx + 1).trim()
-                    if (name.isBlank() || value.isBlank()) null else name to value
+        fun isMusicYouTubeUrl(url: String?): Boolean {
+            if (url.isNullOrBlank()) return false
+            return runCatching {
+                java.net.URI(url).host?.equals("music.youtube.com", ignoreCase = true) == true
+            }.getOrDefault(false)
+        }
+
+        fun hasRequiredSessionTokens(cookies: Map<String, String>): Boolean {
+            val hasSapisid = cookies.containsKey("SAPISID") ||
+                cookies.containsKey(COOKIE_SAPISID_PRIMARY) ||
+                cookies.containsKey("APISID")
+            val hasSid = cookies.containsKey("SID") || cookies.containsKey("__Secure-3PSID")
+            return hasSapisid && hasSid
+        }
+
+        fun hasRequiredSessionTokens(raw: String?): Boolean =
+            !raw.isNullOrBlank() && hasRequiredSessionTokens(parseCookieHeader(raw))
+
+        fun parseCookieHeader(raw: String): Map<String, String> =
+            raw.split(';')
+                .mapNotNull { pair ->
+                    val idx = pair.indexOf('=')
+                    if (idx <= 0) null else {
+                        val name = pair.substring(0, idx).trim()
+                        val value = pair.substring(idx + 1).trim()
+                        if (name.isBlank() || value.isBlank()) null else name to value
+                    }
                 }
-            }
-            .toMap()
+                .toMap()
 
-    private companion object {
-        const val TAG = "YtMusicAuthManager"
-        const val COOKIE_SAPISID_PRIMARY = "__Secure-3PAPISID"
-        const val AUTH_ORIGIN = "https://music.youtube.com"
+        internal fun mergeCookiesByPrecedence(domainCookies: List<String?>): Map<String, String> {
+            val merged = linkedMapOf<String, String>()
+            for (raw in domainCookies) {
+                if (raw.isNullOrBlank()) continue
+                parseCookieHeader(raw).forEach { (name, value) -> merged[name] = value }
+            }
+            return merged
+        }
+
+        fun readYouTubeSessionCookies(): String? = try {
+            val cm = CookieManager.getInstance()
+            cm.flush()
+            val merged = mergeCookiesByPrecedence(YOUTUBE_COOKIE_DOMAINS.map { cm.getCookie(it) })
+            if (merged.isEmpty()) null else merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
+        } catch (_: Exception) {
+            null
+        } catch (_: LinkageError) {
+            null
+        }
     }
 }

@@ -76,6 +76,7 @@ import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 fun FeedPlaylistDetailScreen(
     playlistId: String,
     onBack: () -> Unit,
+    onOpenYouTubeLogin: () -> Unit = {},
     viewModel: FeedPlaylistDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -91,6 +92,15 @@ fun FeedPlaylistDetailScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         val playlist = (state as? FeedPlaylistDetailUiState.Success)?.playlist
+        val headerTitle = when (val current = state) {
+            is FeedPlaylistDetailUiState.Success -> current.playlist.title.takeIf(String::isNotBlank) ?: "Playlist"
+            is FeedPlaylistDetailUiState.Empty -> current.title
+            else -> when (playlistId) {
+                "yt_liked" -> "Liked on YouTube"
+                "yt_recent" -> "YouTube Music History"
+                else -> "Playlist"
+            }
+        }
         GlassHeaderLayout(
             modifier = Modifier
                 .fillMaxSize()
@@ -99,7 +109,7 @@ fun FeedPlaylistDetailScreen(
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = playlist?.title?.takeIf(String::isNotBlank) ?: "Playlist",
+            title = headerTitle,
             subtitle = playlist?.author ?: "YouTube Music",
             onBack = onBack,
         )
@@ -110,6 +120,41 @@ fun FeedPlaylistDetailScreen(
             FeedPlaylistDetailUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     ExpressiveLoadingIndicator(message = stringResource(R.string.fpd_opening))
+                }
+            }
+
+            is FeedPlaylistDetailUiState.Empty -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MusicNote,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(44.dp),
+                    )
+                    Spacer(Modifier.height(16.dp))
+                    Text(
+                        text = current.message,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(18.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (current.isAuthExpired) {
+                            Button(onClick = onOpenYouTubeLogin) {
+                                Text("Sign in")
+                            }
+                        }
+                        FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
+                            Text(stringResource(R.string.fpd_retry))
+                        }
+                    }
                 }
             }
 
@@ -135,8 +180,15 @@ fun FeedPlaylistDetailScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(Modifier.height(18.dp))
-                    FilledTonalButton(onClick = { viewModel.load(playlistId) }) {
-                        Text(stringResource(R.string.fpd_retry))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (current.isAuthExpired) {
+                            Button(onClick = onOpenYouTubeLogin) {
+                                Text("Sign in")
+                            }
+                        }
+                        FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
+                            Text(stringResource(R.string.fpd_retry))
+                        }
                     }
                 }
             }
@@ -148,8 +200,22 @@ fun FeedPlaylistDetailScreen(
                     Text(stringResource(R.string.fpd_loading_more), modifier = Modifier.padding(horizontal = 16.dp))
                 }
                 if (current.loadError != null) {
-                    FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
-                        Text(stringResource(if (current.playlist.isComplete) R.string.fpd_retry else R.string.fpd_incomplete))
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (current.isAuthExpired) {
+                            Button(onClick = onOpenYouTubeLogin) {
+                                Text("Sign in")
+                            }
+                        }
+                        FilledTonalButton(onClick = { viewModel.load(playlistId, force = true) }) {
+                            Text(
+                                if (current.playlist.isComplete) stringResource(R.string.fpd_retry)
+                                else stringResource(R.string.fpd_incomplete),
+                            )
+                        }
                     }
                 }
                 PlaylistContent(

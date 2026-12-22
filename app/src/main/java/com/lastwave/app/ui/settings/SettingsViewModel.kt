@@ -140,6 +140,8 @@ class SettingsViewModel @Inject constructor(
     private val phoneWearableBridge: dagger.Lazy<com.lastwave.app.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
+    private val feedRepository: com.lastwave.app.data.feed.FeedRepository,
+    private val applicationScope: kotlinx.coroutines.CoroutineScope,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
@@ -1554,35 +1556,33 @@ class SettingsViewModel @Inject constructor(
 
     fun connectWithCookies(rawText: String, onComplete: ((Boolean, String?) -> Unit)? = null) {
         viewModelScope.launch {
-            val normalized = try {
-                com.lastwave.app.data.ytmusic.CookieNormalizer.normalize(rawText)
-            } catch (e: Exception) {
-                onComplete?.invoke(false, e.message ?: "Invalid cookies. Make sure SAPISID is present.")
-                return@launch
-            }
             try {
-                ytAuthManager.connect(normalized, "", null, null)
-                kotlinx.coroutines.withTimeoutOrNull(4_000L) { ytAuthManager.awaitLoadedConnection() }
-                runCatching { sessionPreferences.exitGuestMode() }
-                var info: com.lastwave.app.data.music.YtAccountInfo? = null
-                for ((attempt, waitMs) in longArrayOf(0L, 1_200L, 2_500L, 4_000L).withIndex()) {
-                    if (waitMs > 0L) kotlinx.coroutines.delay(waitMs)
-                    info = runCatching { innerTube.fetchAccountInfo() }.getOrNull()
-                    if (info != null) break
+                when (
+                    val outcome = com.lastwave.app.data.ytmusic.verifyAndConnectYouTubeAccount(
+                        rawCookieHeader = rawText,
+                        ytAuthManager = ytAuthManager,
+                        innerTube = innerTube,
+                        sessionPreferences = sessionPreferences,
+                        libraryManager = ytMusicLibraryManager,
+                        syncManager = ytMusicSyncManager,
+                        tasteProfileProvider = tasteProfileProvider,
+                        feedRepository = feedRepository,
+                        applicationScope = applicationScope,
+                        readFreshCookies = null,
+                    )
+                ) {
+                    is com.lastwave.app.data.ytmusic.YtConnectOutcome.Connected -> {
+                        _uiState.update { it.copy(toastMessage = "Connected as ${outcome.info.accountName}") }
+                        onComplete?.invoke(true, null)
+                    }
+                    is com.lastwave.app.data.ytmusic.YtConnectOutcome.Failed -> {
+                        onComplete?.invoke(false, outcome.failure.message)
+                    }
                 }
-                val displayName = info?.accountName?.takeIf { it.isNotBlank() } ?: "Google account"
-                if (info != null) {
-                    ytAuthManager.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)
-                }
-                viewModelScope.launch {
-                    runCatching { ytMusicSyncManager.syncNow("connected") }
-                }
-                _uiState.update { it.copy(toastMessage = "Connected as $displayName") }
-                onComplete?.invoke(true, null)
             } catch (cancellation: CancellationException) {
                 throw cancellation
-            } catch (e: Exception) {
-                onComplete?.invoke(false, e.localizedMessage ?: e.message ?: "Connection failed")
+            } catch (_: Exception) {
+                onComplete?.invoke(false, "Couldn't verify your YouTube Music session. Please try again.")
             }
         }
     }
@@ -1591,6 +1591,8 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("disconnect YouTube Music") {
             ytMusicPreferences.setSyncEnabled(false)
             _ytChannels.value = emptyList()
+            feedRepository.clearAccountCache()
+            tasteProfileProvider.invalidate()
             ytAuthManager.signOut()
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_yt_off)) }
         }
@@ -1667,18 +1669,22 @@ class SettingsViewModel @Inject constructor(
      */
     fun selectYtChannel(channel: com.lastwave.app.data.music.YtChannelOption) {
         launchSettingsAction("switch YouTube channel") {
-            ytMusicPreferences.saveChannelSelection(
-                channel.channelId,
-                channel.authUserIndex,
-                channel.accountName,
-                channel.channelHandle,
-                channel.photoUrl,
-                channel.pageId,
+            feedRepository.clearAccountCache()
+            tasteProfileProvider.invalidate()
+            ytAuthManager.selectChannel(
+                onBehalfOfUser = channel.channelId,
+                authUserIndex = channel.authUserIndex,
+                accountName = channel.accountName,
+                channelHandle = channel.channelHandle,
+                photoUrl = channel.photoUrl,
+                pageId = channel.pageId,
             )
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_yt_switched, channel.accountName)) }
-            runCatching { ytMusicLibraryManager.refresh() }
-            if (ytSyncEnabled.value) {
-                runCatching { ytMusicSyncManager.syncNow("channel_switch") }
+            applicationScope.launch {
+                runCatching { ytMusicLibraryManager.refresh() }
+                if (ytSyncEnabled.value) {
+                    runCatching { ytMusicSyncManager.syncNow("channel_switch") }
+                }
             }
         }
     }

@@ -1,0 +1,508 @@
+package com.lastwave.app.data.ytmusic
+
+import android.app.Application
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.feed.FeedRepository
+import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.TasteProfileProvider
+import com.lastwave.app.data.local.MiscSettings
+import com.lastwave.app.data.local.SessionPreferences
+import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.music.HomePage
+import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.music.YouTubePlaylistSummary
+import com.lastwave.app.data.music.YtAccountInfo
+import com.lastwave.app.data.music.YtFetchResult
+import com.lastwave.app.data.music.YtMusicTasteSignals
+import com.lastwave.app.data.music.YtSyncFailureKind
+import com.lastwave.app.data.music.fetchLikedSongsResultImpl
+import com.lastwave.app.data.music.parseAccountInfoResponse
+import com.lastwave.app.data.music.parseHistoryTracksResponse
+import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
+import com.lastwave.app.data.playlist.PlaylistImportManager
+import com.lastwave.app.data.playlist.PlaylistRepository
+import com.lastwave.app.data.playlist.SavedPlaylist
+import com.lastwave.app.data.podcast.PodcastRepository
+import com.lastwave.app.data.recommend.RecommendationRepository
+import com.lastwave.app.data.repository.HomeRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.spyk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], manifest = Config.NONE, application = Application::class)
+class YtMusicAccountSyncTest {
+
+    private fun json(raw: String): JsonObject = Json.parseToJsonElement(raw).jsonObject
+
+    private fun realApi(auth: YtMusicAuthManager = mockk(relaxed = true)): InnerTubeMusicApi {
+        val context = RuntimeEnvironment.getApplication()
+        val settings = mockk<SettingsPreferences>(relaxed = true)
+        every { settings.readLanguageTagSync() } returns "en"
+        return spyk(
+            InnerTubeMusicApi(
+                http = okhttp3.OkHttpClient(),
+                innerTubeXExtractor = mockk(relaxed = true),
+                ytAuth = auth,
+                settingsPreferences = settings,
+                appContext = context,
+            ),
+        )
+    }
+
+    private fun testAccount(
+        name: String = "Test Channel",
+        handle: String? = "@testchannel",
+        pageId: String = "",
+        onBehalfOfUser: String? = null,
+        connectedAt: Long = 1_000L,
+    ) = YtConnection(
+        cookies = mapOf("SAPISID" to "dummy_sapisid", "SID" to "dummy_sid"),
+        accountName = name,
+        channelHandle = handle,
+        connectedAtMillis = connectedAt,
+        pageId = pageId,
+        onBehalfOfUser = onBehalfOfUser,
+    )
+
+    @Test
+    fun cookiePrecedencePrefersMusicYouTubeOverOtherDomains() {
+        val merged = YtMusicAuthManager.mergeCookiesByPrecedence(
+            listOf(
+                "SID=root_sid; SAPISID=root_sap",
+                "SID=accounts_sid",
+                "SID=www_sid",
+                "SID=music_sid; SAPISID=music_sap",
+            ),
+        )
+        assertThat(merged["SID"]).isEqualTo("music_sid")
+        assertThat(merged["SAPISID"]).isEqualTo("music_sap")
+    }
+
+    @Test
+    fun isMusicYouTubeUrlRejectsGoogleRedirectUrls() {
+        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://accounts.google.com/ServiceLogin")).isFalse()
+        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://www.youtube.com/signin")).isFalse()
+        assertThat(YtMusicAuthManager.isMusicYouTubeUrl(null)).isFalse()
+        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("not a url")).isFalse()
+        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://music.youtube.com/")).isTrue()
+        assertThat(YtMusicAuthManager.isMusicYouTubeUrl("https://MUSIC.YOUTUBE.COM/library")).isTrue()
+    }
+
+    @Test
+    fun hasRequiredSessionTokensRequiresBothSapisidAndSid() {
+        assertThat(YtMusicAuthManager.hasRequiredSessionTokens("SAPISID=abc")).isFalse()
+        assertThat(YtMusicAuthManager.hasRequiredSessionTokens("SID=xyz")).isFalse()
+        assertThat(YtMusicAuthManager.hasRequiredSessionTokens("SAPISID=abc; SID=xyz")).isTrue()
+        assertThat(YtMusicAuthManager.hasRequiredSessionTokens("__Secure-3PAPISID=abc; __Secure-3PSID=xyz")).isTrue()
+    }
+
+    @Test
+    fun mergeConsentCookiesDoesNotDuplicateUserConsentCookies() {
+        val cookies = mapOf("CONSENT" to "USER_CONSENT", "SOCS" to "USER_SOCS", "SID" to "s")
+        val merged = InnerTubeMusicApi.mergeConsentCookies(cookies, "CONSENT=USER_CONSENT; SOCS=USER_SOCS; SID=s")
+        assertThat(merged).isEqualTo("CONSENT=USER_CONSENT; SOCS=USER_SOCS; SID=s")
+        val addedDefaults = InnerTubeMusicApi.mergeConsentCookies(mapOf("SID" to "s"), "SID=s")
+        assertThat(addedDefaults).contains("CONSENT=")
+        assertThat(addedDefaults).contains("SOCS=")
+        assertThat(addedDefaults).endsWith("SID=s")
+    }
+
+    @Test
+    fun parseAccountInfoHandlesRunsSimpleTextGoogleHeaderExpiredAndParseError() {
+        val api = realApi()
+
+        val runsResp = api.parseAccountInfoResponse(
+            json(
+                """{"actions":[{"openPopupAction":{"popup":{"multiPageMenuRenderer":{"header":{"activeAccountHeaderRenderer":{
+                    "accountName":{"runs":[{"text":"Main "},{"text":"Channel"}]},
+                    "channelHandle":{"runs":[{"text":"@mainchannel"}]},
+                    "accountPhoto":{"thumbnails":[{"url":"https://example.com/a.jpg"}]}
+                }}}}}}]}""",
+            ),
+        )
+        assertThat(runsResp).isEqualTo(
+            YtFetchResult.Success(YtAccountInfo("Main Channel", "@mainchannel", "https://example.com/a.jpg")),
+        )
+
+        val simpleResp = api.parseAccountInfoResponse(
+            json(
+                """{"header":{"activeAccountHeaderRenderer":{
+                    "accountName":{"simpleText":"Brand Channel"},
+                    "channelHandle":{"simpleText":"@brand"}
+                }}}""",
+            ),
+        )
+        assertThat(simpleResp).isEqualTo(YtFetchResult.Success(YtAccountInfo("Brand Channel", "@brand", null)))
+
+        val googleHeaderResp = api.parseAccountInfoResponse(
+            json("""{"googleAccountHeaderRenderer":{"name":{"simpleText":"Google Profile"}}}"""),
+        )
+        assertThat(googleHeaderResp).isEqualTo(YtFetchResult.Success(YtAccountInfo("Google Profile", null, null)))
+
+        val loggedOutResp = api.parseAccountInfoResponse(
+            json("""{"responseContext":{"serviceTrackingParams":[{"params":[{"key":"logged_in","value":"0"}]}]}}"""),
+        )
+        assertThat((loggedOutResp as YtFetchResult.Failure).kind).isEqualTo(YtSyncFailureKind.AUTH_EXPIRED)
+
+        val errorBodyResp = api.parseAccountInfoResponse(
+            json("""{"error":{"code":401,"status":"UNAUTHENTICATED"}}"""),
+        )
+        assertThat((errorBodyResp as YtFetchResult.Failure).kind).isEqualTo(YtSyncFailureKind.AUTH_EXPIRED)
+
+        val parseErrorResp = api.parseAccountInfoResponse(json("""{"contents":{}}"""))
+        assertThat((parseErrorResp as YtFetchResult.Failure).kind).isEqualTo(YtSyncFailureKind.PARSE_ERROR)
+    }
+
+    @Test
+    fun parseHistoryTracksDistinguishesPopulatedPausedEmptyExpiredAndParseError() {
+        val api = realApi()
+
+        val populated = api.parseHistoryTracksResponse(
+            json(
+                """{"contents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[
+                    {"musicResponsiveListItemRenderer":{
+                        "playlistItemData":{"videoId":"vid00000001"},
+                        "flexColumns":[
+                            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Track One"}]}}},
+                            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist One"}]}}}
+                        ]
+                    }}
+                ]}}]}}}""",
+            ),
+        )
+        assertThat(populated).isInstanceOf(YtFetchResult.Success::class.java)
+        val tracks = (populated as YtFetchResult.Success).data
+        assertThat(tracks).hasSize(1)
+        assertThat(tracks.single().videoId).isEqualTo("vid00000001")
+
+        val paused = api.parseHistoryTracksResponse(
+            json("""{"contents":{"musicNotifierShelfRenderer":{"title":{"runs":[{"text":"Watch history is paused"}]}}}}"""),
+        )
+        assertThat(paused).isInstanceOf(YtFetchResult.Empty::class.java)
+        assertThat((paused as YtFetchResult.Empty).reason).contains("paused")
+
+        val signInNotice = api.parseHistoryTracksResponse(
+            json("""{"contents":{"musicNotifierShelfRenderer":{"title":{"runs":[{"text":"Please sign in to see history"}]}}}}"""),
+        )
+        assertThat((signInNotice as YtFetchResult.Failure).kind).isEqualTo(YtSyncFailureKind.AUTH_EXPIRED)
+
+        val emptyShelf = api.parseHistoryTracksResponse(
+            json("""{"contents":{"sectionListRenderer":{"contents":[{"musicShelfRenderer":{"contents":[]}}]}}}"""),
+        )
+        assertThat(emptyShelf).isInstanceOf(YtFetchResult.Empty::class.java)
+
+        val badShape = api.parseHistoryTracksResponse(json("""{"unexpected":true}"""))
+        assertThat((badShape as YtFetchResult.Failure).kind).isEqualTo(YtSyncFailureKind.PARSE_ERROR)
+    }
+
+    @Test
+    fun likedMusicAuthFailureNeverFallsBackToAnonymousAndReturnsAuthExpired() = runTest {
+        val account = testAccount()
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { auth.connection } returns MutableStateFlow(account)
+        val api = realApi(auth)
+
+        coEvery { api.browseRoot(any(), authenticated = true, any(), any(), any()) } throws
+            InnerTubeMusicApi.InnerTubeHttpException(401)
+        coEvery { api.browseRoot(any(), authenticated = false, any(), any(), any()) } returns
+            json("""{"contents":{}}""")
+        coEvery {
+            api.post(
+                url = match { it.contains("/next") },
+                body = match { it["playlistId"]?.toString()?.contains("\"LM\"") == true },
+                clientName = any(),
+                clientVersion = any(),
+                userAgent = any(),
+                authenticated = true,
+                origin = any(),
+                referer = any(),
+                visitorData = any(),
+                maxAttempts = any(),
+                callTimeoutMs = any(),
+                authenticatedAccount = any(),
+                checkAccountMatch = any(),
+            )
+        } throws InnerTubeMusicApi.InnerTubeHttpException(401)
+
+        val result = api.fetchLikedSongsResultImpl(account = account)
+        assertThat(result).isInstanceOf(YtFetchResult.Failure::class.java)
+        val failure = result as YtFetchResult.Failure
+        assertThat(failure.kind).isEqualTo(YtSyncFailureKind.AUTH_EXPIRED)
+        assertThat(failure.httpStatus).isEqualTo(401)
+
+        coVerify(exactly = 0) { api.browseRoot(any(), authenticated = false, any(), any(), any()) }
+        coVerify(exactly = 1) {
+            api.post(
+                url = match { it.contains("/next") },
+                body = match { it["playlistId"]?.toString()?.contains("\"LM\"") == true },
+                clientName = any(),
+                clientVersion = any(),
+                userAgent = any(),
+                authenticated = true,
+                origin = any(),
+                referer = any(),
+                visitorData = any(),
+                maxAttempts = any(),
+                callTimeoutMs = any(),
+                authenticatedAccount = any(),
+                checkAccountMatch = any(),
+            )
+        }
+    }
+
+    @Test
+    fun likedMusicDistinguishesGenuineEmptyFromParseError() = runTest {
+        val account = testAccount()
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { auth.connection } returns MutableStateFlow(account)
+        val api = realApi(auth)
+
+        coEvery { api.browseRoot(any(), authenticated = true, any(), any(), any()) } returns json(
+            """{"header":{"musicDetailHeaderRenderer":{
+                "title":{"runs":[{"text":"Liked Music"}]},
+                "secondSubtitle":{"runs":[{"text":"0 songs"}]}
+            }},"contents":{}}""",
+        )
+        val emptyResult = api.fetchLikedSongsResultImpl(account = account)
+        assertThat(emptyResult).isInstanceOf(YtFetchResult.Empty::class.java)
+
+        coEvery { api.browseRoot(any(), authenticated = true, any(), any(), any()) } returns json(
+            """{"header":{"musicDetailHeaderRenderer":{
+                "title":{"runs":[{"text":"Liked Music"}]},
+                "secondSubtitle":{"runs":[{"text":"12 songs"}]}
+            }},"contents":{}}""",
+        )
+        val parseErrorResult = api.fetchLikedSongsResultImpl(account = account)
+        assertThat((parseErrorResult as YtFetchResult.Failure).kind).isEqualTo(YtSyncFailureKind.PARSE_ERROR)
+    }
+
+    @Test
+    fun verifyAndConnectDoesNotPersistPlaceholderWhenVerificationFails() = runTest {
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
+        val session = mockk<SessionPreferences>(relaxed = true)
+        val library = mockk<YtMusicLibraryManager>(relaxed = true)
+        val sync = mockk<YtMusicSyncManager>(relaxed = true)
+        val taste = mockk<TasteProfileProvider>(relaxed = true)
+        val feed = mockk<FeedRepository>(relaxed = true)
+
+        coEvery { innerTube.fetchAccountInfoResult(any(), checkAccountMatch = false) } returns
+            YtFetchResult.Failure(YtSyncFailureKind.AUTH_EXPIRED, "Session expired", 401)
+
+        val outcome = verifyAndConnectYouTubeAccount(
+            rawCookieHeader = "SAPISID=dummy_sap; SID=dummy_sid",
+            ytAuthManager = auth,
+            innerTube = innerTube,
+            sessionPreferences = session,
+            libraryManager = library,
+            syncManager = sync,
+            tasteProfileProvider = taste,
+            feedRepository = feed,
+            applicationScope = backgroundScope,
+            retryDelaysMs = longArrayOf(0L),
+        )
+        assertThat(outcome).isInstanceOf(YtConnectOutcome.Failed::class.java)
+        coVerify(exactly = 0) { auth.connect(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { session.exitGuestMode() }
+    }
+
+    @Test
+    fun verifyAndConnectPersistsVerifiedIdentityAndRefreshesOnAppScope() = runTest {
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
+        val session = mockk<SessionPreferences>(relaxed = true)
+        val library = mockk<YtMusicLibraryManager>(relaxed = true)
+        val sync = mockk<YtMusicSyncManager>(relaxed = true)
+        val taste = mockk<TasteProfileProvider>(relaxed = true)
+        val feed = mockk<FeedRepository>(relaxed = true)
+        val appJob = kotlinx.coroutines.SupervisorJob()
+        val appScope = kotlinx.coroutines.CoroutineScope(appJob + kotlinx.coroutines.Dispatchers.Unconfined)
+
+        coEvery { innerTube.fetchAccountInfoResult(any(), checkAccountMatch = false) } returns
+            YtFetchResult.Success(YtAccountInfo("Verified User", "@verified", "https://example.com/u.jpg"))
+
+        val outcome = verifyAndConnectYouTubeAccount(
+            rawCookieHeader = "SAPISID=dummy_sap; SID=dummy_sid",
+            ytAuthManager = auth,
+            innerTube = innerTube,
+            sessionPreferences = session,
+            libraryManager = library,
+            syncManager = sync,
+            tasteProfileProvider = taste,
+            feedRepository = feed,
+            applicationScope = appScope,
+            retryDelaysMs = longArrayOf(0L),
+        )
+        appJob.children.forEach { it.join() }
+        appJob.cancel()
+        assertThat(outcome).isEqualTo(
+            YtConnectOutcome.Connected(YtAccountInfo("Verified User", "@verified", "https://example.com/u.jpg")),
+        )
+        coVerify(exactly = 1) { feed.clearAccountCache() }
+        coVerify(exactly = 1) { taste.invalidate() }
+        coVerify(exactly = 1) {
+            auth.connect(any(), "Verified User", "@verified", "https://example.com/u.jpg")
+        }
+        coVerify(exactly = 1) { session.exitGuestMode() }
+        coVerify(exactly = 1) { library.refresh() }
+        coVerify(exactly = 1) { sync.syncNow("connected") }
+    }
+
+    @Test
+    fun feedRepositorySeparatesBrandChannelCachesAddsHistoryTileAndDiscardsLateWrite() = runTest {
+        val channelA = testAccount(name = "Channel A", handle = "@chA", pageId = "111")
+        val channelB = testAccount(name = "Channel B", handle = "@chB", pageId = "222")
+        val connectionFlow = MutableStateFlow(channelA)
+        val ytAuth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { ytAuth.connection } returns connectionFlow
+        coEvery { ytAuth.awaitLoadedConnection() } answers { connectionFlow.value }
+
+        val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
+        val settings = mockk<SettingsPreferences>(relaxed = true)
+        every { settings.settings } returns MutableStateFlow(MiscSettings(podcastsEnabled = false))
+        val startedA = CompletableDeferred<Unit>()
+        val gate = CompletableDeferred<Unit>()
+        coEvery { innerTube.fetchHomePage() } returns HomePage()
+        coEvery { innerTube.fetchTasteSignals(any(), any(), any()) } coAnswers {
+            if (!startedA.isCompleted) {
+                startedA.complete(Unit)
+                gate.await()
+            }
+            YtMusicTasteSignals(
+                recentTracks = listOf(YouTubeMusicTrack("hist0000001", "History Song", "History Artist")),
+                likedTracks = listOf(YouTubeMusicTrack("like0000001", "Liked Song", "Liked Artist")),
+            )
+        }
+
+        val repo = FeedRepository(
+            innerTube = innerTube,
+            recommendationRepository = mockk<RecommendationRepository>(relaxed = true),
+            homeRepository = mockk<HomeRepository>(relaxed = true),
+            tasteProfileProvider = mockk<TasteProfileProvider>(relaxed = true),
+            ytAuth = ytAuth,
+            playlistRepository = mockk<PlaylistRepository>(relaxed = true),
+            podcastRepository = mockk<PodcastRepository>(relaxed = true),
+            settingsPreferences = settings,
+            context = RuntimeEnvironment.getApplication(),
+        )
+
+        val loadA = async { repo.loadFeed(null) }
+        // Wait until channel A's load has captured channelA and entered fetchTasteSignals.
+        startedA.await()
+        // Switch to brand channel B before channel A's fetch finishes.
+        connectionFlow.value = channelB
+        gate.complete(Unit)
+        val resultA = loadA.await()
+        assertThat(resultA.quickTiles.any { it.collection == "yt_recent" }).isTrue()
+        assertThat(repo.getCachedFeed(null, channelA)).isNull()
+        assertThat(repo.getCachedFeed(null, channelB)).isNull()
+
+        // Complete a real load on channel B and confirm isolation from channel A.
+        val resultB = repo.loadFeed(null)
+        assertThat(resultB.ytAccountScopeKey).isEqualTo(channelB.accountScopeKey())
+        assertThat(repo.getCachedFeed(null, channelB)).isNotNull()
+        assertThat(repo.getCachedFeed(null, channelA)).isNull()
+
+        repo.clearAccountCache()
+        assertThat(repo.getCachedFeed(null, channelB)).isNull()
+    }
+
+    @Test
+    fun libraryManagerClearsOnChannelSwitchDiscardsLateFetchAndNeverUsesLocalLikes() = runTest {
+        val channelA = testAccount(name = "Channel A", handle = "@a", pageId = "100")
+        val channelB = testAccount(name = "Channel B", handle = "@b", pageId = "200")
+        val connectionFlow = MutableStateFlow(channelA)
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { auth.connection } returns connectionFlow
+        coEvery { auth.awaitLoadedConnection() } returns channelA
+
+        val prefs = mockk<YtMusicPreferences>(relaxed = true)
+        every { prefs.hiddenLibraryPlaylistIds } returns MutableStateFlow(emptySet())
+        every { prefs.pinnedLibraryPlaylistIds } returns MutableStateFlow(emptySet())
+        every { prefs.playlistMappings } returns MutableStateFlow(emptyMap())
+        coEvery { prefs.cachedLibraryPlaylists(any()) } returns emptyList()
+
+        val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
+        val startedA = CompletableDeferred<Unit>()
+        val gateA = CompletableDeferred<Unit>()
+        val finishedB = CompletableDeferred<Unit>()
+        coEvery { innerTube.fetchLibraryPlaylists() } coAnswers {
+            if (connectionFlow.value == channelA) {
+                startedA.complete(Unit)
+                gateA.await()
+                listOf(YouTubePlaylistSummary("PL_A", "Channel A Playlist"))
+            } else {
+                listOf(YouTubePlaylistSummary("PL_B", "Channel B Playlist")).also {
+                    finishedB.complete(Unit)
+                }
+            }
+        }
+        coEvery { innerTube.fetchPlaylist(any(), any(), any(), any()) } returns null
+
+        val playlistRepo = mockk<PlaylistRepository>(relaxed = true)
+        every { playlistRepo.playlists } returns MutableStateFlow(emptyList())
+        coEvery { playlistRepo.getLikedSongs() } returns SavedPlaylist(
+            id = 1L,
+            title = "Local Liked",
+            subtitle = "",
+            mode = LIKED_SONGS_MODE,
+            tracks = listOf(GeneratedTrack("Local Only", "Local Artist", url = "https://music.youtube.com/watch?v=local000001")),
+            createdAtMillis = 0L,
+        )
+
+        val manager = YtMusicLibraryManager(
+            context = RuntimeEnvironment.getApplication(),
+            auth = auth,
+            preferences = prefs,
+            innerTube = innerTube,
+            importManager = mockk<PlaylistImportManager>(relaxed = true),
+            playlistRepository = playlistRepo,
+            applicationScope = backgroundScope,
+        )
+        advanceUntilIdle()
+        // Wait until channel A's request is truly in flight before switching directly to B.
+        startedA.await()
+        connectionFlow.value = channelB
+        gateA.complete(Unit)
+        finishedB.await()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1)) {
+            kotlinx.coroutines.withTimeout(2_000L) {
+                manager.accountPlaylists.first { list -> list.any { it.id == "PL_B" } }
+            }
+        }
+        advanceUntilIdle()
+
+        // Channel A's playlist must never leak into channel B's state; B's playlists and LM are loaded.
+        assertThat(manager.accountPlaylists.value.none { it.id == "PL_A" }).isTrue()
+        assertThat(manager.accountPlaylists.value.any { it.id == "PL_B" }).isTrue()
+        val lmLocalId = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default.limitedParallelism(1)) {
+            kotlinx.coroutines.withTimeout(2_000L) {
+                manager.playlists.first { list -> list.any { it.remotePlaylistId == "LM" } }
+            }
+        }.first { it.remotePlaylistId == "LM" }.id
+        val detail = manager.loadDetail(lmLocalId)
+        assertThat(detail?.tracks.orEmpty()).isEmpty()
+        coVerify(exactly = 0) { playlistRepo.getLikedSongs() }
+    }
+}

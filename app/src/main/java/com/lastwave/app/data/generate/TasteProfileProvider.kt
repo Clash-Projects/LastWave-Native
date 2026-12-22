@@ -212,7 +212,11 @@ class TasteProfileProvider @Inject constructor(
             ytMusicFeedRaw = ytMusicFeedRaw,
             hasPersonalSignals = hasPersonalSignals,
         )
-        if (startedGeneration == generation) {
+        val currentYtAccountKey = ytMusicAuth.connection.value
+            .takeIf { it.isConnected }
+            ?.let { "${it.accountName}|${it.connectedAtMillis}|${it.onBehalfOfUser}|${it.authUserIndex}|${it.pageId}" }
+            .orEmpty()
+        if (startedGeneration == generation && currentYtAccountKey == ytAccountKey) {
             cached = profile
             cachedForYtAccount = ytAccountKey
         }

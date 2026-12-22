@@ -728,6 +728,7 @@ private fun RootNavHost(
                 com.lastwave.app.ui.feed.FeedPlaylistDetailScreen(
                     playlistId = playlistId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenYouTubeLogin = { navController.navigate(Screen.YouTubeLogin.route) },
                 )
             }
         }

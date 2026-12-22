@@ -229,6 +229,14 @@ class FeedViewModel @Inject constructor(
                 connection to session.username
             }.distinctUntilChanged().collect { (connection, username) ->
                 feedJob?.cancel()
+                chipJob?.cancel()
+                loadMoreJob?.cancel()
+                requestGeneration++
+                lastLoadedMillis = 0L
+                if (!connection.isConnected) {
+                    repository.clearAccountCache()
+                    tasteProfileProvider.invalidate()
+                }
                 val cached = repository.getCachedFeed(username.takeIf(String::isNotBlank), connection)
                 val ytPhoto = connection.photoUrl?.takeIf { connection.isConnected && it.isNotBlank() }
                 _uiState.update { current ->
@@ -238,15 +246,28 @@ class FeedViewModel @Inject constructor(
                         feedData = cached ?: FeedData(
                             isYtConnected = connection.isConnected,
                             ytAccountName = connection.accountName.takeIf { connection.isConnected },
+                            ytAccountScopeKey = connection.accountScopeKey(),
                         ),
+                        pagedShelves = emptyList(),
+                        selectedChip = null,
+                        chipShelves = emptyList(),
+                        chipContinuationToken = null,
+                        chipBackgroundUrl = null,
+                        isChipLoading = false,
+                        isLoadingMore = false,
                         lastCompletedFeed = cached,
                         defaultContinuationToken = cached?.homeContinuationToken,
                     )
                 }
-                if (connection.isConnected && connection.photoUrl.isNullOrBlank()) {
+                if (connection.isConnected && (
+                        connection.photoUrl.isNullOrBlank() ||
+                            connection.accountName == YtMusicAuthManager.PLACEHOLDER_ACCOUNT_NAME
+                        )
+                ) {
                     launch(Dispatchers.IO) {
-                        val info = runCatching { innerTube.fetchAccountInfo() }.getOrNull()
-                        if (info != null && !info.photoUrl.isNullOrBlank() && ytAuth.connection.value == connection) {
+                        val result = innerTube.fetchAccountInfoResult(connection)
+                        val info = (result as? com.lastwave.app.data.music.YtFetchResult.Success)?.data
+                        if (info != null && ytAuth.connection.value == connection) {
                             ytAuth.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)
                         }
                     }

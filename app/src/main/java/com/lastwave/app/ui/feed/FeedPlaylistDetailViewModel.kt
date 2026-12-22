@@ -6,12 +6,15 @@ import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.music.YtFetchResult
+import com.lastwave.app.data.music.YtSyncFailureKind
 import com.lastwave.app.data.music.distinctPlaylistSongs
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YouTubePlaylistResult
 import com.lastwave.app.data.playlist.PlaylistImportManager
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SpotifyPlaylistImporter
+import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -42,9 +45,19 @@ sealed interface FeedPlaylistDetailUiState {
         val saveError: String? = null,
         val isLoadingMore: Boolean = false,
         val loadError: String? = null,
+        val isAuthExpired: Boolean = false,
     ) : FeedPlaylistDetailUiState
 
-    data class Error(val message: String) : FeedPlaylistDetailUiState
+    data class Empty(
+        val title: String,
+        val message: String,
+        val isAuthExpired: Boolean = false,
+    ) : FeedPlaylistDetailUiState
+
+    data class Error(
+        val message: String,
+        val isAuthExpired: Boolean = false,
+    ) : FeedPlaylistDetailUiState
 }
 
 @HiltViewModel
@@ -55,9 +68,14 @@ class FeedPlaylistDetailViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val feedRepository: FeedRepository,
     private val spotifyPlaylistImporter: SpotifyPlaylistImporter,
+    private val ytAuth: YtMusicAuthManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<FeedPlaylistDetailUiState>(FeedPlaylistDetailUiState.Loading)
     val uiState: StateFlow<FeedPlaylistDetailUiState> = _uiState.asStateFlow()
+
+    private var currentPlaylistId: String? = null
+    private var loadJob: Job? = null
+    private var lastObservedScopeKey: String? = null
 
     init {
         // Progressive pages re-emit Success; only a new opening changes what "Play" would start.
@@ -69,22 +87,50 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                     if (opening.isNotEmpty()) musicPlayer.warmLikelyPlays(opening.map { it.toPlayableTrack() })
                 }
         }
+        // Clear outgoing YouTube account data and reload whenever the active account/channel changes.
+        viewModelScope.launch {
+            ytAuth.connection
+                .map { it.isConnected to it.accountScopeKey() }
+                .distinctUntilChanged()
+                .collect { (connected, scopeKey) ->
+                    val prev = lastObservedScopeKey
+                    lastObservedScopeKey = scopeKey
+                    val id = currentPlaylistId ?: return@collect
+                    if (id != "yt_liked" && id != "yt_recent") return@collect
+                    if (prev != null && prev != scopeKey) {
+                        loadJob?.cancel()
+                        _uiState.value = if (!connected) {
+                            FeedPlaylistDetailUiState.Empty(
+                                title = if (id == "yt_liked") "Liked on YouTube" else "YouTube Music History",
+                                message = "Sign in to YouTube Music to view your account data.",
+                                isAuthExpired = true,
+                            )
+                        } else {
+                            FeedPlaylistDetailUiState.Loading
+                        }
+                        if (connected) load(id, force = true)
+                    }
+                }
+        }
     }
-
-    private var currentPlaylistId: String? = null
-
-    private var loadJob: Job? = null
 
     fun load(playlistId: String, force: Boolean = false) {
         if (playlistId.isBlank()) {
             _uiState.value = FeedPlaylistDetailUiState.Error("This playlist is unavailable.")
             return
         }
-        if (!force && playlistId == currentPlaylistId && _uiState.value !is FeedPlaylistDetailUiState.Error) return
+        if (!force && playlistId == currentPlaylistId &&
+            _uiState.value !is FeedPlaylistDetailUiState.Error &&
+            _uiState.value !is FeedPlaylistDetailUiState.Empty
+        ) return
         loadJob?.cancel()
+        val isYtAccountList = playlistId == "yt_liked" || playlistId == "yt_recent"
+        val account = ytAuth.connection.value
+        val scopeKey = account.accountScopeKey()
         val previous = if (playlistId == currentPlaylistId) _uiState.value as? FeedPlaylistDetailUiState.Success else null
         currentPlaylistId = playlistId
-        _uiState.value = previous?.copy(isLoadingMore = true, loadError = null) ?: FeedPlaylistDetailUiState.Loading
+        _uiState.value = previous?.copy(isLoadingMore = true, loadError = null, isAuthExpired = false)
+            ?: FeedPlaylistDetailUiState.Loading
         loadJob = viewModelScope.launch {
             val isSpotify = playlistId.startsWith("sp_") || playlistId.startsWith("spotify:")
             val isSpotifyLiked = playlistId == "sp_liked" || playlistId == "spotify:liked"
@@ -93,7 +139,7 @@ class FeedPlaylistDetailViewModel @Inject constructor(
             val title = when {
                 isSpotifyLiked -> "Liked Songs"
                 liked -> "Liked on YouTube"
-                recent -> "Recently played"
+                recent -> "YouTube Music History"
                 else -> "Playlist"
             }
             val author = when {
@@ -101,8 +147,17 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                 liked -> "Your favorites"
                 else -> "YouTube Music"
             }
+            if (isYtAccountList && !account.isConnected) {
+                _uiState.value = FeedPlaylistDetailUiState.Empty(
+                    title = title,
+                    message = "Sign in to YouTube Music to view your ${if (liked) "liked songs" else "listening history"}.",
+                    isAuthExpired = true,
+                )
+                return@launch
+            }
             fun showTracks(tracks: List<YouTubeMusicTrack>) {
                 coroutineContext.ensureActive()
+                if (isYtAccountList && ytAuth.connection.value.accountScopeKey() != scopeKey) return
                 if (tracks.isEmpty()) return
                 val state = _uiState.value as? FeedPlaylistDetailUiState.Success
                 // Keep the larger warm snapshot until the full fetch catches up.
@@ -114,21 +169,17 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                     isLoadingMore = true,
                 )
             }
+            // Only show account-scoped YouTube caches; never substitute local likes or history.
             if (liked) {
-                val cached = feedRepository.getCachedFeed()?.ytLikedSongs.orEmpty()
-                if (cached.isNotEmpty()) {
-                    showTracks(cached)
-                } else {
-                    val localLiked = playlistRepository.getLikedSongs()?.tracks.orEmpty()
-                    if (localLiked.isNotEmpty()) {
-                        val ytTracks = localLiked.map { it.toYouTubeMusicTrack() }
-                        showTracks(ytTracks)
-                    }
-                }
+                val cached = feedRepository.getCachedFeed(null, account)?.ytLikedSongs.orEmpty()
+                if (cached.isNotEmpty()) showTracks(cached)
             }
-            if (recent) showTracks(feedRepository.getCachedFeed()?.ytRecentSongs.orEmpty())
+            if (recent) {
+                val cached = feedRepository.getCachedFeed(null, account)?.ytRecentSongs.orEmpty()
+                if (cached.isNotEmpty()) showTracks(cached)
+            }
             try {
-                val result = if (isSpotify) {
+                val fetchResult: YtFetchResult<YouTubePlaylistResult> = if (isSpotify) {
                     val spResult = if (isSpotifyLiked) {
                         spotifyPlaylistImporter.fetchLikedSongs()
                     } else {
@@ -159,66 +210,100 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                         }
                     }
                     val distinct = spTracks.distinctPlaylistSongs()
-                    YouTubePlaylistResult(
-                        id = playlistId,
-                        title = spResult.title.ifBlank { title },
-                        author = spResult.author?.takeIf(String::isNotBlank) ?: author,
-                        artworkUrl = spResult.artworkUrl ?: distinct.firstOrNull()?.artworkUrl,
-                        trackCount = distinct.size,
-                        tracks = distinct,
+                    YtFetchResult.Success(
+                        YouTubePlaylistResult(
+                            id = playlistId,
+                            title = spResult.title.ifBlank { title },
+                            author = spResult.author?.takeIf(String::isNotBlank) ?: author,
+                            artworkUrl = spResult.artworkUrl ?: distinct.firstOrNull()?.artworkUrl,
+                            trackCount = distinct.size,
+                            tracks = distinct,
+                        ),
                     )
                 } else if (recent) {
-                    val taste = innerTube.fetchTasteSignals(recentLimit = 50, likedLimit = 0, feedLimit = 0)
-                    taste.recentTracks.takeIf { it.isNotEmpty() }?.let { tracks ->
-                        val distinct = tracks.distinctPlaylistSongs()
-                        YouTubePlaylistResult(id = playlistId, title = title, author = author,
-                            artworkUrl = distinct.firstOrNull()?.artworkUrl, trackCount = distinct.size, tracks = distinct)
-                    }
-                } else {
-                    val fetched = innerTube.fetchPlaylist(if (liked) "LM" else playlistId, progressive = true, onPageLoaded = ::showTracks)
-                    if (fetched == null && liked) {
-                        val localLiked = playlistRepository.getLikedSongs()?.tracks.orEmpty()
-                        if (localLiked.isNotEmpty()) {
-                            val ytTracks = localLiked.map { it.toYouTubeMusicTrack() }.distinctPlaylistSongs()
-                            YouTubePlaylistResult(
-                                id = playlistId,
-                                title = title,
-                                author = author,
-                                artworkUrl = ytTracks.firstOrNull()?.artworkUrl,
-                                trackCount = ytTracks.size,
-                                tracks = ytTracks,
+                    when (val history = innerTube.fetchHistoryResult(limit = 50, account = account)) {
+                        is YtFetchResult.Success -> {
+                            val distinct = history.data.distinctPlaylistSongs()
+                            YtFetchResult.Success(
+                                YouTubePlaylistResult(
+                                    id = playlistId,
+                                    title = title,
+                                    author = author,
+                                    artworkUrl = distinct.firstOrNull()?.artworkUrl,
+                                    trackCount = distinct.size,
+                                    tracks = distinct,
+                                ),
                             )
-                        } else null
-                    } else fetched
-                }
-                coroutineContext.ensureActive()
-                val current = _uiState.value as? FeedPlaylistDetailUiState.Success
-                if (result == null && current == null) {
-                    throw java.io.IOException("Couldn't finish loading this playlist. Tap Retry.")
-                }
-                if (result != null) {
-                    val distinctTracks = result.tracks.distinctPlaylistSongs()
-                    _uiState.value = FeedPlaylistDetailUiState.Success(
-                        result.copy(id = playlistId, title = if (liked || recent) title else result.title.ifBlank { title },
-                            author = result.author?.takeIf(String::isNotBlank) ?: author,
-                            tracks = distinctTracks, trackCount = distinctTracks.size),
-                        // Truncated continuation pages still show what loaded, with
-                        // an inline retry for the remainder (fixes logged-out
-                        // playlists that previously collapsed to a dead Error).
-                        isLoadingMore = false,
-                        loadError = if (result.isComplete) null else "Some tracks couldn't load. Retry.",
+                        }
+                        is YtFetchResult.Empty -> history
+                        is YtFetchResult.Failure -> history
+                    }
+                } else if (liked) {
+                    innerTube.fetchLikedSongsResult(
+                        progressive = true,
+                        account = account,
+                        onPageLoaded = ::showTracks,
                     )
                 } else {
-                    _uiState.value = current?.copy(
-                        isLoadingMore = false,
-                        loadError = "Couldn't refresh playlist. Tap Retry.",
-                    ) ?: FeedPlaylistDetailUiState.Error("Couldn't finish loading this playlist. Tap Retry.")
+                    val fetched = innerTube.fetchPlaylist(playlistId, progressive = true, onPageLoaded = ::showTracks)
+                    if (fetched != null) {
+                        YtFetchResult.Success(fetched)
+                    } else {
+                        YtFetchResult.Failure(
+                            YtSyncFailureKind.NETWORK,
+                            "Couldn't finish loading this playlist. Tap Retry.",
+                        )
+                    }
+                }
+                coroutineContext.ensureActive()
+                if (isYtAccountList && ytAuth.connection.value.accountScopeKey() != scopeKey) return@launch
+                val current = _uiState.value as? FeedPlaylistDetailUiState.Success
+                when (fetchResult) {
+                    is YtFetchResult.Success -> {
+                        val distinctTracks = fetchResult.data.tracks.distinctPlaylistSongs()
+                        if (distinctTracks.isEmpty()) {
+                            _uiState.value = FeedPlaylistDetailUiState.Empty(
+                                title = title,
+                                message = if (liked) "No liked songs on this YouTube Music channel yet." else "No songs in this playlist yet.",
+                            )
+                        } else {
+                            _uiState.value = FeedPlaylistDetailUiState.Success(
+                                fetchResult.data.copy(
+                                    id = playlistId,
+                                    title = if (liked || recent) title else fetchResult.data.title.ifBlank { title },
+                                    author = fetchResult.data.author?.takeIf(String::isNotBlank) ?: author,
+                                    tracks = distinctTracks,
+                                    trackCount = distinctTracks.size,
+                                ),
+                                isLoadingMore = false,
+                                loadError = if (fetchResult.data.isComplete) null else "Some tracks couldn't load. Retry.",
+                            )
+                        }
+                    }
+                    is YtFetchResult.Empty -> {
+                        _uiState.value = FeedPlaylistDetailUiState.Empty(
+                            title = title,
+                            message = fetchResult.reason ?: "No songs found on this YouTube Music channel.",
+                        )
+                    }
+                    is YtFetchResult.Failure -> {
+                        val authExpired = fetchResult.kind == YtSyncFailureKind.AUTH_EXPIRED
+                        _uiState.value = current?.copy(
+                            isLoadingMore = false,
+                            loadError = fetchResult.message,
+                            isAuthExpired = authExpired,
+                        ) ?: FeedPlaylistDetailUiState.Error(
+                            message = fetchResult.message,
+                            isAuthExpired = authExpired,
+                        )
+                    }
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (error: Exception) {
+            } catch (_: Exception) {
+                if (isYtAccountList && ytAuth.connection.value.accountScopeKey() != scopeKey) return@launch
                 val state = _uiState.value as? FeedPlaylistDetailUiState.Success
-                val message = error.message ?: "Couldn't finish loading. Tap Retry."
+                val message = "Couldn't finish loading. Tap Retry."
                 _uiState.value = state?.copy(isLoadingMore = false, loadError = message)
                     ?: FeedPlaylistDetailUiState.Error(message)
             }
@@ -283,14 +368,6 @@ class FeedPlaylistDetailViewModel @Inject constructor(
         val playlist = (_uiState.value as? FeedPlaylistDetailUiState.Success)?.playlist ?: return
         shuffleTracks(playlist.tracks)
     }
-
-    private fun GeneratedTrack.toYouTubeMusicTrack(): YouTubeMusicTrack = YouTubeMusicTrack(
-        videoId = if (url.startsWith("http")) "" else url,
-        title = name,
-        artist = artist,
-        album = album,
-        artworkUrl = artworkUrl,
-    )
 
     private fun YouTubeMusicTrack.toPlayableTrack() = PlayableTrack(
         title = title,

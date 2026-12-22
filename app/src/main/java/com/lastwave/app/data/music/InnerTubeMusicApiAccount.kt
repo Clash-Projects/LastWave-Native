@@ -63,35 +63,160 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 
-internal suspend fun InnerTubeMusicApi.fetchAccountInfoImpl(): YtAccountInfo? = withContext(Dispatchers.IO) {
-        if (!ytAuth.connection.value.isConnected) return@withContext null
-        val config = getWebConfig()
-        val root = runCatching {
-            post(
-                url = "$MUSIC_API/account/account_menu?key=${config.apiKey}&prettyPrint=false",
-                body = buildJsonObject {
-                    put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
-                },
-                clientName = "WEB_REMIX",
-                clientVersion = config.clientVersion,
-                userAgent = WEB_USER_AGENT,
-                authenticated = true,
-            )
-        }.getOrNull() ?: return@withContext null
+internal fun InnerTubeMusicApi.isLoggedOutResponse(root: JsonObject): Boolean {
+    val error = root.obj("error")
+    if (error != null) {
+        val code = (error["code"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        val status = error.string("status").orEmpty()
+        if (code == 401 || code == 403 ||
+            status.equals("UNAUTHENTICATED", ignoreCase = true) ||
+            status.equals("PERMISSION_DENIED", ignoreCase = true)
+        ) return true
+    }
+    val trackingParams = root.obj("responseContext")?.array("serviceTrackingParams").orEmpty()
+    for (service in trackingParams) {
+        val params = service.asObject()?.array("params").orEmpty()
+        for (param in params) {
+            val paramObj = param.asObject() ?: continue
+            val key = paramObj.string("key")
+            val value = paramObj.string("value")
+            if (key == "logged_in" && value == "0") return true
+        }
+    }
+    return false
+}
 
-        val headers = mutableListOf<JsonObject>()
-        collectObjects(root, "activeAccountHeaderRenderer", headers)
-        val header = headers.firstOrNull() ?: return@withContext null
-        val accountName = header.obj("accountName")?.array("runs")?.firstOrNull()
-            ?.asObject()?.string("text")?.trim().orEmpty()
-        if (accountName.isBlank()) return@withContext null
-        YtAccountInfo(
-            accountName = accountName,
-            channelHandle = header.obj("channelHandle")?.array("runs")?.firstOrNull()
-                ?.asObject()?.string("text"),
-            photoUrl = header.obj("accountPhoto")?.let { extractThumbnailsUrl(it) },
+internal fun InnerTubeMusicApi.extractHeaderText(element: JsonObject?): String? {
+    if (element == null) return null
+    val runs = element.array("runs")
+        ?.mapNotNull { it.asObject()?.string("text") }
+        ?.joinToString("")
+        ?.trim()
+        ?.takeIf { it.isNotBlank() }
+    return runs ?: element.string("simpleText")?.trim()?.takeIf { it.isNotBlank() }
+}
+
+internal fun InnerTubeMusicApi.parseAccountInfoResponse(root: JsonObject): YtFetchResult<YtAccountInfo> {
+    if (isLoggedOutResponse(root)) {
+        return YtFetchResult.Failure(
+            kind = YtSyncFailureKind.AUTH_EXPIRED,
+            message = "YouTube Music session expired. Please sign in again.",
+            httpStatus = (root.obj("error")?.get("code") as? JsonPrimitive)?.contentOrNull?.toIntOrNull(),
         )
     }
+    val activeHeaders = mutableListOf<JsonObject>()
+    collectObjects(root, "activeAccountHeaderRenderer", activeHeaders)
+    val googleHeaders = mutableListOf<JsonObject>()
+    collectObjects(root, "googleAccountHeaderRenderer", googleHeaders)
+    val header = activeHeaders.firstOrNull() ?: googleHeaders.firstOrNull()
+        ?: return YtFetchResult.Failure(
+            kind = YtSyncFailureKind.PARSE_ERROR,
+            message = "Couldn't read your YouTube Music profile response.",
+        )
+    val accountName = extractHeaderText(header.obj("accountName"))
+        ?: extractHeaderText(header.obj("name"))
+        ?: return YtFetchResult.Failure(
+            kind = YtSyncFailureKind.PARSE_ERROR,
+            message = "YouTube Music profile response did not include a channel name.",
+        )
+    return YtFetchResult.Success(
+        YtAccountInfo(
+            accountName = accountName,
+            channelHandle = extractHeaderText(header.obj("channelHandle")),
+            photoUrl = header.obj("accountPhoto")?.let { extractThumbnailsUrl(it) }
+                ?: header.obj("avatar")?.let { extractThumbnailsUrl(it) },
+        ),
+    )
+}
+
+internal suspend fun InnerTubeMusicApi.fetchAccountInfoResultImpl(
+    account: YtConnection = ytAuth.connection.value,
+    checkAccountMatch: Boolean = true,
+): YtFetchResult<YtAccountInfo> = withContext(Dispatchers.IO) {
+    if (account.cookies.isEmpty()) {
+        return@withContext YtFetchResult.Failure(
+            YtSyncFailureKind.AUTH_EXPIRED,
+            "Not signed in to YouTube Music.",
+        )
+    }
+    val startedAt = SystemClock.elapsedRealtime()
+    val config = try {
+        getWebConfig()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        YtSyncDiagnostics.log("account_menu", outcome = "config_network_error", elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+        return@withContext YtFetchResult.Failure(
+            YtSyncFailureKind.NETWORK,
+            "Couldn't reach YouTube Music to verify your account.",
+        )
+    }
+    val primaryFailure: YtFetchResult.Failure = try {
+        val root = post(
+            url = "$MUSIC_API/account/account_menu?key=${config.apiKey}&prettyPrint=false",
+            body = buildJsonObject {
+                put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
+            },
+            clientName = "WEB_REMIX",
+            clientVersion = config.clientVersion,
+            userAgent = WEB_USER_AGENT,
+            authenticated = true,
+            authenticatedAccount = account,
+            checkAccountMatch = checkAccountMatch,
+        )
+        when (val parsed = parseAccountInfoResponse(root)) {
+            is YtFetchResult.Success -> {
+                YtSyncDiagnostics.log("account_menu", status = 200, outcome = "success", count = 1, elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+                return@withContext parsed
+            }
+            is YtFetchResult.Empty -> {
+                YtFetchResult.Failure(YtSyncFailureKind.PARSE_ERROR, "Empty YouTube Music profile response.")
+            }
+            is YtFetchResult.Failure -> parsed
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: InnerTubeMusicApi.InnerTubeHttpException) {
+        val kind = if (e.responseCode == 401 || e.responseCode == 403) YtSyncFailureKind.AUTH_EXPIRED else YtSyncFailureKind.HTTP_ERROR
+        val msg = if (kind == YtSyncFailureKind.AUTH_EXPIRED) {
+            "YouTube Music session expired or was rejected. Please sign in again."
+        } else {
+            "YouTube Music returned HTTP ${e.responseCode} while loading your profile."
+        }
+        YtFetchResult.Failure(kind, msg, e.responseCode)
+    } catch (_: Exception) {
+        YtFetchResult.Failure(YtSyncFailureKind.NETWORK, "Network error while verifying your YouTube Music account.")
+    }
+
+    // Fallback to getAccountSwitcherEndpoint if account_menu was unparseable (never hide a 401/403).
+    if (primaryFailure.kind != YtSyncFailureKind.AUTH_EXPIRED) {
+        val switcherOption = runCatching {
+            val switcherRoot = fetchAccountSwitcherRoot(config, account)
+            val options = parseAccountSwitcherChannels(switcherRoot)
+            markActiveChannel(options, account).firstOrNull()
+        }.getOrNull()
+        if (switcherOption != null && switcherOption.accountName.isNotBlank()) {
+            YtSyncDiagnostics.log("account_switcher", status = 200, outcome = "fallback_success", count = 1, elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+            return@withContext YtFetchResult.Success(
+                YtAccountInfo(
+                    accountName = switcherOption.accountName,
+                    channelHandle = switcherOption.channelHandle,
+                    photoUrl = switcherOption.photoUrl,
+                ),
+            )
+        }
+    }
+    YtSyncDiagnostics.log(
+        "account_menu",
+        status = primaryFailure.httpStatus,
+        outcome = primaryFailure.kind.name.lowercase(),
+        elapsedMs = SystemClock.elapsedRealtime() - startedAt,
+    )
+    primaryFailure
+}
+
+internal suspend fun InnerTubeMusicApi.fetchAccountInfoImpl(): YtAccountInfo? =
+    (fetchAccountInfoResultImpl() as? YtFetchResult.Success)?.data
 
     /**
      * Every channel/profile switchable inside the current session, active
@@ -105,22 +230,24 @@ internal suspend fun InnerTubeMusicApi.fetchAccountInfoImpl(): YtAccountInfo? = 
      * channels, which is why cookie-only clients are stuck on the first one.
      */
 internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChannelOption> = withContext(Dispatchers.IO) {
-        if (!ytAuth.connection.value.isConnected) return@withContext emptyList()
+        val account = ytAuth.connection.value
+        if (!account.isConnected) return@withContext emptyList()
         val config = getWebConfig()
-        val switcherRoot = runCatching { fetchAccountSwitcherRoot(config) }.getOrNull()
+        val switcherRoot = runCatching { fetchAccountSwitcherRoot(config, account) }.getOrNull()
         val switcherOptions = switcherRoot?.let(::parseAccountSwitcherChannels).orEmpty()
-        if (switcherOptions.isNotEmpty()) return@withContext markActiveChannel(switcherOptions)
+        if (switcherOptions.isNotEmpty()) return@withContext markActiveChannel(switcherOptions, account)
 
         val root = runCatching {
             post(
                 url = "$MUSIC_API/account/account_menu?key=${config.apiKey}&prettyPrint=false",
                 body = buildJsonObject {
-                    put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                    put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
                 },
                 clientName = "WEB_REMIX",
                 clientVersion = config.clientVersion,
                 userAgent = WEB_USER_AGENT,
                 authenticated = true,
+                authenticatedAccount = account,
             )
         }.getOrNull() ?: return@withContext emptyList()
 
@@ -129,13 +256,11 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
         val activeHeaders = mutableListOf<JsonObject>()
         collectObjects(root, "activeAccountHeaderRenderer", activeHeaders)
         activeHeaders.firstOrNull()?.let { header ->
-            val name = header.obj("accountName")?.array("runs")?.firstOrNull()
-                ?.asObject()?.string("text")?.trim().orEmpty()
+            val name = extractHeaderText(header.obj("accountName")).orEmpty()
             if (name.isNotBlank()) {
                 options += YtChannelOption(
                     accountName = name,
-                    channelHandle = header.obj("channelHandle")?.array("runs")?.firstOrNull()
-                        ?.asObject()?.string("text"),
+                    channelHandle = extractHeaderText(header.obj("channelHandle")),
                     photoUrl = header.obj("accountPhoto")?.let { extractThumbnailsUrl(it) },
                     isActive = true,
                 )
@@ -145,16 +270,12 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
         val items = mutableListOf<JsonObject>()
         collectObjects(root, "accountItemRenderer", items)
         for (item in items) {
-            val name = item.obj("accountName")?.string("simpleText")?.trim()
-                ?: item.obj("accountName")?.array("runs")?.firstOrNull()
-                    ?.asObject()?.string("text")?.trim()
-                ?: continue
+            val name = extractHeaderText(item.obj("accountName")) ?: continue
             if (name.isBlank()) continue
             val (channelId, authUser) = findChannelToken(item)
             val photo = item.obj("accountPhoto")?.let { extractThumbnailsUrl(it) }
                 ?: extractThumbnailsUrl(item)
-            val handle = item.obj("channelHandle")?.array("runs")?.firstOrNull()
-                ?.asObject()?.string("text")
+            val handle = extractHeaderText(item.obj("channelHandle"))
             // Skip the row that merely repeats the active session entry.
             if (channelId == null && authUser == null &&
                 options.any { it.accountName.equals(name, ignoreCase = true) }
@@ -170,6 +291,7 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
         }
         markActiveChannel(
             options.distinctBy { Triple(it.channelId, it.authUserIndex, it.accountName.lowercase()) },
+            account,
         )
     }
 
@@ -179,10 +301,12 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
      * `{"code":"SUCCESS","data":{...}}`. Returns the `data` subtree, or
      * throws on any failure (callers fall back to `account_menu`).
      */
-internal suspend fun InnerTubeMusicApi.fetchAccountSwitcherRoot(config: InnerTubeMusicApi.WebConfig): JsonObject = withContext(Dispatchers.IO) {
+internal suspend fun InnerTubeMusicApi.fetchAccountSwitcherRoot(
+    config: InnerTubeMusicApi.WebConfig,
+    account: YtConnection = ytAuth.connection.value,
+): JsonObject = withContext(Dispatchers.IO) {
         currentCoroutineContext().ensureActive()
-        val account = ytAuth.connection.value
-        if (!account.isConnected) throw IOException("YouTube Music not connected")
+        if (account.cookies.isEmpty()) throw IOException("YouTube Music not connected")
         val builder = Request.Builder()
             .url("$YOUTUBE_MUSIC_ORIGIN/getAccountSwitcherEndpoint")
             .get()
@@ -196,7 +320,7 @@ internal suspend fun InnerTubeMusicApi.fetchAccountSwitcherRoot(config: InnerTub
         // The web client always sends an explicit authuser here (0 for the
         // first login); brand rows under it carry `authuser=0&pageid=...`.
         builder.header("X-Goog-AuthUser", (account.authUserIndex ?: 0).toString())
-        webConfig?.visitorData?.takeIf { isValidVisitorData(it) }?.let { builder.header("X-Goog-Visitor-Id", it) }
+        config.visitorData?.takeIf { isValidVisitorData(it) }?.let { builder.header("X-Goog-Visitor-Id", it) }
         val call = innerTubeClient.newCall(builder.build())
         call.timeout().timeout(ACCOUNT_SWITCHER_TIMEOUT_MS, TimeUnit.MILLISECONDS)
         val (status, text) = call.readResponseBody()
@@ -256,9 +380,11 @@ internal fun InnerTubeMusicApi.parseAccountSwitcherChannels(root: JsonObject): L
 
     /** Marks the locally selected channel active (server `isSelected` is only
      *  a fallback for fresh logins — we switch per-request, never server-side). */
-internal fun InnerTubeMusicApi.markActiveChannel(options: List<YtChannelOption>): List<YtChannelOption> {
+internal fun InnerTubeMusicApi.markActiveChannel(
+    options: List<YtChannelOption>,
+    current: YtConnection = ytAuth.connection.value,
+): List<YtChannelOption> {
         if (options.isEmpty()) return options
-        val current = ytAuth.connection.value
         val matchIndex = options.indexOfFirst { option ->
             option.pageId == current.pageId &&
                 option.channelId == current.onBehalfOfUser &&
@@ -359,7 +485,8 @@ internal fun String.isChannelId(): Boolean =
 
     /** Creates a PRIVATE playlist owned by the connected account; returns its id. */
 internal suspend fun InnerTubeMusicApi.createRemotePlaylistImpl(title: String): String? = withContext(Dispatchers.IO) {
-        if (!ytAuth.connection.value.isConnected) return@withContext null
+        val account = ytAuth.connection.value
+        if (!account.isConnected) return@withContext null
         val cleanTitle = title.replace("<", "(").replace(">", ")").take(150)
             .ifBlank { "LastWave Playlist" }
         val config = getWebConfig()
@@ -367,7 +494,7 @@ internal suspend fun InnerTubeMusicApi.createRemotePlaylistImpl(title: String): 
             post(
                 url = "$MUSIC_API/playlist/create?key=${config.apiKey}&prettyPrint=false",
                 body = buildJsonObject {
-                    put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                    put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
                     put("title", cleanTitle)
                     put("privacyStatus", "PRIVATE")
                 },
@@ -375,9 +502,10 @@ internal suspend fun InnerTubeMusicApi.createRemotePlaylistImpl(title: String): 
                 clientVersion = config.clientVersion,
                 userAgent = WEB_USER_AGENT,
                 authenticated = true,
+                authenticatedAccount = account,
             )
         }.onFailure {
-            android.util.Log.w(PLAYLIST_LOG_TAG, "createRemotePlaylist failed for \"$cleanTitle\"", it)
+            android.util.Log.w(PLAYLIST_LOG_TAG, "createRemotePlaylist failed", it)
         }.getOrNull() ?: return@withContext null
         root.string("playlistId")?.takeIf { it.isNotBlank() }
             ?: findString(root, "playlistId")?.takeIf { it.isNotBlank() }
@@ -396,7 +524,8 @@ internal suspend fun InnerTubeMusicApi.renameRemotePlaylistImpl(playlistId: Stri
 
     /** Deletes a remote playlist owned by the connected account. */
 internal suspend fun InnerTubeMusicApi.deleteRemotePlaylistImpl(playlistId: String): Boolean = withContext(Dispatchers.IO) {
-        if (!ytAuth.connection.value.isConnected) return@withContext false
+        val account = ytAuth.connection.value
+        if (!account.isConnected) return@withContext false
         val config = getWebConfig()
         // HTTP success is authoritative for this endpoint; some responses omit
         // the "status" field entirely, so don't require it.
@@ -404,13 +533,14 @@ internal suspend fun InnerTubeMusicApi.deleteRemotePlaylistImpl(playlistId: Stri
             post(
                 url = "$MUSIC_API/playlist/delete?key=${config.apiKey}&prettyPrint=false",
                 body = buildJsonObject {
-                    put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                    put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
                     put("playlistId", playlistId)
                 },
                 clientName = "WEB_REMIX",
                 clientVersion = config.clientVersion,
                 userAgent = WEB_USER_AGENT,
                 authenticated = true,
+                authenticatedAccount = account,
             )
             true
         }.getOrDefault(false)
@@ -471,19 +601,21 @@ internal suspend fun InnerTubeMusicApi.removeVideoLikeImpl(videoId: String): Boo
      * "INDIFFERENT" / "DISLIKE"). Null when signed out or the read failed.
      */
 internal suspend fun InnerTubeMusicApi.getYouTubeLikeStatusImpl(videoId: String): Boolean? = withContext(Dispatchers.IO) {
-        if (videoId.isBlank() || !ytAuth.connection.value.isConnected) return@withContext null
+        val account = ytAuth.connection.value
+        if (videoId.isBlank() || !account.isConnected) return@withContext null
         runCatching {
             val config = getWebConfig()
             val root = post(
                 url = "$MUSIC_API/next?key=${config.apiKey}&prettyPrint=false",
                 body = buildJsonObject {
-                    put("context", context("WEB_REMIX", config.clientVersion, config.visitorData, authenticated = true))
+                    put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
                     put("videoId", videoId)
                 },
                 clientName = "WEB_REMIX",
                 clientVersion = config.clientVersion,
                 userAgent = WEB_USER_AGENT,
                 authenticated = true,
+                authenticatedAccount = account,
                 callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
             )
             val status = root.obj("playerOverlays")
@@ -496,7 +628,7 @@ internal suspend fun InnerTubeMusicApi.getYouTubeLikeStatusImpl(videoId: String)
                 else -> null
             }
         }.onFailure {
-            android.util.Log.w(PLAYLIST_LOG_TAG, "like status read failed for $videoId", it)
+            android.util.Log.w(PLAYLIST_LOG_TAG, "like status read failed", it)
         }.getOrNull()
     }
 
@@ -514,7 +646,7 @@ internal suspend fun InnerTubeMusicApi.setVideoLiked(
                 post(
                     url = "$MUSIC_API/$endpoint?key=${config.apiKey}&prettyPrint=false",
                     body = buildJsonObject {
-                        put("context", context("WEB_REMIX", config.clientVersion, config.visitorData, authenticated = true))
+                        put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
                         put("target", likeTargetBody(videoId))
                     },
                     clientName = "WEB_REMIX",
@@ -525,7 +657,7 @@ internal suspend fun InnerTubeMusicApi.setVideoLiked(
                 )
                 true
             }.onFailure {
-                android.util.Log.w(PLAYLIST_LOG_TAG, "$endpoint failed for $videoId", it)
+                android.util.Log.w(PLAYLIST_LOG_TAG, "$endpoint failed", it)
             }.getOrDefault(false)
         }
 
@@ -534,14 +666,15 @@ internal suspend fun InnerTubeMusicApi.fetchOwnedPlaylistImpl(
         playlistIdOrUrl: String,
         stopAfterVideoId: String? = null,
     ): YtOwnedPlaylist? = withContext(Dispatchers.IO) {
-        if (!ytAuth.connection.value.isConnected) return@withContext null
+        val account = ytAuth.connection.value
+        if (!account.isConnected) return@withContext null
         val rawId = extractPlaylistId(playlistIdOrUrl)
         if (rawId.isBlank()) return@withContext null
         val browseId = playlistBrowseId(rawId)
 
-        val rootResult = runCatching { browseRoot(browseId, authenticated = true) }
+        val rootResult = runCatching { browseRoot(browseId, authenticated = true, account = account) }
         val root = rootResult.getOrNull()
-            ?: (if (browseId != rawId) runCatching { browseRoot(rawId, authenticated = true) }.getOrNull() else null)
+            ?: (if (browseId != rawId) runCatching { browseRoot(rawId, authenticated = true, account = account) }.getOrNull() else null)
             ?: run {
                 android.util.Log.w(PLAYLIST_LOG_TAG, "fetchOwnedPlaylist failed for browseId=$browseId", rootResult.exceptionOrNull())
                 return@withContext null
@@ -591,7 +724,7 @@ internal suspend fun InnerTubeMusicApi.fetchOwnedPlaylistImpl(
         while (!targetFound() && !token.isNullOrBlank() && page < MAX_CONTINUATION_PAGES) {
             val currentToken = token ?: break
             if (!seenTokens.add(currentToken)) break
-            val nextPage = runCatching { browseContinuation(currentToken, authenticated = true) }
+            val nextPage = runCatching { browseContinuation(currentToken, authenticated = true, account = account) }
                 .getOrNull()
             if (nextPage == null) {
                 // A continuation page failed to load (e.g. a 429). items is now a
@@ -617,14 +750,15 @@ internal suspend fun InnerTubeMusicApi.fetchOwnedPlaylistImpl(
 
 internal suspend fun InnerTubeMusicApi.editRemotePlaylist(playlistId: String, actions: List<JsonElement>): Boolean =
         withContext(Dispatchers.IO) {
-            if (!ytAuth.connection.value.isConnected) return@withContext false
+            val account = ytAuth.connection.value
+            if (!account.isConnected) return@withContext false
             val cleanId = playlistId.removePrefix("VL")
             val config = getWebConfig()
             runCatching {
                 val root = post(
                     url = "$MUSIC_API/browse/edit_playlist?key=${config.apiKey}&prettyPrint=false",
                     body = buildJsonObject {
-                        put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                        put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
                         put("playlistId", cleanId)
                         put("actions", JsonArray(actions))
                     },
@@ -632,9 +766,133 @@ internal suspend fun InnerTubeMusicApi.editRemotePlaylist(playlistId: String, ac
                     clientVersion = config.clientVersion,
                     userAgent = WEB_USER_AGENT,
                     authenticated = true,
+                    authenticatedAccount = account,
                 )
                 val status = root.string("status").orEmpty()
                 status.isBlank() || status.contains("SUCCEEDED", ignoreCase = true) || root["actions"] != null
             }.getOrElse { false }
         }
+
+internal fun InnerTubeMusicApi.parseHistoryTracksResponse(
+    root: JsonObject,
+    limit: Int = 50,
+): YtFetchResult<List<YouTubeMusicTrack>> {
+    if (isLoggedOutResponse(root)) {
+        return YtFetchResult.Failure(
+            kind = YtSyncFailureKind.AUTH_EXPIRED,
+            message = "YouTube Music session expired. Please sign in again.",
+            httpStatus = (root.obj("error")?.get("code") as? JsonPrimitive)?.contentOrNull?.toIntOrNull(),
+        )
+    }
+    val notifiers = mutableListOf<JsonObject>()
+    collectObjects(root, "musicNotifierShelfRenderer", notifiers)
+    val notifierText = notifiers.mapNotNull { shelf ->
+        extractHeaderText(shelf.obj("title"))
+    }.joinToString(" ").lowercase()
+
+    val tracks = parseSongRenderers(root)
+        .distinctBy { it.videoId }
+        .take(limit.coerceIn(0, 50))
+    if (tracks.isNotEmpty()) return YtFetchResult.Success(tracks)
+
+    if (notifierText.contains("sign in") || notifierText.contains("log in")) {
+        return YtFetchResult.Failure(
+            kind = YtSyncFailureKind.AUTH_EXPIRED,
+            message = "YouTube Music session expired. Please sign in again.",
+        )
+    }
+    if (notifierText.isNotBlank()) {
+        val reason = if (notifierText.contains("paused")) {
+            "Watch history is paused on this YouTube Music account."
+        } else {
+            "No YouTube Music listening history yet on this channel."
+        }
+        return YtFetchResult.Empty(reason)
+    }
+    val hasHistoryContainer = root.obj("contents") != null && (
+        mutableListOf<JsonObject>().also { collectObjects(root, "musicShelfRenderer", it) }.isNotEmpty() ||
+            mutableListOf<JsonObject>().also { collectObjects(root, "sectionListRenderer", it) }.isNotEmpty()
+        )
+    return if (hasHistoryContainer) {
+        YtFetchResult.Empty("No YouTube Music listening history yet on this channel.")
+    } else {
+        YtFetchResult.Failure(
+            kind = YtSyncFailureKind.PARSE_ERROR,
+            message = "Couldn't read YouTube Music listening history.",
+        )
+    }
+}
+
+internal suspend fun InnerTubeMusicApi.fetchHistoryResultImpl(
+    limit: Int = 50,
+    account: YtConnection = ytAuth.connection.value,
+): YtFetchResult<List<YouTubeMusicTrack>> = withContext(Dispatchers.IO) {
+    if (!account.isConnected) {
+        return@withContext YtFetchResult.Failure(
+            YtSyncFailureKind.AUTH_EXPIRED,
+            "Sign in to YouTube Music to view your listening history.",
+        )
+    }
+    val startedAt = SystemClock.elapsedRealtime()
+    val result = try {
+        val root = browseRoot(YT_HISTORY_BROWSE_ID, authenticated = true, account = account)
+        parseHistoryTracksResponse(root, limit)
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: InnerTubeMusicApi.InnerTubeHttpException) {
+        val kind = if (e.responseCode == 401 || e.responseCode == 403) YtSyncFailureKind.AUTH_EXPIRED else YtSyncFailureKind.HTTP_ERROR
+        YtFetchResult.Failure(
+            kind = kind,
+            message = if (kind == YtSyncFailureKind.AUTH_EXPIRED) {
+                "YouTube Music session expired. Please sign in again."
+            } else {
+                "YouTube Music returned HTTP ${e.responseCode} while loading history."
+            },
+            httpStatus = e.responseCode,
+        )
+    } catch (_: Exception) {
+        YtFetchResult.Failure(
+            YtSyncFailureKind.NETWORK,
+            "Couldn't load YouTube Music history. Check your connection and retry.",
+        )
+    }
+    val (status, outcome, count) = when (result) {
+        is YtFetchResult.Success -> Triple(200, "success", result.data.size)
+        is YtFetchResult.Empty -> Triple(200, "empty", 0)
+        is YtFetchResult.Failure -> Triple(result.httpStatus, result.kind.name.lowercase(), 0)
+    }
+    YtSyncDiagnostics.log("history", status = status, outcome = outcome, count = count, elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+    result
+}
+
+internal suspend fun InnerTubeMusicApi.fetchLikedSongsResultImpl(
+    maxTracks: Int? = null,
+    progressive: Boolean = false,
+    account: YtConnection = ytAuth.connection.value,
+    onPageLoaded: ((List<YouTubeMusicTrack>) -> Unit)? = null,
+): YtFetchResult<YouTubePlaylistResult> = withContext(Dispatchers.IO) {
+    if (!account.isConnected) {
+        return@withContext YtFetchResult.Failure(
+            YtSyncFailureKind.AUTH_EXPIRED,
+            "Sign in to YouTube Music to view your liked music.",
+        )
+    }
+    val startedAt = SystemClock.elapsedRealtime()
+    val result = fetchPlaylistInternal(
+        playlistIdOrUrl = "LM",
+        maxTracks = maxTracks,
+        progressive = progressive,
+        account = account,
+        strictAuthForLiked = true,
+        onPageLoaded = onPageLoaded,
+    )
+    val (status, outcome, count) = when (result) {
+        is YtFetchResult.Success -> Triple(200, "success", result.data.tracks.size)
+        is YtFetchResult.Empty -> Triple(200, "empty", 0)
+        is YtFetchResult.Failure -> Triple(result.httpStatus, result.kind.name.lowercase(), 0)
+    }
+    YtSyncDiagnostics.log("liked_music", status = status, outcome = outcome, count = count, elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+    result
+}
+
 

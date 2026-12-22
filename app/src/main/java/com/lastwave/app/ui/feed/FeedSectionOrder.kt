@@ -42,7 +42,9 @@ internal fun retainFeedSections(
     pagedShelves: List<HomeShelf>,
     fresh: FeedData,
 ): Pair<FeedData, List<HomeShelf>> {
-    if (previous.isYtConnected != fresh.isYtConnected || previous.ytAccountName != fresh.ytAccountName ||
+    if (previous.isYtConnected != fresh.isYtConnected ||
+        previous.ytAccountScopeKey != fresh.ytAccountScopeKey ||
+        previous.ytAccountName != fresh.ytAccountName ||
         previous.userName != fresh.userName
     ) return fresh to emptyList()
 
