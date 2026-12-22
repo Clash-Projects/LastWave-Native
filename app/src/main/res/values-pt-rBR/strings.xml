@@ -154,7 +154,8 @@
     <string name="settings_liquid_glass_sub">Materiais translúcidos estilo iOS no app</string>
     <string name="settings_md3_nav_bar">Material 3 Barra de navegação</string>
     <string name="settings_md3_nav_bar_sub">Use a navegação inferior clássica de largura total em vez da doca flutuante</string>
-    <string name="settings_liquid_tabs_nav_bar_sub">Barra de guia de vidro líquido refrativo flutuante com uma lente arrastável</string>
+    <string name="settings_liquid_tabs_nav_bar">Barra de Navegação com efeito líquido</string>
+    <string name="settings_liquid_tabs_nav_bar_sub">Barra de guia de vidro líquido refrativo flutuante com uma lente deslocável</string>
     <string name="settings_hide_nav_tabs">Ocultar abas de navegação</string>
     <string name="settings_hide_nav_tabs_sub">Ocultar completamente as guias de navegação e alternar entre as telas apenas usando gestos de deslize</string>
     <string name="settings_ui_haptics">Retorno tátil</string>
@@ -463,6 +464,7 @@
     <string name="signal_detail_route_unverified">Roteamento DAC solicitado; a rota de saída real não foi verificada</string>
     <string name="signal_detail_exclusive_failed">Falha exclusiva: %1$s — usando mixer compartilhado</string>
     <string name="settings_bit_perfect_on_detail">DSP ignorado; DACs USB usam usbdevfs exclusivo (crachá dourado somente quando o relógio do DAC corresponde)</string>
+    <string name="settings_bit_perfect_on_usb_exclusive">DSP ignorado; DACs USB tentam usbdevfs exclusivos primeiro, e então o fallback do Android</string>
     <string name="settings_bit_perfect_off_detail">Ignore o DSP e, com um DAC USB, transmita usbdevfs exclusivo para o dispositivo</string>
     <string name="signal_detail_mixer_src">Reamostra %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Taxa do mixer ilegível</string>
@@ -475,6 +477,7 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Segure ⋮⋮ para reorganizar</string>
     <string name="queue_drag_hint">Arraste para reordenar</string>
+    <string name="queue_save_title">Salvar fila como playlist</string>
     <string name="queue_clear_title">Limpar fila?</string>
     <string name="queue_clear_message">Remover todas as músicas exceto a que está sendo reproduzida?</string>
     <string name="desc_shuffle">Aleatório</string>
@@ -503,6 +506,7 @@
     <string name="local_forget_folder">Esqueça esta pasta (as músicas copiadas ficam)</string>
     <string name="local_choose_folder">Escolha uma pasta</string>
     <string name="local_rescan">Digitalizar novamente</string>
+    <string name="local_fast_scroll_cd">Rolagem rápida nas músicas locais</string>
     <string name="local_scanning">Procurando… %1$d arquivos encontrados</string>
     <string name="local_copying">Copiando %1$d/%2$d — %3$s</string>
     <string name="local_report_space">Não há espaço livre suficiente para copiar essas músicas.</string>
@@ -769,6 +773,7 @@
     <string name="pl_unpin">Liberar</string>
     <string name="pl_format_csv_desc">Compatível com planilhas</string>
     <string name="pl_format_m3u_desc">Arquivo de lista de reprodução do media player</string>
+    <string name="pl_format_m3u8_desc">Apenas arquivos locais, salvos onde você escolher</string>
     <!-- Playlist detail -->
     <string name="pd_search_hint">Pesquisar na lista de reprodução</string>
     <string name="pd_search_cd">Pesquisar na lista de reprodução</string>
@@ -987,6 +992,7 @@
     <string name="set_lfm_remove">Remover</string>
     <string name="set_lfm_key_label">Chave de API</string>
     <string name="set_lfm_key_saved">Sua chave está salva</string>
+    <string name="set_lfm_key_rejected">Last.fm rejeitou esta chave — crie uma nova no last.fm/api/account/create</string>
     <string name="set_lfm_key_hint">Obrigatório – obtenha um e cole-o aqui</string>
     <string name="set_lfm_get">Obtenha uma chave em last.fm/api →</string>
     <string name="set_lfm_how">Como obter uma chave →</string>
@@ -1036,6 +1042,9 @@
     <string name="set_sys_fx_on">Efeitos externos ativos • EQ no aplicativo ignorado</string>
     <string name="set_sys_fx_off">Deixe os aplicativos Dolby/equalizador processarem a reprodução</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
+    <string name="set_usb_driver_title">Driver USB Bit-Perfeito</string>
+    <string name="usb_driver_dialog_hint">Escolha como os DACs USB transmitem no Modo Bit-Perfeito</string>
+    <string name="toast_usb_android_mixer_old">Android Bit-Perfeito Mixer requer Android 14 ou mais recente</string>
     <string name="set_usb_old">Requer Android 10 ou mais recente</string>
     <string name="set_yt_hist_on">Em • músicas que você ouve em LastWave, incluindo downloads e sem perdas, aparecem em seu histórico de YouTube Music</string>
     <string name="set_yt_hist_off">Desativado • ouvir em LastWave fica fora do seu histórico de YouTube Music</string>
@@ -1123,6 +1132,7 @@
     <string name="set_cat_about">Sobre e sistema</string>
     <string name="set_cat_about_sub">Idioma do aplicativo, atualizações, comunidade, diagnóstico, código-fonte</string>
     <string name="set_dlq_suffix">Sem perdas e YouTube</string>
+    <string name="battery_restricted_warning">A música irá parar em segundo plano. Defina as informações do aplicativo → Bateria com nenhuma restrição.</string>
     <string name="set_battery_restricted">Restrito • Toque para isentar do Samsung Device Care/aplicativos para dormir</string>
     <string name="set_clarity_bypass">Desvio Espacial do Clarity</string>
     <string name="set_lyrics_offset_title">Deslocamento de sincronização de letras</string>
@@ -1257,6 +1267,13 @@
     <string name="alb_empty">Nenhuma faixa listada para este álbum no momento. Tente novamente mais tarde.</string>
     <string name="alb_load_fail">Falha ao carregar detalhes do álbum</string>
     <string name="alb_save_fail">Não foi possível salvar o álbum. Tente novamente.</string>
+    <string name="alb_download">Baixar álbum</string>
+    <string name="alb_downloaded">Álbum baixado</string>
+    <string name="alb_downloading_cd">Baixando álbum</string>
+    <string name="alb_cancel_downloads">Cancelar downloads de álbum</string>
+    <string name="alb_downloading_progress">Baixando %1$d de %2$d músicas</string>
+    <string name="alb_download_all_saved">Todas as músicas já foram baixadas</string>
+    <string name="alb_download_already_running">O download do álbum já está em andamento</string>
     <string name="alb_download_cancelled">Download de %1$d cancelado</string>
     <string name="alb_download_none_active">Não há downloads de álbum ativos</string>
     <!-- New releases -->
