@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Farben des Hintergrundbilds verwenden</string>
     <string name="settings_dynamic_now_playing">Dynamisch bei Wiedergabe</string>
     <string name="settings_dynamic_now_playing_sub">An Cover anpassen</string>
+    <string name="settings_app_font">App-Schriftart</string>
     <string name="settings_app_font_sub">Eigener Look in der ganzen App</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Macht den gesamten Text dicker und enthält Songtexte</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristallklarer offener Klang • luftige Details • tiefe saubere Trennung</string>
     <string name="settings_studio_clarity_off">Originaler unverarbeiteter Klang</string>
     <string name="settings_canvas_enabled">Animierte Album-Leinwand</string>
-    <string name="settings_canvas_enabled_sub">Streamen Sie Motion-Artwork-Loops von Apple Music, Tidal und der Community</string>
+    <string name="settings_canvas_enabled_sub">Streamen Sie Motion-Artwork-Loops von Apple Music und der Community</string>
     <string name="settings_canvas_full_bleed">Vollbild-Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Vollbild-Randbild für statische und animierte Titel</string>
     <string name="settings_canvas_gradient_blur">Verlaufsunschärfe auf Leinwand</string>
