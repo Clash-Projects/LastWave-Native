@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">壁紙の色を使用</string>
     <string name="settings_dynamic_now_playing">再生中にダイナミック化</string>
     <string name="settings_dynamic_now_playing_sub">アートワークに合わせる</string>
+    <string name="settings_app_font">アプリフォントを使用</string>
     <string name="settings_app_font_sub">アプリ全体でカスタムな見た目</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">すべてのテキストを厚くします。歌詞を含めます。</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">クリスタルクリアで開放的なサウンド • エアリーなディテール • 深くクリーンな分離</string>
     <string name="settings_studio_clarity_off">無加工のオリジナル出力</string>
     <string name="settings_canvas_enabled">アニメーションアルバムキャンバス</string>
-    <string name="settings_canvas_enabled_sub">Apple Music、Tidal、コミュニティからモーション アートワーク ループをストリーミング</string>
+    <string name="settings_canvas_enabled_sub">Apple Music、コミュニティからモーション アートワーク ループをストリーミング</string>
     <string name="settings_canvas_full_bleed">フルスクリーンアートワーク</string>
     <string name="settings_canvas_full_bleed_sub">静的トラックとアニメーション トラックの全画面エッジツーエッジ アートワーク</string>
     <string name="settings_canvas_gradient_blur">キャンバス上のグラデーションぼかし（グラデーション）</string>
