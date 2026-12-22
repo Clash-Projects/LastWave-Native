@@ -122,6 +122,7 @@
     <string name="settings_dynamic_color_sub">Gebruik jou muurpapier se kleure</string>
     <string name="settings_dynamic_now_playing">Dinamiese Speel Nou</string>
     <string name="settings_dynamic_now_playing_sub">Pas by speler-kunswerk</string>
+    <string name="settings_app_font">Gebruik toepassingslettertipe</string>
     <string name="settings_app_font_sub">\'n Pasgemaakte voorkoms deur die hele toepassing</string>
     <string name="settings_bold_font">Gebruik vet lettertipe</string>
     <string name="settings_bold_font_sub">Maak alle teks dikker, lirieke ingesluit</string>
@@ -192,7 +193,7 @@
     <string name="settings_studio_clarity_on">Kristalhelder oop klank • lugtige detail • diep skoon skeiding</string>
     <string name="settings_studio_clarity_off">Oorspronklike ongevormde uitset</string>
     <string name="settings_canvas_enabled">Geanimeerde albumdoek</string>
-    <string name="settings_canvas_enabled_sub">Stroom bewegende kunswerk-lusse vanaf Apple Music, Tidal en die gemeenskap</string>
+    <string name="settings_canvas_enabled_sub">Stroom bewegende kunswerk-lusse vanaf Apple Music en die gemeenskap</string>
     <string name="settings_canvas_full_bleed">Volskermkunswerk</string>
     <string name="settings_canvas_full_bleed_sub">Volskerm rand-tot-rand-kunswerk vir statiese en geanimeerde snitte</string>
     <string name="settings_canvas_gradient_blur">Gradiëntvervaging op doek</string>
