@@ -101,7 +101,6 @@
     <string name="player_android_native_haptics" formatted="false">"Android infödda haptics"</string>
     <string name="profile_settings_sub" formatted="false">"Appinställningar och ljudalternativ"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Godkänn i din webbläsare. Du kan koppla från när som helst — Statistik fungerar lokalt."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Fråga Spotify först, innan Apple Musik, Tidvatten och communityt"</string>
     <string name="player_audio_controls" formatted="false">"Kontroller för ljud"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Spela upp liknande låtar automatiskt"</string>
