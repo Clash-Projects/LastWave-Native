@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Xúc giác gốc của Android"</string>
     <string name="profile_settings_sub" formatted="false">"Tùy chọn ứng dụng và tùy chọn âm thanh"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Phê duyệt trong trình duyệt của bạn. Bạn có thể ngắt kết nối bất cứ lúc nào — Số liệu thống kê tiếp tục hoạt động cục bộ."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Hỏi Spotify trước, trước Apple Music, Tidal và tác phẩm nghệ thuật cộng đồng"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Hỏi Spotify trước, trước Apple Music và tác phẩm nghệ thuật cộng đồng"</string>
     <string name="player_audio_controls" formatted="false">"Điều khiển âm thanh"</string>
     <string name="set_automix" formatted="false">"Tự động trộn"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Tự động phát các bài hát tương tự"</string>
