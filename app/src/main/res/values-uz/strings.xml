@@ -121,6 +121,7 @@
     <string name="settings_dynamic_color_sub">Fon rasmi ranglaridan foydalanish</string>
     <string name="settings_dynamic_now_playing">Dinamik «Hozir ijro etilmoqda»</string>
     <string name="settings_dynamic_now_playing_sub">Pleyer muqovasiga moslash</string>
+    <string name="settings_app_font">Ilova shriftidan foydalanish</string>
     <string name="settings_app_font_sub">Butun ilova bo‘ylab maxsus ko‘rinish</string>
     <string name="settings_bold_font">Qalin shriftdan foydalanish</string>
     <string name="settings_bold_font_sub">Barcha matnlarni, jumladan qo‘shiq matnini ham qalinroq qiladi</string>
@@ -191,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristalldek tiniq ochiq ovoz • yengil tafsilotlar • chuqur va toza ajratish</string>
     <string name="settings_studio_clarity_off">Asl ishlov berilmagan chiqish</string>
     <string name="settings_canvas_enabled">Animatsiyali albom Canvas</string>
-    <string name="settings_canvas_enabled_sub">Apple Music, Tidal va hamjamiyatdan harakatlanuvchi muqova sikllarini strim qilish</string>
+    <string name="settings_canvas_enabled_sub">Apple Music va hamjamiyatdan harakatlanuvchi muqova sikllarini strim qilish</string>
     <string name="settings_canvas_full_bleed">To\'liq ekranli muqova</string>
     <string name="settings_canvas_full_bleed_sub">Statik va animatsiyali treklar uchun chetdan chetgacha to\'liq ekranli muqova</string>
     <string name="settings_canvas_gradient_blur">Canvas ustida gradiyent xiralashtirish</string>
