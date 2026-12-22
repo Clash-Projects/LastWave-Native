@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristálytiszta, nyitott hangzás • légies részletek • mély, tiszta szeparáció</string>
     <string name="settings_studio_clarity_off">Eredeti, módosítatlan kimenet</string>
     <string name="settings_canvas_enabled">Animált album-Canvas</string>
-    <string name="settings_canvas_enabled_sub">Mozgó borítóhurok streamelése az Apple Music, a Tidal és a közösség forrásaiból</string>
+    <string name="settings_canvas_enabled_sub">Mozgó borítóhurok streamelése az Apple Music és a közösség forrásaiból</string>
     <string name="settings_canvas_full_bleed">Teljes képernyős borító</string>
     <string name="settings_canvas_full_bleed_sub">Teljes képernyős, szélétől széléig tartó borító statikus és animált számokhoz</string>
     <string name="settings_canvas_gradient_blur">Átmenetes elmosás a Canvasen</string>

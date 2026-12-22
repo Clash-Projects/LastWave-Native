@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristallklarer offener Klang • luftige Details • tiefe saubere Trennung</string>
     <string name="settings_studio_clarity_off">Originaler unverarbeiteter Klang</string>
     <string name="settings_canvas_enabled">Animierte Album-Leinwand</string>
-    <string name="settings_canvas_enabled_sub">Streamen Sie Motion-Artwork-Loops von Apple Music, Tidal und der Community</string>
+    <string name="settings_canvas_enabled_sub">Streamen Sie Motion-Artwork-Loops von Apple Music und der Community</string>
     <string name="settings_canvas_full_bleed">Vollbild-Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Vollbild-Randbild für statische und animierte Titel</string>
     <string name="settings_canvas_gradient_blur">Verlaufsunschärfe auf Leinwand</string>

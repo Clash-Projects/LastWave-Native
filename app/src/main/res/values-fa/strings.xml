@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">صدای شفاف و باز • جزئیات هوایی • تفکیک عمیق و تمیز</string>
     <string name="settings_studio_clarity_off">خروجی اصلی بدون تغییر</string>
     <string name="settings_canvas_enabled">کانواس متحرک آلبوم</string>
-    <string name="settings_canvas_enabled_sub">پخش حلقه‌های کاور متحرک از Apple Music، Tidal و جامعه کاربران</string>
+    <string name="settings_canvas_enabled_sub">پخش حلقه‌های کاور متحرک از Apple Music و جامعه کاربران</string>
     <string name="settings_canvas_full_bleed">کاور تمام‌صفحه</string>
     <string name="settings_canvas_full_bleed_sub">کاور تمام‌صفحه لبه به لبه برای قطعات ثابت و متحرک</string>
     <string name="settings_canvas_gradient_blur">مات‌شدگی گرادیانت روی کانواس</string>

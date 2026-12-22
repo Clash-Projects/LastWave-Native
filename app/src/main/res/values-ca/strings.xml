@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">So obert i cristal·lí • detall eteri • separació profunda i neta</string>
     <string name="settings_studio_clarity_off">Sortida original sense modelar</string>
     <string name="settings_canvas_enabled">Llenç d\'àlbum animat</string>
-    <string name="settings_canvas_enabled_sub">Reprodueix bucles de caràtules animades d\'Apple Music, Tidal i la comunitat</string>
+    <string name="settings_canvas_enabled_sub">Reprodueix bucles de caràtules animades d\'Apple Music i la comunitat</string>
     <string name="settings_canvas_full_bleed">Caràtula a pantalla completa</string>
     <string name="settings_canvas_full_bleed_sub">Caràtula de vora a vora a pantalla completa per a pistes estàtiques i animades</string>
     <string name="settings_canvas_gradient_blur">Desenfocament degradat al llenç</string>

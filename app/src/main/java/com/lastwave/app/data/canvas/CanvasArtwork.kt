@@ -17,8 +17,16 @@ private val releaseTags = setOf(
 )
 private val creditTokens = setOf("feat", "ft", "featuring", "with")
 private val accentMarksRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
-private val symbolStripRegex = Regex("[^a-z0-9\\s]")
+// Every script counts: a Latin-only class erased Japanese, Korean or Hindi names entirely.
+private val symbolStripRegex = Regex("[^\\p{L}\\p{M}\\p{N}\\s]")
+// Soundtrack credit, written as (From "Film") or - From "Film" depending on the catalog.
+private val filmCreditRegex = Regex("""\s*[(\[]from\b[^)\]]*[)\]]?|\s+-\s+from\b.*$""", RegexOption.IGNORE_CASE)
 private val spaceCollapseRegex = Regex("\\s+")
+private val titleNoiseRegex = Regex(
+    """\((?:from|official|lyric|video|audio|music video|visuali[sz]er|hd|4k)[^)]*\)|\[[^]]*]|""" +
+        """\b(?:official (?:video|audio|music video)|lyrical|full song|4k video)\b""",
+    RegexOption.IGNORE_CASE,
+)
 private val artistSplitRegex = Regex(
     "(?:\\s*,\\s*|\\s*&\\s*|\\s+×\\s+|\\s+x\\s+|\\bfeat\\.?\\b|\\bft\\.?\\b|\\bfeaturing\\b|\\bwith\\b)",
     RegexOption.IGNORE_CASE,
@@ -27,12 +35,10 @@ private val artistSplitRegex = Regex(
 enum class CanvasSource {
     SPOTIFY,
     APPLE,
-    TIDAL,
 }
 
 fun CanvasSource.displayName(): String = when (this) {
     CanvasSource.APPLE -> "Apple Music Motion"
-    CanvasSource.TIDAL -> "TIDAL Video Cover"
     CanvasSource.SPOTIFY -> "Spotify Canvas"
 }
 
@@ -46,15 +52,13 @@ data class CanvasArtwork(
     val album: String? = null,
     val source: CanvasSource = CanvasSource.APPLE,
 ) {
-    fun matches(wantTitle: String, wantArtist: String, wantAlbum: String?): Boolean {
+    // The album is not compared: a single and its parent album are the same recording.
+    fun matches(wantTitle: String, wantArtist: String): Boolean {
         if (title != null && wantTitle.isNotBlank() && !sameRecordingTitle(title, wantTitle)) {
             return false
         }
         if (artist != null && wantArtist.isNotBlank() && !sameCreditedArtists(wantArtist, artist)) {
             return false
-        }
-        if (!album.isNullOrBlank() && !wantAlbum.isNullOrBlank()) {
-            return album.normalizeForMatch() == wantAlbum.normalizeForMatch()
         }
         return true
     }
@@ -64,6 +68,15 @@ internal fun String.normalizeForMatch(): String {
     val decomposed = Normalizer.normalize(this, Normalizer.Form.NFD)
     val ascii = accentMarksRegex.replace(decomposed, "").lowercase(Locale.ROOT)
     return spaceCollapseRegex.replace(symbolStripRegex.replace(ascii, " "), " ").trim()
+}
+
+internal fun stripNoise(raw: String): String {
+    val cleaned = raw
+        .replace(titleNoiseRegex, " ")
+        .substringBefore(" | ")
+        .replace(spaceCollapseRegex, " ")
+        .trim()
+    return cleaned.ifEmpty { raw }
 }
 
 internal fun splitArtists(raw: String): List<String> =
@@ -90,6 +103,15 @@ internal fun canvasGet(
     }
 }
 
+/** [wantTitle] may be a raw video title: radio and lyrics search with it uncleaned. */
+internal fun isSameSong(name: String?, artists: List<String>, wantTitle: String, wantArtist: String): Boolean {
+    if (name == null) return false
+    val artistPrefix = "$wantArtist - "
+    val title = if (wantTitle.startsWith(artistPrefix, ignoreCase = true)) wantTitle.drop(artistPrefix.length) else wantTitle
+    return sameRecordingTitle(name, stripNoise(title)) &&
+        (artists.isEmpty() || sameCreditedArtists(wantArtist, artists.joinToString(", ")))
+}
+
 private fun sameCreditedArtists(wantedRaw: String, actualRaw: String): Boolean {
     val wantedList = splitArtists(wantedRaw)
     val actualList = splitArtists(actualRaw)
@@ -102,8 +124,8 @@ private fun sameCreditedArtists(wantedRaw: String, actualRaw: String): Boolean {
 }
 
 private fun sameRecordingTitle(firstRaw: String, secondRaw: String): Boolean {
-    val a = firstRaw.normalizeForMatch()
-    val b = secondRaw.normalizeForMatch()
+    val a = firstRaw.replace(filmCreditRegex, "").normalizeForMatch()
+    val b = secondRaw.replace(filmCreditRegex, "").normalizeForMatch()
     if (a == b) return true
     if (a.isEmpty() || b.isEmpty()) return false
 
@@ -114,7 +136,7 @@ private fun sameRecordingTitle(firstRaw: String, secondRaw: String): Boolean {
 
     val remainder = longForm.removePrefix(shortForm).trim().split(' ').filter { it.isNotEmpty() }
     if (remainder.isEmpty()) return true
-    if (remainder.size > 3) return false
     if (remainder[0] in creditTokens) return true
+    if (remainder.size > 3) return false
     return remainder.all { token -> token in releaseTags || token.all(Char::isDigit) }
 }

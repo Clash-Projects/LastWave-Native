@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android mahalliy haptikasi"</string>
     <string name="profile_settings_sub" formatted="false">"Ilova sozlamalari va audio parametrlari"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Brauzeringizda tasdiqlang. Istalgan vaqtda uzishingiz mumkin — Statistika mahalliy rejimda ishlashda davom etadi."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal va hamjamiyat sanʼat asarlaridan oldin Spotifydan soʻrang"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music va hamjamiyat sanʼat asarlaridan oldin Spotifydan soʻrang"</string>
     <string name="player_audio_controls" formatted="false">"Audio boshqaruvlari"</string>
     <string name="set_automix" formatted="false">"Avtomatik aralashtirish"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Shu kabi qoʻshiqlarni avtomatik ijro etish"</string>

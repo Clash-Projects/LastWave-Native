@@ -14,6 +14,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.encodeToByteArray
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.protobuf.ProtoBuf
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -137,7 +138,9 @@ class SpotifyCanvas @Inject constructor(
             val parsed = runCatching {
                 json.decodeFromString<com.lastwave.app.data.spotify.SpotifyWebSearchResponse>(body)
             }.getOrNull()
-            val items = parsed?.tracks?.items.orEmpty()
+            val items = parsed?.tracks?.items.orEmpty().filter { item ->
+                isSameSong(item.name, item.artists.mapNotNull { it.name }, title, artist)
+            }
             if (items.isEmpty()) return@use null
 
             val bestMatch = if (durationMs != null && durationMs > 0) {
@@ -174,7 +177,7 @@ class SpotifyCanvas @Inject constructor(
 
         // 1. Primary: searchTracks Pathfinder query (SimpMusic method, returns full track details & duration)
         for (query in candidateQueries) {
-            val variables = """{"searchTerm":"$query","offset":0,"limit":5,"numberOfTopResults":5,"includeAudiobooks":false,"includePreReleases":false}"""
+            val variables = """{"searchTerm":${JsonPrimitive(query)},"offset":0,"limit":5,"numberOfTopResults":5,"includeAudiobooks":false,"includePreReleases":false}"""
             val extensions = """{"persistedQuery":{"version":1,"sha256Hash":"$HASH_SEARCH_TRACKS"}}"""
             val url = "$PATHFINDER_ENDPOINT?operationName=searchTracks" +
                 "&variables=${Uri.encode(variables)}&extensions=${Uri.encode(extensions)}"
@@ -207,7 +210,7 @@ class SpotifyCanvas @Inject constructor(
             }
 
             if (items.isNotEmpty()) {
-                val match = pickBestTrack(items, title, durationMs)
+                val match = pickBestTrack(items, title, artist, durationMs)
                 if (match != null) return match
             }
         }
@@ -215,7 +218,7 @@ class SpotifyCanvas @Inject constructor(
         // 2. Fallback: assistedCurationSearch via WebPlayer
         val hash = searchHash()
         for (query in candidateQueries) {
-            val variables = """{"term":"$query","offset":0,"limit":3,"numberOfTopResults":3}"""
+            val variables = """{"term":${JsonPrimitive(query)},"offset":0,"limit":3,"numberOfTopResults":3}"""
             val extensions = """{"persistedQuery":{"version":1,"sha256Hash":"$hash"}}"""
 
             for (endpoint in SEARCH_ENDPOINTS) {
@@ -245,7 +248,7 @@ class SpotifyCanvas @Inject constructor(
                 }
 
                 if (items.isNotEmpty()) {
-                    val match = pickBestTrack(items, title, durationMs)
+                    val match = pickBestTrack(items, title, artist, durationMs)
                     if (match != null) return match
                 }
             }
@@ -258,13 +261,18 @@ class SpotifyCanvas @Inject constructor(
      * The track that the search returned which is most likely the one being played.
      *
      * A running time settles it when both sides know one: the same recording is the same
-     * length, and a studio take and a live one of the same song are not.
+     * length, and a studio take and a live one of the same song are not. It only decides
+     * between results for the same song: another song can easily be closer in length.
      */
     private fun pickBestTrack(
-        items: List<SpotifySearchResponse.Data.Search.TracksV2.Items.Item.TrackData>,
+        results: List<SpotifySearchResponse.Data.Search.TracksV2.Items.Item.TrackData>,
         title: String,
+        artist: String,
         durationMs: Long?,
     ): SpotifySearchResponse.Data.Search.TracksV2.Items.Item.TrackData? {
+        val items = results.filter { item ->
+            isSameSong(item.name, item.artists?.items?.mapNotNull { it.profile?.name }.orEmpty(), title, artist)
+        }
         if (durationMs != null && durationMs > 0) {
             return items.minByOrNull { item ->
                 val itemDuration = item.duration?.totalMilliseconds?.toLong() ?: 0L
@@ -299,7 +307,9 @@ class SpotifyCanvas @Inject constructor(
     ): String? {
         val trackUri = "spotify:track:$trackId"
         // Try SimpMusic's proven protobuf route first
-        fetchCanvasViaProtobuf(personalToken, clientToken, trackUri)?.let { return it }
+        runCatching { fetchCanvasViaProtobuf(personalToken, clientToken, trackUri) }
+            .onFailure { Log.w(TAG, "Canvaz fetch error for $trackUri: ${it.message}") }
+            .getOrNull()?.let { return it }
         // Fallback to web player GraphQL query
         return fetchCanvasViaQuery(personalToken, clientToken, trackUri)
     }

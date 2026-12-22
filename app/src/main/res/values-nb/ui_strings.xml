@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android naturlig haptikk"</string>
     <string name="profile_settings_sub" formatted="false">"App-innstillinger og lydalternativer"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Godkjenn i nettleseren. Du kan koble fra når som helst - Statistikk holder fungere lokalt."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Spør Spotify først, før Apple Music, Tidal og samfunnskart"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Spør Spotify først, før Apple Music og samfunnskart"</string>
     <string name="player_audio_controls" formatted="false">"Audiokontroller"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autokjør lignende sanger"</string>

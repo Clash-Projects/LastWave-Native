@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">清澈通透音質 • 空氣感細節 • 深邃純淨分離度</string>
     <string name="settings_studio_clarity_off">原始未修飾輸出</string>
     <string name="settings_canvas_enabled">動態專輯封面</string>
-    <string name="settings_canvas_enabled_sub">從 Apple Music、Tidal 及社群串流循環動態封面</string>
+    <string name="settings_canvas_enabled_sub">從 Apple Music 及社群串流循環動態封面</string>
     <string name="settings_canvas_full_bleed">全螢幕封面</string>
     <string name="settings_canvas_full_bleed_sub">為靜態與動態曲目顯示全螢幕滿版封面</string>
     <string name="settings_canvas_gradient_blur">動態封面漸層模糊</string>

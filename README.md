@@ -112,7 +112,7 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 - Live millisecond-synchronized lyrics (LRCLIB)
 - Lyrics romanization for non-Latin scripts (Japanese, Korean, etc.)
 - Multi-language lyrics translation
-- Spotify Canvas & animated video backgrounds (Apple Music & Tidal)
+- Spotify Canvas & animated video backgrounds (Apple Music)
 - Personalized quick picks, mood radios & genre discovery
 - Search songs, albums, artists, videos, and playlists
 

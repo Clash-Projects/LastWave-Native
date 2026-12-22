@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Son ouvert cristallin • détails aériens • séparation profonde et nette</string>
     <string name="settings_studio_clarity_off">Sortie originale non traitée</string>
     <string name="settings_canvas_enabled">Toile d\'album animée</string>
-    <string name="settings_canvas_enabled_sub">Diffusez des boucles d’illustrations animées depuis Apple Music, Tidal et la communauté</string>
+    <string name="settings_canvas_enabled_sub">Diffusez des boucles d’illustrations animées depuis Apple Music et la communauté</string>
     <string name="settings_canvas_full_bleed">Illustration plein écran</string>
     <string name="settings_canvas_full_bleed_sub">Illustrations plein écran bord à bord pour les pistes statiques et animées</string>
     <string name="settings_canvas_gradient_blur">Flou de dégradé sur la toile</string>

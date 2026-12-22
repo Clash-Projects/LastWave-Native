@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Androidネイティブハプティックス"</string>
     <string name="profile_settings_sub" formatted="false">"アプリの設定と音声オプション"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"ブラウザで承認します。いつでも切断できます — 統計はローカルで動作し続けます。"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music、Tidal、コミュニティアートワークの前にSpotifyに聞いてみましょう"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music、コミュニティアートワークの前にSpotifyに聞いてみましょう"</string>
     <string name="player_audio_controls" formatted="false">"オーディオコントロール"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"同様の曲を自動再生する"</string>

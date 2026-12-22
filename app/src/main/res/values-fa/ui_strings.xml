@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"لمسی بومی اندروید"</string>
     <string name="profile_settings_sub" formatted="false">"تنظیمات برگزیده برنامه و گزینه های صوتی"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"در مرورگر خود تأیید کنید. می‌توانید در هر زمان ارتباط را قطع کنید - آمار به صورت محلی کار می‌کند."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"قبل از Apple Music، Tidal و آثار هنری جامعه، ابتدا از Spotify بپرسید"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"قبل از Apple Music و آثار هنری جامعه، ابتدا از Spotify بپرسید"</string>
     <string name="player_audio_controls" formatted="false">"کنترل های صوتی"</string>
     <string name="set_automix" formatted="false">"خودکار میکس"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"پخش خودکار آهنگ های مشابه"</string>

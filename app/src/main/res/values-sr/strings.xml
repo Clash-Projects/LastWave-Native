@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Кристално јасан отворен звук • ваздушасти детаљи • дубоко чисто раздвајање</string>
     <string name="settings_studio_clarity_off">Оригинални необликовани излаз</string>
     <string name="settings_canvas_enabled">Анимирани Canvas албума</string>
-    <string name="settings_canvas_enabled_sub">Стримујте покретне петље омота са сервиса Apple Music, Tidal и заједнице</string>
+    <string name="settings_canvas_enabled_sub">Стримујте покретне петље омота са сервиса Apple Music и заједнице</string>
     <string name="settings_canvas_full_bleed">Омот преко целог екрана</string>
     <string name="settings_canvas_full_bleed_sub">Омот од ивице до ивице преко целог екрана за статичне и анимиране нумере</string>
     <string name="settings_canvas_gradient_blur">Градијентно замућење на Canvas-у</string>
