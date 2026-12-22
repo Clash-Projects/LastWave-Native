@@ -154,6 +154,7 @@
     <string name="settings_liquid_glass_sub">Materiais translúcidos estilo iOS no app</string>
     <string name="settings_md3_nav_bar">Material 3 Barra de navegação</string>
     <string name="settings_md3_nav_bar_sub">Use a navegação inferior clássica de largura total em vez da doca flutuante</string>
+    <string name="settings_liquid_tabs_nav_bar_sub">Barra de guia de vidro líquido refrativo flutuante com uma lente arrastável</string>
     <string name="settings_hide_nav_tabs">Ocultar abas de navegação</string>
     <string name="settings_hide_nav_tabs_sub">Ocultar completamente as guias de navegação e alternar entre as telas apenas usando gestos de deslize</string>
     <string name="settings_ui_haptics">Retorno tátil</string>
@@ -221,6 +222,7 @@
     <string name="settings_stop_on_recents">Parar reprodução quando deslizado para longe</string>
     <string name="settings_stop_on_recents_on">Remoção da última onda de recentes para reprodução</string>
     <string name="settings_stop_on_recents_off">A reprodução continua em segundo plano depois de sair do Recentes</string>
+    <string name="zero_volume_play_blocked">Aumente o volume de mídia para tocar.</string>
     <string name="settings_pause_on_zero_volume">Pausar reprodução no volume 0</string>
     <string name="settings_pause_on_zero_volume_desc">Pausar automaticamente a reprodução quando o volume de mídia atingir 0</string>
     <string name="settings_persistent_shuffle">Embaralhamento persistente</string>
@@ -1255,6 +1257,8 @@
     <string name="alb_empty">Nenhuma faixa listada para este álbum no momento. Tente novamente mais tarde.</string>
     <string name="alb_load_fail">Falha ao carregar detalhes do álbum</string>
     <string name="alb_save_fail">Não foi possível salvar o álbum. Tente novamente.</string>
+    <string name="alb_download_cancelled">Download de %1$d cancelado</string>
+    <string name="alb_download_none_active">Não há downloads de álbum ativos</string>
     <!-- New releases -->
     <string name="nr_title">Novos lançamentos</string>
     <string name="nr_sub">Encontre gotas frescas</string>
