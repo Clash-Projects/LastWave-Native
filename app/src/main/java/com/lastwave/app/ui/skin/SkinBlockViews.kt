@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.skin
 
+import com.lastwave.app.data.skin.SkinBlock
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,8 +118,14 @@ internal fun Modifier.sizeInContainer(element: SkinElement, width: Float?, area:
     val scrolls = element.type == SkinPlayerElement.SCROLL
     val maxWidth = if (scrolls && !room.hasBoundedWidth) maxOf(area.size.width, room.minWidth) else room.maxWidth
     val maxHeight = if (scrolls && !room.hasBoundedHeight) maxOf(area.size.height, room.minHeight) else room.maxHeight
+    val size = skinSize(w, h, element.limits, density, room.copy(maxWidth = maxWidth, maxHeight = maxHeight))
+    // Inside a container nothing outgrows its room, and a cover that has to give up height stays square.
+    val widest = if (element.shrink && element.type == SkinPlayerElement.ARTWORK) minOf(maxWidth, maxHeight) else maxWidth
     val placeable = measurable.measure(
-        Constraints(minWidth = w ?: room.minWidth, maxWidth = w ?: maxWidth, minHeight = h ?: room.minHeight, maxHeight = h ?: maxHeight),
+        Constraints(
+            minWidth = size.minWidth.coerceAtMost(widest), maxWidth = size.maxWidth.coerceAtMost(widest),
+            minHeight = size.minHeight.coerceAtMost(maxHeight), maxHeight = size.maxHeight.coerceAtMost(maxHeight),
+        ),
     )
     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
 }
@@ -171,18 +180,58 @@ private fun SkinRow(element: SkinElement, page: SkinPage, modifier: Modifier) {
 @Composable
 private fun SkinColumn(element: SkinElement, page: SkinPage, modifier: Modifier) {
     val block = element.block
+    val arrangement = when (block.arrange) {
+        SkinArrange.BETWEEN -> Arrangement.SpaceBetween
+        SkinArrange.AROUND -> Arrangement.SpaceAround
+        SkinArrange.EVENLY -> Arrangement.SpaceEvenly
+        else -> Arrangement.spacedBy(block.gap.dp, BiasAlignment.Vertical(block.arrange.bias))
+    }
+    if (block.children.any { it.shrink }) return SkinShrinkingColumn(block, page, arrangement, modifier)
     Column(
         modifier,
-        verticalArrangement = when (block.arrange) {
-            SkinArrange.BETWEEN -> Arrangement.SpaceBetween
-            SkinArrange.AROUND -> Arrangement.SpaceAround
-            SkinArrange.EVENLY -> Arrangement.SpaceEvenly
-            else -> Arrangement.spacedBy(block.gap.dp, BiasAlignment.Vertical(block.arrange.bias))
-        },
+        verticalArrangement = arrangement,
         horizontalAlignment = BiasAbsoluteAlignment.Horizontal(block.align.bias),
     ) {
         block.children.forEach { child ->
             if (page.shows(child)) SkinElementView(child, page, child.weight?.let { Modifier.weight(it) } ?: Modifier)
+        }
+    }
+}
+
+/**
+ * A column that measures its `shrink` children after the ones of a fixed size, so on a short page
+ * those get smaller and the controls below them keep theirs. Weights share what is left at the end.
+ */
+@Composable
+private fun SkinShrinkingColumn(block: SkinBlock, page: SkinPage, arrangement: Arrangement.Vertical, modifier: Modifier) {
+    val shown = block.children.filter { page.shows(it) }
+    Layout(content = { shown.forEach { key(it) { Box(propagateMinConstraints = true) { SkinElementView(it, page, Modifier) } } } }, modifier = modifier) { measurables, room ->
+        val gap = arrangement.spacing.roundToPx() * (shown.size - 1).coerceAtLeast(0)
+        var left = if (room.hasBoundedHeight) (room.maxHeight - gap).coerceAtLeast(0) else Constraints.Infinity
+        val placeables = arrayOfNulls<Placeable>(shown.size)
+        fun measure(index: Int, min: Int, max: Int) {
+            val placeable = measurables[index].measure(Constraints(maxWidth = room.maxWidth, minHeight = min, maxHeight = max))
+            placeables[index] = placeable
+            if (left != Constraints.Infinity) left = (left - placeable.height).coerceAtLeast(0)
+        }
+        shown.indices.filter { !shown[it].shrink && shown[it].weight == null }.forEach { measure(it, 0, left) }
+        shown.indices.filter { shown[it].shrink }.forEach { measure(it, 0, left) }
+        val weighted = shown.indices.filter { placeables[it] == null }
+        val share = left
+        val total = weighted.sumOf { shown[it].weight?.toDouble() ?: 0.0 }
+        weighted.forEach {
+            val height = if (share == Constraints.Infinity) null else (share * (shown[it].weight ?: 0f) / total).toInt()
+            measure(it, height ?: 0, height ?: Constraints.Infinity)
+        }
+        val heights = IntArray(shown.size) { placeables[it]?.height ?: 0 }
+        val width = (placeables.maxOfOrNull { it?.width ?: 0 } ?: 0).coerceIn(room.minWidth, room.maxWidth)
+        val height = maxOf(heights.sum() + gap, if (weighted.isNotEmpty() && room.hasBoundedHeight) room.maxHeight else 0)
+            .coerceIn(room.minHeight, room.maxHeight)
+        val tops = IntArray(shown.size)
+        with(arrangement) { arrange(height, heights, tops) }
+        val across = BiasAbsoluteAlignment.Horizontal(block.align.bias)
+        layout(width, height) {
+            placeables.forEachIndexed { i, it -> it?.place(across.align(it.width, width, layoutDirection), tops[i]) }
         }
     }
 }

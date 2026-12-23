@@ -205,7 +205,7 @@ private fun LiquidNavigationBarContent(
                     .liquefiable(railState)
                     .background(pageColor)
                     .liquid(pageState) {
-                        shape = SkinCornerShape(0.dp)
+                        shape = RoundedCornerShape(0.dp)
                         frost = 0.dp
                         refraction = 0f
                         curve = 0f

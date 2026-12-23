@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.feed
 
 import com.lastwave.app.ui.skin.SkinCornerShape
+import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.foundation.BorderStroke
@@ -752,10 +753,11 @@ fun FeedScreen(
 
                 val spotlightIndex = allContainerKeys.indexOf("spotlight_hero")
                 val hasPermanentContainerAbove = isQuickTilesVisible || isInfiniteRadioVisible
+                val skinCorners = LocalSkinCorners.current
                 val getContainerShape: (String) -> RoundedCornerShape = { key ->
                     val index = allContainerKeys.indexOf(key)
                     if (index == -1) {
-                        SkinCornerShape(0.dp)
+                        skinCorners.single(0.dp)
                     } else {
                         val isFirst = index == 0
                         val isLast = index == allContainerKeys.size - 1
@@ -765,12 +767,7 @@ fun FeedScreen(
                         val topRadius = if ((isFirst && !hasPermanentContainerAbove) || isAfterSpotlight) 28.dp else 0.dp
                         val bottomRadius = if (isLast || isBeforeSpotlight) 28.dp else 0.dp
 
-                        SkinCornerShape(
-                            topStart = topRadius,
-                            topEnd = topRadius,
-                            bottomStart = bottomRadius,
-                            bottomEnd = bottomRadius,
-                        )
+                        skinCorners.corners(topRadius, topRadius, bottomRadius, bottomRadius)
                     }
                 }
 

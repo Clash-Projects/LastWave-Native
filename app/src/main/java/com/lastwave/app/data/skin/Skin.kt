@@ -165,6 +165,9 @@ enum class SkinAction {
     HOME, STATS, LIBRARY, SEARCH, SETTINGS, DOWNLOADS, DISCOVER,
 }
 
+/** Smallest and largest size in dp; null leaves that side alone. */
+data class SkinLimits(val minWidth: Float? = null, val maxWidth: Float? = null, val minHeight: Float? = null, val maxHeight: Float? = null)
+
 /** One thing placed freely on the Now Playing page. Positions and sizes are fractions of the page. */
 data class SkinElement(
     val type: SkinPlayerElement,
@@ -174,6 +177,10 @@ data class SkinElement(
     /** Null sizes the element to its content. */
     val width: Float? = null,
     val height: Float? = null,
+    /** Bounds in dp on a size given as a share of the page, or on what the content takes. */
+    val limits: SkinLimits = SkinLimits(),
+    /** In a column too short for everything in it, this gives up its room before anything else does. */
+    val shrink: Boolean = false,
     val rotation: Float = 0f,
     val alpha: Float = 1f,
     val loop: SkinLoop? = null,
@@ -328,4 +335,15 @@ data class SkinPlayer(
     val animations: Map<String, SkinAnimation> = emptyMap(),
     /** Rows put above the app's own in the player's overflow menu. */
     val menu: List<SkinMenuRow> = emptyList(),
-)
+    /** Free-form pages for a phone on its side, in place of [pages]. */
+    val landscapePages: List<List<SkinElement>> = emptyList(),
+    /** False when nothing in the skin is made for a phone on its side: LastWave's own player shows there. */
+    val landscapeReady: Boolean = false,
+) {
+    /** The player to draw this way up, null for LastWave's own. */
+    fun turned(landscape: Boolean): SkinPlayer? = when {
+        !landscape -> this
+        landscapePages.isNotEmpty() -> copy(pages = landscapePages)
+        else -> takeIf { landscapeReady }
+    }
+}

@@ -241,6 +241,13 @@ object SkinParser {
             backgroundShader = shader(o["backgroundShader"]),
             animations = SkinMotionParser.animations(o.obj("animations")),
             menu = SkinPlayers.menu(o["menu"]),
+            landscapePages = when (val sideways = o["landscape"]) {
+                is JsonObject -> rawPages(sideways)
+                is JsonArray -> listOf(sideways)
+                else -> emptyList()
+            }.map(::elements).filter { it.isNotEmpty() },
+            // Said outright, or meant by anything that asks which way up the phone is or turns it.
+            landscapeReady = o.bool("landscape") ?: o.toString().lowercase().let { "landscape" in it || RotateAction in it },
         )
     }
 
@@ -278,6 +285,8 @@ object SkinParser {
             y = o.float("y")?.coerceIn(-0.5f, 1.5f) ?: 0.5f,
             width = o.float("width")?.coerceIn(0.02f, 2f),
             height = o.float("height")?.coerceIn(0.005f, 2f),
+            limits = SkinLimits(limit(o, "minWidth"), limit(o, "maxWidth"), limit(o, "minHeight"), limit(o, "maxHeight")),
+            shrink = o.bool("shrink") ?: false,
             rotation = o.float("rotation")?.mod(360f) ?: 0f,
             alpha = o.float("alpha")?.coerceIn(0f, 1f) ?: 1f,
             loop = loop(o["animation"]),
@@ -311,6 +320,11 @@ object SkinParser {
             surface = if (type == SkinPlayerElement.SURFACE) SkinSurface.parse(o) else SkinSurface(),
         )
     }
+
+    // The action by name, not the `rotate` a keyframe turns by.
+    private val RotateAction = Regex(""""rotate"(?!:)""")
+
+    private fun limit(o: JsonObject, key: String) = o.float(key)?.coerceIn(0f, 2000f)
 
     /** `add_to_playlist`, `add-to-playlist` and `addToPlaylist` are the same action. */
     internal fun action(name: String?): SkinAction? {

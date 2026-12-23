@@ -111,4 +111,17 @@ class SkinPlayersTest {
         assertThat(skin.mini!!.margin).isEqualTo(48f)
         assertThat(skin.mini!!.blocks.single().block.children.single().action).isEqualTo(SkinAction.PLAY)
     }
+
+    @Test fun `a player shows sideways only where it is made for it`() {
+        fun player(json: String) = SkinParser.parse("""{ "name": "A", "player": $json }""", java.io.File("a"), "a").player!!
+        val tall = """"elements": [ { "type": "text", "text": "up" } ]"""
+        val plain = player("{ $tall }")
+        assertThat(plain.turned(landscape = false)).isEqualTo(plain)
+        assertThat(plain.turned(landscape = true)).isNull()
+        assertThat(player("""{ $tall, "landscape": true }""").turned(landscape = true)?.pages).isEqualTo(plain.pages)
+        val own = player("""{ $tall, "landscape": [ { "type": "text", "text": "side" } ] }""")
+        assertThat(own.turned(landscape = true)!!.pages.single().single().text).isEqualTo("side")
+        assertThat(own.turned(landscape = false)!!.pages.single().single().text).isEqualTo("up")
+        assertThat(player("""{ "elements": [ { "type": "text", "text": "a", "when": "!landscape" } ] }""").landscapeReady).isTrue()
+    }
 }

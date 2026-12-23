@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lastwave.app.data.skin.SkinAlign
 import com.lastwave.app.data.skin.SkinElement
+import com.lastwave.app.data.skin.SkinLimits
 import com.lastwave.app.data.skin.SkinLoop
 import com.lastwave.app.data.skin.SkinLoopType
 import com.lastwave.app.data.skin.SkinPlayer
@@ -154,13 +155,31 @@ internal fun SkinElement.pageWidth(player: SkinPlayer): Float? = width ?: when (
     else -> 0.88f
 }
 
+/** The exact size a skin asks for, or up to [room] where it asks for none, either held within its [limits]. */
+internal fun skinSize(w: Int?, h: Int?, limits: SkinLimits, density: Float, room: Constraints): Constraints {
+    fun px(dp: Float?) = dp?.let { (it * density).roundToInt() }
+    // The largest wins over a smallest above it, and an exact size may pass the room: skins draw past the edge on purpose.
+    val lowW = px(limits.minWidth) ?: 0
+    val lowH = px(limits.minHeight) ?: 0
+    val highW = px(limits.maxWidth) ?: Constraints.Infinity
+    val highH = px(limits.maxHeight) ?: Constraints.Infinity
+    val width = w?.coerceAtLeast(lowW)?.coerceAtMost(highW)
+    val height = h?.coerceAtLeast(lowH)?.coerceAtMost(highH)
+    val maxW = width ?: minOf(room.maxWidth, highW)
+    val maxH = height ?: minOf(room.maxHeight, highH)
+    return Constraints(
+        minWidth = width ?: maxOf(room.minWidth, lowW).coerceAtMost(maxW),
+        maxWidth = maxW,
+        minHeight = height ?: maxOf(room.minHeight, lowH).coerceAtMost(maxH),
+        maxHeight = maxH,
+    )
+}
+
 /** Sizes the element as a fraction of the page and centres it on its point; the skin's left is always left. */
 internal fun Modifier.placeOnPage(element: SkinElement, width: Float?) = layout { measurable, page ->
     val w = width?.let { (page.maxWidth * it).roundToInt() }
     val h = element.height?.let { (page.maxHeight * it).roundToInt() }
-    val placeable = measurable.measure(
-        Constraints(minWidth = w ?: 0, maxWidth = w ?: page.maxWidth, minHeight = h ?: 0, maxHeight = h ?: page.maxHeight),
-    )
+    val placeable = measurable.measure(skinSize(w, h, element.limits, density, Constraints(maxWidth = page.maxWidth, maxHeight = page.maxHeight)))
     layout(page.maxWidth, page.maxHeight) {
         placeable.place(
             (page.maxWidth * element.x - placeable.width / 2f).roundToInt(),

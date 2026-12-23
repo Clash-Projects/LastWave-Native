@@ -243,7 +243,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             if (!launchBrandVisible()) {
                                 com.lastwave.app.ui.update.AppUpdateDialogHost()
                             }
-                            com.lastwave.app.ui.skin.SkinIntro(skin, ready = !launchBrandVisible())
+                            com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = !launchBrandVisible())
                         }
                     }
                 }
