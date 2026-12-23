@@ -45,7 +45,7 @@ jobs:
       - name: Run TV tests
         run: >-
           bash ./gradlew :app:testDebugUnitTest -PandroidTv=true
-          --tests 'com.lastwave.app.tv.*'
+          --tests 'com.lastwave.app.tv.*' --tests '*SpatialisationProcessorTest'
           -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
           -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
           --parallel --build-cache --stacktrace
