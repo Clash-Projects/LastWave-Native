@@ -3,7 +3,6 @@ package com.lastwave.app.tv
 import android.view.KeyEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.lastwave.app.playback.MusicPlayer
 
