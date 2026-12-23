@@ -225,6 +225,8 @@ data class MusicPlayerState(
     val qualitySwitch: QualitySwitch? = null,
     val appVolume: Float = 1f,
     val isCasting: Boolean = false,
+    /** LastWave Desktop is playing and owns the queue; [isCasting] is set too. The desktop does the scrobbling. */
+    val isDesktopSync: Boolean = false,
 )
 
 
@@ -287,6 +289,7 @@ internal fun MusicPlayerState.withSubsystemStateFrom(live: MusicPlayerState): Mu
         isJamActive = live.isJamActive,
         appVolume = live.appVolume,
         isCasting = live.isCasting,
+        isDesktopSync = live.isDesktopSync,
         speed = live.speed,
         pitch = live.pitch,
     )

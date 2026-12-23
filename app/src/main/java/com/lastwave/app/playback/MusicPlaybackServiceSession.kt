@@ -165,7 +165,7 @@ internal fun MusicPlaybackService.announceNowPlaying(state: MusicPlayerState) {
             !track.showId.isNullOrBlank() ||
             track.artist.equals("Podcast", ignoreCase = true)
         ) return
-        if (!state.isPlaying || !settings.submitNowPlaying) return
+        if (!state.isPlaying || state.isDesktopSync || !settings.submitNowPlaying) return
         // One announcement in flight at a time: during a rate-limit cooldown
         // each write can wait seconds on the shared write mutex — without this
         // guard the 1s detector loop would stack duplicate announcements that
@@ -213,9 +213,10 @@ internal fun MusicPlaybackService.startDetector() {
 
                 // Nothing to count while paused or idle: wait for playback
                 // instead of waking (and running the metadata regexes) every second.
-                if (track == null || !state.isPlaying) {
+                // The desktop scrobbles what it plays, so a synced phone must not count it again.
+                if (track == null || !state.isPlaying || state.isDesktopSync) {
                     wasPlaying = false
-                    musicPlayer.state.first { it.isPlaying && it.current != null }
+                    musicPlayer.state.first { it.isPlaying && it.current != null && !it.isDesktopSync }
                     continue
                 }
 

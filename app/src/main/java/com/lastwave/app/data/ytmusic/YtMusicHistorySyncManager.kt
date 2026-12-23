@@ -109,7 +109,8 @@ class YtMusicHistorySyncManager @Inject constructor(
                     historyEnabled = enabled
                     sessionKey = null
                 }
-                onPlayerState(state)
+                // The desktop reports what it plays to YouTube itself.
+                onPlayerState(if (state.isDesktopSync) state.copy(isPlaying = false) else state)
             }
         }
     }

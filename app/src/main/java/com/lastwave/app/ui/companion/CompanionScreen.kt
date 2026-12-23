@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,6 +31,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,6 +73,7 @@ internal fun CompanionScreen(
     viewModel: CompanionViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val syncingPlayback by viewModel.syncingPlayback.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.monitor() }
@@ -141,6 +145,34 @@ internal fun CompanionScreen(
                             TextButton(onClick = viewModel::forget) {
                                 Text(stringResource(R.string.companion_forget))
                             }
+                        }
+                        val syncSupported = snapshot == null || snapshot.repeatMode != null
+                        Row(
+                            Modifier.toggleable(
+                                value = syncingPlayback,
+                                enabled = syncingPlayback || (ui.online && snapshot != null && syncSupported),
+                                role = Role.Switch,
+                                onValueChange = viewModel::setPlaybackSync,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.companion_playback_sync), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(
+                                        if (syncSupported) R.string.companion_playback_sync_description
+                                        else R.string.companion_playback_sync_unsupported,
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = syncingPlayback,
+                                onCheckedChange = null,
+                                enabled = syncingPlayback || (ui.online && snapshot != null && syncSupported),
+                            )
                         }
                         if (snapshot?.librarySyncEnabled == true) {
                             Text(stringResource(R.string.companion_library_description))

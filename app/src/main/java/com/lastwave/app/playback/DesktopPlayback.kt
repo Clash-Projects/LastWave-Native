@@ -1,0 +1,330 @@
+package com.lastwave.app.playback
+
+import android.os.SystemClock
+import androidx.annotation.MainThread
+import androidx.media3.common.Player
+import com.lastwave.app.R
+import com.lastwave.app.data.companion.CompanionClient
+import com.lastwave.app.data.companion.CompanionRequestException
+import com.lastwave.app.data.companion.CompanionSnapshot
+import com.lastwave.app.data.companion.CompanionTrack
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.onTimeout
+import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
+import kotlinx.serialization.json.addJsonObject
+import java.util.IdentityHashMap
+
+/**
+ * "Sync playback": the phone's player, queue and notification drive LastWave Desktop, which owns
+ * the queue and makes all the sound. Everything here runs on the main thread, and one coroutine
+ * talks to the desktop so taps arrive in order.
+ */
+@MainThread
+internal class DesktopPlayback(
+    private val owner: MusicPlayer,
+    private val scope: CoroutineScope,
+) : RemotePlayback {
+    private val _syncing = MutableStateFlow(false)
+    val syncing = _syncing.asStateFlow()
+    val active: Boolean get() = _syncing.value
+
+    /** What the phone goes back to when sync is switched off. */
+    private class PhoneSession(
+        val state: MusicPlayerState,
+        val originalQueue: List<PlayableTrack>?,
+        val oneTimeShuffle: Boolean,
+    )
+
+    private var client: CompanionClient? = null
+    private var phone: PhoneSession? = null
+    private var job: Job? = null
+    private var actions = Channel<suspend (CompanionClient) -> Unit>(Channel.UNLIMITED)
+    private var queued = 0
+
+    private lateinit var seen: CompanionSnapshot
+    /** The desktop's queue as this phone last saw it; a different list in the player is an edit to send. */
+    private var applied: List<PlayableTrack> = emptyList()
+    /** A request failed, so the desktop's state replaces whatever the phone shows. */
+    private var stale = false
+    private var loadPositionMs: Long? = null
+    private var volumeTarget: Float? = null
+    private var positionMs = 0L
+    private var positionAtMs = 0L
+
+    fun start(client: CompanionClient, snapshot: CompanionSnapshot): Boolean {
+        if (active || owner.isCasting || owner.state.value.isJamActive) return false
+        val originalQueue = owner.originalUnshuffledQueue
+        val oneTimeShuffle = owner.oneTimeShuffleActive
+        phone = PhoneSession(owner.prepareForCast(), originalQueue, oneTimeShuffle)
+        this.client = client
+        queued = 0
+        loadPositionMs = null
+        volumeTarget = null
+        actions = Channel(Channel.UNLIMITED)
+        stale = true
+        apply(snapshot)
+        _syncing.value = true
+        job = scope.launch(Dispatchers.Main) {
+            launch {
+                owner.state.collect { if (it.queue !== applied && !stale) act {} }
+            }
+            run(client)
+        }
+        return true
+    }
+
+    fun stop() {
+        if (!active) return
+        _syncing.value = false
+        job?.cancel()
+        client = null
+        val session = phone ?: return
+        phone = null
+        owner.originalUnshuffledQueue = session.originalQueue
+        owner.oneTimeShuffleActive = session.oneTimeShuffle
+        owner._state.update {
+            session.state.withSubsystemStateFrom(it).copy(
+                isDesktopSync = false,
+                speed = session.state.speed,
+                pitch = session.state.pitch,
+            )
+        }
+        owner.finishCasting()
+        // Nothing to go back to: take the player and its notification away.
+        if (session.state.current == null) owner.stopAndClear(clearSession = false)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun run(client: CompanionClient) {
+        while (true) {
+            var action = select {
+                actions.onReceive { it }
+                onTimeout(if (stale) RETRY_MS else POLL_MS) { null }
+            }
+            try {
+                while (action != null) {
+                    queued--
+                    action(client)
+                    action = actions.tryReceive().getOrNull()
+                }
+                refresh(client)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                stale = true
+                when ((error as? CompanionRequestException)?.status) {
+                    401 -> return stop()
+                    // The queue changed on the desktop first: show its version right away.
+                    409 -> act {}
+                    else -> owner.castError(owner.appContext.getString(R.string.companion_desktop_unreachable))
+                }
+            }
+        }
+    }
+
+    private fun act(action: suspend (CompanionClient) -> Unit) {
+        queued++
+        actions.trySend(action)
+    }
+
+    private fun command(action: String, fields: JsonObjectBuilder.() -> Unit = {}) =
+        act { it.command(buildJsonObject { put("action", action); fields() }) }
+
+    private suspend fun refresh(client: CompanionClient) {
+        if (!stale) sendQueue(client)
+        val previous = seen.takeUnless { stale }
+        val next = withContext(Dispatchers.Default) { client.snapshot(previous) }
+        // The phone moved on while this was on its way, so it would undo a tap.
+        if (queued > 0 || (!stale && owner.state.value.queue !== applied)) return
+        apply(next)
+    }
+
+    private suspend fun sendQueue(client: CompanionClient) {
+        val state = owner.state.value
+        val position = loadPositionMs
+        if (position == null && state.queue === applied) return
+        // Cleared before sending: a song tapped while this is on its way sets it again.
+        loadPositionMs = null
+        val known = applied
+        val base = seen
+        val endless = owner.radioQueueActive || owner.discoverQueueActive
+        val version = withContext(Dispatchers.Default) {
+            client.replaceQueue(buildJsonObject {
+                put("session", base.session)
+                put("queueVersion", base.queueVersion)
+                put("items", desktopQueueItems(known, state.queue))
+                put("endless", endless)
+                if (position != null) putJsonObject("play") {
+                    put("index", state.currentIndex)
+                    put("positionMs", position)
+                }
+            })
+        }
+        applied = state.queue
+        seen = seen.copy(queueVersion = version)
+    }
+
+    private fun apply(next: CompanionSnapshot) {
+        val queue = if (stale || next.session != seen.session || next.queueVersion != seen.queueVersion) {
+            next.queue.orEmpty().map(CompanionTrack::toPlayableTrack)
+        } else applied
+        val current = next.current?.let { queue.getOrNull(next.currentIndex) ?: it.toPlayableTrack() }
+        val appeared = current != null && owner.state.value.current == null
+        // The desktop shuffles its own queue; these describe the phone's.
+        owner.logicalShuffleEnabled = false
+        owner.oneTimeShuffleActive = false
+        owner.originalUnshuffledQueue = null
+        owner._state.update {
+            it.copy(
+                current = current,
+                queue = queue,
+                currentIndex = next.currentIndex,
+                isPlaying = next.isPlaying,
+                isBuffering = next.isBuffering,
+                positionMs = next.positionMs,
+                durationMs = next.durationMs.takeIf { ms -> ms > 0 } ?: current?.durationMs ?: 0L,
+                shuffleEnabled = next.shuffleEnabled,
+                repeatMode = when (next.repeatMode) {
+                    "all" -> Player.REPEAT_MODE_ALL
+                    "one" -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                },
+                speed = 1f,
+                pitch = 1f,
+                error = null,
+                isDesktopSync = true,
+            )
+        }
+        // An equal state keeps the old list object, so read back the one the player holds.
+        applied = owner.state.value.queue
+        seen = next.copy(queue = null)
+        stale = false
+        positionMs = next.positionMs
+        positionAtMs = SystemClock.elapsedRealtime()
+        owner.onCastVolumeChanged(next.volume.toFloat())
+        if (appeared) owner.ensureForegroundService()
+    }
+
+    /** The desktop's position, carried forward between the once-a-second updates. */
+    fun livePositionMs(): Long {
+        val state = owner.state.value
+        if (!state.isPlaying || state.isBuffering || stale) return state.positionMs
+        val position = positionMs + SystemClock.elapsedRealtime() - positionAtMs
+        return if (state.durationMs > 0) position.coerceAtMost(state.durationMs) else position
+    }
+
+    override fun load(snapshot: MusicPlayerState, autoplay: Boolean) {
+        val excess = snapshot.queue.size - MAX_QUEUE
+        if (excess > 0) {
+            val start = (snapshot.currentIndex - KEEP_PLAYED).coerceIn(0, excess)
+            owner._state.update {
+                it.copy(
+                    queue = snapshot.queue.subList(start, start + MAX_QUEUE).toList(),
+                    currentIndex = snapshot.currentIndex - start,
+                )
+            }
+        }
+        loadPositionMs = snapshot.positionMs.coerceAtLeast(0)
+        owner.castBuffering(true)
+        act(::sendQueue)
+        if (owner.persistentShufflePref && snapshot.shuffleEnabled) setShuffle(true)
+    }
+
+    override fun play(reloadPositionMs: Long) = command("play")
+    override fun pause() = command("pause")
+    fun next() = command("next")
+    fun previous() = command("previous")
+    fun setShuffle(enabled: Boolean) = command("shuffle") { put("enabled", enabled) }
+    fun setRepeat(mode: Int) = command("repeat") {
+        put("mode", when (mode) {
+            Player.REPEAT_MODE_ALL -> "all"
+            Player.REPEAT_MODE_ONE -> "one"
+            else -> "off"
+        })
+    }
+
+    override fun seek(positionMs: Long) {
+        this.positionMs = positionMs
+        positionAtMs = SystemClock.elapsedRealtime()
+        owner._state.update { it.copy(positionMs = positionMs) }
+        command("seek") { put("positionMs", positionMs) }
+    }
+
+    override fun setVolume(volume: Float) {
+        // A slider drag sends dozens of values; only the latest one has to arrive.
+        volumeTarget = volume
+        act { client ->
+            volumeTarget?.let {
+                volumeTarget = null
+                client.command(buildJsonObject { put("action", "volume"); put("volume", it) })
+            }
+        }
+    }
+
+    // shortcut: speed stays at 1x while synced, add a companion command if someone needs it.
+    override fun setSpeed(speed: Float) = Unit
+    override fun disconnect() = stop()
+
+    private companion object {
+        const val POLL_MS = 1_000L
+        const val RETRY_MS = 3_000L
+        /** Matches the desktop's limit. */
+        const val MAX_QUEUE = 5_000
+        const val KEEP_PLAYED = 100
+    }
+}
+
+private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
+
+/**
+ * [edited] for the desktop: rows it already has go as their position in [known], so files that
+ * only exist on the desktop survive a reorder. New rows go as metadata, never as a phone path.
+ */
+internal fun desktopQueueItems(known: List<PlayableTrack>, edited: List<PlayableTrack>): JsonArray {
+    val positions = IdentityHashMap<PlayableTrack, Int>(known.size)
+    known.forEachIndexed { index, track -> positions[track] = index }
+    return buildJsonArray {
+        edited.forEach { track ->
+            addJsonObject {
+                val index = positions[track]
+                if (index != null) {
+                    put("index", index)
+                } else {
+                    put("title", track.title.ifBlank { "Unknown" })
+                    put("artist", track.artist)
+                    put("album", track.album.orEmpty())
+                    put("artworkUrl", track.artworkUrl.orEmpty())
+                    put("videoId", track.videoId?.takeIf(YOUTUBE_ID::matches).orEmpty())
+                    put("durationMs", track.durationMs ?: 0L)
+                    put("isPodcast", track.mediaType == MediaType.PODCAST_EPISODE)
+                }
+            }
+        }
+    }
+}
+
+private fun CompanionTrack.toPlayableTrack() = PlayableTrack(
+    title = title,
+    artist = artist,
+    album = album.ifBlank { null },
+    artworkUrl = artworkUrl.ifBlank { null },
+    videoId = videoId.ifBlank { null },
+    durationMs = durationMs.takeIf { it > 0 },
+    mediaType = if (isPodcast) MediaType.PODCAST_EPISODE else MediaType.SONG,
+).withYoutubeArtwork()

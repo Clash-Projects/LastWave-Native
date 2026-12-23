@@ -13,6 +13,7 @@ import com.lastwave.app.data.companion.CompanionRequestException
 import com.lastwave.app.data.companion.CompanionSnapshot
 import com.lastwave.app.data.companion.CompanionSuggestion
 import com.lastwave.app.data.companion.CompanionTrack
+import com.lastwave.app.playback.MusicPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -53,12 +54,14 @@ internal data class CompanionUiState(
 internal class CompanionViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val library: CompanionLibrary,
+    private val musicPlayer: MusicPlayer,
 ) : ViewModel() {
     private val store = CompanionCredentialsStore(context)
     private var client: CompanionClient? = null
     private val snapshotLock = Mutex()
     private val _ui = MutableStateFlow(CompanionUiState())
     val ui = _ui.asStateFlow()
+    val syncingPlayback = musicPlayer.desktop.syncing
 
     init {
         viewModelScope.launch {
@@ -103,7 +106,16 @@ internal class CompanionViewModel @Inject constructor(
         }
     }
 
+    fun setPlaybackSync(enabled: Boolean) {
+        if (!enabled) return musicPlayer.desktop.stop()
+        val active = client ?: return
+        val snapshot = _ui.value.snapshot ?: return
+        val started = musicPlayer.desktop.start(active, snapshot)
+        _ui.update { it.copy(actionError = if (started) null else R.string.companion_playback_sync_busy) }
+    }
+
     fun forget() {
+        musicPlayer.desktop.stop()
         client = null
         _ui.value = CompanionUiState()
         viewModelScope.launch {
