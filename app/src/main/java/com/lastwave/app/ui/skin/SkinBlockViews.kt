@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.skin
 
 import com.lastwave.app.data.skin.SkinBlock
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.Canvas
@@ -118,6 +119,21 @@ internal fun Modifier.sizeInContainer(element: SkinElement, width: Float?, area:
     val scrolls = element.type == SkinPlayerElement.SCROLL
     val maxWidth = if (scrolls && !room.hasBoundedWidth) maxOf(area.size.width, room.minWidth) else room.maxWidth
     val maxHeight = if (scrolls && !room.hasBoundedHeight) maxOf(area.size.height, room.minHeight) else room.maxHeight
+    // Things laid on top of each other get smaller together, as one picture, so none slips out of place.
+    val layered = element.type == SkinPlayerElement.STACK || element.type == SkinPlayerElement.BOX
+    if (element.shrink && layered && element.block.children.isNotEmpty() && room.hasBoundedHeight) {
+        val whole = room.copy(minHeight = 0, maxHeight = maxOf(room.maxHeight, area.size.height))
+        val wanted = element.height?.let { (area.size.height * it).roundToInt() }
+        val placeable = measurable.measure(skinSize(w, wanted, element.limits, density, whole))
+        val scale = if (placeable.height > room.maxHeight) room.maxHeight / placeable.height.toFloat() else 1f
+        return@layout layout((placeable.width * scale).roundToInt(), minOf(placeable.height, room.maxHeight)) {
+            placeable.placeWithLayer(0, 0) {
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(0f, 0f)
+            }
+        }
+    }
     val size = skinSize(w, h, element.limits, density, room.copy(maxWidth = maxWidth, maxHeight = maxHeight))
     // Inside a container nothing outgrows its room, and a cover or drawing that has to give up height stays square.
     val square = element.type == SkinPlayerElement.ARTWORK || element.type == SkinPlayerElement.SURFACE && element.height == null
