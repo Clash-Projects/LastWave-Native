@@ -7,7 +7,6 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.VolumeDown
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreHoriz
@@ -31,7 +30,7 @@ import com.lastwave.app.ui.player.PlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private enum class TvPlayerPanelDialog { MORE, SONG, PLAYLIST, LYRICS, CAST, VIDEO }
+private enum class TvPlayerPanelDialog { MORE, SONG, PLAYLIST, LYRICS, VIDEO }
 
 @Composable
 fun TvNowPlayingScreen(
@@ -91,7 +90,6 @@ fun TvNowPlayingScreen(
         TvPlayerPanelDialog.SONG -> TvTrackActions(track, close, viewModel)
         TvPlayerPanelDialog.PLAYLIST -> TvAddToPlaylistDialog(track, close, viewModel)
         TvPlayerPanelDialog.LYRICS -> TvLyricsOptions(viewModel, lyricsUi, close)
-        TvPlayerPanelDialog.CAST -> TvPlayerCastDialog(player, close)
         TvPlayerPanelDialog.VIDEO -> TvPlayerVideoDialog(track, player, close)
         null -> Unit
     }
@@ -122,7 +120,6 @@ private fun TvPlayerMore(
         item { TvButton("Add to playlist", { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
         item { TvButton("Lyrics options", { open(TvPlayerPanelDialog.LYRICS) }, wide, Icons.Rounded.Lyrics) }
         if (preferences.musicVideoEnabled) item { TvButton("Music video", { open(TvPlayerPanelDialog.VIDEO) }, wide, Icons.Rounded.MusicVideo) }
-        item { TvButton("Cast", { open(TvPlayerPanelDialog.CAST) }, wide, Icons.Rounded.Cast) }
         item { TvButton("Automix", { onDismiss(); onNavigate("tv_automix") }, wide, Icons.Rounded.GraphicEq) }
         item { TvButton("Audio settings", { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
         item { TvButton(state.sleepTimerRemainingMs?.let { "Sleep in ${tvTime(it)}" } ?: "Sleep timer: Off", {
@@ -135,10 +132,7 @@ private fun TvPlayerMore(
         item { TvButton("Speed: ${state.speed}×", {
             pick = "Speed" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
         }, wide, Icons.Rounded.Speed) }
-        item { TvButton("Pitch: ${"%.1f".format(state.pitch)}×", {
-            pick = "Pitch" to (5..15).map { it / 10f }.map { TvOption("$it×", kotlin.math.abs(it - state.pitch) < 0.05f) { player.setPitch(it) } }
-        }, wide, Icons.Rounded.Tune) }
-        item { TvButton("Reset speed and pitch", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
+        item { TvButton(if (state.pitch != 1f) "Reset speed and pitch" else "Reset speed", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
     }
 }
 

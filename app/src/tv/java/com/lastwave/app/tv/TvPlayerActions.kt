@@ -25,15 +25,12 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Category
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -50,9 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -71,10 +66,7 @@ import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.common.RecommendationExclusionMenuViewModel
 import com.lastwave.app.ui.common.StartMixMenuViewModel
 import com.lastwave.app.ui.common.TrackDownloadStatus
-import com.lastwave.app.ui.common.TrackLinkViewModel
-import com.lastwave.app.ui.common.extractYouTubeVideoId
 import com.lastwave.app.ui.player.PlayerViewModel
-import com.lastwave.app.util.FileExportHelper
 import kotlinx.coroutines.CancellationException
 
 @Composable
@@ -85,13 +77,11 @@ fun TvTrackActions(
 ) {
     val extras: TvPlayerViewModel = hiltViewModel()
     val mixes: StartMixMenuViewModel = hiltViewModel()
-    val links: TrackLinkViewModel = hiltViewModel()
     val genres: GenreRowViewModel = hiltViewModel()
     val exclusions: RecommendationExclusionMenuViewModel = hiltViewModel()
     val downloadMenu: DownloadMenuViewModel = hiltViewModel()
     val artwork: ArtworkViewModel = LocalArtworkViewModel.current ?: hiltViewModel()
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
     val keys by extras.likedKeys.collectAsStateWithLifecycle()
     val downloads by extras.downloadProgress.collectAsStateWithLifecycle()
     val download = downloads.values.firstOrNull { it.title == track.title && it.artist == track.artist }
@@ -146,18 +136,6 @@ fun TvTrackActions(
             TvButton("Don't recommend this song", { exclusions.exclude(track); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Block)
         }
         item { TvButton("Refresh artwork", { artwork.refresh(track.title, track.artist); status = "Refreshing cover art…" }, Modifier.fillMaxWidth(), Icons.Rounded.Refresh) }
-        item { TvButton("Copy song", {
-            clipboard.setText(AnnotatedString("${track.title} — ${track.artist}"))
-            status = "Song copied"
-        }, Modifier.fillMaxWidth(), Icons.Rounded.ContentCopy) }
-        item { TvButton("Copy YouTube link", { links.copyYouTubeLink(track.title, track.artist, track.videoId, track.playbackUrl) }, Modifier.fillMaxWidth(), Icons.Rounded.Link) }
-        item { TvButton("Share song", {
-            try {
-                val id = track.videoId?.takeIf(String::isNotBlank) ?: extractYouTubeVideoId(track.playbackUrl)
-                val text = "${track.title} — ${track.artist}" + (id?.let { "\nhttps://music.youtube.com/watch?v=$it" } ?: "")
-                FileExportHelper(context.applicationContext).shareText(text, track.title)
-            } catch (_: Exception) { status = "No compatible sharing app is installed on this TV." }
-        }, Modifier.fillMaxWidth(), Icons.Rounded.Share) }
         item { TvButton("Audio details and metadata", { details = true }, Modifier.fillMaxWidth(), Icons.Rounded.Info) }
         item { TvButton("Sleep timer", { timer = true }, Modifier.fillMaxWidth(), Icons.Rounded.Bedtime) }
     }

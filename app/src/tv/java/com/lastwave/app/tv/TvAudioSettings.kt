@@ -25,13 +25,9 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastwave.app.data.autoeq.AutoEqTargets
-import com.lastwave.app.data.autoeq.PeqFilterType
-import com.lastwave.app.data.autoeq.PeqSettings
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPresets
@@ -41,7 +37,6 @@ import com.lastwave.app.data.local.eqPresetNameProblem
 import com.lastwave.app.playback.LoudnessMode
 import com.lastwave.app.ui.settings.SettingsViewModel
 import com.lastwave.app.ui.settings.autoeq.AutoEqViewModel
-import com.lastwave.app.util.FileExportHelper
 
 private enum class TvEqPresetAction { SAVE, RENAME, DELETE }
 
@@ -52,25 +47,26 @@ fun TvAudioSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewM
     BackHandler(section != "Audio output") { section = "Audio output"; outputTab.requestFocus() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("Audio output", "Equalizer", "AutoEQ", "Parametric EQ").forEach { title ->
+            listOf("Audio output", "Equalizer").forEach { title ->
                 TvButton(title, { section = title }, if (title == "Audio output") Modifier.focusRequester(outputTab) else Modifier, selected = section == title)
             }
         }
         when (section) {
             "Equalizer" -> TvGraphicEqualizer(viewModel)
-            "AutoEQ" -> TvAutoEqPanel()
-            "Parametric EQ" -> TvParametricEqPanel()
             else -> TvAudioOutputPanel(viewModel, onNavigate)
         }
     }
 }
 
 @Composable
-private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String) -> Unit) {
+private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String) -> Unit, autoEq: AutoEqViewModel = hiltViewModel()) {
+    val correction by autoEq.enabled.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("Audio output") }
+        // The TV has no AutoEQ editor, but a restored phone backup can bring a correction along.
+        if (correction) item { TvSettingRow("AutoEQ from your phone", enabled(true), { autoEq.setEnabled(false) }) }
         LoudnessMode.entries.forEach { mode -> item {
             TvButton("Loudness: ${mode.name.tvLabel()}", { viewModel.setLoudnessMode(mode) }, Modifier.fillMaxWidth(), selected = mode == loudness.mode)
         } }
@@ -139,104 +135,6 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
             }
         }
     } }
-}
-
-@Composable
-private fun TvAutoEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val active by viewModel.enabled.collectAsStateWithLifecycle()
-    val query by viewModel.query.collectAsStateWithLifecycle()
-    val results by viewModel.results.collectAsStateWithLifecycle()
-    val index by viewModel.indexState.collectAsStateWithLifecycle()
-    val busy by viewModel.busy.collectAsStateWithLifecycle()
-    val auto by viewModel.autoPerDevice.collectAsStateWithLifecycle()
-    val device by viewModel.currentDevice.collectAsStateWithLifecycle()
-    val profiles by viewModel.deviceProfiles.collectAsStateWithLifecycle()
-    val labels by viewModel.deviceLabels.collectAsStateWithLifecycle()
-    var message by remember { mutableStateOf<String?>(null) }
-    val context = LocalContext.current
-    LaunchedEffect(viewModel) { viewModel.loadIndex(); viewModel.messages.collect { message = context.getString(it) } }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TvHeading("AutoEQ") }
-        item { TvSettingRow("Correction", enabled(active), { viewModel.setEnabled(!active) }) }
-        item { Text(state.entry?.name ?: "No headphone profile selected", style = MaterialTheme.typography.titleLarge) }
-        item { TvSettingRow("Per-device profiles", enabled(auto), { viewModel.setAutoPerDevice(!auto) }) }
-        device?.let { current -> item { TvButton("Save for ${current.label}", { viewModel.saveForCurrentDevice() }, Modifier.fillMaxWidth()) } }
-        items(profiles.keys.toList(), key = { it }) { key ->
-            TvButton("Forget saved output: ${labels[key] ?: key}", { viewModel.forgetDevice(key) }, Modifier.fillMaxWidth())
-        }
-        item { OutlinedTextField(query, viewModel::setQuery, label = { Text("Find headphones or speakers") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-        if (index == AutoEqViewModel.IndexState.ERROR) item { TvMessage("AutoEQ catalogue could not load.") { viewModel.loadIndex(true) } }
-        if (index == AutoEqViewModel.IndexState.LOADING || busy) item { Text("Loading correction…", style = MaterialTheme.typography.bodyLarge) }
-        message?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
-        items(results, key = { it.encodedPath }) { entry ->
-            TvButton("${entry.name} · ${entry.subtitle}", { if (!busy) viewModel.select(entry) { message = "Profile loaded" } }, Modifier.fillMaxWidth())
-        }
-        item { TvHeading("Target and tone") }
-        item { TvButton("Original target", { viewModel.setTarget(AutoEqTargets.DEFAULT_TARGET_ID) }, Modifier.fillMaxWidth()) }
-        items(viewModel.targets, key = { "target:${it.id}" }) { target ->
-            TvButton("${target.name}${if (state.targetId == target.id) " · Selected" else ""}", { viewModel.setTarget(target.id) }, Modifier.fillMaxWidth())
-        }
-        item { TvNumberControl("Bass", state.bassDb, -12.0, 12.0, 0.5, "dB") { viewModel.setBass(it) } }
-        item { TvNumberControl("Tilt", state.tiltDbPerOctave, -1.5, 1.5, 0.1, "dB/octave") { viewModel.setTilt(it) } }
-        item { TvButton("Reset to measured profile", { viewModel.resetToProfile() }, Modifier.fillMaxWidth()) }
-        item { TvButton("Clear correction", { viewModel.clearProfile() }, Modifier.fillMaxWidth()) }
-    }
-}
-
-@Composable
-private fun TvParametricEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val active by viewModel.enabled.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var imported by remember { mutableStateOf("") }
-    var importOpen by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var filtersBeforeDelete by remember { mutableStateOf<Int?>(null) }
-    val addFilter = remember { FocusRequester() }
-    val list = rememberLazyListState()
-    LaunchedEffect(filtersBeforeDelete, state.settings.filters.size) {
-        if (filtersBeforeDelete?.let { state.settings.filters.size < it } == true) {
-            list.scrollToItem(5 + state.settings.filters.size)
-            withFrameNanos { }
-            addFilter.requestFocus()
-            filtersBeforeDelete = null
-        }
-    }
-    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        item { TvHeading("Parametric EQ") }
-        item { TvSettingRow("Parametric EQ", enabled(active), { viewModel.setEnabled(!active) }) }
-        item { TvButton("Start manual EQ", { viewModel.startManual() }, Modifier.fillMaxWidth()) }
-        item { TvNumberControl("Preamp", state.settings.preampDb, -30.0, 20.0, 0.5, "dB") { viewModel.setPreamp(it) } }
-        item { TvButton("Calculate safe preamp", { viewModel.autoPreamp() }, Modifier.fillMaxWidth()) }
-        state.settings.filters.forEachIndexed { index, filter -> item(key = "filter:$index") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvHeading("Filter ${index + 1}")
-                TvSettingRow("${filter.type.code}", enabled(filter.enabled), { viewModel.updateFilter(index, filter.copy(enabled = !filter.enabled)) })
-                TvButton("Shape: ${filter.type.name}", {
-                    val types = PeqFilterType.entries
-                    viewModel.updateFilter(index, filter.copy(type = types[(types.indexOf(filter.type) + 1) % types.size]))
-                }, Modifier.fillMaxWidth())
-                TvNumberControl("Frequency", filter.frequencyHz, 10.0, 22_000.0, (filter.frequencyHz * 0.05).coerceAtLeast(1.0), "Hz") { viewModel.updateFilter(index, filter.copy(frequencyHz = it)) }
-                if (filter.type.hasGain) TvNumberControl("Gain", filter.gainDb, -30.0, 30.0, 0.5, "dB") { viewModel.updateFilter(index, filter.copy(gainDb = it)) }
-                TvNumberControl("Q", filter.q, 0.05, 20.0, 0.05, "") { viewModel.updateFilter(index, filter.copy(q = it)) }
-                TvButton("Remove filter ${index + 1}", { filtersBeforeDelete = state.settings.filters.size; viewModel.removeFilter(index) }, Modifier.fillMaxWidth())
-            }
-        } }
-        if (state.settings.filters.size < PeqSettings.MAX_FILTERS) item(key = "add_filter") { TvButton("Add filter", { viewModel.addFilter() }, Modifier.fillMaxWidth().focusRequester(addFilter)) }
-        item { TvButton("Import Equalizer APO settings", { importOpen = true }, Modifier.fillMaxWidth()) }
-        item { TvButton("Share Equalizer APO settings", {
-            try { FileExportHelper(context.applicationContext).shareText(viewModel.exportSettings(), "LastWave parametric EQ") }
-            catch (_: Exception) { message = "No compatible sharing app is installed on this TV." }
-        }, Modifier.fillMaxWidth()) }
-        message?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
-    }
-    if (importOpen) TvPlayerDialog("Import parametric EQ", { importOpen = false }) {
-        item { OutlinedTextField(imported, { imported = it }, label = { Text("Equalizer APO text") }, modifier = Modifier.fillMaxWidth()) }
-        item { TvButton("Import", {
-            if (viewModel.importSettings(imported)) importOpen = false else message = "No valid filters were found in that text."
-        }, Modifier.fillMaxWidth()) }
-    }
 }
 
 @Composable

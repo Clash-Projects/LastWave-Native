@@ -57,7 +57,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
     val authUrl by viewModel.lastFmAuthUrl.collectAsStateWithLifecycle()
     val connecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val scrobbler by viewModel.scrobbler.collectAsStateWithLifecycle()
-    val discord by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf("Accounts") }
     var keysDialog by remember { mutableStateOf(false) }
     var languageDialog by remember { mutableStateOf(false) }
@@ -109,7 +108,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                     }
                     item(key = "youtube_account") { TvButton("YouTube Music account", { onNavigate("tv_youtube_account") }) }
                     item(key = "providers") { TvButton("Provider modules & HTTP addons", { onNavigate(Screen.ProviderModules.route) }) }
-                    item(key = "discord") { TvSettingRow("Discord Rich Presence", enabled(discord), { viewModel.setDiscordPresenceEnabled(!discord) }) }
                 }
                 "Scrobbling" -> {
                     item(key = "master") { TvSettingRow("Scrobbling", enabled(scrobbler.enabled), { viewModel.setScrobblerEnabled(!scrobbler.enabled) }) }

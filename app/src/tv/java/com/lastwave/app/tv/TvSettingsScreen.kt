@@ -26,7 +26,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.download.TrackDownloadManager
 import com.lastwave.app.data.local.*
-import com.lastwave.app.diagnostics.SentryReporting
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.SettingsViewModel
 
@@ -37,8 +36,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     val ytSync by viewModel.ytSyncEnabled.collectAsStateWithLifecycle()
     val historySync by viewModel.ytHistorySyncEnabled.collectAsStateWithLifecycle()
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var reporting by remember { mutableStateOf(SentryReporting.isEnabled(context)) }
     TvSettingsLayout(listOf(
         TvSettingsGroup("Accounts", Icons.Rounded.AccountCircle, listOf(
             tvLink("YouTube Music account") { onNavigate("tv_youtube_account") },
@@ -65,7 +62,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
             tvLink("Storage") { onNavigate(Screen.Storage.route) },
             tvLink("Provider modules") { onNavigate(Screen.ProviderModules.route) },
             tvLink("Permissions") { onNavigate("tv_permissions") },
-            tvToggle("Crash reporting", reporting) { reporting = it; SentryReporting.setEnabled(context, it) },
         )),
         TvSettingsGroup("Find a setting", Icons.Rounded.Search, emptyList()),
     ))

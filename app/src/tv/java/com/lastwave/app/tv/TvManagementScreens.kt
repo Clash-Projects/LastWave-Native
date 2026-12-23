@@ -18,12 +18,11 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -282,11 +281,9 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val cooldown by viewModel.cooldownUntilMs.collectAsStateWithLifecycle()
     val counts by viewModel.roomCounts.collectAsStateWithLifecycle()
-    val clipboard = LocalClipboardManager.current
     var section by rememberSaveable { mutableStateOf("Player") }
     var chatInput by rememberSaveable { mutableStateOf("") }
     var roomInput by rememberSaveable { mutableStateOf(initialCode.orEmpty()) }
-    var server by remember(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var reply by remember { mutableStateOf<ChatMessagePayload?>(null) }
     var selectedChat by remember { mutableStateOf<ChatMessagePayload?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -338,13 +335,14 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                 item("modes") { ManagementChoices(modes, state.roomMode, viewModel::setPendingRoomMode) { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" } }
                 item("create") { TvButton("Create room", { viewModel.startJamSession() }) }
             }
-            item("server") { OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Jam server URL") }, singleLine = true) }
-            item("server_actions") { ManagementActions("Save server" to { viewModel.setCustomServerUrl(server) }, "Reset server" to viewModel::resetServerUrl) }
         } else {
             item("sections") { ManagementChoices(listOf("Player", "Chat", "People", "Queue"), section, { section = it }) { it } }
-            item("room") { ManagementActions("Copy room code" to { clipboard.setText(AnnotatedString(state.roomCode)); message = "Room code copied: ${state.roomCode}" }, "Share invite" to {
-                runCatching { viewModel.shareInvite(state.roomCode) }.onFailure { message = "No sharing app is installed. Invite listeners with room code ${state.roomCode}." }
-            }, "Leave room" to viewModel::leaveSession) }
+            item("room") {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    if (!state.isRadio) Text("Room code: ${state.roomCode}", style = MaterialTheme.typography.titleLarge)
+                    TvButton("Leave room", viewModel::leaveSession)
+                }
+            }
             when (section) {
                 "Player" -> {
                     item("track") { TvTrackRow(state.currentTrackTitle.ifBlank { "Nothing playing" }, state.currentTrackArtist, state.currentArtworkUrl, { message = "${state.currentTrackTitle}\n${state.currentTrackArtist}" }) }

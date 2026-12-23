@@ -48,9 +48,6 @@ import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.PlayerLyricsUiState
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.player.activeLineIndex
-import com.lastwave.app.ui.player.lyricsshare.LyricsSnapshot
-import com.lastwave.app.ui.player.lyricsshare.TrackInfo
-import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import com.lastwave.app.ui.player.rememberPlayerLyricsUiState
 import com.lastwave.app.ui.player.toThemeSpec
 import kotlinx.coroutines.flow.StateFlow
@@ -152,9 +149,7 @@ internal fun TvLyricsOptions(viewModel: PlayerViewModel, ui: PlayerLyricsUiState
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val offset by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
     val providerStatuses by viewModel.lyricsProviderStatuses.collectAsStateWithLifecycle()
-    val track = viewModel.chromeState.collectAsStateWithLifecycle().value.current
     var sources by remember { mutableStateOf(false) }
-    var share by remember { mutableStateOf<LyricsSnapshot?>(null) }
     TvPlayerDialog("Lyrics options", onDismiss) {
         item {
             val status = when (val current = lyrics) {
@@ -167,13 +162,6 @@ internal fun TvLyricsOptions(viewModel: PlayerViewModel, ui: PlayerLyricsUiState
             Text(status, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (lyrics !is LyricsUiState.Success) item { TvButton("Search again", viewModel::retryLyrics, Modifier.fillMaxWidth()) }
-        val sharingTrack = track
-        if (sharingTrack != null && lyrics is LyricsUiState.Success) item {
-            TvButton("Share lyrics", {
-                val lines = (lyrics as? LyricsUiState.Success)?.lines.orEmpty()
-                share = buildLyricsSnapshot(lyrics, TrackInfo(sharingTrack.title, sharingTrack.artist, sharingTrack.artworkUrl), activeLineIndex(lines, viewModel.progressState.value.positionMs + offset))
-            }, Modifier.fillMaxWidth())
-        }
         LyricsStyle.entries.forEach { style -> item {
             TvButton("Lyrics style: ${style.displayName}", { viewModel.setLyricsStyle(style) }, Modifier.fillMaxWidth(), selected = style == settings.lyricsStyle)
         } }
@@ -187,9 +175,7 @@ internal fun TvLyricsOptions(viewModel: PlayerViewModel, ui: PlayerLyricsUiState
         item { TvButton("Reset timing", { viewModel.setLyricsOffsetMs(0L) }, Modifier.fillMaxWidth()) }
         item { TvButton("Larger lyrics", { viewModel.setLyricsFontScale(settings.lyricsFontScale + 0.1f) }, Modifier.fillMaxWidth()) }
         item { TvButton("Smaller lyrics", { viewModel.setLyricsFontScale(settings.lyricsFontScale - 0.1f) }, Modifier.fillMaxWidth()) }
-        item { TvButton(if (settings.lyricsCentered) "Singer alignment" else "Center lyrics", { viewModel.setLyricsCentered(!settings.lyricsCentered) }, Modifier.fillMaxWidth()) }
     }
-    share?.let { TvPlayerShareLyricsDialog(it, { share = null }) }
     if (sources) TvPlayerDialog("Lyrics provider", { sources = false }) {
         items(LyricsProvider.entries, key = { it.id }) { provider ->
             TvButton("${provider.title}${providerStatuses[provider]?.label?.let { " · $it" }.orEmpty()}", {

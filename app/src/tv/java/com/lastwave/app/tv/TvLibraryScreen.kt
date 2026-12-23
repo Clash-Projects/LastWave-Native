@@ -2,9 +2,6 @@
 
 package com.lastwave.app.tv
 
-import android.content.Intent
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -35,7 +32,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -45,7 +41,6 @@ import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.ui.navigation.Screen
-import com.lastwave.app.ui.playlist.ExportFormat
 import com.lastwave.app.ui.playlist.PlaylistSortMode
 import com.lastwave.app.ui.playlist.PlaylistViewModel
 
@@ -133,34 +128,13 @@ internal fun TvPlaylistActions(
     onNavigate: (String) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    var error by remember { mutableStateOf<String?>(null) }
-    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-            viewModel.setCustomCover(playlist.id, uri.toString())
-        }
-        onDismiss()
-    }
-    fun share(format: ExportFormat) {
-        runCatching { viewModel.exportShare(playlist.id, format) }
-            .onSuccess { onDismiss() }
-            .onFailure { error = "No compatible sharing app is available. Export the playlist instead." }
-    }
     val wide = Modifier.fillMaxWidth()
     TvPlayerDialog(playlist.title, onDismiss) {
-        error?.let { item { TvMessage(it) } }
         item { TvButton(if (playlist.isPinned) "Unpin" else "Pin", { viewModel.togglePinned(playlist.id); onDismiss() }, wide) }
         if (!playlist.isYouTubeOnly) {
             if (playlist.mode != LIKED_SONGS_MODE) {
                 item { TvButton("Rename", { viewModel.requestRename(playlist.id); onDismiss() }, wide) }
             }
-            item { TvButton("Change cover", {
-                try { coverPicker.launch(arrayOf("image/*")) }
-                catch (_: android.content.ActivityNotFoundException) {
-                    error = "This TV has no file picker. Install a compatible document provider to select a cover."
-                }
-            }, wide) }
             if (!playlist.customCoverUri.isNullOrBlank()) item {
                 TvButton("Use automatic cover", { viewModel.setCustomCover(playlist.id, null); onDismiss() }, wide)
             }
@@ -172,10 +146,6 @@ internal fun TvPlaylistActions(
         } else {
             item { TvButton("Toggle YouTube sync", { viewModel.toggleYtSync(playlist.id); onDismiss() }, wide) }
         }
-        item { TvButton("Export CSV", { viewModel.exportSave(playlist.id, ExportFormat.CSV); onDismiss() }, wide) }
-        item { TvButton("Export M3U", { viewModel.exportSave(playlist.id, ExportFormat.M3U); onDismiss() }, wide) }
-        item { TvButton("Share CSV", { share(ExportFormat.CSV) }, wide) }
-        item { TvButton("Share M3U", { share(ExportFormat.M3U) }, wide) }
         item { TvButton("Delete", { viewModel.requestDelete(playlist.id); onDismiss() }, wide) }
     }
 }
