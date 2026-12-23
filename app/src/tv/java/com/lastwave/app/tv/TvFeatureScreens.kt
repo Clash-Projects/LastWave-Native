@@ -22,12 +22,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -52,20 +54,24 @@ internal fun TvDiscoverScreen(onNavigate: (String) -> Unit, viewModel: DiscoverV
         player.playDiscoverQueue(queue, index)
         onNavigate("tv_player")
     }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
         item("title") { TvHeading("Discover") }
-        item("actions") { FeatureActions("Refresh" to viewModel::refresh, "Surprise me" to viewModel::surpriseMe) }
-        if (queue.isNotEmpty()) item("queue_actions") {
-            FeatureActions("Play all" to { play(0) }, "Save as playlist" to viewModel::saveAsPlaylist)
+        item("actions") {
+            TvPillRow((if (queue.isEmpty()) emptyList<TvOption>() else listOf(tvAction("Play all") { play(0) }, tvAction("Save as playlist") { viewModel.saveAsPlaylist() })) + listOf(
+                tvAction("Surprise me") { viewModel.surpriseMe() },
+                tvAction(if (state.isRefreshing) "Refreshing…" else "Refresh") { if (!state.isRefreshing) viewModel.refresh() },
+            ))
         }
-        if (state.isLoading || state.isRefreshing) item("loading") { TvLoading("Loading recommendations") }
-        state.error?.let { error -> item("error") { TvMessage(error, viewModel::loadInitial) } }
-        if (!state.isLoading && state.tracks.isEmpty() && state.error == null) item("empty") { TvMessage("No recommendations yet.", viewModel::refresh) }
-        featureTracks(state.tracks, "discover", play)
-        if (state.isLoadingMore) item("paging") { TvLoading("Loading more recommendations", TvLoadingShape.LINE) }
-        if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
-            item("more") { TvButton("More recommendations", viewModel::loadMore) }
+        val error = state.error
+        if (state.tracks.isEmpty()) item("status") {
+            when {
+                state.isLoading || state.isRefreshing -> TvLoading("Loading recommendations")
+                error != null -> TvMessage(error, viewModel::loadInitial)
+                else -> TvMessage("No recommendations yet.", viewModel::refresh)
+            }
         }
+        featureTracks(state.tracks, play)
+        if (!state.endReached && state.tracks.isNotEmpty()) item("more") { TvMoreSongs(state.tracks.size, state.isLoadingMore, viewModel::loadMore) }
     }
     state.saveResultMessage?.let { TvNoticeDialog(it, viewModel::dismissSaveResult) }
 }
@@ -75,70 +81,83 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val player = LocalMusicPlayer.current
     val genre = state.detailGenre
-    BackHandler(genre != null) { viewModel.closeDetail() }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
-        item("title") { TvHeading(genre ?: "Your genres") }
-        if (genre == null) {
-            item("periods") {
-                FeatureChoices(GENRE_PERIODS.map { it.first }, state.period, viewModel::setPeriod) { period ->
-                    GENRE_PERIODS.first { it.first == period }.second
+    BackHandler(genre != null && !LocalTvMenu.current.inUse) { viewModel.closeDetail() }
+    // Back from a genre returns to its row.
+    var last by remember { mutableStateOf<String?>(null) }
+    val lastRow = remember { FocusRequester() }
+    LaunchedEffect(genre) {
+        if (genre != null) last = genre
+        else if (last != null) {
+            repeat(2) { withFrameNanos { } }
+            lastRow.requestFocus()
+            last = null
+        }
+    }
+    val places = rememberSaveableStateHolder()
+    places.SaveableStateProvider(genre ?: "") {
+        LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
+            item("title") { TvHeading(genre ?: "Your genres") }
+            val error = state.error
+            if (genre == null) {
+                item("periods") {
+                    TvPillRow(GENRE_PERIODS.map { (period, label) -> TvOption(label, period == state.period) { viewModel.setPeriod(period) } })
                 }
-            }
-            if (state.isLoading) item("loading") { TvLoading("Loading your genre profile") }
-            if (!state.isLoading && state.stats.isEmpty()) item("empty") { TvMessage("No genres for this period. Try another period or listen to more music.") }
-            itemsIndexed(state.stats, key = { index, stat -> "$index:${stat.name}" }) { _, stat ->
-                TvButton("${stat.name} · ${stat.count}", { viewModel.openDetail(stat.name) }, Modifier.fillMaxWidth())
-            }
-        } else {
-            item("back") { TvButton("Back to genres", viewModel::closeDetail) }
-            if (!state.detailLoading) item("actions") {
-                FeatureActions(
-                    "Start mix" to { viewModel.startMix(genre) },
-                    (if (state.isDiscoverMode) "Songs" else "Discover more") to {
-                        if (state.isDiscoverMode) viewModel.showYourTracks() else viewModel.discoverMore(genre)
-                    },
-                )
-            }
-            item("sort") {
-                FeatureChoices(GenreDetailSort.entries, state.detailSort, viewModel::setDetailSort) {
-                    it.name.lowercase().replaceFirstChar(Char::uppercase)
+                if (state.stats.isEmpty()) item("status") {
+                    when {
+                        state.isLoading -> TvLoading("Loading your genres")
+                        error != null -> TvMessage(error, viewModel::retryGenres)
+                        else -> TvMessage("No genres for this time yet. Pick another one, or listen to more music.")
+                    }
                 }
-            }
-            if (state.detailLoading) item("loading") { TvLoading("Loading $genre tracks") }
-            if (!state.detailLoading && state.detailTracks.isEmpty()) item("empty") {
-                TvMessage("No tracks found.") { viewModel.loadDetailPage(reset = true) }
-            }
-            featureTracks(state.detailTracks, "genre") { index ->
-                player.playQueue(state.detailTracks.map { it.toPlayableTrack() }, startIndex = index, sourceLabel = genre)
-                onNavigate("tv_player")
-            }
-            if (state.detailHasMore && !state.detailLoading && !state.isDiscoverMode && state.detailTracks.isNotEmpty()) {
-                item("more") { TvButton("More tracks", { viewModel.loadDetailPage() }) }
+                itemsIndexed(state.stats, key = { index, _ -> index }) { _, stat ->
+                    TvSettingRow(stat.name, stat.count.toString(), { viewModel.openDetail(stat.name) }, if (stat.name == last) Modifier.focusRequester(lastRow) else Modifier)
+                }
+            } else {
+                item("actions") {
+                    TvPillRow(listOf(
+                        tvAction("Start mix") { if (!state.detailLoading) viewModel.startMix(genre) },
+                        tvAction(if (state.isDiscoverMode) "Songs you know" else "Find new songs") {
+                            if (state.isDiscoverMode) viewModel.showYourTracks() else viewModel.discoverMore(genre)
+                        },
+                    ) + tvChoices(GenreDetailSort.entries, state.detailSort, { if (it == GenreDetailSort.AZ) "A to Z" else "Popular" }) { viewModel.setDetailSort(it) })
+                }
+                if (state.detailTracks.isEmpty()) item("status") {
+                    if (state.detailLoading) TvLoading("Loading songs") else TvMessage("No songs found.") { viewModel.loadDetailPage(reset = true) }
+                }
+                featureTracks(state.detailTracks) { index ->
+                    player.playQueue(state.detailTracks.map { it.toPlayableTrack() }, startIndex = index, sourceLabel = genre)
+                    onNavigate("tv_player")
+                }
+                if (state.detailHasMore && !state.isDiscoverMode && state.detailTracks.isNotEmpty()) {
+                    item("more") { TvMoreSongs(state.detailTracks.size, state.detailLoading) { viewModel.loadDetailPage() } }
+                }
             }
         }
-        state.error?.let { error -> item("error") {
-            TvMessage(error)
-            TvButton("Dismiss", viewModel::dismissError)
-        } }
     }
+    // A failed action inside a list that is on screen. An empty page says it in place.
+    state.error?.takeIf { genre != null || state.stats.isNotEmpty() }?.let { TvNoticeDialog(it) { viewModel.dismissError() } }
 }
 
 @Composable
 internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewReleasesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp)) {
         item("title") { TvHeading("New releases") }
-        item("refresh") { TvButton("Refresh", viewModel::refresh) }
-        if (state.tracks.isNotEmpty()) item("actions") {
-            FeatureActions(
-                "Play all" to { viewModel.playAll(); onNavigate("tv_player") },
-                "Shuffle all" to { viewModel.shuffle(); onNavigate("tv_player") },
-            )
+        item("actions") {
+            TvPillRow((if (state.tracks.isEmpty()) emptyList<TvOption>() else listOf(
+                tvAction("Play all") { viewModel.playAll(); onNavigate("tv_player") },
+                tvAction("Shuffle") { viewModel.shuffle(); onNavigate("tv_player") },
+            )) + tvAction(if (state.isRefreshing) "Refreshing…" else "Refresh") { if (!state.isRefreshing) viewModel.refresh() })
         }
-        if (state.isLoading || state.isRefreshing) item("loading") { TvLoading("Loading new releases") }
-        state.error?.let { error -> item("error") { TvMessage(error, viewModel::refresh) } }
-        if (!state.isLoading && state.tracks.isEmpty() && state.error == null) item("empty") { TvMessage("No new releases available.", viewModel::refresh) }
-        itemsIndexed(state.tracks, key = { index, track -> "$index:${track.videoId}" }) { index, track ->
+        val error = state.error
+        if (state.tracks.isEmpty()) item("status") {
+            when {
+                state.isLoading || state.isRefreshing -> TvLoading("Loading new releases")
+                error != null -> TvMessage(error, viewModel::refresh)
+                else -> TvMessage("No new releases right now.", viewModel::refresh)
+            }
+        }
+        itemsIndexed(state.tracks, key = { index, _ -> index }) { index, track ->
             val playable = PlayableTrack(
                 title = track.title, artist = track.artist, album = track.album, artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank), durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
@@ -148,10 +167,7 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
                 onNavigate("tv_player")
             }, track = playable)
         }
-        if (state.isLoadingMore) item("paging") { TvLoading("Loading more releases", TvLoadingShape.LINE) }
-        if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
-            item("more") { TvButton("More releases", viewModel::loadMore) }
-        }
+        if (!state.endReached && state.tracks.isNotEmpty()) item("more") { TvMoreSongs(state.tracks.size, state.isLoadingMore, viewModel::loadMore) }
     }
 }
 
@@ -167,13 +183,15 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp),
     ) {
         wide("title") { TvHeading("Listening stats") }
-        wide("refresh") { TvButton("Refresh", viewModel::refresh) }
-        wide("ranges") { FeatureChoices(StatsTimeRange.entries, state.selectedRange, viewModel::setTimeRange) { it.label } }
-        wide("sections") {
-            FeatureChoices(listOf("Overview", "Timeline", "Rankings", "Habits", "Activity"), section, { section = it }) { it }
+        wide("ranges") {
+            TvPillRow(tvChoices(StatsTimeRange.entries, state.selectedRange, { it.label }) { viewModel.setTimeRange(it) } +
+                tvAction(if (state.isRefreshing) "Refreshing…" else "Refresh") { if (!state.isRefreshing) viewModel.refresh() })
         }
-        if (state.isLoading || state.isRefreshing) wide("loading") { TvLoading("Loading listening stats", TvLoadingShape.LINE) }
-        when (section) {
+        wide("sections") { TvPillRow(tvChoices(listOf("Overview", "Timeline", "Rankings", "Habits", "Activity"), section, { it }) { section = it }) }
+        if (state.totalPlays == 0) wide("status") {
+            if (state.isLoading) TvLoading("Loading listening stats", TvLoadingShape.CARDS)
+            else TvMessage("Nothing played in this time yet. Pick another one, or play some music first.")
+        } else when (section) {
             "Overview" -> {
                 featureStat("listening", "Listening time", state.totalListeningLabel, inspect)
                 featureStat("plays", "Plays", state.totalPlays.toString(), inspect)
@@ -204,20 +222,23 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
                 }
             }
             "Timeline" -> {
-                wide("metrics") { FeatureChoices(TimelineMetric.entries, state.selectedTimelineMetric, viewModel::setTimelineMetric) { it.label } }
+                wide("metrics") { TvPillRow(tvChoices(TimelineMetric.entries, state.selectedTimelineMetric, { it.label }) { viewModel.setTimelineMetric(it) }) }
                 featureStat("peak", "Peak", "${state.peakSegmentName} · ${state.peakSegmentDuration}", inspect)
                 if (state.timelineBars.isNotEmpty()) wide("timeline") {
-                    val top = state.timelineBars.maxOf { it.value }.coerceAtLeast(0.001f)
-                    TvBars(state.timelineBars.map { TvBar(it.label, it.valueLabel, it.value / top, it.isPeak) })
+                    // Kept, or every redraw of the page would move the choice back to the peak.
+                    TvBars(remember(state.timelineBars) {
+                        val top = state.timelineBars.maxOf { it.value }.coerceAtLeast(0.001f)
+                        state.timelineBars.map { TvBar(it.label, it.valueLabel, it.value / top, it.isPeak) }
+                    })
                 }
             }
             "Rankings" -> {
-                wide("categories") { FeatureChoices(CategoryFilter.entries, state.selectedCategory, viewModel::setCategory) { it.label } }
+                wide("categories") { TvPillRow(tvChoices(CategoryFilter.entries, state.selectedCategory, { it.label }) { viewModel.setCategory(it) }) }
                 state.categoryItems.forEachIndexed { index, ranked ->
                     featureStat("category:$index", "${ranked.rank}. ${ranked.title}", "${ranked.subtitle} · ${ranked.durationLabel}", inspect)
                 }
                 wide("tracks_title") { TvHeading("Tracks in this period") }
-                itemsIndexed(state.tracksInRange, span = { _, _ -> GridItemSpan(maxLineSpan) }, key = { index, track -> "rank:$index:${track.title}:${track.artist}" }) { _, track ->
+                itemsIndexed(state.tracksInRange, span = { _, _ -> GridItemSpan(maxLineSpan) }, key = { index, _ -> "rank:$index" }) { _, track ->
                     val playable = PlayableTrack(track.title, track.artist, artworkUrl = track.artworkUrl)
                     TvTrackRow(track.title, "${track.artist} · ${track.playCount} plays · ${track.durationLabel}", track.artworkUrl, {
                         player.play(playable)
@@ -246,10 +267,10 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
             "Activity" -> {
                 wide("hourly_title") { TvHeading("Hourly rhythm") }
                 if (state.hourlyRhythm.isNotEmpty()) wide("hourly") {
-                    TvBars(state.hourlyRhythm.map { TvBar(it.label, "${it.count} plays", it.fraction, it.isPeak) })
+                    TvBars(remember(state.hourlyRhythm) { state.hourlyRhythm.map { TvBar("${it.label}:00", tvCount(it.count, "play"), it.fraction, it.isPeak) } })
                 }
                 wide("daily_title") { TvHeading("Listening activity") }
-                state.activityHeatmap.forEach { day -> featureStat("day:${day.dateString}", day.dateString, day.durationLabel, inspect) }
+                state.activityHeatmap.forEachIndexed { index, day -> featureStat("day:$index", day.dateString, day.durationLabel, inspect) }
             }
         }
     }
@@ -267,9 +288,9 @@ private fun LazyGridScope.featureStat(key: String, title: String, value: String,
 @Composable
 internal fun TvStatTile(title: String, value: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    TvAction(title, onClick, Modifier.fillMaxWidth().height(116.dp), focusScale = 1.03f, color = colors.surfaceContainerLow) { focused ->
+    TvAction(title, onClick, Modifier.fillMaxWidth().heightIn(min = 116.dp), focusScale = 1.03f, color = colors.surfaceContainerLow) { focused ->
         val soft = if (focused) colors.surface else colors.onSurfaceVariant
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 value.substringBefore(" · "), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
@@ -319,25 +340,17 @@ internal fun TvBars(bars: List<TvBar>) {
     }
 }
 
-private fun LazyListScope.featureTracks(tracks: List<GeneratedTrack>, prefix: String, play: (Int) -> Unit) {
-    itemsIndexed(tracks, key = { index, track -> "$prefix:$index:${track.key}" }) { index, track ->
+private fun LazyListScope.featureTracks(tracks: List<GeneratedTrack>, play: (Int) -> Unit) {
+    itemsIndexed(tracks, key = { index, _ -> index }) { index, track ->
         TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, track = track.toPlayableTrack())
     }
 }
 
+/** Fetches the next page as soon as the end of a list comes near. The button stays, so the focus has a place to wait. */
 @Composable
-private fun FeatureActions(vararg actions: Pair<String, () -> Unit>) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
-        itemsIndexed(actions.toList()) { _, action -> TvButton(action.first, action.second) }
-    }
-}
-
-@Composable
-private fun <T> FeatureChoices(options: List<T>, selected: T, select: (T) -> Unit, label: @Composable (T) -> String) {
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
-        itemsIndexed(options) { _, option ->
-            val text = label(option)
-            TvButton(text, { select(option) }, selected = selected == option)
-        }
-    }
+private fun TvMoreSongs(count: Int, loading: Boolean, load: () -> Unit) {
+    // Once for each length, or a page that fails would be asked for again and again.
+    var asked by rememberSaveable { mutableIntStateOf(-1) }
+    LaunchedEffect(count) { if (asked != count) { asked = count; load() } }
+    TvButton(if (loading) "Loading more songs…" else "Load more songs", { if (!loading) load() })
 }

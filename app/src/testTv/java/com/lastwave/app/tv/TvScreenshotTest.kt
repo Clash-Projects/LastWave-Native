@@ -47,12 +47,17 @@ import coil.request.SuccessResult
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.lastwave.app.data.local.AccentMode
+import com.lastwave.app.data.local.EqualizerSettings
+import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.music.HomeChip
 import com.lastwave.app.data.repository.ThemeUiState
 import com.lastwave.app.data.search.SearchResultItem
 import com.lastwave.app.data.search.SearchTab
+import com.lastwave.app.data.update.UpdateInfo
+import com.lastwave.app.playback.LoudnessSettings
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
@@ -63,11 +68,17 @@ import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.toThemeSpec
 import com.lastwave.app.ui.search.SearchStatus
 import com.lastwave.app.ui.search.SearchUiState
+import com.lastwave.app.ui.settings.HomeSectionsViewModel
+import com.lastwave.app.ui.settings.SettingsScreenState
+import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.settings.autoeq.AutoEqViewModel
 import com.lastwave.app.ui.theme.LastWaveTheme
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
+import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.time.Duration
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.random.Random
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Before
@@ -98,6 +109,7 @@ class TvScreenshotTest {
     private val activity: ComponentActivity get() = checkNotNull(controller).get()
     private val focusLog = mutableListOf<String>()
     private val opened = mutableListOf<String>()
+    private val covers = AtomicInteger()
 
     @Before
     fun setUp() {
@@ -106,6 +118,7 @@ class TvScreenshotTest {
         Coil.setImageLoader(ImageLoader.Builder(context).components {
             add(Interceptor { chain ->
                 val request = chain.request
+                covers.incrementAndGet()
                 var cover = fakeCover(request.data.toString())
                 request.transformations.forEach { cover = it.transform(cover, chain.size) }
                 SuccessResult(BitmapDrawable(context.resources, cover), request, DataSource.MEMORY)
@@ -146,9 +159,15 @@ class TvScreenshotTest {
         player("07-player-lyrics", TvPanel.LYRICS)
         ambient("22-ambient-lyrics")
         player("08-player-cover", null)
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        save("30-seek-bubble")
+        key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_RIGHT)
         ambient("23-ambient-cover")
         player("09-player-queue", TvPanel.QUEUE)
         player("10-player-light", TvPanel.LYRICS, light = true)
+        player("28-karaoke", TvPanel.LYRICS_FULL)
+        ambient("29-karaoke-ambient")
     }
 
     @Test fun details() {
@@ -273,6 +292,53 @@ class TvScreenshotTest {
         assertThat(gain).isEqualTo(1f)
     }
 
+    @Test fun `long title on a focused card`() = page("31-card-long-title") {
+        TvCard("A very long song title that cannot fit on one card", "Nova Reyes", "https://art.test/1", {})
+    }
+
+    @Test fun browsingStates() {
+        val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+        page("32-search-empty", route = Screen.Search.createRoute()) {
+            TvSearchLayout(SearchUiState("zzzz", SearchTab.TRACKS, SearchStatus.EMPTY), null, actions)
+        }
+        page("33-album-numbers", fullScreen = true, route = Screen.Playlist.route) {
+            TvDetailLayout("Coastlines", "Nova Reyes · 2026 · 12 songs", "https://art.test/0", {}, emptyList()) {
+                tracks.forEachIndexed { index, track -> item { TvDetailTrack(index + 1, track, {}, durationMs = 214_000L) } }
+            }
+        }
+        page("34-identify-listening", route = "tv_explore") { TvRecognitionLayout("Listening…", true, null, null, null, {}, {}, null, null) }
+    }
+
+    @Test fun soundPages() {
+        val vm = mockk<SettingsViewModel>(relaxed = true)
+        every { vm.uiState } returns MutableStateFlow(SettingsScreenState())
+        every { vm.misc } returns MutableStateFlow(MiscSettings(spatialisation = true, crossfadeEnabled = true))
+        every { vm.loudness } returns MutableStateFlow(LoudnessSettings())
+        every { vm.equalizer } returns MutableStateFlow(EqualizerSettings(enabled = true))
+        val auto = mockk<AutoEqViewModel>(relaxed = true)
+        every { auto.enabled } returns MutableStateFlow(false)
+        page("40-sound", route = Screen.Settings.route) { TvAudioSettingsScreen({}, vm, auto) }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        save("41-equalizer")
+    }
+
+    @Test fun homeSections() {
+        val vm = mockk<HomeSectionsViewModel>(relaxed = true)
+        every { vm.uiState } returns MutableStateFlow(HomeSectionsViewModel.UiState(isLoaded = true))
+        page("42-home-sections", route = Screen.Settings.route) { TvHomeSectionsScreen(vm) }
+    }
+
+    @Test fun updateAndAccount() {
+        val info = UpdateInfo(
+            isUpdateAvailable = true, latestVersion = "5.4", currentVersion = "5.3", downloadFileName = "tv.apk", downloadDigest = "x", releaseNotes = "## New\n- Faster start",
+        )
+        page("43-update-download", route = Screen.Settings.route) { TvUpdateLayout(info.copy(downloadProgress = 42), {}, {}, {}) }
+        page("44-update-failed", route = Screen.Settings.route) { TvUpdateLayout(info.copy(installError = "The download stopped."), {}, {}, {}) }
+        page("45-account-error", route = Screen.Settings.route) {
+            TvYouTubeAccountLayout("Sign in to see your playlists.", false, false, "That sign-in has expired.", "", {}, {}, {}, {}, {})
+        }
+    }
+
     @Test fun loading() {
         page("26-loading-home") { TvLoading("Loading music", TvLoadingShape.SHELVES) }
         page("27-loading-album") { TvLoading("Loading album", TvLoadingShape.DETAIL) }
@@ -313,14 +379,17 @@ class TvScreenshotTest {
             listOf(
                 "The harbor lights are calling low", "I left my coat beside the door", "And every wave that comes and goes",
                 "Remembers what we waited for", "So hold me till the morning breaks", "Hold me till the tide is still", "We'll count the stars the water takes",
-            ).mapIndexed { index, text -> LyricLine(50_000L + index * 8_000L, text = text) },
+            ).mapIndexed { index, text ->
+                val start = 50_000L + index * 8_000L
+                LyricLine(start, text = text, syllables = text.split(' ').mapIndexed { word, it -> LyricSyllable(start + word * 1_200L, 1_100L, it) })
+            },
             isSynced = true,
         )
         show(light) {
             TvFocusScope(fullScreen = true) {
                 TvPlayerLayout(state, progress, liked = true, panel = panel, notice = null, onSeek = {}, onControl = {}) { shown ->
                     if (shown == TvPanel.QUEUE) TvPlayerQueue(state, mockk<MusicPlayer>(relaxed = true))
-                    else TvLyricsList(lyrics, progress, 0L, 1f, false, LyricsStyle.WAVE.toThemeSpec(), null, null) {}
+                    else TvLyricsList(lyrics, progress, 0L, 1f, false, LyricsStyle.WAVE.toThemeSpec(), null, null, large = shown == TvPanel.LYRICS_FULL) {}
                 }
             }
         }
@@ -337,6 +406,7 @@ class TvScreenshotTest {
     private fun show(light: Boolean, content: @Composable () -> Unit) {
         close()
         focusLog.clear()
+        covers.set(0)
         // The default is a frame every millisecond, which makes an endless animation take minutes.
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
@@ -363,7 +433,7 @@ class TvScreenshotTest {
 
     /** The controls hide after a real delay, then fade on the test's clock. */
     private fun ambient(name: String) {
-        repeat(65) { Thread.sleep(100); idle(20) }
+        repeat(80) { Thread.sleep(100); idle(20) }
         idle(4_000)
         save(name)
     }
@@ -386,7 +456,12 @@ class TvScreenshotTest {
 
     private fun save(name: String) {
         // Covers load on real threads, then fade in on the test's clock.
-        repeat(5) { Thread.sleep(40); idle(150) }
+        var seen = -1
+        for (round in 1..20) {
+            Thread.sleep(80)
+            idle(150)
+            if (round >= 5 && round % 4 == 0) { if (covers.get() in 1..seen) break else seen = covers.get() }
+        }
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

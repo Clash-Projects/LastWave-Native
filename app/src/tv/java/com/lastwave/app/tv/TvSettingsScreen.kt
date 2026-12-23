@@ -2,7 +2,6 @@ package com.lastwave.app.tv
 
 import android.Manifest
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -34,42 +33,56 @@ import com.lastwave.app.ui.settings.SettingsViewModel
 internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val misc by viewModel.misc.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
+    val account by viewModel.ytConnection.collectAsStateWithLifecycle()
     val ytSync by viewModel.ytSyncEnabled.collectAsStateWithLifecycle()
     val historySync by viewModel.ytHistorySyncEnabled.collectAsStateWithLifecycle()
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
+    val update by viewModel.updateInfo.collectAsStateWithLifecycle()
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    // With LastWave green on, no other colour is used.
+    val colours: List<TvPreference> = if (theme.isLastWaveTheme) emptyList() else {
+        listOf(tvChoice("Accent colour", theme.mode, AccentMode.entries, ::tvAccentLabel) { viewModel.setAccentMode(it) }) + tvPlayerColourSettings(misc, viewModel)
+    }
     TvSettingsLayout(listOf(
         TvSettingsGroup("Accounts", Icons.Rounded.AccountCircle, listOf(
-            tvLink("YouTube Music account") { onNavigate("tv_youtube_account") },
-            tvLink("YouTube sync, backup and language") { onNavigate("tv_native_settings") },
-            tvToggle("YouTube playlist sync", ytSync) { viewModel.setYtSyncEnabled(it) },
-            tvToggle("YouTube history sync", historySync) { viewModel.setYtHistorySyncEnabled(it) },
+            tvLink("YouTube Music account", if (account.isConnected) account.accountName.ifBlank { "Connected" } else "Not connected") { onNavigate("tv_youtube_account") },
+            tvToggle("Sync playlists with YouTube", ytSync) { viewModel.setYtSyncEnabled(it) },
+            tvToggle("Sync history with YouTube", historySync) { viewModel.setYtHistorySyncEnabled(it) },
+            tvLink("Sync choices and backup") { onNavigate("tv_native_settings") },
         )),
         TvSettingsGroup("Playback", Icons.Rounded.PlayCircle, listOf(tvLink("Automix") { onNavigate("tv_automix") }) + tvPlaybackSettings(misc, viewModel)),
         TvSettingsGroup("Sound", Icons.Rounded.GraphicEq, listOf(
-            tvLink("Equalizer and audio output") { onNavigate("tv_audio_settings") },
+            tvLink("Equalizer, loudness and effects") { onNavigate("tv_audio_settings") },
             tvToggle("Equalizer", eq.enabled) { viewModel.setEqualizerEnabled(it) },
         ) + tvQualitySettings(misc, viewModel)),
         TvSettingsGroup("Lyrics", Icons.Rounded.Lyrics, tvLyricsSettings(misc, viewModel)),
         TvSettingsGroup("Appearance", Icons.Rounded.Palette, listOf(
-            tvChoice("Theme", theme.themeMode, ThemeMode.entries, { it.name.tvLabel() }) { viewModel.setThemeMode(it) },
-            tvToggle("LastWave theme", theme.isLastWaveTheme) { viewModel.setLastWaveTheme(it) },
-            tvChoice("Accent colour", theme.mode, AccentMode.entries, { it.name.tvLabel() }) { viewModel.setAccentMode(it) },
+            tvChoice("Theme", theme.themeMode, ThemeMode.entries, { if (it == ThemeMode.SYSTEM) "Same as the TV" else it.name.tvLabel() }) { viewModel.setThemeMode(it) },
             tvToggle("Pure black", theme.amoled) { viewModel.setAmoled(it) },
-            tvLink("Home sections") { onNavigate(Screen.HomeSections.route) },
-        ) + tvPlayerColourSettings(misc, viewModel)),
+            tvToggle("LastWave green", theme.isLastWaveTheme) { viewModel.setLastWaveTheme(it) },
+        ) + colours + listOf(tvLink("Home sections") { onNavigate(Screen.HomeSections.route) })),
         TvSettingsGroup("App", Icons.Rounded.Tv, listOf(
-            tvLink("App updates") { onNavigate("tv_updates") },
+            tvLink("App updates", if (update.isUpdateAvailable) "New version" else update.currentVersion) { onNavigate("tv_updates") },
+            tvChoice("Language", AppLanguage.fromTag(misc.appLanguageTag), AppLanguage.SELECTABLE, {
+                if (it == AppLanguage.SYSTEM) "Same as the TV" else it.nativeDisplayName()
+            }) { viewModel.setAppLanguage(it) },
             tvLink("Downloads") { onNavigate(Screen.Downloads.route) },
             tvLink("Storage") { onNavigate(Screen.Storage.route) },
-            tvLink("Provider modules") { onNavigate(Screen.ProviderModules.route) },
+            tvLink("Addons") { onNavigate(Screen.ProviderModules.route) },
             tvLink("Permissions") { onNavigate("tv_permissions") },
         )),
         TvSettingsGroup("Find a setting", Icons.Rounded.Search, emptyList()),
     ))
+    ui.toastMessage?.let { TvNoticeDialog(it, viewModel::dismissToast) }
+}
+
+private fun tvAccentLabel(mode: AccentMode): String = when (mode) {
+    AccentMode.MANUAL -> "Saved colour"
+    AccentMode.DYNAMIC -> "From the wallpaper"
+    AccentMode.MONOCHROME -> "Black and white"
 }
 
 internal fun enabled(value: Boolean): String = if (value) "On" else "Off"
-internal fun <T> nextEnum(value: T, values: List<T>): T = values[(values.indexOf(value) + 1).mod(values.size)]
 
 @Composable
 internal fun TvPermissionsScreen() {
@@ -78,16 +91,15 @@ internal fun TvPermissionsScreen() {
     var refresh by remember { mutableIntStateOf(0) }
     LifecycleResumeEffect(Unit) { refresh++; onPauseOrDispose { } }
     val permissions = listOfNotNull(
-        "Local audio and download restore" to TrackDownloadManager.getRequiredAudioPermission(),
-        if (Build.VERSION.SDK_INT >= 33) "Notifications" to Manifest.permission.POST_NOTIFICATIONS else null,
-        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) "Microphone for recognition" to Manifest.permission.RECORD_AUDIO else null,
+        "Music on this TV" to TrackDownloadManager.getRequiredAudioPermission(),
+        if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) "Microphone, to identify songs" to Manifest.permission.RECORD_AUDIO else null,
     )
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item { TvHeading("Permissions") }
-        item { Text("Streaming uses the network and foreground media service without a storage or microphone grant. Grant local audio access to scan device files. Notification access is optional.", style = MaterialTheme.typography.bodyLarge) }
+        item { Text("Streaming needs none of these. Allow only what you want to use.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(permissions, key = { it.second }) { (label, permission) ->
             val granted = remember(refresh, permission) { ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED }
-            TvSettingRow(label, if (granted) "Granted" else "Request", { request(permission); refresh++ })
+            TvSettingRow(label, if (granted) "Allowed" else "Not allowed", { request(permission); refresh++ })
         }
     }
 }
