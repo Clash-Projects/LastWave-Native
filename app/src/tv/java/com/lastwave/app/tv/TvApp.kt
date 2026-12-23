@@ -103,6 +103,7 @@ fun TvApp(notice: String? = null, onNoticeRead: () -> Unit = {}) {
                 }) { TvNavHost(nav) }
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
                 notice?.let { TvNoticeDialog(it, onNoticeRead) }
+                TvUpdateOffer(mayShow = menu)
                 playbackNotice?.let { message ->
                     Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {
                         Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {

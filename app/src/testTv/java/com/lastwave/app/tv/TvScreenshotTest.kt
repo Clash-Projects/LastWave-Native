@@ -332,6 +332,13 @@ class TvScreenshotTest {
         val info = UpdateInfo(
             isUpdateAvailable = true, latestVersion = "5.4", currentVersion = "5.3", downloadFileName = "tv.apk", downloadDigest = "x", releaseNotes = "## New\n- Faster start",
         )
+        var offered by mutableStateOf(false)
+        page(null) {
+            TvButton("Page", { offered = true })
+            if (offered) TvUpdatePrompt(info, {}, {}, {})
+        }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        save("46-update-offer")
         page("43-update-download", route = Screen.Settings.route) { TvUpdateLayout(info.copy(downloadProgress = 42), {}, {}, {}) }
         page("44-update-failed", route = Screen.Settings.route) { TvUpdateLayout(info.copy(installError = "The download stopped."), {}, {}, {}) }
         page("45-account-error", route = Screen.Settings.route) {
