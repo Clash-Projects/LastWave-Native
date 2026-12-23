@@ -53,7 +53,7 @@ fun TvAudioSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewM
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Audio output", "Equalizer", "AutoEQ", "Parametric EQ").forEach { title ->
-                TvButton(title, { section = title }, if (title == "Audio output") Modifier.focusRequester(outputTab) else Modifier)
+                TvButton(title, { section = title }, if (title == "Audio output") Modifier.focusRequester(outputTab) else Modifier, selected = section == title)
             }
         }
         when (section) {
@@ -72,12 +72,12 @@ private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("Audio output") }
-        item { TvButton("Studio Master clarity: ${enabled(misc.isStudioMasterClarityEnabled)}", { viewModel.setStudioMasterClarity(!misc.isStudioMasterClarityEnabled) }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow("Studio Master clarity", enabled(misc.isStudioMasterClarityEnabled), { viewModel.setStudioMasterClarity(!misc.isStudioMasterClarityEnabled) }) }
         item { TvButton("Clarity preset: ${listOf("Reference", "Speaker", "Headphone", "DAC")[misc.clarityPreset.coerceIn(0, 3)]}", { viewModel.setClarityPreset((misc.clarityPreset + 1) % 4) }, Modifier.fillMaxWidth()) }
-        item { TvButton("Clarity spatial bypass: ${enabled(misc.clarityAtmosBypass)}", { viewModel.setClarityAtmosBypass(!misc.clarityAtmosBypass) }, Modifier.fillMaxWidth()) }
-        item { TvButton("System audio effects: ${enabled(misc.systemEffectsMode)}", { viewModel.setSystemEffectsMode(!misc.systemEffectsMode) }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow("Clarity spatial bypass", enabled(misc.clarityAtmosBypass), { viewModel.setClarityAtmosBypass(!misc.clarityAtmosBypass) }) }
+        item { TvSettingRow("System audio effects", enabled(misc.systemEffectsMode), { viewModel.setSystemEffectsMode(!misc.systemEffectsMode) }) }
         LoudnessMode.entries.forEach { mode -> item {
-            TvButton("Loudness: ${mode.name}${if (mode == loudness.mode) " · Selected" else ""}", { viewModel.setLoudnessMode(mode) }, Modifier.fillMaxWidth())
+            TvButton("Loudness: ${mode.name.tvLabel()}", { viewModel.setLoudnessMode(mode) }, Modifier.fillMaxWidth(), selected = mode == loudness.mode)
         } }
         item { TvNumberControl("Loudness preamp", loudness.preampDb.toDouble(), -12.0, 12.0, 0.5, "dB") { viewModel.setLoudnessPreamp(it.toFloat()) } }
         item { TvButton("Automix and crossfade", { onNavigate("tv_automix") }, Modifier.fillMaxWidth()) }
@@ -105,7 +105,7 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     val problem = eqPresetNameProblem(name, eq, renaming = oldName.takeIf { presetDialog == TvEqPresetAction.RENAME })
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("15-band equalizer") }
-        item { TvButton("Equalizer: ${enabled(eq.enabled)}", { viewModel.setEqualizerEnabled(!eq.enabled) }, Modifier.fillMaxWidth().focusRequester(toggle)) }
+        item { TvSettingRow("Equalizer", enabled(eq.enabled), { viewModel.setEqualizerEnabled(!eq.enabled) }, Modifier.focusRequester(toggle)) }
         item { Text("Active preset: ${eq.presetName}", style = MaterialTheme.typography.titleLarge) }
         items(EqualizerPresets.ALL, key = { "built:${it.name}" }) { preset ->
             TvButton(preset.name, { viewModel.applyEqPreset(preset.name) }, Modifier.fillMaxWidth())
@@ -163,9 +163,9 @@ private fun TvAutoEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
     LaunchedEffect(viewModel) { viewModel.loadIndex(); viewModel.messages.collect { message = context.getString(it) } }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("AutoEQ") }
-        item { TvButton("Correction: ${enabled(active)}", { viewModel.setEnabled(!active) }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow("Correction", enabled(active), { viewModel.setEnabled(!active) }) }
         item { Text(state.entry?.name ?: "No headphone profile selected", style = MaterialTheme.typography.titleLarge) }
-        item { TvButton("Per-device profiles: ${enabled(auto)}", { viewModel.setAutoPerDevice(!auto) }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow("Per-device profiles", enabled(auto), { viewModel.setAutoPerDevice(!auto) }) }
         device?.let { current -> item { TvButton("Save for ${current.label}", { viewModel.saveForCurrentDevice() }, Modifier.fillMaxWidth()) } }
         items(profiles.keys.toList(), key = { it }) { key ->
             TvButton("Forget saved output: ${labels[key] ?: key}", { viewModel.forgetDevice(key) }, Modifier.fillMaxWidth())
@@ -210,14 +210,14 @@ private fun TvParametricEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
     }
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("Parametric EQ") }
-        item { TvButton("Parametric EQ: ${enabled(active)}", { viewModel.setEnabled(!active) }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow("Parametric EQ", enabled(active), { viewModel.setEnabled(!active) }) }
         item { TvButton("Start manual EQ", { viewModel.startManual() }, Modifier.fillMaxWidth()) }
         item { TvNumberControl("Preamp", state.settings.preampDb, -30.0, 20.0, 0.5, "dB") { viewModel.setPreamp(it) } }
         item { TvButton("Calculate safe preamp", { viewModel.autoPreamp() }, Modifier.fillMaxWidth()) }
         state.settings.filters.forEachIndexed { index, filter -> item(key = "filter:$index") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvHeading("Filter ${index + 1}")
-                TvButton("${filter.type.code}: ${enabled(filter.enabled)}", { viewModel.updateFilter(index, filter.copy(enabled = !filter.enabled)) }, Modifier.fillMaxWidth())
+                TvSettingRow("${filter.type.code}", enabled(filter.enabled), { viewModel.updateFilter(index, filter.copy(enabled = !filter.enabled)) })
                 TvButton("Shape: ${filter.type.name}", {
                     val types = PeqFilterType.entries
                     viewModel.updateFilter(index, filter.copy(type = types[(types.indexOf(filter.type) + 1) % types.size]))

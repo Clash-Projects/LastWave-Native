@@ -1,63 +1,16 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-
 package com.lastwave.app.tv
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.feed.FeedViewModel
 import com.lastwave.app.ui.navigation.Screen
-
-internal data class TvBrowseCard(
-    val title: String,
-    val subtitle: String? = null,
-    val artwork: String? = null,
-    val playable: PlayableTrack? = null,
-    val action: () -> Unit,
-)
-
-internal fun LazyListScope.tvBrowseRow(title: String, cards: List<TvBrowseCard>, key: String) {
-    if (cards.isEmpty()) return
-    item(key = key) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            TvHeading(title)
-            LazyRow(
-                modifier = Modifier.focusRestorer(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(8.dp),
-            ) {
-                itemsIndexed(cards, key = { index, card -> "$index:${card.title}" }) { _, card ->
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TvCard(card.title, card.subtitle, card.artwork, card.action, Modifier.width(180.dp))
-                        card.playable?.let { TvTrackActionsButton(it) }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private data class TvHomeRow(val title: String, val cards: List<TvBrowseCard>, val id: String)
 
 @Composable
 fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltViewModel()) {
@@ -76,11 +29,11 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
     val pinned by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val rows = mutableListOf<TvHomeRow>()
-    fun addRow(title: String, cards: List<TvBrowseCard>, id: String) {
+    fun addRow(title: String, cards: List<TvBrowseCard>, id: String, style: TvRowStyle = TvRowStyle.COVERS) {
         val hiddenNative = id.startsWith("yt:") && hiddenYt.any { it.removePrefix("yt:").equals(title, true) }
         if (cards.isNotEmpty() && id !in hidden && !hiddenNative &&
             (podcastsEnabled || (id != "podcast_shelf" && !title.contains("podcast", true)))) {
-            rows += TvHomeRow(title, cards, id)
+            rows += TvHomeRow(title, cards, id, style)
         }
     }
     if (!state.isChipActive) {
@@ -107,9 +60,9 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                     else -> play { viewModel.handleQuickTileClick(tile) }
                 }
             }
-        }, "quick_tiles")
+        }, "quick_tiles", TvRowStyle.TILES)
         addRow("Your queues", previews.map { queue ->
-            TvBrowseCard(queue.title) { play { viewModel.playPreviewQueue(queue) } }
+            TvBrowseCard(queue.title, "${queue.tracks.size} songs", queue.artworkUrl ?: queue.tracks.firstOrNull()?.artworkUrl) { play { viewModel.playPreviewQueue(queue) } }
         }, "preview_queues")
         addRow("Discover", discovery.mapIndexed { index, track ->
             TvBrowseCard(track.name, track.artist, track.artworkUrl, track.toPlayableTrack()) {
@@ -128,7 +81,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             TvBrowseCard(track.name, track.artist, track.artworkUrl, track.toPlayableTrack()) {
                 play { viewModel.playGeneratedQueue(feed.heavyRotation, index) }
             }
-        }, "heavy_rotation")
+        }, "heavy_rotation", TvRowStyle.SONGS)
         listOf("Quick picks" to feed.quickPicks, "Charts" to feed.charts,
             "Fresh finds" to feed.freshFinds, "Liked on YouTube" to feed.ytLikedSongs,
             "Recently played" to feed.ytRecentSongs).forEach { (title, tracks) ->
@@ -139,7 +92,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
                 "Charts" -> "trending_charts"
                 "Fresh finds" -> "fresh_finds"
                 else -> "songs:$title"
-            })
+            }, if (title == "Quick picks" || title == "Charts") TvRowStyle.SONGS else TvRowStyle.COVERS)
         }
         feed.becauseYouListenTo?.let { section ->
             addRow(section.title, tvTrackCards(section.items) { index ->
@@ -165,17 +118,17 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             TvBrowseCard(artist.name, artwork = artist.artworkUrl) {
                 onNavigate(Screen.ArtistDetail.createRoute(artist.name, artist.browseId))
             }
-        }, "top_artists")
+        }, "top_artists", TvRowStyle.CIRCLES)
         feed.spotlight?.let { spotlight ->
             addRow("Artist spotlight", (listOf(spotlight) + spotlight.more).map { artist ->
                 TvBrowseCard(artist.artistName, artist.description, artist.artworkUrl) {
                     onNavigate(Screen.ArtistDetail.createRoute(artist.artistName, artist.browseId))
                 }
-            }, "spotlight_hero")
+            }, "spotlight_hero", TvRowStyle.CIRCLES)
         }
         addRow("Genres", genres.map { genre ->
             TvBrowseCard(genre) { play { viewModel.playDiscoveryQuery(genre, genre) } }
-        }, "genres")
+        }, "genres", TvRowStyle.TILES)
         addRow(feed.podcastShelfTitle ?: "Podcasts", feed.podcastShows.map { show ->
             TvBrowseCard(show.title, show.publisher, show.artworkUrl) {
                 onNavigate(Screen.PodcastShow.createRoute(show.showId))
@@ -184,47 +137,35 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
     }
     val shelves = if (state.isChipActive) state.chipShelves else feed.nativeShelves + state.pagedShelves
     shelves.forEach { shelf ->
-        addRow(shelf.title, tvHomeShelfCards(shelf, viewModel, onNavigate), "yt:${shelf.title}")
+        addRow(shelf.title, tvHomeShelfCards(shelf, viewModel, onNavigate), "yt:${shelf.title}", tvShelfStyle(shelf))
     }
     val sectionOrder = (order + ytOrder.map { if (it.startsWith("yt:")) it else "yt:$it" }).distinct()
     val orderedRows = rows.sortedWith(compareBy<TvHomeRow>(
         { if (it.id in pinned) 0 else 1 },
         { sectionOrder.indexOf(it.id).let { index -> if (index < 0) Int.MAX_VALUE else index } },
     ))
-    LazyColumn(
-        modifier = Modifier.fillMaxSize().focusRestorer(),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(8.dp),
-    ) {
-        item(key = "home_title") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvHeading("Home")
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    item { TvButton("Refresh", viewModel::refresh) }
-                    item { TvButton("Infinite radio", { play { viewModel.playInfiniteRadio() } }) }
-                    item { TvButton("Moods & Genres", { onNavigate(com.lastwave.app.ui.moods.MoodsRoutes.GROUPS) }) }
-                    item { TvButton("All", { viewModel.onHomeChipSelected(null) }) }
-                    itemsIndexed(state.homeChips, key = { index, chip -> "$index:${chip.title}" }) { _, chip ->
-                        TvButton(if (state.selectedChip == chip) "✓ ${chip.title}" else chip.title,
-                            { viewModel.onHomeChipSelected(chip) })
-                    }
-                }
-            }
-        }
-        if (state.isLoading || state.isChipLoading) item(key = "loading") { TvMessage("Loading music…") }
-        state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
-        orderedRows.forEachIndexed { index, row ->
-            tvBrowseRow(row.title, row.cards, "${row.id}:$index")
-        }
-        if (!state.isLoading && !state.isChipLoading && !feed.hasContent && orderedRows.isEmpty()) {
-            item(key = "empty") { TvMessage("No music yet. Search for a song or connect your account in Settings.", viewModel::refresh) }
-        }
-        if (state.isLoadingMore) item(key = "paging") { TvMessage("Loading more…") }
-        if (state.defaultContinuationToken != null || state.chipContinuationToken != null) {
-            item(key = "more") { TvButton("Load more", viewModel::loadMoreHomeShelves) }
-        }
-    }
+    val loading = state.isLoading || state.isChipLoading
+    TvHomeLayout(
+        rows = orderedRows,
+        chips = state.homeChips,
+        selectedChip = state.selectedChip.takeIf { state.isChipActive },
+        status = when {
+            loading && orderedRows.isEmpty() -> "Loading music…"
+            state.isLoadingMore -> "Loading more…"
+            !loading && !feed.hasContent && orderedRows.isEmpty() -> "No music yet. Search for a song or connect your account in Settings."
+            else -> null
+        },
+        error = state.error,
+        onChip = { viewModel.onHomeChipSelected(it) },
+        onRadio = { play { viewModel.playInfiniteRadio() } },
+        onRefresh = { viewModel.refresh() },
+        onMore = if (state.defaultContinuationToken != null || state.chipContinuationToken != null) ({ viewModel.loadMoreHomeShelves() }) else null,
+    )
 }
+
+/** Shelves made only of songs read better as a list than as a row of covers. */
+internal fun tvShelfStyle(shelf: HomeShelf): TvRowStyle =
+    if (shelf.items.size > 3 && shelf.items.all { it is HomeShelfItem.Track }) TvRowStyle.SONGS else TvRowStyle.COVERS
 
 internal fun tvTrackCards(tracks: List<YouTubeMusicTrack>, onPlay: (Int) -> Unit): List<TvBrowseCard> =
     tracks.mapIndexed { index, track -> TvBrowseCard(track.title, track.artist, track.artworkUrl, track.toPlayableTrack()) { onPlay(index) } }

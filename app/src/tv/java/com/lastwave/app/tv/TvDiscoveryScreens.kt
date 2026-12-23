@@ -43,7 +43,7 @@ internal fun TvMoodsScreen(onNavigate: (String) -> Unit, viewModel: MoodsViewMod
         state.groups.forEachIndexed { index, group ->
             tvBrowseRow(group.title, group.tiles.map { tile ->
                 TvBrowseCard(tile.label) { onNavigate(MoodsRoutes.category(tile)) }
-            }, "mood:$index:${group.title}")
+            }, "mood:$index:${group.title}", TvRowStyle.TILES)
         }
     }
 }
@@ -67,7 +67,7 @@ internal fun TvMoodCategoryScreen(
             item(key = "empty") { TvMessage("No playlists available for this mood.", viewModel::refresh) }
         }
         state.category?.shelves?.forEachIndexed { index, shelf ->
-            tvBrowseRow(shelf.title, tvHomeShelfCards(shelf, feedViewModel, onNavigate), "category:$index:${shelf.title}")
+            tvBrowseRow(shelf.title, tvHomeShelfCards(shelf, feedViewModel, onNavigate), "category:$index:${shelf.title}", tvShelfStyle(shelf))
         }
     }
 }

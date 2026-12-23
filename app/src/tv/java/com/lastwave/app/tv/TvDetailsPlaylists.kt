@@ -5,13 +5,20 @@ package com.lastwave.app.tv
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,13 +26,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
 import com.lastwave.app.data.playlist.isYouTubeOnly
+import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.feed.FeedPlaylistDetailUiState
 import com.lastwave.app.ui.feed.FeedPlaylistDetailViewModel
@@ -42,11 +49,11 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
     LaunchedEffect(playlistId) { viewModel.loadDetail(playlistId) }
     val playlist = state.detailPlaylist?.takeIf { it.id == playlistId } ?: state.playlists.firstOrNull { it.id == playlistId }
     if (playlist == null) {
-        TvMessage(if (state.isDetailLoading) "Loading playlist…" else "Playlist unavailable.") { viewModel.loadDetail(playlistId) }
+        Box(Modifier.tvPage()) { TvMessage(if (state.isDetailLoading) "Loading playlist…" else "Playlist unavailable.") { viewModel.loadDetail(playlistId) } }
         return
     }
     if (playlist.mode == LOCAL_SONGS_MODE) {
-        TvLocalMusicScreen(onNavigate, library = viewModel)
+        Box(Modifier.fillMaxSize().tvPage()) { TvLocalMusicScreen(onNavigate, library = viewModel) }
         return
     }
     fun play(index: Int, shuffled: Boolean = false) {
@@ -55,50 +62,39 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
             sourceLabel = playlist.title, startShuffled = shuffled)
         onNavigate("tv_player")
     }
-    LazyColumn(
-        Modifier.fillMaxSize().focusRestorer(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(8.dp),
+    var songOptions by remember { mutableStateOf<PlayableTrack?>(null) }
+    TvDetailLayout(
+        title = playlist.title,
+        subtitle = "${playlist.remoteTrackCount ?: playlist.tracks.size} songs",
+        artworkUrl = playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
+        onPlay = { play(0) },
+        actions = listOf(
+            TvPageAction("Shuffle", Icons.Rounded.Shuffle) { play(0, true) },
+            TvPageAction("Playlist options", Icons.Rounded.MoreHoriz) { actions = true },
+            TvPageAction("Refresh", Icons.Rounded.Refresh) { viewModel.loadDetail(playlistId) },
+        ),
     ) {
-        item(key = "title") { TvHeading(playlist.title) }
-        item(key = "controls") {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                item { TvButton("Play", { play(0) }) }
-                item { TvButton("Shuffle", { play(0, true) }) }
-                item { TvButton("Playlist actions", { actions = true }) }
-                item { TvButton("Refresh", { viewModel.loadDetail(playlistId) }) }
-            }
-        }
         state.toastMessage?.let { message -> item(key = "message") { TvMessage(message) } }
         if (state.isDetailLoading) item(key = "loading") { TvMessage("Loading tracks…") }
         if (!state.isDetailLoading && playlist.tracks.isEmpty()) item(key = "empty") { TvMessage("This playlist has no tracks yet.") }
         itemsIndexed(playlist.tracks, key = { index, track -> "$index:${track.key}" }) { index, track ->
-            TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, trailing = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvTrackActionsButton(track.toPlayableTrack())
-                    TvButton("Playlist options", { trackActions = index to track })
-                }
-            })
+            TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, onHold = { trackActions = index to track })
         }
     }
+    songOptions?.let { track -> TvTrackActions(track, { songOptions = null }) }
     if (actions) TvPlaylistActions(playlist, viewModel, { actions = false }, onNavigate)
     TvPlaylistDialogs(viewModel)
     trackActions?.let { (index, track) ->
         val dismiss = { trackActions = null }
-        AlertDialog(
-            onDismissRequest = dismiss,
-            title = { TvHeading(track.name) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (!playlist.isYouTubeOnly) {
-                        if (index > 0) TvButton("Move up", { viewModel.moveTrack(playlistId, index, index - 1); dismiss() })
-                        if (index < playlist.tracks.lastIndex) TvButton("Move down", { viewModel.moveTrack(playlistId, index, index + 1); dismiss() })
-                    }
-                    TvButton("Remove from playlist", { viewModel.removeTrack(playlistId, index); dismiss() })
-                }
-            },
-            confirmButton = { TvButton("Close", dismiss) },
-        )
+        val wide = Modifier.fillMaxWidth()
+        TvPlayerDialog(track.name, dismiss) {
+            item { TvButton("Song options", { songOptions = track.toPlayableTrack(); dismiss() }, wide, Icons.Rounded.MoreHoriz) }
+            if (!playlist.isYouTubeOnly) {
+                if (index > 0) item { TvButton("Move up", { viewModel.moveTrack(playlistId, index, index - 1); dismiss() }, wide, Icons.Rounded.ArrowUpward) }
+                if (index < playlist.tracks.lastIndex) item { TvButton("Move down", { viewModel.moveTrack(playlistId, index, index + 1); dismiss() }, wide, Icons.Rounded.ArrowDownward) }
+            }
+            item { TvButton("Remove from playlist", { viewModel.removeTrack(playlistId, index); dismiss() }, wide, Icons.Rounded.Delete) }
+        }
     }
 }
 
@@ -136,26 +132,22 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(playlistId) { viewModel.load(playlistId) }
     when (val current = state) {
-        FeedPlaylistDetailUiState.Loading -> TvMessage("Loading playlist…")
-        is FeedPlaylistDetailUiState.Error -> TvMessage(current.message) { viewModel.load(playlistId, true) }
+        FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvMessage("Loading playlist…") }
+        is FeedPlaylistDetailUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.load(playlistId, true) } }
         is FeedPlaylistDetailUiState.Success -> {
             val playlist = current.playlist
-            LazyColumn(
-                Modifier.fillMaxSize().focusRestorer(),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-                contentPadding = PaddingValues(8.dp),
+            TvDetailLayout(
+                title = playlist.title,
+                subtitle = listOfNotNull(playlist.author, "${maxOf(playlist.trackCount, playlist.tracks.size)} songs").joinToString(" · "),
+                artworkUrl = playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
+                onPlay = { viewModel.playFrom(0); onNavigate(TV_PLAYER_ROUTE) },
+                actions = listOfNotNull(
+                    TvPageAction("Shuffle", Icons.Rounded.Shuffle) { viewModel.shuffle(); onNavigate(TV_PLAYER_ROUTE) },
+                    if (current.savedToLibrary) null
+                    else TvPageAction(if (current.isSaving) "Saving…" else "Save to library", Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
+                    TvPageAction("Refresh", Icons.Rounded.Refresh) { viewModel.load(playlistId, true) },
+                ),
             ) {
-                item(key = "title") { TvHeading(playlist.title) }
-                item(key = "controls") {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        item { TvButton("Play", { viewModel.playFrom(0); onNavigate("tv_player") }) }
-                        item { TvButton("Shuffle", { viewModel.shuffle(); onNavigate("tv_player") }) }
-                        if (!current.savedToLibrary) item {
-                            TvButton(if (current.isSaving) "Saving…" else "Save to library", viewModel::saveToLibrary)
-                        }
-                        item { TvButton("Refresh", { viewModel.load(playlistId, true) }) }
-                    }
-                }
                 current.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 current.loadError?.let { error -> item(key = "load_error") { TvMessage(error) { viewModel.load(playlistId, true) } } }
                 if (current.isLoadingMore) item(key = "loading_more") { TvMessage("Loading remaining tracks…") }
@@ -164,7 +156,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                     TvTrackRow(track.title, track.artist, track.artworkUrl, {
                         viewModel.playFrom(index)
                         onNavigate("tv_player")
-                    }, trailing = { TvTrackActionsButton(track.toPlayableTrack()) })
+                    }, track = track.toPlayableTrack())
                 }
             }
         }

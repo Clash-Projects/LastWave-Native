@@ -129,7 +129,7 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
             TvTrackRow(track.title, track.artist, track.artworkUrl, {
                 viewModel.playTrack(index)
                 onNavigate("tv_player")
-            }, trailing = { TvTrackActionsButton(playable) })
+            }, track = playable)
         }
         if (state.isLoadingMore) item("paging") { TvMessage("Loading more releases…") }
         if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
@@ -201,7 +201,7 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
                     TvTrackRow(track.title, "${track.artist} · ${track.playCount} plays · ${track.durationLabel}", track.artworkUrl, {
                         player.play(playable)
                         onNavigate("tv_player")
-                    }, trailing = { TvTrackActionsButton(playable) })
+                    }, track = playable)
                 }
             }
             "Habits" -> {
@@ -241,7 +241,7 @@ private fun LazyListScope.featureStat(key: String, title: String, value: String,
 
 private fun LazyListScope.featureTracks(tracks: List<GeneratedTrack>, prefix: String, play: (Int) -> Unit) {
     itemsIndexed(tracks, key = { index, track -> "$prefix:$index:${track.key}" }) { index, track ->
-        TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, trailing = { TvTrackActionsButton(track.toPlayableTrack()) })
+        TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, track = track.toPlayableTrack())
     }
 }
 
@@ -257,7 +257,7 @@ private fun <T> FeatureChoices(options: List<T>, selected: T, select: (T) -> Uni
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
         itemsIndexed(options) { _, option ->
             val text = label(option)
-            TvButton(if (selected == option) "Selected: $text" else text, { select(option) })
+            TvButton(text, { select(option) }, selected = selected == option)
         }
     }
 }

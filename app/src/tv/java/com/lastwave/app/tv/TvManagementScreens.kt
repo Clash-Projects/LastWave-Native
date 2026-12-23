@@ -20,10 +20,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -32,9 +32,9 @@ import com.lastwave.app.data.jam.ChatMessagePayload
 import com.lastwave.app.data.jam.JamProtocolConstants
 import com.lastwave.app.data.jam.JamStations
 import com.lastwave.app.data.jam.parseJamCode
-import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import com.lastwave.app.data.local.DownloadFolderStructure
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
+import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.settings.*
@@ -125,7 +125,7 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
         item("search") { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search downloads") }, singleLine = true) }
         item("options") { ManagementActions("Download options" to { options = !options }, "Storage" to { onNavigate(Screen.Storage.route) }) }
         if (options) {
-            item("lyrics") { TvButton("Download lyrics: ${if (lyrics) "On" else "Off"}", { viewModel.setDownloadLyrics(!lyrics) }) }
+            item("lyrics") { TvSettingRow("Download lyrics", if (lyrics) "On" else "Off", { viewModel.setDownloadLyrics(!lyrics) }) }
             item("folder") { OutlinedTextField(folderInput, { folderInput = it }, Modifier.fillMaxWidth(), label = { Text("Music subfolder name") }, singleLine = true) }
             item("location") {
                 Text(viewModel.describeCustomLocation() ?: "Music/$folder")
@@ -161,7 +161,7 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
             items(songs, key = { it.id }) { track ->
                 TvTrackRow(track.title, "${track.artist} · ${track.formatBadge}", track.artworkUrl, {
                     viewModel.playTrack(track, songs); onNavigate("tv_player")
-                }, trailing = { TvButton("Actions", { selected = track }) })
+                }, onHold = { selected = track })
             }
         } else if (tab == "Artists") {
             item("sort") { ManagementChoices(ArtistSortOption.entries, artistSort, viewModel::setArtistSort) { it.label } }
@@ -228,7 +228,7 @@ internal fun TvModulesScreen(onNavigate: (String) -> Unit, viewModel: ModulesVie
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.install(uri) }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
         item("title") { TvHeading("Provider modules") }
-        item("prefer") { TvButton("Prefer provider modules: ${if (prefer) "On" else "Off"}", { viewModel.setPreferModules(!prefer) }) }
+        item("prefer") { TvSettingRow("Prefer provider modules", if (prefer) "On" else "Off", { viewModel.setPreferModules(!prefer) }) }
         if (busy) item("busy") { TvMessage("Working…") }
         else {
             item("install") { TvButton("Install .lwp module", {
@@ -438,7 +438,7 @@ private fun <T> ManagementChoices(options: List<T>, selected: T, select: (T) -> 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
         itemsIndexed(options) { _, option ->
             val text = label(option)
-            TvButton(if (option == selected) "Selected: $text" else text, { if (option != selected) select(option) })
+            TvButton(text, { if (option != selected) select(option) }, selected = option == selected)
         }
     }
 }

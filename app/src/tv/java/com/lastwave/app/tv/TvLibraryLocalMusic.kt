@@ -16,6 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,6 +119,11 @@ fun TvLocalMusicScreen(
         }
         if (ascending) sorted else sorted.reversed()
     }
+    var held by remember { mutableStateOf<GeneratedTrack?>(null) }
+    var songOptions by remember { mutableStateOf<GeneratedTrack?>(null) }
+    fun select(track: GeneratedTrack) {
+        selection = if (track.url in selection) selection - track.url else selection + track.url
+    }
     val selectedTracks = tracks.filter { it.url in selection }
     BackHandler(groupId != null || selection.isNotEmpty()) {
         if (selection.isNotEmpty()) selection = emptyList() else groupId = null
@@ -129,7 +138,7 @@ fun TvLocalMusicScreen(
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
             if (groupId != null) item { TvButton("All $tab", { groupId = null }) }
             items(listOf("Songs", "Albums", "Artists", "Folders", "Playlists", "Liked")) { value ->
-                TvButton((if (tab == value) "✓ " else "") + value, { tab = value; groupId = null; selection = emptyList() })
+                TvButton(value, { tab = value; groupId = null; selection = emptyList() }, selected = tab == value)
             }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
@@ -148,9 +157,9 @@ fun TvLocalMusicScreen(
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(LocalSortMode.entries, key = { it.name }) { mode ->
-                TvButton((if (sort == mode) "✓ " else "") + mode.name.lowercase().replace('_', ' '), {
+                TvButton(mode.name.tvLabel(), {
                     sort = mode; LocalSortMemory.save(context, sort, ascending)
-                })
+                }, selected = sort == mode)
             }
             item { TvButton(if (ascending) "Ascending" else "Descending", {
                 ascending = !ascending; LocalSortMemory.save(context, sort, ascending)
@@ -183,10 +192,8 @@ fun TvLocalMusicScreen(
                 itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
                     val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
                     TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}", track.artworkUrl,
-                        { play(index) }, trailing = {
-                            TvButton(if (track.url in selection) "✓" else "Select", {
-                                selection = if (track.url in selection) selection - track.url else selection + track.url
-                            })
+                        { if (selection.isEmpty()) play(index) else select(track) },
+                        playing = track.url in selection, onHold = { held = track })
                             TvButton(if (liked) "Unlike" else "Like", { viewModel.toggleOfflineLike(track) })
                             TvTrackActionsButton(track.toPlayableTrack())
                         })
@@ -194,6 +201,16 @@ fun TvLocalMusicScreen(
             }
         }
     }
+    held?.let { track ->
+        val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
+        val wide = Modifier.fillMaxWidth()
+        TvPlayerDialog(track.name, { held = null }) {
+            item { TvButton(if (track.url in selection) "Unselect" else "Select", { select(track); held = null }, wide, Icons.Rounded.CheckCircle) }
+            item { TvButton(if (liked) "Unlike" else "Like", { viewModel.toggleOfflineLike(track); held = null }, wide, Icons.Rounded.Favorite) }
+            item { TvButton("Song options", { songOptions = track; held = null }, wide, Icons.Rounded.MoreHoriz) }
+        }
+    }
+    songOptions?.let { track -> TvTrackActions(track.toPlayableTrack(), { songOptions = null }) }
     if (playlistDialog) TvPlayerDialog(if (rename) "Rename offline playlist" else "New offline playlist", { playlistDialog = false }) {
         item { OutlinedTextField(playlistName, { playlistName = it }, label = { Text("Playlist name") }, singleLine = true) }
         if (playlistName.isNotBlank()) item { TvButton("Save", {

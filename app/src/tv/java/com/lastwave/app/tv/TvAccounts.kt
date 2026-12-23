@@ -5,18 +5,37 @@ import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel as composeViewModel
+import com.lastwave.app.R
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.SpotifyLoginViewModel
@@ -43,17 +62,36 @@ internal fun TvLoginScreen(onNavigate: (String) -> Unit, viewModel: AuthViewMode
             }
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(16.dp)) {
-        item { TvHeading("Welcome to LastWave") }
-        item { Text("Your music, on the big screen. Use the directional pad to choose and press Select to open.") }
-        item { TvButton("Continue as guest", viewModel::continueAsGuest) }
-        item { TvButton("Connect YouTube Music", { onNavigate("tv_youtube_account") }) }
-        item { TvButton("Restore a backup", {
-            runCatching { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
-                .onFailure { error = "A file picker is unavailable on this TV." }
-        }) }
-        item { TvButton("Open downloads", { onNavigate(Screen.Downloads.route) }) }
-        error?.let { message -> item { TvMessage(message) } }
+    TvWelcomeLayout(
+        error = error,
+        actions = listOf(
+            TvPageAction("Continue as guest", Icons.Rounded.PlayArrow) { viewModel.continueAsGuest() },
+            TvPageAction("Connect YouTube Music", Icons.Rounded.AccountCircle) { onNavigate("tv_youtube_account") },
+            TvPageAction("Restore a backup", Icons.Rounded.Restore) {
+                runCatching { restore.launch(arrayOf("application/json", "text/plain", "*/*")) }
+                    .onFailure { error = "A file picker is unavailable on this TV." }
+            },
+            TvPageAction("Open downloads", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
+        ),
+    )
+}
+
+@Composable
+internal fun TvWelcomeLayout(error: String?, actions: List<TvPageAction>) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxSize().padding(end = 60.dp), horizontalArrangement = Arrangement.spacedBy(64.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, Modifier.size(96.dp), tint = colors.primary)
+            Text("LastWave", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold)
+            Text("Your music, on the big screen.", style = MaterialTheme.typography.titleLarge, color = colors.onSurfaceVariant)
+            Text("Move with the arrows and press OK to choose.", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        }
+        Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            actions.forEachIndexed { index, action ->
+                TvButton(action.label, action.onClick, Modifier.fillMaxWidth(), action.icon, selected = index == 0)
+            }
+            if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = colors.error)
+        }
     }
 }
 

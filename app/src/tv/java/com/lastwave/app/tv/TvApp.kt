@@ -1,21 +1,14 @@
 package com.lastwave.app.tv
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -29,8 +22,10 @@ import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.theme.LocalLiquidGlass
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @Composable
 fun TvApp() {
@@ -69,16 +64,6 @@ fun TvApp() {
     }
     LaunchedEffect(genre) { if (genre != null) navigate(Screen.Genres.route) }
 
-    val type = MaterialTheme.typography
-    val tvType = remember(type) {
-        type.copy(
-            bodyLarge = type.bodyLarge.copy(fontSize = 18.sp, lineHeight = 26.sp),
-            bodyMedium = type.bodyMedium.copy(fontSize = 18.sp, lineHeight = 26.sp),
-            titleMedium = type.titleMedium.copy(fontSize = 20.sp, lineHeight = 28.sp),
-            titleLarge = type.titleLarge.copy(fontSize = 24.sp, lineHeight = 32.sp),
-            labelLarge = type.labelLarge.copy(fontSize = 18.sp, lineHeight = 24.sp),
-        )
-    }
     CompositionLocalProvider(
         LocalMusicPlayer provides player.player,
         LocalTvPlayerViewModel provides player,
@@ -87,40 +72,20 @@ fun TvApp() {
         LocalArtworkCellular provides cellular,
         LocalLiquidGlass provides false,
     ) {
-        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = tvType, shapes = MaterialTheme.shapes) {
-            Surface(Modifier.fillMaxSize()) {
-                Row(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    val rail = listOf(
-                        "Home" to Screen.MainShell.route,
-                        "Library" to Screen.Playlist.route,
-                        "Search" to Screen.Search.createRoute(),
-                        "Now Playing" to "tv_player",
-                        "Automix" to "tv_automix",
-                        "Explore" to "tv_explore",
-                        "Settings" to Screen.Settings.route,
-                    )
-                    val railFocus = remember { FocusRequester() }
-                    LazyColumn(
-                        Modifier.width(156.dp).fillMaxHeight().focusRequester(railFocus).focusRestorer().focusGroup(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        contentPadding = PaddingValues(4.dp),
-                    ) {
-                        item { Text("LastWave", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(vertical = 16.dp)) }
-                        if (route !in listOf(Screen.Splash.route, Screen.Login.route)) {
-                            items(rail, key = { it.second }) { (title, target) ->
-                                TvButton(title, {
-                                    nav.navigate(target) {
-                                        popUpTo(Screen.MainShell.route) { saveState = true }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                }, Modifier.fillMaxWidth())
-                            }
-                            if (nav.previousBackStackEntry != null) item { TvButton("Back", { nav.popBackStack() }) }
-                        }
+        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = tvTypography(), shapes = MaterialTheme.shapes) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                val playing by remember(player) { player.chromeState.map { it.current }.distinctUntilChanged() }
+                    .collectAsStateWithLifecycle(player.chromeState.value.current)
+                var menuRoute by rememberSaveable { mutableStateOf(Screen.MainShell.route) }
+                LaunchedEffect(route) { tvMenuRoute(route)?.let { menuRoute = it } }
+                val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route, TV_PLAYER_ROUTE)
+                TvShell(menuRoute, playing, menu, { target ->
+                    if (target == TV_PLAYER_ROUTE) navigate(target) else nav.navigate(target) {
+                        popUpTo(Screen.MainShell.route) { saveState = true }
+                        launchSingleTop = true
+                        restoreState = true
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) { TvNavHost(nav) }
-                }
+                }) { TvNavHost(nav) }
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
                 playbackNotice?.let { message ->
                     Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {

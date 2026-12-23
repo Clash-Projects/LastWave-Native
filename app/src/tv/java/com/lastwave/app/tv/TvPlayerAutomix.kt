@@ -25,10 +25,10 @@ import com.lastwave.app.playback.automix.api.ThermalProfile
 import com.lastwave.app.playback.automix.api.TransitionDurationMode
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.player.automix.AutoMixDeckView
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.sample
-import kotlinx.coroutines.FlowPreview
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -41,9 +41,8 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
         item { TvHeading("Automix") }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvButton("Now playing", { onNavigate("tv_player") })
-                TvButton(if (mix.autoMixEnabled) "Automix: On" else "Automix: Off", { viewModel.setAutoMix(!mix.autoMixEnabled) })
-                TvButton("Duration: ${if (mix.durationMode == TransitionDurationMode.AUTO) "Auto" else "Manual"}", {
+                TvSettingRow("Automix", enabled(mix.autoMixEnabled), { viewModel.setAutoMix(!mix.autoMixEnabled) })
+                TvSettingRow("Transition length", if (mix.durationMode == TransitionDurationMode.AUTO) "Auto" else "Manual", {
                     viewModel.setDurationMode(if (mix.durationMode == TransitionDurationMode.AUTO) TransitionDurationMode.MANUAL else TransitionDurationMode.AUTO)
                 })
             }
@@ -58,7 +57,7 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
             }
         }
         item {
-            TvButton(if (mix.spectralFilterSweepsEnabled) "Spectral sweeps: On" else "Spectral sweeps: Off", {
+            TvSettingRow("Spectral sweeps", enabled(mix.spectralFilterSweepsEnabled), {
                 viewModel.setSweeps(!mix.spectralFilterSweepsEnabled)
             })
         }
@@ -67,16 +66,16 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
                 Text("Thermal profile: ${mix.thermalProfile.name.lowercase()}", style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     ThermalProfile.entries.forEach { profile ->
-                        TvButton(profile.name.lowercase().replaceFirstChar { it.uppercase() }, { viewModel.setThermalProfile(profile) })
+                        TvButton(profile.name.lowercase().replaceFirstChar { it.uppercase() }, { viewModel.setThermalProfile(profile) }, selected = profile == mix.thermalProfile)
                     }
                 }
             }
         }
         item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvButton("Crossfade: ${if (settings.crossfadeEnabled) "On" else "Off"}", { viewModel.setCrossfade(!settings.crossfadeEnabled) })
+                TvSettingRow("Crossfade", if (settings.crossfadeEnabled) "On" else "Off", { viewModel.setCrossfade(!settings.crossfadeEnabled) })
                 if (settings.crossfadeEnabled) {
-                    TvButton("Crossfade: ${settings.crossfadeSeconds}s", { viewModel.setCrossfadeSeconds(if (settings.crossfadeSeconds >= 12) 1 else settings.crossfadeSeconds + 1) })
+                    TvSettingRow("Crossfade length", "${settings.crossfadeSeconds} s", { viewModel.setCrossfadeSeconds(if (settings.crossfadeSeconds >= 12) 1 else settings.crossfadeSeconds + 1) })
                 }
             }
         }

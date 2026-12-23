@@ -98,9 +98,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
             item("sort") {
                 LazyRow(Modifier.focusRestorer(), horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
                     items(HomeSortMode.entries, key = { it.name }) { mode ->
-                        TvButton((if (state.sortMode == mode) "Selected: " else "") + sortModeLabel(mode), {
-                            if (state.sortMode != mode) viewModel.setSortMode(mode)
-                        })
+                        TvButton(sortModeLabel(mode), { if (state.sortMode != mode) viewModel.setSortMode(mode) }, selected = state.sortMode == mode)
                     }
                 }
             }
@@ -125,7 +123,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                                 onNavigate("tv_player")
                             }
                         },
-                        trailing = { TvTrackActionsButton(row.track.historyPlayable()) },
+                        track = row.track.historyPlayable(),
                     )
                     is HomeRow.Album -> TvTrackRow(row.album.name, "${row.album.artist} · ${row.album.playCount} plays", row.album.artworkUrl, {
                         onNavigate(Screen.AlbumDetail.createRoute(row.album.name, row.album.artist))

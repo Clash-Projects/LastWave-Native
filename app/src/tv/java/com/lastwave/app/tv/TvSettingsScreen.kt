@@ -6,11 +6,18 @@ import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Smartphone
+import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -19,14 +26,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.download.TrackDownloadManager
-import com.lastwave.app.diagnostics.SentryReporting
 import com.lastwave.app.data.local.*
-import com.lastwave.app.playback.haptics.*
+import com.lastwave.app.diagnostics.SentryReporting
 import com.lastwave.app.ui.navigation.Screen
-import com.lastwave.app.ui.player.LyricsStyle
 import com.lastwave.app.ui.settings.SettingsViewModel
-
-internal data class TvPreference(val title: String, val value: String, val change: () -> Unit)
 
 @Composable
 internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
@@ -35,39 +38,41 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     val ytSync by viewModel.ytSyncEnabled.collectAsStateWithLifecycle()
     val historySync by viewModel.ytHistorySyncEnabled.collectAsStateWithLifecycle()
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
-    var query by rememberSaveable { mutableStateOf("") }
-    val preferences = tvPreferences(misc, viewModel) + listOf(
-        TvPreference("Theme", theme.themeMode.name) { viewModel.setThemeMode(nextEnum(theme.themeMode, ThemeMode.entries)) },
-        TvPreference("Accent", theme.mode.name) { viewModel.setAccentMode(nextEnum(theme.mode, AccentMode.entries)) },
-        TvPreference("LastWave theme", enabled(theme.isLastWaveTheme)) { viewModel.setLastWaveTheme(!theme.isLastWaveTheme) },
-        TvPreference("AMOLED", enabled(theme.amoled)) { viewModel.setAmoled(!theme.amoled) },
-        TvPreference("YouTube playlist sync", enabled(ytSync)) { viewModel.setYtSyncEnabled(!ytSync) },
-        TvPreference("YouTube history sync", enabled(historySync)) { viewModel.setYtHistorySyncEnabled(!historySync) },
-        TvPreference("Equalizer", enabled(eq.enabled)) { viewModel.setEqualizerEnabled(!eq.enabled) },
-    )
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(8.dp)) {
-        item { TvHeading("Settings") }
-        item { OutlinedTextField(query, { query = it }, label = { Text("Find a setting") }, singleLine = true, modifier = Modifier.fillMaxWidth()) }
-        item { TvButton("Accounts, backup, integrations and advanced settings", { onNavigate("tv_native_settings") }) }
-        item { TvButton("YouTube account", { onNavigate("tv_youtube_account") }) }
-        item { TvButton("Spotify account", { onNavigate("tv_spotify_account") }) }
-        item { TvButton("Permissions", { onNavigate("tv_permissions") }) }
-        item { TvButton("TV app updates", { onNavigate("tv_updates") }) }
-        item { TvButton("Automix", { onNavigate("tv_automix") }) }
-        item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }
-        item { TvButton("Provider modules", { onNavigate(Screen.ProviderModules.route) }) }
-        item {
-            val context = LocalContext.current
-            var reporting by remember { mutableStateOf(SentryReporting.isEnabled(context)) }
-            TvButton("Crash reporting: ${enabled(reporting)}", {
-                reporting = !reporting
-                SentryReporting.setEnabled(context, reporting)
-            })
-        }
-        items(preferences.filter { it.title.contains(query, ignoreCase = true) }, key = { it.title }) { setting ->
-            TvButton("${setting.title}: ${setting.value}", setting.change, Modifier.fillMaxWidth())
-        }
-    }
+    val context = LocalContext.current
+    var reporting by remember { mutableStateOf(SentryReporting.isEnabled(context)) }
+    TvSettingsLayout(listOf(
+        TvSettingsGroup("Accounts", Icons.Rounded.AccountCircle, listOf(
+            tvLink("YouTube Music account") { onNavigate("tv_youtube_account") },
+            tvLink("Spotify account") { onNavigate("tv_spotify_account") },
+            tvLink("Last.fm, scrobbling, backup and language") { onNavigate("tv_native_settings") },
+            tvToggle("YouTube playlist sync", ytSync) { viewModel.setYtSyncEnabled(it) },
+            tvToggle("YouTube history sync", historySync) { viewModel.setYtHistorySyncEnabled(it) },
+            tvToggle("Spotify playlist sync", misc.spotifyPlaylistsSyncEnabled) { viewModel.setSpotifyPlaylistsSyncEnabled(it) },
+        )),
+        TvSettingsGroup("Playback", Icons.Rounded.PlayCircle, listOf(tvLink("Automix") { onNavigate("tv_automix") }) + tvPlaybackSettings(misc, viewModel)),
+        TvSettingsGroup("Sound", Icons.Rounded.GraphicEq, listOf(
+            tvLink("Equalizer and audio output") { onNavigate("tv_audio_settings") },
+            tvToggle("Equalizer", eq.enabled) { viewModel.setEqualizerEnabled(it) },
+        ) + tvQualitySettings(misc, viewModel)),
+        TvSettingsGroup("Lyrics", Icons.Rounded.Lyrics, tvLyricsSettings(misc, viewModel)),
+        TvSettingsGroup("Appearance", Icons.Rounded.Palette, listOf(
+            tvChoice("Theme", theme.themeMode, ThemeMode.entries, { it.name.tvLabel() }) { viewModel.setThemeMode(it) },
+            tvToggle("LastWave theme", theme.isLastWaveTheme) { viewModel.setLastWaveTheme(it) },
+            tvChoice("Accent colour", theme.mode, AccentMode.entries, { it.name.tvLabel() }) { viewModel.setAccentMode(it) },
+            tvToggle("Pure black", theme.amoled) { viewModel.setAmoled(it) },
+            tvLink("Home sections") { onNavigate(Screen.HomeSections.route) },
+        ) + tvPlayerColourSettings(misc, viewModel)),
+        TvSettingsGroup("App", Icons.Rounded.Tv, listOf(
+            tvLink("App updates") { onNavigate("tv_updates") },
+            tvLink("Downloads") { onNavigate(Screen.Downloads.route) },
+            tvLink("Storage") { onNavigate(Screen.Storage.route) },
+            tvLink("Provider modules") { onNavigate(Screen.ProviderModules.route) },
+            tvLink("Permissions") { onNavigate("tv_permissions") },
+            tvToggle("Crash reporting", reporting) { reporting = it; SentryReporting.setEnabled(context, it) },
+        )),
+        TvSettingsGroup("Phone settings", Icons.Rounded.Smartphone, tvPhoneSettings(misc, viewModel)),
+        TvSettingsGroup("Find a setting", Icons.Rounded.Search, emptyList()),
+    ))
 }
 
 internal fun enabled(value: Boolean): String = if (value) "On" else "Off"
@@ -89,7 +94,7 @@ internal fun TvPermissionsScreen() {
         item { Text("Streaming uses the network and foreground media service without a storage or microphone grant. Grant local audio access to scan device files. Notification access is optional.", style = MaterialTheme.typography.bodyLarge) }
         items(permissions, key = { it.second }) { (label, permission) ->
             val granted = remember(refresh, permission) { ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED }
-            TvButton("$label: ${if (granted) "Granted" else "Request"}", { request(permission); refresh++ }, Modifier.fillMaxWidth())
+            TvSettingRow(label, if (granted) "Granted" else "Request", { request(permission); refresh++ })
         }
     }
 }

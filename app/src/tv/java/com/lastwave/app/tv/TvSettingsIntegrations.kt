@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -37,20 +36,15 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.nativeDisplayName
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.ui.navigation.Screen
-import com.lastwave.app.ui.settings.SettingsViewModel
 import com.lastwave.app.ui.settings.ExternalPlaylistImportViewModel
-import com.lastwave.app.ui.settings.YouTubePlaylistImportViewModel
 import com.lastwave.app.ui.settings.ImportTab
-import com.lastwave.app.ui.home.HomeViewModel
-import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.settings.YouTubePlaylistImportViewModel
 
 @Composable
 internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
@@ -95,7 +89,7 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
         TvHeading("Accounts & integrations")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
             items(listOf("Accounts", "Scrobbling", "YouTube sync", "Backup", "Language")) { label ->
-                TvButton((if (section == label) "✓ " else "") + label, { section = label })
+                TvButton(label, { section = label }, selected = section == label)
             }
         }
         LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -119,18 +113,18 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                     item(key = "youtube_account") { TvButton("YouTube Music account", { onNavigate("tv_youtube_account") }) }
                     item(key = "spotify_account") { TvButton(if (spotify) "Spotify: connected" else "Connect Spotify", { onNavigate("tv_spotify_account") }) }
                     if (spotify) {
-                        item(key = "spotify_sync") { TvButton("Spotify playlist sync: ${enabled(misc.spotifyPlaylistsSyncEnabled)}", { viewModel.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }) }
-                        item(key = "spotify_canvas") { TvButton("Spotify Canvas: ${enabled(spotifyCanvas)}", { viewModel.setSpotifyCanvasEnabled(!spotifyCanvas) }) }
-                        item(key = "prefer_canvas") { TvButton("Prefer Spotify Canvas: ${enabled(preferSpotifyCanvas)}", { viewModel.setSpotifyPreferCanvas(!preferSpotifyCanvas) }) }
+                        item(key = "spotify_sync") { TvSettingRow("Spotify playlist sync", enabled(misc.spotifyPlaylistsSyncEnabled), { viewModel.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }) }
+                        item(key = "spotify_canvas") { TvSettingRow("Spotify Canvas", enabled(spotifyCanvas), { viewModel.setSpotifyCanvasEnabled(!spotifyCanvas) }) }
+                        item(key = "prefer_canvas") { TvSettingRow("Prefer Spotify Canvas", enabled(preferSpotifyCanvas), { viewModel.setSpotifyPreferCanvas(!preferSpotifyCanvas) }) }
                         item(key = "disconnect_spotify") { TvButton("Disconnect Spotify", { confirm("Disconnect Spotify?", viewModel::disconnectSpotify) }) }
                     }
                     item(key = "providers") { TvButton("Provider modules & HTTP addons", { onNavigate(Screen.ProviderModules.route) }) }
-                    item(key = "discord") { TvButton("Discord Rich Presence: ${enabled(discord)}", { viewModel.setDiscordPresenceEnabled(!discord) }) }
+                    item(key = "discord") { TvSettingRow("Discord Rich Presence", enabled(discord), { viewModel.setDiscordPresenceEnabled(!discord) }) }
                     item(key = "jam") { TvButton("Listen Together", { onNavigate(Screen.Jam.createRoute()) }) }
                 }
                 "Scrobbling" -> {
-                    item(key = "master") { TvButton("Scrobbling: ${enabled(scrobbler.enabled)}", { viewModel.setScrobblerEnabled(!scrobbler.enabled) }) }
-                    item(key = "now_playing") { TvButton("Submit Now Playing: ${enabled(scrobbler.submitNowPlaying)}", { viewModel.setSubmitNowPlaying(!scrobbler.submitNowPlaying) }) }
+                    item(key = "master") { TvSettingRow("Scrobbling", enabled(scrobbler.enabled), { viewModel.setScrobblerEnabled(!scrobbler.enabled) }) }
+                    item(key = "now_playing") { TvSettingRow("Submit Now Playing", enabled(scrobbler.submitNowPlaying), { viewModel.setSubmitNowPlaying(!scrobbler.submitNowPlaying) }) }
                     item(key = "threshold") {
                         TvMessage("Scrobble after ${scrobbler.scrobblePercent}% of a track")
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -164,7 +158,7 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                     item(key = "clear_all") { TvButton("Clear all app data", viewModel::requestClearAllData) }
                 }
                 "Language" -> {
-                    item(key = "language") { TvButton("Language: ${AppLanguage.fromTag(misc.appLanguageTag).nativeDisplayName()}", { languageDialog = true }) }
+                    item(key = "language") { TvSettingRow("Language", AppLanguage.fromTag(misc.appLanguageTag).nativeDisplayName(), { languageDialog = true }) }
                     item(key = "home_sections") { TvButton("Home sections", { onNavigate(Screen.HomeSections.route) }) }
                     item(key = "excluded") { TvButton("Excluded songs", { onNavigate(Screen.ExcludedSongs.route) }) }
                 }
@@ -257,8 +251,8 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
     var selectVisibility by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(if (connection.isConnected) "Connected as ${connection.accountName}" else "Connect YouTube Music in Accounts first.", style = MaterialTheme.typography.bodyLarge)
-        TvButton("Playlist sync: ${enabled(sync)}", { viewModel.setYtSyncEnabled(!sync) })
-        TvButton("History sync: ${enabled(history)}", { viewModel.setYtHistorySyncEnabled(!history) })
+        TvSettingRow("Playlist sync", enabled(sync), { viewModel.setYtSyncEnabled(!sync) })
+        TvSettingRow("History sync", enabled(history), { viewModel.setYtHistorySyncEnabled(!history) })
         TvButton("Sync now", viewModel::syncYouTubeNow)
         TvButton("Choose playlists to sync", { selectSync = true })
         TvButton("Choose visible account playlists", { selectVisibility = true })
@@ -269,7 +263,7 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
         item { TvButton("Select none", { viewModel.selectAllPlaylistsForSync(false) }) }
         items(playlists, key = { it.id }) { playlist ->
             val checked = synced == null || playlist.id in synced.orEmpty()
-            TvButton("${if (checked) "✓ " else ""}${playlist.title}", { viewModel.togglePlaylistSync(playlist.id, !checked) }, Modifier.fillMaxWidth())
+            TvButton(playlist.title, { viewModel.togglePlaylistSync(playlist.id, !checked) }, Modifier.fillMaxWidth(), selected = checked)
         }
     }
     if (selectVisibility) TvPlayerDialog("Account library visibility", { selectVisibility = false }) {
@@ -277,13 +271,13 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
         item { TvButton("Hide all", { viewModel.setAllYtLibraryPlaylistsVisible(false) }) }
         items(remote, key = { it.id }) { playlist ->
             val visible = playlist.id !in hidden
-            TvButton("${if (visible) "✓ " else ""}${playlist.title}", { viewModel.setYtLibraryPlaylistVisible(playlist.id, !visible) }, Modifier.fillMaxWidth())
+            TvButton(playlist.title, { viewModel.setYtLibraryPlaylistVisible(playlist.id, !visible) }, Modifier.fillMaxWidth(), selected = visible)
         }
     }
     if (selectChannels) TvPlayerDialog("YouTube channel", { selectChannels = false }) {
         if (loading) item { TvMessage("Loading channels…") }
         itemsIndexed(channels, key = { index, channel -> "$index:${channel.channelId}:${channel.pageId}" }) { _, channel ->
-            TvButton("${if (channel.isActive) "✓ " else ""}${channel.accountName}", { viewModel.selectYtChannel(channel); selectChannels = false }, Modifier.fillMaxWidth())
+            TvButton(channel.accountName, { viewModel.selectYtChannel(channel); selectChannels = false }, Modifier.fillMaxWidth(), selected = channel.isActive)
         }
     }
 }
@@ -351,7 +345,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
         TvHeading("YouTube Music import")
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(ImportTab.entries, key = { it.name }) { tab ->
-                TvButton((if (state.selectedTab == tab) "✓ " else "") + stringResource(tab.titleRes), { viewModel.selectTab(tab) })
+                TvButton(stringResource(tab.titleRes), { viewModel.selectTab(tab) }, selected = state.selectedTab == tab)
             }
         }
         LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -395,7 +389,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
             itemsIndexed(playlists, key = { index, playlist -> "playlist:$index:${playlist.id}" }) { _, playlist ->
                 TvTrackRow(playlist.title, playlist.author, playlist.artworkUrl, { viewModel.loadPreview(playlist.id) }, trailing = {
                     val selected = playlist.id in state.selectedPlaylistIds
-                    TvButton(if (selected) "✓ Selected" else "Select", { viewModel.togglePlaylistSelection(playlist.id) })
+                    TvButton(if (selected) "Selected" else "Select", { viewModel.togglePlaylistSelection(playlist.id) }, selected = selected)
                 })
             }
             state.previewPlaylist?.let { preview ->

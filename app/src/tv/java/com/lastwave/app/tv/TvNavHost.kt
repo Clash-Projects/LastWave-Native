@@ -35,7 +35,7 @@ internal fun TvNavHost(navController: NavHostController) {
         composable(Screen.Settings.route) { TvFocusScope { TvSettingsScreen({ navController.navigate(it) }) } }
         composable("tv_history") { TvFocusScope { TvHistoryScreen({ navController.navigate(it) }) } }
         composable("tv_explore") { TvFocusScope { TvExploreScreen({ navController.navigate(it) }) } }
-        composable("tv_player") { TvFocusScope { TvNowPlayingScreen({ navController.navigate(it) }) } }
+        composable(TV_PLAYER_ROUTE) { TvFocusScope(fullScreen = true) { TvNowPlayingScreen({ navController.navigate(it) }) } }
         composable("tv_automix") { TvFocusScope { TvAutomixScreen({ navController.navigate(it) }) } }
         composable("tv_audio_settings") { TvFocusScope { TvAudioSettingsScreen({ navController.navigate(it) }) } }
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen() } }
@@ -83,7 +83,7 @@ internal fun TvNavHost(navController: NavHostController) {
             TvFocusScope { TvLoginScreen(onNavigate = { navController.navigate(it) }, viewModel = authViewModel) }
         }
 
-        composable(Screen.MainShell.route) { TvFocusScope { TvHomeScreen({ navController.navigate(it) }) } }
+        composable(Screen.MainShell.route) { TvFocusScope(fullScreen = true) { TvHomeScreen({ navController.navigate(it) }) } }
 
         composable(Screen.Genres.route) { backStackEntry ->
             TvFocusScope {
@@ -239,7 +239,7 @@ internal fun TvNavHost(navController: NavHostController) {
             ),
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getString("playlistId").orEmpty()
-            TvFocusScope {
+            TvFocusScope(fullScreen = true) {
                 TvFeedPlaylistScreen(playlistId, { navController.navigate(it) })
             }
         }
@@ -253,7 +253,7 @@ internal fun TvNavHost(navController: NavHostController) {
             ),
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@composable
-            TvFocusScope {
+            TvFocusScope(fullScreen = true) {
                 TvPlaylistDetailScreen(playlistId, { navController.navigate(it) })
             }
         }
@@ -270,7 +270,7 @@ internal fun TvNavHost(navController: NavHostController) {
         ) { backStackEntry ->
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
-            TvFocusScope {
+            TvFocusScope(fullScreen = true) {
                 TvArtistDetailScreen(artistName, browseId, { navController.navigate(it) })
             }
         }
@@ -292,7 +292,7 @@ internal fun TvNavHost(navController: NavHostController) {
             val albumTitle = backStackEntry.arguments?.getString("albumTitle").orEmpty()
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
-            TvFocusScope {
+            TvFocusScope(fullScreen = true) {
                 TvAlbumDetailScreen(albumTitle, artistName, browseId, { navController.navigate(it) })
             }
         }
