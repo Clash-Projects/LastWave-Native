@@ -198,6 +198,7 @@ internal fun MusicPlayer.currentStandby(): ExoPlayer? =
     @MainThread
 internal fun MusicPlayer.standbyOrCreate(): ExoPlayer = currentStandby() ?: run {
         val engine = NativeAudioEngine(settingsPreferences, equalizerPreferences, applicationScope)
+        engine.systemFlattened = systemEffectsEffective
         val effects = AudioEffectsEngine(equalizerPreferences, settingsPreferences, applicationScope)
         secondaryNativeEngine = engine
         secondaryEffects = effects
@@ -546,6 +547,7 @@ internal fun MusicPlayer.updateSystemEffectsState() {
             engines.forEach { engine ->
                 runCatching { engine.setEqualizer(false, zeros) }
                 runCatching { engine.setStudioMasterClarity(false) }
+                runCatching { engine.setReverb(com.lastwave.app.data.local.ReverbSettings()) }
                 engine.systemFlattened = true
             }
         } else {
@@ -553,9 +555,11 @@ internal fun MusicPlayer.updateSystemEffectsState() {
             applicationScope.launch(Dispatchers.IO) {
                 val eq = runCatching { equalizerPreferences.settings.first() }.getOrNull()
                 val misc = runCatching { settingsPreferences.settings.first() }.getOrNull()
+                val reverb = runCatching { equalizerPreferences.reverb.first() }.getOrNull()
                 val gains = eq?.gainsDb?.toFloatArray()
                     ?.takeIf { it.size == NativeAudioEngine.EQUALIZER_BAND_COUNT }
                 engines.forEach { engine ->
+                    if (reverb != null) runCatching { engine.setReverb(reverb) }
                     if (gains != null) {
                         runCatching { engine.setEqualizer(eq?.enabled == true, gains) }
                     }

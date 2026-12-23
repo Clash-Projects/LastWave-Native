@@ -23,6 +23,7 @@ package com.lastwave.app.playback
 import android.util.Log
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPreferences
+import com.lastwave.app.data.local.ReverbSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import java.io.Closeable
 import java.nio.ByteBuffer
@@ -94,6 +95,9 @@ class NativeAudioEngine @Inject constructor(
                     .collect { if (!systemFlattened) setClarityAtmosBypass(it) }
             }
             applicationScope.launch(Dispatchers.Default) {
+                equalizerPreferences.reverb.collect(::setReverb)
+            }
+            applicationScope.launch(Dispatchers.Default) {
                 equalizerPreferences.settings.collect { settings ->
                     if (!systemFlattened) setEqualizer(settings.enabled, settings.gainsDb.toFloatArray())
                 }
@@ -160,6 +164,13 @@ class NativeAudioEngine @Inject constructor(
             if (gain.isFinite()) gain.coerceIn(-EQ_MAX_GAIN_DB, EQ_MAX_GAIN_DB) else 0f
         }
         withHandle(Unit) { nativeSetEqualizer(it, enabled, safeGains) }
+    }
+
+    /** Thread-safe; faded in and out in C++, and silent in Bit-Perfect.
+     *  Dropped while [systemFlattened] — external effects own the feed. */
+    fun setReverb(reverb: ReverbSettings) {
+        if (systemFlattened) return
+        withHandle(Unit) { nativeSetReverb(it, reverb.type.ordinal, if (reverb.enabled) reverb.amount else 0f) }
     }
 
     /**
@@ -397,6 +408,7 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeSetBitPerfect(handle: Long, enabled: Boolean)
     private external fun nativeIsBitPerfect(handle: Long): Boolean
     private external fun nativeSetEqualizer(handle: Long, enabled: Boolean, gainsDb: FloatArray)
+    private external fun nativeSetReverb(handle: Long, type: Int, amount: Float)
     private external fun nativeSetClarityWet(handle: Long, wet: Float)
     private external fun nativeSetClarityTrims(handle: Long, trimsDb: FloatArray)
     private external fun nativeSetClarityPreset(handle: Long, preset: Int)

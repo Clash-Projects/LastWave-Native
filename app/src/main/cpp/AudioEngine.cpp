@@ -433,6 +433,11 @@ void AudioEngine::setEqualizer(
     mediaDsp_.setEqualizer(enabled, gainsDb, gainCount);
 }
 
+void AudioEngine::setReverb(int type, float amount) noexcept {
+    oboeDsp_.setReverb(type, amount);
+    mediaDsp_.setReverb(type, amount);
+}
+
 bool AudioEngine::configureMediaProcessor(
     std::int32_t inputSampleRate,
     std::int32_t outputSampleRate,

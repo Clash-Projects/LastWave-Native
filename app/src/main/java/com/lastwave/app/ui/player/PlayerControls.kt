@@ -668,7 +668,9 @@ internal fun PlayerUtilityControls(
             val eqEnabled by remember(player) { player.isEqualizerEnabled }
                 .collectAsStateWithLifecycle(initialValue = false)
             val autoEqEnabled by player.isAutoEqEnabled.collectAsStateWithLifecycle()
-            val isCustomAudio = state.speed != 1f || state.pitch != 1f || eqEnabled || autoEqEnabled
+            val reverbOn by remember(player) { player.reverb.map { it.enabled } }
+                .collectAsStateWithLifecycle(initialValue = false)
+            val isCustomAudio = state.speed != 1f || state.pitch != 1f || eqEnabled || autoEqEnabled || reverbOn
             val audioDescription = when {
                 eqEnabled && autoEqEnabled -> "Equalizer and Auto EQ active"
                 eqEnabled -> "Equalizer active"

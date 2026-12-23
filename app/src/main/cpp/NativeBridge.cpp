@@ -191,6 +191,18 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetClarityAtmosBypass(
 }
 
 extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetReverb(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint type,
+    jfloat amount) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        engine->setReverb(type, amount);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
 Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetBitPerfect(
     JNIEnv*,
     jobject,

@@ -689,6 +689,8 @@ internal fun AudioControlsSheet(
                 }
             }
 
+            if (player.isReverbAvailable) ReverbCard(player)
+
             com.lastwave.app.ui.common.ConnectedButtonGroup(
                 items = listOf(
                     com.lastwave.app.ui.common.ConnectedButtonItem(textContext.getString(R.string.settings_equalizer), Icons.Rounded.GraphicEq),

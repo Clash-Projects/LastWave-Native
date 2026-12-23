@@ -82,6 +82,7 @@ import com.lastwave.app.data.local.HiResStart
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.AdaptiveCacheEvictor
 import com.lastwave.app.data.local.EqualizerPreferences
+import com.lastwave.app.data.local.ReverbSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.data.music.DeferredStreamProbe
@@ -216,6 +217,24 @@ class MusicPlayer @Inject constructor(
 
     val isEqualizerEnabled: Flow<Boolean>
         get() = equalizerPreferences.settings.map { it.enabled }.distinctUntilChanged()
+
+    val reverb: Flow<ReverbSettings>
+        get() = equalizerPreferences.reverb
+
+    /** False when the native engine did not load: Android's own audio path has no reverb. */
+    val isReverbAvailable: Boolean
+        get() = nativeAudioEngine.get().isAvailable
+
+    /** Bit-Perfect, exclusive USB and "System Audio Effects" all take the app's own effects out of the sound. */
+    val isReverbBypassed: Boolean
+        get() = isUsbExclusiveActive || systemEffectsEffective ||
+            (nativeBitPerfectApplied && bitPerfectEnabled && !isSpatialAudioCodec(_state.value.audioCodec))
+
+    /** [save] is false while a slider is still moving: heard at once, written when it stops. */
+    fun setReverb(reverb: ReverbSettings, save: Boolean = true) {
+        nativeAudioEngine.get().setReverb(reverb)
+        if (save) applicationScope.launch { equalizerPreferences.setReverb(reverb) }
+    }
 
     val isAutoEqEnabled: StateFlow<Boolean>
         get() = autoEqController.enabled
