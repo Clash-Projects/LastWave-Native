@@ -22,6 +22,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -62,6 +64,10 @@ internal class CompanionViewModel @Inject constructor(
     private val _ui = MutableStateFlow(CompanionUiState())
     val ui = _ui.asStateFlow()
     val syncingPlayback = musicPlayer.desktop.syncing
+    /** The desktop volume as the synced player knows it, ahead of this screen's own polling. Null while not synced. */
+    val syncedVolume = musicPlayer.state
+        .map { state -> state.appVolume.takeIf { state.isDesktopSync } }
+        .distinctUntilChanged()
 
     init {
         viewModelScope.launch {
@@ -113,6 +119,8 @@ internal class CompanionViewModel @Inject constructor(
         val started = musicPlayer.desktop.start(active, snapshot)
         _ui.update { it.copy(actionError = if (started) null else R.string.companion_playback_sync_busy) }
     }
+
+    fun setSyncedVolume(volume: Double) = musicPlayer.setAppVolume(volume.toFloat())
 
     fun forget() {
         musicPlayer.desktop.stop()

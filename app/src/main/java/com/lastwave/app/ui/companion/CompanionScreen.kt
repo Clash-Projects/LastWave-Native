@@ -74,6 +74,7 @@ internal fun CompanionScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val syncingPlayback by viewModel.syncingPlayback.collectAsStateWithLifecycle()
+    val syncedVolume by viewModel.syncedVolume.collectAsStateWithLifecycle(null)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.monitor() }
@@ -229,7 +230,11 @@ internal fun CompanionScreen(
                         onPlayPause = { viewModel.command(if (snapshot.isPlaying) "pause" else "play") },
                         onNext = { viewModel.command("next") },
                         onSeek = { position -> viewModel.command("seek") { put("positionMs", position) } },
-                        onVolume = { volume -> viewModel.command("volume") { put("volume", volume) } },
+                        syncedVolume = syncedVolume,
+                        onVolume = { volume ->
+                            if (syncedVolume != null) viewModel.setSyncedVolume(volume)
+                            else viewModel.command("volume") { put("volume", volume) }
+                        },
                     )
                 }
                 item {
@@ -314,6 +319,7 @@ private fun NowPlaying(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
+    syncedVolume: Float?,
     onVolume: (Double) -> Unit,
 ) {
     var seek by remember(snapshot.session, snapshot.currentIndex, snapshot.current) { mutableStateOf<Float?>(null) }
@@ -378,9 +384,13 @@ private fun NowPlaying(
         }
         Text(volumeLabel, style = MaterialTheme.typography.labelLarge)
         Slider(
-            value = (volume ?: snapshot.volume.toFloat()).coerceIn(0f, 1f),
+            value = (volume ?: syncedVolume ?: snapshot.volume.toFloat()).coerceIn(0f, 1f),
             enabled = enabled,
-            onValueChange = { volume = it },
+            onValueChange = {
+                volume = it
+                // The synced player sends only the latest value, so the desktop can follow the drag.
+                if (syncedVolume != null) onVolume(it.toDouble())
+            },
             onValueChangeFinished = { volume?.let { onVolume(it.toDouble()) }; volume = null },
             modifier = Modifier.semantics { contentDescription = volumeLabel },
         )

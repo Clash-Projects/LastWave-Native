@@ -78,6 +78,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 
 
@@ -480,7 +481,7 @@ internal fun MusicPlaybackService.updateMediaSessionVolumeRouting(isCasting: Boo
         val session = mediaSession ?: return
         if (isCasting) {
             val maxVolume = 100
-            val current = (appVolume * maxVolume).toInt().coerceIn(0, maxVolume)
+            val current = (appVolume * maxVolume).roundToInt().coerceIn(0, maxVolume)
             val existing = castVolumeProvider
             if (existing != null) {
                 existing.currentVolume = current
