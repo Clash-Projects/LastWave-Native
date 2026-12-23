@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.skin
 
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lastwave.app.data.skin.SkinLooks
 import android.util.Log
 import androidx.compose.runtime.Immutable
 import androidx.datastore.core.DataStore
@@ -111,7 +113,14 @@ class SkinPagesViewModel @Inject constructor(
 
     // Written like a change by hand, so a skin's own `looks` value gives way to it.
     fun setFlag(item: SkinSettingItem, on: Boolean) = viewModelScope.launch {
-        runCatching { dataStore.edit { it[booleanPreferencesKey(item.key)] = on } }.onFailure { Log.w(TAG, "could not set ${item.look}", it) }
+        runCatching {
+            dataStore.edit { p ->
+                p[booleanPreferencesKey(item.key)] = on
+                SkinLooks.writes(mapOf(item.look to "$on")).forEach { (key, value) ->
+                    if (value.startsWith("s:")) p[stringPreferencesKey(key)] = value.drop(2)
+                }
+            }
+        }.onFailure { Log.w(TAG, "could not set ${item.look}", it) }
     }
 
     /** The home feed as last loaded; pages other than Home show it without starting a load of their own. */

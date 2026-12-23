@@ -135,6 +135,15 @@ class SkinStore @Inject constructor(
         }
     }
 
+    /** The second lines the user picked under a skin's lyrics, a display mode's name; null until they pick. */
+    fun lyricsMode(skinId: String): String? = prefs.getString(lyricsKey(skinId), null)
+
+    fun setLyricsMode(skinId: String, mode: String) = prefs.edit().putString(lyricsKey(skinId), mode).apply()
+
+    /** True the first time only: how to reach the lyrics options is said once. */
+    fun takeLyricsHint(): Boolean =
+        !prefs.getBoolean(KEY_LYRICS_HINT, false).also { if (!it) prefs.edit().putBoolean(KEY_LYRICS_HINT, true).apply() }
+
     suspend fun setPicture(skinId: String, setting: String, uri: Uri) =
         setSetting(skinId, setting, addFile(skinId, setting, uri, USER_DIR, Pictures))
 
@@ -256,6 +265,8 @@ class SkinStore @Inject constructor(
 
     private fun settingKey(skinId: String, setting: String) = "setting/$skinId/$setting"
 
+    private fun lyricsKey(skinId: String) = "lyrics/$skinId"
+
     private fun playerKey(skinId: String) = "player/$skinId"
 
     private fun variantKey(skinId: String, player: String) = "variant/$skinId/$player"
@@ -292,7 +303,7 @@ class SkinStore @Inject constructor(
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
         forget(optionKey(id, ""))
         forget(settingKey(id, ""))
-        prefs.edit().remove(playerKey(id)).apply()
+        prefs.edit().remove(playerKey(id)).remove(lyricsKey(id)).apply()
         forget(variantKey(id, ""))
         SkinCodeConsent(context).forget(id)
         refresh()
@@ -378,6 +389,7 @@ class SkinStore @Inject constructor(
         const val KEY_UNSTABLE_STARTS = "unstable_starts"
         const val KEY_TURNED_OFF = "turned_off_after_crashes"
         const val KEY_LAYERS = "layers"
+        const val KEY_LYRICS_HINT = "lyrics_hint_shown"
         const val MAX_LAYERS = 8
         const val MAX_UNSTABLE_STARTS = 3
         const val MAX_FILES = 300

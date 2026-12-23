@@ -121,7 +121,7 @@ interface SkinBlockDependencies {
     fun genreResolver(): GenreResolver
 }
 
-private fun skinDeps(context: Context) =
+internal fun skinDeps(context: Context) =
     EntryPointAccessors.fromApplication(context.applicationContext, SkinBlockDependencies::class.java)
 
 /** States the page needs over time; null fields are states no element asks for. */

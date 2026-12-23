@@ -312,15 +312,17 @@ internal fun SkinPageLyrics(block: SkinPageBlock, scope: SkinPageScope, modifier
     // The player's own model, so the lyrics it already loaded are shown and not fetched again.
     val model: PlayerViewModel = hiltViewModel(activity)
     val state by scope.player.stateWithoutProgress.collectAsStateWithLifecycle()
-    if (state.current == null) return
+    val track = state.current ?: return
     val lyrics by model.lyricsState.collectAsStateWithLifecycle()
     val offset by model.liveLyricsOffsetMs.collectAsStateWithLifecycle()
     val settings by model.settings.collectAsStateWithLifecycle()
+    val look = scope.skin.theme.lyricsLook ?: PageLyricsLook
+    val source = SkinLyricsSource(lyrics, offset, settings.translationLanguage, settings.lyricsFontScale)
     SkinLyricsView(
         scope.skin,
-        scope.skin.theme.lyricsLook ?: PageLyricsLook,
-        SkinLyricsSource(lyrics, offset, settings.translationLanguage),
-        null,
+        look,
+        source,
+        rememberSkinLyricsTools(scope.skin, look.subLine, source, track, model.progressState),
         model.progressState,
         scope.player,
         state.speed,

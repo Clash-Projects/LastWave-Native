@@ -2,4 +2,5 @@
 <resources>
     <string name="skin_queue_move_up">Move up</string>
     <string name="skin_queue_move_down">Move down</string>
+    <string name="skin_lyrics_hold_hint">Hold the lyrics for translation, text size and more</string>
 </resources>

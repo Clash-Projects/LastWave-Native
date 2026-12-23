@@ -6,28 +6,18 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.lyrics.LyricLine
-import com.lastwave.app.data.skin.SkinSubLine
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.player.LyricLineGroup
 import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsStage
 import com.lastwave.app.ui.player.LyricsUiState
-import com.lastwave.app.ui.player.PlayerLyricsUiState
 import com.lastwave.app.ui.player.StagedVocal
-import com.lastwave.app.ui.player.activeLineIndex
 import com.lastwave.app.ui.player.buildLyricsStage
-import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
-import com.lastwave.app.ui.player.lyricsshare.TrackInfo
-import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import com.lastwave.app.ui.player.rememberPlayerLyricsUiState
-import kotlinx.coroutines.flow.StateFlow
 import kotlin.math.roundToInt
 
 /** The song's lyrics as the app loaded them, with the user's own settings for them. */
@@ -37,7 +27,13 @@ internal data class SkinLyricsSource(
     val offsetMs: Long,
     /** Language to translate into; blank follows the app. */
     val language: String,
-)
+    /** The user's lyrics text size; it multiplies whatever size a skin asks for. */
+    val fontScale: Float = 1f,
+) {
+    val shareable: Boolean
+        get() = state is LyricsUiState.Success && !state.isInstrumental &&
+            (!state.plainLyrics.isNullOrBlank() || state.isSynced && state.lines.any { it.text.isNotBlank() })
+}
 
 /** The lines a skin draws, harmonies nested under their lead. */
 internal class SkinLyricRows(val rows: List<LyricLineGroup>, val synced: Boolean) {
@@ -110,53 +106,23 @@ internal fun rememberLyricTokens(template: String, page: SkinPage): Map<String, 
     val offset by rememberUpdatedState(source.offsetMs)
     val withWord = "{word}" in template
     // Asks the translation service for the song, as the translate button does.
-    val translated = if ("{translation}" in template) rememberSkinSubLines(SkinSubLine.TRANSLATED, source, page.track).subLines else null
+    val translated = if ("{translation}" in template) rememberTranslatedLines(source, page.track) else null
     val tokens by remember(rows, withWord, translated, page.progressState) {
         derivedStateOf { rows.tokens(progress.value.positionMs + offset, withWord, translated) }
     }
     return tokens
 }
 
-private fun PlayableTrack.lyricsKey() = videoId ?: "$artist|$title"
+internal fun PlayableTrack.lyricsKey() = videoId ?: "$artist|$title"
 
-/** The app's translate and romanize state, switched to [wanted] for each song without being asked. */
+/** Each line in the app's translation, asked for without being told when there is none. */
 @Composable
-internal fun rememberSkinSubLines(wanted: SkinSubLine, lyrics: SkinLyricsSource, track: PlayableTrack): PlayerLyricsUiState {
+private fun rememberTranslatedLines(lyrics: SkinLyricsSource, track: PlayableTrack): List<String?>? {
     val ui = rememberPlayerLyricsUiState(track.lyricsKey(), lyrics.state, lyrics.language, lyricsFontScale = 1f)
     // The lines the state is bound to, not the newest ones: toggling before it has them would be undone by the bind.
     val lines = ui.lines
-    LaunchedEffect(lines, lyrics.language, wanted) {
-        val mode = when (wanted) {
-            SkinSubLine.NONE -> return@LaunchedEffect
-            SkinSubLine.TRANSLATED -> LyricsDisplayMode.Translated
-            SkinSubLine.ROMANIZED -> LyricsDisplayMode.Romanized
-        }
-        if (lines != null && ui.displayMode != mode) ui.toggle(mode, quiet = true)
+    LaunchedEffect(lines, lyrics.language) {
+        if (lines != null && !ui.displayMode.showsTranslation) ui.toggle(LyricsDisplayMode.Translated, quiet = true)
     }
-    return ui
-}
-
-/** Opens the app's own share sheet on the sung line; null when there is nothing to share. */
-@Composable
-internal fun rememberLyricsShare(
-    lyrics: SkinLyricsSource,
-    track: PlayableTrack,
-    progressState: StateFlow<PlaybackProgressState>,
-): (() -> Unit)? {
-    var open by remember { mutableStateOf(false) }
-    if (open) {
-        // A share session keeps the song and line it opened with while playback moves on.
-        val snapshot = remember {
-            val success = lyrics.state as? LyricsUiState.Success
-            val line = if (success?.isSynced == true) {
-                activeLineIndex(success.lines, progressState.value.positionMs + lyrics.offsetMs)
-            } else -1
-            buildLyricsSnapshot(lyrics.state, TrackInfo(track.title, track.artist, track.artworkUrl), line)
-        }
-        if (snapshot != null) ShareLyricsDialog(snapshot, onDismiss = { open = false }) else LaunchedEffect(Unit) { open = false }
-    }
-    val state = lyrics.state as? LyricsUiState.Success
-    val shareable = state != null && !state.isInstrumental &&
-        (!state.plainLyrics.isNullOrBlank() || state.isSynced && state.lines.any { it.text.isNotBlank() })
-    return if (shareable) ({ open = true }) else null
+    return ui.secondarySubLines
 }

@@ -539,7 +539,7 @@ internal fun AppFontSelectorCard(
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            shape = RoundedCornerShape(12.dp),
+            shape = SkinCornerShape(12.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             border = BorderStroke(
                 width = 1.dp,

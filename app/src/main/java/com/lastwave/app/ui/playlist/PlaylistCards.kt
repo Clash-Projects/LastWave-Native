@@ -658,7 +658,7 @@ internal fun OfflinePlaylistCard(
                 fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                 modifier = Modifier
                     .size(60.dp)
-                    .clip(RoundedCornerShape(14.dp)),
+                    .clip(SkinCornerShape(14.dp)),
             )
 
             Spacer(Modifier.width(14.dp))

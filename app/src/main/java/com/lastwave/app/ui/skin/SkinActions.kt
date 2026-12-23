@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -71,7 +72,6 @@ import androidx.media3.common.Player
 import com.lastwave.app.R
 import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
-import com.lastwave.app.data.lyrics.providerForSource
 import com.lastwave.app.data.skin.SkinAction
 import com.lastwave.app.data.skin.SkinCommand
 import com.lastwave.app.data.skin.SkinIcon
@@ -94,11 +94,9 @@ import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.AudioControlsSheet
 import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.player.LocalPlayerViewModel
-import com.lastwave.app.ui.player.LyricsOffsetDialog
+import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsSizeDialog
-import com.lastwave.app.ui.player.LyricsSourceDialog
 import com.lastwave.app.ui.player.LyricsStyleDialog
-import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.PlayerCastMenuRow
 import com.lastwave.app.ui.player.SyncedVideoPlayerDialog
 import com.lastwave.app.ui.settings.EqualizerDialog
@@ -149,6 +147,10 @@ internal fun SkinPage.perform(action: SkinAction) {
         SkinAction.ROTATE -> actions.orientation =
             if (landscape) ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         SkinAction.CLOSE -> player.stopAndClear()
+        SkinAction.TRANSLATE -> lyricsTools?.toggle(LyricsDisplayMode.Translated)
+        SkinAction.ROMANIZE -> lyricsTools?.toggle(LyricsDisplayMode.Romanized)
+        SkinAction.LYRICS_SHARE -> if (lyrics?.shareable == true) lyricsTools?.open = SkinLyricsDialog.SHARE
+        SkinAction.LYRICS_OPTIONS -> lyricsTools?.open = SkinLyricsDialog.OPTIONS
         SkinAction.FULLSCREEN -> code?.takeIf { it.live }?.fullscreen = true
         SkinAction.SLEEP_TIMER, SkinAction.SPEED, SkinAction.EQUALIZER, SkinAction.AUTO_EQ, SkinAction.OUTPUT,
         SkinAction.MENU, SkinAction.SHARE, SkinAction.ADD_TO_PLAYLIST, SkinAction.DOWNLOAD, SkinAction.RADIO,
@@ -300,30 +302,8 @@ internal fun SkinActionHost(page: SkinPage) {
             onDismiss = done,
         )
         SkinAction.LYRICS_SIZE -> LyricsSizeDialog(settings.lyricsFontScale, viewModel::setLyricsFontScale, done)
-        SkinAction.LYRICS_OFFSET -> {
-            val offset by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
-            LyricsOffsetDialog(offset, viewModel::setLyricsOffsetMs, done)
-        }
-        SkinAction.LYRICS_SOURCE -> {
-            val lyrics by viewModel.lyricsState.collectAsStateWithLifecycle()
-            val statuses by viewModel.lyricsProviderStatuses.collectAsStateWithLifecycle()
-            val source = (lyrics as? LyricsUiState.Success)?.source
-            LaunchedEffect(Unit) { viewModel.probeLyricsProviders() }
-            LyricsSourceDialog(
-                currentSource = source,
-                currentProvider = remember(source) { providerForSource(source) },
-                providerStatuses = statuses,
-                onSelectProvider = {
-                    done()
-                    viewModel.selectLyricsProvider(it)
-                },
-                onTryAnotherSource = {
-                    done()
-                    viewModel.tryAnotherLyricsSource()
-                },
-                onDismiss = done,
-            )
-        }
+        SkinAction.LYRICS_OFFSET -> SkinLyricsOffset(viewModel, done)
+        SkinAction.LYRICS_SOURCE -> SkinLyricsSourcePicker(viewModel, done)
         SkinAction.HOME -> SkinGo(page, done, tab = MainTab.FEED)
         SkinAction.STATS -> SkinGo(page, done, tab = MainTab.STATS)
         SkinAction.LIBRARY -> SkinGo(page, done, tab = MainTab.PLAYLISTS)
@@ -336,6 +316,7 @@ internal fun SkinActionHost(page: SkinPage) {
         SkinAction.LYRICS, SkinAction.QUEUE, SkinAction.COLLAPSE, SkinAction.BACK_10, SkinAction.FORWARD_10,
         SkinAction.BACK_30, SkinAction.FORWARD_30, SkinAction.RESTART, SkinAction.VOLUME_UP, SkinAction.VOLUME_DOWN,
         SkinAction.MUTE, SkinAction.ROTATE, SkinAction.CLOSE, SkinAction.FULLSCREEN,
+        SkinAction.TRANSLATE, SkinAction.ROMANIZE, SkinAction.LYRICS_SHARE, SkinAction.LYRICS_OPTIONS,
         -> Unit
     }
 }
@@ -407,6 +388,10 @@ internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringRes
         SkinAction.LYRICS_SIZE -> R.string.skin_act_lyrics_size
         SkinAction.LYRICS_OFFSET -> R.string.skin_act_lyrics_offset
         SkinAction.LYRICS_SOURCE -> R.string.ly_source_title
+        SkinAction.LYRICS_SHARE -> R.string.lyshare_title
+        SkinAction.LYRICS_OPTIONS -> R.string.player_lyrics_options
+        SkinAction.TRANSLATE -> R.string.ly_translate_cd
+        SkinAction.ROMANIZE -> R.string.ly_romanize_cd
         SkinAction.ROTATE -> R.string.skin_act_rotate
         SkinAction.CLOSE -> R.string.skin_act_close
         SkinAction.FULLSCREEN -> R.string.skin_code_fullscreen
@@ -458,6 +443,10 @@ internal fun SkinPage.icon(action: SkinAction): ImageVector = when (action) {
     SkinAction.LYRICS_SIZE -> Icons.Rounded.FormatSize
     SkinAction.LYRICS_OFFSET -> Icons.Rounded.Timer
     SkinAction.LYRICS_SOURCE -> Icons.Rounded.Language
+    SkinAction.LYRICS_SHARE -> Icons.Rounded.Share
+    SkinAction.LYRICS_OPTIONS -> Icons.Rounded.MoreVert
+    SkinAction.TRANSLATE -> Icons.Rounded.Translate
+    SkinAction.ROMANIZE -> Icons.Rounded.Language
     SkinAction.ROTATE -> Icons.Rounded.ScreenRotation
     SkinAction.CLOSE -> Icons.Rounded.Close
     SkinAction.FULLSCREEN -> Icons.Rounded.Fullscreen

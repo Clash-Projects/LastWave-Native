@@ -88,7 +88,7 @@ data class SkinLyrics(
     val timestamps: Boolean = true,
     val cursor: Boolean = true,
     val transport: Boolean = true,
-    /** Buttons to translate, romanize and share. */
+    /** Buttons to translate, romanize and share; without them, holding the lyrics still offers all three. */
     val tools: Boolean = true,
 )
 
@@ -164,7 +164,7 @@ enum class SkinAction {
     VOLUME_UP, VOLUME_DOWN, MUTE,
     SLEEP_TIMER, SPEED, EQUALIZER, AUTO_EQ, OUTPUT,
     MENU, SHARE, ADD_TO_PLAYLIST, DOWNLOAD, RADIO, ARTIST, ALBUM, DETAILS, VIDEO, JAM,
-    LYRICS_STYLE, LYRICS_SIZE, LYRICS_OFFSET, LYRICS_SOURCE,
+    LYRICS_STYLE, LYRICS_SIZE, LYRICS_OFFSET, LYRICS_SOURCE, LYRICS_SHARE, LYRICS_OPTIONS, TRANSLATE, ROMANIZE,
     ROTATE, CLOSE,
     FULLSCREEN,
     HOME, STATS, LIBRARY, SEARCH, SETTINGS, DOWNLOADS, DISCOVER,

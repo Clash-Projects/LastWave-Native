@@ -85,6 +85,7 @@ import com.lastwave.app.data.skin.SkinPlayer
 import com.lastwave.app.data.skin.SkinPlayerElement
 import com.lastwave.app.data.skin.SkinSeekbar
 import com.lastwave.app.data.skin.SkinSound
+import com.lastwave.app.data.skin.SkinSubLine
 import com.lastwave.app.data.skin.allElements
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
@@ -127,6 +128,11 @@ internal fun SkinPlayerScreen(
     val accent = spec.accent?.toColor() ?: foreground
     // The closed player can stay composed, so loops also stop when it is not on screen.
     val toggled = remember(skin.id) { mutableStateMapOf<String, Boolean>() }
+    val lyricsElements = remember(spec) { spec.allElements.filter { it.type == SkinPlayerElement.LYRICS }.toList() }
+    val lyricsTools = lyrics?.let { source ->
+        val designed = lyricsElements.map { (it.lyrics ?: skin.theme.lyricsLook)?.subLine ?: SkinSubLine.NONE }.firstOrNull { it != SkinSubLine.NONE }
+        rememberSkinLyricsTools(skin, designed ?: SkinSubLine.NONE, source, track, progressState, auto = lyricsElements.isNotEmpty())
+    }
     val page = SkinPage(
         skin, spec, state, track, progressState, player, foreground, accent, isLiked,
         active = state.isPlaying && isOpen && rememberPlayerWindowActive(),
@@ -136,6 +142,7 @@ internal fun SkinPlayerScreen(
         actions = remember(skin.id) { SkinActions() },
         code = rememberSkinCode(skin, isOpen),
         facts = rememberSkinFacts(spec, track, lyrics, progressState),
+        lyricsTools = lyricsTools,
     )
     val glass = if (remember(spec) { spec.allElements.any { it.block.glass || it.type == SkinPlayerElement.BLUR } }) rememberLayerBackdrop() else null
     val motion = rememberSkinMotionHost(page, isOpen, lyrics?.state ?: LyricsUiState.Idle, lyrics?.offsetMs ?: 0L)
@@ -219,6 +226,7 @@ internal class SkinPage(
     val actions: SkinActions = SkinActions(),
     val code: SkinCodeState? = null,
     val facts: SkinFacts? = null,
+    val lyricsTools: SkinLyricsTools? = null,
 ) {
     fun isVisible(element: SkinElement) = element.hidden == (toggled[element.group] == true)
 
@@ -235,6 +243,8 @@ internal class SkinPage(
         SkinAction.LIKE -> isLiked
         SkinAction.MUTE -> state.appVolume <= MUTED
         SkinAction.SLEEP_TIMER -> state.sleepTimerRemainingMs != null
+        SkinAction.TRANSLATE -> lyricsTools?.ui?.displayMode?.showsTranslation == true
+        SkinAction.ROMANIZE -> lyricsTools?.ui?.displayMode?.showsRomanization == true
         else -> false
     }
 }

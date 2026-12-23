@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
@@ -127,8 +128,8 @@ internal fun SkinLyricsPage(
     BackHandler(enabled = isOpen, onBack = onClose)
     val track = state.current ?: return
     val colors = MaterialTheme.colorScheme
-    val sub = rememberSkinSubLines(look.subLine, lyrics, track)
-    val share = rememberLyricsShare(lyrics, track, progressState)
+    val tools = rememberSkinLyricsTools(skin, look.subLine, lyrics, track, progressState)
+    val shown = tools.ui.displayMode
     val active = state.isPlaying && !state.isBuffering && isOpen && rememberPlayerWindowActive()
     val touch = remember { SkinTouch() }
     CompositionLocalProvider(
@@ -139,18 +140,21 @@ internal fun SkinLyricsPage(
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 SkinIconButton(skin, SkinIcon.COLLAPSE, Icons.Rounded.ExpandMore, stringResource(R.string.skin_cd_collapse), onClose)
                 Spacer(Modifier.weight(1f))
-                if (sub.lines != null) {
-                    LyricsTool(Icons.Rounded.Translate, stringResource(R.string.ly_translate_cd), sub.displayMode == LyricsDisplayMode.Translated) {
-                        sub.toggle(LyricsDisplayMode.Translated)
+                if (tools.ui.lines != null) {
+                    LyricsTool(Icons.Rounded.Translate, stringResource(R.string.ly_translate_cd), shown.showsTranslation) {
+                        tools.toggle(LyricsDisplayMode.Translated)
                     }
-                    LyricsTool(Icons.Rounded.Language, stringResource(R.string.ly_romanize_cd), sub.displayMode == LyricsDisplayMode.Romanized) {
-                        sub.toggle(LyricsDisplayMode.Romanized)
+                    LyricsTool(Icons.Rounded.Language, stringResource(R.string.ly_romanize_cd), shown.showsRomanization) {
+                        tools.toggle(LyricsDisplayMode.Romanized)
                     }
                 }
-                if (share != null) LyricsTool(Icons.Rounded.Share, stringResource(R.string.lyshare_title), null, share)
+                if (lyrics.shareable) {
+                    LyricsTool(Icons.Rounded.Share, stringResource(R.string.lyshare_title), null) { tools.open = SkinLyricsDialog.SHARE }
+                }
+                LyricsTool(Icons.Rounded.MoreVert, stringResource(R.string.player_lyrics_options), null) { tools.open = SkinLyricsDialog.OPTIONS }
             }
             SkinLyricsView(
-                skin, look, lyrics, sub.subLines, progressState, player, state.speed,
+                skin, look, lyrics, tools, progressState, player, state.speed,
                 active = active,
                 ink = colors.onBackground,
                 modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp),
@@ -175,9 +179,8 @@ private fun LyricsTool(icon: ImageVector, label: String, on: Boolean?, onClick: 
 internal fun SkinLyricsElement(element: SkinElement, page: SkinPage) {
     val lyrics = page.lyrics ?: return
     val look = element.lyrics ?: page.skin.theme.lyricsLook ?: DefaultLook
-    val subLines = if (look.subLine == SkinSubLine.NONE) null else rememberSkinSubLines(look.subLine, lyrics, page.track).subLines
     SkinLyricsView(
-        page.skin, look, lyrics, subLines, page.progressState, page.player, page.state.speed,
+        page.skin, look, lyrics, page.lyricsTools, page.progressState, page.player, page.state.speed,
         active = page.active && !page.state.isBuffering,
         ink = page.foreground,
         modifier = Modifier.fillMaxWidth().fillMaxHeight(LIST_HEIGHT),
@@ -194,7 +197,7 @@ internal fun SkinLyricsView(
     skin: Skin,
     look: SkinLyricsLook,
     lyrics: SkinLyricsSource,
-    subLines: List<String?>?,
+    tools: SkinLyricsTools?,
     progressState: StateFlow<PlaybackProgressState>,
     player: MusicPlayer,
     speed: Float,
@@ -204,10 +207,11 @@ internal fun SkinLyricsView(
     modifier: Modifier,
 ) {
     val family = rememberSkinFont(skin, look.font) ?: MaterialTheme.typography.bodyLarge.fontFamily
-    val style = remember(look, family) {
+    val scale = tools?.ui?.fontScale ?: lyrics.fontScale
+    val style = remember(look, family, scale) {
         TextStyle(
-            fontSize = look.textSize.sp,
-            lineHeight = (look.textSize * 1.25f).sp,
+            fontSize = (look.textSize * scale).sp,
+            lineHeight = (look.textSize * scale * 1.25f).sp,
             fontWeight = FontWeight(look.weight),
             fontFamily = family,
             textAlign = when (look.align) {
@@ -224,7 +228,7 @@ internal fun SkinLyricsView(
             is LyricsUiState.Success -> if (state.isInstrumental) R.string.skin_term_instrumental else R.string.skin_term_none
             else -> R.string.skin_term_none
         }
-        Box(modifier, contentAlignment = Alignment.Center) {
+        Box(modifier.lyricsOptionsOnHold(tools), contentAlignment = Alignment.Center) {
             Text(stringResource(note), color = ink.copy(alpha = ink.alpha * 0.6f), fontFamily = family, textAlign = TextAlign.Center)
         }
         return
@@ -254,6 +258,7 @@ internal fun SkinLyricsView(
             if (line >= 0 && !browse) list.centre(line, look.ease())
         }
     }
+    val second = tools?.takeIf { it.chosen || look.subLine != SkinSubLine.NONE }?.ui
     val sounds = LocalSkinSounds.current
     val onSeek: ((Long) -> Unit)? = if (!rows.synced || !look.seek) null else {
         { timeMs ->
@@ -263,7 +268,7 @@ internal fun SkinLyricsView(
             player.seekTo((timeMs - offset).coerceAtLeast(0L))
         }
     }
-    SkinShaderBox(skin, look.shader.takeUnless { look.shaderBehind }, modifier) {
+    SkinShaderBox(skin, look.shader.takeUnless { look.shaderBehind }, modifier.lyricsOptionsOnHold(tools)) {
         if (look.shaderBehind) SkinShaderBox(skin, look.shader, Modifier.fillMaxSize()) {}
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val height = maxHeight
@@ -277,7 +282,12 @@ internal fun SkinLyricsView(
                 } else PaddingValues(vertical = edge),
             ) {
                 itemsIndexed(rows.rows) { index, row ->
-                    LyricRow(row, index, rows.synced, look, style, ink, paint, subLines?.getOrNull(row.subLineIndex), current, browsing, now, onSeek)
+                    LyricRow(
+                        row, index, rows.synced, look, style, ink, paint,
+                        romanized = second?.subLines?.getOrNull(row.subLineIndex),
+                        translated = second?.secondarySubLines?.getOrNull(row.subLineIndex),
+                        scale, current, browsing, now, onSeek,
+                    )
                 }
             }
         }
@@ -312,7 +322,9 @@ private fun LyricRow(
     style: TextStyle,
     ink: Color,
     paint: SungPaint,
-    subLine: String?,
+    romanized: String?,
+    translated: String?,
+    textScale: Float,
     current: State<Int>,
     browsing: State<Boolean>,
     now: () -> Long,
@@ -371,13 +383,13 @@ private fun LyricRow(
                     SungText(vocal, small, lineColor(backingSwept), paint, lit, backingSwept, now)
                 }
             }
-            if (!subLine.isNullOrBlank()) {
-                BasicText(
+            for (subLine in listOf(romanized, translated)) {
+                if (!subLine.isNullOrBlank()) BasicText(
                     subLine,
                     Modifier.fillMaxWidth().padding(top = 4.dp),
                     style.copy(
-                        fontSize = look.subLineSize.sp,
-                        lineHeight = (look.subLineSize * 1.3f).sp,
+                        fontSize = (look.subLineSize * textScale).sp,
+                        lineHeight = (look.subLineSize * textScale * 1.3f).sp,
                         fontWeight = FontWeight.Normal,
                         color = look.subLineColor?.toColor() ?: ink.copy(alpha = ink.alpha * 0.75f),
                     ),

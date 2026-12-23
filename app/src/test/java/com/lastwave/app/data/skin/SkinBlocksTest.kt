@@ -80,6 +80,7 @@ class SkinBlocksTest {
         assertThat(button.conditions).containsExactly(SkinCondition("playing"), SkinCondition("\$mode", "night", negate = true))
         assertThat(element("""{ "type": "button", "action": "lyricsSource", "when": "liked" }""")!!.conditions).hasSize(1)
         assertThat(element("""{ "type": "button", "action": "lyricsSource" }""")!!.action).isEqualTo(SkinAction.LYRICS_SOURCE)
+        assertThat(element("""{ "type": "button", "action": "lyricsOptions" }""")!!.action).isEqualTo(SkinAction.LYRICS_OPTIONS)
     }
 
     @Test fun oldElementsKeepTheDefaultBlock() {

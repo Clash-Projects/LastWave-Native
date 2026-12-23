@@ -72,12 +72,12 @@ internal fun SkinTerminalLyrics(
 ) {
     BackHandler(onBack = onClose)
     val lyricsState = lyrics.state
-    val track = state.current?.takeIf { spec.tools }
-    val sub = track?.let { rememberSkinSubLines(SkinSubLine.NONE, lyrics, it) }
-    val share = track?.let { rememberLyricsShare(lyrics, it, progressState) }
+    val tools = state.current?.let { rememberSkinLyricsTools(skin, SkinSubLine.NONE, lyrics, it, progressState) }
     val colors = MaterialTheme.colorScheme
     val family = rememberSkinFont(skin, skin.theme.font) ?: FontFamily.Monospace
     val text = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp, color = colors.onBackground)
+    val scale = tools?.ui?.fontScale ?: lyrics.fontScale
+    val lineText = text.copy(fontSize = text.fontSize * scale, lineHeight = text.lineHeight * scale)
     Column(
         Modifier
             .fillMaxSize()
@@ -91,7 +91,7 @@ internal fun SkinTerminalLyrics(
             TerminalButton("[x]", stringResource(R.string.skin_cd_collapse), text, onClose)
         }
         HorizontalDivider(color = colors.outline)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).lyricsOptionsOnHold(tools)) {
             when (lyricsState) {
                 is LyricsUiState.Success -> when {
                     lyricsState.isInstrumental -> TerminalNote(stringResource(R.string.skin_term_instrumental), spec, text)
@@ -99,31 +99,35 @@ internal fun SkinTerminalLyrics(
                         lines = lyricsState.lines,
                         synced = lyricsState.isSynced,
                         spec = spec,
-                        text = text,
+                        text = lineText,
                         progressState = progressState,
                         lyricsOffsetMs = lyrics.offsetMs,
-                        subLines = sub?.subLines,
+                        romanized = tools?.ui?.subLines,
+                        translated = tools?.ui?.secondarySubLines,
                         // The inverse of the highlight's shift: the player wants audio time.
                         onSeek = { player.seekTo((it - lyrics.offsetMs).coerceAtLeast(0L)) },
                     )
-                    else -> TerminalPlain(lyricsState.plainLyrics.orEmpty(), text)
+                    else -> TerminalPlain(lyricsState.plainLyrics.orEmpty(), lineText)
                 }
                 LyricsUiState.Loading, LyricsUiState.Idle -> TerminalNote(stringResource(R.string.skin_term_loading), spec, text)
                 else -> TerminalNote(stringResource(R.string.skin_term_none), spec, text)
             }
         }
-        if (sub?.lines != null || share != null) {
+        if (tools != null && spec.tools) {
             HorizontalDivider(color = colors.outline)
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                if (sub?.lines != null) {
-                    TerminalSwitch("tr", stringResource(R.string.ly_translate_cd), sub.displayMode == LyricsDisplayMode.Translated, text) {
-                        sub.toggle(LyricsDisplayMode.Translated)
+                if (tools.ui.lines != null) {
+                    TerminalSwitch("tr", stringResource(R.string.ly_translate_cd), tools.ui.displayMode.showsTranslation, text) {
+                        tools.toggle(LyricsDisplayMode.Translated)
                     }
-                    TerminalSwitch("abc", stringResource(R.string.ly_romanize_cd), sub.displayMode == LyricsDisplayMode.Romanized, text) {
-                        sub.toggle(LyricsDisplayMode.Romanized)
+                    TerminalSwitch("abc", stringResource(R.string.ly_romanize_cd), tools.ui.displayMode.showsRomanization, text) {
+                        tools.toggle(LyricsDisplayMode.Romanized)
                     }
                 }
-                if (share != null) TerminalButton("[share]", stringResource(R.string.lyshare_title), text, share)
+                if (lyrics.shareable) {
+                    TerminalButton("[share]", stringResource(R.string.lyshare_title), text) { tools.open = SkinLyricsDialog.SHARE }
+                }
+                TerminalButton("[...]", stringResource(R.string.player_lyrics_options), text) { tools.open = SkinLyricsDialog.OPTIONS }
             }
         }
         if (spec.transport) {
@@ -149,7 +153,8 @@ private fun TerminalLines(
     text: TextStyle,
     progressState: StateFlow<PlaybackProgressState>,
     lyricsOffsetMs: Long,
-    subLines: List<String?>?,
+    romanized: List<String?>?,
+    translated: List<String?>?,
     onSeek: (Long) -> Unit,
 ) {
     val progress = progressState.collectAsStateWithLifecycle()
@@ -181,7 +186,7 @@ private fun TerminalLines(
                 }
                 Column(Modifier.weight(1f, fill = false)) {
                     Text(text = lead + stamp + line.text, style = style)
-                    subLines?.getOrNull(index)?.takeIf { it.isNotBlank() }?.let { sub ->
+                    listOfNotNull(romanized?.getOrNull(index), translated?.getOrNull(index)).filter { it.isNotBlank() }.forEach { sub ->
                         Text(" ".repeat(lead.length + stamp.length) + sub, style = style.copy(fontWeight = FontWeight.Normal))
                     }
                 }

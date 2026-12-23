@@ -3,6 +3,7 @@ package com.lastwave.app.ui.skin
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.lyrics.LyricSyllable
+import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsUiState
 import org.junit.Test
 
@@ -53,6 +54,13 @@ class SkinLyricRowsTest {
         assertThat(rows.rows.map { it.main.text }).containsExactly("one", "two").inOrder()
         assertThat(rows.at(5_000)).isEqualTo(-1)
         assertThat(rows.tokens(5_000, withWord = false).values.toSet()).containsExactly("")
+    }
+
+    @Test fun oneSecondLineTurnsWithoutTheOther() {
+        val both = LyricsDisplayMode.Romanized.with(LyricsDisplayMode.Translated, on = true)
+        assertThat(both).isEqualTo(LyricsDisplayMode.Both)
+        assertThat(both.with(LyricsDisplayMode.Romanized, on = false)).isEqualTo(LyricsDisplayMode.Translated)
+        assertThat(both.has(LyricsDisplayMode.Romanized)).isTrue()
     }
 
     @Test fun noWordsGiveNoRows() {

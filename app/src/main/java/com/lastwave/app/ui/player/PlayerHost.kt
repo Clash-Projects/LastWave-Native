@@ -915,7 +915,7 @@ internal fun ExpandedPlayer(
             onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
             onCollapse = onCollapse,
             isOpen = isOpen,
-            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
             media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
         )
         return
@@ -927,7 +927,7 @@ internal fun ExpandedPlayer(
         com.lastwave.app.ui.skin.SkinTerminalLyrics(
             skin = skin,
             spec = skinLyrics,
-            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
             progressState = viewModel.progressState,
             state = state,
             player = viewModel.player,
@@ -943,7 +943,7 @@ internal fun ExpandedPlayer(
         com.lastwave.app.ui.skin.SkinLyricsPage(
             skin = skin,
             look = lyricsLook,
-            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage),
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
             progressState = viewModel.progressState,
             state = state,
             player = viewModel.player,

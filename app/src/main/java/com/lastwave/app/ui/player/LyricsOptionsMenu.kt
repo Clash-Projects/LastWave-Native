@@ -69,6 +69,7 @@ internal fun LyricsOptionsMenuDialog(
     onOpenLyricsOffset: (() -> Unit)?,
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
     onLyricsStyleChange: (LyricsStyle) -> Unit = LocalLyricsStyleState.current.onStyleChange ?: {},
+    showStyle: Boolean = true,
 ) {
     val textContext = LocalContext.current
 
@@ -245,7 +246,7 @@ internal fun LyricsOptionsMenuDialog(
 
                 var showStyleDialog by rememberSaveable { mutableStateOf(false) }
 
-                LyricsOptionsRow(
+                if (showStyle) LyricsOptionsRow(
                     Icons.Rounded.Palette,
                     textContext.getString(R.string.common_lyrics_style),
                     onClick = { showStyleDialog = true },

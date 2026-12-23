@@ -1,5 +1,6 @@
 package com.lastwave.app.data.skin
 
+import com.lastwave.app.data.local.AppFont
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -48,7 +49,10 @@ object SkinLooks {
         switch("glass", "lw_liquidGlass"),
         switch("floatingNavBar", "lw_md3NavBar"),
         switch("collapsingNavBar", "lw_collapsing_nav_bar"),
-        switch("appFont", "lw_use_custom_font"),
+        // The font's own id is what the app reads; the older switch only stands in while there is none.
+        Look("appFont", bool) {
+            mapOf("lw_use_custom_font" to "b:$it", "lw_app_font" to "s:${(if (it == "true") AppFont.GOOGLE_SANS_FLEX else AppFont.SYSTEM).id}")
+        },
         switch("boldFont", "lw_use_bold_font"),
         switch("menuBlur", "lw_use_menu_blur"),
         switch("classicTrackMenu", "lw_use_legacy_track_menu"),

@@ -241,7 +241,7 @@ internal object SkinPagesParser {
     fun settingItem(id: String?): SkinSettingItem? {
         val look = SkinLooks.all.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: return null
         if (look.clean(JsonPrimitive(true)) != "true") return null
-        val key = look.writes("true").entries.singleOrNull()?.takeIf { it.value == "b:true" }?.key ?: return null
+        val key = look.writes("true").entries.singleOrNull { it.value == "b:true" }?.key ?: return null
         return SkinSettingItem(look.id, key, key in OnByDefault)
     }
 

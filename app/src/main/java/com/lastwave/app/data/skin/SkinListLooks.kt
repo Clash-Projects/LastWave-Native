@@ -3,7 +3,7 @@ package com.lastwave.app.data.skin
 import kotlinx.serialization.json.JsonObject
 
 /** A second script under each line, fetched only when the skin asks for it. */
-enum class SkinSubLine { NONE, TRANSLATED, ROMANIZED }
+enum class SkinSubLine { NONE, TRANSLATED, ROMANIZED, BOTH }
 
 enum class SkinLineAlign { START, CENTER, END }
 
