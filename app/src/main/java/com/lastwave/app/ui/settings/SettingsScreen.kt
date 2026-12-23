@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinLocked
 import com.lastwave.app.ui.skin.skinSettingsRows
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -1556,19 +1557,19 @@ fun SettingsScreen(
                     SectionLabel(stringResource(R.string.settings_section_appearance))
                     SettingsGroup(rowCount = 11) { index, position ->
                         when (index) {
-                            0 -> ThemeModeSelectorCard(
+                            0 -> SkinLocked("themeMode", card = false) { ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
                                 onSelectThemeMode = viewModel::setThemeMode,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.theme_mode"),
-                            )
+                            ) }
                             1 -> AppIconSelectorCard(
                                 currentIcon = theme?.appIcon ?: AppIcon.DEFAULT,
                                 onSelectAppIcon = viewModel::setAppIcon,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_icon"),
                             )
-                            2 -> SettingsToggleCard(
+                            2 -> SkinLocked("lastWaveTheme") { SettingsToggleCard(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1578,8 +1579,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLastWaveTheme,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lastwave_theme"),
-                            )
-                            3 -> SettingsToggleCard(
+                            ) }
+                            3 -> SkinLocked("pureBlack") { SettingsToggleCard(
                                 icon = Icons.Rounded.Contrast,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1590,8 +1591,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setAmoled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.amoled"),
-                            )
-                            4 -> SettingsToggleCard(
+                            ) }
+                            4 -> SkinLocked("colorMode") { SettingsToggleCard(
                                 icon = Icons.Rounded.Palette,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1606,8 +1607,8 @@ fun SettingsScreen(
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_color"),
-                            )
-                            5 -> SettingsToggleCard(
+                            ) }
+                            5 -> SkinLocked("glass") { SettingsToggleCard(
                                 icon = Icons.Rounded.BubbleChart,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1617,8 +1618,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLiquidGlass,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_glass"),
-                            )
-                            6 -> SettingsToggleCard(
+                            ) }
+                            6 -> SkinLocked("floatingNavBar") { SettingsToggleCard(
                                 icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1633,8 +1634,8 @@ fun SettingsScreen(
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
-                            )
-                            7 -> SettingsToggleCard(
+                            ) }
+                            7 -> SkinLocked("liquidTabs") { SettingsToggleCard(
                                 icon = Icons.Rounded.BlurOn,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1649,8 +1650,8 @@ fun SettingsScreen(
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
-                            )
-                            8 -> SettingsToggleCard(
+                            ) }
+                            8 -> SkinLocked("hideNavTabs") { SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1660,13 +1661,13 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setHideNavTabs,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
-                            )
-                            9 -> AppFontSelectorCard(
+                            ) }
+                            9 -> SkinLocked("appFont", card = false) { AppFontSelectorCard(
                                 currentFont = misc.appFont,
                                 onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
-                            )
+                            ) }
                             10 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
@@ -1687,7 +1688,7 @@ fun SettingsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_accent))
                                 SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
+                                    SkinLocked("accent") { SettingsActionCard(
                                         icon = Icons.Rounded.ColorLens,
                                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1696,7 +1697,7 @@ fun SettingsScreen(
                                         onClick = { activeTab = SettingsTab.ACCENT },
                                         position = position,
                                         isHighlighted = highlightedSettingId == "appearance.accent_preset",
-                                    )
+                                    ) }
                                 }
                             }
                         }
@@ -1734,7 +1735,7 @@ fun SettingsScreen(
                     SectionLabel(stringResource(R.string.settings_section_navigation_menus))
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
-                            0 -> SettingsToggleCard(
+                            0 -> SkinLocked("collapsingNavBar") { SettingsToggleCard(
                                 icon = Icons.Rounded.VerticalAlignBottom,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1744,8 +1745,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setCollapsingNavBar,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.collapsing_nav_bar"),
-                            )
-                            1 -> SettingsToggleCard(
+                            ) }
+                            1 -> SkinLocked("classicTrackMenu") { SettingsToggleCard(
                                 icon = Icons.Rounded.MoreVert,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1755,7 +1756,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLegacyTrackMenu,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.legacy_track_menu"),
-                            )
+                            ) }
 
                         }
                     }
@@ -1765,7 +1766,7 @@ fun SettingsScreen(
 
                     SettingsTab.ACCENT -> {
                         item {
-                            AccentSettingsPage(
+                            SkinLocked("accent", card = false) { AccentSettingsPage(
                                 currentMode = theme?.mode ?: AccentMode.DYNAMIC,
                                 currentHex = theme?.accentColorHex ?: "#006B58",
                                 savedPresets = savedAccentPresets,
@@ -1773,7 +1774,7 @@ fun SettingsScreen(
                                 onPickMonochrome = { viewModel.setAccentMode(AccentMode.MONOCHROME) },
                                 onSavePreset = viewModel::saveAccentPreset,
                                 onDeletePreset = viewModel::deleteAccentPreset,
-                            )
+                            ) }
                         }
                     }
 
@@ -1793,7 +1794,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_provider"),
                             )
-                            1 -> SettingsActionCard(
+                            1 -> SkinLocked("lyricsStyle") { SettingsActionCard(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1802,7 +1803,7 @@ fun SettingsScreen(
                                 onClick = { showLyricsStyleDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_animation"),
-                            )
+                            ) }
                             2 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Subtitles,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
@@ -1818,7 +1819,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.word_by_word_lyrics"),
                             )
-                            3 -> SettingsToggleCard(
+                            3 -> SkinLocked("lyricsCentered") { SettingsToggleCard(
                                 icon = Icons.Rounded.FormatListBulleted,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1827,8 +1828,8 @@ fun SettingsScreen(
                                 checked = misc.lyricsCentered,
                                 onCheckedChange = viewModel::setLyricsCentered,
                                 position = position,
-                            )
-                            4 -> SettingsToggleCard(
+                            ) }
+                            4 -> SkinLocked("playerMiniLyrics") { SettingsToggleCard(
                                 icon = Icons.Rounded.Lyrics,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1838,7 +1839,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setNowPlayingMiniLyricsEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.now_playing_mini_lyrics"),
-                            )
+                            ) }
                             5 -> SettingsActionCard(
                                 icon = Icons.Rounded.Timer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -1931,7 +1932,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_autohide"),
                             )
-                            2 -> SettingsActionCard(
+                            2 -> SkinLocked("lyricsMovingBackground") { SettingsActionCard(
                                 icon = Icons.Rounded.Palette,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1940,7 +1941,7 @@ fun SettingsScreen(
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_rotating_background"),
-                            )
+                            ) }
                             3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.StayCurrentPortrait,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -1979,7 +1980,7 @@ fun SettingsScreen(
                     SectionLabel(textContext.getString(R.string.set_bg_and_colors))
                     SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
-                            0 -> SettingsActionCard(
+                            0 -> SkinLocked("playerBackground") { SettingsActionCard(
                                 icon = Icons.Rounded.Palette,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1988,8 +1989,8 @@ fun SettingsScreen(
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.rotating_background"),
-                            )
-                            1 -> SettingsActionCard(
+                            ) }
+                            1 -> SkinLocked("playerColors") { SettingsActionCard(
                                 icon = Icons.Rounded.ColorLens,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -2001,8 +2002,8 @@ fun SettingsScreen(
                                 },
                                 onClick = { showNowPlayingMonetDialog = true },
                                 position = position,
-                            )
-                            2 -> SettingsToggleCard(
+                            ) }
+                            2 -> SkinLocked("nowPlayingColors") { SettingsToggleCard(
                                 icon = Icons.Rounded.ColorLens,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -2012,8 +2013,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setDynamicNowPlaying,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_now_playing"),
-                            )
-                            3 -> SettingsToggleCard(
+                            ) }
+                            3 -> SkinLocked("backgroundBeat") { SettingsToggleCard(
                                 icon = Icons.Rounded.Waves,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -2028,8 +2029,8 @@ fun SettingsScreen(
                                 enabled = misc.nowPlayingBackgroundStyle == com.lastwave.app.data.local.NowPlayingBackgroundStyle.FLUID,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.fluid_beat_sync"),
-                            )
-                            else -> SettingsToggleCard(
+                            ) }
+                            else -> SkinLocked("playerGlass") { SettingsToggleCard(
                                 icon = Icons.Rounded.BubbleChart,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -2039,7 +2040,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setNowPlayingMediaGlassEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "now_playing.media_glass"),
-                            )
+                            ) }
                         }
                     }
                 }
@@ -2049,7 +2050,7 @@ fun SettingsScreen(
                     SectionLabel(textContext.getString(R.string.set_controls_and_layout))
                     SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
-                            0 -> SettingsActionCard(
+                            0 -> SkinLocked("playerStyle") { SettingsActionCard(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -2057,8 +2058,8 @@ fun SettingsScreen(
                                 subtitle = textContext.getString(R.string.set_clarity_row, (misc.nowPlayingDesign.title).toString(), (misc.nowPlayingDesign.subtitle).toString()),
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
-                            )
-                            1 -> SettingsActionCard(
+                            ) }
+                            1 -> SkinLocked("seekbar") { SettingsActionCard(
                                 icon = Icons.Rounded.Waves,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2071,8 +2072,8 @@ fun SettingsScreen(
                                 onClick = { showSeekbarStyleDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.wavy_seekbar"),
-                            )
-                            2 -> SettingsToggleCard(
+                            ) }
+                            2 -> SkinLocked("miniPlayer") { SettingsToggleCard(
                                 icon = Icons.Rounded.PlayCircle,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2086,8 +2087,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setButtonNowPlayingEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.button_now_playing"),
-                            )
-                            3 -> SettingsToggleCard(
+                            ) }
+                            3 -> SkinLocked("videoFullBleed") { SettingsToggleCard(
                                 icon = Icons.Rounded.SmartDisplay,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -2096,8 +2097,8 @@ fun SettingsScreen(
                                 checked = misc.musicVideoFullBleed,
                                 onCheckedChange = viewModel::setMusicVideoFullBleed,
                                 position = position,
-                            )
-                            4 -> SettingsToggleCard(
+                            ) }
+                            4 -> SkinLocked("miniTimeline") { SettingsToggleCard(
                                 icon = Icons.Rounded.LinearScale,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2111,7 +2112,7 @@ fun SettingsScreen(
                                 enabled = theme?.liquidGlass != true,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.mini_player_timeline"),
-                            )
+                            ) }
                         }
                     }
                 }
@@ -2133,7 +2134,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.canvas_enabled"),
                             )
-                            1 -> SettingsToggleCard(
+                            1 -> SkinLocked("canvasFullBleed") { SettingsToggleCard(
                                 icon = Icons.Rounded.Visibility,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2143,8 +2144,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setCanvasFullBleed,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.canvas_full_bleed"),
-                            )
-                            2 -> SettingsToggleCard(
+                            ) }
+                            2 -> SkinLocked("canvasBlur") { SettingsToggleCard(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -2154,7 +2155,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setCanvasGradientBlurEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.canvas_gradient_blur"),
-                            )
+                            ) }
                             3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.CloudDownload,
                                 iconContainer = MaterialTheme.colorScheme.surfaceVariant,

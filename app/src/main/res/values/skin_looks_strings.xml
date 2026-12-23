@@ -8,6 +8,7 @@
     <string name="skin_wear_full">Full theme</string>
     <string name="skin_wear_full_sub">The whole app</string>
     <string name="skin_wear_only">%1$s only</string>
+    <string name="skin_controlled_by">Controlled by %1$s</string>
     <string name="skin_looks_controls">Sets while on: %1$s</string>
 
     <string name="skin_look_themeMode">light or dark</string>

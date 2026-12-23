@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.LocalSettingLock
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -419,6 +420,11 @@ internal fun SettingsToggleCard(
     enabled: Boolean = true,
     isHighlighted: Boolean = false,
 ) {
+    val lock = LocalSettingLock.current
+    @Suppress("NAME_SHADOWING")
+    val enabled = enabled && lock == null
+    @Suppress("NAME_SHADOWING")
+    val subtitle = lock ?: subtitle
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
     val shape = groupShape(position)
@@ -515,6 +521,11 @@ internal fun SettingsToggleCard(
     enabled: Boolean = true,
     isHighlighted: Boolean = false,
 ) {
+    val lock = LocalSettingLock.current
+    @Suppress("NAME_SHADOWING")
+    val enabled = enabled && lock == null
+    @Suppress("NAME_SHADOWING")
+    val subtitle = lock ?: subtitle
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
     val shape = groupShape(position)
@@ -612,6 +623,10 @@ internal fun SettingsActionCard(
     detailDescription: String? = null,
     progress: com.lastwave.app.data.playlist.MatchProgress? = null,
 ) {
+    val lock = LocalSettingLock.current
+    val enabled = lock == null
+    @Suppress("NAME_SHADOWING")
+    val subtitle = lock ?: subtitle
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
     val titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -643,13 +658,14 @@ internal fun SettingsActionCard(
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
+                enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,
                 onLongClick = showDetails,
             ),
     ) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().alpha(if (enabled) 1f else 0.45f).padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconBadge(

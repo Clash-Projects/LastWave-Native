@@ -39,4 +39,32 @@ data class SkinSet(val ui: Skin? = null, val player: Skin? = null, val lyrics: S
     /** The app settings the skins on set, each only through the part it belongs to. */
     val looks: Map<String, String>
         get() = SkinPart.entries.fold(emptyMap()) { acc, part -> acc + this[part]?.looks.orEmpty().filterKeys { SkinLooks.part(it) == part } }
+
+    /**
+     * The app's own settings that change nothing while these skins are on, or would clash with them, with
+     * the name of the skin in charge. Named as in [SkinLooks], plus `lastWaveTheme`, `liquidTabs` and `hideNavTabs`.
+     */
+    val locks: Map<String, String>
+        get() = buildMap {
+            fun lock(by: Skin, vararg settings: String) = settings.forEach { put(it, by.name) }
+            SkinPart.entries.forEach { part ->
+                val skin = this@SkinSet[part] ?: return@forEach
+                lock(skin, *skin.looks.keys.filter { SkinLooks.part(it) == part }.toTypedArray())
+            }
+            // How large the lyrics are is always the reader's to say.
+            remove("lyricsSize")
+            ui?.let { skin ->
+                val theme = skin.theme
+                if (!theme.dark.isEmpty || !theme.light.isEmpty) lock(skin, "accent", "colorMode", "lastWaveTheme", "pureBlack", "nowPlayingColors")
+                if (!theme.dark.isEmpty && theme.dark == theme.light) lock(skin, "themeMode")
+                if (theme.font != null) lock(skin, "appFont")
+                if (!theme.glass) lock(skin, "glass")
+                if (skin.chrome.navBar != null) lock(skin, "floatingNavBar", "liquidTabs", "hideNavTabs")
+                if (skin.mini != null) lock(skin, "miniPlayer", "miniTimeline")
+            }
+            player?.takeIf { it.player != null }?.let {
+                lock(it, *SkinLooks.PlayerLooks.toTypedArray())
+            }
+            lyrics?.takeIf { SkinPart.LYRICS in it.parts }?.let { lock(it, "lyricsStyle", "lyricsCentered", "lyricsMovingBackground") }
+        }
 }

@@ -483,7 +483,9 @@ fun PlayerHost(
             }
         }
     }
-    val miniPlayerInUse = state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
+    // A skin that draws the mini player needs the bar it is drawn on.
+    val buttonPlayer = settings.buttonNowPlayingEnabled && com.lastwave.app.ui.skin.LocalSkin.current?.mini == null
+    val miniPlayerInUse = state.current != null && !buttonPlayer && !hideMiniPlayer
     val miniPlayerVisible = miniPlayerInUse && !expanded
 
     // Sibling pattern: ONE backdrop capturing feed content,
@@ -716,7 +718,7 @@ fun PlayerHost(
                 )
             }
             val currentTrack = state.current
-            if (currentTrack != null && !expanded && settings.buttonNowPlayingEnabled) {
+            if (currentTrack != null && !expanded && buttonPlayer) {
                 DraggableNowPlayingButton(
                     track = currentTrack,
                     progressState = viewModel.miniProgressState,

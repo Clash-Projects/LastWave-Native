@@ -79,7 +79,8 @@ object SkinLooks {
         switch("videoFullBleed", "lw_music_video_full_bleed"),
     )
 
-    private val PlayerLooks = setOf(
+    /** What only LastWave's own player heeds. */
+    val PlayerLooks = setOf(
         "playerStyle", "playerBackground", "playerColors", "playerColor", "playerGlass", "backgroundBeat", "seekbar",
         "playerMiniLyrics", "canvasBlur", "canvasFullBleed", "videoFullBleed",
     )

@@ -186,4 +186,20 @@ class SkinLooksTest {
         assertThat(SkinSet(lyrics = a).looks).containsExactly("lyricsCentered", "true")
         assertThat(SkinSet(ui = a, player = b, lyrics = a).partsOf("a")).containsExactly(SkinPart.INTERFACE, SkinPart.LYRICS)
     }
+
+    @Test fun `each part locks only what it takes over`() {
+        val full = SkinParser.parse(
+            """{ "name": "Ink", "theme": { "colors": { "background": "#fff" }, "glass": false, "lyrics": "custom" },
+                 "player": {}, "miniPlayer": {}, "looks": { "lyricsSize": 1.2, "menuBlur": false } }""",
+            temp.root, "ink",
+        )
+        assertThat(SkinSet().locks).isEmpty()
+        val ui = SkinSet(ui = full).locks
+        assertThat(ui.keys).containsExactly(
+            "menuBlur", "accent", "colorMode", "lastWaveTheme", "pureBlack", "nowPlayingColors", "themeMode", "glass", "miniPlayer", "miniTimeline",
+        )
+        assertThat(ui.values.toSet()).containsExactly("Ink")
+        assertThat(SkinSet(player = full).locks.keys).isEqualTo(SkinLooks.PlayerLooks)
+        assertThat(SkinSet(lyrics = full).locks.keys).containsExactly("lyricsStyle", "lyricsCentered", "lyricsMovingBackground")
+    }
 }
