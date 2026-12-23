@@ -180,6 +180,7 @@ fun SkinsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         ) {
+            gallery.updates(this)
             if (installed.isNotEmpty()) skinParts(active) { part = it }
             item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
             item(key = "default") {
@@ -241,7 +242,7 @@ fun SkinsScreen(
                     )
                 }
             }
-            gallery()
+            gallery.offers(this)
         }
     }
 }

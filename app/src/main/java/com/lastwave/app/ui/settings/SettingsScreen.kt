@@ -891,6 +891,24 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.skin_settings_section))
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Rounded.Style,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = stringResource(R.string.skin_title),
+                                        subtitle = stringResource(R.string.skin_settings_sub),
+                                        onClick = onOpenSkins,
+                                        position = position,
+                                        isHighlighted = highlightedSettingId == "themes.skins",
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(textContext.getString(R.string.set_playback_and_ui))
                                 SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
@@ -1539,19 +1557,6 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.APPEARANCE -> {
-                        item {
-                            SettingsGroup(rowCount = 1) { _, position ->
-                                SettingsActionCard(
-                                    icon = Icons.Rounded.Style,
-                                    iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    title = stringResource(R.string.skin_title),
-                                    subtitle = stringResource(R.string.skin_settings_sub),
-                                    onClick = onOpenSkins,
-                                    position = position,
-                                )
-                            }
-                        }
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))

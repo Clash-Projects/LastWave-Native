@@ -47,14 +47,21 @@ class SkinGallery @Inject constructor(
 
     suspend fun preview(skin: OnlineSkin): ByteArray? = online.preview(skin)
 
-    suspend fun install(sample: SkinSample): Skin = install(sample.skin.id) { zip ->
+    suspend fun install(sample: SkinSample): Skin = install(sample.skin.id, sample.skin.version) { zip ->
         withContext(Dispatchers.IO) { pack("$SAMPLES/${sample.skin.id}", zip) }
     }
 
     /** Installs or updates; the user's options and settings are kept by [SkinStore]. */
     suspend fun install(skin: OnlineSkin): Skin = install(skin.id, skin.version) { online.download(skin, it) }
 
-    private suspend fun install(id: String, onlineVersion: String? = null, fill: suspend (File) -> Unit): Skin {
+    /** Goes back to an earlier version, which then stays until a version newer than today's comes out. */
+    suspend fun install(skin: OnlineSkin, past: OnlineSkinVersion): Skin =
+        install(skin.id, past.version, heldFrom = skin.version) { online.download(skin.at(past), it) }
+
+    /** Whether any installed skin came from the lists, so looking for updates is worth a request. */
+    suspend fun canUpdate(installed: List<Skin>): Boolean = withContext(Dispatchers.IO) { installed.any { File(it.dir, ONLINE_VERSION).isFile } }
+
+    private suspend fun install(id: String, onlineVersion: String?, heldFrom: String? = null, fill: suspend (File) -> Unit): Skin {
         val zip = withContext(Dispatchers.IO) { File.createTempFile("skin", ".zip", context.cacheDir) }
         try {
             fill(zip)
@@ -62,11 +69,19 @@ class SkinGallery @Inject constructor(
             return withContext(NonCancellable + Dispatchers.IO) {
                 store.import(Uri.fromFile(zip), expectedId = id).also { skin ->
                     onlineVersion?.let { File(skin.dir, ONLINE_VERSION).writeText(it) }
+                    heldFrom?.let { File(skin.dir, HELD_VERSION).writeText(it) }
                 }
             }
         } finally {
             zip.delete()
         }
+    }
+
+    /** A newer LastWave can bring a newer sample. Nothing here says whether the user changed theirs, so they are asked. */
+    fun stateOf(sample: SkinSample, installed: List<Skin>): OnlineSkinState {
+        val have = installed.firstOrNull { it.id == sample.skin.id } ?: return OnlineSkinState.AVAILABLE
+        val newer = updates.isNewerVersion(sample.skin.version.orEmpty(), have.version.orEmpty())
+        return if (newer) OnlineSkinState.UPDATE_OVER_EDITS else OnlineSkinState.INSTALLED
     }
 
     /** Only a skin that came from the list is offered updates: one the user made may share its id. */
@@ -76,8 +91,9 @@ class SkinGallery @Inject constructor(
             ?: return if (readable) OnlineSkinState.AVAILABLE else OnlineSkinState.NEEDS_NEWER_APP
         val note = File(have.dir, ONLINE_VERSION)
         val version = runCatching { note.readText() }.getOrNull()
+        val held = runCatching { File(have.dir, HELD_VERSION).readText() }.getOrNull()
         return when {
-            version == null || !readable || !updates.isNewerVersion(skin.version, version) -> OnlineSkinState.INSTALLED
+            version == null || !readable || !updates.isNewerVersion(skin.version, held ?: version) -> OnlineSkinState.INSTALLED
             have.stamp > note.lastModified() -> OnlineSkinState.UPDATE_OVER_EDITS
             else -> OnlineSkinState.UPDATE
         }
@@ -100,5 +116,8 @@ class SkinGallery @Inject constructor(
         // Import skips hidden files and export leaves them out, so only this class writes it,
         // and it goes with the folder when the skin is deleted or replaced.
         const val ONLINE_VERSION = ".online-version"
+
+        /** The newest version when the user went back to an earlier one: it is not offered again. */
+        const val HELD_VERSION = ".held-version"
     }
 }

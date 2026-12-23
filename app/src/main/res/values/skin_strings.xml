@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="skin_title">Skins</string>
-    <string name="skin_settings_sub">Restyle the whole app and the player with a skin file</string>
+    <string name="skin_settings_section">Themes</string>
+    <string name="skin_settings_sub">Restyle the app, the player or the lyrics, and keep skins up to date</string>
     <string name="skin_default">LastWave</string>
     <string name="skin_default_sub">The built-in look</string>
     <string name="skin_import">Import skin</string>

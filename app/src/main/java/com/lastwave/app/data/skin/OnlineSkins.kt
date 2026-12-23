@@ -32,7 +32,15 @@ data class OnlineSkin(
     val size: Long,
     /** The skin format it needs; above [SkinParser.FORMAT] this LastWave can't read it. */
     val format: Int,
-)
+    /** Earlier versions that can still be downloaded, newest first; all readable by this LastWave. */
+    val older: List<OnlineSkinVersion> = emptyList(),
+) {
+    /** This skin as it was at [past]. */
+    fun at(past: OnlineSkinVersion) =
+        copy(version = past.version, download = past.download, sha256 = past.sha256, size = past.size, format = past.format, older = emptyList())
+}
+
+data class OnlineSkinVersion(val version: String, val download: HttpUrl, val sha256: String, val size: Long, val format: Int)
 
 /** Reads the project's list of skins and downloads from it, talking to GitHub only. */
 class OnlineSkins @Inject constructor(http: OkHttpClient) {
@@ -115,18 +123,33 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
             return list.take(MAX_ENTRIES).mapNotNull { (it as? JsonObject)?.let(::entry) }.distinctBy { it.id }
         }
 
-        private fun entry(o: JsonObject): OnlineSkin? = OnlineSkin(
-            id = o.string("id")?.takeIf { it == SkinParser.safeId(it) } ?: return null,
-            name = o.string("name")?.take(48)?.takeIf { it.isNotBlank() } ?: return null,
-            author = o.string("author")?.take(48),
+        private const val MAX_OLDER = 10
+
+        private fun version(o: JsonObject): OnlineSkinVersion? = OnlineSkinVersion(
             version = o.string("version")?.take(16)?.takeIf { it.isNotBlank() } ?: return null,
-            description = o.string("description")?.take(160),
-            preview = url(o, "preview"),
             download = url(o, "download") ?: return null,
             sha256 = o.string("sha256")?.lowercase()?.takeIf(Sha256::matches) ?: return null,
             size = (o["size"] as? JsonPrimitive)?.longOrNull?.takeIf { it in 1..MAX_DOWNLOAD_BYTES } ?: return null,
             format = o.float("format")?.toInt() ?: SkinParser.FORMAT,
         )
+
+        private fun entry(o: JsonObject): OnlineSkin? {
+            val now = version(o) ?: return null
+            return OnlineSkin(
+                id = o.string("id")?.takeIf { it == SkinParser.safeId(it) } ?: return null,
+                name = o.string("name")?.take(48)?.takeIf { it.isNotBlank() } ?: return null,
+                author = o.string("author")?.take(48),
+                version = now.version,
+                description = o.string("description")?.take(160),
+                preview = url(o, "preview"),
+                download = now.download,
+                sha256 = now.sha256,
+                size = now.size,
+                format = now.format,
+                older = (o["versions"] as? JsonArray).orEmpty().take(MAX_OLDER).mapNotNull { (it as? JsonObject)?.let(::version) }
+                    .filter { it.version != now.version && it.format <= SkinParser.FORMAT }.distinctBy { it.version },
+            )
+        }
 
         private fun url(o: JsonObject, key: String): HttpUrl? = o.string(key)?.toHttpUrlOrNull()?.takeIf(::isAllowed)
     }

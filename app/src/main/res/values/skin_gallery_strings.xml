@@ -13,8 +13,23 @@
     <string name="skin_gallery_get">Get</string>
     <string name="skin_gallery_installed">Installed</string>
     <string name="skin_gallery_needs_newer">Needs a newer LastWave</string>
-    <string name="skin_gallery_updated">%1$s is up to date</string>
+    <string name="skin_gallery_now_at">%1$s is now version %2$s</string>
+    <plurals name="skin_gallery_updates">
+        <item quantity="one">%1$d update</item>
+        <item quantity="other">%1$d updates</item>
+    </plurals>
+    <string name="skin_gallery_update_all">Update all</string>
+    <plurals name="skin_gallery_all_updated">
+        <item quantity="one">%1$d skin updated</item>
+        <item quantity="other">%1$d skins updated</item>
+    </plurals>
+    <string name="skin_gallery_some_updated">%1$d updated, %2$d could not be updated</string>
+    <string name="skin_gallery_from_to">v%1$s → v%2$s</string>
+    <string name="skin_gallery_versions">Versions</string>
+    <string name="skin_gallery_versions_title">Versions of %1$s</string>
+    <string name="skin_gallery_versions_text">Your options and settings stay. Changes you made in the editor are replaced. An older version stays until a new one comes out.</string>
+    <string name="skin_gallery_version_newest">v%1$s (newest)</string>
     <string name="skin_gallery_install_failed">Could not get this skin</string>
     <string name="skin_gallery_over_edits_title">Update %1$s?</string>
-    <string name="skin_gallery_over_edits_text">You changed this skin in the editor. The update replaces those changes. Your options and settings stay as they are.</string>
+    <string name="skin_gallery_over_edits_text">The update replaces any changes you made to this skin in the editor. Your options and settings stay as they are.</string>
 </resources>

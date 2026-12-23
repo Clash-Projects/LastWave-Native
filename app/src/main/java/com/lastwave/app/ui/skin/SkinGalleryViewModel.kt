@@ -1,10 +1,12 @@
 package com.lastwave.app.ui.skin
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.network.NetworkMonitor
 import com.lastwave.app.data.skin.OnlineSkin
 import com.lastwave.app.data.skin.OnlineSkinState
+import com.lastwave.app.data.skin.OnlineSkinVersion
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinGallery
 import com.lastwave.app.data.skin.SkinParser
@@ -18,12 +20,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The bundled and online skins on the Skins page. Nothing is fetched before [browse]. */
+/** The bundled and online skins on the Skins page. Nothing is fetched before [browse], which runs by itself only when a skin from the lists is installed. */
 @HiltViewModel
 class SkinGalleryViewModel @Inject constructor(
     private val store: SkinStore,
@@ -51,6 +54,9 @@ class SkinGalleryViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { _samples.value = gallery.samples() }
+        viewModelScope.launch {
+            if (gallery.canUpdate(store.installed.first { it.isNotEmpty() }) && _online.value == OnlineList.Closed) browse()
+        }
     }
 
     /** Loads the online list, which also shows which online skins have updates. */
@@ -76,9 +82,39 @@ class SkinGalleryViewModel @Inject constructor(
         null
     }
 
-    fun install(sample: SkinSample) = install(sample.skin.id, update = false) { gallery.install(sample) }
+    fun install(sample: SkinSample, update: Boolean) = install(sample.skin.id, update) { gallery.install(sample) }
+
+    fun stateOf(sample: SkinSample, installed: List<Skin>): OnlineSkinState = gallery.stateOf(sample, installed)
 
     fun install(skin: OnlineSkin, update: Boolean) = install(skin.id, update) { gallery.install(skin) }
+
+    /** Puts an earlier version on in place of the installed one. */
+    fun goBack(skin: OnlineSkin, past: OnlineSkinVersion) = install(skin.id, update = true) { gallery.install(skin, past) }
+
+    /** One after the other; one that fails does not stop the rest. */
+    fun updateAll(skins: List<OnlineSkin>) {
+        if (_busy.value != null || skins.isEmpty()) return
+        _busy.value = skins.first().id
+        viewModelScope.launch {
+            var done = 0
+            try {
+                skins.forEach { skin ->
+                    _busy.value = skin.id
+                    try {
+                        gallery.install(skin)
+                        done++
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("SkinGallery", "could not update ${skin.id}", e)
+                    }
+                }
+                _notice.value = Notice.AllUpdated(done, skins.size - done)
+            } finally {
+                _busy.value = null
+            }
+        }
+    }
 
     // An update leaves the choice of skin alone; a new one goes on at once, as an imported one does.
     private fun install(id: String, update: Boolean, work: suspend () -> Skin) {
@@ -88,7 +124,7 @@ class SkinGalleryViewModel @Inject constructor(
             try {
                 val skin = work()
                 if (!update) store.wear(skin.id)
-                _notice.value = Notice.Installed(skin.name, update)
+                _notice.value = Notice.Installed(skin.name, if (update) skin.version else null)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -112,7 +148,9 @@ class SkinGalleryViewModel @Inject constructor(
     }
 
     sealed interface Notice {
-        data class Installed(val name: String, val update: Boolean) : Notice
+        /** [version] is the one an installed skin moved to, null for a new skin. */
+        data class Installed(val name: String, val version: String?) : Notice
+        data class AllUpdated(val done: Int, val failed: Int) : Notice
         data class Failed(val reason: String?) : Notice
     }
 }

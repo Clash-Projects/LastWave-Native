@@ -578,6 +578,21 @@ object SettingsSearchIndex {
                 )
             )
 
+            add(
+                SettingsEntry(
+                    id = "themes.skins",
+                    title = "Skins",
+                    subtitle = "Restyle the app, the player or the lyrics, and keep skins up to date",
+                    keywords = listOf("themes", "custom theme", "skin", "update themes", "update all", "theme version", "restyle"),
+                    icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Themes",
+                    type = EntryType.ACTION,
+                )
+            )
+
             // ==========================================
             // TAB: APPEARANCE & VISUALS
             // ==========================================

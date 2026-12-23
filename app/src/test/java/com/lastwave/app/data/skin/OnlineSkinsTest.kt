@@ -37,6 +37,19 @@ class OnlineSkinsTest {
         assertThat(skin.preview.toString()).isEqualTo("https://raw.githubusercontent.com/someone/skins/main/night.png")
     }
 
+    @Test fun keepsOnlyOlderVersionsItCanInstall() {
+        fun past(version: String, download: String = "https://github.com/someone/skins/releases/download/v1/$version.zip", format: Int = 1) =
+            """{ "version": "$version", "download": "$download", "sha256": "$sha", "size": 7, "format": $format }"""
+        val versions = listOf(past("1.2"), past("1.1"), past("1.1"), past("1.0", "https://example.com/x.zip"), past("0.9", format = 99), past("0.8"))
+        val skin = OnlineSkins.parse("[${entry(extra = ", \"versions\": $versions")}]").single()
+        assertThat(skin.older.map { it.version }).containsExactly("1.1", "0.8").inOrder()
+        val old = skin.at(skin.older.last())
+        assertThat(old.id).isEqualTo(skin.id)
+        assertThat(old.version).isEqualTo("0.8")
+        assertThat(old.size).isEqualTo(7)
+        assertThat(old.download.encodedPath).endsWith("0.8.zip")
+    }
+
     @Test fun dropsEntriesItCannotTrust() {
         val bad = listOf(
             entry(id = "Night Drive"),
