@@ -41,6 +41,9 @@ fun WearAppRoot(app: WearApp) {
         if (outputOnWatch && connected && !songId.isNullOrBlank()) app.syncClient.requestLike(songId, state.title, state.artist)
     }
 
+    val update by app.updater.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { app.updater.lookForUpdate() }
+
     LaunchedEffect(playlists, connected) {
         if (connected && playlists.isNotEmpty()) {
             app.syncClient.prefetchPlaylistTracksIfNeeded()
@@ -119,9 +122,14 @@ fun WearAppRoot(app: WearApp) {
             composable("home") {
                 HomeScreen(connected, outputOnWatch, onRetry = retry, onNowPlaying = nowPlaying,
                     onPlaylists = { nav.navigate("playlists") },
-                    onQueue = { nav.navigate("queue") }, onSettings = { nav.navigate("settings") })
+                    onQueue = { nav.navigate("queue") }, onSettings = { nav.navigate("settings") },
+                    newVersion = update.version.takeIf { update.asset != null }, onUpdate = { nav.navigate("update") })
             }
-            composable("settings") { SettingsScreen() }
+            composable("settings") { SettingsScreen(newVersion = update.version, onUpdate = { nav.navigate("update") }) }
+            composable("update") {
+                UpdateScreen(update, onCheck = { app.updater.lookForUpdate(asked = true) },
+                    onInstall = app.updater::install, onCancel = app.updater::cancel)
+            }
             composable("more") {
                 MoreScreen(state, connected, outputOnWatch, onToggleOutput = ::toggleOutput, onQueue = { nav.navigate("queue") },
                     onAction = { action -> command(PlaybackCommand(action, songId = state.songId)) },

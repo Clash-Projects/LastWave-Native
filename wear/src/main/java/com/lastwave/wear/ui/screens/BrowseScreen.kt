@@ -60,8 +60,13 @@ fun HomeScreen(
     onPlaylists: () -> Unit,
     onQueue: () -> Unit,
     onSettings: () -> Unit,
+    newVersion: String? = null,
+    onUpdate: () -> Unit = {},
 ) {
     WatchList("LastWave") { spec ->
+        if (newVersion != null) {
+            item { WatchAction("Version $newVersion is out", "Tap to update", spec, onUpdate) }
+        }
         if (!connected && !outputOnWatch) {
             item { WatchAction("Phone not connected", "Retry connection", spec, onRetry) }
         }
@@ -81,10 +86,15 @@ fun HomeScreen(
 
 @Composable
 fun SettingsScreen(
+    newVersion: String?,
+    onUpdate: () -> Unit,
     sentryEnabled: Boolean = com.lastwave.wear.WearApp.instance.isSentryEnabled,
     onToggleSentry: (Boolean) -> Unit = { com.lastwave.wear.WearApp.instance.setSentryEnabled(it) },
 ) {
     WatchList("Settings") { spec ->
+        item {
+            WatchAction("App update", newVersion?.let { "Version $it is out" } ?: "Version ${com.lastwave.wear.BuildConfig.VERSION_NAME}", spec, onUpdate)
+        }
         item {
             var reporting by remember(sentryEnabled) { mutableStateOf(sentryEnabled) }
             WatchAction(
