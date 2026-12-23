@@ -624,7 +624,8 @@ internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
             val expectedAdvanceMs = (elapsedMs * previous.speed.coerceAtLeast(0f)).toLong()
             val actualAdvanceMs = state.positionMs - previous.positionMs
             if (abs(actualAdvanceMs - expectedAdvanceMs) >= WAVE_SEEK_DISCONTINUITY_MS) {
-                if (ColorOsLyrics.isSupportedDevice()) {
+                // A synced desktop seeks without buffering, so nothing else republishes the position.
+                if (state.isDesktopSync || ColorOsLyrics.isSupportedDevice()) {
                     systemStateSignature = ""
                     publishSystemState(state)
                 }
