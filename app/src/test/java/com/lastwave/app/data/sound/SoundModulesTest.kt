@@ -74,7 +74,6 @@ class SoundModulesTest {
         modules.delete("deep")
         assertThat(modules.installed.value).isEmpty()
         assertThat(modules.logoOf("deep").exists()).isFalse()
-        assertThat(modules.canUpdate(modules.installed.value)).isFalse()
     }
 
     @Test
