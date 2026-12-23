@@ -1,0 +1,67 @@
+name: TV app
+
+# The main build never compiles the TV app. This one does, runs its tests and
+# keeps a picture of every page as the "tv-screenshots" artifact.
+on:
+  push:
+    branches: [ 'feat/tv**' ]
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'app/src/tv/**'
+      - 'app/src/testTv/**'
+      - '.github/workflows/tv.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: tv-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
+
+jobs:
+  screens:
+    name: TV tests and screenshots
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Run TV tests
+        run: >-
+          bash ./gradlew :app:testDebugUnitTest -PandroidTv=true
+          --tests 'com.lastwave.app.tv.*'
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --stacktrace
+
+      - name: Upload screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tv-screenshots
+          path: app/build/tv-screenshots/
+          if-no-files-found: warn
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tv-test-results
+          path: app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore

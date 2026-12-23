@@ -1,0 +1,315 @@
+package com.lastwave.app.tv
+
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.graphics.drawable.BitmapDrawable
+import android.os.Looper
+import android.view.KeyEvent
+import android.view.View
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.test.platform.app.InstrumentationRegistry
+import coil.Coil
+import coil.ImageLoader
+import coil.decode.DataSource
+import coil.intercept.Interceptor
+import coil.request.SuccessResult
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.local.AccentMode
+import com.lastwave.app.data.local.ThemeMode
+import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.music.HomeChip
+import com.lastwave.app.data.repository.ThemeUiState
+import com.lastwave.app.data.search.SearchResultItem
+import com.lastwave.app.data.search.SearchTab
+import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.PlaybackProgressState
+import com.lastwave.app.ui.navigation.Screen
+import com.lastwave.app.ui.player.LyricsStyle
+import com.lastwave.app.ui.player.LyricsUiState
+import com.lastwave.app.ui.player.toThemeSpec
+import com.lastwave.app.ui.search.SearchStatus
+import com.lastwave.app.ui.search.SearchUiState
+import com.lastwave.app.ui.theme.LastWaveTheme
+import com.lastwave.app.ui.theme.Md3SchemeBuilder
+import io.mockk.mockk
+import java.io.File
+import java.time.Duration
+import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableStateFlow
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+
+/** Draws every TV page with made-up music into build/tv-screenshots, driving it with remote keys. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], application = Application::class, qualifiers = "w960dp-h540dp-land-television-night-xhdpi")
+class TvScreenshotTest {
+    private val names = listOf(
+        "Midnight Harbor" to "Nova Reyes", "Paper Lanterns" to "The Quiet Coast", "Gravity Falls Slow" to "Imani Vale",
+        "Neon Orchard" to "Kite Parade", "Letters to June" to "Sol Marrow", "Glass Rivers" to "Aster & Pine",
+        "Second Sunrise" to "Lune Atlas", "Velvet Static" to "Ghost Avenue", "Hold the Morning" to "Marlowe",
+        "Saffron Sky" to "Tara Devi", "Long Way Home" to "North Pier", "Echo Chamber Love" to "Vera Knox",
+    )
+    private val tracks = names.mapIndexed { index, (title, artist) ->
+        PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L)
+    }
+    private lateinit var activity: ComponentActivity
+
+    @Before
+    fun setUp() {
+        InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        Coil.setImageLoader(ImageLoader.Builder(context).components {
+            add(Interceptor { chain ->
+                val request = chain.request
+                var cover = fakeCover(request.data.toString())
+                request.transformations.forEach { cover = it.transform(cover, chain.size) }
+                SuccessResult(BitmapDrawable(context.resources, cover), request, DataSource.MEMORY)
+            })
+        }.build())
+    }
+
+    @Test fun welcome() = page("01-welcome", menu = false) {
+        TvWelcomeLayout(null, listOf(
+            TvPageAction("Continue as guest", Icons.Rounded.PlayArrow) {}, TvPageAction("Connect YouTube Music", Icons.Rounded.Person) {},
+            TvPageAction("Restore a backup", Icons.Rounded.FolderOpen) {}, TvPageAction("Open downloads", Icons.Rounded.Download) {},
+        ))
+    }
+
+    @Test fun home() {
+        page("02-home", fullScreen = true) { HomePage() }
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT)
+        save("03-home-card")
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        save("04-home-songs")
+    }
+
+    @Test fun menu() {
+        page("05-explore", route = "tv_explore") { TvExploreScreen {} }
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        save("06-menu-open")
+    }
+
+    @Test fun player() {
+        player("07-player-lyrics", TvPanel.LYRICS)
+        player("08-player-cover", null)
+        player("09-player-queue", TvPanel.QUEUE)
+        player("10-player-light", TvPanel.LYRICS, light = true)
+    }
+
+    @Test fun details() {
+        page("11-album", fullScreen = true, route = Screen.Playlist.route) {
+            TvDetailLayout(
+                "Coastlines", "Nova Reyes · 2026 · 12 songs", "https://art.test/0", {},
+                listOf(TvPageAction("Shuffle", Icons.Rounded.Shuffle) {}, TvPageAction("Go to artist", Icons.Rounded.Person) {}, TvPageAction("Save to library", Icons.Rounded.LibraryAdd) {}),
+                about = "Recorded over one winter by the sea, Coastlines is the third album by Nova Reyes and the first made with a full band.",
+            ) { songRows() }
+        }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
+        save("12-album-song")
+    }
+
+    @Test fun search() {
+        val actions = TvSearchActions({}, {}, {}, {}, {}, {}, {}, {}, {})
+        val route = Screen.Search.createRoute()
+        page("13-search-recent", route = route) {
+            TvSearchLayout(SearchUiState(recentSearches = listOf("nova reyes", "rain playlist", "lofi for work", "kite parade live")), null, actions)
+        }
+        val results = tracks.mapIndexed { index, it -> SearchResultItem(it.title, it.artist, "u$index", artworkUrl = it.artworkUrl) }
+        page("14-search-songs", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.TRACKS, SearchStatus.RESULTS, results), null, actions) }
+        page("15-search-artists", route = route) { TvSearchLayout(SearchUiState("coast", SearchTab.ARTISTS, SearchStatus.RESULTS, results), null, actions) }
+    }
+
+    @Test fun library() = page("16-library", route = Screen.Playlist.route) {
+        TvLibraryLayout(
+            tracks.mapIndexed { index, it -> TvLibraryCard("$index", it.title, "${index * 7 + 9} songs", it.artworkUrl, {}) {} }, null,
+            listOf(TvPageAction("Downloads", Icons.Rounded.Download) {}, TvPageAction("Device music", Icons.Rounded.FolderOpen) {}, TvPageAction("New playlist", Icons.Rounded.Add) {}),
+            listOf(TvOption("Recent", true) {}, TvOption("Name", false) {}, TvOption("Oldest", false) {}),
+        )
+    }
+
+    @Test fun settings() {
+        page("17-settings", route = Screen.Settings.route) {
+            TvSettingsLayout(listOf(
+                TvSettingsGroup("Playback", Icons.Rounded.PlayCircle, listOf(
+                    tvLink("Automix") {}, tvToggle("Keep playing similar songs", true) {}, tvToggle("Crossfade", false) {},
+                    tvChoice("Crossfade length", 6, (1..12).toList(), { "$it s" }) {}, tvToggle("Music videos", true) {},
+                )),
+                TvSettingsGroup("Sound", Icons.Rounded.GraphicEq, emptyList()), TvSettingsGroup("Lyrics", Icons.Rounded.Lyrics, emptyList()),
+                TvSettingsGroup("Appearance", Icons.Rounded.Palette, emptyList()), TvSettingsGroup("Find a setting", Icons.Rounded.Search, emptyList()),
+            ))
+        }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        save("18-settings-choice")
+        assertThat(ShadowDialog.getLatestDialog()?.isShowing).isTrue()
+    }
+
+    @Test fun `holding OK opens options and its release presses nothing`() {
+        var clicks = 0
+        var holds = 0
+        page(null) { TvCard("Song", "Artist", null, { clicks++ }, onHold = { holds++ }) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(clicks to holds).isEqualTo(1 to 0)
+        key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        idle(900)
+        key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(clicks to holds).isEqualTo(1 to 1)
+        // What a panel sees when it takes the focus while OK is still held.
+        key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER, repeat = 1)
+        key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(clicks to holds).isEqualTo(1 to 1)
+    }
+
+    @Test fun `seeking stays inside the song`() {
+        assertThat(tvSeekTarget(4_000L, -10_000L, 200_000L)).isEqualTo(0L)
+        assertThat(tvSeekTarget(195_000L, 10_000L, 200_000L)).isEqualTo(200_000L)
+        assertThat(tvSeekTarget(50_000L, 10_000L, 200_000L)).isEqualTo(60_000L)
+    }
+
+    @Composable
+    private fun HomePage() {
+        val cards = tracks.map { TvBrowseCard(it.title, it.artist, it.artworkUrl, it) {} }
+        TvHomeLayout(
+            rows = listOf(
+                TvHomeRow("Speed Dial", cards.take(6), "a", TvRowStyle.TILES),
+                TvHomeRow("Your mixes", cards.drop(3), "b"),
+                TvHomeRow("Quick picks", cards, "c", TvRowStyle.SONGS),
+                TvHomeRow("Top artists", cards.map { it.copy(title = it.subtitle.orEmpty(), subtitle = null) }, "d", TvRowStyle.CIRCLES),
+            ),
+            chips = listOf("Energize", "Relax", "Focus", "Commute").map { HomeChip(it) }, selectedChip = null,
+            status = null, error = null, onChip = {}, onRadio = {}, onRefresh = {}, onMore = null,
+        )
+    }
+
+    private fun androidx.compose.foundation.lazy.LazyListScope.songRows() = tracks.forEach { track ->
+        item { TvTrackRow(track.title, track.artist, track.artworkUrl, {}, onHold = {}) }
+    }
+
+    private fun player(name: String, panel: TvPanel?, light: Boolean = false) {
+        val state = MusicPlayerState(
+            current = tracks[0], queue = tracks, currentIndex = 0, isPlaying = true, shuffleEnabled = true,
+            audioCodec = "FLAC", samplingRateKHz = 96.0, sourceLabel = "Your mixes",
+        )
+        val progress = MutableStateFlow(PlaybackProgressState(73_000L, 214_000L))
+        val lyrics = LyricsUiState.Success(
+            listOf(
+                "The harbor lights are calling low", "I left my coat beside the door", "And every wave that comes and goes",
+                "Remembers what we waited for", "So hold me till the morning breaks", "Hold me till the tide is still", "We'll count the stars the water takes",
+            ).mapIndexed { index, text -> LyricLine(50_000L + index * 8_000L, text = text) },
+            isSynced = true,
+        )
+        show(light) {
+            TvFocusScope(fullScreen = true) {
+                TvPlayerLayout(state, progress, liked = true, panel = panel, notice = null, onSeek = {}, onControl = {}) { shown ->
+                    if (shown == TvPanel.QUEUE) TvPlayerQueue(state, mockk<MusicPlayer>(relaxed = true))
+                    else TvLyricsList(lyrics, progress, 0L, 1f, false, LyricsStyle.WAVE.toThemeSpec(), null, null) {}
+                }
+            }
+        }
+        save(name)
+    }
+
+    private fun page(name: String?, menu: Boolean = true, fullScreen: Boolean = false, route: String = Screen.MainShell.route, content: @Composable () -> Unit) {
+        show(light = false) { TvShell(route, tracks[2], menu, {}) { TvFocusScope(fullScreen, content) } }
+        if (name != null) save(name)
+    }
+
+    private fun show(light: Boolean, content: @Composable () -> Unit) {
+        val controller = Robolectric.buildActivity(ComponentActivity::class.java)
+        activity = controller.get()
+        activity.setTheme(android.R.style.Theme_Material_NoActionBar_Fullscreen)
+        controller.setup()
+        val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(amoled = false)
+        val theme = ThemeUiState(
+            darkColorScheme = dark, lightColorScheme = Md3SchemeBuilder.buildMonochromeLightScheme(),
+            themeMode = if (light) ThemeMode.LIGHT else ThemeMode.DARK, colorScheme = dark, amoled = false,
+            mode = AccentMode.MANUAL, accentColorHex = "#C9FB00", isLastWaveTheme = true,
+        )
+        activity.setContent {
+            LastWaveTheme(theme) {
+                MaterialTheme(MaterialTheme.colorScheme, MaterialTheme.shapes, tvTypography()) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                }
+            }
+        }
+        idle(1_500)
+    }
+
+    private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+
+    private fun topView(): View = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView ?: activity.window.decorView
+
+    private fun key(action: Int, code: Int, repeat: Int = 0) {
+        val now = android.os.SystemClock.uptimeMillis()
+        topView().dispatchKeyEvent(KeyEvent(now, now, action, code, repeat))
+        idle(50)
+    }
+
+    private fun press(vararg codes: Int) {
+        codes.forEach { key(KeyEvent.ACTION_DOWN, it); key(KeyEvent.ACTION_UP, it) }
+        idle(1_000)
+    }
+
+    private fun save(name: String) {
+        val root = activity.window.decorView
+        val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        root.draw(canvas)
+        if (topView() !== root) {
+            canvas.drawColor(0x99000000.toInt())
+            topView().draw(canvas)
+        }
+        val file = File("build/tv-screenshots/$name.png").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun fakeCover(seed: String): Bitmap {
+        val random = Random(seed.hashCode() * 31)
+        val hue = random.nextFloat() * 360f
+        fun shade(shift: Float, s: Float, v: Float) = android.graphics.Color.HSVToColor(floatArrayOf((hue + shift) % 360f, s, v))
+        val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = LinearGradient(0f, 0f, 400f, 400f, shade(0f, 0.75f, 0.9f), shade(70f, 0.8f, 0.35f), Shader.TileMode.CLAMP)
+        canvas.drawRect(0f, 0f, 400f, 400f, paint)
+        paint.shader = null
+        repeat(3) {
+            paint.color = shade(150f + it * 30f, 0.5f, 0.95f)
+            paint.alpha = 150
+            canvas.drawCircle(random.nextFloat() * 400f, random.nextFloat() * 400f, 50f + random.nextFloat() * 90f, paint)
+        }
+        return bitmap
+    }
+}
