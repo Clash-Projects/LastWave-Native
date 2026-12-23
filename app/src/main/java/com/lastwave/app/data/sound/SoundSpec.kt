@@ -70,7 +70,8 @@ class SoundSpec(
     val program: FloatArray,
     val transitions: SoundTransitions = SoundTransitions(),
     val presets: List<SoundPreset> = emptyList(),
-    val logo: SoundLogo? = null,
+    /** The name of its picture inside the package. */
+    val logo: String? = null,
 )
 
 /**
@@ -149,6 +150,7 @@ object SoundParser {
     )
 
     private val ID = Regex("[A-Za-z][A-Za-z0-9_-]{0,31}")
+    private val LOGO = Regex("[A-Za-z0-9_-]{1,40}\\.(png|webp|jpe?g)")
     private val json = Json { isLenient = true }
 
     fun parse(text: String): SoundSpec {
@@ -169,7 +171,7 @@ object SoundParser {
             program = Compiler(controls, root).compile(),
             transitions = transitions(root, controls),
             presets = presets(root, controls),
-            logo = root["logo"]?.let { SoundLogo.parse(it as? JsonObject ?: throw InvalidSound("logo must be an object")) },
+            logo = root["logo"]?.let { root.string("logo")?.takeIf(LOGO::matches) ?: throw InvalidSound("logo must name a .png, .webp or .jpg next to $MANIFEST") },
         )
     }
 

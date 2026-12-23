@@ -113,17 +113,10 @@ class SoundParserTest {
     }
 
     @Test
-    fun `a logo is drawn from shapes`() {
-        fun logo(text: String) = SoundParser.parse("""{ "id": "x", "name": "X", "blocks": [{ "type": "gain" }], "logo": $text }""").logo!!
-        val logo = logo("""{ "background": ["#102030", "#80FFFFFF"], "shapes": [{ "path": "M4 4 L20 20 A6 6 0 0 1 8 8 Z", "stroke": "#FFFFFF" }] }""")
-        assertEquals(listOf(0xFF102030.toInt(), 0x80FFFFFF.toInt()), logo.background)
-        assertEquals(4, logo.shapes.single().path.size)
-        for (bad in listOf(
-            """{ "shapes": [] }""",
-            """{ "background": "blue" }""",
-            """{ "background": "#102030", "shapes": [{ "path": "M4 4 L20 20" }] }""",
-            """{ "background": "#102030", "shapes": [{ "path": "hello", "fill": "#FFFFFF" }] }""",
-        )) assertThrows(bad, InvalidSound::class.java) { logo(bad) }
+    fun `a logo is a picture next to the manifest`() {
+        fun logo(text: String) = SoundParser.parse("""{ "id": "x", "name": "X", "blocks": [{ "type": "gain" }], "logo": $text }""").logo
+        assertEquals("logo.png", logo("\"logo.png\""))
+        for (bad in listOf("\"../logo.png\"", "\"logo.svg\"", "{}")) assertThrows(bad, InvalidSound::class.java) { logo(bad) }
     }
 
     @Test

@@ -22,8 +22,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.InputStream
+import java.util.zip.ZipException
+import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -116,31 +120,33 @@ class SoundModules @Inject constructor(
         dataStore.edit { it.remove(valuesKey(spec.id)) }
     }
 
-    /** [refuse] is the engine's own check. Throws [InvalidSound] with the reason, and then nothing has changed. */
-    suspend fun import(uri: Uri, refuse: (SoundSpec) -> String?): SoundSpec = withContext(Dispatchers.IO) {
-        val text = context.contentResolver.openInputStream(uri)?.use { input ->
-            val bytes = input.readNBytesCompat(MAX_BYTES + 1)
-            if (bytes.size > MAX_BYTES) throw InvalidSound("the file is too big for a sound module")
-            bytes.decodeToString()
-        } ?: throw IOException("Cannot open the file")
-        store(text, refuse)
+    /** A `.lwp`, or `sound.json` alone. [refuse] is the engine's own check. Throws [InvalidSound] with the reason, and then nothing has changed. */
+    suspend fun import(uri: Uri, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
+        val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
+        file.writeBytes(input.use { it.readAtMost(MAX_PACKAGE) })
+        store(file, refuse)
     }
 
     suspend fun onlineSounds(): List<OnlineSkin> = online.sounds()
 
     /** Installs or updates; the listener's controls stay where they are. Fails like [import]. */
-    suspend fun install(sound: OnlineSkin, refuse: (SoundSpec) -> String?): SoundSpec = withContext(Dispatchers.IO) {
-        if (sound.size > MAX_BYTES) throw InvalidSound("the file is too big for a sound module")
-        val file = File.createTempFile("sound", ".json", context.cacheDir)
+    suspend fun install(sound: OnlineSkin, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
+        if (sound.size > MAX_PACKAGE) throw InvalidSound(TOO_BIG)
+        online.download(sound, file)
+        store(file, refuse, sound)
+    }
+
+    private suspend fun <T> withTemporaryFile(work: suspend (File) -> T): T = withContext(Dispatchers.IO) {
+        val file = File.createTempFile("sound", ".lwp", context.cacheDir)
         try {
-            online.download(sound, file)
-            store(file.readText(), refuse, sound)
+            work(file)
         } finally {
             file.delete()
         }
     }
 
-    private suspend fun store(text: String, refuse: (SoundSpec) -> String?, from: OnlineSkin? = null): SoundSpec {
+    private suspend fun store(file: File, refuse: (SoundSpec) -> String?, from: OnlineSkin? = null): SoundSpec {
+        val (text, logo) = unpack(file)
         val spec = SoundParser.parse(text)
         if (from != null && spec.id != from.id) throw InvalidSound("the module inside is ${spec.id}, not ${from.id}")
         refuse(spec)?.let { throw InvalidSound(it) }
@@ -152,6 +158,7 @@ class SoundModules @Inject constructor(
                 incoming.delete()
                 throw IOException("Cannot store the module")
             }
+            if (logo != null) logoOf(spec.id).writeBytes(logo) else logoOf(spec.id).delete()
             // Only one that came from the list is offered its updates: the listener's own may share its id.
             if (from != null) onlineNote(spec.id).writeText(from.version) else onlineNote(spec.id).delete()
             load()
@@ -159,6 +166,30 @@ class SoundModules @Inject constructor(
             spec
         }
     }
+
+    /** The manifest and its logo. Nothing is unpacked to a place the package names. */
+    private fun unpack(file: File): Pair<String, ByteArray?> {
+        val start = file.inputStream().use { input -> ByteArray(2).also { input.read(it) } }
+        if (!start.contentEquals("PK".toByteArray())) {
+            if (file.length() > MAX_BYTES) throw InvalidSound(TOO_BIG)
+            return file.readText() to null
+        }
+        val zip = try {
+            ZipFile(file)
+        } catch (e: ZipException) {
+            throw InvalidSound("the package is damaged")
+        }
+        return zip.use {
+            fun entry(name: String, limit: Int): ByteArray? = zip.getEntry(name)?.let { entry -> zip.getInputStream(entry).use { it.readAtMost(limit) } }
+            val text = entry(SoundParser.MANIFEST, MAX_BYTES)?.decodeToString() ?: throw InvalidSound("there is no ${SoundParser.MANIFEST} in it")
+            text to SoundParser.parse(text).logo?.let { entry(it, MAX_LOGO) }
+        }
+    }
+
+    /** May not be there: not every module has one. */
+    fun logoOf(id: String) = File(folder, "$id.logo")
+
+    suspend fun logo(sound: OnlineSkin): ByteArray? = online.preview(sound)
 
     private fun onlineNote(id: String) = File(folder, "$id.online")
 
@@ -178,25 +209,29 @@ class SoundModules @Inject constructor(
         withContext(Dispatchers.IO) {
             File(folder, "$id.json").delete()
             onlineNote(id).delete()
+            logoOf(id).delete()
             load()
         }
         dataStore.edit { it.remove(valuesKey(id)) }
     }
 
-    private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
-        val out = java.io.ByteArrayOutputStream()
+    private fun InputStream.readAtMost(limit: Int): ByteArray {
+        val out = ByteArrayOutputStream()
         val buffer = ByteArray(8192)
-        while (out.size() < limit) {
-            val count = read(buffer, 0, minOf(buffer.size, limit - out.size()))
-            if (count < 0) break
+        while (true) {
+            val count = read(buffer)
+            if (count < 0) return out.toByteArray()
             out.write(buffer, 0, count)
+            if (out.size() > limit) throw InvalidSound(TOO_BIG)
         }
-        return out.toByteArray()
     }
 
     companion object {
         private const val TAG = "SoundModules"
         private const val MAX_BYTES = 256 * 1024
+        private const val MAX_LOGO = 512 * 1024
+        private const val MAX_PACKAGE = 2 * 1024 * 1024
+        private const val TOO_BIG = "the file is too big for a sound module"
         private val ACTIVE = stringPreferencesKey("lw_sound_active")
 
         private fun valuesKey(id: String) = stringPreferencesKey("lw_sound_values_$id")

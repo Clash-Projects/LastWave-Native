@@ -2,7 +2,6 @@ package com.lastwave.app.ui.sound
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -49,20 +48,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.vector.toPath
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -74,10 +67,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.OnlineSkinState
 import com.lastwave.app.data.sound.SoundControl
-import com.lastwave.app.data.sound.SoundLogo
 import com.lastwave.app.data.sound.SoundPreset
 import com.lastwave.app.data.sound.SoundSpec
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
@@ -172,7 +165,7 @@ fun SoundModulesScreen(onBack: () -> Unit, viewModel: SoundModulesViewModel = hi
                             sound.about,
                             listOfNotNull(sound.author, sound.version?.let { "v$it" }).joinToString(" · ").ifEmpty { null },
                         ).joinToString("\n").ifEmpty { null },
-                        logo = { SoundLogoTile(sound.logo, sound.name) },
+                        logo = { SoundLogoTile(viewModel.logoOf(sound.id), sound.name) },
                         selected = on != null,
                         onSelect = { if (on == null) viewModel.turnOn(sound.id) },
                         onDelete = { pendingDelete = sound },
@@ -260,6 +253,7 @@ private fun LazyListScope.onlineSounds(
             // Updates first.
             items(online.skins.sortedByDescending { states[it.id].isUpdate }, key = { "online/sound/${it.id}" }) { sound ->
                 val state = states[sound.id]
+                val logo by produceState<ByteArray?>(null, sound.preview) { value = viewModel.logo(sound) }
                 GalleryRow(
                     name = sound.name,
                     by = byLine(sound.author, sound.version),
@@ -269,7 +263,7 @@ private fun LazyListScope.onlineSounds(
                     installing = busy == sound.id,
                     enabled = busy == null,
                     onInstall = { viewModel.install(sound, state.isUpdate) },
-                    picture = { SoundLogoTile(sound.logo, sound.name) },
+                    picture = { SoundLogoTile(logo, sound.name) },
                 )
             }
         }
@@ -420,28 +414,14 @@ private fun SoundControl.shown(value: Float): String {
     return if (unit == "°") "$number°" else "$number $unit"
 }
 
-/** The module's logo, or its first letter when the maker drew none. */
+/** The module's logo over the first letter of its name, which shows when there is none. [logo] is anything Coil can draw. */
 @Composable
-private fun SoundLogoTile(logo: SoundLogo?, name: String) {
-    val shape = SkinCornerShape(12.dp)
-    if (logo == null) {
-        Box(
-            Modifier.size(48.dp).clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        return
-    }
-    val paths = remember(logo) { logo.shapes.map { it to it.path.toPath() } }
-    val background = remember(logo) { logo.background.map(::Color).let { if (it.size == 1) it + it else it } }
-    Canvas(Modifier.size(48.dp).clip(shape)) {
-        drawRect(Brush.linearGradient(background))
-        scale(size.minDimension / logo.size, pivot = Offset.Zero) {
-            paths.forEach { (part, path) ->
-                part.fill?.let { drawPath(path, Color(it)) }
-                part.stroke?.let { drawPath(path, Color(it), style = Stroke(part.width, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
-            }
-        }
+private fun SoundLogoTile(logo: Any?, name: String) {
+    Box(
+        Modifier.size(48.dp).clip(SkinCornerShape(12.dp)).background(MaterialTheme.colorScheme.surfaceContainerHigh),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(name.take(1).uppercase(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AsyncImage(model = logo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
     }
 }

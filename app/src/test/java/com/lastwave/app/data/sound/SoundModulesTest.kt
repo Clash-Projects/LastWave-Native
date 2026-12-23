@@ -22,6 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class SoundModulesTest {
     @get:Rule val folder = TemporaryFolder()
@@ -44,7 +46,13 @@ class SoundModulesTest {
         OnlineSkin("deep", "Deep", null, version, null, null, "https://github.com/deep.json".toHttpUrl(), "0".repeat(64), 100, 1)
 
     private fun serve(id: String, version: String) = coEvery { online.download(any(), any()) } answers {
-        secondArg<File>().writeText("""{"id":"$id","name":"Deep","version":"$version","blocks":[{"type":"gain","level":0.5}]}""")
+        ZipOutputStream(secondArg<File>().outputStream()).use { zip ->
+            val manifest = """{"id":"$id","name":"Deep","version":"$version","logo":"logo.png","blocks":[{"type":"gain","level":0.5}]}"""
+            for ((name, text) in listOf("sound.json" to manifest, "logo.png" to "picture $version", "../else.txt" to "no")) {
+                zip.putNextEntry(ZipEntry(name))
+                zip.write(text.toByteArray())
+            }
+        }
     }
 
     @Test
@@ -59,10 +67,13 @@ class SoundModulesTest {
         serve("deep", "1.1")
         modules.install(listed("1.1")) { null }
         assertThat(modules.installed.value.single().version).isEqualTo("1.1")
+        assertThat(modules.logoOf("deep").readText()).isEqualTo("picture 1.1")
+        assertThat(File(folder.root, "sounds").list()!!.toList()).containsExactly("deep.json", "deep.logo", "deep.online")
         assertThat(modules.stateOf(listed("1.1"), modules.installed.value)).isEqualTo(OnlineSkinState.INSTALLED)
 
         modules.delete("deep")
         assertThat(modules.installed.value).isEmpty()
+        assertThat(modules.logoOf("deep").exists()).isFalse()
         assertThat(modules.canUpdate(modules.installed.value)).isFalse()
     }
 

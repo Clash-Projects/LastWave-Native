@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
@@ -114,6 +115,16 @@ class SoundModulesViewModel @Inject constructor(
                 if (network.isCurrentlyConnected()) OnlineList.Failed else OnlineList.Offline
             }
         }
+    }
+
+    fun logoOf(id: String): File = modules.logoOf(id)
+
+    suspend fun logo(sound: OnlineSkin): ByteArray? = try {
+        modules.logo(sound)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
     }
 
     fun import(uri: Uri) = add(id = "", update = false) { modules.import(uri, ::refusal) }
