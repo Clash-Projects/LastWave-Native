@@ -113,9 +113,11 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     LaunchedEffect(hasFocus) {
         withFrameNanos { }
         // A page that is still loading has nothing to focus yet, and a row that reloads can lose it.
+        var tries = 0
         while (!hasFocus && !menuInUse()) {
             fallback.requestFocus()
-            delay(150)
+            // Usually only the first layout is missing, so the next frames come first.
+            if (tries++ < 10) withFrameNanos { } else delay(150)
         }
     }
     CompositionLocalProvider(LocalTvFocusMemory provides memory) {

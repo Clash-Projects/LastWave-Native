@@ -269,6 +269,7 @@ class TvScreenshotTest {
 
     private fun page(name: String?, menu: Boolean = true, fullScreen: Boolean = false, route: String = Screen.MainShell.route, content: @Composable () -> Unit) {
         show(light = false) { TvShell(route, tracks[2], menu, {}) { TvFocusScope(fullScreen, content) } }
+        repeat(40) { if (focusLog.last().contains("true")) return@repeat; Thread.sleep(50); idle(50) }
         if (name != null) save(name)
         assertWithMessage("something is focused on ${name ?: route}: $focusLog").that(focusLog.last()).contains("true")
     }
