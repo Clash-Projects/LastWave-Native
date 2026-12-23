@@ -19,7 +19,7 @@ adb install -r "$TEST_APK"
 adb shell am instrument -w -r \
   -e class com.lastwave.wear.WearSmokeTest \
   com.lastwave.app.test/androidx.test.runner.AndroidJUnitRunner | tee wear-instrumentation.txt
-for screen in home player lyrics lyrics-disconnected playlists playlist-disconnected queue; do
+for screen in home player more player-disconnected settings lyrics lyrics-disconnected playlists playlist-disconnected queue; do
   adb pull "/sdcard/Android/data/com.lastwave.app/files/wear-$screen.png" "wear-$screen.png" || true
 done
 grep -Eq '^OK \([1-9][0-9]* tests?\)' wear-instrumentation.txt
