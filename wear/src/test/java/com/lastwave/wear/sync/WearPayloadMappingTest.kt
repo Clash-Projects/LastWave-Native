@@ -53,6 +53,12 @@ class WearPayloadMappingTest {
         assertNull(sink.state)
     }
 
+    @Test fun theLikeAnswerReachesTheWatch() {
+        val receiver = FakeDataLayerReceiver()
+        receiveWearPayload(receiver, WearableProtocol.PATH_LIKE_RESPONSE, Json.encodeToString(WearLikeState("song", true)))
+        assertEquals(WearLikeState("song", true), receiver.like)
+    }
+
     private class FakeDataLayerReceiver : WearPayloadReceiver {
         var state: WearPlaybackState? = null
         var queue: WearQueuePayload? = null
@@ -64,5 +70,7 @@ class WearPayloadMappingTest {
         override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) { this.playlists = playlists }
         override fun updatePlaylistPage(page: WearPlaylistTracksResponse) { this.page = page }
         override fun updateLyrics(payload: WearLyricsPayload) { lyrics = payload }
+        var like: WearLikeState? = null
+        override fun updateLike(state: WearLikeState) { like = state }
     }
 }

@@ -62,6 +62,20 @@ class WearPhoneRequestsTest {
         assertEquals(WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE, path)
     }
 
+    @Test fun likeAnswersForTheSongThatWasAskedAbout() = runTest {
+        val phone = FakePhone()
+        WearPhoneRequests(phone).receive("watch", WearableProtocol.PATH_LIKE_REQUEST,
+            json.encodeToString(WearLikeRequest("song", "Title", "Artist", toggle = true)).toByteArray())
+        val (_, path, encoded) = phone.sent.single()
+        assertEquals(WearableProtocol.PATH_LIKE_RESPONSE, path)
+        assertEquals(WearLikeState("song", true), json.decodeFromString<WearLikeState>(encoded))
+    }
+
+    @Test fun onlyRealYouTubeIdsAreUsedForSongsPlayedOnTheWatch() {
+        assertEquals("abcdefghijk", watchSong("abcdefghijk", "Title", "Artist").videoId)
+        assertNull(watchSong("title|artist", "Title", "Artist").videoId)
+    }
+
     @Test fun lyricTimeoutCompletesWithEmptyPayloadForRequestedTrack() = runTest {
         val phone = FakePhone()
         phone.lyricDelay = 9_000
@@ -95,6 +109,7 @@ class WearPhoneRequestsTest {
             delay(lyricDelay)
             return WearLyricsPayload(request.songId)
         }
+        override suspend fun like(request: WearLikeRequest) = WearLikeState(request.songId, request.toggle)
         override suspend fun command(command: PlaybackCommand) { commands += command }
         override suspend fun send(nodeId: String, path: String, payload: String) { sent += Triple(nodeId, path, payload) }
     }

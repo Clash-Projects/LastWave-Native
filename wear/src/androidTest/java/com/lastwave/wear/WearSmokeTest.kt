@@ -87,7 +87,8 @@ class WearSmokeTest {
         check(reloaded.playlistTracks.value["persisted-1"]?.firstOrNull()?.id == "local:test-only")
 
         app.playbackController.playTracks(
-            listOf(WearTrackItem("local:test-only", "Local Song", "Phone Artist")),
+            // No artist: with one it would look for the song online first.
+            listOf(WearTrackItem("local:test-only", "Local Song", "")),
         )
         compose.waitUntil(10_000) {
             app.repository.playbackError.value?.contains("Local phone tracks", ignoreCase = true) == true
@@ -131,10 +132,20 @@ class WearSmokeTest {
         check(device.wait(Until.hasObject(By.pkg(compose.activity.packageName)), 10_000))
         runBlocking { app.syncClient.setVisible(false) }
         val timestamp = System.currentTimeMillis()
+        val cover = File(compose.activity.cacheDir, "wear-smoke-cover.png")
+        android.graphics.Bitmap.createBitmap(320, 320, android.graphics.Bitmap.Config.ARGB_8888).also { bitmap ->
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            android.graphics.Canvas(bitmap).apply {
+                drawColor(0xFFE0663A.toInt())
+                drawCircle(230f, 120f, 110f, paint.apply { color = 0xFF6FB7C4.toInt() })
+                drawCircle(90f, 250f, 80f, paint.apply { color = 0xFF3E2A78.toInt() })
+            }
+            FileOutputStream(cover).use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        }
         compose.runOnUiThread {
             val phone = FakePhoneSender(app)
             phone.send(WearableProtocol.PATH_PLAYBACK_STATE, Json.encodeToString(WearPlaybackState(
-                songId = "smoke-song", title = "Smoke song", artist = "LastWave test",
+                songId = "smoke-song", title = "Smoke song", artist = "LastWave test", artworkUrl = Uri.fromFile(cover).toString(),
                 positionMs = 1000, durationMs = 30000, updatedAtEpochMs = timestamp)))
             phone.send(WearableProtocol.PATH_SYNCED_PLAYLISTS, Json.encodeToString(WearPlaylistsPayload(
                 playlists = listOf(WearPlaylistItem("smoke-list", "Smoke playlist", trackCount = 1)))))
@@ -152,7 +163,6 @@ class WearSmokeTest {
         clickListItem("Now Playing")
         compose.onNodeWithText("Smoke song").assertExists()
         screenshot("wear-player")
-        compose.onNodeWithTag("now-playing-list").performScrollToNode(hasContentDescription("Lyrics"))
         compose.onNodeWithContentDescription("Lyrics").performClick()
         compose.onNodeWithText("Synced test line").assertExists()
         screenshot("wear-lyrics")
@@ -163,8 +173,33 @@ class WearSmokeTest {
         screenshot("wear-lyrics-disconnected")
         compose.runOnUiThread { app.repository.setPhoneConnected(true) }
         back()
-        compose.onNodeWithTag("now-playing-list").assertExists()
+        compose.onNodeWithTag("now-playing").assertExists()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Playing on your phone").assertExists()
+        screenshot("wear-more")
+        clickListItem("Shuffle")
+        // That command finds no phone on the emulator, which then counts as disconnected.
         back()
+        compose.runOnUiThread { app.repository.setPhoneConnected(false) }
+        compose.onNodeWithText("Play on this watch").assertHasClickAction()
+        screenshot("wear-player-disconnected")
+        compose.runOnUiThread { app.repository.setPhoneConnected(true) }
+        back()
+        clickListItem("Settings")
+        compose.onNodeWithText("Crash reporting").assertHasClickAction()
+        screenshot("wear-settings")
+        clickListItem("App update")
+        compose.runOnUiThread {
+            app.updater.state.value = com.lastwave.wear.update.WearUpdateState(version = "9.0.0",
+                asset = com.lastwave.wear.update.GitHubAsset("LastWave-wear-v9.0.0.apk", 9_405_629, "sha256:x", "https://github.com"))
+        }
+        compose.onNodeWithText("Download and install").assertHasClickAction()
+        screenshot("wear-update")
+        back()
+        back()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Version 9.0.0 is out"))
+        screenshot("wear-home-update")
+        compose.runOnUiThread { app.updater.state.value = com.lastwave.wear.update.WearUpdateState() }
         clickListItem("Playlists")
         compose.onNodeWithText("Smoke playlist").assertExists()
         screenshot("wear-playlists")
@@ -182,7 +217,7 @@ class WearSmokeTest {
         back()
         clickListItem("Now Playing")
         rotary()
-        compose.onNodeWithTag("now-playing-list").assertExists()
+        compose.onNodeWithTag("now-playing").assertExists()
     }
 
     private fun clickListItem(label: String) {
