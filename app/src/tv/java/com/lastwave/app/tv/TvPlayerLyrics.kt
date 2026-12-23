@@ -1,5 +1,7 @@
 package com.lastwave.app.tv
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -60,6 +62,12 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, ui: PlayerLyricsUiState)
     val lyrics by viewModel.lyricsState.collectAsStateWithLifecycle()
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val offset by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
+    val view = LocalView.current
+    val awake = settings.keepLyricsScreenAwake
+    DisposableEffect(view, awake) {
+        view.keepScreenOn = awake
+        onDispose { view.keepScreenOn = false }
+    }
     (lyrics as? LyricsUiState.Success)?.let { target ->
         TvLyricsList(
             lyrics = target,

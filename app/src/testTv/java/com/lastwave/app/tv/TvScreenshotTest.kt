@@ -30,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import coil.Coil
 import coil.ImageLoader
@@ -174,6 +175,23 @@ class TvScreenshotTest {
         press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         save("18-settings-choice")
         assertThat(ShadowDialog.getLatestDialog()?.isShowing).isTrue()
+    }
+
+    @Test fun stats() = page("19-stats", route = "tv_explore") {
+        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
+            TvHeading("Listening stats")
+            androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(14.dp)) {
+                listOf("Listening time" to "42h 10m", "Consistency" to "86/100 · Great · You listen almost daily", "Best day" to "12 Oct · 96 plays").forEach { (title, value) ->
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { TvStatTile(title, value) {} }
+                }
+            }
+            TvBars((0..23).map { TvBar("%02d".format(it), "${it * 3} plays", ((it * 7) % 24) / 23f, it == 17) })
+        }
+    }
+
+    @Test fun identify() {
+        page("20-identify", route = "tv_explore") { TvRecognitionLayout(null, false, null, null, null, {}, {}, {}, {}) }
+        page("21-identified", route = "tv_explore") { TvRecognitionLayout(null, false, "Midnight Harbor", "Nova Reyes", "https://art.test/0", {}, {}, {}, {}) }
     }
 
     @Test fun `holding OK opens options and its release presses nothing`() {

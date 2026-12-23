@@ -73,10 +73,13 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
     }
     choosing?.let { title ->
         val setting = groups.flatMap { it.items }.firstOrNull { it.title == title } ?: return@let
-        TvPlayerDialog(title, { choosing = null }) {
-            itemsIndexed(setting.options, key = { index, _ -> index }) { _, option ->
-                TvButton(option.label, { option.choose(); choosing = null }, Modifier.fillMaxWidth(), Icons.Rounded.Check.takeIf { option.selected }, option.selected)
-            }
-        }
+        TvOptionsDialog(title, setting.options) { choosing = null }
+    }
+}
+
+@Composable
+internal fun TvOptionsDialog(title: String, options: List<TvOption>, onDismiss: () -> Unit) = TvPlayerDialog(title, onDismiss) {
+    itemsIndexed(options, key = { index, _ -> index }) { _, option ->
+        TvButton(option.label, { option.choose(); onDismiss() }, Modifier.fillMaxWidth(), Icons.Rounded.Check.takeIf { option.selected }, option.selected)
     }
 }

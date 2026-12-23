@@ -71,7 +71,7 @@ internal fun TvShell(
     val colors = MaterialTheme.colorScheme
     val width by animateDpAsState(if (open) 248.dp else 92.dp, label = "tvMenu")
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { if (it.key == Key.DirectionLeft) reached = true; false }) {
-        CompositionLocalProvider(LocalTvMenuInUse provides { open }) { content() }
+        CompositionLocalProvider(LocalTvMenuInUse provides { open }, LocalTvPlaying provides playing) { content() }
         if (!showMenu) return@Box
         if (open) Box(
             Modifier.fillMaxHeight().width(420.dp)

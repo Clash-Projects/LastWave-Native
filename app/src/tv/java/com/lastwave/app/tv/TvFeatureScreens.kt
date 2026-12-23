@@ -2,12 +2,29 @@
 
 package com.lastwave.app.tv
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -145,14 +162,17 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
     var section by rememberSaveable { mutableStateOf("Overview") }
     var metricDetail by remember { mutableStateOf<String?>(null) }
     val inspect: (String) -> Unit = { metricDetail = it }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
-        item("title") { TvHeading("Listening stats") }
-        item("refresh") { TvButton("Refresh", viewModel::refresh) }
-        item("ranges") { FeatureChoices(StatsTimeRange.entries, state.selectedRange, viewModel::setTimeRange) { it.label } }
-        item("sections") {
+    LazyVerticalGrid(
+        GridCells.Fixed(3), Modifier.fillMaxSize().focusRestorer(),
+        horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp),
+    ) {
+        wide("title") { TvHeading("Listening stats") }
+        wide("refresh") { TvButton("Refresh", viewModel::refresh) }
+        wide("ranges") { FeatureChoices(StatsTimeRange.entries, state.selectedRange, viewModel::setTimeRange) { it.label } }
+        wide("sections") {
             FeatureChoices(listOf("Overview", "Timeline", "Rankings", "Habits", "Activity"), section, { section = it }) { it }
         }
-        if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading listening stats…") }
+        if (state.isLoading || state.isRefreshing) wide("loading") { TvMessage("Loading listening stats…") }
         when (section) {
             "Overview" -> {
                 featureStat("listening", "Listening time", state.totalListeningLabel, inspect)
@@ -184,19 +204,20 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
                 }
             }
             "Timeline" -> {
-                item("metrics") { FeatureChoices(TimelineMetric.entries, state.selectedTimelineMetric, viewModel::setTimelineMetric) { it.label } }
+                wide("metrics") { FeatureChoices(TimelineMetric.entries, state.selectedTimelineMetric, viewModel::setTimelineMetric) { it.label } }
                 featureStat("peak", "Peak", "${state.peakSegmentName} · ${state.peakSegmentDuration}", inspect)
-                state.timelineBars.forEachIndexed { index, bar ->
-                    featureStat("timeline:$index", bar.label, bar.valueLabel, inspect)
+                if (state.timelineBars.isNotEmpty()) wide("timeline") {
+                    val top = state.timelineBars.maxOf { it.value }.coerceAtLeast(0.001f)
+                    TvBars(state.timelineBars.map { TvBar(it.label, it.valueLabel, it.value / top, it.isPeak) })
                 }
             }
             "Rankings" -> {
-                item("categories") { FeatureChoices(CategoryFilter.entries, state.selectedCategory, viewModel::setCategory) { it.label } }
+                wide("categories") { FeatureChoices(CategoryFilter.entries, state.selectedCategory, viewModel::setCategory) { it.label } }
                 state.categoryItems.forEachIndexed { index, ranked ->
                     featureStat("category:$index", "${ranked.rank}. ${ranked.title}", "${ranked.subtitle} · ${ranked.durationLabel}", inspect)
                 }
-                item("tracks_title") { TvHeading("Tracks in this period") }
-                itemsIndexed(state.tracksInRange, key = { index, track -> "rank:$index:${track.title}:${track.artist}" }) { _, track ->
+                wide("tracks_title") { TvHeading("Tracks in this period") }
+                itemsIndexed(state.tracksInRange, span = { _, _ -> GridItemSpan(maxLineSpan) }, key = { index, track -> "rank:$index:${track.title}:${track.artist}" }) { _, track ->
                     val playable = PlayableTrack(track.title, track.artist, artworkUrl = track.artworkUrl)
                     TvTrackRow(track.title, "${track.artist} · ${track.playCount} plays · ${track.durationLabel}", track.artworkUrl, {
                         player.play(playable)
@@ -223,11 +244,11 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
                 }
             }
             "Activity" -> {
-                item("hourly_title") { TvHeading("Hourly rhythm") }
-                state.hourlyRhythm.forEach { hour ->
-                    featureStat("hour:${hour.hour}", "${hour.label}:00", "${hour.count} plays${if (hour.isPeak) " · Peak" else ""}", inspect)
+                wide("hourly_title") { TvHeading("Hourly rhythm") }
+                if (state.hourlyRhythm.isNotEmpty()) wide("hourly") {
+                    TvBars(state.hourlyRhythm.map { TvBar(it.label, "${it.count} plays", it.fraction, it.isPeak) })
                 }
-                item("daily_title") { TvHeading("Listening activity") }
+                wide("daily_title") { TvHeading("Listening activity") }
                 state.activityHeatmap.forEach { day -> featureStat("day:${day.dateString}", day.dateString, day.durationLabel, inspect) }
             }
         }
@@ -235,8 +256,67 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
     metricDetail?.let { TvNoticeDialog(it) { metricDetail = null } }
 }
 
-private fun LazyListScope.featureStat(key: String, title: String, value: String, inspect: (String) -> Unit) {
-    item(key) { TvButton("$title · $value", { inspect("$title\n$value") }, Modifier.fillMaxWidth()) }
+private fun LazyGridScope.wide(key: String, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
+
+private fun LazyGridScope.featureStat(key: String, title: String, value: String, inspect: (String) -> Unit) {
+    item(key = key) { TvStatTile(title, value) { inspect("$title\n$value") } }
+}
+
+/** The figure large, the rest of [value] (after its first " · ") small. */
+@Composable
+internal fun TvStatTile(title: String, value: String, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    TvAction(title, onClick, Modifier.fillMaxWidth().height(116.dp), focusScale = 1.03f, color = colors.surfaceContainerLow) { focused ->
+        val soft = if (focused) colors.onPrimary else colors.onSurfaceVariant
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.labelLarge, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                value.substringBefore(" · "), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
+                color = if (focused) colors.onPrimary else colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(value.substringAfter(" · ", ""), style = MaterialTheme.typography.bodySmall, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+internal class TvBar(val label: String, val value: String, val fraction: Float, val peak: Boolean)
+
+/** A bar per entry. The remote moves along the bars and the focused one says its value. */
+@Composable
+internal fun TvBars(bars: List<TvBar>) {
+    val colors = MaterialTheme.colorScheme
+    var shown by remember(bars) { mutableIntStateOf(bars.indexOfFirst { it.peak }.coerceAtLeast(0)) }
+    Column(Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(20.dp)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        bars.getOrNull(shown)?.let { Text("${it.label} · ${it.value}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+        Row(Modifier.fillMaxWidth().height(170.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            bars.forEachIndexed { index, bar ->
+                TvAction(
+                    "bar:$index", { shown = index },
+                    Modifier.weight(1f).fillMaxHeight().onFocusChanged { if (it.isFocused) shown = index }.semantics { contentDescription = "${bar.label}: ${bar.value}" },
+                    shape = RoundedCornerShape(8.dp), focusScale = 1f, color = Color.Transparent,
+                    focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface,
+                ) { focused ->
+                    Box(Modifier.fillMaxSize().padding(horizontal = 3.dp), contentAlignment = Alignment.BottomCenter) {
+                        Box(
+                            Modifier.fillMaxWidth().fillMaxHeight(bar.fraction.coerceIn(0.02f, 1f))
+                                .background(if (focused || bar.peak) colors.primary else colors.primary.copy(alpha = 0.4f), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
+                        )
+                    }
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            // Too many labels do not fit under their bars: name every third one.
+            val step = if (bars.size > 12) 3 else 1
+            bars.forEachIndexed { index, bar ->
+                Text(
+                    if (index % step == 0) bar.label else "", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible,
+                )
+            }
+        }
+    }
 }
 
 private fun LazyListScope.featureTracks(tracks: List<GeneratedTrack>, prefix: String, play: (Int) -> Unit) {

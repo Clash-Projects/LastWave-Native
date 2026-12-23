@@ -112,6 +112,11 @@ private fun TvPlayerMore(
     val state by stable.collectAsStateWithLifecycle(initialValue = viewModel.fullPlayerState.value)
     val preferences by viewModel.settings.collectAsStateWithLifecycle()
     val wide = Modifier.fillMaxWidth()
+    var pick by remember { mutableStateOf<Pair<String, List<TvOption>>?>(null) }
+    pick?.let { (title, options) ->
+        TvOptionsDialog(title, options) { pick = null }
+        return
+    }
     TvPlayerDialog("Player options", onDismiss) {
         item { TvButton("Song options", { open(TvPlayerPanelDialog.SONG) }, wide, Icons.Rounded.MoreHoriz) }
         item { TvButton("Add to playlist", { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
@@ -120,16 +125,18 @@ private fun TvPlayerMore(
         item { TvButton("Cast", { open(TvPlayerPanelDialog.CAST) }, wide, Icons.Rounded.Cast) }
         item { TvButton("Automix", { onDismiss(); onNavigate("tv_automix") }, wide, Icons.Rounded.GraphicEq) }
         item { TvButton("Audio settings", { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
-        item { TvButton(state.sleepTimerRemainingMs?.let { "Sleep in ${tvTime(it)}" } ?: "Sleep timer: Off", player::cycleSleepTimer, wide, Icons.Rounded.Bedtime) }
-        if (state.sleepTimerRemainingMs != null) item { TvButton("Cancel sleep timer", { player.setSleepTimerMinutes(0) }, wide, Icons.Rounded.Bedtime) }
+        item { TvButton(state.sleepTimerRemainingMs?.let { "Sleep in ${tvTime(it)}" } ?: "Sleep timer: Off", {
+            pick = "Sleep timer" to listOf(0, 15, 30, 45, 60, 90).map { minutes ->
+                TvOption(if (minutes == 0) "Off" else "$minutes minutes", minutes == 0 && state.sleepTimerRemainingMs == null) { player.setSleepTimerMinutes(minutes) }
+            }
+        }, wide, Icons.Rounded.Bedtime) }
         item { TvButton("Volume up · ${(state.appVolume * 100).toInt()}%", { player.setAppVolume(state.appVolume + 0.1f) }, wide, Icons.AutoMirrored.Rounded.VolumeUp) }
         item { TvButton("Volume down", { player.setAppVolume(state.appVolume - 0.1f) }, wide, Icons.AutoMirrored.Rounded.VolumeDown) }
         item { TvButton("Speed: ${state.speed}×", {
-            val speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
-            player.setSpeed(speeds.firstOrNull { it > state.speed } ?: speeds.first())
+            pick = "Speed" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
         }, wide, Icons.Rounded.Speed) }
         item { TvButton("Pitch: ${"%.1f".format(state.pitch)}×", {
-            player.setPitch(if (state.pitch >= 1.5f) 0.5f else (state.pitch + 0.1f).coerceAtMost(1.5f))
+            pick = "Pitch" to (5..15).map { it / 10f }.map { TvOption("$it×", kotlin.math.abs(it - state.pitch) < 0.05f) { player.setPitch(it) } }
         }, wide, Icons.Rounded.Tune) }
         item { TvButton("Reset speed and pitch", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
     }

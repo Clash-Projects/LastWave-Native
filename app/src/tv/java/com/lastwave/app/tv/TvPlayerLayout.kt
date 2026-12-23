@@ -57,6 +57,40 @@ internal enum class TvControl { LIKE, SHUFFLE, PREVIOUS, PLAY, NEXT, REPEAT, LYR
 private const val CONTROLS_HIDE_MS = 7_000L
 private const val SEEK_STEP_MS = 10_000L
 
+/** Fades controls out after a while without a key press. */
+internal class TvAutoHide {
+    var visible by mutableStateOf(true)
+    var keyPresses by mutableIntStateOf(0)
+        private set
+    private var waking = false
+
+    fun onKey(event: androidx.compose.ui.input.key.KeyEvent): Boolean {
+        val navigation = event.key in listOf(
+            Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.DirectionCenter, Key.Enter,
+        )
+        return when {
+            !navigation -> false
+            // The press that brings the controls back must not also press one of them.
+            event.type == KeyEventType.KeyDown && (!visible || waking) -> { waking = true; keyPresses++; true }
+            event.type == KeyEventType.KeyUp && waking -> { waking = false; true }
+            else -> { keyPresses++; false }
+        }
+    }
+}
+
+@Composable
+internal fun rememberTvAutoHide(active: Boolean): TvAutoHide {
+    val state = remember { TvAutoHide() }
+    LaunchedEffect(state.keyPresses, active) {
+        state.visible = true
+        if (active) {
+            delay(CONTROLS_HIDE_MS)
+            state.visible = false
+        }
+    }
+    return state
+}
+
 /** The full-screen player: cover and song on the left, lyrics or queue beside it, controls below. */
 @Composable
 internal fun TvPlayerLayout(
@@ -73,34 +107,14 @@ internal fun TvPlayerLayout(
     val colors = MaterialTheme.colorScheme
     val cover = rememberTvCover(track)
     val play = remember { FocusRequester() }
-    var keyPresses by remember { mutableIntStateOf(0) }
-    var visible by remember { mutableStateOf(true) }
     var controlsFocused by remember { mutableStateOf(false) }
-    var waking by remember { mutableStateOf(false) }
-    LaunchedEffect(keyPresses, state.isPlaying, controlsFocused) {
-        visible = true
-        if (state.isPlaying && controlsFocused) {
-            delay(CONTROLS_HIDE_MS)
-            visible = false
-        }
-    }
+    val autoHide = rememberTvAutoHide(state.isPlaying && controlsFocused)
     LaunchedEffect(track != null, panel == TvPanel.QUEUE) {
         if (track != null && panel != TvPanel.QUEUE) play.requestFocus()
     }
-    val controlsAlpha by animateFloatAsState(if (visible) 1f else 0f, label = "tvControls")
+    val controlsAlpha by animateFloatAsState(if (autoHide.visible) 1f else 0f, label = "tvControls")
     Box(
-        Modifier.fillMaxSize().onPreviewKeyEvent { event ->
-            val navigation = event.key in listOf(
-                Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight, Key.DirectionCenter, Key.Enter,
-            )
-            when {
-                !navigation -> false
-                // The press that brings the controls back must not also press one of them.
-                event.type == KeyEventType.KeyDown && (!visible || waking) -> { waking = true; keyPresses++; true }
-                event.type == KeyEventType.KeyUp && waking -> { waking = false; true }
-                else -> { keyPresses++; false }
-            }
-        },
+        Modifier.fillMaxSize().onPreviewKeyEvent(autoHide::onKey),
     ) {
         TvBackdrop(cover, strength = 0.75f)
         if (track == null) {

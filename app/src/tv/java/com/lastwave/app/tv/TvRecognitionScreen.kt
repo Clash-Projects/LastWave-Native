@@ -1,5 +1,26 @@
 package com.lastwave.app.tv
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.Tv
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.background
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -10,7 +31,6 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -52,26 +72,52 @@ internal fun TvRecognitionScreen(viewModel: MusicRecognitionViewModel = hiltView
     DisposableEffect(viewModel) { onDispose { viewModel.dismiss(context) } }
     val busy = state == RecognitionState.Listening || state == RecognitionState.Identifying
     BackHandler(busy) { viewModel.dismiss(context) }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(16.dp)) {
-        item { TvHeading("Identify music") }
-        if (busy) {
-            item { TvMessage(if (state == RecognitionState.Listening) "Listening…" else "Identifying…") }
-            item { TvButton("Cancel", { viewModel.dismiss(context) }) }
-        } else {
-            if (hasMic) item { TvButton("Listen with microphone", { start(false) }) }
-            else item { TvMessage("This TV has no microphone. A remote microphone is managed by Google Assistant and may not be available for recording.") }
-            if (Build.VERSION.SDK_INT >= 29) item { TvButton("Identify device audio", { start(true) }) }
+    val found = state as? RecognitionState.Found
+    TvRecognitionLayout(
+        status = when (val current = state) {
+            RecognitionState.Listening -> "Listening…"
+            RecognitionState.Identifying -> "Identifying…"
+            is RecognitionState.Found -> if (current.isResolving) "Opening song…" else current.error?.let { "This song could not be opened. Check your connection and try again." }
+            is RecognitionState.Failed -> "Recognition: ${current.error.name.tvLabel()}. Try again or use Search."
+            else -> notice ?: if (hasMic) null else "This TV has no microphone that apps can record from. You can still identify what this TV is playing."
+        },
+        busy = busy,
+        title = found?.song?.title, artist = found?.song?.artist, cover = found?.song?.coverUrl,
+        onPlay = { found?.let { viewModel.playSong(it.song) } },
+        onCancel = { viewModel.dismiss(context) },
+        onListen = if (hasMic) ({ start(false) }) else null,
+        onDeviceAudio = if (Build.VERSION.SDK_INT >= 29) ({ start(true) }) else null,
+    )
+}
+
+/** One thing in the middle: the microphone, or the song it found. */
+@Composable
+internal fun TvRecognitionLayout(
+    status: String?,
+    busy: Boolean,
+    title: String?,
+    artist: String?,
+    cover: String?,
+    onPlay: () -> Unit,
+    onCancel: () -> Unit,
+    onListen: (() -> Unit)?,
+    onDeviceAudio: (() -> Unit)?,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().padding(bottom = 27.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
+        if (title != null) TvArtwork(cover, Modifier.size(220.dp), RoundedCornerShape(16.dp), sizePx = 600)
+        else Box(Modifier.size(168.dp).background(if (busy) colors.primary else colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Mic, contentDescription = null, Modifier.size(72.dp), tint = if (busy) colors.onPrimary else colors.onPrimaryContainer)
         }
-        when (val current = state) {
-            is RecognitionState.Found -> {
-                if (current.isResolving) item { TvMessage("Opening song…") }
-                if (current.error != null) item { TvMessage("This song could not be opened. Check your connection and try again.") }
-                item { TvTrackRow(current.song.title, current.song.artist, current.song.coverUrl, { viewModel.playSong(current.song) }) }
-                item { TvButton("Play this song", { viewModel.playSong(current.song) }) }
+        Text(title ?: "Identify music", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(status ?: artist ?: "Find the name of a song playing near you or on this TV.", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+        Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (busy) TvButton("Cancel", onCancel, icon = Icons.Rounded.Close)
+            else {
+                if (title != null) TvButton("Play this song", onPlay, icon = Icons.Rounded.PlayArrow, selected = true)
+                if (onListen != null) TvButton("Listen with microphone", onListen, icon = Icons.Rounded.Mic)
+                if (onDeviceAudio != null) TvButton("Identify this TV's sound", onDeviceAudio, icon = Icons.Rounded.Tv)
             }
-            is RecognitionState.Failed -> item { TvMessage("Recognition: ${current.error.name.lowercase().replace('_', ' ')}. Try again or use Search.") }
-            else -> Unit
         }
-        notice?.let { item { TvMessage(it) } }
     }
 }

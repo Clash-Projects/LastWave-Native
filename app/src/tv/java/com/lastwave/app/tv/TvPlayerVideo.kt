@@ -1,16 +1,33 @@
 package com.lastwave.app.tv
 
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.Alignment
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Replay10
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -38,7 +55,6 @@ import com.lastwave.app.ui.player.VideoPickerUiState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-@OptIn(ExperimentalLayoutApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 internal fun TvPlayerVideoDialog(
@@ -53,7 +69,7 @@ internal fun TvPlayerVideoDialog(
     val video by viewModel.uiState.collectAsStateWithLifecycle()
     val chrome by player.listPlaybackState.collectAsStateWithLifecycle()
     var quality by remember { mutableStateOf(false) }
-    val close = remember { FocusRequester() }
+    val play = remember { FocusRequester() }
     LaunchedEffect(shown) {
         viewModel.setVideoActive(true)
         viewModel.loadVideo(shown.title, shown.artist, shown.videoId, shown.durationMs)
@@ -62,33 +78,41 @@ internal fun TvPlayerVideoDialog(
         onDispose { viewModel.setVideoActive(false); viewModel.player.playWhenReady = false }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(Modifier.fillMaxSize()) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(shown.title, style = MaterialTheme.typography.titleLarge, maxLines = 1)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvButton("Close video", onDismiss, Modifier.focusRequester(close))
-                    TvButton(if (chrome.isPlaying) "Pause" else "Play", player::togglePlayPause)
-                    TvButton("Rewind 10s", { seekRelative(player, -10_000L) })
-                    TvButton("Forward 10s", { seekRelative(player, 10_000L) })
-                    TvButton("Quality", { quality = true })
-                    TvButton("Choose music video", { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) })
-                }
-                if (video is SyncedVideoUiState.Error) {
-                    TvMessage((video as SyncedVideoUiState.Error).message) {
-                        viewModel.retry(shown.title, shown.artist, shown.videoId, shown.durationMs)
-                    }
-                } else {
-                    // Native video keeps its muted renderer, stream headers, decoder fallback and audio-clock sync.
-                    // Remote controls stay visible above it; embedded touch controls do not acquire remote focus.
-                    SyncedCoverVideoPlayer(
-                        shown, player, onCloseVideo = onDismiss,
-                        modifier = Modifier.weight(1f).fillMaxWidth().focusProperties { canFocus = false },
-                        viewModel = viewModel,
-                    )
+        val failure = video as? SyncedVideoUiState.Error
+        val autoHide = rememberTvAutoHide(chrome.isPlaying && failure == null)
+        val controlsAlpha by animateFloatAsState(if (autoHide.visible) 1f else 0f, label = "tvVideoControls")
+        Box(Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent(autoHide::onKey)) {
+            if (failure != null) Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
+                TvMessage(failure.message) { viewModel.retry(shown.title, shown.artist, shown.videoId, shown.durationMs) }
+            } else {
+                // Native video keeps its muted renderer, stream headers, decoder fallback and audio-clock sync.
+                // The remote's controls sit over it; its own touch controls never take the focus.
+                SyncedCoverVideoPlayer(
+                    shown, player, onCloseVideo = onDismiss,
+                    modifier = Modifier.fillMaxSize().focusProperties { canFocus = false },
+                    viewModel = viewModel,
+                )
+            }
+            Column(
+                Modifier.align(Alignment.BottomStart).fillMaxWidth().graphicsLayer { alpha = controlsAlpha }
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.85f))))
+                    .padding(start = 48.dp, end = 48.dp, top = 64.dp, bottom = 27.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(shown.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(shown.artist, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TvIconButton(if (chrome.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (chrome.isPlaying) "Pause" else "Play", player::togglePlayPause, Modifier.focusRequester(play), filled = true)
+                    TvIconButton(Icons.Rounded.Replay10, "Back 10 seconds", { seekRelative(player, -10_000L) }, filled = true)
+                    TvIconButton(Icons.Rounded.Forward10, "Forward 10 seconds", { seekRelative(player, 10_000L) }, filled = true)
+                    Spacer(Modifier.weight(1f))
+                    TvButton("Quality", { quality = true }, icon = Icons.Rounded.HighQuality)
+                    TvButton("Choose video", { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) }, icon = Icons.Rounded.VideoLibrary)
+                    TvButton("Close", onDismiss, icon = Icons.Rounded.Close)
                 }
             }
         }
-        LaunchedEffect(Unit) { close.requestFocus() }
+        LaunchedEffect(Unit) { play.requestFocus() }
     }
     if (quality) TvPlayerDialog("Video quality", { quality = false }) {
         item { TvButton("Auto", { viewModel.selectQuality(null); quality = false }, Modifier.fillMaxWidth()) }

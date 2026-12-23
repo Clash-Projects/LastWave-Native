@@ -1,5 +1,6 @@
 package com.lastwave.app.tv
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -67,6 +68,9 @@ internal val LocalTvFocusMemory = staticCompositionLocalOf { TvFocusMemory() }
 
 /** True once the viewer has moved to the side menu, so a loading page must not take the focus back. */
 internal val LocalTvMenuInUse = staticCompositionLocalOf { { false } }
+
+/** The song in the player, so lists can mark it. */
+internal val LocalTvPlaying = compositionLocalOf<PlayableTrack?> { null }
 
 /** Text sizes for reading from the sofa. */
 @Composable
@@ -369,6 +373,8 @@ fun TvTrackRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
+    val current = LocalTvPlaying.current
+    val marked = playing || (track != null && current != null && track.title == current.title && track.artist == current.artist)
     var options by remember { mutableStateOf(false) }
     val hold = onHold ?: track?.let { { options = true } }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -382,7 +388,7 @@ fun TvTrackRow(
                 Column(Modifier.weight(1f)) {
                     Text(
                         title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, color = if (playing) colors.primary else colors.onSurface,
+                        overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
                     )
                     if (!subtitle.isNullOrBlank()) Text(
                         subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,

@@ -308,11 +308,27 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
         item("title") { TvHeading(if (state.isConnected) state.roomName.ifBlank { "Jam · ${state.roomCode}" } else "Listen together") }
         state.errorMessage?.let { error -> item("error") { TvMessage(error) } }
         if (!state.isConnected) {
-            item("name") { OutlinedTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true) }
             if (state.isConnecting) item("connecting") {
                 TvMessage("Connecting…")
                 TvButton("Cancel", viewModel::leaveSession)
             } else {
+                item("stations") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Live now", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            JamStations.forEach { station ->
+                                TvAction(station.title, { viewModel.joinJamSession(station.code) }, Modifier.weight(1f).height(104.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                                    Column(Modifier.fillMaxSize().padding(18.dp)) {
+                                        Text(station.title, style = MaterialTheme.typography.titleLarge)
+                                        Text("${counts[station.code] ?: 0} listening", style = MaterialTheme.typography.bodyMedium)
+                                    }
+                                }
+                            }
+                        }
+                        Text("Your own room", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
+                    }
+                }
+                item("name") { OutlinedTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true) }
                 item("code") { OutlinedTextField(roomInput, { roomInput = it }, Modifier.fillMaxWidth(), label = { Text("Room code or invite link") }, singleLine = true) }
                 item("join") { TvButton("Join room", {
                     val code = parseJamCode(roomInput)
@@ -321,8 +337,6 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                 }) }
                 item("modes") { ManagementChoices(modes, state.roomMode, viewModel::setPendingRoomMode) { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" } }
                 item("create") { TvButton("Create room", { viewModel.startJamSession() }) }
-                item("stations") { TvHeading("Live stations") }
-                items(JamStations, key = { it.code }) { station -> TvButton("${station.title} · ${counts[station.code] ?: 0} listening", { viewModel.joinJamSession(station.code) }, Modifier.fillMaxWidth()) }
             }
             item("server") { OutlinedTextField(server, { server = it }, Modifier.fillMaxWidth(), label = { Text("Jam server URL") }, singleLine = true) }
             item("server_actions") { ManagementActions("Save server" to { viewModel.setCustomServerUrl(server) }, "Reset server" to viewModel::resetServerUrl) }

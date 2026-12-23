@@ -191,12 +191,9 @@ fun TvLocalMusicScreen(
                 if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a music folder or enable auto scan.") }
                 itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
                     val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
-                    TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}", track.artworkUrl,
+                    TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}${if (track.url in selection) " · Selected" else ""}", track.artworkUrl,
                         { if (selection.isEmpty()) play(index) else select(track) },
                         playing = track.url in selection, onHold = { held = track })
-                            TvButton(if (liked) "Unlike" else "Like", { viewModel.toggleOfflineLike(track) })
-                            TvTrackActionsButton(track.toPlayableTrack())
-                        })
                 }
             }
         }
