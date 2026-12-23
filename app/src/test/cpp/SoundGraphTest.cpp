@@ -67,10 +67,13 @@ SoundMove mover(SoundMover kind, std::vector<SoundParam> params, int source = 0)
     return made;
 }
 
-Sound play(SoundGraph& graph, const Sound& song) {
+/** [blend] 1 lets the song leave over its length, 2 lets it arrive. */
+Sound play(SoundGraph& graph, const Sound& song, int blend = 0) {
     Sound out{Side(song.left.size()), Side(song.left.size())};
     for (std::size_t at = 0; at < song.left.size(); at += SoundGraph::kChunk) {
         const std::size_t frames = std::min(SoundGraph::kChunk, song.left.size() - at);
+        const float along = static_cast<float>(at) / static_cast<float>(song.left.size());
+        if (blend != 0) graph.setBlend(blend == 1 ? along : 0.0F, blend == 2 ? 1.0F - along : 0.0F);
         for (std::size_t i = 0; i < frames; ++i) {
             graph.input()[0][i] = song.left[at + i];
             graph.input()[1][i] = song.right[at + i];
@@ -517,13 +520,13 @@ void chain() {
 
 
 /** Plays a program written by SoundMarketTest on something like music and says how it behaves. */
-bool tryOut(const std::string& path) {
+bool tryOut(const std::string& path, int blend = 0) {
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     std::vector<float> data(static_cast<std::size_t>(file.tellg()) / sizeof(float));
     file.seekg(0);
     file.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size() * sizeof(float)));
     SoundProgram program;
-    const std::string name = path.substr(path.find_last_of('/') + 1);
+    const std::string name = path.substr(path.find_last_of('/') + 1) + (blend == 0 ? "" : blend == 1 ? " leaving" : " arriving");
     if (const char* problem = SoundProgram::decode(data.data(), data.size(), program); problem != nullptr) {
         std::printf("FAIL  %-34s %s (cost %d)\n", name.c_str(), problem, program.cost());
         return false;
@@ -543,7 +546,7 @@ bool tryOut(const std::string& path) {
     }
     SoundGraph graph(program, kRate);
     const std::clock_t started = std::clock();
-    const Sound out = play(graph, song);
+    const Sound out = play(graph, song, blend);
     const double load = static_cast<double>(std::clock() - started) / CLOCKS_PER_SEC / 12.0;
     const double level = 20.0 * std::log10((rms(out.left, kSecond * 2, kSecond * 12) + rms(out.right, kSecond * 2, kSecond * 12) + 1.0e-9) /
         (rms(song.left, kSecond * 2, kSecond * 12) + rms(song.right, kSecond * 2, kSecond * 12)));
@@ -553,7 +556,11 @@ bool tryOut(const std::string& path) {
     const bool fine = level > -14.0 && level < 5.0 && peak < 4.0F;
     std::printf("%s  %-34s %+5.1f dB  peak %.2f  cpu %4.1f%%  cost %d  blocks %zu  movers %zu\n", fine ? "ok  " : "ODD ", name.c_str(), level,
         static_cast<double>(peak), load * 100.0, program.cost(), program.nodes.size(), program.movers.size());
-    return fine;
+    const bool blends = std::any_of(program.movers.begin(), program.movers.end(),
+        [](const SoundMove& mover) { return mover.mover == static_cast<int>(SoundMover::kBlend); });
+    if (blend != 0 || !blends) return fine;
+    const bool leaves = tryOut(path, 1);
+    return tryOut(path, 2) && leaves && fine;
 }
 
 }  // namespace
