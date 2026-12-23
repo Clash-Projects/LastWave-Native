@@ -878,14 +878,23 @@ internal suspend fun InnerTubeMusicApi.fetchLikedSongsResultImpl(
         )
     }
     val startedAt = SystemClock.elapsedRealtime()
-    val result = fetchPlaylistInternal(
-        playlistIdOrUrl = "LM",
-        maxTracks = maxTracks,
-        progressive = progressive,
-        account = account,
-        strictAuthForLiked = true,
-        onPageLoaded = onPageLoaded,
-    )
+    val result = when (
+        val raw = fetchPlaylistInternal(
+            playlistIdOrUrl = "LM",
+            maxTracks = maxTracks,
+            progressive = progressive,
+            account = account,
+            strictAuthForLiked = true,
+            onPageLoaded = onPageLoaded,
+        )
+    ) {
+        is YtFetchResult.Success -> if (raw.data.tracks.isEmpty()) {
+            YtFetchResult.Empty("No liked songs found on this YouTube Music channel.")
+        } else {
+            raw
+        }
+        else -> raw
+    }
     val (status, outcome, count) = when (result) {
         is YtFetchResult.Success -> Triple(200, "success", result.data.tracks.size)
         is YtFetchResult.Empty -> Triple(200, "empty", 0)

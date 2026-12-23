@@ -505,4 +505,171 @@ class YtMusicAccountSyncTest {
         assertThat(detail?.tracks.orEmpty()).isEmpty()
         coVerify(exactly = 0) { playlistRepo.getLikedSongs() }
     }
+
+    @Test
+    fun libraryManagerColdRestartPreservesMatchingDiskCacheAndWipesOnSwitch() = runTest {
+        val context = RuntimeEnvironment.getApplication()
+        val channelA = testAccount(name = "Channel A", handle = "@a", pageId = "100")
+        val channelB = testAccount(name = "Channel B", handle = "@b", pageId = "200")
+        val cacheDir = java.io.File(context.cacheDir, "yt_remote_playlists").apply { mkdirs() }
+        val detailFile = java.io.File(cacheDir, "-42.json")
+        detailFile.writeText(
+            """{"id":-42,"title":"Saved Mix","subtitle":"YouTube Music • Connected account","remotePlaylistId":"PL_A","tracks":[{"name":"Cached Song","artist":"Cached Artist","url":"https://music.youtube.com/watch?v=cache000001"}],"playlistContentVersion":3,"accountScopeKey":"${channelA.channelScopeKey()}"}""",
+        )
+
+        val connectionFlow = MutableStateFlow(channelA)
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { auth.connection } returns connectionFlow
+        coEvery { auth.awaitLoadedConnection() } returns channelA
+        val prefs = mockk<YtMusicPreferences>(relaxed = true)
+        every { prefs.hiddenLibraryPlaylistIds } returns MutableStateFlow(emptySet())
+        every { prefs.pinnedLibraryPlaylistIds } returns MutableStateFlow(emptySet())
+        every { prefs.playlistMappings } returns MutableStateFlow(emptyMap())
+        coEvery { prefs.cachedLibraryPlaylists(any()) } returns emptyList()
+        val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
+        val finishedA = CompletableDeferred<Unit>()
+        val finishedB = CompletableDeferred<Unit>()
+        coEvery { innerTube.fetchLibraryPlaylists() } coAnswers {
+            emptyList<YouTubePlaylistSummary>().also {
+                when (connectionFlow.value) {
+                    channelA -> finishedA.complete(Unit)
+                    channelB -> finishedB.complete(Unit)
+                }
+            }
+        }
+        val playlistRepo = mockk<PlaylistRepository>(relaxed = true)
+        every { playlistRepo.playlists } returns MutableStateFlow(emptyList())
+
+        YtMusicLibraryManager(
+            context = context,
+            auth = auth,
+            preferences = prefs,
+            innerTube = innerTube,
+            importManager = mockk<PlaylistImportManager>(relaxed = true),
+            playlistRepository = playlistRepo,
+            applicationScope = backgroundScope,
+        )
+        advanceUntilIdle()
+        finishedA.await()
+        // Same-account cold restart must NOT wipe matching cached playlist detail files.
+        assertThat(detailFile.exists()).isTrue()
+
+        // Switching to a different brand channel MUST wipe outgoing disk cache.
+        connectionFlow.value = channelB
+        finishedB.await()
+        assertThat(detailFile.exists()).isFalse()
+    }
+
+    @Test
+    fun fetchPlaylistPreservesMetadataForEmptyNamedPlaylist() = runTest {
+        val account = testAccount()
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { auth.connection } returns MutableStateFlow(account)
+        val api = realApi(auth)
+
+        coEvery { api.browseRoot(any(), authenticated = true, any(), any(), any()) } returns json(
+            """{"header":{"musicDetailHeaderRenderer":{
+                "title":{"runs":[{"text":"Road Trip"}]},
+                "subtitle":{"runs":[{"text":"Test Author"}]},
+                "thumbnail":{"musicThumbnailRenderer":{"thumbnail":{"thumbnails":[{"url":"https://example.com/trip.jpg"}]}}},
+                "secondSubtitle":{"runs":[{"text":"0 songs"}]}
+            }},"contents":{}}""",
+        )
+
+        val result = api.fetchPlaylist("PL_EMPTY_001")
+        assertThat(result).isNotNull()
+        assertThat(result?.title).isEqualTo("Road Trip")
+        assertThat(result?.author).isEqualTo("Test Author")
+        assertThat(result?.artworkUrl).isEqualTo("https://example.com/trip.jpg")
+        assertThat(result?.tracks).isEmpty()
+        assertThat(result?.isComplete).isTrue()
+    }
+
+    @Test
+    fun fetchPlaylistAdoptsRefreshedCookiesForSameChannelAcrossContinuationPages() = runTest {
+        val oldAccount = testAccount(name = "Channel A", pageId = "100")
+        val refreshedAccount = oldAccount.copy(cookies = mapOf("SAPISID" to "rotated_sap", "SID" to "rotated_sid"))
+        val connectionFlow = MutableStateFlow(oldAccount)
+        val auth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { auth.connection } returns connectionFlow
+        val api = realApi(auth)
+
+        coEvery { api.browseRoot(any(), authenticated = true, any(), eq(oldAccount), any()) } coAnswers {
+            // Simulate cookie refresh occurring during page 1 fetch before continuation page 2 runs.
+            connectionFlow.value = refreshedAccount
+            json(
+                """{"header":{"musicDetailHeaderRenderer":{"title":{"runs":[{"text":"Long List"}]}}},
+                    "contents":{"musicPlaylistShelfRenderer":{
+                        "contents":[{"musicResponsiveListItemRenderer":{
+                            "playlistItemData":{"videoId":"vid00000001"},
+                            "flexColumns":[
+                                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song 1"}]}}},
+                                {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist 1"}]}}}
+                            ]
+                        }}],
+                        "continuations":[{"nextContinuationData":{"continuation":"page_2_token"}}]
+                    }}}""",
+            )
+        }
+        coEvery { api.browseContinuation("page_2_token", authenticated = true, account = any()) } coAnswers {
+            val passedAccount = thirdArg<YtConnection?>()
+            assertThat(passedAccount).isEqualTo(refreshedAccount)
+            json(
+                """{"continuationContents":{"musicPlaylistShelfContinuation":{
+                    "contents":[{"musicResponsiveListItemRenderer":{
+                        "playlistItemData":{"videoId":"vid00000002"},
+                        "flexColumns":[
+                            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Song 2"}]}}},
+                            {"musicResponsiveListItemFlexColumnRenderer":{"text":{"runs":[{"text":"Artist 2"}]}}}
+                        ]
+                    }}]
+                }}}""",
+            )
+        }
+        val result = api.fetchPlaylistInternal(
+            playlistIdOrUrl = "LM",
+            account = oldAccount,
+            strictAuthForLiked = true,
+        )
+        assertThat(result).isInstanceOf(YtFetchResult.Success::class.java)
+        val tracks = (result as YtFetchResult.Success).data.tracks
+        assertThat(tracks.map { it.videoId }).containsExactly("vid00000001", "vid00000002").inOrder()
+    }
+
+    @Test
+    fun feedRepositoryMatchesYtAccountCacheEvenWithLastFmUsernameAndGuestStartupPreservesFeed() = runTest {
+        val channelA = testAccount(name = "Channel A", handle = "@a", pageId = "100")
+        val channelB = testAccount(name = "Channel B", handle = "@b", pageId = "200")
+        val connectionFlow = MutableStateFlow(channelA)
+        val ytAuth = mockk<YtMusicAuthManager>(relaxed = true)
+        every { ytAuth.connection } returns connectionFlow
+        coEvery { ytAuth.awaitLoadedConnection() } answers { connectionFlow.value }
+
+        val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
+        val settings = mockk<SettingsPreferences>(relaxed = true)
+        every { settings.settings } returns MutableStateFlow(MiscSettings(podcastsEnabled = false))
+        coEvery { innerTube.fetchHomePage() } returns HomePage()
+        coEvery { innerTube.fetchTasteSignals(any(), any(), any()) } returns YtMusicTasteSignals(
+            recentTracks = listOf(YouTubeMusicTrack("hist0000001", "History Song", "History Artist")),
+            likedTracks = listOf(YouTubeMusicTrack("like0000001", "Liked Song", "Liked Artist")),
+        )
+
+        val repo = FeedRepository(
+            innerTube = innerTube,
+            recommendationRepository = mockk<RecommendationRepository>(relaxed = true),
+            homeRepository = mockk<HomeRepository>(relaxed = true),
+            tasteProfileProvider = mockk<TasteProfileProvider>(relaxed = true),
+            ytAuth = ytAuth,
+            playlistRepository = mockk<PlaylistRepository>(relaxed = true),
+            podcastRepository = mockk<PodcastRepository>(relaxed = true),
+            settingsPreferences = settings,
+            context = RuntimeEnvironment.getApplication(),
+        )
+
+        repo.loadFeed("lastfm_user")
+        val ytOnlyCached = repo.getCachedFeedForYtAccount(channelA)
+        assertThat(ytOnlyCached?.ytLikedSongs?.map { it.videoId }).containsExactly("like0000001")
+        assertThat(repo.getCachedFeedForYtAccount(channelB)).isNull()
+        assertThat(repo.getCachedFeedForYtAccount(YtConnection.DISCONNECTED)).isNull()
+    }
 }

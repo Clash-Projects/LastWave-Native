@@ -172,6 +172,17 @@ class FeedRepository @Inject constructor(
         runCatching { diskFile.delete() }
     }
 
+    /** Returns cached feed data matching the connected YouTube account/channel regardless of Last.fm username. */
+    suspend fun getCachedFeedForYtAccount(connection: YtConnection): FeedData? {
+        if (!connection.isConnected) return null
+        val scopeKey = connection.accountScopeKey()
+        cached?.takeIf { it.second.ytAccountScopeKey == scopeKey }?.second?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
+                ?.takeIf { it.feed.ytAccountScopeKey == scopeKey && it.account.endsWith("|$scopeKey") }?.feed
+        }
+    }
+
     /**
      * The in-memory feed, else the last one saved to disk. Without the disk copy every cold
      * start showed skeletons until the whole Home load finished (20-35 s on a weak connection).

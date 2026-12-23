@@ -362,8 +362,16 @@ class InnerTubeMusicApi @Inject constructor(
                         "Couldn't read tracks from YouTube Music.",
                     )
                 }
-                return@withContext YtFetchResult.Empty(
-                    if (isLiked) "No liked songs found on this YouTube Music channel." else "This playlist is empty.",
+                return@withContext YtFetchResult.Success(
+                    YouTubePlaylistResult(
+                        id = rawId,
+                        title = title.orEmpty(),
+                        author = author,
+                        artworkUrl = artworkUrl,
+                        trackCount = 0,
+                        tracks = emptyList(),
+                        isComplete = true,
+                    ),
                 )
             }
             val topKeys = (root as? JsonObject)?.keys?.take(8)?.joinToString(",").orEmpty()
@@ -391,6 +399,7 @@ class InnerTubeMusicApi @Inject constructor(
         if ((trackLimit != null || progressive) && songs.isNotEmpty()) {
             onPageLoaded?.invoke(songs.toList())
         }
+        var activeAccount = account
         val seenTokens = mutableSetOf<String>()
         var page = 0
         var truncated = false
@@ -404,13 +413,21 @@ class InnerTubeMusicApi @Inject constructor(
                 truncated = true
                 break
             }
+            if (authenticatedAs) {
+                val live = ytAuth.connection.value
+                if (!live.isSameChannelAs(activeAccount)) {
+                    throw kotlinx.coroutines.CancellationException("YouTube account changed")
+                }
+                // Adopt cookies refreshed by an earlier page while staying bound to the same channel.
+                activeAccount = live
+            }
             var nextPage: JsonObject? = null
             for (attempt in 1..3) {
                 try {
                     nextPage = browseContinuation(
                         currentToken,
                         authenticated = authenticatedAs,
-                        account = if (authenticatedAs) account else null,
+                        account = if (authenticatedAs) activeAccount else null,
                     )
                     break
                 } catch (cancellation: kotlinx.coroutines.CancellationException) {
@@ -480,8 +497,16 @@ class InnerTubeMusicApi @Inject constructor(
             android.util.Log.w(PLAYLIST_LOG_TAG, "playlist-no-tracks browseId=$browseId")
             val reportedCount = trackCountFromHeader(header)
             return@withContext if (header != null && (reportedCount ?: 0) == 0) {
-                YtFetchResult.Empty(
-                    if (isLiked) "No liked songs found on this YouTube Music channel." else "This playlist is empty.",
+                YtFetchResult.Success(
+                    YouTubePlaylistResult(
+                        id = rawId,
+                        title = title.orEmpty(),
+                        author = author,
+                        artworkUrl = artworkUrl,
+                        trackCount = 0,
+                        tracks = emptyList(),
+                        isComplete = true,
+                    ),
                 )
             } else {
                 YtFetchResult.Failure(
@@ -3021,10 +3046,17 @@ class InnerTubeMusicApi @Inject constructor(
             }
 
             if (authenticated) {
-                val account = activeAccount ?: YtConnection.DISCONNECTED
-                if (authenticatedAccount != null && checkAccountMatch && ytAuth.connection.value != account) {
-                    throw kotlinx.coroutines.CancellationException("YouTube account changed")
+                val expected = activeAccount ?: YtConnection.DISCONNECTED
+                if (authenticatedAccount != null && checkAccountMatch) {
+                    val live = ytAuth.connection.value
+                    if (!live.isSameChannelAs(expected)) {
+                        throw kotlinx.coroutines.CancellationException("YouTube account changed")
+                    }
+                    if (live != expected) {
+                        activeAccount = live
+                    }
                 }
+                val account = activeAccount ?: YtConnection.DISCONNECTED
                 val userCookies = ytAuth.cookieHeaderValue(account)
                 builder.header("Cookie", mergeConsentCookies(account.cookies, userCookies))
                 ytAuth.authorizationHeaderValue(origin = origin, account = account)?.let { builder.header("Authorization", it) }

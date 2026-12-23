@@ -171,11 +171,11 @@ class FeedPlaylistDetailViewModel @Inject constructor(
             }
             // Only show account-scoped YouTube caches; never substitute local likes or history.
             if (liked) {
-                val cached = feedRepository.getCachedFeed(null, account)?.ytLikedSongs.orEmpty()
+                val cached = feedRepository.getCachedFeedForYtAccount(account)?.ytLikedSongs.orEmpty()
                 if (cached.isNotEmpty()) showTracks(cached)
             }
             if (recent) {
-                val cached = feedRepository.getCachedFeed(null, account)?.ytRecentSongs.orEmpty()
+                val cached = feedRepository.getCachedFeedForYtAccount(account)?.ytRecentSongs.orEmpty()
                 if (cached.isNotEmpty()) showTracks(cached)
             }
             try {

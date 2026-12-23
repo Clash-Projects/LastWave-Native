@@ -114,7 +114,8 @@ class YtMusicLibraryManager @Inject constructor(
     private val refreshMutex = Mutex()
     /** Last library written to disk: the 60 s poll usually fetches the same one. */
     private var savedLibraryCache: List<YtCachedLibraryPlaylist>? = null
-    @Volatile private var activeChannelScopeKey: String = ""
+    /** Null before the first loaded connection so cold restart preserves matching disk caches. */
+    @Volatile private var activeChannelScopeKey: String? = null
 
     init {
         applicationScope.launch {
@@ -148,11 +149,12 @@ class YtMusicLibraryManager @Inject constructor(
     private suspend fun handleConnection(connection: YtConnection) {
         if (connection.isConnected) {
             val channelKey = connection.channelScopeKey()
-            if (activeChannelScopeKey != channelKey) {
+            val previousKey = activeChannelScopeKey
+            if (previousKey != null && previousKey != channelKey) {
                 // Switching accounts or brand channels directly must wipe outgoing data first.
                 clearAccountState()
-                activeChannelScopeKey = channelKey
             }
+            activeChannelScopeKey = channelKey
             if (_accountPlaylists.value.isEmpty()) {
                 val cached = preferences.cachedLibraryPlaylists(channelKey).map { it.toSummary() }
                 if (cached.isNotEmpty()) {
@@ -175,8 +177,10 @@ class YtMusicLibraryManager @Inject constructor(
             return
         }
 
+        if (!activeChannelScopeKey.isNullOrEmpty()) {
+            clearAccountState()
+        }
         activeChannelScopeKey = ""
-        clearAccountState()
         _libraryReady.value = true
     }
 
@@ -185,10 +189,11 @@ class YtMusicLibraryManager @Inject constructor(
             val account = auth.connection.value
             if (!account.isConnected) return@withContext
             val scopeKey = account.channelScopeKey()
-            if (activeChannelScopeKey != scopeKey) {
+            val previousKey = activeChannelScopeKey
+            if (previousKey != null && previousKey != scopeKey) {
                 clearAccountState()
-                activeChannelScopeKey = scopeKey
             }
+            activeChannelScopeKey = scopeKey
             try {
                 val fetched = innerTube.fetchLibraryPlaylists().distinctBy { it.id }
                 if (auth.connection.value.channelScopeKey() != scopeKey) return@withContext
@@ -296,7 +301,7 @@ class YtMusicLibraryManager @Inject constructor(
 
     private fun readFromDiskCache(localId: Long): SavedPlaylist? {
         val scopeKey = activeChannelScopeKey
-        if (scopeKey.isBlank()) return null
+        if (scopeKey.isNullOrBlank()) return null
         return try {
             val file = File(cacheDir, "$localId.json")
             if (!file.exists()) return null
@@ -321,7 +326,7 @@ class YtMusicLibraryManager @Inject constructor(
         }
     }
 
-    private fun writeToDiskCache(localId: Long, playlist: SavedPlaylist, scopeKey: String = activeChannelScopeKey) {
+    private fun writeToDiskCache(localId: Long, playlist: SavedPlaylist, scopeKey: String = activeChannelScopeKey.orEmpty()) {
         if (playlist.tracks.isEmpty() || scopeKey.isBlank()) return
         try {
             val file = File(cacheDir, "$localId.json")
@@ -475,7 +480,7 @@ class YtMusicLibraryManager @Inject constructor(
     private fun publishArtwork(
         remoteId: String,
         artworkUrl: String?,
-        scopeKey: String = activeChannelScopeKey,
+        scopeKey: String = activeChannelScopeKey.orEmpty(),
     ) {
         if (scopeKey.isBlank() || auth.connection.value.channelScopeKey() != scopeKey) return
         val resolvedArtwork = artworkUrl.normalizedRemoteArtwork() ?: return

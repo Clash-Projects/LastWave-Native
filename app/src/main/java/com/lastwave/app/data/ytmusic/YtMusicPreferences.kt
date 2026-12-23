@@ -80,6 +80,10 @@ data class YtConnection(
         "$connectedAtMillis|${authUserIndex?.toString().orEmpty()}|${onBehalfOfUser.orEmpty()}|$pageId|$accountName|${channelHandle.orEmpty()}"
     }
 
+    /** True when both connections refer to the same signed-in session and selected channel (ignoring cookie rotation). */
+    fun isSameChannelAs(other: YtConnection): Boolean =
+        isConnected && other.isConnected && channelScopeKey() == other.channelScopeKey()
+
     companion object {
         val DISCONNECTED = YtConnection()
     }

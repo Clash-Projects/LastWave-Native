@@ -210,6 +210,7 @@ class FeedViewModel @Inject constructor(
     private var musicSession: MusicRecommendationSession? = null
     private var requestGeneration: Long = 0L
     private var lastLoadedMillis: Long = 0L
+    private var previousYtScopeKey: String? = null
 
     init {
         loadDiscovery()
@@ -233,7 +234,11 @@ class FeedViewModel @Inject constructor(
                 loadMoreJob?.cancel()
                 requestGeneration++
                 lastLoadedMillis = 0L
-                if (!connection.isConnected) {
+                val currentScopeKey = connection.accountScopeKey()
+                val leftPreviousAccount = !previousYtScopeKey.isNullOrEmpty() &&
+                    previousYtScopeKey != currentScopeKey
+                previousYtScopeKey = currentScopeKey
+                if (leftPreviousAccount) {
                     repository.clearAccountCache()
                     tasteProfileProvider.invalidate()
                 }
