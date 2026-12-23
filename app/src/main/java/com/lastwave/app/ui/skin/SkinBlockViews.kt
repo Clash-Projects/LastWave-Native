@@ -119,8 +119,9 @@ internal fun Modifier.sizeInContainer(element: SkinElement, width: Float?, area:
     val maxWidth = if (scrolls && !room.hasBoundedWidth) maxOf(area.size.width, room.minWidth) else room.maxWidth
     val maxHeight = if (scrolls && !room.hasBoundedHeight) maxOf(area.size.height, room.minHeight) else room.maxHeight
     val size = skinSize(w, h, element.limits, density, room.copy(maxWidth = maxWidth, maxHeight = maxHeight))
-    // Inside a container nothing outgrows its room, and a cover that has to give up height stays square.
-    val widest = if (element.shrink && element.type == SkinPlayerElement.ARTWORK) minOf(maxWidth, maxHeight) else maxWidth
+    // Inside a container nothing outgrows its room, and a cover or drawing that has to give up height stays square.
+    val square = element.type == SkinPlayerElement.ARTWORK || element.type == SkinPlayerElement.SURFACE && element.height == null
+    val widest = if (element.shrink && square) minOf(maxWidth, maxHeight) else maxWidth
     val placeable = measurable.measure(
         Constraints(
             minWidth = size.minWidth.coerceAtMost(widest), maxWidth = size.maxWidth.coerceAtMost(widest),

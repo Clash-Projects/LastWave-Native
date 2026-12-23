@@ -3,51 +3,56 @@
   "id": "sample-ticket",
   "name": "Ticket",
   "author": "LastWave",
-  "version": "1.0",
+  "version": "1.1",
   "description": "Every song is a night out: the player is a ticket stub with your seat, the act and the doors time",
   "preview": "preview.png",
 
   "theme": {
-    "colors": {
-      "dark": { "background": "#2A0E12", "surface": "#2A0E12", "container": "#3A161B", "ink": "#FBEFD9", "muted": "#CDB79A", "accent": "#F2B544", "onAccent": "#2A0E12", "line": "#5A2A30" },
-      "light": { "background": "#FBEFD9", "surface": "#FBEFD9", "container": "#F1E0C2", "ink": "#2A0E12", "muted": "#6E4C3C", "accent": "#A8323E", "onAccent": "#FFFFFF", "line": "#D9C29E" }
-    },
+    "colors": { "background": "#2A0E12", "surface": "#2A0E12", "container": "#3A161B", "ink": "#FBEFD9", "muted": "#CDB79A", "accent": "#F2B544", "onAccent": "#2A0E12", "line": "#5A2A30" },
     "cornerScale": 0.6,
     "motion": "fade"
   },
 
   "player": {
     "background": { "type": "gradient", "colors": ["#3A0F16", "#1C080B"], "angle": 0 },
-    "foreground": "#2A0E12",
-    "accent": "#A8323E",
+    "foreground": "#FBEFD9",
+    "accent": "#F2B544",
     "animations": {
       "tear": { "seconds": 0.5, "easing": "back-out", "keyframes": [ { "y": 18, "rotate": -3, "opacity": 0 }, { "y": 0, "rotate": 0, "opacity": 1 } ] }
     },
     "elements": [
-      { "type": "text", "x": 0.14, "y": 0.05, "text": "Close", "textSize": 15, "color": "#FBEFD9", "action": "collapse" },
-      { "type": "text", "x": 0.86, "y": 0.05, "text": "Queue", "textSize": 15, "color": "#FBEFD9", "action": "queue" },
-
-      { "type": "box", "x": 0.5, "y": 0.47, "width": 0.88, "height": 0.7, "color": "#FBEFD9", "corner": 18, "enter": { "animation": "tear", "eachSong": true } },
-      { "type": "text", "x": 0.5, "y": 0.17, "text": "ADMIT ONE", "textSize": 13, "bold": true, "color": "#A8323E" },
-      { "type": "text", "x": 0.5, "y": 0.27, "width": 0.76, "height": 0.12, "text": "{title}", "textSize": 30, "bold": true },
-      { "type": "text", "x": 0.5, "y": 0.35, "width": 0.76, "text": "live: {artist}", "textSize": 17 },
-      { "type": "text", "x": 0.5, "y": 0.39, "width": 0.76, "text": "{album}", "textSize": 13, "alpha": 0.6 },
-      { "type": "box", "x": 0.5, "y": 0.45, "width": 0.76, "height": 0.003, "color": "#2A0E12", "alpha": 0.35 },
-      { "type": "text", "x": 0.25, "y": 0.5, "text": "SEAT", "textSize": 11, "alpha": 0.6 },
-      { "type": "text", "x": 0.25, "y": 0.54, "text": "{index}", "textSize": 26, "bold": true },
-      { "type": "text", "x": 0.5, "y": 0.5, "text": "DOORS", "textSize": 11, "alpha": 0.6 },
-      { "type": "text", "x": 0.5, "y": 0.54, "text": "{time}", "textSize": 26, "bold": true },
-      { "type": "text", "x": 0.75, "y": 0.5, "text": "ENDS", "textSize": 11, "alpha": 0.6 },
-      { "type": "text", "x": 0.75, "y": 0.54, "text": "{duration}", "textSize": 26, "bold": true },
-      { "type": "box", "x": 0.5, "y": 0.6, "width": 0.88, "height": 0.004, "color": "#1C080B", "alpha": 0.5 },
-      { "type": "artwork", "x": 0.3, "y": 0.71, "width": 0.3 },
-      { "type": "text", "x": 0.68, "y": 0.69, "width": 0.4, "align": "start", "text": "Keep this stub", "textSize": 13, "alpha": 0.6 },
-      { "type": "text", "x": 0.68, "y": 0.73, "width": 0.4, "align": "start", "text": "Like it", "textSize": 18, "bold": true, "color": "#A8323E", "action": "like" },
-
-      { "type": "seekbar", "x": 0.5, "y": 0.86, "width": 0.88 },
-      { "type": "button", "x": 0.25, "y": 0.93, "action": "previous", "color": "#FBEFD9" },
-      { "type": "button", "x": 0.5, "y": 0.93, "action": "play", "size": 64, "color": "#F2B544" },
-      { "type": "button", "x": 0.75, "y": 0.93, "action": "next", "color": "#FBEFD9" }
+      { "type": "column", "x": 0.5, "y": 0.5, "width": 0.92, "height": 0.97, "gap": 8, "children": [
+        { "type": "row", "width": 0.88, "arrange": "between", "children": [
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "collapse", "children": [ { "type": "text", "text": "Close", "textSize": 15, "color": "#FBEFD9" } ] },
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "lyrics", "children": [ { "type": "text", "text": "Lyrics", "textSize": 15, "color": "#FBEFD9" } ] },
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "queue", "children": [ { "type": "text", "text": "Queue", "textSize": 15, "color": "#FBEFD9" } ] }
+        ] },
+        { "type": "column", "width": 0.88, "padding": 16, "gap": 6, "color": "#FBEFD9", "corner": 18, "shrink": true, "enter": { "animation": "tear", "eachSong": true }, "children": [
+          { "type": "text", "text": "ADMIT ONE", "textSize": 13, "bold": true, "color": "#A8323E" },
+          { "type": "text", "text": "{title}", "textSize": 28, "bold": true, "width": 0.76, "color": "#2A0E12" },
+          { "type": "text", "text": "live: {artist}", "textSize": 17, "width": 0.76, "color": "#2A0E12" },
+          { "type": "text", "text": "{album}", "textSize": 13, "width": 0.76, "color": "#2A0E12", "alpha": 0.7 },
+          { "type": "box", "width": 0.76, "height": 0.003, "color": "#2A0E12", "alpha": 0.35 },
+          { "type": "row", "width": 0.76, "gap": 8, "children": [
+            { "type": "column", "weight": 1, "gap": 2, "children": [ { "type": "text", "text": "SEAT", "textSize": 11, "color": "#2A0E12", "alpha": 0.7 }, { "type": "text", "text": "{index}", "textSize": 24, "bold": true, "color": "#2A0E12" } ] },
+            { "type": "column", "weight": 1, "gap": 2, "children": [ { "type": "text", "text": "DOORS", "textSize": 11, "color": "#2A0E12", "alpha": 0.7 }, { "type": "text", "text": "{time}", "textSize": 24, "bold": true, "color": "#2A0E12" } ] },
+            { "type": "column", "weight": 1, "gap": 2, "children": [ { "type": "text", "text": "ENDS", "textSize": 11, "color": "#2A0E12", "alpha": 0.7 }, { "type": "text", "text": "{duration}", "textSize": 24, "bold": true, "color": "#2A0E12" } ] }
+          ] },
+          { "type": "box", "width": 0.76, "height": 0.004, "color": "#1C080B", "alpha": 0.5 },
+          { "type": "artwork", "width": 0.5, "maxWidth": 300, "shrink": true },
+          { "type": "row", "width": 0.76, "arrange": "between", "children": [
+            { "type": "text", "text": "Keep this stub", "textSize": 13, "color": "#2A0E12", "alpha": 0.7 },
+            { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "like", "children": [ { "type": "text", "text": "Like it", "textSize": 18, "bold": true, "color": "#A8323E" } ] }
+          ] }
+        ] },
+        { "type": "spacer" },
+        { "type": "seekbar", "width": 0.88 },
+        { "type": "row", "width": 0.88, "arrange": "evenly", "children": [
+          { "type": "button", "action": "previous", "color": "#FBEFD9" },
+          { "type": "button", "action": "play", "size": 64, "color": "#F2B544" },
+          { "type": "button", "action": "next", "color": "#FBEFD9" }
+        ] }
+      ] }
     ]
   },
 

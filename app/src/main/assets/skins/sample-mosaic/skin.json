@@ -3,15 +3,12 @@
   "id": "sample-mosaic",
   "name": "Mosaic",
   "author": "LastWave",
-  "version": "1.0",
+  "version": "1.1",
   "description": "The cover set as stained glass: coloured cells in dark lead that light up with the beat",
   "preview": "preview.png",
 
   "theme": {
-    "colors": {
-      "dark": { "background": "#0E0D12", "surface": "#0E0D12", "container": "#1A1822", "ink": "#F1ECFF", "muted": "#A9A2BD", "accent": "#5FD3C4", "onAccent": "#0E0D12", "line": "#2E2A3A" },
-      "light": { "background": "#F5F3FA", "surface": "#F5F3FA", "container": "#E9E5F2", "ink": "#16141C", "muted": "#5D5870", "accent": "#16857A", "onAccent": "#FFFFFF", "line": "#CFC9DE" }
-    },
+    "colors": { "background": "#0E0D12", "surface": "#0E0D12", "container": "#1A1822", "ink": "#F1ECFF", "muted": "#A9A2BD", "accent": "#5FD3C4", "onAccent": "#0E0D12", "line": "#2E2A3A" },
     "corners": "round",
     "motion": "fade"
   },
@@ -22,19 +19,40 @@
     "accent": "#5FD3C4",
     "artwork": { "shape": "rounded", "corner": 28, "beat": 0.15, "shader": { "file": "shaders/glass.agsl", "beat": true } },
     "elements": [
-      { "type": "text", "x": 0.14, "y": 0.05, "text": "Close", "textSize": 15, "action": "collapse" },
-      { "type": "text", "x": 0.86, "y": 0.05, "text": "Queue", "textSize": 15, "action": "queue" },
-
-      { "type": "artwork", "x": 0.5, "y": 0.34, "width": 0.84 },
-      { "type": "text", "x": 0.5, "y": 0.64, "width": 0.84, "height": 0.06, "text": "{title}", "textSize": 26, "bold": true },
-      { "type": "text", "x": 0.5, "y": 0.69, "width": 0.84, "text": "{artist}", "textSize": 16, "alpha": 0.75 },
-
-      { "type": "seekbar", "x": 0.5, "y": 0.79, "width": 0.84 },
-      { "type": "button", "x": 0.2, "y": 0.9, "action": "like" },
-      { "type": "button", "x": 0.35, "y": 0.9, "action": "previous" },
-      { "type": "button", "x": 0.5, "y": 0.9, "action": "play", "size": 68 },
-      { "type": "button", "x": 0.65, "y": 0.9, "action": "next" },
-      { "type": "button", "x": 0.8, "y": 0.9, "action": "shuffle" }
+      { "type": "column", "x": 0.5, "y": 0.5, "width": 0.92, "height": 0.97, "gap": 8, "children": [
+        { "type": "row", "width": 0.88, "arrange": "between", "children": [
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "collapse", "children": [ { "type": "text", "text": "Close", "textSize": 15 } ] },
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "lyrics", "children": [ { "type": "text", "text": "Lyrics", "textSize": 15 } ] },
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "queue", "children": [ { "type": "text", "text": "Queue", "textSize": 15 } ] }
+        ] },
+        { "type": "artwork", "width": 0.84, "maxWidth": 480, "shrink": true },
+        { "type": "spacer" },
+        { "type": "text", "text": "{title}", "textSize": 26, "bold": true, "width": 0.84 },
+        { "type": "text", "text": "{artist}", "textSize": 16, "width": 0.84, "alpha": 0.75 },
+        { "type": "seekbar", "width": 0.84 },
+        { "type": "row", "width": 0.88, "arrange": "evenly", "children": [
+          { "type": "button", "action": "like" },
+          { "type": "button", "action": "previous" },
+          { "type": "button", "action": "play", "size": 68 },
+          { "type": "button", "action": "next" },
+          { "type": "button", "action": "shuffle" }
+        ] }
+      ] }
+    ],
+    "landscape": [
+      { "type": "row", "x": 0.5, "y": 0.5, "width": 0.94, "height": 0.94, "gap": 24, "children": [
+        { "type": "column", "width": 0.4, "height": 0.94, "children": [ { "type": "artwork", "width": 0.4, "shrink": true } ] },
+        { "type": "column", "weight": 1, "height": 0.94, "gap": 6, "children": [
+          { "type": "row", "width": 1, "arrange": "between", "children": [ { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "collapse", "children": [ { "type": "text", "text": "Close", "textSize": 15 } ] }, { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "lyrics", "children": [ { "type": "text", "text": "Lyrics", "textSize": 15 } ] }, { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "queue", "children": [ { "type": "text", "text": "Queue", "textSize": 15 } ] } ] },
+          { "type": "spacer" },
+          { "type": "text", "text": "{title}", "textSize": 24, "bold": true, "width": 1 },
+          { "type": "text", "text": "{artist}", "textSize": 15, "width": 1, "alpha": 0.75 },
+          { "type": "seekbar", "width": 1 },
+          { "type": "row", "width": 1, "arrange": "evenly", "children": [
+            { "type": "button", "action": "like" }, { "type": "button", "action": "previous" }, { "type": "button", "action": "play", "size": 64 }, { "type": "button", "action": "next" }, { "type": "button", "action": "shuffle" }
+          ] }
+        ] }
+      ] }
     ]
   },
 

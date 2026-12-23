@@ -3,15 +3,12 @@
   "id": "sample-postcard",
   "name": "Postcard",
   "author": "LastWave",
-  "version": "1.0",
+  "version": "1.1",
   "description": "A card sent from the song: the cover as the photo, the track number on the stamp, and a wavy postmark that moves with the music",
   "preview": "preview.png",
 
   "theme": {
-    "colors": {
-      "dark": { "background": "#1B2630", "surface": "#1B2630", "container": "#25333F", "ink": "#F6F1E7", "muted": "#B3BDC4", "accent": "#E07A3F", "onAccent": "#1B2630", "line": "#3A4B59" },
-      "light": { "background": "#F6F1E7", "surface": "#F6F1E7", "container": "#ECE4D4", "ink": "#1B2630", "muted": "#5A6772", "accent": "#C2552A", "onAccent": "#FFFFFF", "line": "#D6CCB8" }
-    },
+    "colors": { "background": "#F6F1E7", "surface": "#F6F1E7", "container": "#ECE4D4", "ink": "#1B2630", "muted": "#5A6772", "accent": "#C2552A", "onAccent": "#FFFFFF", "line": "#D6CCB8" },
     "cornerScale": 0.4,
     "motion": "fade"
   },
@@ -26,24 +23,31 @@
       "land": { "seconds": 0.6, "easing": "back-out", "keyframes": [ { "y": -40, "rotate": 6, "opacity": 0 }, { "y": 0, "rotate": -2, "opacity": 1 } ] }
     },
     "elements": [
-      { "type": "text", "x": 0.14, "y": 0.05, "text": "Close", "textSize": 15, "action": "collapse" },
-      { "type": "text", "x": 0.86, "y": 0.05, "text": "Lyrics", "textSize": 15, "action": "lyrics" },
-
-      { "type": "artwork", "x": 0.5, "y": 0.3, "width": 0.74, "enter": { "animation": "land", "eachSong": true } },
-
-      { "type": "box", "x": 0.83, "y": 0.58, "width": 0.18, "height": 0.1, "color": "#FFFFFF", "corner": 2, "borderWidth": 2, "borderColor": "#C2552A" },
-      { "type": "text", "x": 0.83, "y": 0.565, "text": "{index}", "textSize": 24, "bold": true, "color": "#C2552A" },
-      { "type": "text", "x": 0.83, "y": 0.605, "text": "POST", "textSize": 9, "color": "#C2552A" },
-      { "type": "visualizer", "x": 0.6, "y": 0.6, "width": 0.34 },
-
-      { "type": "text", "x": 0.42, "y": 0.68, "width": 0.76, "align": "start", "text": "Greetings from", "textSize": 14, "alpha": 0.7 },
-      { "type": "text", "x": 0.42, "y": 0.72, "width": 0.76, "height": 0.06, "align": "start", "text": "{title}", "textSize": 28, "bold": true },
-      { "type": "text", "x": 0.42, "y": 0.77, "width": 0.76, "align": "start", "text": "wish you were here, {artist}", "textSize": 14 },
-
-      { "type": "seekbar", "x": 0.5, "y": 0.84, "width": 0.84 },
-      { "type": "button", "x": 0.25, "y": 0.92, "action": "previous" },
-      { "type": "button", "x": 0.5, "y": 0.92, "action": "play", "size": 64 },
-      { "type": "button", "x": 0.75, "y": 0.92, "action": "next" }
+      { "type": "column", "x": 0.5, "y": 0.5, "width": 0.92, "height": 0.97, "gap": 6, "children": [
+        { "type": "row", "width": 0.88, "arrange": "between", "children": [
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "collapse", "children": [ { "type": "text", "text": "Close", "textSize": 15 } ] },
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "lyrics", "children": [ { "type": "text", "text": "Lyrics", "textSize": 15 } ] },
+          { "type": "stack", "minWidth": 64, "minHeight": 48, "action": "queue", "children": [ { "type": "text", "text": "Queue", "textSize": 15 } ] }
+        ] },
+        { "type": "artwork", "width": 0.74, "maxWidth": 440, "shrink": true, "enter": { "animation": "land", "eachSong": true } },
+        { "type": "spacer" },
+        { "type": "row", "width": 0.84, "gap": 16, "children": [
+          { "type": "visualizer", "weight": 1 },
+          { "type": "column", "minWidth": 64, "padding": 8, "color": "#FFFFFF", "corner": 2, "borderWidth": 2, "borderColor": "#C2552A", "children": [
+            { "type": "text", "text": "{index}", "textSize": 24, "bold": true, "color": "#C2552A" },
+            { "type": "text", "text": "POST", "textSize": 9, "color": "#C2552A" }
+          ] }
+        ] },
+        { "type": "text", "text": "Greetings from", "textSize": 14, "width": 0.84, "align": "start", "alpha": 0.75 },
+        { "type": "text", "text": "{title}", "textSize": 28, "bold": true, "width": 0.84, "align": "start" },
+        { "type": "text", "text": "wish you were here, {artist}", "textSize": 14, "width": 0.84, "align": "start" },
+        { "type": "seekbar", "width": 0.84 },
+        { "type": "row", "width": 0.88, "arrange": "evenly", "children": [
+          { "type": "button", "action": "previous" },
+          { "type": "button", "action": "play", "size": 64 },
+          { "type": "button", "action": "next" }
+        ] }
+      ] }
     ]
   },
 
