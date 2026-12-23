@@ -14,6 +14,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.CacheDataSource
 import androidx.media3.datasource.DataSource
@@ -34,11 +35,32 @@ import com.lastwave.wear.WearApp
 import com.lastwave.wear.ui.MainActivity
 import java.io.IOException
 
+internal enum class AfterError { RETRY, SKIP, STOP }
+
+/** One bad song must not end the music, but without a connection every song would fail, so then it waits. */
+internal fun afterError(offline: Boolean, refused: Boolean, failures: Int, hasNext: Boolean): AfterError = when {
+    offline || failures > MAX_FAILURES -> AfterError.STOP
+    // A link can run out in the middle of a song. A new one usually works.
+    !refused && failures == 1 -> AfterError.RETRY
+    hasNext -> AfterError.SKIP
+    else -> AfterError.STOP
+}
+
+private const val MAX_FAILURES = 6
+
+/** The cover for the player. The phone's own copies are only big enough for lists. */
+internal fun WearTrackItem.fullCover(): String? =
+    remoteArtworkUrl?.takeIf { it.startsWith("http") }?.replace(Regex("=w\\d+-h\\d+"), "=w320-h320")
+        ?: artworkUrl?.replace(Regex("=w\\d+-h\\d+"), "=w320-h320")
+
 @OptIn(UnstableApi::class)
 class WearPlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
-    @Volatile private var lastResolveFailure: Pair<String, String>? = null
+    @Volatile private var lastResolveFailure: Pair<String, WatchStreamResult.Failure>? = null
+    /** Songs or attempts that failed since something last played. */
+    private var failures = 0
+    private var queueTracks: List<WearTrackItem> = emptyList()
 
     override fun onCreate() {
         super.onCreate()
@@ -57,7 +79,7 @@ class WearPlaybackService : MediaSessionService() {
         val resolving = ResolvingDataSource.Factory(upstream) { spec ->
             if (spec.uri.scheme != WATCH_SCHEME) return@Factory spec
             val id = spec.uri.getQueryParameter("id").orEmpty()
-            when (val result = runBlockingResolve(app, id)) {
+            when (val result = runBlockingResolve(app, spec.uri)) {
                 is WatchStreamResult.Success -> {
                     lastResolveFailure = null
                     spec.buildUpon()
@@ -67,7 +89,7 @@ class WearPlaybackService : MediaSessionService() {
                         .build()
                 }
                 is WatchStreamResult.Failure -> {
-                    lastResolveFailure = id to result.reason
+                    lastResolveFailure = id to result
                     throw IOException(result.reason)
                 }
             }
@@ -91,10 +113,18 @@ class WearPlaybackService : MediaSessionService() {
             .build()
         exoPlayer.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (isPlaying) app.repository.setPlaybackError(null)
+                if (isPlaying) {
+                    failures = 0
+                    app.repository.setPlaybackError(null)
+                }
                 publishWatchState()
             }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishWatchState()
+            override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) = publishWatchState()
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                queueTracks = (0 until exoPlayer.mediaItemCount).map { trackOf(exoPlayer.getMediaItemAt(it)) }
+                publishWatchState()
+            }
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY) app.repository.setPlaybackError(null)
                 publishWatchState()
@@ -104,12 +134,20 @@ class WearPlaybackService : MediaSessionService() {
             override fun onPlayerError(error: PlaybackException) {
                 val currentId = exoPlayer.currentMediaItem?.mediaId
                 if (currentId != null) app.streamResolver.invalidate(currentId)
-                val resolveReason = lastResolveFailure?.takeIf { it.first == currentId }?.second
-                val message = resolveReason ?: error.cause?.message?.takeIf { it.isNotBlank() }
+                val refused = lastResolveFailure?.takeIf { it.first == currentId }?.second
+                val message = refused?.reason ?: error.cause?.message?.takeIf { it.isNotBlank() }
                     ?: "Watch playback failed (${error.errorCodeName})"
                 Log.w(TAG, "Standalone watch playback failed ($currentId): $message", error)
                 app.repository.setPlaybackError(message)
-                publishWatchState()
+                failures++
+                val offline = refused?.isNetworkError == true ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED ||
+                    error.errorCode == PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT
+                when (afterError(offline, refused != null, failures, exoPlayer.hasNextMediaItem())) {
+                    AfterError.RETRY -> exoPlayer.prepare()
+                    AfterError.SKIP -> { exoPlayer.seekToNextMediaItem(); exoPlayer.prepare() }
+                    AfterError.STOP -> { failures = 0; publishWatchState() }
+                }
             }
         })
         player = exoPlayer
@@ -123,8 +161,22 @@ class WearPlaybackService : MediaSessionService() {
             .build()
     }
 
-    private fun runBlockingResolve(app: WearApp, videoId: String): WatchStreamResult =
-        kotlinx.coroutines.runBlocking { app.streamResolver.resolveResult(videoId) }
+    private fun runBlockingResolve(app: WearApp, uri: Uri): WatchStreamResult = kotlinx.coroutines.runBlocking {
+        app.streamResolver.resolveResult(
+            uri.getQueryParameter("id").orEmpty(), uri.getQueryParameter("title").orEmpty(), uri.getQueryParameter("artist").orEmpty(),
+        )
+    }
+
+    private fun trackOf(media: MediaItem): WearTrackItem {
+        val details = media.mediaMetadata
+        return WearTrackItem(
+            id = media.mediaId,
+            title = details.title?.toString().orEmpty(),
+            artist = details.artist?.toString().orEmpty(),
+            album = details.albumTitle?.toString().orEmpty(),
+            artworkUrl = details.artworkUri?.toString(),
+        )
+    }
 
     private fun publishWatchState() {
         val current = player ?: return
@@ -145,7 +197,6 @@ class WearPlaybackService : MediaSessionService() {
                 positionMs = current.currentPosition.coerceAtLeast(0L),
                 durationMs = current.duration.takeIf { it != C.TIME_UNSET }?.coerceAtLeast(0L) ?: 0L,
                 playbackSpeed = current.playbackParameters.speed,
-                qualityBadge = if (item == null) "" else "WATCH",
                 shuffleEnabled = current.shuffleModeEnabled,
                 repeatMode = current.repeatMode,
                 volumeFraction = volume,
@@ -157,17 +208,7 @@ class WearPlaybackService : MediaSessionService() {
         WearApp.instance.repository.updateWatchQueue(
             WearQueuePayload(
                 currentIndex = current.currentMediaItemIndex,
-                tracks = (0 until current.mediaItemCount).map { index -> current.getMediaItemAt(index) }
-                    .map { media ->
-                        val details = media.mediaMetadata
-                        WearTrackItem(
-                            id = media.mediaId,
-                            title = details.title?.toString().orEmpty(),
-                            artist = details.artist?.toString().orEmpty(),
-                            album = details.albumTitle?.toString().orEmpty(),
-                            artworkUrl = details.artworkUri?.toString(),
-                        )
-                    },
+                tracks = queueTracks,
                 sourceLabel = "Watch",
             ),
         )
@@ -201,6 +242,8 @@ class WearPlaybackService : MediaSessionService() {
                 .scheme(WATCH_SCHEME)
                 .authority("track")
                 .appendQueryParameter("id", track.id)
+                .appendQueryParameter("title", track.title)
+                .appendQueryParameter("artist", track.artist)
                 .build()
             return MediaItem.Builder()
                 .setMediaId(track.id)
@@ -211,7 +254,7 @@ class WearPlaybackService : MediaSessionService() {
                         .setTitle(track.title)
                         .setArtist(track.artist)
                         .setAlbumTitle(track.album)
-                        .setArtworkUri(track.artworkUrl?.let(Uri::parse))
+                        .setArtworkUri(track.fullCover()?.let(Uri::parse))
                         .build(),
                 )
                 .build()
