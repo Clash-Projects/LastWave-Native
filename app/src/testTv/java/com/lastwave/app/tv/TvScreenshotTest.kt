@@ -332,7 +332,7 @@ class TvScreenshotTest {
         val info = UpdateInfo(
             isUpdateAvailable = true, latestVersion = "5.4", currentVersion = "5.3", downloadFileName = "tv.apk", downloadDigest = "x", releaseNotes = "## New\n- Faster start",
         )
-        var offered by mutableStateOf(false)
+        var offered by androidx.compose.runtime.mutableStateOf(false)
         page(null) {
             TvButton("Page", { offered = true })
             if (offered) TvUpdatePrompt(info, {}, {}, {})
