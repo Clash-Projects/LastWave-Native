@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.Mood
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Podcasts
-import androidx.compose.material.icons.rounded.SdStorage
 import androidx.compose.material.icons.rounded.TravelExplore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,19 +37,18 @@ import com.lastwave.app.ui.navigation.Screen
 private class TvDestination(val title: String, val detail: String, val icon: ImageVector, val route: String)
 
 private val tvDestinations = listOf(
-    TvDestination("Moods & genres", "Music for the moment", Icons.Rounded.Mood, MoodsRoutes.GROUPS),
+    TvDestination("Moods & genres", "For every moment", Icons.Rounded.Mood, MoodsRoutes.GROUPS),
     TvDestination("Discover", "Songs picked for you", Icons.Rounded.AutoAwesome, Screen.Discover.route),
-    TvDestination("New releases", "Fresh from your artists", Icons.Rounded.NewReleases, Screen.NewReleases.route),
+    TvDestination("New releases", "From your artists", Icons.Rounded.NewReleases, Screen.NewReleases.route),
     TvDestination("Podcasts", "Shows and episodes", Icons.Rounded.Podcasts, Screen.Podcasts.route),
-    TvDestination("Your genres", "What you listen to most", Icons.Rounded.Category, Screen.Genres.route),
-    TvDestination("Listen Together", "One song, many rooms", Icons.Rounded.Groups, Screen.Jam.createRoute()),
-    TvDestination("Identify music", "Name the song around you", Icons.Rounded.TravelExplore, "tv_recognition"),
-    TvDestination("History", "Recent plays and top music", Icons.Rounded.History, "tv_history"),
+    TvDestination("Your genres", "What you play most", Icons.Rounded.Category, Screen.Genres.route),
+    TvDestination("Listen Together", "Same song, together", Icons.Rounded.Groups, Screen.Jam.createRoute()),
+    TvDestination("Identify music", "Name that song", Icons.Rounded.TravelExplore, "tv_recognition"),
+    TvDestination("History", "What you played", Icons.Rounded.History, "tv_history"),
     TvDestination("Listening stats", "Your time with music", Icons.Rounded.BarChart, Screen.ListeningStats.route),
-    TvDestination("Import playlists", "From links and other apps", Icons.Rounded.LibraryAdd, Screen.ExternalPlaylistImport.route),
-    TvDestination("Home sections", "Choose what Home shows", Icons.Rounded.Dashboard, Screen.HomeSections.route),
-    TvDestination("Storage", "Cache and downloads", Icons.Rounded.SdStorage, Screen.Storage.route),
-    TvDestination("Excluded songs", "Songs you never want", Icons.Rounded.Block, Screen.ExcludedSongs.route),
+    TvDestination("Import playlists", "From other apps", Icons.Rounded.LibraryAdd, Screen.ExternalPlaylistImport.route),
+    TvDestination("Home sections", "Arrange your Home", Icons.Rounded.Dashboard, Screen.HomeSections.route),
+    TvDestination("Excluded songs", "Never played", Icons.Rounded.Block, Screen.ExcludedSongs.route),
 )
 
 @Composable

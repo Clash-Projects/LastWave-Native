@@ -30,6 +30,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import coil.Coil
@@ -38,6 +40,7 @@ import coil.decode.DataSource
 import coil.intercept.Interceptor
 import coil.request.SuccessResult
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.lyrics.LyricLine
@@ -87,6 +90,7 @@ class TvScreenshotTest {
         PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L)
     }
     private lateinit var activity: ComponentActivity
+    private val focusLog = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -262,9 +266,11 @@ class TvScreenshotTest {
     private fun page(name: String?, menu: Boolean = true, fullScreen: Boolean = false, route: String = Screen.MainShell.route, content: @Composable () -> Unit) {
         show(light = false) { TvShell(route, tracks[2], menu, {}) { TvFocusScope(fullScreen, content) } }
         if (name != null) save(name)
+        assertWithMessage("something is focused on ${name ?: route}: $focusLog").that(focusLog.last()).contains("true")
     }
 
     private fun show(light: Boolean, content: @Composable () -> Unit) {
+        focusLog.clear()
         val controller = Robolectric.buildActivity(ComponentActivity::class.java)
         activity = controller.get()
         activity.setTheme(android.R.style.Theme_Material_NoActionBar_Fullscreen)
@@ -278,7 +284,8 @@ class TvScreenshotTest {
         activity.setContent {
             LastWaveTheme(theme) {
                 MaterialTheme(MaterialTheme.colorScheme, MaterialTheme.shapes, tvTypography()) {
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, content = content)
+                    val input = LocalInputModeManager.current
+                    Surface(Modifier.fillMaxSize().onFocusChanged { focusLog += "${android.os.SystemClock.uptimeMillis()} ${it.hasFocus} ${input.inputMode}" }, color = MaterialTheme.colorScheme.background, content = content)
                 }
             }
         }
@@ -301,6 +308,8 @@ class TvScreenshotTest {
     }
 
     private fun save(name: String) {
+        // Covers load on real threads, then fade in on the test's clock.
+        repeat(5) { Thread.sleep(40); idle(150) }
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)

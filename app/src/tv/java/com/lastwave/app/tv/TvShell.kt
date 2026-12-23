@@ -67,11 +67,12 @@ internal fun TvShell(
     var reached by remember { mutableStateOf(false) }
     var focused by remember { mutableStateOf(false) }
     val open = focused && reached
+    val menuInUse = remember { { focused && reached } }
     val current = remember { FocusRequester() }
     val colors = MaterialTheme.colorScheme
     val width by animateDpAsState(if (open) 248.dp else 92.dp, label = "tvMenu")
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { if (it.key == Key.DirectionLeft) reached = true; false }) {
-        CompositionLocalProvider(LocalTvMenuInUse provides { open }, LocalTvPlaying provides playing) { content() }
+        CompositionLocalProvider(LocalTvMenuInUse provides menuInUse, LocalTvPlaying provides playing) { content() }
         if (!showMenu) return@Box
         if (open) Box(
             Modifier.fillMaxHeight().width(420.dp)

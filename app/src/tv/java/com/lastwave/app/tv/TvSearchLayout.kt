@@ -80,7 +80,7 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
         }
         if (message != null) TvMessage(message)
         LazyVerticalGrid(
-            if (songs || typing) GridCells.Fixed(2) else GridCells.Adaptive(152.dp),
+            if (songs || typing) GridCells.Fixed(2) else GridCells.Adaptive(146.dp),
             Modifier.weight(1f).focusRestorer(),
             horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
             contentPadding = PaddingValues(start = 4.dp, end = 4.dp, top = 4.dp, bottom = 40.dp),

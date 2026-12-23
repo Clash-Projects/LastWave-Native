@@ -99,9 +99,9 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     val menuInUse = LocalTvMenuInUse.current
     var hasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(memory.lastFocused) { lastFocused = memory.lastFocused }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(hasFocus) {
         withFrameNanos { }
-        // A page that is still loading has nothing to focus yet, so keep offering it the focus.
+        // A page that is still loading has nothing to focus yet, and a row that reloads can lose it.
         while (!hasFocus && !menuInUse()) {
             fallback.requestFocus()
             delay(150)
