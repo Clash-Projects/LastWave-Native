@@ -7,9 +7,11 @@ import android.content.IntentFilter
 import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.MainThread
+import androidx.core.content.edit
 import androidx.media3.common.Player
 import com.lastwave.app.R
 import com.lastwave.app.data.companion.CompanionClient
+import com.lastwave.app.data.companion.CompanionCredentialsStore
 import com.lastwave.app.data.companion.CompanionRequestException
 import com.lastwave.app.data.companion.CompanionSnapshot
 import com.lastwave.app.data.companion.CompanionTrack
@@ -19,8 +21,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.onTimeout
@@ -48,6 +52,10 @@ internal class DesktopPlayback(
     private val _syncing = MutableStateFlow(false)
     val syncing = _syncing.asStateFlow()
     val active: Boolean get() = _syncing.value
+
+    private val _enabled by lazy { MutableStateFlow(owner.playbackPreferences.getBoolean(ENABLED_KEY, false)) }
+    /** The user's switch, kept across restarts. Sync itself also ends when the desktop goes away. */
+    val enabled get() = _enabled.asStateFlow()
 
     /** What the phone goes back to when sync is switched off. */
     private class PhoneSession(
@@ -77,6 +85,40 @@ internal class DesktopPlayback(
     private var volumeTarget: Float? = null
     private var positionMs = 0L
     private var positionAtMs = 0L
+
+    fun setEnabled(value: Boolean) {
+        _enabled.value = value
+        owner.playbackPreferences.edit { putBoolean(ENABLED_KEY, value) }
+        if (!value) stop()
+    }
+
+    /** Runs while the app is on screen: brings sync back once the desktop can be reached. */
+    suspend fun keepSynced() = _enabled.collectLatest { enabled ->
+        while (enabled) {
+            resume { withContext(Dispatchers.IO) { CompanionCredentialsStore(owner.appContext).load() }
+                ?.let { CompanionClient(it.endpoint, it.token) } }
+            delay(RESUME_MS)
+        }
+    }
+
+    internal suspend fun resume(connect: suspend () -> CompanionClient?) {
+        // Syncing before the phone's own queue is restored would lose it.
+        owner.sessionRestoreJob?.join()
+        if (!canResume()) return
+        val client = connect() ?: return
+        val snapshot = try {
+            withContext(Dispatchers.Default) { client.snapshot(null) }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            if ((error as? CompanionRequestException)?.status == 401) setEnabled(false)
+            return
+        }
+        if (snapshot.repeatMode != null && _enabled.value && canResume()) start(client, snapshot)
+    }
+
+    /** Music playing on the phone itself is never interrupted. */
+    private fun canResume() = !active && owner.state.value.run { !isPlaying && !isBuffering }
 
     fun start(client: CompanionClient, snapshot: CompanionSnapshot): Boolean {
         if (active || owner.isCasting || owner.state.value.isJamActive) return false
@@ -146,11 +188,11 @@ internal class DesktopPlayback(
             } catch (error: Exception) {
                 stale = true
                 when ((error as? CompanionRequestException)?.status) {
-                    401 -> return stop()
+                    401 -> return setEnabled(false)
                     // The queue changed on the desktop first: show its version right away.
                     409 -> act {}
                     else -> {
-                        failures++
+                        if (++failures >= MAX_FAILURES) return stop()
                         owner.castError(owner.appContext.getString(R.string.companion_desktop_unreachable))
                     }
                 }
@@ -302,6 +344,10 @@ internal class DesktopPlayback(
     override fun disconnect() = stop()
 
     private companion object {
+        const val ENABLED_KEY = "desktop_sync_enabled"
+        const val RESUME_MS = 5_000L
+        /** About 20 seconds with the screen on, so restarting LastWave on the PC does not end sync. */
+        const val MAX_FAILURES = 4
         /** Matches the desktop's limit. */
         const val MAX_QUEUE = 5_000
         const val KEEP_PLAYED = 100

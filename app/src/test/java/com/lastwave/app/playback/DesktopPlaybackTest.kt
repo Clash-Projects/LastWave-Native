@@ -15,6 +15,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.runBlocking
@@ -33,6 +34,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -46,6 +48,7 @@ class DesktopPlaybackTest {
     private val scope = CoroutineScope(SupervisorJob())
     private val state = MutableStateFlow(MusicPlayerState())
     private val shownVolumes = CopyOnWriteArrayList<Float>()
+    private val preferences = RuntimeEnvironment.getApplication().getSharedPreferences("playback", 0)
     private val owner = mockk<MusicPlayer>(relaxed = true)
     private val desktop = DesktopPlayback(owner, scope)
 
@@ -56,6 +59,9 @@ class DesktopPlaybackTest {
         every { owner._state } returns state
         every { owner.state } returns state
         every { owner.appContext } returns RuntimeEnvironment.getApplication()
+        every { owner.playbackPreferences } returns preferences
+        every { owner.sessionRestoreJob } returns null
+        every { owner.finishCasting() } answers { state.update { it.copy(isCasting = false, isPlaying = false) } }
         every { owner.isCasting } answers { state.value.isCasting }
         every { owner.prepareForCast() } answers {
             state.value.also { state.update { it.copy(isCasting = true) } }
@@ -151,6 +157,41 @@ class DesktopPlaybackTest {
         assertThat(desktopPollDelayMs(screenOn = false, playing = true, failures = 0)).isEqualTo(30_000)
         val retries = listOf(1, 2, 3, 4, 5, 500).map { desktopPollDelayMs(screenOn = true, playing = false, failures = it) }
         assertThat(retries).containsExactly(3_000L, 6_000L, 12_000L, 24_000L, 30_000L, 30_000L).inOrder()
+    }
+
+    @Test
+    fun `sync ends when the desktop stays away and comes back with it`() = runBlocking {
+        val song = PlayableTrack(title = "Phone song", artist = "Artist")
+        state.value = MusicPlayerState(current = song, queue = listOf(song), currentIndex = 0)
+        var online = true
+        val client = client { if (online) status(1.0) else throw IOException("offline") }
+        withContext(main) {
+            desktop.start(client, snapshot(1.0))
+            desktop.setEnabled(true)
+            online = false
+            repeat(4) { desktop.next() ; delay(200) }
+        }
+
+        assertThat(desktop.active).isFalse()
+        assertThat(state.value.queue).containsExactly(song)
+        withContext(main) { desktop.resume { client } }
+        assertThat(desktop.active).isFalse()
+
+        online = true
+        state.update { it.copy(isPlaying = true) }
+        withContext(main) { desktop.resume { client } }
+        assertThat(desktop.active).isFalse()
+
+        // A new app start reads the switch from storage.
+        state.update { it.copy(isPlaying = false) }
+        val restarted = DesktopPlayback(owner, scope)
+        assertThat(restarted.enabled.value).isTrue()
+        withContext(main) { restarted.resume { client } }
+        assertThat(restarted.active).isTrue()
+
+        withContext(main) { restarted.setEnabled(false) }
+        assertThat(restarted.active).isFalse()
+        assertThat(DesktopPlayback(owner, scope).enabled.value).isFalse()
     }
 
     private fun waitUntil(condition: () -> Boolean) {

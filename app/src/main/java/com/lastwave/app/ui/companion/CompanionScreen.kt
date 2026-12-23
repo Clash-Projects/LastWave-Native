@@ -74,6 +74,7 @@ internal fun CompanionScreen(
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     val syncingPlayback by viewModel.syncingPlayback.collectAsStateWithLifecycle()
+    val playbackSyncEnabled by viewModel.playbackSyncEnabled.collectAsStateWithLifecycle()
     val syncedVolume by viewModel.syncedVolume.collectAsStateWithLifecycle(null)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel) {
@@ -162,8 +163,11 @@ internal fun CompanionScreen(
                                 Text(stringResource(R.string.companion_playback_sync), style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     stringResource(
-                                        if (syncSupported) R.string.companion_playback_sync_description
-                                        else R.string.companion_playback_sync_unsupported,
+                                        when {
+                                            !syncSupported -> R.string.companion_playback_sync_unsupported
+                                            playbackSyncEnabled && !syncingPlayback -> R.string.companion_playback_sync_waiting
+                                            else -> R.string.companion_playback_sync_description
+                                        },
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

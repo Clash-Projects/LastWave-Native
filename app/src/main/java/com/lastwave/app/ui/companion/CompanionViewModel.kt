@@ -64,6 +64,7 @@ internal class CompanionViewModel @Inject constructor(
     private val _ui = MutableStateFlow(CompanionUiState())
     val ui = _ui.asStateFlow()
     val syncingPlayback = musicPlayer.desktop.syncing
+    val playbackSyncEnabled = musicPlayer.desktop.enabled
     /** The desktop volume as the synced player knows it, ahead of this screen's own polling. Null while not synced. */
     val syncedVolume = musicPlayer.state
         .map { state -> state.appVolume.takeIf { state.isDesktopSync } }
@@ -113,17 +114,18 @@ internal class CompanionViewModel @Inject constructor(
     }
 
     fun setPlaybackSync(enabled: Boolean) {
-        if (!enabled) return musicPlayer.desktop.stop()
+        if (!enabled) return musicPlayer.desktop.setEnabled(false)
         val active = client ?: return
         val snapshot = _ui.value.snapshot ?: return
         val started = musicPlayer.desktop.start(active, snapshot)
+        if (started) musicPlayer.desktop.setEnabled(true)
         _ui.update { it.copy(actionError = if (started) null else R.string.companion_playback_sync_busy) }
     }
 
     fun setSyncedVolume(volume: Double) = musicPlayer.setAppVolume(volume.toFloat())
 
     fun forget() {
-        musicPlayer.desktop.stop()
+        musicPlayer.desktop.setEnabled(false)
         client = null
         _ui.value = CompanionUiState()
         viewModelScope.launch {
