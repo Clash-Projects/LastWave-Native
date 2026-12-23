@@ -472,6 +472,10 @@ class TvScreenshotTest {
         val root = activity.window.decorView
         val bitmap = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        // A cover starts to fade in when it is first drawn, and only this draws.
+        root.draw(canvas)
+        topView().draw(canvas)
+        idle(400)
         root.draw(canvas)
         if (topView() !== root) {
             canvas.drawColor(0x99000000.toInt())

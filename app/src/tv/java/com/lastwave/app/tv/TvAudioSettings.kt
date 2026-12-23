@@ -2,6 +2,7 @@ package com.lastwave.app.tv
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -59,7 +60,7 @@ fun TvAudioSettingsScreen(
     val firstTab = remember { FocusRequester() }
     BackHandler(equalizer && !LocalTvMenu.current.inUse) { equalizer = false; firstTab.requestFocus() }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvHeading("Sound")
+        Box(Modifier.padding(horizontal = 6.dp)) { TvHeading("Sound") }
         Row(Modifier.padding(horizontal = 6.dp).focusRestorer(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TvButton("Effects and loudness", { equalizer = false }, Modifier.focusRequester(firstTab), selected = !equalizer)
             TvButton("Equalizer", { equalizer = true }, selected = equalizer)

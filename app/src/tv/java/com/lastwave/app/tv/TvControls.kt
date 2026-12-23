@@ -81,6 +81,8 @@ internal fun tvColors(theme: ColorScheme): ColorScheme = remember(theme) {
         surfaceContainerHigh = glass(0.09f),
         surfaceContainerHighest = glass(0.17f),
         primaryContainer = glass(0.24f), onPrimaryContainer = solid(0.98f),
+        // The empty part of a progress bar.
+        secondaryContainer = glass(0.17f), onSecondaryContainer = solid(0.95f),
         outline = glass(0.32f), outlineVariant = glass(0.16f),
         inverseSurface = solid(0.92f), inverseOnSurface = base,
     )
@@ -210,7 +212,7 @@ internal fun TvSliderRow(
                 if (focused) colors.primary else colors.onSurfaceVariant, Offset(size.width * minOf(at, zero), 0f),
                 Size(size.width * abs(at - zero), size.height), round,
             )
-            if (focused) drawCircle(colors.onSurface, 8.dp.toPx(), Offset(size.width * at, size.height / 2))
+            drawCircle(if (focused) colors.onSurface else colors.onSurfaceVariant, (if (focused) 8.dp else 5.dp).toPx(), Offset(size.width * at, size.height / 2))
         })
         Text(label, Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }

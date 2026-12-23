@@ -252,10 +252,10 @@ internal fun TvPlayerLayout(
             translationY = shift.value.y * 8.dp.toPx()
         })
         val controlsAlpha = Modifier.graphicsLayer { alpha = 1f - tvPhase(ambient.value, 0f, 0.4f) }
-        // Full-screen lyrics run on under the controls.
+        // Full-screen lyrics run on under the controls, but no words may show between the buttons.
         if (full) Box(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(CONTROLS_HEIGHT + 70.dp).then(controlsAlpha)
-                .background(Brush.verticalGradient(0f to Color.Transparent, 0.45f to colors.background.copy(alpha = 0.85f), 1f to colors.background)),
+                .background(Brush.verticalGradient(0f to Color.Transparent, 0.4f to colors.background)),
         )
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(start = 56.dp, end = 56.dp, bottom = 24.dp).then(controlsAlpha)
