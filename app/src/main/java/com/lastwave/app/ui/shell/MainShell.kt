@@ -148,9 +148,8 @@ import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.feed.FeedScreen
 import com.lastwave.app.ui.home.HomeScreen
+import com.lastwave.app.ui.player.CollapsedNavPillHitTarget
 import com.lastwave.app.ui.player.LocalChromeCollapse
-import com.lastwave.app.ui.player.collapsedNavPill
-import com.lastwave.app.ui.player.collapsingNavBar
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.ui.playlist.PlaylistScreen
 import androidx.compose.foundation.shape.CornerBasedShape
@@ -564,18 +563,24 @@ fun MainShell(
                 bottomNavSlot.value = { material3NavigationEnabled ->
                     // Placement follows the current destination so the dock returns
                     // immediately when a detail screen starts closing.
+                    val collapse = LocalChromeCollapse.current
+                    val collapseProgress = collapse?.progress ?: { 0f }
+                    val horizontalSafeInsets = androidx.compose.foundation.layout.WindowInsets.safeDrawing.only(
+                        androidx.compose.foundation.layout.WindowInsetsSides.Horizontal,
+                    )
+                    val density = androidx.compose.ui.platform.LocalDensity.current
                     Box(
                         Modifier.fillMaxSize().layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
+                            val safeHorizontalPx = horizontalSafeInsets.getLeft(density, layoutDirection) +
+                                horizontalSafeInsets.getRight(density, layoutDirection)
+                            collapse?.safeWidthPx = (constraints.maxWidth - safeHorizontalPx).coerceAtLeast(0).toFloat()
                             layout(placeable.width, placeable.height) {
                                 if (currentIsCurrent()) placeable.place(0, 0)
                             }
                         },
                     ) {
-                        val collapse = LocalChromeCollapse.current
-                        val collapseProgress = collapse?.progress ?: { 0f }
-                        val barModifier = Modifier.align(Alignment.BottomCenter).collapsingNavBar(collapseProgress)
-                        val pillModifier = Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress)
+                        val barModifier = Modifier.align(Alignment.BottomCenter)
                         val expand = { collapse?.expand(); Unit }
                         if (useKyantLiquidTabs && navigationBackdrop != null) {
                             LiquidBottomTabsBar(
@@ -585,8 +590,8 @@ fun MainShell(
                                 onSelect = currentOnLiquidSelect,
                                 onScrubSelect = currentOnScrubSelect,
                                 modifier = barModifier,
+                                collapseProgress = collapseProgress,
                             )
-                            LiquidBottomTabsPill(navigationBackdrop, tabs[currentSelectedIndex], expand, pillModifier)
                         } else if (navigationLiquidState != null) {
                             LiquidNavigationBar(
                                 liquidState = navigationLiquidState,
@@ -600,8 +605,8 @@ fun MainShell(
                                 } else {
                                     LiquidNavigationStyle.Tabs
                                 },
+                                collapseProgress = collapseProgress,
                             )
-                            LiquidNavigationPill(navigationLiquidState, liquidItems[currentSelectedIndex], expand, pillModifier)
                         } else {
                             FloatingNavBar(
                                 backdrop = navigationBackdrop,
@@ -609,9 +614,15 @@ fun MainShell(
                                 selectedIndex = currentSelectedIndex,
                                 onSelect = currentOnSelect,
                                 modifier = barModifier,
+                                collapseProgress = collapseProgress,
                             )
-                            FloatingNavPill(navigationBackdrop, tabs[currentSelectedIndex], expand, pillModifier)
                         }
+                        CollapsedNavPillHitTarget(
+                            progress = collapseProgress,
+                            contentDescription = stringResource(tabs[currentSelectedIndex].labelRes),
+                            onClick = expand,
+                            modifier = Modifier.align(Alignment.BottomStart),
+                        )
                     }
                 }
             } else {

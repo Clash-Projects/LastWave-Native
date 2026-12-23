@@ -3,7 +3,6 @@ package com.lastwave.app.ui.shell
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -47,6 +46,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -55,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
@@ -72,27 +75,50 @@ import com.kyant.backdrop.highlight.Highlight
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
 import com.kyant.shapes.Capsule
+import com.lastwave.app.ui.player.CompactPillSize
+import com.lastwave.app.ui.player.CompactRowBottomMargin
+import com.lastwave.app.ui.player.CompactRowStartMargin
+import com.lastwave.app.ui.player.LocalChromeCollapse
+import com.lastwave.app.ui.player.computeNavCollapseFrame
+import com.lastwave.app.ui.player.computeNavCollapseGeometry
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.isDeviceGlassCapable
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlin.math.sign
 
 internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
+
+private class LiquidTabCollapseContext(
+    val progress: () -> Float,
+    val anchorIndex: () -> Int,
+    val iconTranslationX: () -> Float,
+    val iconTranslationY: () -> Float,
+    val onIconOffsetY: (Float) -> Unit,
+)
+
+private val LocalLiquidTabCollapse = staticCompositionLocalOf<LiquidTabCollapseContext?> { null }
 
 @Composable
 internal fun RowScope.LiquidBottomTab(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    index: Int = -1,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scale = LocalLiquidBottomTabScale.current
+    val collapse = LocalLiquidTabCollapse.current
     Column(
         modifier
-            .clip(Capsule())
+            .graphicsLayer {
+                val active = collapse != null && collapse.progress() > 0.001f
+                shape = Capsule()
+                clip = !active
+            }
             .selectable(
                 selected = selected,
                 interactionSource = null,
@@ -106,6 +132,9 @@ internal fun RowScope.LiquidBottomTab(
                 val s = scale()
                 scaleX = s
                 scaleY = s
+                if (collapse != null && index >= 0 && index != collapse.anchorIndex()) {
+                    alpha = computeNavCollapseFrame(collapse.progress()).otherTabsAlpha
+                }
             },
         verticalArrangement = Arrangement.spacedBy(2f.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -125,6 +154,7 @@ internal fun LiquidBottomTabs(
     blurEnabled: Boolean,
     liquidGlassEnabled: Boolean,
     modifier: Modifier = Modifier,
+    collapseProgress: () -> Float = { 0f },
     content: @Composable RowScope.() -> Unit,
 ) {
     if (tabsCount <= 0) return
@@ -138,6 +168,7 @@ internal fun LiquidBottomTabs(
     }
 
     val tabsBackdrop = rememberLayerBackdrop()
+    val chromeCollapse = LocalChromeCollapse.current
 
     BoxWithConstraints(
         modifier = modifier,
@@ -239,9 +270,57 @@ internal fun LiquidBottomTabs(
             )
         }
 
+        val pillSizePx = with(density) { CompactPillSize.toPx() }
+        val barHeightPx = with(density) { 64f.dp.toPx() }
+        val barPadPx = with(density) { 4f.dp.toPx() }
+        val barBottomMarginPx = with(density) { 10.dp.toPx() }
+        val targetStartMarginPx = with(density) { CompactRowStartMargin.toPx() }
+        val targetBottomMarginPx = with(density) { CompactRowBottomMargin.toPx() }
+        val currentCollapseProgress by rememberUpdatedState(collapseProgress)
+        val iconOffsetHolder = remember { floatArrayOf(0f) }
+        val computeGeometry = {
+            val frame = computeNavCollapseFrame(currentCollapseProgress())
+            val anchorIdx = currentSelectedTabIndex().fastCoerceIn(0, tabsCount - 1)
+            val restIconX = barPadPx + (if (currentIsLtr) anchorIdx + 0.5f else tabsCount - anchorIdx - 0.5f) * currentTabWidth
+            val restIconY = barHeightPx * 0.5f - iconOffsetHolder[0]
+            computeNavCollapseGeometry(
+                frame = frame,
+                barWidthPx = maxW.toFloat(),
+                barHeightPx = barHeightPx,
+                safeWidthPx = chromeCollapse?.safeWidthPx ?: 0f,
+                pillSizePx = pillSizePx,
+                barBottomMarginPx = barBottomMarginPx,
+                targetStartMarginPx = targetStartMarginPx,
+                targetBottomMarginPx = targetBottomMarginPx,
+                restIconCenterX = restIconX,
+                restIconCenterY = restIconY,
+                isLtr = currentIsLtr,
+            )
+        }
+        val fullCollapseContext = remember(currentTabWidth, currentIsLtr, maxW, tabsCount) {
+            LiquidTabCollapseContext(
+                progress = { currentCollapseProgress() },
+                anchorIndex = { currentSelectedTabIndex().fastCoerceIn(0, tabsCount - 1) },
+                iconTranslationX = { computeGeometry().iconTranslationX },
+                iconTranslationY = { computeGeometry().iconTranslationY },
+                onIconOffsetY = { iconOffsetHolder[0] = it },
+            )
+        }
+
         // Outer floating capsule with Kyant0 reflective specular Highlight + lens refraction.
-        Row(
+        // Kept as a sibling behind the icons so its real Capsule() glass rim shrinks seamlessly
+        // from the right edge into a circle without clipping the tabs.
+        Box(
             Modifier
+                .layout { measurable, _ ->
+                    val geom = computeGeometry()
+                    val w = geom.capsuleWidthPx.roundToInt().coerceAtLeast(1)
+                    val h = geom.capsuleHeightPx.roundToInt().coerceAtLeast(1)
+                    val placeable = measurable.measure(Constraints.fixed(w, h))
+                    layout(maxW, barHeightPx.roundToInt()) {
+                        placeable.place(geom.capsuleLeftPx.roundToInt(), geom.capsuleTopPx.roundToInt())
+                    }
+                }
                 .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
                     backdrop = backdrop,
@@ -266,7 +345,7 @@ internal fun LiquidBottomTabs(
                         )
                     },
                     layerBlock = {
-                        if (liquidGlassEnabled && size.width > 0f) {
+                        if (liquidGlassEnabled && size.width > 0f && currentCollapseProgress() <= 0.001f) {
                             val progress = dampedDragAnimation.pressProgress
                             val scale = lerp(1f, 1f + 16f.dp.toPx() / size.width, progress)
                             scaleX = scale
@@ -275,14 +354,22 @@ internal fun LiquidBottomTabs(
                     },
                     onDrawSurface = { drawRect(containerColor) },
                 )
-                .then(if (liquidGlassEnabled) interactiveHighlight.modifier else Modifier)
-                .height(64f.dp)
-                .fillMaxWidth()
-                .padding(4f.dp)
-                .selectableGroup(),
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
+                .then(if (liquidGlassEnabled) interactiveHighlight.modifier else Modifier),
         )
+
+        // Visible tab icons & labels placed above the shrinking glass capsule.
+        CompositionLocalProvider(LocalLiquidTabCollapse provides fullCollapseContext) {
+            Row(
+                Modifier
+                    .graphicsLayer { translationX = panelOffset }
+                    .height(64f.dp)
+                    .fillMaxWidth()
+                    .padding(4f.dp)
+                    .selectableGroup(),
+                verticalAlignment = Alignment.CenterVertically,
+                content = content,
+            )
+        }
 
         // Offscreen tinted tab layer captured for magnification + chromatic dispersion inside the lens.
         CompositionLocalProvider(
@@ -333,6 +420,7 @@ internal fun LiquidBottomTabs(
                     translationX =
                         if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
                         else size.width - (dampedDragAnimation.value + 1f) * tabWidth + panelOffset
+                    alpha = computeNavCollapseFrame(currentCollapseProgress()).indicatorAlpha
                 }
                 .then(interactiveHighlight.gestureModifier)
                 .then(dampedDragAnimation.modifier)
@@ -403,6 +491,7 @@ internal fun LiquidBottomTabsBar(
     onSelect: (Int) -> Unit,
     onScrubSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    collapseProgress: () -> Float = { 0f },
 ) {
     val isDark = LocalIsDarkTheme.current
     val glassCapable = isDeviceGlassCapable()
@@ -427,6 +516,7 @@ internal fun LiquidBottomTabsBar(
             accentColor = accentColor,
             blurEnabled = glassCapable,
             liquidGlassEnabled = glassCapable,
+            collapseProgress = collapseProgress,
             modifier = Modifier
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
@@ -439,12 +529,30 @@ internal fun LiquidBottomTabsBar(
                 LiquidBottomTab(
                     selected = selected,
                     onClick = { onSelect(idx) },
+                    index = idx,
                 ) {
+                    val collapse = LocalLiquidTabCollapse.current
                     Icon(
                         imageVector = tab.icon(selected),
                         contentDescription = null,
                         tint = tint,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier
+                            .size(22.dp)
+                            .onGloballyPositioned { coords ->
+                                if (collapse != null && idx == collapse.anchorIndex() && collapse.progress() <= 0.001f) {
+                                    val parent = coords.parentLayoutCoordinates
+                                    if (parent != null && parent.size.height > 0) {
+                                        val iconCenterY = coords.positionInParent().y + coords.size.height * 0.5f
+                                        collapse.onIconOffsetY(parent.size.height * 0.5f - iconCenterY)
+                                    }
+                                }
+                            }
+                            .graphicsLayer {
+                                if (collapse != null && idx == collapse.anchorIndex()) {
+                                    translationX = collapse.iconTranslationX()
+                                    translationY = collapse.iconTranslationY()
+                                }
+                            },
                     )
                     Text(
                         text = label,
@@ -454,64 +562,14 @@ internal fun LiquidBottomTabsBar(
                         color = tint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.graphicsLayer {
+                            if (collapse != null && idx == collapse.anchorIndex()) {
+                                alpha = computeNavCollapseFrame(collapse.progress()).labelAlpha
+                            }
+                        },
                     )
                 }
             }
         }
-    }
-}
-
-/** Matching collapsed glass pill shown beside the docked mini player while scrolling. */
-@Composable
-internal fun LiquidBottomTabsPill(
-    backdrop: Backdrop,
-    tab: MainTab,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isDark = LocalIsDarkTheme.current
-    val isLightTheme = !isDark
-    val glassCapable = isDeviceGlassCapable()
-    val accentColor = MaterialTheme.colorScheme.primary
-    val containerColor = when {
-        !glassCapable -> MaterialTheme.colorScheme.surfaceContainerHigh
-        isLightTheme -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.45f)
-        else -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.50f)
-    }
-
-    Box(
-        modifier = modifier
-            .drawBackdrop(
-                backdrop = backdrop,
-                shape = { Capsule() },
-                effects = {
-                    if (glassCapable) {
-                        vibrancy()
-                        blur(8f.dp.toPx())
-                        lens(16f.dp.toPx(), 20f.dp.toPx())
-                    }
-                },
-                highlight = {
-                    if (glassCapable) Highlight.Default
-                    else Highlight.Default.copy(alpha = 0.25f)
-                },
-                shadow = {
-                    Shadow(
-                        radius = 18.dp,
-                        color = Color.Black.copy(alpha = if (isLightTheme) 0.12f else 0.42f),
-                    )
-                },
-                onDrawSurface = { drawRect(containerColor) },
-            )
-            .clip(Capsule())
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = tab.icon(selected = true),
-            contentDescription = stringResource(tab.labelRes),
-            tint = accentColor,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }
