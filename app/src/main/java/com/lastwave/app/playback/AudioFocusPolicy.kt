@@ -1,5 +1,6 @@
 package com.lastwave.app.playback
 
+import android.app.ActivityManager
 import android.media.AudioManager
 
 /**
@@ -46,4 +47,19 @@ object AudioFocusPolicy {
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.Duck
         else -> AudioFocusAction.KeepPlaying
     }
+
+    /**
+     * Whether an automatic [AudioFocusAction.Restore] may resume playback from
+     * the current process state.
+     *
+     * The resume has to promote the playback foreground service, and Android
+     * 12+ denies foreground-service starts from a background process. Resuming
+     * from a cached process (for example after the OEM stopped an idle
+     * foreground service) would leave audio playing with no notification,
+     * media session or Dynamic Island card. Only resume when the app is visible
+     * or already owns a foreground service; otherwise the user resumes
+     * manually from the app.
+     */
+    fun mayAutoRestore(processImportance: Int): Boolean =
+        processImportance <= ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE
 }
