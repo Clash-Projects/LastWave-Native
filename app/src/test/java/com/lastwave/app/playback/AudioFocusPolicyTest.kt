@@ -1,5 +1,6 @@
 package com.lastwave.app.playback
 
+import android.app.ActivityManager.RunningAppProcessInfo
 import android.media.AudioManager
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -37,5 +38,14 @@ class AudioFocusPolicyTest {
             .isEqualTo(AudioFocusAction.KeepPlaying)
         assertThat(AudioFocusPolicy.actionFor(999))
             .isEqualTo(AudioFocusAction.KeepPlaying)
+    }
+
+    @Test
+    fun `focus gain auto-resume requires a visible or foreground-service process`() {
+        assertThat(AudioFocusPolicy.mayAutoRestore(RunningAppProcessInfo.IMPORTANCE_FOREGROUND)).isTrue()
+        assertThat(AudioFocusPolicy.mayAutoRestore(RunningAppProcessInfo.IMPORTANCE_FOREGROUND_SERVICE)).isTrue()
+        assertThat(AudioFocusPolicy.mayAutoRestore(RunningAppProcessInfo.IMPORTANCE_VISIBLE)).isTrue()
+        assertThat(AudioFocusPolicy.mayAutoRestore(RunningAppProcessInfo.IMPORTANCE_SERVICE)).isFalse()
+        assertThat(AudioFocusPolicy.mayAutoRestore(RunningAppProcessInfo.IMPORTANCE_CACHED)).isFalse()
     }
 }
