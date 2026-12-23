@@ -9,6 +9,7 @@ import com.lastwave.app.data.skin.OnlineSkinState
 import com.lastwave.app.data.skin.SkinParser
 import com.lastwave.app.data.sound.InvalidSound
 import com.lastwave.app.data.sound.SoundModules
+import com.lastwave.app.data.sound.SoundPreset
 import com.lastwave.app.data.sound.SoundSpec
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.NativeAudioEngine
@@ -74,6 +75,8 @@ class SoundModulesViewModel @Inject constructor(
     fun turnOn(id: String?) = change { modules.turnOn(id) }
 
     fun setControl(control: String, value: Float) = modules.setControl(control, value)
+
+    fun use(preset: SoundPreset) = change { modules.use(preset) }
 
     fun saveControls() = change { modules.saveControls() }
 

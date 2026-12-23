@@ -114,6 +114,15 @@ jobs:
             app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/sound"
           "$RUNNER_TEMP/sound"
 
+      # The modules live in their own repository. This says how they do in this app; it never fails the build.
+      - name: Fetch the sound modules
+        continue-on-error: true
+        run: |
+          git clone -q --depth 1 -b "${{ github.head_ref || github.ref_name }}" https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/market" 2>/dev/null ||
+            git clone -q --depth 1 https://github.com/Clash-Projects/LastWaveNative-Plugins.git "$RUNNER_TEMP/market"
+          echo "SOUND_MODULES=$RUNNER_TEMP/market/sounds" >> "$GITHUB_ENV"
+          echo "SOUND_MODULES_REVISION=$(git -C "$RUNNER_TEMP/market" rev-parse HEAD)" >> "$GITHUB_ENV"
+
       - name: Verify download, playback and scrobbler regressions
         run: >-
           ./gradlew :app:testDebugUnitTest
@@ -173,6 +182,16 @@ jobs:
           -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
           -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
           --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Try out the sound modules
+        continue-on-error: true
+        run: |
+          cd "$RUNNER_TEMP/market/programs" || exit 0
+          cat ./*.problem 2>/dev/null || true
+          cd "$GITHUB_WORKSPACE"
+          g++ -std=c++20 -O2 -Iapp/src/main/cpp app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp \
+            app/src/main/cpp/ParametricEq.cpp app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/try-sounds"
+          "$RUNNER_TEMP/try-sounds" "$RUNNER_TEMP"/market/programs/*.program
 
       - name: Print slowest Gradle tasks
         if: always()

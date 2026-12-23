@@ -300,7 +300,7 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
                 // the window, which sounded like two songs mixed together.
                 _state.update { if (!it.isCrossfading) it.copy(isCrossfading = true) else it }
                 signalBlend(outgoing, player, progress)
-                val shape = soundModules.active.value?.spec?.transitions?.crossfadeShape ?: CrossfadeShape.SMOOTH
+                val shape = soundModules.active.value?.let { it.spec.transitions.crossfadeShape(it.values) } ?: CrossfadeShape.SMOOTH
                 val rawIn = CrossfadeCurve.incomingGain(progress, shape)
                 val rawOut = if (outgoing.playbackState == Player.STATE_ENDED) 0f else CrossfadeCurve.outgoingGain(progress, shape)
                 val trim = CrossfadeCurve.headroom(rawIn, rawOut)

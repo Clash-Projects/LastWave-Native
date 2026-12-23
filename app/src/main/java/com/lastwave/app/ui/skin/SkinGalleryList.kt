@@ -263,7 +263,7 @@ private fun SkinVersionsDialog(skin: OnlineSkin, current: String?, onPick: (Onli
     )
 }
 
-/** [preview] is anything Coil can draw; [state] is null until it is known, and then the row has no button. */
+/** [preview] is anything Coil can draw, and [picture] takes its place; [state] is null until it is known, and then the row has no button. */
 @Composable
 internal fun GalleryRow(
     name: String,
@@ -275,23 +275,21 @@ internal fun GalleryRow(
     enabled: Boolean,
     onInstall: () -> Unit,
     onVersions: (() -> Unit)? = null,
-    hasPicture: Boolean = true,
+    picture: (@Composable () -> Unit)? = null,
 ) {
     ListItem(
         modifier = Modifier.fillMaxWidth(),
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        leadingContent = if (!hasPicture) null else {
-            @Composable {
-                AsyncImage(
-                    model = preview,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(width = 56.dp, height = 96.dp)
-                        .clip(SkinCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                )
-            }
+        leadingContent = picture ?: {
+            AsyncImage(
+                model = preview,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(width = 56.dp, height = 96.dp)
+                    .clip(SkinCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+            )
         },
         headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {

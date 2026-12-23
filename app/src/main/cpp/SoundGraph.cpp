@@ -35,6 +35,13 @@ constexpr float kPitchWindowMs = 60.0F;
 // How long sound takes to cross half an average head.
 constexpr float kHeadSeconds = 0.0875F / 343.0F;
 constexpr float kSpaceMs = 1.0F;
+constexpr std::size_t kTankLines = 8;
+// No common factors, so the echoes never pile up on one pitch.
+constexpr std::array<float, kTankLines> kTankMs{31.7F, 37.3F, 41.9F, 47.3F, 53.9F, 61.1F, 67.9F, 73.3F};
+constexpr std::array<float, 4> kSmearMs{5.3F, 7.9F, 11.7F, 13.1F};
+constexpr float kTankMotionMs = 0.6F;
+constexpr float kMaxSize = 2.0F;
+constexpr float kChorusMs = 70.0F;
 
 struct Range final {
     float low{0.0F};
@@ -51,31 +58,74 @@ constexpr std::array<BlockInfo, static_cast<std::size_t>(SoundBlock::kCount)> kB
     {1, {{{-4.0F, 4.0F}, {-4.0F, 4.0F}}}},
     {1, {{{0.0F, 4.0F}}}},
     {1, {{{0.0F, 6.0F}, {20.0F, 20000.0F}, {0.1F, 12.0F}, {-24.0F, 24.0F}}}},
-    {3, {{{0.0F, 36.0F}}}},
+    {3, {{{0.0F, 36.0F}, {0.0F, 4.0F}, {-1.0F, 1.0F}}}},
     {1, {{{2.0F, 16.0F}, {500.0F, 192000.0F}}}},
-    {2, {{{0.1F, 2000.0F}, {0.0F, 0.95F}, {200.0F, 20000.0F}, {0.0F, 1.0F}}}},
+    {2, {{{0.1F, 2000.0F}, {0.0F, 0.95F}, {200.0F, 20000.0F}, {0.0F, 1.0F}, {0.0F, 100.0F}}}},
     {3, {{{50.0F, 8000.0F}, {0.0F, 0.9F}}}},
     {1, {{{-1.0F, 1.0F}}}},
     {1, {{{0.0F, 4.0F}, {0.0F, 4.0F}}}},
-    {2, {{{-60.0F, 0.0F}, {1.0F, 20.0F}, {0.1F, 200.0F}, {5.0F, 2000.0F}, {0.0F, 24.0F}}}},
+    {2, {{{-60.0F, 0.0F}, {1.0F, 20.0F}, {0.1F, 200.0F}, {5.0F, 2000.0F}, {0.0F, 24.0F}, {0.0F, 24.0F}}}},
     {12, {{{0.0F, 2.0F}, {0.0F, 1.0F}}}},
     {4, {{{-12.0F, 12.0F}}}},
-    {1, {{{0.0F, 1.0F}}}},
+    {1, {{{0.0F, 1.0F}, {0.0F, 2.0F}}}},
     {1, {{{0.0F, 1.0F}, {0.0F, 100.0F}}}},
     {4, {{{-3600.0F, 3600.0F}, {-90.0F, 90.0F}, {0.3F, 20.0F}, {0.0F, 180.0F}}}},
     {1, {{{-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}}}},
+    {2, {{{-80.0F, 0.0F}, {0.0F, 80.0F}, {0.1F, 200.0F}, {5.0F, 2000.0F}}}},
+    {2, {{{-24.0F, 24.0F}, {-24.0F, 24.0F}}}},
+    {2, {{{0.0F, 3.0F}, {1.0F, 16000.0F}, {0.0F, 1.0F}, {-100.0F, 100.0F}}}},
+    {14, {{{0.2F, kMaxSize}, {0.1F, 30.0F}, {0.0F, 250.0F}, {200.0F, 20000.0F}, {20.0F, 1000.0F}, {0.0F, 1.0F}, {0.0F, 1.0F}}}},
+    {5, {{{1.0F, 6.0F}, {0.0F, 10.0F}, {0.0F, 15.0F}, {1.0F, 50.0F}, {0.0F, 1.0F}}}},
+    {2, {{{0.0F, 1.0F}, {10.0F, 2000.0F}, {0.0F, 1.0F}}}},
 }};
 
 bool finite(const SoundParam& param) noexcept {
     return std::isfinite(param.base) && std::isfinite(param.depth);
 }
 
-/** Movers give 0..1, so this is the longest a delay can ask for; one driven by kMath is cut there. */
-float longestDelayMs(const SoundNode& node) noexcept {
-    const SoundParam& time = node.params[0];
-    const float longest = time.mover >= 0 ? std::max(time.base, time.base + time.depth) : time.base;
-    return std::clamp(longest, 0.1F, 2000.0F);
+/** The most a setting asks for. Movers give 0..1; one driven by kMath or kFormula can ask for more and is cut there. */
+float longest(const SoundParam& param, Range range) noexcept {
+    return std::clamp(param.mover >= 0 ? std::max(param.base, param.base + param.depth) : param.base, range.low, range.high);
 }
+
+/** How much of the song a block has to remember for a setting of the maker's. */
+float memoryMs(const SoundNode& node) noexcept {
+    const auto& ranges = kBlocks[static_cast<std::size_t>(node.block)].ranges;
+    switch (static_cast<SoundBlock>(node.block)) {
+        case SoundBlock::kDelay: return longest(node.params[0], ranges[0]) + longest(node.params[4], ranges[4]);
+        case SoundBlock::kStutter: return longest(node.params[1], ranges[1]);
+        default: return 0.0F;
+    }
+}
+
+/** A choice, as a number. Rounded: one that glides to 2 only ever gets very near it. */
+int chosen(float value) noexcept { return static_cast<int>(std::lround(value)); }
+
+float shaped(SoundShape shape, float x) noexcept {
+    switch (shape) {
+        case SoundShape::kTube: return x > 0.0F ? std::tanh(x) : x / (1.0F - x);
+        case SoundShape::kTape: return std::atan(x * kPi * 0.5F) * 2.0F / kPi;
+        case SoundShape::kClip: return std::clamp(x, -1.0F, 1.0F);
+        case SoundShape::kFold: return std::sin(x * kPi * 0.5F);
+        case SoundShape::kSoft:
+        default: return std::tanh(x);
+    }
+}
+
+/** Rounds off the jump of a saw or square, which would whistle otherwise. */
+float corner(float phase, float advance) noexcept {
+    if (phase < advance) {
+        const float t = phase / advance;
+        return t + t - t * t - 1.0F;
+    }
+    if (phase > 1.0F - advance) {
+        const float t = (phase - 1.0F) / advance;
+        return t * t + t + t + 1.0F;
+    }
+    return 0.0F;
+}
+
+float decibels(float value) noexcept { return std::pow(10.0F, value / 20.0F); }
 
 float railed(float value) noexcept {
     return std::isfinite(value) ? std::clamp(value, -kRail, kRail) : 0.0F;
@@ -166,6 +216,16 @@ const char* SoundProgram::decode(const float* data, std::size_t size, SoundProgr
             param.depth = number();
         }
     };
+    const auto formula = [&](SoundFormula& target) {
+        const std::int32_t steps = integer();
+        if (steps < 0 || steps > static_cast<std::int32_t>(SoundFormula::kMaxSteps)) return false;
+        target.steps.resize(static_cast<std::size_t>(steps));
+        for (SoundStep& step : target.steps) {
+            step.op = integer();
+            step.value = number();
+        }
+        return true;
+    };
     const std::int32_t nodeCount = integer();
     const std::int32_t moverCount = integer();
     const std::int32_t knobCount = integer();
@@ -184,18 +244,17 @@ const char* SoundProgram::decode(const float* data, std::size_t size, SoundProgr
         node.a = integer();
         node.b = integer();
         params(node.params);
-        const std::int32_t steps = integer();
-        if (steps < 0 || steps > static_cast<std::int32_t>(SoundFormula::kMaxSteps)) return kBroken;
-        node.formula.steps.resize(static_cast<std::size_t>(steps));
-        for (SoundStep& step : node.formula.steps) {
-            step.op = integer();
-            step.value = number();
-        }
+        if (!formula(node.formula)) return kBroken;
     }
     for (SoundMove& mover : program.movers) {
         mover.mover = integer();
         mover.source = integer();
         params(mover.params);
+        if (!formula(mover.formula)) return kBroken;
+        const std::int32_t points = integer();
+        if (points < 0 || points > static_cast<std::int32_t>(SoundMove::kMaxPoints)) return kBroken;
+        mover.points.resize(static_cast<std::size_t>(points));
+        for (float& point : mover.points) point = number();
     }
     for (float& knob : program.knobs) knob = number();
     if (!whole || at != size) return kBroken;
@@ -229,9 +288,7 @@ const char* SoundProgram::problem() const noexcept {
         } else if (!node.formula.steps.empty()) {
             return "only a formula block has a formula";
         }
-        if (node.block == static_cast<std::int32_t>(SoundBlock::kDelay)) {
-            delaySeconds += static_cast<double>(longestDelayMs(node)) * 0.001;
-        }
+        delaySeconds += static_cast<double>(memoryMs(node)) * 0.001;
     }
     for (std::size_t i = 0; i < movers.size(); ++i) {
         const SoundMove& mover = movers[i];
@@ -244,6 +301,15 @@ const char* SoundProgram::problem() const noexcept {
         if (mover.mover == static_cast<std::int32_t>(SoundMover::kKnob)) {
             const float index = mover.params[0].base;
             if (index < 0.0F || index >= static_cast<float>(knobs.size())) return "unknown knob";
+        }
+        if (mover.mover == static_cast<std::int32_t>(SoundMover::kFormula)) {
+            if (const char* wrong = mover.formula.problem(); wrong != nullptr) return wrong;
+        } else if (!mover.formula.steps.empty()) {
+            return "only a formula mover has a formula";
+        }
+        if ((mover.mover == static_cast<std::int32_t>(SoundMover::kMap)) == mover.points.empty()) return "a map needs points, and only a map";
+        for (const float point : mover.points) {
+            if (!(point >= 0.0F && point <= 1.0F)) return "the points of a map go from 0 to 1";
         }
     }
     for (const float knob : knobs) {
@@ -287,7 +353,19 @@ SoundGraph::SoundGraph(const SoundProgram& program, double sampleRate) : sampleR
         node.spec = program.nodes[i];
         switch (static_cast<SoundBlock>(node.spec.block)) {
             case SoundBlock::kDelay:
-                for (Line& line : node.lines) line.allocate(static_cast<double>(longestDelayMs(node.spec)) * 0.001 * sampleRate_);
+            case SoundBlock::kStutter:
+                for (Line& line : node.lines) line.allocate(static_cast<double>(memoryMs(node.spec)) * 0.001 * sampleRate_);
+                break;
+            case SoundBlock::kChorus:
+                for (Line& line : node.lines) line.allocate(static_cast<double>(kChorusMs) * 0.001 * sampleRate_);
+                break;
+            case SoundBlock::kAmbience:
+                for (Line& line : node.lines) line.allocate(0.25 * sampleRate_);
+                node.tank.resize(kTankLines + kSmearMs.size());
+                for (std::size_t line = 0; line < node.tank.size(); ++line) {
+                    const float ms = line < kTankLines ? kTankMs[line] * kMaxSize + kTankMotionMs : kSmearMs[line - kTankLines];
+                    node.tank[line].allocate(static_cast<double>(ms) * 0.001 * sampleRate_);
+                }
                 break;
             case SoundBlock::kPitch:
                 for (Line& line : node.lines) line.allocate(static_cast<double>(kPitchWindowMs) * 0.001 * sampleRate_);
@@ -321,6 +399,7 @@ void SoundGraph::clear() noexcept {
     for (Node& node : nodes_) {
         node.state.fill(0.0F);
         for (Line& line : node.lines) std::fill(line.data.begin(), line.data.end(), 0.0F);
+        for (Line& line : node.tank) std::fill(line.data.begin(), line.data.end(), 0.0F);
         if (node.reverb) node.reverb->clear();
         for (auto& side : node.out) side.fill(0.0F);
     }
@@ -370,7 +449,7 @@ void SoundGraph::move(Mover& mover, std::size_t frames) noexcept {
             mover.phase -= std::floor(mover.phase);
             const float shifted = static_cast<float>(mover.phase) + z;
             const float turn = shifted - std::floor(shifted);
-            const int shape = static_cast<int>(std::clamp(x, 0.0F, 3.0F));
+            const int shape = chosen(std::clamp(x, 0.0F, 3.0F));
             if (shape == 0) {
                 mover.value = 0.5F + 0.5F * std::sin(2.0F * kPi * turn);
             } else if (shape == 1) {
@@ -384,7 +463,7 @@ void SoundGraph::move(Mover& mover, std::size_t frames) noexcept {
             break;
         }
         case SoundMover::kDrift: {
-            if (fresh_) mover.state = {random(), random(), 0.0F, 0.0F};
+            if (fresh_) mover.state = {random(), random()};
             mover.phase += static_cast<double>(std::clamp(x, 0.0F, 30.0F)) * seconds;
             if (mover.phase >= 1.0) {
                 mover.phase -= std::floor(mover.phase);
@@ -434,6 +513,33 @@ void SoundGraph::move(Mover& mover, std::size_t frames) noexcept {
             // The host only says where the blend is about every 60 ms.
             const float now = blend_[mover.spec.params[0].base >= 1.0F ? 1 : 0].load(std::memory_order_relaxed);
             mover.value = fresh_ ? now : mover.value + (now - mover.value) * easing(60.0F, frames);
+            break;
+        }
+        case SoundMover::kMap: {
+            const std::vector<float>& points = mover.spec.points;
+            const float at = std::clamp(x, 0.0F, 1.0F);
+            const std::size_t last = points.size() - 1;
+            if (y >= 0.5F) {
+                const float place = at * static_cast<float>(last);
+                const std::size_t before = std::min(static_cast<std::size_t>(place), last);
+                const std::size_t after = std::min(before + 1, last);
+                mover.value = points[before] + (points[after] - points[before]) * (place - static_cast<float>(before));
+            } else {
+                const float point = points[std::min(static_cast<std::size_t>(at * static_cast<float>(points.size())), last)];
+                mover.value = fresh_ ? point : mover.value + (point - mover.value) * easing(4.0F, frames);
+            }
+            break;
+        }
+        case SoundMover::kFormula: {
+            std::array<float, SoundFormula::kVariables> variables{};
+            for (const auto& side : outputOf(mover.spec.source)) {
+                for (std::size_t i = 0; i < frames; ++i) variables[0] = std::max(variables[0], std::abs(side[i]));
+            }
+            variables[3] = static_cast<float>(1.0 / seconds);
+            for (std::size_t i = 0; i < SoundFormula::kSettings; ++i) variables[SoundFormula::kFirstSetting + i] = read(mover.spec.params[i]);
+            std::copy(mover.state.begin(), mover.state.end(), variables.begin() + SoundFormula::kFirstMemory);
+            mover.value = evaluate(mover.spec.formula, variables);
+            std::copy_n(variables.begin() + SoundFormula::kFirstMemory, SoundFormula::kMemory, mover.state.begin());
             break;
         }
         case SoundMover::kMath:
@@ -487,19 +593,9 @@ void SoundGraph::play(Node& node, std::size_t frames) noexcept {
         case SoundBlock::kFilter:
             filter(node, in, frames);
             break;
-        case SoundBlock::kDrive: {
-            // shortcut: no oversampling, so heavy drive aliases a little; add it if listeners hear harshness.
-            const float from = std::pow(10.0F, node.before[0] / 20.0F);
-            const float to = std::pow(10.0F, node.now[0] / 20.0F);
-            const float level = 1.0F / std::tanh(to);
-            for (std::size_t side = 0; side < 2; ++side) {
-                for (std::size_t i = 0; i < frames; ++i) {
-                    const float drive = from + (to - from) * static_cast<float>(i + 1) * step;
-                    out[side][i] = std::tanh(in[side][i] * drive) * level;
-                }
-            }
+        case SoundBlock::kDrive:
+            drive(node, in, frames);
             break;
-        }
         case SoundBlock::kCrush:
             crush(node, in, frames);
             break;
@@ -531,7 +627,7 @@ void SoundGraph::play(Node& node, std::size_t frames) noexcept {
             compressor(node, in, frames);
             break;
         case SoundBlock::kReverb:
-            node.reverb->setTarget(static_cast<int>(node.now[0]), node.now[1]);
+            node.reverb->setTarget(chosen(node.now[0]), node.now[1]);
             if (node.reverb->beginBlock()) {
                 for (std::size_t i = 0; i < frames; ++i) {
                     float left = in[0][i];
@@ -554,9 +650,25 @@ void SoundGraph::play(Node& node, std::size_t frames) noexcept {
             formula(node, in, frames);
             break;
         case SoundBlock::kNoise:
-            for (std::size_t side = 0; side < 2; ++side) {
-                for (std::size_t i = 0; i < frames; ++i) out[side][i] = (random() * 2.0F - 1.0F) * glide(0, i);
-            }
+            noise(node, frames);
+            break;
+        case SoundBlock::kGate:
+            gate(node, in, frames);
+            break;
+        case SoundBlock::kPunch:
+            punch(node, in, frames);
+            break;
+        case SoundBlock::kTone:
+            tone(node, frames);
+            break;
+        case SoundBlock::kAmbience:
+            ambience(node, in, frames);
+            break;
+        case SoundBlock::kChorus:
+            chorus(node, in, frames);
+            break;
+        case SoundBlock::kStutter:
+            stutter(node, in, frames);
             break;
         case SoundBlock::kCrackle:
         default: {
@@ -589,7 +701,7 @@ void SoundGraph::play(Node& node, std::size_t frames) noexcept {
 
 // Zero-delay state variable filter: stays stable however fast its frequency moves.
 void SoundGraph::filter(Node& node, const Buffer& in, std::size_t frames) noexcept {
-    const auto shape = static_cast<SoundFilter>(static_cast<int>(node.now[0]));
+    const auto shape = static_cast<SoundFilter>(chosen(node.now[0]));
     const float frequency = std::min(node.now[1], static_cast<float>(sampleRate_) * 0.45F);
     const float q = node.now[2];
     const float amp = std::pow(10.0F, node.now[3] / 40.0F);
@@ -648,11 +760,15 @@ void SoundGraph::delay(Node& node, const Buffer& in, std::size_t frames) noexcep
     const float cut = std::min(node.now[2], static_cast<float>(sampleRate_) * 0.45F);
     const float damping = 1.0F - std::exp(-2.0F * kPi * cut / static_cast<float>(sampleRate_));
     const float cross = node.now[3];
+    const float laterFrom = node.before[4] * perMs;
+    const float laterTo = node.now[4] * perMs;
     for (std::size_t i = 0; i < frames; ++i) {
-        const float time = from + (to - from) * static_cast<float>(i + 1) / static_cast<float>(frames);
+        const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+        const float time = from + (to - from) * part;
+        const float later = laterFrom + (laterTo - laterFrom) * part;
         std::array<float, 2> echo{};
         for (std::size_t side = 0; side < 2; ++side) {
-            echo[side] = node.lines[side].at(time - 1.0F);
+            echo[side] = node.lines[side].at(time - 1.0F + (side == 0 ? 0.0F : later));
             node.out[side][i] = echo[side];
             node.state[side] += (echo[side] - node.state[side]) * damping;
         }
@@ -695,7 +811,10 @@ void SoundGraph::compressor(Node& node, const Buffer& in, std::size_t frames) no
     // Kept as distance from 1, so a cleared state means "not turned down".
     float& gain = node.state[1];
     level += (peak - level) * easing(peak > level ? node.now[2] : node.now[3], frames);
-    const float over = std::max(0.0F, 20.0F * std::log10(std::max(level, 1.0e-6F)) - node.now[0]);
+    const float above = 20.0F * std::log10(std::max(level, 1.0e-6F)) - node.now[0];
+    const float knee = node.now[5];
+    const float into = above + knee * 0.5F;
+    const float over = knee > 0.0F && into > 0.0F && into < knee ? into * into / (2.0F * knee) : std::max(0.0F, above);
     const float wanted = std::pow(10.0F, (node.now[4] - over * (1.0F - 1.0F / node.now[1])) / 20.0F) - 1.0F;
     const float from = fresh_ ? wanted : gain;
     gain = wanted;
@@ -822,8 +941,48 @@ void SoundGraph::space(Node& node, const Buffer& in, std::size_t frames) noexcep
     }
 }
 
+float SoundGraph::evaluate(const SoundFormula& formula, std::array<float, SoundFormula::kVariables>& variables) noexcept {
+    // problem() has checked that the stack can neither run out nor overflow. One spare slot below it.
+    std::array<float, SoundFormula::kStack + 1> stack{};
+    std::size_t top = 0;
+    for (const SoundStep& step : formula.steps) {
+        float& x = stack[top];
+        switch (static_cast<SoundOp>(step.op)) {
+            case SoundOp::kNumber: stack[++top] = step.value; break;
+            case SoundOp::kLoad: stack[++top] = variables[static_cast<std::size_t>(step.value)]; break;
+            case SoundOp::kStore:
+                variables[static_cast<std::size_t>(step.value)] = std::isfinite(x) ? std::clamp(x, -1.0e6F, 1.0e6F) : 0.0F;
+                --top;
+                break;
+            case SoundOp::kAdd: --top; stack[top] += x; break;
+            case SoundOp::kSubtract: --top; stack[top] -= x; break;
+            case SoundOp::kMultiply: --top; stack[top] *= x; break;
+            case SoundOp::kDivide: --top; stack[top] = x == 0.0F ? 0.0F : stack[top] / x; break;
+            case SoundOp::kNegate: x = -x; break;
+            case SoundOp::kSin: x = std::sin(x); break;
+            case SoundOp::kCos: x = std::cos(x); break;
+            case SoundOp::kTanh: x = std::tanh(x); break;
+            case SoundOp::kExp: x = std::exp(x); break;
+            case SoundOp::kLog: x = x > 0.0F ? std::log(x) : 0.0F; break;
+            case SoundOp::kSqrt: x = x > 0.0F ? std::sqrt(x) : 0.0F; break;
+            case SoundOp::kAbs: x = std::abs(x); break;
+            case SoundOp::kFloor: x = std::floor(x); break;
+            case SoundOp::kRound: x = std::round(x); break;
+            case SoundOp::kMin: --top; stack[top] = std::min(stack[top], x); break;
+            case SoundOp::kMax: --top; stack[top] = std::max(stack[top], x); break;
+            case SoundOp::kPower: --top; stack[top] = std::pow(stack[top], x); break;
+            case SoundOp::kModulo: --top; stack[top] = x == 0.0F ? 0.0F : stack[top] - x * std::floor(stack[top] / x); break;
+            case SoundOp::kLess: --top; stack[top] = stack[top] < x ? 1.0F : 0.0F; break;
+            case SoundOp::kGreater: --top; stack[top] = stack[top] > x ? 1.0F : 0.0F; break;
+            case SoundOp::kChoose: top -= 2; stack[top] = stack[top] != 0.0F ? stack[top + 1] : x; break;
+            case SoundOp::kRandom:
+            default: stack[++top] = random(); break;
+        }
+    }
+    return stack[top];
+}
+
 void SoundGraph::formula(Node& node, const Buffer& in, std::size_t frames) noexcept {
-    const std::vector<SoundStep>& steps = node.spec.formula.steps;
     std::array<float, SoundFormula::kVariables> variables{};
     variables[3] = static_cast<float>(sampleRate_);
     for (std::size_t side = 0; side < 2; ++side) {
@@ -838,46 +997,253 @@ void SoundGraph::formula(Node& node, const Buffer& in, std::size_t frames) noexc
                 variables[SoundFormula::kFirstSetting + setting] =
                     node.before[setting] + (node.now[setting] - node.before[setting]) * part;
             }
-            // problem() has checked that the stack can neither run out nor overflow. One spare slot below it.
-            std::array<float, SoundFormula::kStack + 1> stack{};
-            std::size_t top = 0;
-            for (const SoundStep& step : steps) {
-                float& x = stack[top];
-                switch (static_cast<SoundOp>(step.op)) {
-                    case SoundOp::kNumber: stack[++top] = step.value; break;
-                    case SoundOp::kLoad: stack[++top] = variables[static_cast<std::size_t>(step.value)]; break;
-                    case SoundOp::kStore:
-                        variables[static_cast<std::size_t>(step.value)] = std::isfinite(x) ? std::clamp(x, -1.0e6F, 1.0e6F) : 0.0F;
-                        --top;
-                        break;
-                    case SoundOp::kAdd: --top; stack[top] += x; break;
-                    case SoundOp::kSubtract: --top; stack[top] -= x; break;
-                    case SoundOp::kMultiply: --top; stack[top] *= x; break;
-                    case SoundOp::kDivide: --top; stack[top] = x == 0.0F ? 0.0F : stack[top] / x; break;
-                    case SoundOp::kNegate: x = -x; break;
-                    case SoundOp::kSin: x = std::sin(x); break;
-                    case SoundOp::kCos: x = std::cos(x); break;
-                    case SoundOp::kTanh: x = std::tanh(x); break;
-                    case SoundOp::kExp: x = std::exp(x); break;
-                    case SoundOp::kLog: x = x > 0.0F ? std::log(x) : 0.0F; break;
-                    case SoundOp::kSqrt: x = x > 0.0F ? std::sqrt(x) : 0.0F; break;
-                    case SoundOp::kAbs: x = std::abs(x); break;
-                    case SoundOp::kFloor: x = std::floor(x); break;
-                    case SoundOp::kRound: x = std::round(x); break;
-                    case SoundOp::kMin: --top; stack[top] = std::min(stack[top], x); break;
-                    case SoundOp::kMax: --top; stack[top] = std::max(stack[top], x); break;
-                    case SoundOp::kPower: --top; stack[top] = std::pow(stack[top], x); break;
-                    case SoundOp::kModulo: --top; stack[top] = x == 0.0F ? 0.0F : stack[top] - x * std::floor(stack[top] / x); break;
-                    case SoundOp::kLess: --top; stack[top] = stack[top] < x ? 1.0F : 0.0F; break;
-                    case SoundOp::kGreater: --top; stack[top] = stack[top] > x ? 1.0F : 0.0F; break;
-                    case SoundOp::kChoose: top -= 2; stack[top] = stack[top] != 0.0F ? stack[top + 1] : x; break;
-                    case SoundOp::kRandom:
-                    default: stack[++top] = random(); break;
-                }
-            }
-            node.out[side][i] = stack[top];
+            node.out[side][i] = evaluate(node.spec.formula, variables);
         }
         std::copy_n(variables.begin() + SoundFormula::kFirstMemory, SoundFormula::kMemory, memory);
+    }
+}
+
+void SoundGraph::drive(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    // shortcut: no oversampling, so heavy drive aliases a little; add it if listeners hear harshness.
+    const float from = decibels(node.before[0]);
+    const float to = decibels(node.now[0]);
+    const auto shape = static_cast<SoundShape>(chosen(node.now[1]));
+    // Full scale stays full scale. Clip and fold get there by themselves.
+    const float level = shape == SoundShape::kClip || shape == SoundShape::kFold ? 1.0F : 1.0F / shaped(shape, to);
+    // A lopsided shape leaves an offset behind; this takes it out again.
+    const float settle = 1.0F - std::exp(-2.0F * kPi * 5.0F / static_cast<float>(sampleRate_));
+    for (std::size_t side = 0; side < 2; ++side) {
+        float& offset = node.state[side];
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            const float bias = node.before[2] + (node.now[2] - node.before[2]) * part;
+            const float value = shaped(shape, in[side][i] * (from + (to - from) * part) + bias) * level;
+            offset += (value - offset) * settle;
+            node.out[side][i] = value - offset;
+        }
+    }
+}
+
+void SoundGraph::noise(Node& node, std::size_t frames) noexcept {
+    const int colour = chosen(node.now[1]);
+    for (std::size_t side = 0; side < 2; ++side) {
+        float* memory = node.state.data() + side * 3;
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float white = random() * 2.0F - 1.0F;
+            float value = white;
+            if (colour == 1) {
+                // Paul Kellet's economy pink filter.
+                memory[0] = 0.99765F * memory[0] + white * 0.0990460F;
+                memory[1] = 0.96300F * memory[1] + white * 0.2965164F;
+                memory[2] = 0.57000F * memory[2] + white * 1.0526913F;
+                value = (memory[0] + memory[1] + memory[2] + white * 0.1848F) * 0.25F;
+            } else if (colour == 2) {
+                memory[0] = 0.996F * memory[0] + white * 0.05F;
+                value = memory[0];
+            }
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            node.out[side][i] = value * (node.before[0] + (node.now[0] - node.before[0]) * part);
+        }
+    }
+}
+
+void SoundGraph::gate(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    float peak = 0.0F;
+    for (const auto& side : node.spec.b < 0 ? in : outputOf(node.spec.b)) {
+        for (std::size_t i = 0; i < frames; ++i) peak = std::max(peak, std::abs(side[i]));
+    }
+    float& level = node.state[0];
+    float& open = node.state[1];
+    level += (peak - level) * easing(peak > level ? 0.5F : 20.0F, frames);
+    const float wanted = 20.0F * std::log10(std::max(level, 1.0e-6F)) >= node.now[0] ? 1.0F : 0.0F;
+    const float from = fresh_ ? wanted : open;
+    open = from + (wanted - from) * easing(wanted > from ? node.now[2] : node.now[3], frames);
+    const float shut = decibels(-node.now[1]);
+    for (std::size_t side = 0; side < 2; ++side) {
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            node.out[side][i] = in[side][i] * (shut + (1.0F - shut) * (from + (open - from) * part));
+        }
+    }
+}
+
+// Three followers that part ways on a hit: how far apart they are says where in the hit we are, however loud it is.
+void SoundGraph::punch(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    float peak = 0.0F;
+    for (const auto& side : in) {
+        for (std::size_t i = 0; i < frames; ++i) peak = std::max(peak, std::abs(side[i]));
+    }
+    float& quick = node.state[0];
+    float& late = node.state[1];
+    float& lasting = node.state[2];
+    // Kept as distance from 1, so a cleared state means "as it was".
+    float& gain = node.state[3];
+    quick += (peak - quick) * easing(peak > quick ? 1.0F : 60.0F, frames);
+    late += (peak - late) * easing(peak > late ? 30.0F : 60.0F, frames);
+    lasting += (peak - lasting) * easing(peak > lasting ? 1.0F : 600.0F, frames);
+    const float start = quick > 1.0e-5F ? std::clamp(1.0F - late / quick, 0.0F, 1.0F) : 0.0F;
+    const float rest = lasting > 1.0e-5F ? std::clamp(1.0F - quick / lasting, 0.0F, 1.0F) : 0.0F;
+    const float from = gain;
+    gain = decibels(node.now[0] * start + node.now[1] * rest) - 1.0F;
+    for (std::size_t side = 0; side < 2; ++side) {
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            node.out[side][i] = in[side][i] * (1.0F + from + (gain - from) * part);
+        }
+    }
+}
+
+void SoundGraph::tone(Node& node, std::size_t frames) noexcept {
+    const int shape = chosen(node.now[0]);
+    for (std::size_t side = 0; side < 2; ++side) {
+        const float hertz = node.now[1] + (side == 0 ? 0.0F : node.now[3]);
+        const float advance = std::clamp(hertz / static_cast<float>(sampleRate_), 1.0e-6F, 0.45F);
+        float& phase = node.state[side];
+        for (std::size_t i = 0; i < frames; ++i) {
+            phase += advance;
+            phase -= std::floor(phase);
+            float value = 0.0F;
+            if (shape == 0) {
+                value = std::sin(2.0F * kPi * phase);
+            } else if (shape == 1) {
+                value = phase < 0.5F ? 4.0F * phase - 1.0F : 3.0F - 4.0F * phase;
+            } else if (shape == 2) {
+                value = 2.0F * phase - 1.0F - corner(phase, advance);
+            } else {
+                const float half = phase < 0.5F ? phase + 0.5F : phase - 0.5F;
+                value = (phase < 0.5F ? 1.0F : -1.0F) + corner(phase, advance) - corner(half, advance);
+            }
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            node.out[side][i] = value * (node.before[2] + (node.now[2] - node.before[2]) * part);
+        }
+    }
+}
+
+/** Eight echoes that feed each other through a matrix which neither adds nor loses energy; only the fade and the damping do. */
+void SoundGraph::ambience(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    const auto rate = static_cast<float>(sampleRate_);
+    const float perMs = rate * 0.001F;
+    // state: 0-7 damping, 8-9 low cut, 10 motion phase, 11 size
+    float* dull = node.state.data();
+    float& phase = node.state[10];
+    float& size = node.state[11];
+    const float sizeFrom = fresh_ ? node.now[0] : size;
+    // Slow, or a moving size would chirp.
+    size = sizeFrom + (node.now[0] - sizeFrom) * easing(150.0F, frames);
+    const float phaseFrom = phase;
+    phase += 0.7F * static_cast<float>(frames) / rate;
+    phase -= std::floor(phase);
+    const float damping = 1.0F - std::exp(-2.0F * kPi * std::min(node.now[3], rate * 0.45F) / rate);
+    const float lowCut = 1.0F - std::exp(-2.0F * kPi * node.now[4] / rate);
+    std::array<float, kTankLines> from{};
+    std::array<float, kTankLines> to{};
+    std::array<float, kTankLines> keep{};
+    for (std::size_t line = 0; line < kTankLines; ++line) {
+        const float turn = static_cast<float>(line) / static_cast<float>(kTankLines);
+        const auto place = [&](float scale, float motion, float at) noexcept {
+            return (kTankMs[line] * scale + kTankMotionMs * motion * (0.5F + 0.5F * std::sin(2.0F * kPi * (at + turn)))) * perMs;
+        };
+        from[line] = place(sizeFrom, node.before[5], phaseFrom);
+        to[line] = place(size, node.now[5], phase);
+        keep[line] = std::pow(10.0F, -3.0F * kTankMs[line] * size * 0.001F / node.now[1]);
+    }
+    for (std::size_t i = 0; i < frames; ++i) {
+        const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+        const float wait = (node.before[2] + (node.now[2] - node.before[2]) * part) * perMs;
+        std::array<float, 2> fed{};
+        for (std::size_t side = 0; side < 2; ++side) {
+            node.lines[side].push(in[side][i]);
+            fed[side] = node.lines[side].at(wait);
+            for (std::size_t smear = 0; smear < 2; ++smear) {
+                const std::size_t index = side + smear * 2;
+                Line& line = node.tank[kTankLines + index];
+                const float late = line.at(kSmearMs[index] * perMs - 1.0F);
+                const float now = fed[side] - 0.6F * late;
+                line.push(now);
+                fed[side] = late + 0.6F * now;
+            }
+        }
+        std::array<float, kTankLines> echo{};
+        for (std::size_t line = 0; line < kTankLines; ++line) {
+            const float heard = node.tank[line].at(from[line] + (to[line] - from[line]) * part - 1.0F);
+            dull[line] += (heard - dull[line]) * damping;
+            echo[line] = dull[line] * keep[line];
+        }
+        std::array<float, 2> wet{echo[0] - echo[2] + echo[4] - echo[6], echo[1] - echo[3] + echo[5] - echo[7]};
+        for (std::size_t span = 1; span < kTankLines; span *= 2) {
+            for (std::size_t line = 0; line < kTankLines; ++line) {
+                if ((line & span) != 0) continue;
+                const float a = echo[line];
+                const float b = echo[line + span];
+                echo[line] = a + b;
+                echo[line + span] = a - b;
+            }
+        }
+        for (std::size_t line = 0; line < kTankLines; ++line) {
+            node.tank[line].push(fed[line & 1U] * 0.5F + echo[line] * 0.35355339F);
+        }
+        for (std::size_t side = 0; side < 2; ++side) {
+            float& low = node.state[8 + side];
+            low += (wet[side] - low) * lowCut;
+            wet[side] = (wet[side] - low) * 0.7F;
+        }
+        const float middle = (wet[0] + wet[1]) * 0.5F;
+        const float width = node.before[6] + (node.now[6] - node.before[6]) * part;
+        node.out[0][i] = middle + (wet[0] - middle) * width;
+        node.out[1][i] = middle + (wet[1] - middle) * width;
+    }
+}
+
+void SoundGraph::chorus(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    const float perMs = static_cast<float>(sampleRate_) * 0.001F;
+    const auto voices = static_cast<std::size_t>(chosen(node.now[0]));
+    const float level = 1.0F / std::sqrt(static_cast<float>(voices));
+    float& phase = node.state[0];
+    const float phaseFrom = phase;
+    phase += node.now[1] * static_cast<float>(frames) / static_cast<float>(sampleRate_);
+    phase -= std::floor(phase);
+    for (std::size_t side = 0; side < 2; ++side) {
+        for (std::size_t i = 0; i < frames; ++i) node.out[side][i] = 0.0F;
+        const auto place = [&](const std::array<float, SoundNode::kParams>& set, float at, std::size_t voice) noexcept {
+            const float turn = at + static_cast<float>(voice) / static_cast<float>(voices) + (side == 0 ? 0.0F : 0.25F * set[4]);
+            return (set[3] + set[2] * (0.5F + 0.5F * std::sin(2.0F * kPi * turn))) * perMs;
+        };
+        std::array<float, 6> from{};
+        std::array<float, 6> to{};
+        for (std::size_t voice = 0; voice < voices; ++voice) {
+            from[voice] = place(node.before, phaseFrom, voice);
+            to[voice] = place(node.now, phase, voice);
+        }
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            node.lines[side].push(in[side][i]);
+            for (std::size_t voice = 0; voice < voices; ++voice) {
+                node.out[side][i] += node.lines[side].at(from[voice] + (to[voice] - from[voice]) * part) * level;
+            }
+        }
+    }
+}
+
+void SoundGraph::stutter(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    const auto rate = static_cast<float>(sampleRate_);
+    const bool repeating = node.now[0] >= 0.5F;
+    const bool backwards = node.now[2] >= 0.5F;
+    const float length = std::max(node.now[1] * 0.001F * rate, 8.0F);
+    const float soft = std::min(0.003F * rate, length * 0.25F);
+    float& at = node.state[0];
+    float& wet = node.state[1];
+    if (repeating && wet == 0.0F) at = 0.0F;
+    for (std::size_t i = 0; i < frames; ++i) {
+        wet = repeating ? std::min(1.0F, wet + 1.0F / soft) : std::max(0.0F, wet - 1.0F / soft);
+        if (at >= length) at = 0.0F;
+        const float edge = std::clamp(std::min(at, length - at) / soft, 0.0F, 1.0F);
+        for (std::size_t side = 0; side < 2; ++side) {
+            // While it repeats nothing new is remembered, so the moment stays.
+            if (!repeating) node.lines[side].push(in[side][i]);
+            const float heard = wet == 0.0F ? 0.0F : node.lines[side].at(backwards ? at : length - 1.0F - at) * edge;
+            node.out[side][i] = in[side][i] + (heard - in[side][i]) * wet;
+        }
+        at += 1.0F;
     }
 }
 

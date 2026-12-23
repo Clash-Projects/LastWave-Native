@@ -2,8 +2,8 @@ package com.lastwave.app.data.sound
 
 /**
  * Turns a maker's formula into steps for the native engine, e.g.
- * `low = low + (in - low) * a; in - low`. It runs once per sample for each
- * side; the last part is the new sample, and names given a value are
+ * `low = low + (in - low) * a; in - low`. In a block it runs once per sample for
+ * each side; the last part is the new sample, and names given a value are
  * remembered until the next one.
  *
  * Order and limits match SoundOp and SoundFormula in SoundGraph.h.
@@ -146,9 +146,9 @@ internal class SoundFormula private constructor(private val text: String) {
         val SETTINGS = listOf("a", "b", "c", "d", "e", "f")
 
         private val INPUTS = listOf("in", "other", "side", "rate") + SETTINGS
-        private const val MAX_MEMORY = 8
-        private const val MAX_STEPS = 96
-        private const val MAX_LENGTH = 1000
+        private const val MAX_MEMORY = 16
+        private const val MAX_STEPS = 256
+        private const val MAX_LENGTH = 4000
         private const val MAX_NESTING = 16
         private val TOKEN = Regex("""\d+\.?\d*(?:[eE][+-]?\d+)?|\.\d+|[A-Za-z][A-Za-z0-9_]*|[-+*/%^<>=;(),]""")
         private val FUNCTIONS = mapOf(

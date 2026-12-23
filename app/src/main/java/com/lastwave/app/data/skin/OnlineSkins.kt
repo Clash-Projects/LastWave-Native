@@ -1,5 +1,6 @@
 package com.lastwave.app.data.skin
 
+import com.lastwave.app.data.sound.SoundLogo
 import com.lastwave.app.data.update.AppUpdateManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runInterruptible
@@ -34,6 +35,8 @@ data class OnlineSkin(
     val format: Int,
     /** Earlier versions that can still be downloaded, newest first; all readable by this LastWave. */
     val older: List<OnlineSkinVersion> = emptyList(),
+    /** Only sound modules have one; a skin has its [preview]. */
+    val logo: SoundLogo? = null,
 ) {
     /** This skin as it was at [past]. */
     fun at(past: OnlineSkinVersion) =
@@ -153,6 +156,7 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
                 format = now.format,
                 older = (o["versions"] as? JsonArray).orEmpty().take(MAX_OLDER).mapNotNull { (it as? JsonObject)?.let(::version) }
                     .filter { it.version != now.version && it.format <= SkinParser.FORMAT }.distinctBy { it.version },
+                logo = o.obj("logo")?.let { runCatching { SoundLogo.parse(it) }.getOrNull() },
             )
         }
 

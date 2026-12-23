@@ -36,25 +36,33 @@ enum class SoundBlock : std::int32_t {
     kMix = 0,         // level of a, level of b
     kGain = 1,        // level
     kFilter = 2,      // shape (SoundFilter), Hz, q, dB
-    kDrive = 3,       // dB
+    kDrive = 3,       // dB, shape (SoundShape), bias
     kCrush = 4,       // bits, Hz
-    kDelay = 5,       // ms, feedback, damping Hz, cross; a moving time makes chorus, flanger and wobble
+    kDelay = 5,       // ms, feedback, damping Hz, cross, how many ms later on the right; a moving time makes chorus, flanger and wobble
     kPhaser = 6,      // Hz, feedback
     kPan = 7,         // -1 left .. 1 right
     kMidSide = 8,     // level of the centre, level of the sides
-    kCompressor = 9,  // threshold dB, ratio, attack ms, release ms, makeup dB; listens to b when wired
+    kCompressor = 9,  // threshold dB, ratio, attack ms, release ms, makeup dB, knee dB; listens to b when wired
     kReverb = 10,     // type (Reverb), amount
     kPitch = 11,      // semitones
-    kNoise = 12,      // level
+    kNoise = 12,      // level, colour (white, pink, brown)
     kCrackle = 13,    // level, clicks per second
     kSpace = 14,      // degrees around you (90 is right), degrees up, distance, degrees between left and right; headphones only
     kFormula = 15,    // the maker's own maths; its six settings are the formula's a..f
-    kCount = 16,
+    kGate = 16,       // threshold dB, how far down in dB, attack ms, release ms; listens to b when wired
+    kPunch = 17,      // dB on the start of a hit, dB on what follows it
+    kTone = 18,       // shape (sine, triangle, saw, square), Hz, level, Hz more on the right
+    kAmbience = 19,   // size, seconds to fade, ms before it starts, damping Hz, low cut Hz, motion, width; only the reverb
+    kChorus = 20,     // voices, Hz, depth ms, ms behind, how different the sides are; only the voices
+    kStutter = 21,    // 1 repeats the last moment, ms of it, 1 plays it backwards
+    kCount = 22,
 };
 
 enum class SoundFilter : std::int32_t { kLowPass, kHighPass, kBandPass, kNotch, kPeak, kLowShelf, kHighShelf };
 
-/** What moves a setting. Every mover but kMath gives 0..1. Same rule for the numbers. */
+enum class SoundShape : std::int32_t { kSoft, kTube, kTape, kClip, kFold };
+
+/** What moves a setting. Every mover but kMath and kFormula gives 0..1. Same rule for the numbers. */
 enum class SoundMover : std::int32_t {
     kKnob = 0,   // number of the knob
     kWave = 1,   // shape (sine, triangle, saw, square), Hz, phase 0..1
@@ -63,7 +71,9 @@ enum class SoundMover : std::int32_t {
     kBeat = 4,   // release ms; jumps to 1 on a hit in its source block
     kMath = 5,   // x, y, z: x * y + z
     kBlend = 6,  // 0: how far this song has faded out; 1: how far it still has to come in. Both are 0 between blends.
-    kCount = 7,
+    kMap = 7,    // x, 1 for a line between the points instead of steps; x in 0..1 looks up the mover's own points
+    kFormula = 8,  // a..f; runs once per chunk, "in" is how loud its source block is, "rate" is chunks per second
+    kCount = 9,
 };
 
 /** One step of a formula, on a small stack. Same rule for the numbers. */
@@ -81,15 +91,15 @@ struct SoundStep final {
 };
 
 /**
- * A formula runs once per sample for each side and must leave one number, the
+ * In a block a formula runs once per sample for each side and must leave one number, the
  * new sample. It can reach these variables and nothing else.
  */
 struct SoundFormula final {
-    static constexpr std::size_t kMaxSteps = 96;
+    static constexpr std::size_t kMaxSteps = 256;
     static constexpr std::size_t kStack = 16;
     static constexpr std::size_t kSettings = 6;
     /** Remembered from one sample to the next, one set per side. The only ones that can be stored. */
-    static constexpr std::size_t kMemory = 8;
+    static constexpr std::size_t kMemory = 16;
     // in, the other side's in, side (-1 left, 1 right), sample rate, settings, memory
     static constexpr std::size_t kFirstSetting = 4;
     static constexpr std::size_t kFirstMemory = kFirstSetting + kSettings;
@@ -123,21 +133,26 @@ struct SoundNode final {
 };
 
 struct SoundMove final {
-    static constexpr std::size_t kParams = 3;
+    static constexpr std::size_t kParams = SoundFormula::kSettings;
+    static constexpr std::size_t kMaxPoints = 64;
 
     std::int32_t mover{0};
     std::int32_t source{0};
     /** May only follow earlier movers. */
     std::array<SoundParam, kParams> params{};
+    /** Only for kFormula. */
+    SoundFormula formula;
+    /** Only for kMap, each 0..1. */
+    std::vector<float> points;
 };
 
 /** A module as the engine plays it. Block n is nodes[n - 1]; the last one is what is heard. */
 struct SoundProgram final {
-    static constexpr std::size_t kMaxNodes = 48;
-    static constexpr std::size_t kMaxMovers = 32;
-    static constexpr std::size_t kMaxKnobs = 16;
-    static constexpr int kMaxCost = 100;
-    static constexpr double kMaxDelaySeconds = 6.0;
+    static constexpr std::size_t kMaxNodes = 96;
+    static constexpr std::size_t kMaxMovers = 160;
+    static constexpr std::size_t kMaxKnobs = 48;
+    static constexpr int kMaxCost = 160;
+    static constexpr double kMaxDelaySeconds = 10.0;
 
     std::vector<SoundNode> nodes;
     std::vector<SoundMove> movers;
@@ -190,6 +205,8 @@ private:
         std::array<float, 32> state{};
         std::array<Line, 2> lines{};
         std::unique_ptr<Reverb> reverb;
+        /** kAmbience: its eight lines, then two smearing filters per side. */
+        std::vector<Line> tank;
         Buffer out{};
     };
 
@@ -197,7 +214,7 @@ private:
         SoundMove spec;
         float value{0.0F};
         double phase{0.0};
-        std::array<float, 4> state{};
+        std::array<float, SoundFormula::kMemory> state{};
     };
 
     [[nodiscard]] float read(const SoundParam& param) const noexcept;
@@ -214,6 +231,15 @@ private:
     void pitch(Node& node, const Buffer& in, std::size_t frames) noexcept;
     void space(Node& node, const Buffer& in, std::size_t frames) noexcept;
     void formula(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void drive(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void noise(Node& node, std::size_t frames) noexcept;
+    void gate(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void punch(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void tone(Node& node, std::size_t frames) noexcept;
+    void ambience(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void chorus(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void stutter(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    float evaluate(const SoundFormula& formula, std::array<float, SoundFormula::kVariables>& variables) noexcept;
 
     double sampleRate_;
     std::vector<Node> nodes_;

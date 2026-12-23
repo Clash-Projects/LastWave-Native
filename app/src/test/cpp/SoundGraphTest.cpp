@@ -3,6 +3,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
+#include <fstream>
+#include <string>
 #include <functional>
 #include <limits>
 #include <vector>
@@ -216,10 +219,10 @@ void spaceAndFormula() {
     check(refused({}), "an empty formula");
     check(refused({step(SoundOp::kAdd)}), "a formula missing values");
     check(refused({step(SoundOp::kNumber), step(SoundOp::kNumber)}), "two results");
-    check(refused({step(SoundOp::kLoad, 18)}), "a variable that is not there");
+    check(refused({step(SoundOp::kLoad, 26)}), "a variable that is not there");
     check(refused({step(SoundOp::kNumber), step(SoundOp::kStore, 0), step(SoundOp::kNumber)}), "storing over the song");
     check(refused(std::vector<SoundStep>(17, step(SoundOp::kNumber))), "too deep");
-    check(refused(std::vector<SoundStep>(97, step(SoundOp::kNumber))), "too long");
+    check(refused(std::vector<SoundStep>(257, step(SoundOp::kNumber))), "too long");
 }
 
 void movers() {
@@ -286,8 +289,13 @@ void refusals() {
     check(refused([](auto& p) { p.movers[0].params[0].base = 1.0F; }), "unknown knob");
     check(refused([&](auto& p) { p.nodes[0].params[2].base = nan; }), "not a number");
     check(refused([](auto& p) { p.nodes.resize(SoundProgram::kMaxNodes + 1, p.nodes[0]); }), "too many blocks");
-    check(refused([](auto& p) { p.nodes.assign(9, node(SoundBlock::kReverb, {{1.0F}, {1.0F}})); }), "too heavy");
-    check(refused([](auto& p) { p.nodes.assign(4, node(SoundBlock::kDelay, {{2000.0F}})); }), "too much delay");
+    check(refused([](auto& p) { p.nodes.assign(14, node(SoundBlock::kReverb, {{1.0F}, {1.0F}})); }), "too heavy");
+    check(refused([](auto& p) { p.nodes.assign(6, node(SoundBlock::kDelay, {{2000.0F}})); }), "too much delay");
+
+    check(refused([](auto& p) { p.movers.push_back(mover(SoundMover::kMap, {{0.5F}})); }), "a map without points");
+    check(refused([](auto& p) { p.movers[0].points = {0.5F}; }), "points without a map");
+    check(refused([](auto& p) { p.movers.push_back(mover(SoundMover::kMap, {{0.5F}})); p.movers[1].points = {2.0F}; }), "a point out of range");
+    check(refused([](auto& p) { p.movers.push_back(mover(SoundMover::kFormula, {{0.5F}})); }), "a formula mover without one");
 
     // One gain block, no movers, one knob.
     std::vector<float> flat{1, 0, 1, 1, 0, -1};
@@ -304,6 +312,93 @@ void refusals() {
     check(SoundProgram::decode(flat.data(), flat.size(), read) != nullptr, "something left over");
 }
 
+void detail() {
+    const Side tone = sine(1000.0, kSecond);
+    const Side silence(kSecond, 0.0F);
+    const std::size_t half = kSecond / 2;
+    const auto crossings = [](const Side& side, std::size_t from) {
+        int count = 0;
+        for (std::size_t i = from + 1; i < side.size(); ++i) count += side[i - 1] < 0.0F && side[i] >= 0.0F;
+        return count;
+    };
+    const auto average = [&](const Side& side) {
+        double sum = 0.0;
+        for (std::size_t i = half; i < side.size(); ++i) sum += side[i];
+        return sum / static_cast<double>(side.size() - half);
+    };
+
+    for (int shape = 0; shape < 5; ++shape) {
+        SoundProgram drive;
+        drive.nodes = {node(SoundBlock::kDrive, {{12.0F}, {static_cast<float>(shape)}, {0.3F}})};
+        const Side driven = play(drive, tone, tone).left;
+        check(rms(driven, half, kSecond) > 1.2 * rms(tone, half, kSecond), "every drive shape is heard");
+        check(std::abs(average(driven)) < 0.02, "and leaves no offset");
+    }
+
+    SoundProgram gate;
+    gate.nodes = {node(SoundBlock::kGate, {{-30.0F}, {60.0F}, {1.0F}, {20.0F}})};
+    check(rms(play(gate, tone, tone).left, half, kSecond) > 0.99 * rms(tone, half, kSecond), "a gate lets the song through");
+    const Side hiss = sine(1000.0, kSecond, 0.005);
+    check(rms(play(gate, hiss, hiss).left, half, kSecond) < 0.01 * rms(hiss, half, kSecond), "and shuts out the hiss");
+
+    Side hits(kSecond, 0.0F);
+    for (std::size_t i = 0; i < kSecond; ++i) hits[i] = tone[i] * std::exp(-static_cast<float>(i % 12000) / 3000.0F);
+    const auto punched = [&](float start, float rest) {
+        SoundProgram punch;
+        punch.nodes = {node(SoundBlock::kPunch, {{start}, {rest}})};
+        return play(punch, hits, hits).left;
+    };
+    check(rms(punched(12.0F, 0.0F), 12000, 12200) > 1.5 * rms(hits, 12000, 12200), "punch lifts the start of a hit");
+    check(rms(punched(12.0F, 0.0F), 20000, 23000) < 1.2 * rms(hits, 20000, 23000), "not the rest");
+    check(rms(punched(0.0F, 12.0F), 18000, 23000) > 1.5 * rms(hits, 18000, 23000), "or the rest");
+
+    for (int shape = 0; shape < 4; ++shape) {
+        SoundProgram beats;
+        beats.nodes = {node(SoundBlock::kTone, {{static_cast<float>(shape)}, {200.0F}, {0.5F}, {10.0F}})};
+        const Sound made = play(beats, silence, silence);
+        check(std::abs(crossings(made.left, 0) - 200) <= 2 && std::abs(crossings(made.right, 0) - 210) <= 2, "a tone, and another in the other ear");
+    }
+
+    // The tail of a 2 second reverb loses 60 dB in two seconds.
+    Side click(kSecond * 3, 0.0F);
+    click[0] = 1.0F;
+    SoundProgram ambience;
+    ambience.nodes = {node(SoundBlock::kAmbience, {{1.0F}, {2.0F}, {50.0F}, {20000.0F}, {20.0F}, {0.0F}, {1.0F}})};
+    const Sound tail = play(ambience, click, click);
+    check(rms(tail.left, 0, 2400) == 0.0, "nothing before its start");
+    const double fall = 20.0 * std::log10(rms(tail.left, kSecond / 2, kSecond) / rms(tail.left, kSecond * 3 / 2, kSecond * 2));
+    check(fall > 22.0 && fall < 38.0, "it fades as long as it was told to");
+    check(rms(tail.left, kSecond / 4, kSecond / 2) > 1.0e-4, "and is there");
+
+    SoundProgram chorus;
+    chorus.nodes = {node(SoundBlock::kChorus, {{4.0F}, {0.8F}, {4.0F}, {12.0F}, {1.0F}})};
+    const Sound voices = play(chorus, tone, tone);
+    Side apart(kSecond);
+    for (std::size_t i = 0; i < kSecond; ++i) apart[i] = voices.left[i] - voices.right[i];
+    check(rms(voices.left, half, kSecond) > 0.2 * rms(tone, half, kSecond) && rms(apart, half, kSecond) > 0.1 * rms(tone, half, kSecond), "chorus is wide");
+
+    // A tone, then silence: what repeats is the tone.
+    SoundProgram stutter;
+    stutter.knobs = {0.0F};
+    stutter.movers = {mover(SoundMover::kKnob, {{0.0F}})};
+    stutter.nodes = {node(SoundBlock::kStutter, {{0.0F, 0, 1.0F}, {125.0F}})};
+    SoundGraph loop(stutter, kRate);
+    check(play(loop, {tone, tone}).left == tone, "a stutter waits");
+    loop.setKnob(0, 1.0F);
+    check(rms(play(loop, {silence, silence}).left, half, kSecond) > 0.85 * rms(tone, half, kSecond), "and then repeats");
+
+    // Four steps a second, and a formula that turns the third one down.
+    SoundProgram steps;
+    steps.movers = {mover(SoundMover::kWave, {{2.0F}, {1.0F}}), mover(SoundMover::kMap, {{0.0F, 0, 1.0F}, {0.0F}}),
+        mover(SoundMover::kFormula, {{0.0F, 1, 1.0F}})};
+    steps.movers[1].points = {1.0F, 0.0F, 1.0F, 0.0F};
+    steps.movers[2].formula.steps = {step(SoundOp::kLoad, 4), step(SoundOp::kNumber, 0.5F), step(SoundOp::kMultiply)};
+    steps.nodes = {node(SoundBlock::kGain, {{0.0F, 2, 1.0F}})};
+    const Side stepped = play(steps, tone, tone).left;
+    check(std::abs(rms(stepped, 2400, 11000) / rms(tone, 2400, 11000) - 0.5) < 0.02, "a step that is on, halved");
+    check(rms(stepped, 14400, 23000) < 0.02 * rms(tone, 14400, 23000), "a step that is off");
+}
+
 /** Every block at its extremes, moved as fast as it goes, on a bad signal. */
 void torture() {
     unsigned state = 7;
@@ -316,6 +411,11 @@ void torture() {
         program.knobs = {dice(-1.0F, 1.0F)};
         for (int i = 0; i < static_cast<int>(SoundMover::kCount); ++i) {
             program.movers.push_back(mover(static_cast<SoundMover>(i), {{0.0F}, {dice(0.0F, 30.0F)}, {dice(-1.0F, 1.0F)}}, i % 3));
+            if (i == static_cast<int>(SoundMover::kMap)) program.movers.back().points = {dice(0.0F, 1.0F), dice(0.0F, 1.0F), 1.0F};
+            if (i == static_cast<int>(SoundMover::kFormula)) {
+                program.movers.back().formula.steps = {step(SoundOp::kLoad, 25), step(SoundOp::kLoad, 5), step(SoundOp::kAdd), step(SoundOp::kExp),
+                    step(SoundOp::kStore, 25), step(SoundOp::kLoad, 25)};
+            }
         }
         const int count = static_cast<int>(SoundBlock::kCount);
         for (int i = 0; i < 5; ++i) {
@@ -323,7 +423,7 @@ void torture() {
                 static_cast<int>(dice(0.0F, static_cast<float>(i) + 0.99F)), static_cast<int>(dice(0.0F, static_cast<float>(i) + 0.99F)));
             for (auto& param : made.params) {
                 const float size = std::pow(10.0F, dice(-1.0F, 4.5F));
-                param = {dice(-size, size), static_cast<int>(dice(0.0F, 5.99F)), dice(-size, size)};
+                param = {dice(-size, size), static_cast<int>(dice(0.0F, static_cast<float>(SoundMover::kCount) - 0.01F)), dice(-size, size)};
             }
             if (made.block == static_cast<int>(SoundBlock::kDelay)) made.params[0] = {dice(0.0F, 900.0F), 1, dice(-900.0F, 100.0F)};
             if (made.block == static_cast<int>(SoundBlock::kFormula)) {
@@ -412,12 +512,59 @@ void chain() {
     check(!dsp.soundModule().overloaded(), "none of this is too heavy");
 }
 
+
+/** Plays a program written by SoundMarketTest on something like music and says how it behaves. */
+bool tryOut(const std::string& path) {
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    std::vector<float> data(static_cast<std::size_t>(file.tellg()) / sizeof(float));
+    file.seekg(0);
+    file.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(data.size() * sizeof(float)));
+    SoundProgram program;
+    const std::string name = path.substr(path.find_last_of('/') + 1);
+    if (const char* problem = SoundProgram::decode(data.data(), data.size(), program); problem != nullptr) {
+        std::printf("FAIL  %-34s %s (cost %d)\n", name.c_str(), problem, program.cost());
+        return false;
+    }
+    Sound song{Side(kSecond * 12), Side(kSecond * 12)};
+    unsigned state = 11;
+    for (std::size_t i = 0; i < song.left.size(); ++i) {
+        const double t = static_cast<double>(i) / kRate;
+        const double beat = std::fmod(t, 0.5);
+        state = state * 1664525U + 1013904223U;
+        const double hiss = (static_cast<double>(state >> 8U) / 8388608.0 - 1.0) * std::exp(-std::fmod(t + 0.25, 0.5) * 30.0) * 0.08;
+        const double kick = std::sin(6.2831853 * 55.0 * beat) * std::exp(-beat * 9.0) * 0.35;
+        const double voice = std::sin(6.2831853 * 440.0 * t + 2.0 * std::sin(6.2831853 * 5.0 * t)) * 0.12;
+        const double keys = (std::sin(6.2831853 * 261.6 * t) + std::sin(6.2831853 * 1318.5 * t) * 0.4) * 0.07;
+        song.left[i] = static_cast<float>(kick + voice + keys + hiss);
+        song.right[i] = static_cast<float>(kick + voice - keys * 0.6 + hiss * 0.5);
+    }
+    SoundGraph graph(program, kRate);
+    const std::clock_t started = std::clock();
+    const Sound out = play(graph, song);
+    const double load = static_cast<double>(std::clock() - started) / CLOCKS_PER_SEC / 12.0;
+    const double level = 20.0 * std::log10((rms(out.left, kSecond * 2, kSecond * 12) + rms(out.right, kSecond * 2, kSecond * 12) + 1.0e-9) /
+        (rms(song.left, kSecond * 2, kSecond * 12) + rms(song.right, kSecond * 2, kSecond * 12)));
+    float peak = 0.0F;
+    for (const float sample : out.left) peak = std::max(peak, std::abs(sample));
+    for (const float sample : out.right) peak = std::max(peak, std::abs(sample));
+    const bool fine = level > -14.0 && level < 5.0 && peak < 4.0F;
+    std::printf("%s  %-34s %+5.1f dB  peak %.2f  cpu %4.1f%%  cost %d  blocks %zu  movers %zu\n", fine ? "ok  " : "ODD ", name.c_str(), level,
+        static_cast<double>(peak), load * 100.0, program.cost(), program.nodes.size(), program.movers.size());
+    return fine;
+}
+
 }  // namespace
 
-int main() {
+int main(int count, char** files) {
+    if (count > 1) {
+        bool fine = true;
+        for (int i = 1; i < count; ++i) fine = tryOut(files[i]) && fine;
+        return fine ? 0 : 1;
+    }
     blocks();
     spaceAndFormula();
     movers();
+    detail();
     refusals();
     torture();
     chain();

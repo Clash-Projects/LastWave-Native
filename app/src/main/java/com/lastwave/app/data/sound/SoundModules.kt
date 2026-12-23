@@ -41,7 +41,7 @@ data class ActiveSound(val spec: SoundSpec, private val saved: Map<String, Float
         positions.copyInto(program, program.size - positions.size)
     }
 
-    fun with(control: String, value: Float) = copy(saved = values + (control to value))
+    fun with(changed: Map<String, Float>) = copy(saved = values + changed)
 }
 
 /** The installed sound modules, from the online list or files the listener added. One is on at a time. */
@@ -98,7 +98,12 @@ class SoundModules @Inject constructor(
     }
 
     /** Heard at once, but not kept until [saveControls]. */
-    fun setControl(control: String, value: Float) = _active.update { it?.with(control, value) }
+    fun setControl(control: String, value: Float) = _active.update { it?.with(mapOf(control to value)) }
+
+    suspend fun use(preset: SoundPreset) {
+        _active.update { it?.with(preset.values) }
+        saveControls()
+    }
 
     suspend fun saveControls() {
         val now = _active.value ?: return
