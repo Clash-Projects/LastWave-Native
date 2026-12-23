@@ -6,7 +6,7 @@
     <string name="skin_default">LastWave</string>
     <string name="skin_default_sub">The built-in look</string>
     <string name="skin_import">Import skin</string>
-    <string name="skin_empty">No skins yet. Tap + to import a skin .zip.</string>
+    <string name="skin_empty">No skins yet. Get one from the online list below, or tap + to import one.</string>
     <string name="skin_installed">%1$s is on</string>
     <string name="skin_import_failed">This file is not a LastWave skin</string>
     <string name="skin_import_failed_reason">Could not import skin: %1$s</string>

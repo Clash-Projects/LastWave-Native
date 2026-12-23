@@ -10,7 +10,6 @@ import com.lastwave.app.data.skin.OnlineSkinVersion
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinGallery
 import com.lastwave.app.data.skin.SkinParser
-import com.lastwave.app.data.skin.SkinSample
 import com.lastwave.app.data.skin.SkinStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -26,16 +25,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The bundled and online skins on the Skins page. Nothing is fetched before [browse], which runs by itself only when a skin from the lists is installed. */
+/** The online skins on the Skins page. Nothing is fetched before [browse], which runs by itself only when a skin from the lists is installed. */
 @HiltViewModel
 class SkinGalleryViewModel @Inject constructor(
     private val store: SkinStore,
     private val gallery: SkinGallery,
     private val network: NetworkMonitor,
 ) : ViewModel() {
-
-    private val _samples = MutableStateFlow<List<SkinSample>>(emptyList())
-    val samples: StateFlow<List<SkinSample>> = _samples.asStateFlow()
 
     private val _online = MutableStateFlow<OnlineList>(OnlineList.Closed)
     val online: StateFlow<OnlineList> = _online.asStateFlow()
@@ -53,7 +49,6 @@ class SkinGalleryViewModel @Inject constructor(
     val notice: StateFlow<Notice?> = _notice.asStateFlow()
 
     init {
-        viewModelScope.launch { _samples.value = gallery.samples() }
         viewModelScope.launch {
             if (gallery.canUpdate(store.installed.first { it.isNotEmpty() }) && _online.value == OnlineList.Closed) browse()
         }
@@ -81,10 +76,6 @@ class SkinGalleryViewModel @Inject constructor(
     } catch (_: Exception) {
         null
     }
-
-    fun install(sample: SkinSample, update: Boolean) = install(sample.skin.id, update) { gallery.install(sample) }
-
-    fun stateOf(sample: SkinSample, installed: List<Skin>): OnlineSkinState = gallery.stateOf(sample, installed)
 
     fun install(skin: OnlineSkin, update: Boolean) = install(skin.id, update) { gallery.install(skin) }
 

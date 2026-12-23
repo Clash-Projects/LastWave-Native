@@ -8,14 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.zip.ZipEntry
-import java.util.zip.ZipOutputStream
 import javax.inject.Inject
-
-/** A skin that ships with the app, as plain files under `assets/skins/<id>/`. */
-data class SkinSample(val skin: Skin, val description: String?) {
-    val preview: String? get() = skin.preview?.let { "file:///android_asset/${skin.dir.invariantSeparatorsPath}/$it" }
-}
 
 enum class OnlineSkinState {
     AVAILABLE,
@@ -27,29 +20,16 @@ enum class OnlineSkinState {
     UPDATE_OVER_EDITS,
 }
 
-/** The skins LastWave offers, bundled and online. Both kinds install through [SkinStore.import] and all its checks. */
+/** The skins of the online list. They install through [SkinStore.import] and all its checks. */
 class SkinGallery @Inject constructor(
     @ApplicationContext private val context: Context,
     private val store: SkinStore,
     private val online: OnlineSkins,
     private val updates: AppUpdateManager,
 ) {
-    suspend fun samples(): List<SkinSample> = withContext(Dispatchers.IO) {
-        context.assets.list(SAMPLES).orEmpty().mapNotNull { id ->
-            runCatching {
-                val text = context.assets.open("$SAMPLES/$id/${SkinParser.MANIFEST}").bufferedReader().use { it.readText() }
-                SkinSample(SkinParser.parse(text, File(SAMPLES, id), id), SkinParser.readManifest(text)?.string("description"))
-            }.getOrNull()
-        }
-    }
-
     suspend fun onlineSkins(): List<OnlineSkin> = online.list()
 
     suspend fun preview(skin: OnlineSkin): ByteArray? = online.preview(skin)
-
-    suspend fun install(sample: SkinSample): Skin = install(sample.skin.id, sample.skin.version) { zip ->
-        withContext(Dispatchers.IO) { pack("$SAMPLES/${sample.skin.id}", zip) }
-    }
 
     /** Installs or updates; the user's options and settings are kept by [SkinStore]. */
     suspend fun install(skin: OnlineSkin): Skin = install(skin.id, skin.version) { online.download(skin, it) }
@@ -77,13 +57,6 @@ class SkinGallery @Inject constructor(
         }
     }
 
-    /** A newer LastWave can bring a newer sample. Nothing here says whether the user changed theirs, so they are asked. */
-    fun stateOf(sample: SkinSample, installed: List<Skin>): OnlineSkinState {
-        val have = installed.firstOrNull { it.id == sample.skin.id } ?: return OnlineSkinState.AVAILABLE
-        val newer = updates.isNewerVersion(sample.skin.version.orEmpty(), have.version.orEmpty())
-        return if (newer) OnlineSkinState.UPDATE_OVER_EDITS else OnlineSkinState.INSTALLED
-    }
-
     /** Only a skin that came from the list is offered updates: one the user made may share its id. */
     fun stateOf(skin: OnlineSkin, installed: List<Skin>): OnlineSkinState {
         val readable = skin.format <= SkinParser.FORMAT
@@ -99,20 +72,7 @@ class SkinGallery @Inject constructor(
         }
     }
 
-    private fun pack(folder: String, target: File) = ZipOutputStream(target.outputStream().buffered()).use { zip ->
-        fun add(path: String) {
-            val children = context.assets.list(path).orEmpty()
-            if (children.isNotEmpty()) return children.forEach { add("$path/$it") }
-            zip.putNextEntry(ZipEntry(path.removePrefix("$folder/")))
-            context.assets.open(path).use { it.copyTo(zip) }
-            zip.closeEntry()
-        }
-        add(folder)
-    }
-
     private companion object {
-        const val SAMPLES = "skins"
-
         // Import skips hidden files and export leaves them out, so only this class writes it,
         // and it goes with the folder when the skin is deleted or replaced.
         const val ONLINE_VERSION = ".online-version"

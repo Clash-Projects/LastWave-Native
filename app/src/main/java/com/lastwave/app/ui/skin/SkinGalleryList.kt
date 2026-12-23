@@ -64,7 +64,7 @@ import com.lastwave.app.ui.skin.SkinGalleryViewModel.OnlineList
 /** Sections for the Skins page's own list: [updates] goes on top, [offers] at the end. */
 internal class SkinGallerySections(val updates: LazyListScope.() -> Unit, val offers: LazyListScope.() -> Unit)
 
-/** The updates, the bundled and the online skins. */
+/** The updates and the online skins. */
 @Composable
 internal fun skinGallery(
     installed: List<Skin>,
@@ -72,7 +72,6 @@ internal fun skinGallery(
     viewModel: SkinGalleryViewModel = hiltViewModel(),
 ): SkinGallerySections {
     val context = LocalContext.current
-    val samples by viewModel.samples.collectAsStateWithLifecycle()
     val online by viewModel.online.collectAsStateWithLifecycle()
     val states by viewModel.states.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
@@ -162,23 +161,6 @@ internal fun skinGallery(
             items(outdated, key = { "update/${it.id}" }) { OnlineRow(it) }
         }
     }, offers = {
-        item(key = "gallery/samples") { SkinSectionHeader(stringResource(R.string.skin_gallery_samples)) }
-        items(samples, key = { "gallery/sample/${it.skin.id}" }) { sample ->
-            val state = viewModel.stateOf(sample, installed)
-            GalleryRow(
-                name = sample.skin.name,
-                by = byLine(sample.skin.author, sample.skin.version),
-                description = sample.description,
-                preview = sample.preview,
-                state = state,
-                installing = busy == sample.skin.id,
-                enabled = busy == null,
-                onInstall = {
-                    if (state.isUpdate) overEdits = sample.skin.name to { viewModel.install(sample, update = true) }
-                    else viewModel.install(sample, update = false)
-                },
-            )
-        }
         item(key = "gallery/online") {
             SkinSectionHeader(stringResource(R.string.skin_gallery_online)) {
                 if (online is OnlineList.Ready) {
@@ -247,9 +229,9 @@ internal fun SkinSectionHeader(title: String, action: @Composable () -> Unit = {
     }
 }
 
-private val OnlineSkinState?.isUpdate get() = this == OnlineSkinState.UPDATE || this == OnlineSkinState.UPDATE_OVER_EDITS
+internal val OnlineSkinState?.isUpdate get() = this == OnlineSkinState.UPDATE || this == OnlineSkinState.UPDATE_OVER_EDITS
 
-private fun byLine(author: String?, version: String?) = listOfNotNull(author, version?.let { "v$it" }).joinToString(" · ")
+internal fun byLine(author: String?, version: String?) = listOfNotNull(author, version?.let { "v$it" }).joinToString(" · ")
 
 /** Every version that can be put on, newest first. [onPick] gets null for the newest. */
 @Composable
@@ -283,7 +265,7 @@ private fun SkinVersionsDialog(skin: OnlineSkin, current: String?, onPick: (Onli
 
 /** [preview] is anything Coil can draw; [state] is null until it is known, and then the row has no button. */
 @Composable
-private fun GalleryRow(
+internal fun GalleryRow(
     name: String,
     by: String,
     description: String?,
@@ -293,20 +275,23 @@ private fun GalleryRow(
     enabled: Boolean,
     onInstall: () -> Unit,
     onVersions: (() -> Unit)? = null,
+    hasPicture: Boolean = true,
 ) {
     ListItem(
         modifier = Modifier.fillMaxWidth(),
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        leadingContent = {
-            AsyncImage(
-                model = preview,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(width = 56.dp, height = 96.dp)
-                    .clip(SkinCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-            )
+        leadingContent = if (!hasPicture) null else {
+            @Composable {
+                AsyncImage(
+                    model = preview,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(width = 56.dp, height = 96.dp)
+                        .clip(SkinCornerShape(8.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                )
+            }
         },
         headlineContent = { Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         supportingContent = {
@@ -347,7 +332,7 @@ private fun GalleryNote(text: String) = Text(
 )
 
 @Composable
-private fun GalleryProblem(text: String, onRetry: () -> Unit) {
+internal fun GalleryProblem(text: String, onRetry: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

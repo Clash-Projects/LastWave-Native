@@ -7,9 +7,14 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lastwave.app.data.skin.OnlineSkin
+import com.lastwave.app.data.skin.OnlineSkinState
+import com.lastwave.app.data.skin.OnlineSkins
+import com.lastwave.app.data.update.AppUpdateManager
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,11 +44,13 @@ data class ActiveSound(val spec: SoundSpec, private val saved: Map<String, Float
     fun with(control: String, value: Float) = copy(saved = values + (control to value))
 }
 
-/** The installed sound modules: some come with the app, the rest are files the listener added. One is on at a time. */
+/** The installed sound modules, from the online list or files the listener added. One is on at a time. */
 @Singleton
 class SoundModules @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
+    private val online: OnlineSkins,
+    private val updates: AppUpdateManager,
     applicationScope: CoroutineScope,
 ) {
     private val folder = File(context.filesDir, "sounds")
@@ -65,12 +72,8 @@ class SoundModules @Inject constructor(
     }
 
     private fun load() {
-        val bundled = context.assets.list(ASSETS).orEmpty().mapNotNull { file ->
-            read(file) { context.assets.open("$ASSETS/$file").bufferedReader().use { it.readText() } }?.apply { isBundled = true }
-        }
-        val added = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }.mapNotNull { file -> read(file.name) { file.readText() } }
-        val replaced = added.mapTo(HashSet()) { it.id }
-        _installed.value = bundled.filter { it.id !in replaced } + added
+        _installed.value = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
+            .mapNotNull { file -> read(file.name) { file.readText() } }
     }
 
     private fun read(name: String, text: () -> String): SoundSpec? =
@@ -115,24 +118,61 @@ class SoundModules @Inject constructor(
             if (bytes.size > MAX_BYTES) throw InvalidSound("the file is too big for a sound module")
             bytes.decodeToString()
         } ?: throw IOException("Cannot open the file")
-        val spec = SoundParser.parse(text)
-        refuse(spec)?.let { throw InvalidSound(it) }
-        folder.mkdirs()
-        val incoming = File(folder, "${spec.id}.incoming")
-        incoming.writeText(text)
-        if (!incoming.renameTo(File(folder, "${spec.id}.json"))) {
-            incoming.delete()
-            throw IOException("Cannot store the module")
-        }
-        load()
-        spec
+        store(text, refuse)
     }
 
-    /** A module that came with the app returns if a file had replaced it. */
+    suspend fun onlineSounds(): List<OnlineSkin> = online.sounds()
+
+    /** Installs or updates; the listener's controls stay where they are. Fails like [import]. */
+    suspend fun install(sound: OnlineSkin, refuse: (SoundSpec) -> String?): SoundSpec = withContext(Dispatchers.IO) {
+        if (sound.size > MAX_BYTES) throw InvalidSound("the file is too big for a sound module")
+        val file = File.createTempFile("sound", ".json", context.cacheDir)
+        try {
+            online.download(sound, file)
+            store(file.readText(), refuse, sound)
+        } finally {
+            file.delete()
+        }
+    }
+
+    private suspend fun store(text: String, refuse: (SoundSpec) -> String?, from: OnlineSkin? = null): SoundSpec {
+        val spec = SoundParser.parse(text)
+        if (from != null && spec.id != from.id) throw InvalidSound("the module inside is ${spec.id}, not ${from.id}")
+        refuse(spec)?.let { throw InvalidSound(it) }
+        return withContext(NonCancellable) {
+            folder.mkdirs()
+            val incoming = File(folder, "${spec.id}.incoming")
+            incoming.writeText(text)
+            if (!incoming.renameTo(File(folder, "${spec.id}.json"))) {
+                incoming.delete()
+                throw IOException("Cannot store the module")
+            }
+            // Only one that came from the list is offered its updates: the listener's own may share its id.
+            if (from != null) onlineNote(spec.id).writeText(from.version) else onlineNote(spec.id).delete()
+            load()
+            if (_active.value?.spec?.id == spec.id) _active.value = activeOf(spec.id)
+            spec
+        }
+    }
+
+    private fun onlineNote(id: String) = File(folder, "$id.online")
+
+    /** Reads files. */
+    fun stateOf(sound: OnlineSkin, installed: List<SoundSpec>): OnlineSkinState {
+        val readable = sound.format <= SoundParser.FORMAT
+        if (installed.none { it.id == sound.id }) return if (readable) OnlineSkinState.AVAILABLE else OnlineSkinState.NEEDS_NEWER_APP
+        val have = runCatching { onlineNote(sound.id).readText() }.getOrNull()
+        return if (have != null && readable && updates.isNewerVersion(sound.version, have)) OnlineSkinState.UPDATE else OnlineSkinState.INSTALLED
+    }
+
+    /** Whether any installed module came from the list, so looking for updates is worth a request. */
+    suspend fun canUpdate(installed: List<SoundSpec>): Boolean = withContext(Dispatchers.IO) { installed.any { onlineNote(it.id).isFile } }
+
     suspend fun delete(id: String) {
         if (_active.value?.spec?.id == id) turnOn(null)
         withContext(Dispatchers.IO) {
             File(folder, "$id.json").delete()
+            onlineNote(id).delete()
             load()
         }
         dataStore.edit { it.remove(valuesKey(id)) }
@@ -151,7 +191,6 @@ class SoundModules @Inject constructor(
 
     companion object {
         private const val TAG = "SoundModules"
-        private const val ASSETS = "sounds"
         private const val MAX_BYTES = 256 * 1024
         private val ACTIVE = stringPreferencesKey("lw_sound_active")
 

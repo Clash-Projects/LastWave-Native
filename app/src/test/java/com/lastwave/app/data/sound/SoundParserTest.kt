@@ -9,7 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 class SoundParserTest {
 
@@ -82,13 +81,6 @@ class SoundParserTest {
         }
         assertEquals(0f, CrossfadeCurve.outgoingGain(0.5f, CrossfadeShape.DIP), 1e-6f)
         assertEquals(1f, CrossfadeCurve.incomingGain(0.5f, CrossfadeShape.OVERLAP), 1e-6f)
-    }
-
-    @Test
-    fun `the modules that come with the app are fine`() {
-        val files = File("src/main/assets/sounds").listFiles().orEmpty()
-        assertTrue(files.isNotEmpty())
-        for (file in files) assertEquals(file.nameWithoutExtension, SoundParser.parse(file.readText()).id)
     }
 
     @Test

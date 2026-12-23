@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="skin_gallery_installed_section">Installed</string>
-    <string name="skin_gallery_samples">Samples</string>
     <string name="skin_gallery_online">Online</string>
     <string name="skin_gallery_browse">Browse online skins</string>
     <string name="skin_gallery_browse_sub">Shared on LastWave\'s GitHub. This also looks for updates to the ones you have.</string>

@@ -31,11 +31,7 @@ class SoundSpec(
     val controls: List<SoundControl>,
     val program: FloatArray,
     val transitions: SoundTransitions = SoundTransitions(),
-) {
-    /** Comes with the app, so it cannot be deleted. */
-    var isBundled: Boolean = false
-        internal set
-}
+)
 
 /**
  * Reads `sound.json`. Unlike a skin, a module with a mistake is refused with

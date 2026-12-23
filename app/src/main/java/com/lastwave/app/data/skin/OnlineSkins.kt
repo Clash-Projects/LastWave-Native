@@ -19,7 +19,7 @@ import java.io.File
 import java.io.IOException
 import javax.inject.Inject
 
-/** One skin of the online list. Both addresses already passed [OnlineSkins.isAllowed]. */
+/** One skin, or one sound module, of the online lists. Both addresses already passed [OnlineSkins.isAllowed]. */
 data class OnlineSkin(
     val id: String,
     val name: String,
@@ -48,8 +48,12 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
     // Redirects are followed in [open], so every hop is checked before it is contacted.
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
 
-    suspend fun list(): List<OnlineSkin> =
-        parse(bytes(INDEX_URL.toHttpUrl(), MAX_INDEX_BYTES, CacheControl.FORCE_NETWORK).decodeToString())
+    suspend fun list(): List<OnlineSkin> = list(INDEX_URL)
+
+    /** The sound modules: same shape, their own list. */
+    suspend fun sounds(): List<OnlineSkin> = list(SOUNDS_URL)
+
+    private suspend fun list(url: String) = parse(bytes(url.toHttpUrl(), MAX_INDEX_BYTES, CacheControl.FORCE_NETWORK).decodeToString())
 
     suspend fun preview(skin: OnlineSkin): ByteArray? = skin.preview?.let { bytes(it, MAX_PREVIEW_BYTES) }
 
@@ -99,6 +103,7 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
 
     companion object {
         private const val INDEX_URL = "https://raw.githubusercontent.com/Clash-Projects/LastWaveNative-Plugins/main/index.json"
+        private const val SOUNDS_URL = "https://raw.githubusercontent.com/Clash-Projects/LastWaveNative-Plugins/main/sounds.json"
         private const val MAX_INDEX_BYTES = 512L * 1024
         private const val MAX_PREVIEW_BYTES = 1024L * 1024
         const val MAX_DOWNLOAD_BYTES = 32L * 1024 * 1024
