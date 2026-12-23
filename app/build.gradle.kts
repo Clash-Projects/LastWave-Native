@@ -437,12 +437,12 @@ android {
     if (androidTv) {
         sourceSets {
             getByName("main") {
-                java.srcDir("src/tv/java")
-                res.srcDir("src/tv/res")
+                java.srcDir("../tv/src/main/java")
+                res.srcDir("../tv/src/main/res")
             }
-            getByName("test").java.srcDir("src/testTv/java")
+            getByName("test").java.srcDir("../tv/src/test/java")
             listOf("debug", "release", "rawRelease").forEach { name ->
-                getByName(name).manifest.srcFile("src/tv/AndroidManifest.xml")
+                getByName(name).manifest.srcFile("../tv/src/main/AndroidManifest.xml")
             }
         }
     }
@@ -645,7 +645,7 @@ sentry {
     includeSourceContext.set(sentryToken != null)
     uploadNativeSymbols.set(sentryToken != null)
     if (androidTv) {
-        additionalSourceDirsForSourceContext.set(setOf("src/tv/java"))
+        additionalSourceDirsForSourceContext.set(setOf("../tv/src/main/java"))
     }
     autoInstallation { enabled.set(false) }
     tracingInstrumentation {

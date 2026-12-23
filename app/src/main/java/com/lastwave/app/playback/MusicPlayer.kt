@@ -765,6 +765,7 @@ class MusicPlayer @Inject constructor(
     val isInternalDirectPrefEnabled: Boolean get() = bitPerfectEnabled && internalDirectPrefEnabled
     /** System audio-effects mode pref (Settings -> Experimental, default OFF). */
     @Volatile internal var systemEffectsModePref = false
+    @Volatile private var spatialisationPref = false
     /** Effective mode: pref ON and on a mixer route (bypass routes suspend). */
     @Volatile internal var systemEffectsEffective = false
     internal val systemEffectsBridge by lazy { SystemEffectsBridge(appContext) }
@@ -1959,11 +1960,13 @@ class MusicPlayer @Inject constructor(
             ): androidx.media3.exoplayer.audio.AudioSink? {
                 if (isTvAudioOnly) {
                     effects.setFallbackRequired(true)
-                    return super.buildAudioSink(
-                        context,
-                        enableFloatOutput,
-                        enableAudioTrackPlaybackParams,
-                    )?.let { FocusAudioSink(it) { focusGain } }
+                    // The library's own sink plus one stage. Undecoded Dolby skips it.
+                    val sink = DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .setAudioProcessors(arrayOf(SpatialisationProcessor { spatialisationPref }))
+                        .build()
+                    return FocusAudioSink(sink) { focusGain }
                 }
                 val bufferSizing = OutputBufferSizing { userPlaybackSpeed }
                 fun pcmSink(floatOutput: Boolean) = DefaultAudioSink.Builder(context)
@@ -2838,6 +2841,7 @@ class MusicPlayer @Inject constructor(
                 if (settings.isBitPerfectEnabled != previousPlaybackSettings.isBitPerfectEnabled) bitPerfectOutputFailed = false
                 bitPerfectEnabled = !isTvAudioOnly && settings.isBitPerfectEnabled && !bitPerfectOutputFailed
                 systemEffectsModePref = settings.systemEffectsMode
+                spatialisationPref = settings.spatialisation
                 onMain { updateBitPerfectState() }
                 recomputeUsbExclusivePref()
                 if (!isTvAudioOnly && settings.isBitPerfectEnabled && settings.isStudioMasterClarityEnabled) {

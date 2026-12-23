@@ -46,6 +46,8 @@ class ExtraScrobblerPreferences @Inject constructor(
     fun account(service: ExtraService): Flow<ScrobblerAccount> = dataStore.data
         .recoverPreferences("ExtraScrobblerPreferences")
         .map { p ->
+            // The TV app has no scrobblers.
+            if (com.lastwave.app.BuildConfig.ANDROID_TV) return@map ScrobblerAccount()
             ScrobblerAccount(
                 credential = p.readSafely(service.credentialKey).orEmpty(),
                 user = p.readSafely(service.userKey).orEmpty(),
