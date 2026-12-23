@@ -49,7 +49,6 @@ internal fun TvPlayerTrackDetailsDialog(
                 "Resolution" to details.bitDepthSampleRate,
                 details.bitrate?.let { "Bitrate" to it },
                 "Provider" to details.provider,
-                details.canvasSource?.let { "Canvas" to it },
                 "Duration" to details.durationText,
                 if (details.downloadedEntity != null) "Download" to "Saved on this device" else if (details.isDownloading) "Download" to "In progress" else null,
                 details.genre?.let { "Genre" to it },

@@ -59,7 +59,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
     }
     val message = state.toastMessage ?: when {
         state.isLoading && state.playlists.isEmpty() -> "Loading library…"
-        !state.isLoading && state.playlists.isEmpty() && state.spotifyPlaylists.isEmpty() -> "Create or import a playlist to start your library."
+        !state.isLoading && state.playlists.isEmpty() -> "Create or import a playlist to start your library."
         else -> null
     }
     val cards = state.playlists.map { playlist ->
@@ -68,10 +68,6 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
             playlist.customCoverUri ?: playlist.remoteArtworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
             { selected = playlist },
         ) { onNavigate(Screen.PlaylistDetail.createRoute(playlist.id)) }
-    } + if (!state.isSpotifySyncEnabled) emptyList() else state.spotifyPlaylists.map { playlist ->
-        TvLibraryCard(
-            "spotify:${playlist.id}", playlist.name, playlist.trackCount?.let { "$it songs · Spotify" } ?: "Spotify", playlist.artworkUrl, null,
-        ) { onNavigate(Screen.FeedPlaylistDetail.createRoute("sp_${playlist.id}")) }
     }
     TvLibraryLayout(
         cards = cards,

@@ -58,7 +58,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
     val connecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val scrobbler by viewModel.scrobbler.collectAsStateWithLifecycle()
     val discord by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
-    val spotify by viewModel.spotifyConnected.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf("Accounts") }
     var keysDialog by remember { mutableStateOf(false) }
     var languageDialog by remember { mutableStateOf(false) }
@@ -109,11 +108,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                         TvButton("Cancel sign-in", viewModel::cancelLastFmConnect)
                     }
                     item(key = "youtube_account") { TvButton("YouTube Music account", { onNavigate("tv_youtube_account") }) }
-                    item(key = "spotify_account") { TvButton(if (spotify) "Spotify: connected" else "Connect Spotify", { onNavigate("tv_spotify_account") }) }
-                    if (spotify) {
-                        item(key = "spotify_sync") { TvSettingRow("Spotify playlist sync", enabled(misc.spotifyPlaylistsSyncEnabled), { viewModel.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }) }
-                        item(key = "disconnect_spotify") { TvButton("Disconnect Spotify", { confirm("Disconnect Spotify?", viewModel::disconnectSpotify) }) }
-                    }
                     item(key = "providers") { TvButton("Provider modules & HTTP addons", { onNavigate(Screen.ProviderModules.route) }) }
                     item(key = "discord") { TvSettingRow("Discord Rich Presence", enabled(discord), { viewModel.setDiscordPresenceEnabled(!discord) }) }
                 }
@@ -274,14 +268,11 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
 @Composable
 internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: ExternalPlaylistImportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val connected by viewModel.spotifyConnected.collectAsStateWithLifecycle()
-    val playlists by viewModel.userPlaylists.collectAsStateWithLifecycle()
-    val loading by viewModel.loadingUserPlaylists.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "title") { TvHeading("Import playlists") }
         item(key = "youtube") { TvButton("YouTube Music or playlist file", { onNavigate(Screen.YouTubeImport.route) }) }
-        item(key = "link") { OutlinedTextField(state.link, viewModel::onLinkChange, label = { Text("Spotify or Apple Music playlist URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
-        if (!state.isLoading && !state.isImporting) item(key = "preview") { TvButton("Preview link", viewModel::loadPreview) }
+        item(key = "link") { OutlinedTextField(state.link, viewModel::onLinkChange, label = { Text("Apple Music playlist link") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        if (!state.isLoading && !state.isImporting && !state.link.contains("spotify", ignoreCase = true)) item(key = "preview") { TvButton("Preview link", viewModel::loadPreview) }
         if (state.isLoading) item(key = "loading") { TvMessage("Loading playlist…") }
         if (state.isImporting) item(key = "importing") { TvMessage(state.progress ?: "Importing playlist…") }
         state.errorMessage?.let { message -> item(key = "error") { TvMessage(message) } }
@@ -297,16 +288,6 @@ internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: Ext
                 Text("${index + 1}. ${row.title} · ${row.artist}", style = MaterialTheme.typography.bodyLarge)
             }
             item(key = "clear_preview") { TvButton("Close preview", viewModel::clearPreview) }
-        }
-        item(key = "spotify_title") { TvHeading("Spotify library") }
-        if (!connected) item(key = "connect_spotify") { TvButton("Connect Spotify", { onNavigate("tv_spotify_account") }) }
-        else {
-            item(key = "liked_songs") { TvButton("Liked songs", viewModel::selectLikedSongs) }
-            item(key = "refresh_spotify") { TvButton("Refresh playlists", viewModel::loadUserPlaylists) }
-            if (loading) item(key = "spotify_loading") { TvMessage("Loading Spotify playlists…") }
-            items(playlists, key = { "spotify:${it.id}" }) { playlist ->
-                TvTrackRow(playlist.name, playlist.trackCount?.let { "$it tracks" }, playlist.artworkUrl, { viewModel.selectUserPlaylist(playlist) })
-            }
         }
     }
 }

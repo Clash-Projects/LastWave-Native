@@ -42,11 +42,9 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     TvSettingsLayout(listOf(
         TvSettingsGroup("Accounts", Icons.Rounded.AccountCircle, listOf(
             tvLink("YouTube Music account") { onNavigate("tv_youtube_account") },
-            tvLink("Spotify account") { onNavigate("tv_spotify_account") },
             tvLink("Last.fm, scrobbling, backup and language") { onNavigate("tv_native_settings") },
             tvToggle("YouTube playlist sync", ytSync) { viewModel.setYtSyncEnabled(it) },
             tvToggle("YouTube history sync", historySync) { viewModel.setYtHistorySyncEnabled(it) },
-            tvToggle("Spotify playlist sync", misc.spotifyPlaylistsSyncEnabled) { viewModel.setSpotifyPlaylistsSyncEnabled(it) },
         )),
         TvSettingsGroup("Playback", Icons.Rounded.PlayCircle, listOf(tvLink("Automix") { onNavigate("tv_automix") }) + tvPlaybackSettings(misc, viewModel)),
         TvSettingsGroup("Sound", Icons.Rounded.GraphicEq, listOf(

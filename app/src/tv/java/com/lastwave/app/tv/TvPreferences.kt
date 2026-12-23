@@ -7,7 +7,6 @@ import com.lastwave.app.ui.settings.SettingsViewModel
 
 internal fun tvPlaybackSettings(misc: MiscSettings, vm: SettingsViewModel): List<TvPreference> = listOf(
     tvToggle("Keep playing similar songs", misc.autoplaySimilarEnabled) { vm.setAutoplaySimilarEnabled(it) },
-    tvChoice("Recommendations from", misc.recommendationSource, RecommendationSource.entries, { it.name.tvLabel() }) { vm.setRecommendationSource(it) },
     tvToggle("Crossfade", misc.crossfadeEnabled) { vm.setCrossfadeEnabled(it) },
     tvChoice("Crossfade length", misc.crossfadeSeconds, (1..12).toList(), { "$it s" }) { vm.setCrossfadeSeconds(it) },
     tvToggle("Music videos", misc.musicVideoEnabled) { vm.setMusicVideoEnabled(it) },

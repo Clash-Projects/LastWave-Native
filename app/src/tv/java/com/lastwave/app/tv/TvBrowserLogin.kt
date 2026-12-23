@@ -27,12 +27,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.lastwave.app.data.spotify.SpotifyLoginUrls
 import kotlinx.coroutines.delay
 
 internal enum class TvLoginProvider(val title: String, val loginUrl: String) {
     YOUTUBE("YouTube Music", "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Den%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F&hl=en"),
-    SPOTIFY("Spotify", SpotifyLoginUrls.LOGIN_URL),
 }
 
 @SuppressLint("SetJavaScriptEnabled")
@@ -148,7 +146,7 @@ internal fun TvBrowserLoginDialog(
                                 val cookies = CookieManager.getInstance()
                                 cookies.setAcceptCookie(true)
                                 cookies.setAcceptThirdPartyCookies(view, true)
-                                // Spotify's post-auth predicate assumes every cookie came from this sign-in.
+                                // Every cookie read back must come from this sign-in.
                                 cookies.removeAllCookies {
                                     if (browser === view) {
                                         runCatching {
@@ -204,15 +202,6 @@ private fun TvLoginProvider.readSession(url: String?): String? {
     if (url == null) return null
     val cookies = CookieManager.getInstance()
     cookies.flush()
-    if (this == TvLoginProvider.SPOTIFY) {
-        if (!SpotifyLoginUrls.isPostAuth(url)) return null
-        return listOf(url, "https://accounts.spotify.com", "https://open.spotify.com")
-            .flatMap { cookies.getCookie(it).orEmpty().split(';') }
-            .firstNotNullOfOrNull { part ->
-                val pair = part.trim().split('=', limit = 2)
-                pair.getOrNull(1)?.trim()?.takeIf { pair[0].equals("sp_dc", true) && it.isNotBlank() }
-            }
-    }
     val uri = Uri.parse(url)
     if (uri.scheme != "https" || uri.host !in setOf("music.youtube.com", "www.youtube.com", "youtube.com")) return null
     val merged = linkedMapOf<String, String>()

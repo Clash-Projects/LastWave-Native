@@ -39,7 +39,6 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_automix") { TvFocusScope { TvAutomixScreen({ navController.navigate(it) }) } }
         composable("tv_audio_settings") { TvFocusScope { TvAudioSettingsScreen({ navController.navigate(it) }) } }
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen() } }
-        composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen() } }
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
         composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
         composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
@@ -103,8 +102,6 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-        composable(Screen.SpotifyLogin.route) { TvFocusScope { TvSpotifyAccountScreen() } }
-        composable(Screen.SpotifyTokenImport.route) { TvFocusScope { TvSpotifyAccountScreen() } }
 
         composable(
             route = Screen.Jam.route,
