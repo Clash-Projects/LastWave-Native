@@ -6,7 +6,7 @@ For any UI or visual work, also read [DESIGN.md](DESIGN.md).
 ## 0. App overview
 
 LastWave is a native Android YouTube Music client written in Kotlin and Jetpack
-Compose (`com.lastwave.app`, version `5.2.1` / code `33`). Alongside YouTube
+Compose (`com.lastwave.app`, version `5.5.0` / code `43`). Alongside YouTube
 Music browsing and streaming, it includes offline downloads, local device audio,
 Spotify imports/Canvas, Last.fm scrobbling and stats, podcasts, Listen Together
 (`jam`), Discord Rich Presence, Google Cast, Android Auto, Glance home-screen
@@ -19,6 +19,11 @@ Automix transitions, lossless addons, and Bit-Perfect USB DAC output).
   `-PminSdk=24`, `targetSdk 35`, JVM 17). Build types: `debug`, `release`
   (R8 + resource shrinking), `rawRelease` (release-signed without shrinking).
   `-PvivoOrigin=true` switches `applicationId` to `com.tencent.qqmusic`.
+- **`:core`** — shared phone/Wear library: `SentryPrivacy` (Sentry event scrubbing)
+  and `WearableProtocol` (Wear Data Layer paths and serializable payloads).
+- **`:wear`** — Wear OS companion app (`com.lastwave.wear`, same `applicationId`
+  and signing certificate as `:app` as the Data Layer requires; `minSdk 30`),
+  with watch playback, tiles, complications and phone sync.
 - **`:audio:decent-usb-audio-driver`** — C++/CMake USB audio driver library
   (`com.decent.usbaudio`) used for bit-perfect USB DAC exclusive output.
 
@@ -29,7 +34,7 @@ Automix transitions, lossless addons, and Bit-Perfect USB DAC output).
   Glance (`glance-appwidget` / `glance-material3`).
 - **DI, async & storage:** Hilt + KSP, Kotlin Coroutines,
   `kotlinx.serialization` (JSON & Protobuf), Retrofit + OkHttp, Jsoup, Room
-  (`AppDatabase` v15), DataStore Preferences.
+  (`AppDatabase` v17), DataStore Preferences.
 - **Stream resolution:** NewPipe Extractor + local InnerTube API, with
   `innertubex` (`runtimeOnly`, Ktor OkHttp/CIO) invoked via reflection for
   playback resolution.
