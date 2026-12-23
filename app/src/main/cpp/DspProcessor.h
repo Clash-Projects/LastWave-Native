@@ -29,6 +29,7 @@
 
 #include "ParametricEq.h"
 #include "Reverb.h"
+#include "SoundGraph.h"
 
 namespace lastwave::audio {
 
@@ -80,6 +81,8 @@ public:
     static void broadcastClarityAtmosBypass(bool bypass);
     /** type is one of Reverb's; amount 0..1, zero is off. */
     void setReverb(int type, float amount) noexcept { reverb_.setTarget(type, amount); }
+    /** The sound module, which plays before the listener's own effects. */
+    [[nodiscard]] SoundModule& soundModule() noexcept { return module_; }
     void process(
         float* interleaved,
         std::int32_t frameCount,
@@ -247,6 +250,7 @@ private:
     // the correction, so it is applied and the verdict reports "Direct + EQ".
     ParametricEq parametricEq_{};
     Reverb reverb_{};
+    SoundModule module_;
 
     // Rebuilds one trimmed stage from its design spec plus the smoothed
     // trim value. Peaking/shelf stages keep filter state (coefficients

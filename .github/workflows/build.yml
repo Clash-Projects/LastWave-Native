@@ -103,8 +103,16 @@ jobs:
       - name: Test the reverb
         run: |
           g++ -std=c++20 -O2 -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
-            app/src/test/cpp/ReverbTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp -o "$RUNNER_TEMP/reverb"
+            app/src/test/cpp/ReverbTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
+            app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/reverb"
           "$RUNNER_TEMP/reverb"
+
+      - name: Test the sound module engine
+        run: |
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
+            app/src/test/cpp/SoundGraphTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
+            app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/sound"
+          "$RUNNER_TEMP/sound"
 
       - name: Verify download, playback and scrobbler regressions
         run: >-

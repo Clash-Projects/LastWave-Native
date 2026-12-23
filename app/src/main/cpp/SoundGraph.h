@@ -1,0 +1,227 @@
+/*
+ * Copyright (C) 2026 LastWave Authors (https://github.com/Clash-Projects/LastWave-Native)
+ *
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * This file is part of LastWave.
+ *
+ * LastWave is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, version 3 of the License.
+ *
+ * LastWave is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with LastWave. If not, see <https://www.gnu.org/licenses/>.
+ */
+#pragma once
+
+#include <array>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <mutex>
+#include <vector>
+
+#include "Reverb.h"
+
+namespace lastwave::audio {
+
+/** The blocks a sound module is wired from. The numbers are part of the program format: only add at the end. */
+enum class SoundBlock : std::int32_t {
+    kMix = 0,         // level of a, level of b
+    kGain = 1,        // level
+    kFilter = 2,      // shape (SoundFilter), Hz, q, dB
+    kDrive = 3,       // dB
+    kCrush = 4,       // bits, Hz
+    kDelay = 5,       // ms, feedback, damping Hz, cross; a moving time makes chorus, flanger and wobble
+    kPhaser = 6,      // Hz, feedback
+    kPan = 7,         // -1 left .. 1 right
+    kMidSide = 8,     // level of the centre, level of the sides
+    kCompressor = 9,  // threshold dB, ratio, attack ms, release ms, makeup dB; listens to b when wired
+    kReverb = 10,     // type (Reverb), amount
+    kPitch = 11,      // semitones
+    kNoise = 12,      // level
+    kCrackle = 13,    // level, clicks per second
+    kCount = 14,
+};
+
+enum class SoundFilter : std::int32_t { kLowPass, kHighPass, kBandPass, kNotch, kPeak, kLowShelf, kHighShelf };
+
+/** What moves a setting. Every mover but kMath gives 0..1. Same rule for the numbers. */
+enum class SoundMover : std::int32_t {
+    kKnob = 0,   // number of the knob
+    kWave = 1,   // shape (sine, triangle, saw, square), Hz, phase 0..1
+    kDrift = 2,  // Hz
+    kLevel = 3,  // attack ms, release ms, gain; how loud its source block is
+    kBeat = 4,   // release ms; jumps to 1 on a hit in its source block
+    kMath = 5,   // x, y, z: x * y + z
+    kCount = 6,
+};
+
+/** A setting: base + depth * mover. */
+struct SoundParam final {
+    float base{0.0F};
+    std::int32_t mover{-1};
+    float depth{0.0F};
+};
+
+struct SoundNode final {
+    static constexpr std::size_t kParams = 8;
+    /** Every block has it: 0 passes a through, 1 is only the block. */
+    static constexpr std::size_t kMixParam = 7;
+
+    std::int32_t block{0};
+    /** The blocks it listens to, always earlier ones; 0 is the song, and -1 is nothing. */
+    std::int32_t a{0};
+    std::int32_t b{-1};
+    std::array<SoundParam, kParams> params{};
+};
+
+struct SoundMove final {
+    static constexpr std::size_t kParams = 3;
+
+    std::int32_t mover{0};
+    std::int32_t source{0};
+    /** May only follow earlier movers. */
+    std::array<SoundParam, kParams> params{};
+};
+
+/** A module as the engine plays it. Block n is nodes[n - 1]; the last one is what is heard. */
+struct SoundProgram final {
+    static constexpr std::size_t kMaxNodes = 48;
+    static constexpr std::size_t kMaxMovers = 32;
+    static constexpr std::size_t kMaxKnobs = 16;
+    static constexpr int kMaxCost = 100;
+    static constexpr double kMaxDelaySeconds = 6.0;
+
+    std::vector<SoundNode> nodes;
+    std::vector<SoundMove> movers;
+    std::vector<float> knobs;
+
+    /** Reads the flat form that crosses JNI. False when it is cut short or breaks a rule of [problem]. */
+    static bool decode(const float* data, std::size_t size, SoundProgram& out);
+    /** Why it cannot be played, or null. */
+    [[nodiscard]] const char* problem() const noexcept;
+    [[nodiscard]] int cost() const noexcept;
+};
+
+/** One playing copy of a program at one sample rate. The constructor allocates; nothing else does. */
+class SoundGraph final {
+public:
+    static constexpr std::size_t kChunk = 32;
+    using Buffer = std::array<std::array<float, kChunk>, 2>;
+
+    SoundGraph(const SoundProgram& program, double sampleRate);
+
+    [[nodiscard]] bool empty() const noexcept { return nodes_.empty(); }
+    /** Any thread. */
+    void setKnob(std::size_t index, float value) noexcept;
+    void clear() noexcept;
+    [[nodiscard]] Buffer& input() noexcept { return input_; }
+    /** Plays [frames] (at most kChunk) of input() and returns the result. */
+    const Buffer& run(std::size_t frames) noexcept;
+
+    SoundGraph* nextRetired{nullptr};
+
+private:
+    struct Line final {
+        std::vector<float> data;
+        std::size_t mask{0};
+        std::size_t next{0};
+
+        void allocate(double frames);
+        void push(float value) noexcept;
+        /** The sample pushed [frames] before the newest one. */
+        [[nodiscard]] float at(float frames) const noexcept;
+    };
+
+    struct Node final {
+        SoundNode spec;
+        std::array<float, SoundNode::kParams> now{};
+        std::array<float, SoundNode::kParams> before{};
+        std::array<float, 16> state{};
+        std::array<Line, 2> lines{};
+        std::unique_ptr<Reverb> reverb;
+        Buffer out{};
+    };
+
+    struct Mover final {
+        SoundMove spec;
+        float value{0.0F};
+        double phase{0.0};
+        std::array<float, 4> state{};
+    };
+
+    [[nodiscard]] float read(const SoundParam& param) const noexcept;
+    [[nodiscard]] const Buffer& outputOf(std::int32_t index) const noexcept;
+    [[nodiscard]] float easing(float milliseconds, std::size_t frames) const noexcept;
+    float random() noexcept;
+    void move(Mover& mover, std::size_t frames) noexcept;
+    void play(Node& node, std::size_t frames) noexcept;
+    void filter(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void crush(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void delay(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void phaser(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void compressor(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void pitch(Node& node, const Buffer& in, std::size_t frames) noexcept;
+
+    double sampleRate_;
+    std::vector<Node> nodes_;
+    std::vector<Mover> movers_;
+    std::array<std::atomic<float>, SoundProgram::kMaxKnobs> knobs_{};
+    Buffer input_{};
+    std::uint32_t seed_{0x9E3779B9U};
+    bool fresh_{true};
+};
+
+/**
+ * The module slot of one DSP chain. set() and setKnob() may be called from any
+ * thread and never make the audio thread wait; configure() must not run while
+ * audio is processed, like the rest of the chain. Changes fade out and in
+ * through the untouched song, so nothing clicks.
+ */
+class SoundModule final {
+public:
+    ~SoundModule();
+
+    /** An empty program switches the module off. False when the program cannot be played: nothing changes then. */
+    bool set(SoundProgram program);
+    void setKnob(std::size_t index, float value);
+    void configure(double sampleRate);
+    void clear() noexcept;
+
+    /** Picks up changes. Returns whether process() has work to do. */
+    bool beginBlock() noexcept;
+    [[nodiscard]] bool isOn() const noexcept { return target_ > 0.0F; }
+    void process(float* interleaved, std::int32_t frameCount, std::int32_t channelCount) noexcept;
+    /** The phone could not keep up, so the module switched itself off until the next set(). */
+    [[nodiscard]] bool overloaded() const noexcept { return overloaded_.load(std::memory_order_relaxed); }
+
+private:
+    void freeRetired() noexcept;
+    void hold(const SoundGraph::Buffer& in, const SoundGraph::Buffer& out, std::size_t frames) noexcept;
+
+    std::mutex control_;
+    SoundProgram program_;
+    double sampleRate_{0.0};
+    SoundGraph* latest_{nullptr};
+
+    std::atomic<SoundGraph*> pending_{nullptr};
+    std::atomic<SoundGraph*> retired_{nullptr};
+    std::atomic<bool> overloaded_{false};
+
+    std::unique_ptr<SoundGraph> current_;
+    float target_{0.0F};
+    float wet_{0.0F};
+    float load_{0.0F};
+    float songPower_{0.0F};
+    float modulePower_{0.0F};
+    float held_{1.0F};
+};
+
+}  // namespace lastwave::audio

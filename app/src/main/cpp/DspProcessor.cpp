@@ -217,6 +217,7 @@ void DspProcessor::configure(double sampleRate) noexcept {
     clarityChainActive_ = currentWet_ > 0.0F;
     parametricEq_.configure(sampleRate_, 2);
     reverb_.configure(sampleRate_);
+    module_.configure(sampleRate_);
     reset();
 }
 
@@ -233,6 +234,7 @@ void DspProcessor::reset() noexcept {
     for (auto& band : equalizerBands_) band.clear();
     parametricEq_.reset();
     reverb_.clear();
+    module_.clear();
     limiterGain_ = 1.0F;
     microFadePosition_ = 0;
     dcXPrev_.fill(0.0);
@@ -415,11 +417,14 @@ void DspProcessor::process(
         }
     }
     const bool reverbActive = reverb_.beginBlock();
+    const bool moduleActive = module_.beginBlock();
     const bool enhancementTargeted = target > 0.0F ||
         targetEqualizerHasGain ||
-        reverb_.isOn();
+        reverb_.isOn() ||
+        module_.isOn();
     const bool enhancementStateActive = currentWet_ > 0.0F ||
         reverbActive ||
+        moduleActive ||
         activeEqualizerBands_ != 0U ||
         std::abs(currentPreampGain_ - 1.0F) >= 0.00001F ||
         std::abs(limiterGain_ - 1.0F) >= 0.00001F;
@@ -431,6 +436,7 @@ void DspProcessor::process(
     const bool controlsBypassed = !enhancementTargeted && !protectionRequired;
     const bool stateBypassed = currentWet_ == 0.0F &&
         !reverbActive &&
+        !moduleActive &&
         activeEqualizerBands_ == 0U &&
         std::abs(currentPreampGain_ - 1.0F) < 0.00001F &&
         std::abs(limiterGain_ - 1.0F) < 0.00001F;
@@ -440,6 +446,8 @@ void DspProcessor::process(
         clampParametricOutput();
         return;
     }
+
+    if (moduleActive) module_.process(samples, frameCount, channelCount);
 
     // Once per block: an acquire load per frame is a barrier on ARM.
     const float targetClarityMix = targetClarityWet_.load(std::memory_order_acquire);
