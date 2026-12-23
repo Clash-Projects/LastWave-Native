@@ -492,6 +492,7 @@ fun SettingsScreen(
     onOpenStorage: () -> Unit = {},
     onOpenModules: () -> Unit = {},
     onOpenSkins: () -> Unit = {},
+    onOpenSoundModules: () -> Unit = {},
     onOpenHomeSections: () -> Unit = {},
     onOpenExcludedSongs: () -> Unit = {},
     onOpenYouTubeImport: () -> Unit = {},
@@ -902,6 +903,24 @@ fun SettingsScreen(
                                         onClick = onOpenSkins,
                                         position = position,
                                         isHighlighted = highlightedSettingId == "themes.skins",
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.sound_settings_section))
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Rounded.GraphicEq,
+                                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                        title = stringResource(R.string.sound_title),
+                                        subtitle = stringResource(R.string.sound_settings_sub),
+                                        onClick = onOpenSoundModules,
+                                        position = position,
+                                        isHighlighted = highlightedSettingId == "sound.modules",
                                     )
                                 }
                             }

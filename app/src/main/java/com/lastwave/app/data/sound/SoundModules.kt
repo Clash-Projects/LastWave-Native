@@ -44,7 +44,7 @@ data class ActiveSound(val spec: SoundSpec, private val saved: Map<String, Float
 class SoundModules @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dataStore: DataStore<Preferences>,
-    private val applicationScope: CoroutineScope,
+    applicationScope: CoroutineScope,
 ) {
     private val folder = File(context.filesDir, "sounds")
 
@@ -94,11 +94,12 @@ class SoundModules @Inject constructor(
         }
     }
 
-    /** Heard at once; [save] is false while a slider is still moving. */
-    fun setControl(control: String, value: Float, save: Boolean) {
-        _active.update { it?.with(control, value) }
+    /** Heard at once, but not kept until [saveControls]. */
+    fun setControl(control: String, value: Float) = _active.update { it?.with(control, value) }
+
+    suspend fun saveControls() {
         val now = _active.value ?: return
-        if (save) applicationScope.launch { dataStore.edit { it[valuesKey(now.spec.id)] = encodeValues(now.values) } }
+        dataStore.edit { it[valuesKey(now.spec.id)] = encodeValues(now.values) }
     }
 
     suspend fun resetControls() {

@@ -1,0 +1,16 @@
+{
+  "id": "orbit",
+  "name": "8D Orbit",
+  "author": "LastWave",
+  "version": "1.0",
+  "about": "The song circles your head. Best on headphones.",
+  "controls": [
+    { "id": "speed", "label": "Speed", "min": 0.03, "max": 0.3, "default": 0.09, "unit": "turns/s" },
+    { "id": "room", "label": "Room", "min": 0, "max": 0.6, "default": 0.22 }
+  ],
+  "movers": [{ "id": "turn", "type": "wave", "shape": "circle", "rate": "$speed" }],
+  "blocks": [
+    { "type": "space", "around": { "from": 0, "to": 360, "by": "turn" }, "spread": 50 },
+    { "type": "reverb", "space": "hall", "amount": "$room" }
+  ]
+}

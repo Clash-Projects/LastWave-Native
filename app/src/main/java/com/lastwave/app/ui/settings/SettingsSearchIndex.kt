@@ -593,6 +593,21 @@ object SettingsSearchIndex {
                 )
             )
 
+            add(
+                SettingsEntry(
+                    id = "sound.modules",
+                    title = "Sound modules",
+                    subtitle = "8D, 3D, lo-fi and more, or add your own",
+                    keywords = listOf("8d audio", "3d audio", "spatial", "softcore", "lofi", "karaoke", "audio effects", "sound plugin", "dj"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Sound",
+                    type = EntryType.ACTION,
+                )
+            )
+
             // ==========================================
             // TAB: APPEARANCE & VISUALS
             // ==========================================

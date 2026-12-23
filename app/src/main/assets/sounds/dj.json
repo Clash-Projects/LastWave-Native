@@ -1,0 +1,22 @@
+{
+  "id": "dj",
+  "name": "DJ Blend",
+  "author": "LastWave",
+  "version": "1.0",
+  "about": "Changes nothing until songs meet: then the old one echoes away while the next one opens up. Needs Crossfade or AutoMix on.",
+  "controls": [
+    { "id": "length", "label": "Crossfade", "min": 3, "max": 12, "default": 8, "unit": "s" },
+    { "id": "echo", "label": "Echo", "min": 0, "max": 1, "default": 0.6 }
+  ],
+  "crossfade": { "seconds": "$length", "curve": "overlap" },
+  "movers": [
+    { "id": "leaving", "type": "blend", "when": "leaving" },
+    { "id": "arriving", "type": "blend", "when": "arriving" },
+    { "id": "echoing", "type": "math", "x": { "from": 0, "to": 1, "by": "leaving" }, "y": "$echo" }
+  ],
+  "blocks": [
+    { "type": "filter", "shape": "highpass", "freq": { "from": 30, "to": 900, "by": "leaving" }, "mix": { "from": 0, "to": 4, "by": "leaving" } },
+    { "type": "delay", "time": 375, "feedback": 0.55, "damping": 5000, "cross": 1, "mix": { "from": 0, "to": 0.7, "by": "echoing" } },
+    { "type": "filter", "shape": "lowpass", "freq": { "from": 16000, "to": 400, "by": "arriving" }, "mix": { "from": 0, "to": 4, "by": "arriving" } }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "softcore",
+  "name": "Softcore",
+  "author": "LastWave",
+  "version": "1.0",
+  "about": "Warm and gentle: soft highs, rounded edges, nothing jumps out.",
+  "controls": [
+    { "id": "soft", "label": "Softness", "min": 0, "max": 1, "default": 0.5 },
+    { "id": "warmth", "label": "Warmth", "min": 0, "max": 1, "default": 0.4 },
+    { "id": "room", "label": "Room", "min": 0, "max": 0.4, "default": 0.1 }
+  ],
+  "blocks": [
+    { "type": "filter", "shape": "highshelf", "freq": 4500, "gain": { "from": 0, "to": -10, "by": "$soft" } },
+    { "type": "filter", "shape": "lowshelf", "freq": 180, "gain": { "from": 0, "to": 4, "by": "$warmth" } },
+    { "type": "drive", "amount": 4, "mix": { "from": 0, "to": 0.6, "by": "$warmth" } },
+    { "type": "compressor", "threshold": -20, "ratio": 2, "attack": 20, "release": 250, "makeup": 1.5 },
+    { "type": "reverb", "space": "room", "amount": "$room" }
+  ]
+}

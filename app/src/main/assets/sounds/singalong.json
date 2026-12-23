@@ -1,0 +1,14 @@
+{
+  "id": "singalong",
+  "name": "Sing Along",
+  "author": "LastWave",
+  "version": "1.0",
+  "about": "Turns down what is in the middle, usually the singer, and keeps the bass. How well depends on the song.",
+  "controls": [{ "id": "voice", "label": "Voice", "min": 0, "max": 1, "default": 0.1 }],
+  "blocks": [
+    { "id": "bass", "type": "filter", "shape": "lowpass", "freq": 160 },
+    { "id": "rest", "type": "mix", "in": "song", "with": "bass", "withLevel": -1 },
+    { "id": "band", "type": "width", "centre": "$voice", "sides": 1.3 },
+    { "type": "mix", "in": "band", "with": "bass" }
+  ]
+}

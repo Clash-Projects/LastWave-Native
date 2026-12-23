@@ -1,0 +1,16 @@
+{
+  "id": "nextroom",
+  "name": "Next Room",
+  "author": "LastWave",
+  "version": "1.0",
+  "about": "The party is on the other side of the wall.",
+  "controls": [
+    { "id": "wall", "label": "Wall", "min": 0, "max": 1, "default": 0.6 },
+    { "id": "room", "label": "Room", "min": 0, "max": 0.8, "default": 0.35 }
+  ],
+  "blocks": [
+    { "type": "filter", "shape": "lowpass", "freq": { "from": 2500, "to": 250, "by": "$wall" } },
+    { "type": "width", "sides": 0.3 },
+    { "type": "reverb", "space": "room", "amount": "$room" }
+  ]
+}

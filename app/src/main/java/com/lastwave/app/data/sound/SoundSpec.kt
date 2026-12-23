@@ -16,7 +16,7 @@ import kotlinx.serialization.json.floatOrNull
 class InvalidSound(message: String) : Exception(message)
 
 /** A knob the maker gives the listener. The engine only sees where it stands between [min] and [max], 0..1. */
-data class SoundControl(val id: String, val label: String, val min: Float, val max: Float, val default: Float) {
+data class SoundControl(val id: String, val label: String, val min: Float, val max: Float, val default: Float, val unit: String? = null) {
     fun position(value: Float): Float = ((value - min) / (max - min)).coerceIn(0f, 1f)
 }
 
@@ -26,6 +26,8 @@ class SoundSpec(
     val name: String,
     val author: String?,
     val version: String?,
+    /** One or two sentences for the list. */
+    val about: String?,
     val controls: List<SoundControl>,
     val program: FloatArray,
     val transitions: SoundTransitions = SoundTransitions(),
@@ -107,6 +109,7 @@ object SoundParser {
             name = name,
             author = root.string("author")?.take(48),
             version = root.string("version")?.take(16),
+            about = root.string("about")?.trim()?.take(160)?.ifEmpty { null },
             controls = controls,
             program = Compiler(controls, root).compile(),
             transitions = transitions(root, controls),
@@ -118,7 +121,7 @@ object SoundParser {
         val min = o.float("min") ?: 0f
         val max = o.float("max") ?: 1f
         if (max <= min) throw InvalidSound("control $id: max must be above min")
-        return SoundControl(id, o.string("label")?.take(32) ?: id, min, max, (o.float("default") ?: min).coerceIn(min, max))
+        return SoundControl(id, o.string("label")?.take(32) ?: id, min, max, (o.float("default") ?: min).coerceIn(min, max), o.string("unit")?.take(12))
     }
 
     private fun transitions(root: JsonObject, controls: List<SoundControl>): SoundTransitions {
