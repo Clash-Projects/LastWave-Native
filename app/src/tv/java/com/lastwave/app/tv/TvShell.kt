@@ -1,5 +1,7 @@
 package com.lastwave.app.tv
 
+import androidx.compose.ui.layout.layout
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusGroup
@@ -70,7 +72,7 @@ internal fun TvShell(
     val menuInUse = remember { { focused && reached } }
     val current = remember { FocusRequester() }
     val colors = MaterialTheme.colorScheme
-    val width by animateDpAsState(if (open) 248.dp else 92.dp, label = "tvMenu")
+    val width = animateDpAsState(if (open) 248.dp else 92.dp, tween(180), label = "tvMenu")
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { if (it.key == Key.DirectionLeft) reached = true; false }) {
         CompositionLocalProvider(LocalTvMenuInUse provides menuInUse, LocalTvPlaying provides playing) { content() }
         if (!showMenu) return@Box
@@ -79,7 +81,11 @@ internal fun TvShell(
                 .background(Brush.horizontalGradient(0f to colors.background, 0.55f to colors.background.copy(alpha = 0.94f), 1f to Color.Transparent)),
         )
         Column(
-            Modifier.width(width).fillMaxHeight().padding(start = 24.dp, top = 27.dp, bottom = 27.dp)
+            Modifier.layout { measurable, limits ->
+                val wide = width.value.roundToPx()
+                val placed = measurable.measure(limits.copy(minWidth = wide, maxWidth = wide))
+                layout(placed.width, placed.height) { placed.place(0, 0) }
+            }.fillMaxHeight().padding(start = 24.dp, top = 27.dp, bottom = 27.dp)
                 .onFocusChanged { focused = it.hasFocus; if (!it.hasFocus) reached = false }
                 .onPreviewKeyEvent { reached = true; false }
                 .focusProperties { onEnter = { current.requestFocus() } }

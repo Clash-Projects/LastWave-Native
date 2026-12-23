@@ -1,5 +1,12 @@
 package com.lastwave.app.tv
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.Crossfade
+import java.util.Date
+import android.text.format.DateFormat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
@@ -112,11 +119,11 @@ internal fun TvPlayerLayout(
     LaunchedEffect(track != null, panel == TvPanel.QUEUE) {
         if (track != null && panel != TvPanel.QUEUE) play.requestFocus()
     }
-    val controlsAlpha by animateFloatAsState(if (autoHide.visible) 1f else 0f, label = "tvControls")
+    val ambient = animateFloatAsState(if (autoHide.visible) 0f else 1f, tween(if (autoHide.visible) 180 else 900), label = "tvAmbient")
     Box(
         Modifier.fillMaxSize().onPreviewKeyEvent(autoHide::onKey),
     ) {
-        TvBackdrop(cover, strength = 0.75f)
+        TvBackdrop(cover, strength = 0.75f, drift = state.isPlaying)
         if (track == null) {
             Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
                 TvMessage("Nothing is playing. Choose music from Home, Library or Search.")
@@ -124,20 +131,26 @@ internal fun TvPlayerLayout(
             return@Box
         }
         Column(Modifier.fillMaxSize().padding(start = 56.dp, end = 56.dp, top = 32.dp, bottom = 24.dp)) {
-            Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            // With the controls gone the music takes the whole screen: it grows and settles in the middle.
+            Row(Modifier.weight(1f).fillMaxWidth().graphicsLayer {
+                val grown = 1f + 0.1f * ambient.value
+                scaleX = grown
+                scaleY = grown
+                translationY = ambient.value * 52.dp.toPx()
+            }, horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (panel == null) {
-                    TvArtwork(cover, Modifier.size(300.dp), RoundedCornerShape(20.dp), sizePx = 800)
+                    Crossfade(cover, animationSpec = tween(400), label = "tvCover") { TvArtwork(it, Modifier.size(300.dp), RoundedCornerShape(20.dp), sizePx = 800) }
                     TvPlayerTitles(state, notice, large = true, Modifier.weight(1f))
                 } else {
                     Column(Modifier.width(280.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TvArtwork(cover, Modifier.size(220.dp), RoundedCornerShape(16.dp), sizePx = 800)
+                        Crossfade(cover, animationSpec = tween(400), label = "tvCover") { TvArtwork(it, Modifier.size(220.dp), RoundedCornerShape(16.dp), sizePx = 800) }
                         TvPlayerTitles(state, notice, large = false, Modifier.fillMaxWidth())
                     }
                     Box(Modifier.weight(1f).fillMaxHeight()) { panelContent(panel) }
                 }
             }
             Column(
-                Modifier.fillMaxWidth().padding(top = 12.dp).graphicsLayer { alpha = controlsAlpha }
+                Modifier.fillMaxWidth().padding(top = 12.dp).graphicsLayer { alpha = 1f - ambient.value }
                     .onFocusChanged { controlsFocused = it.hasFocus },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -146,6 +159,29 @@ internal fun TvPlayerLayout(
                 TvPlayerControls(state, liked, panel, play, onControl)
             }
         }
+        if (!autoHide.visible) TvAmbientFooter(state, Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = ambient.value })
+    }
+}
+
+/** What is worth reading from across the room: the time and the next song. */
+@Composable
+private fun TvAmbientFooter(state: MusicPlayerState, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val clock by produceState("") {
+        while (true) {
+            value = DateFormat.getTimeFormat(context).format(Date())
+            delay(60_000L - System.currentTimeMillis() % 60_000L)
+        }
+    }
+    // Shuffle and repeat-one pick the next song elsewhere, so it is only named when the queue decides.
+    val next = if (state.shuffleEnabled || state.repeatMode == Player.REPEAT_MODE_ONE) null else state.queue.getOrNull(state.currentIndex + 1)
+    Row(modifier.fillMaxWidth().padding(horizontal = 56.dp, vertical = 27.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            if (next == null) "" else "Next: ${next.title} · ${next.artist}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+            color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(clock, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, color = colors.onSurface)
     }
 }
 
@@ -238,12 +274,13 @@ private fun TvPlayerControls(
 /** Left and right move ten seconds. Holding the key keeps moving, and the song jumps once it is released. */
 @Composable
 private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, onSeek: (Long) -> Unit) {
-    val current by progress.collectAsStateWithLifecycle()
+    val current = progress.collectAsStateWithLifecycle()
     var target by remember { mutableStateOf<Long?>(null) }
     var focused by remember { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
-    val duration = current.durationMs
-    val position = target ?: current.positionMs
+    // The position moves many times a second: the bar reads it while drawing, the numbers once per second.
+    val duration by remember { derivedStateOf { current.value.durationMs } }
+    val seconds by remember { derivedStateOf { (target ?: current.value.positionMs) / 1_000L * 1_000L } }
     LaunchedEffect(target) {
         target?.let {
             delay(350)
@@ -265,12 +302,13 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, onSeek: (Long)
                 true
             }
             .focusable()
-            .semantics { contentDescription = "Seek, ${tvTime(position)} of ${tvTime(duration)}" },
+            .semantics { contentDescription = "Seek, ${tvTime(seconds)} of ${tvTime(duration)}" },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(tvTime(position), style = MaterialTheme.typography.labelSmall, color = if (focused) colors.primary else colors.onSurfaceVariant)
+        Text(tvTime(seconds), style = MaterialTheme.typography.labelSmall, color = if (focused) colors.primary else colors.onSurfaceVariant)
         Canvas(Modifier.weight(1f).height(18.dp)) {
+            val position = target ?: current.value.positionMs
             val bar = (if (focused) 8.dp else 4.dp).toPx()
             val top = (size.height - bar) / 2
             val played = if (duration > 0L) size.width * (position.toFloat() / duration).coerceIn(0f, 1f) else 0f

@@ -129,7 +129,11 @@ class TvScreenshotTest {
 
     @Test fun player() {
         player("07-player-lyrics", TvPanel.LYRICS)
+        idle(9_000)
+        save("22-ambient-lyrics")
         player("08-player-cover", null)
+        idle(9_000)
+        save("23-ambient-cover")
         player("09-player-queue", TvPanel.QUEUE)
         player("10-player-light", TvPanel.LYRICS, light = true)
     }

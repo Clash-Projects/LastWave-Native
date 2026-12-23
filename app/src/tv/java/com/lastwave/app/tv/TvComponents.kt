@@ -1,5 +1,16 @@
 package com.lastwave.app.tv
 
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.LinearEasing
+import android.app.ActivityManager
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
@@ -136,7 +147,8 @@ internal fun TvAction(
     val requester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (focused) focusScale else 1f, label = "tvFocus")
+    // Read only while drawing, so a moving focus does not rebuild the buttons on every frame.
+    val scale = animateFloatAsState(if (focused) focusScale else 1f, tween(140), label = "tvFocus")
     LaunchedEffect(focusIdentity) {
         if (!inDialog) {
             if (focused) memory.lastFocused = focusIdentity
@@ -145,7 +157,7 @@ internal fun TvAction(
     }
     Surface(
         modifier = modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused
@@ -303,19 +315,35 @@ internal fun rememberTvCover(track: PlayableTrack?): String? {
     return found?.takeIf(String::isNotBlank) ?: own
 }
 
-/** A soft wash of the cover behind a page, fading into the theme's background. */
+/** A soft wash of the cover behind a page, fading into the theme's background and from one cover to the next.
+ *  With [drift] it also wanders slowly, which costs one small picture moved by the graphics chip. */
 @Composable
-internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: Float = 0.5f) {
+internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: Float = 0.5f, drift: Boolean = false) {
     val background = MaterialTheme.colorScheme.background
-    Box(modifier.fillMaxSize()) {
-        if (!url.isNullOrBlank()) AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current).data(url).size(128)
-                .transformations(BlurTransformation(radius = 24, maxDimension = 96)).crossfade(400).build(),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            alpha = strength,
-            modifier = Modifier.fillMaxSize(),
-        )
+    val context = LocalContext.current
+    val weak = remember(context) { context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true }
+    val wander = if (drift && !weak) rememberInfiniteTransition(label = "tvAmbient").animateFloat(
+        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(60_000, easing = LinearEasing)), label = "tvAmbient",
+    ) else null
+    Box(modifier.fillMaxSize().clipToBounds()) {
+        Crossfade(url, animationSpec = tween(600), label = "tvBackdrop") { cover ->
+            if (!cover.isNullOrBlank()) AsyncImage(
+                model = remember(cover, context) {
+                    ImageRequest.Builder(context).data(cover).size(128)
+                        .transformations(BlurTransformation(radius = 24, maxDimension = 96)).crossfade(300).build()
+                },
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = strength,
+                modifier = Modifier.fillMaxSize().graphicsLayer {
+                    val turn = wander?.value ?: return@graphicsLayer
+                    scaleX = 1.35f
+                    scaleY = 1.35f
+                    translationX = cos(turn) * size.width * 0.12f
+                    translationY = sin(turn) * size.height * 0.12f
+                },
+            )
+        }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background.copy(alpha = 0.15f), background.copy(alpha = 0.9f)))))
     }
 }
