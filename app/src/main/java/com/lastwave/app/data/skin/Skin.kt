@@ -21,6 +21,7 @@ data class Skin(
     val mini: SkinMini? = null,
     /** Picture shown in the Skins list. */
     val preview: String? = null,
+    val description: String? = null,
     val options: List<SkinOption> = emptyList(),
     /** What the user set for each of the skin's settings, by id; a switch reads as "true" or "false". */
     val values: Map<String, String> = emptyMap(),

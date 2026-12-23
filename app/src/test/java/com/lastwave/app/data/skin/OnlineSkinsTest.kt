@@ -10,9 +10,13 @@ import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import java.util.zip.ZipOutputStream
 
 class OnlineSkinsTest {
     private val zip = "not really a zip, but bytes all the same".toByteArray()
@@ -137,6 +141,35 @@ class OnlineSkinsTest {
             } finally {
                 target.delete()
             }
+        }
+    }
+
+    @Test fun readsPicturesAndDropsThoseFromElsewhere() {
+        val skin = OnlineSkins.parse("""[${entry(extra = """, "logo": "https://raw.githubusercontent.com/a/b/HEAD/logo.png",
+            "images": ["https://raw.githubusercontent.com/a/b/HEAD/1.png", "https://example.com/2.png", 3]""")}]""").single()
+        assertThat(skin.logo!!.encodedPath).endsWith("logo.png")
+        assertThat(skin.images.map { it.pathSegments.last() }).containsExactly("1.png")
+    }
+
+    @Test fun packsOneFolderOfARepo() = runBlocking {
+        val repo = ByteArrayOutputStream().also { bytes ->
+            ZipOutputStream(bytes).use { zip ->
+                for (name in listOf("skins-abc/README.md", "skins-abc/night/skin.json", "skins-abc/night/img/a.png", "skins-abc/night-2/skin.json")) {
+                    zip.putNextEntry(ZipEntry(name))
+                    zip.write(name.toByteArray())
+                }
+            }
+        }.toByteArray()
+        val net = Net { respond(it, 200, repo) }
+        val target = File.createTempFile("skin", ".zip")
+        try {
+            OnlineSkins(net.client).fetchFolder(GithubLink.parse("https://github.com/someone/skins/tree/main/night")!!, "skin.json", target)
+            assertThat(net.asked.single()).isEqualTo("https://codeload.github.com/someone/skins/zip/main")
+            ZipFile(target).use { zip -> assertThat(zip.entries().toList().map { it.name }).containsExactly("skin.json", "img/a.png") }
+            val missing = runCatching { OnlineSkins(net.client).fetchFolder(GithubLink.parse("someone/skins")!!, "skin.json", target) }
+            assertThat(missing.exceptionOrNull()).isInstanceOf(SkinParser.InvalidSkin::class.java)
+        } finally {
+            target.delete()
         }
     }
 

@@ -69,6 +69,7 @@ class SoundModules @Inject constructor(
 
     /** Null turns modules off. */
     suspend fun turnOn(id: String?) {
+        _trying.value = null
         _active.value = id?.let { activeOf(it) }
         dataStore.edit {
             if (id == null) {
@@ -86,7 +87,36 @@ class SoundModules @Inject constructor(
         store(file, refuse)
     }
 
-    suspend fun onlineSounds(): List<OnlineSkin> = online.sounds()
+    /** One that is in no list, so nothing says when it changes. [fill] writes the package. */
+    suspend fun installFrom(fill: suspend (File) -> Unit, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
+        fill(file)
+        store(file, refuse)
+    }
+
+    /** The module that only plays while its page is looked at, by id. It is not installed, and gone after a restart. */
+    private val _trying = MutableStateFlow<String?>(null)
+    val trying: StateFlow<String?> = _trying.asStateFlow()
+    private var before: String? = null
+
+    /** What [startTrying] plays. */
+    suspend fun fetchForTrying(sound: OnlineSkin, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
+        if (sound.size > MAX_PACKAGE) throw InvalidSound(TOO_BIG)
+        online.download(sound, file)
+        SoundParser.parse(unpack(file).first).also { spec -> refuse(spec)?.let { throw InvalidSound(it) } }
+    }
+
+    fun startTrying(id: String, spec: SoundSpec) {
+        if (_trying.value == null) before = _active.value?.id
+        _trying.value = id
+        _active.value = spec
+    }
+
+    /** Back to the module that was on. */
+    fun stopTrying() {
+        if (_trying.value == null) return
+        _trying.value = null
+        _active.value = before?.let(::activeOf)
+    }
 
     /** Installs or updates. Fails like [import]. */
     suspend fun install(sound: OnlineSkin, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
@@ -148,8 +178,6 @@ class SoundModules @Inject constructor(
     /** May not be there: not every module has one. */
     fun logoOf(id: String) = File(folder, "$id.logo")
 
-    suspend fun logo(sound: OnlineSkin): ByteArray? = online.preview(sound)
-
     private fun onlineNote(id: String) = File(folder, "$id.online")
 
     /** Reads files. */
@@ -159,9 +187,6 @@ class SoundModules @Inject constructor(
         val have = runCatching { onlineNote(sound.id).readText() }.getOrNull()
         return if (have != null && readable && updates.isNewerVersion(sound.version, have)) OnlineSkinState.UPDATE else OnlineSkinState.INSTALLED
     }
-
-    /** Whether any installed module came from the list, so looking for updates is worth a request. */
-    suspend fun canUpdate(installed: List<SoundSpec>): Boolean = withContext(Dispatchers.IO) { installed.any { onlineNote(it.id).isFile } }
 
     suspend fun delete(id: String) {
         if (_active.value?.id == id) turnOn(null)

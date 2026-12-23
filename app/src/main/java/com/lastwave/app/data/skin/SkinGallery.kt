@@ -27,22 +27,18 @@ class SkinGallery @Inject constructor(
     private val online: OnlineSkins,
     private val updates: AppUpdateManager,
 ) {
-    suspend fun onlineSkins(): List<OnlineSkin> = online.list()
-
-    suspend fun preview(skin: OnlineSkin): ByteArray? = online.preview(skin)
-
     /** Installs or updates; the user's options and settings are kept by [SkinStore]. */
-    suspend fun install(skin: OnlineSkin): Skin = install(skin.id, skin.version) { online.download(skin, it) }
+    suspend fun install(skin: OnlineSkin): Skin = install(skin.id, skin.id, skin.version) { online.download(skin, it) }
 
     /** Goes back to an earlier version, which then stays until a version newer than today's comes out. */
     suspend fun install(skin: OnlineSkin, past: OnlineSkinVersion): Skin =
-        install(skin.id, past.version, heldFrom = skin.version) { online.download(skin.at(past), it) }
+        install(skin.id, skin.id, past.version, heldFrom = skin.version) { online.download(skin.at(past), it) }
 
-    /** Whether any installed skin came from the lists, so looking for updates is worth a request. */
-    suspend fun canUpdate(installed: List<Skin>): Boolean = withContext(Dispatchers.IO) { installed.any { File(it.dir, ONLINE_VERSION).isFile } }
+    /** One that is in no list, so nothing says when it changes. [fill] writes the package; [name] stands in for an id it lacks. */
+    suspend fun installFrom(name: String, fill: suspend (File) -> Unit): Skin = install(name.substringBeforeLast('.'), null, null, fill = fill)
 
-    private suspend fun install(id: String, onlineVersion: String?, heldFrom: String? = null, fill: suspend (File) -> Unit): Skin {
-        val zip = withContext(Dispatchers.IO) { File.createTempFile("skin", ".zip", context.cacheDir) }
+    private suspend fun install(name: String, id: String?, onlineVersion: String?, heldFrom: String? = null, fill: suspend (File) -> Unit): Skin {
+        val zip = withContext(Dispatchers.IO) { File(File(context.cacheDir, "skin-${System.nanoTime()}").apply { mkdirs() }, "${SkinParser.safeId(name) ?: "skin"}.zip") }
         try {
             fill(zip)
             // Leaving the page now must not leave an online skin without its note of where it came from.
@@ -53,7 +49,7 @@ class SkinGallery @Inject constructor(
                 }
             }
         } finally {
-            zip.delete()
+            zip.parentFile?.deleteRecursively()
         }
     }
 

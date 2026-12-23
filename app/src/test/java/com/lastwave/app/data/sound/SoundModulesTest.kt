@@ -85,4 +85,22 @@ class SoundModulesTest {
         assertThrows(InvalidSound::class.java) { runBlocking { modules.install(listed("1.0")) { "too heavy" } } }
         assertThat(modules.installed.value).isEmpty()
     }
+
+    @Test
+    fun `trying a module out leaves the choice alone`() = runBlocking {
+        serve("mine", "1.0")
+        modules.install(listed("1.0").copy(id = "mine")) { null }
+        modules.turnOn("mine")
+        serve("deep", "1.0")
+        modules.startTrying("deep", modules.fetchForTrying(listed("1.0")) { null })
+        assertThat(modules.active.value!!.id).isEqualTo("deep")
+        assertThat(modules.installed.value.map { it.id }).containsExactly("mine")
+        modules.stopTrying()
+        assertThat(modules.active.value!!.id).isEqualTo("mine")
+
+        modules.startTrying("deep", modules.fetchForTrying(listed("1.0")) { null })
+        modules.turnOn(null)
+        modules.stopTrying()
+        assertThat(modules.active.value).isNull()
+    }
 }

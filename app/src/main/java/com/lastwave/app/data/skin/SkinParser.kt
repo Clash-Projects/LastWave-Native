@@ -51,6 +51,7 @@ object SkinParser {
             player = players.spec?.takeIf { it.bool("enabled") != false }?.let(::player),
             mini = (root["miniPlayer"] as? JsonObject)?.takeIf { it.bool("enabled") != false }?.let(::mini),
             preview = root.path("preview"),
+            description = root.string("description")?.trim()?.take(600)?.ifEmpty { null },
             options = options,
             pages = SkinPagesParser.pages(root["pages"]),
             startup = SkinPagesParser.startup(root.obj("startup")),

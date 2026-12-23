@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.skin
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,11 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -32,8 +29,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,26 +56,30 @@ import com.lastwave.app.data.skin.OnlineSkinVersion
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import com.lastwave.app.ui.skin.SkinGalleryViewModel.OnlineList
 
 /** Sections for the Skins page's own list: [updates] goes on top, [offers] at the end. */
-internal class SkinGallerySections(val updates: LazyListScope.() -> Unit, val offers: LazyListScope.() -> Unit)
+internal class SkinGallerySections(val busy: Boolean, val refreshing: Boolean, val updates: LazyListScope.() -> Unit, val offers: LazyListScope.() -> Unit)
 
 /** The updates and the online skins. */
 @Composable
 internal fun skinGallery(
     installed: List<Skin>,
     snackbar: SnackbarHostState,
+    linking: Boolean,
+    onLinked: () -> Unit,
     viewModel: SkinGalleryViewModel = hiltViewModel(),
 ): SkinGallerySections {
     val context = LocalContext.current
-    val online by viewModel.online.collectAsStateWithLifecycle()
+    val market = viewModel.market
+    val online by market.online.collectAsStateWithLifecycle()
+    val refreshing by market.refreshing.collectAsStateWithLifecycle()
     val states by viewModel.states.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     // A skin whose update would undo the user's edits: its name, and what to do on a yes.
     var overEdits by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var versionsOf by remember { mutableStateOf<OnlineSkin?>(null) }
+    var looking by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(notice) {
         val message = when (val n = notice ?: return@LaunchedEffect) {
@@ -89,8 +90,11 @@ internal fun skinGallery(
                 else context.getString(R.string.skin_gallery_some_updated, n.done, n.failed)
             is SkinGalleryViewModel.Notice.Failed -> n.reason?.let { context.getString(R.string.skin_import_failed_reason, it) }
                 ?: context.getString(R.string.skin_gallery_install_failed)
+            is SkinGalleryViewModel.Notice.RepoAdded -> context.getString(R.string.plugin_repo_added, n.count)
+            SkinGalleryViewModel.Notice.RefreshFailed -> context.getString(R.string.plugin_refresh_failed)
         }
-        snackbar.showSnackbar(message)
+        // The sheet covers the snackbar.
+        if (looking != null) Toast.makeText(context, message, Toast.LENGTH_SHORT).show() else snackbar.showSnackbar(message)
         viewModel.clearNotice()
     }
 
@@ -126,28 +130,49 @@ internal fun skinGallery(
     // Left out of "update all": the user is asked about each skin they changed.
     val safe = outdated.filter { states[it.id] == OnlineSkinState.UPDATE }
 
+    GithubDialogs(market, asking = linking, onAsked = onLinked, onLink = viewModel::openLink, onPick = viewModel::pick)
+
+    fun get(skin: OnlineSkin) {
+        val state = states[skin.id]
+        val install = { viewModel.install(skin, state.isUpdate) }
+        if (state == OnlineSkinState.UPDATE_OVER_EDITS) overEdits = skin.name to install else install()
+    }
+
+    @Composable
+    fun Button(skin: OnlineSkin) = GalleryButton(
+        name = skin.name,
+        state = states[skin.id],
+        installing = busy == skin.id,
+        enabled = busy == null,
+        onInstall = { get(skin) },
+        onVersions = { versionsOf = skin }.takeIf { skin.older.isNotEmpty() && installed.any { it.id == skin.id } },
+    )
+
+    listed.firstOrNull { it.id == looking }?.let { skin ->
+        val logo = onlinePicture(market, skin.logo)
+        PluginSheet(
+            skin,
+            market,
+            images = (listOfNotNull(skin.preview) + skin.images).distinct(),
+            logo = skin.logo?.let { @Composable { PluginLogo(logo, skin.name) } },
+            onDismiss = { looking = null },
+        ) { Button(skin) }
+    }
+
     @Composable
     fun OnlineRow(skin: OnlineSkin) {
-        val preview by produceState<ByteArray?>(null, skin.preview) { value = viewModel.preview(skin) }
         val state = states[skin.id]
         val have = installed.firstOrNull { it.id == skin.id }?.version
         GalleryRow(
             name = skin.name,
             by = if (state.isUpdate && have != null) stringResource(R.string.skin_gallery_from_to, have, skin.version) else byLine(skin.author, skin.version),
             description = skin.description,
-            preview = preview,
-            state = state,
-            installing = busy == skin.id,
-            enabled = busy == null,
-            onVersions = { versionsOf = skin }.takeIf { skin.older.isNotEmpty() && have != null },
-            onInstall = {
-                val install = { viewModel.install(skin, state.isUpdate) }
-                if (state == OnlineSkinState.UPDATE_OVER_EDITS) overEdits = skin.name to install else install()
-            },
-        )
+            preview = onlinePicture(market, skin.preview),
+            onOpen = { looking = skin.id },
+        ) { Button(skin) }
     }
 
-    return SkinGallerySections(updates = {
+    return SkinGallerySections(busy = busy == "", refreshing = refreshing, updates = {
         if (outdated.isNotEmpty()) {
             item(key = "updates") {
                 SkinSectionHeader(pluralStringResource(R.plurals.skin_gallery_updates, outdated.size, outdated.size)) {
@@ -161,56 +186,18 @@ internal fun skinGallery(
             items(outdated, key = { "update/${it.id}" }) { OnlineRow(it) }
         }
     }, offers = {
-        item(key = "gallery/online") {
-            SkinSectionHeader(stringResource(R.string.skin_gallery_online)) {
-                if (online is OnlineList.Ready) {
-                    IconButton(onClick = viewModel::browse) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.skin_gallery_check))
-                    }
-                }
-            }
-        }
-        when (val list = online) {
-            OnlineList.Closed -> item(key = "gallery/browse") {
-                ListItem(
-                    modifier = Modifier.fillMaxWidth().clickable(onClick = viewModel::browse),
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                    headlineContent = { Text(stringResource(R.string.skin_gallery_browse)) },
-                    supportingContent = { Text(stringResource(R.string.skin_gallery_browse_sub)) },
-                )
-            }
-            OnlineList.Loading -> item(key = "gallery/loading") {
-                Row(
-                    Modifier.fillMaxWidth().padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ExpressiveInlineLoadingIndicator()
-                    Text(stringResource(R.string.skin_gallery_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            OnlineList.Offline -> item(key = "gallery/offline") {
-                GalleryProblem(stringResource(R.string.skin_gallery_offline), viewModel::browse)
-            }
-            OnlineList.Failed -> item(key = "gallery/failed") {
-                GalleryProblem(stringResource(R.string.skin_gallery_failed), viewModel::browse)
-            }
-            is OnlineList.Ready -> {
-                val rest = list.skins.filterNot { states[it.id].isUpdate }
-                if (list.skins.isEmpty()) {
-                    item(key = "gallery/empty") {
-                        Text(
-                            stringResource(R.string.skin_gallery_empty),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
-                    }
-                }
-                items(rest, key = { "gallery/skin/${it.id}" }) { OnlineRow(it) }
-            }
-        }
+        onlineHeader(online, refreshing, SkinWords, viewModel::refresh)
+        items(listed.filterNot { states[it.id].isUpdate }, key = { "gallery/skin/${it.id}" }) { OnlineRow(it) }
     })
 }
+
+private val SkinWords = OnlineWords(
+    check = R.string.skin_gallery_check,
+    loading = R.string.skin_gallery_loading,
+    offline = R.string.skin_gallery_offline,
+    failed = R.string.skin_gallery_failed,
+    empty = R.string.skin_gallery_empty,
+)
 
 @Composable
 internal fun SkinSectionHeader(title: String, action: @Composable () -> Unit = {}) {
@@ -263,22 +250,19 @@ private fun SkinVersionsDialog(skin: OnlineSkin, current: String?, onPick: (Onli
     )
 }
 
-/** [preview] is anything Coil can draw, and [picture] takes its place; [state] is null until it is known, and then the row has no button. */
+/** [preview] is anything Coil can draw, and [picture] takes its place. */
 @Composable
 internal fun GalleryRow(
     name: String,
     by: String,
     description: String?,
     preview: Any?,
-    state: OnlineSkinState?,
-    installing: Boolean,
-    enabled: Boolean,
-    onInstall: () -> Unit,
-    onVersions: (() -> Unit)? = null,
+    onOpen: () -> Unit,
     picture: (@Composable () -> Unit)? = null,
+    button: @Composable () -> Unit,
 ) {
     ListItem(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
         leadingContent = picture ?: {
             AsyncImage(
@@ -298,26 +282,37 @@ internal fun GalleryRow(
                 description?.let { Text(it, maxLines = 3, overflow = TextOverflow.Ellipsis) }
             }
         },
-        trailingContent = {
-            when {
-                installing -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { ExpressiveInlineLoadingIndicator() }
-                state == OnlineSkinState.INSTALLED && onVersions != null -> {
-                    val label = stringResource(R.string.skin_gallery_versions)
-                    TextButton(onClick = onVersions, enabled = enabled, modifier = Modifier.semantics { contentDescription = "$label, $name" }) { Text(label) }
-                }
-                state == OnlineSkinState.INSTALLED -> GalleryNote(stringResource(R.string.skin_gallery_installed))
-                state == OnlineSkinState.NEEDS_NEWER_APP -> GalleryNote(stringResource(R.string.skin_gallery_needs_newer))
-                state != null -> {
-                    val label = stringResource(if (state.isUpdate) R.string.update else R.string.skin_gallery_get)
-                    FilledTonalButton(
-                        onClick = onInstall,
-                        enabled = enabled,
-                        modifier = Modifier.semantics { contentDescription = "$label, $name" },
-                    ) { Text(label) }
-                }
-            }
-        },
+        trailingContent = button,
     )
+}
+
+/** [state] is null until it is known, and then there is no button. */
+@Composable
+internal fun GalleryButton(
+    name: String,
+    state: OnlineSkinState?,
+    installing: Boolean,
+    enabled: Boolean,
+    onInstall: () -> Unit,
+    onVersions: (() -> Unit)? = null,
+) {
+    when {
+        installing -> Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { ExpressiveInlineLoadingIndicator() }
+        state == OnlineSkinState.INSTALLED && onVersions != null -> {
+            val label = stringResource(R.string.skin_gallery_versions)
+            TextButton(onClick = onVersions, enabled = enabled, modifier = Modifier.semantics { contentDescription = "$label, $name" }) { Text(label) }
+        }
+        state == OnlineSkinState.INSTALLED -> GalleryNote(stringResource(R.string.skin_gallery_installed))
+        state == OnlineSkinState.NEEDS_NEWER_APP -> GalleryNote(stringResource(R.string.skin_gallery_needs_newer))
+        state != null -> {
+            val label = stringResource(if (state.isUpdate) R.string.update else R.string.skin_gallery_get)
+            FilledTonalButton(
+                onClick = onInstall,
+                enabled = enabled,
+                modifier = Modifier.semantics { contentDescription = "$label, $name" },
+            ) { Text(label) }
+        }
+    }
 }
 
 @Composable

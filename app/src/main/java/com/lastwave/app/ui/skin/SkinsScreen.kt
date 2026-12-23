@@ -8,6 +8,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +21,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
@@ -54,6 +54,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -61,7 +62,6 @@ import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinPart
-import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 
@@ -149,7 +149,9 @@ fun SkinsScreen(
         )
     }
 
-    val gallery = skinGallery(installed, snackbar)
+    var linking by rememberSaveable { mutableStateOf(false) }
+    val galleryViewModel: SkinGalleryViewModel = hiltViewModel()
+    val gallery = skinGallery(installed, snackbar, linking, onLinked = { linking = false }, viewModel = galleryViewModel)
 
     Scaffold(
         topBar = {
@@ -164,85 +166,87 @@ fun SkinsScreen(
                     IconButton(onClick = { newName = "" }) {
                         Icon(Icons.Rounded.Brush, contentDescription = stringResource(R.string.skin_new))
                     }
-                    if (busy) {
-                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { ExpressiveInlineLoadingIndicator() }
-                    } else {
-                        IconButton(onClick = { picker.launch(arrayOf("application/zip", "*/*")) }) {
-                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.skin_import))
-                        }
-                    }
+                    AddPluginButton(
+                        stringResource(R.string.skin_import),
+                        busy = busy || gallery.busy,
+                        onFile = { picker.launch(arrayOf("application/zip", "*/*")) },
+                        onLink = { linking = true },
+                    )
                 },
             )
         },
         snackbarHost = { MiniPlayerAwareSnackbarHost(snackbar) },
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
-        ) {
-            gallery.updates(this)
-            if (installed.isNotEmpty()) skinParts(active) { part = it }
-            item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
-            item(key = "default") {
-                SkinRow(
-                    title = stringResource(R.string.skin_default),
-                    subtitle = stringResource(R.string.skin_default_sub),
-                    selected = active.isEmpty,
-                    onSelect = { viewModel.wear(null) },
-                )
-            }
-            items(installed, key = { it.id }) { skin ->
-                val worn = active.partsOf(skin.id)
-                SkinRow(
-                    title = skin.name,
-                    subtitle = listOfNotNull(
-                        skin.author,
-                        skin.version?.let { "v$it" },
-                        // Said only when it is part of the app: a full skin needs no words.
-                        if (worn.size in 1 until SkinPart.entries.size) worn.map { stringResource(it.label) }.joinToString(", ") else null,
-                    ).joinToString(" · ").ifEmpty { null },
-                    selected = worn.isNotEmpty(),
-                    onSelect = { wearing = skin },
-                    skin = skin,
-                    onEdit = { onEdit(skin.id) },
-                    onDelete = { pendingDelete = skin },
-                )
-                if (worn.isNotEmpty()) {
-                    if (skin.settings.isNotEmpty()) {
-                        ListItem(
-                            modifier = Modifier.fillMaxWidth().clickable { settingsOpen = skin.id }.padding(start = 40.dp),
-                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                            headlineContent = { Text(stringResource(R.string.skin_set_title)) },
-                            trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
-                        )
-                    }
-                    skin.options.forEach { option ->
-                        val toggle = { on: Boolean -> viewModel.setOption(skin.id, option.id, on); Unit }
-                        ListItem(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(value = option.on, role = Role.Switch, onValueChange = toggle)
-                                .padding(start = 40.dp),
-                            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                            headlineContent = { Text(option.name) },
-                            trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
-                        )
-                    }
-                    SkinCodeRow(skin)
-                    if (SkinPart.PLAYER in worn) SkinPlayersRow(skin)
-                }
-            }
-            if (installed.isEmpty()) {
-                item(key = "empty") {
-                    Text(
-                        stringResource(R.string.skin_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp),
+        PluginRefreshBox(gallery.refreshing, galleryViewModel::refresh, Modifier.fillMaxSize().padding(padding)) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                gallery.updates(this)
+                if (installed.isNotEmpty()) skinParts(active) { part = it }
+                item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
+                item(key = "default") {
+                    SkinRow(
+                        title = stringResource(R.string.skin_default),
+                        subtitle = stringResource(R.string.skin_default_sub),
+                        selected = active.isEmpty,
+                        onSelect = { viewModel.wear(null) },
                     )
                 }
+                items(installed, key = { it.id }) { skin ->
+                    val worn = active.partsOf(skin.id)
+                    SkinRow(
+                        title = skin.name,
+                        subtitle = listOfNotNull(
+                            skin.author,
+                            skin.version?.let { "v$it" },
+                            // Said only when it is part of the app: a full skin needs no words.
+                            if (worn.size in 1 until SkinPart.entries.size) worn.map { stringResource(it.label) }.joinToString(", ") else null,
+                        ).joinToString(" · ").ifEmpty { null },
+                        about = skin.description,
+                        selected = worn.isNotEmpty(),
+                        onSelect = { wearing = skin },
+                        skin = skin,
+                        onEdit = { onEdit(skin.id) },
+                        onDelete = { pendingDelete = skin },
+                    )
+                    if (worn.isNotEmpty()) {
+                        if (skin.settings.isNotEmpty()) {
+                            ListItem(
+                                modifier = Modifier.fillMaxWidth().clickable { settingsOpen = skin.id }.padding(start = 40.dp),
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                                headlineContent = { Text(stringResource(R.string.skin_set_title)) },
+                                trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                            )
+                        }
+                        skin.options.forEach { option ->
+                            val toggle = { on: Boolean -> viewModel.setOption(skin.id, option.id, on); Unit }
+                            ListItem(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(value = option.on, role = Role.Switch, onValueChange = toggle)
+                                    .padding(start = 40.dp),
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                                headlineContent = { Text(option.name) },
+                                trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
+                            )
+                        }
+                        SkinCodeRow(skin)
+                        if (SkinPart.PLAYER in worn) SkinPlayersRow(skin)
+                    }
+                }
+                if (installed.isEmpty()) {
+                    item(key = "empty") {
+                        Text(
+                            stringResource(R.string.skin_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(16.dp),
+                        )
+                    }
+                }
+                gallery.offers(this)
             }
-            gallery.offers(this)
         }
     }
 }
@@ -253,6 +257,7 @@ private fun SkinRow(
     subtitle: String?,
     selected: Boolean,
     onSelect: () -> Unit,
+    about: String? = null,
     skin: Skin? = null,
     onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
@@ -262,7 +267,16 @@ private fun SkinRow(
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
         leadingContent = { RadioButton(selected = selected, onClick = onSelect) },
         headlineContent = { Text(title) },
-        supportingContent = subtitle?.let { text -> @Composable { Text(text) } },
+        supportingContent = if (subtitle == null && about == null) {
+            null
+        } else {
+            @Composable {
+                Column {
+                    subtitle?.let { Text(it) }
+                    about?.let { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                }
+            }
+        },
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 skin?.let {
