@@ -31,6 +31,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
@@ -54,6 +55,7 @@ class DesktopPlaybackTest {
         mockkStatic("com.lastwave.app.playback.MusicPlayerCastKt")
         every { owner._state } returns state
         every { owner.state } returns state
+        every { owner.appContext } returns RuntimeEnvironment.getApplication()
         every { owner.isCasting } answers { state.value.isCasting }
         every { owner.prepareForCast() } answers {
             state.value.also { state.update { it.copy(isCasting = true) } }
@@ -129,6 +131,28 @@ class DesktopPlaybackTest {
         assertThat(field("userPlaybackSpeed").get(owner)).isEqualTo(1f)
     }
 
+    @Test
+    fun `a synced phone may sleep unless a sleep timer has to pause the desktop`() {
+        val playing = MusicPlayerState(isPlaying = true)
+        val synced = playing.copy(isCasting = true, isDesktopSync = true)
+        val timed = synced.copy(sleepTimerRemainingMs = 60_000)
+
+        assertThat(needsPlaybackWakeLock(playing)).isTrue()
+        assertThat(needsPlaybackWakeLock(synced)).isFalse()
+        assertThat(needsPlaybackWakeLock(timed)).isTrue()
+        // The service only looks again when this says something changed.
+        assertThat(sameServiceState(synced, timed)).isFalse()
+    }
+
+    @Test
+    fun `the desktop is asked less often when nobody is looking`() {
+        assertThat(desktopPollDelayMs(screenOn = true, playing = true, failures = 0)).isEqualTo(1_000)
+        assertThat(desktopPollDelayMs(screenOn = true, playing = false, failures = 0)).isEqualTo(5_000)
+        assertThat(desktopPollDelayMs(screenOn = false, playing = true, failures = 0)).isEqualTo(30_000)
+        val retries = listOf(1, 2, 3, 4, 5, 500).map { desktopPollDelayMs(screenOn = true, playing = false, failures = it) }
+        assertThat(retries).containsExactly(3_000L, 6_000L, 12_000L, 24_000L, 30_000L, 30_000L).inOrder()
+    }
+
     private fun waitUntil(condition: () -> Boolean) {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
         while (!condition() && System.nanoTime() < deadline) Thread.sleep(10)
@@ -141,11 +165,11 @@ class DesktopPlaybackTest {
 
     private fun snapshot(volume: Double) = CompanionSnapshot(
         session = "s", queueVersion = 1, queue = emptyList(), currentIndex = -1, current = null,
-        isPlaying = false, isBuffering = false, positionMs = 0, durationMs = 0, volume = volume, repeatMode = "off",
+        isPlaying = true, isBuffering = false, positionMs = 0, durationMs = 0, volume = volume, repeatMode = "off",
     )
 
     private fun status(volume: Double) =
-        """{"session":"s","queueVersion":1,"queue":null,"currentIndex":-1,"current":null,"isPlaying":false,
+        """{"session":"s","queueVersion":1,"queue":null,"currentIndex":-1,"current":null,"isPlaying":true,
             "isBuffering":false,"positionMs":0,"durationMs":0,"volume":$volume,"repeatMode":"off"}"""
 
     private fun client(reply: (path: String) -> String): CompanionClient {

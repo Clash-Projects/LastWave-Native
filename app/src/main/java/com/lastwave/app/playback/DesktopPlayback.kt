@@ -1,5 +1,10 @@
 package com.lastwave.app.playback
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.PowerManager
 import android.os.SystemClock
 import androidx.annotation.MainThread
 import androidx.media3.common.Player
@@ -62,6 +67,12 @@ internal class DesktopPlayback(
     private var applied: List<PlayableTrack> = emptyList()
     /** A request failed, so the desktop's state replaces whatever the phone shows. */
     private var stale = false
+    /** Refreshes in a row that did not reach the desktop. */
+    private var failures = 0
+    private val power by lazy { owner.appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager }
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = act {}
+    }
     private var loadPositionMs: Long? = null
     private var volumeTarget: Float? = null
     private var positionMs = 0L
@@ -74,12 +85,14 @@ internal class DesktopPlayback(
         phone = PhoneSession(owner.prepareForCast(), originalQueue, oneTimeShuffle)
         this.client = client
         queued = 0
+        failures = 0
         loadPositionMs = null
         volumeTarget = null
         actions = Channel(Channel.UNLIMITED)
         stale = true
         apply(snapshot)
         _syncing.value = true
+        owner.appContext.registerReceiver(screenOn, IntentFilter(Intent.ACTION_SCREEN_ON))
         job = scope.launch(Dispatchers.Main) {
             launch {
                 owner.state.collect { if (it.queue !== applied && !stale) act {} }
@@ -93,6 +106,7 @@ internal class DesktopPlayback(
         if (!active) return
         _syncing.value = false
         job?.cancel()
+        owner.appContext.unregisterReceiver(screenOn)
         client = null
         val session = phone ?: return
         phone = null
@@ -115,7 +129,9 @@ internal class DesktopPlayback(
         while (true) {
             var action = select {
                 actions.onReceive { it }
-                onTimeout(if (stale) RETRY_MS else POLL_MS) { null }
+                onTimeout(
+                    desktopPollDelayMs(power?.isInteractive != false, owner.state.value.isPlaying, failures),
+                ) { null }
             }
             try {
                 while (action != null) {
@@ -124,6 +140,7 @@ internal class DesktopPlayback(
                     action = actions.tryReceive().getOrNull()
                 }
                 refresh(client)
+                failures = 0
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
@@ -132,7 +149,10 @@ internal class DesktopPlayback(
                     401 -> return stop()
                     // The queue changed on the desktop first: show its version right away.
                     409 -> act {}
-                    else -> owner.castError(owner.appContext.getString(R.string.companion_desktop_unreachable))
+                    else -> {
+                        failures++
+                        owner.castError(owner.appContext.getString(R.string.companion_desktop_unreachable))
+                    }
                 }
             }
         }
@@ -282,12 +302,18 @@ internal class DesktopPlayback(
     override fun disconnect() = stop()
 
     private companion object {
-        const val POLL_MS = 1_000L
-        const val RETRY_MS = 3_000L
         /** Matches the desktop's limit. */
         const val MAX_QUEUE = 5_000
         const val KEEP_PLAYED = 100
     }
+}
+
+/** Taps and turning the screen on refresh at once; this is only how soon changes made on the PC show up. */
+internal fun desktopPollDelayMs(screenOn: Boolean, playing: Boolean, failures: Int): Long = when {
+    !screenOn -> 30_000L
+    failures > 0 -> (3_000L shl (failures - 1).coerceAtMost(4)).coerceAtMost(30_000L)
+    playing -> 1_000L
+    else -> 5_000L
 }
 
 private val YOUTUBE_ID = Regex("[A-Za-z0-9_-]{11}")
