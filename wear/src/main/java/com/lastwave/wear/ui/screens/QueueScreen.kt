@@ -3,7 +3,6 @@ package com.lastwave.wear.ui.screens
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
@@ -101,10 +100,10 @@ fun QueueScreen(
                                 AsyncImage(
                                     model = ImageRequest.Builder(context).data(track.artworkUrl).size(72).build(),
                                     contentDescription = null,
-                                    contentScale = ContentScale.Crop,
+                                    contentScale = ContentScale.FillBounds,
                                     modifier = Modifier
                                         .size(ButtonDefaults.IconSize)
-                                        .clip(CircleShape),
+                                        .clip(CoverShape),
                                 )
                             } else {
                                 Icon(

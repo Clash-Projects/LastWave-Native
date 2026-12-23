@@ -87,7 +87,8 @@ class WearSmokeTest {
         check(reloaded.playlistTracks.value["persisted-1"]?.firstOrNull()?.id == "local:test-only")
 
         app.playbackController.playTracks(
-            listOf(WearTrackItem("local:test-only", "Local Song", "Phone Artist")),
+            // No artist: with one it would look for the song online first.
+            listOf(WearTrackItem("local:test-only", "Local Song", "")),
         )
         compose.waitUntil(10_000) {
             app.repository.playbackError.value?.contains("Local phone tracks", ignoreCase = true) == true
@@ -152,7 +153,6 @@ class WearSmokeTest {
         clickListItem("Now Playing")
         compose.onNodeWithText("Smoke song").assertExists()
         screenshot("wear-player")
-        compose.onNodeWithTag("now-playing-list").performScrollToNode(hasContentDescription("Lyrics"))
         compose.onNodeWithContentDescription("Lyrics").performClick()
         compose.onNodeWithText("Synced test line").assertExists()
         screenshot("wear-lyrics")
@@ -163,7 +163,21 @@ class WearSmokeTest {
         screenshot("wear-lyrics-disconnected")
         compose.runOnUiThread { app.repository.setPhoneConnected(true) }
         back()
-        compose.onNodeWithTag("now-playing-list").assertExists()
+        compose.onNodeWithTag("now-playing").assertExists()
+        compose.onNodeWithContentDescription("More").performClick()
+        compose.onNodeWithText("Playing on your phone").assertExists()
+        screenshot("wear-more")
+        clickListItem("Shuffle")
+        // That command finds no phone on the emulator, which then counts as disconnected.
+        back()
+        compose.runOnUiThread { app.repository.setPhoneConnected(false) }
+        compose.onNodeWithText("Play on this watch").assertHasClickAction()
+        screenshot("wear-player-disconnected")
+        compose.runOnUiThread { app.repository.setPhoneConnected(true) }
+        back()
+        clickListItem("Settings")
+        compose.onNodeWithText("Crash reporting").assertHasClickAction()
+        screenshot("wear-settings")
         back()
         clickListItem("Playlists")
         compose.onNodeWithText("Smoke playlist").assertExists()
@@ -182,7 +196,7 @@ class WearSmokeTest {
         back()
         clickListItem("Now Playing")
         rotary()
-        compose.onNodeWithTag("now-playing-list").assertExists()
+        compose.onNodeWithTag("now-playing").assertExists()
     }
 
     private fun clickListItem(label: String) {

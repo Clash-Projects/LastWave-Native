@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,17 +48,18 @@ import coil.request.ImageRequest
 import com.lastwave.core.sync.WearPlaylistItem
 import com.lastwave.wear.ui.theme.LastWaveWearTheme
 
+/** Covers are squares: a circle would cut their corners off. */
+internal val CoverShape = RoundedCornerShape(5.dp)
+
 @Composable
 fun HomeScreen(
     connected: Boolean,
     outputOnWatch: Boolean,
     onRetry: () -> Unit,
     onNowPlaying: () -> Unit,
-    onToggleOutput: () -> Unit,
     onPlaylists: () -> Unit,
     onQueue: () -> Unit,
-    sentryEnabled: Boolean = com.lastwave.wear.WearApp.instance.isSentryEnabled,
-    onToggleSentry: (Boolean) -> Unit = { com.lastwave.wear.WearApp.instance.setSentryEnabled(it) },
+    onSettings: () -> Unit,
 ) {
     WatchList("LastWave") { spec ->
         if (!connected && !outputOnWatch) {
@@ -67,21 +68,23 @@ fun HomeScreen(
         item {
             WatchAction(
                 "Now Playing",
-                if (outputOnWatch) "Play independently" else "Control playback",
+                if (outputOnWatch) "On this watch" else "On your phone",
                 spec,
                 onNowPlaying,
             )
         }
-        item {
-            WatchAction(
-                if (outputOnWatch) "Playing on this watch" else "Playing on your phone",
-                if (outputOnWatch) "Tap to switch to phone" else "Tap to play independently",
-                spec,
-                onToggleOutput,
-            )
-        }
         item { WatchAction("Playlists", "Synced for your watch", spec, onPlaylists) }
-        item { WatchAction("Queue", "Upcoming tracks", spec, onQueue) }
+        item { WatchAction("Queue", "Upcoming songs", spec, onQueue) }
+        item { WatchAction("Settings", transformationSpec = spec, onClick = onSettings) }
+    }
+}
+
+@Composable
+fun SettingsScreen(
+    sentryEnabled: Boolean = com.lastwave.wear.WearApp.instance.isSentryEnabled,
+    onToggleSentry: (Boolean) -> Unit = { com.lastwave.wear.WearApp.instance.setSentryEnabled(it) },
+) {
+    WatchList("Settings") { spec ->
         item {
             var reporting by remember(sentryEnabled) { mutableStateOf(sentryEnabled) }
             WatchAction(
@@ -141,10 +144,10 @@ fun BrowseScreen(
                                 .size(64)
                                 .build(),
                             contentDescription = null,
-                            contentScale = ContentScale.Crop,
+                            contentScale = ContentScale.FillBounds,
                             modifier = Modifier
                                 .size(ButtonDefaults.IconSize)
-                                .clip(CircleShape),
+                                .clip(CoverShape),
                         )
                     }
                 },
@@ -273,11 +276,9 @@ internal fun HomeScreenPreview() {
                 outputOnWatch = false,
                 onRetry = {},
                 onNowPlaying = {},
-                onToggleOutput = {},
                 onPlaylists = {},
                 onQueue = {},
-                sentryEnabled = true,
-                onToggleSentry = {},
+                onSettings = {},
             )
         }
     }

@@ -11,8 +11,8 @@ import androidx.wear.compose.navigation.SwipeDismissableNavHost
 import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import com.lastwave.core.sync.PlaybackCommand
-import com.lastwave.core.sync.WearTrackItem
 import com.lastwave.wear.WearApp
+import com.lastwave.wear.playback.asTrack
 import com.lastwave.wear.ui.screens.*
 import kotlinx.coroutines.launch
 
@@ -20,7 +20,8 @@ import kotlinx.coroutines.launch
 fun WearAppRoot(app: WearApp) {
     val scope = rememberCoroutineScope()
     val nav = rememberSwipeDismissableNavController()
-    val state by app.repository.activePlaybackState.collectAsStateWithLifecycle()
+    val playback by app.repository.activePlaybackState.collectAsStateWithLifecycle()
+    val like by app.repository.likeState.collectAsStateWithLifecycle()
     val connected by app.repository.isPhoneConnected.collectAsStateWithLifecycle()
     val outputOnWatch by app.repository.isOutputOnWatch.collectAsStateWithLifecycle()
     val queue by app.repository.activeQueue.collectAsStateWithLifecycle()
@@ -32,6 +33,13 @@ fun WearAppRoot(app: WearApp) {
     val isSyncingPlaylists by app.repository.isSyncingPlaylists.collectAsStateWithLifecycle()
     val loadingPlaylistIds by app.repository.loadingPlaylistIds.collectAsStateWithLifecycle()
     val playbackError by app.repository.playbackError.collectAsStateWithLifecycle()
+
+    // The watch does not know what is liked, so it asks the phone about the songs it plays itself.
+    val state = if (outputOnWatch) playback.copy(isLiked = like?.takeIf { it.songId == playback.songId }?.isLiked == true) else playback
+    LaunchedEffect(outputOnWatch, connected, state.songId) {
+        val songId = state.songId
+        if (outputOnWatch && connected && !songId.isNullOrBlank()) app.syncClient.requestLike(songId, state.title, state.artist)
+    }
 
     LaunchedEffect(playlists, connected) {
         if (connected && playlists.isNotEmpty()) {
@@ -53,7 +61,7 @@ fun WearAppRoot(app: WearApp) {
             PlaybackCommand.Action.SKIP_PREVIOUS -> controller.skipPrevious()
             PlaybackCommand.Action.SEEK -> value.positionMs?.let(controller::seekTo)
             PlaybackCommand.Action.ADJUST_VOLUME -> value.volumeDelta?.let(controller::adjustVolume)
-            PlaybackCommand.Action.SET_VOLUME -> value.volumeFraction?.let(controller::setVolume)
+            PlaybackCommand.Action.CONTINUE_ON_PHONE -> Unit
             PlaybackCommand.Action.TOGGLE_SHUFFLE -> controller.toggleShuffle()
             PlaybackCommand.Action.CYCLE_REPEAT -> controller.cycleRepeat()
             PlaybackCommand.Action.PLAY_QUEUE_INDEX -> value.trackIndex?.let(controller::skipToQueueIndex)
@@ -63,9 +71,11 @@ fun WearAppRoot(app: WearApp) {
                 val index = value.trackIndex ?: 0
                 val target = playlistTracks.getOrNull(index) ?: return
                 if (value.songId != null && value.songId != target.id) return
-                controller.playTracks(playlistTracks, index)
+                controller.playTracks(playlistTracks, index, playlistId = playlistId, total = totals[playlistId] ?: playlistTracks.size)
             }
-            PlaybackCommand.Action.TOGGLE_LIKE -> if (connected) scope.launch { app.syncClient.sendCommand(value) }
+            PlaybackCommand.Action.TOGGLE_LIKE -> if (connected) scope.launch {
+                state.songId?.let { app.syncClient.requestLike(it, state.title, state.artist, toggle = true) }
+            }
         }
     }
 
@@ -75,19 +85,26 @@ fun WearAppRoot(app: WearApp) {
 
     fun toggleOutput() {
         if (outputOnWatch) {
+            val goOn = PlaybackCommand(
+                PlaybackCommand.Action.CONTINUE_ON_PHONE, positionMs = state.extrapolatedPositionMs(), songId = state.songId,
+                title = state.title, artist = state.artist, playlistId = app.playbackController.playlistId,
+            ).takeIf { connected && state.isPlaying }
             app.playbackController.pause()
             app.repository.setOutputOnWatch(false)
-            scope.launch { app.syncClient.requestFullState() }
+            scope.launch {
+                goOn?.let { app.syncClient.sendCommand(it) }
+                app.syncClient.requestFullState()
+            }
             return
         }
         val localTracks = queue.tracks
         val currentSongId = state.songId
         if (localTracks.isNotEmpty()) {
-            app.playbackController.playTracks(localTracks, queue.currentIndex.coerceAtLeast(0), state.positionMs)
+            app.playbackController.playTracks(localTracks, queue.currentIndex.coerceAtLeast(0), state.extrapolatedPositionMs())
         } else if (currentSongId != null) {
             app.playbackController.playTracks(
-                listOf(WearTrackItem(currentSongId, state.title, state.artist, state.album, state.artworkUrl, state.durationMs)),
-                positionMs = state.positionMs,
+                listOf(state.asTrack(currentSongId)),
+                positionMs = state.extrapolatedPositionMs(),
             )
         } else {
             app.repository.setOutputOnWatch(true)
@@ -101,15 +118,21 @@ fun WearAppRoot(app: WearApp) {
         SwipeDismissableNavHost(navController = nav, startDestination = "home") {
             composable("home") {
                 HomeScreen(connected, outputOnWatch, onRetry = retry, onNowPlaying = nowPlaying,
-                    onToggleOutput = ::toggleOutput, onPlaylists = { nav.navigate("playlists") },
-                    onQueue = { nav.navigate("queue") })
+                    onPlaylists = { nav.navigate("playlists") },
+                    onQueue = { nav.navigate("queue") }, onSettings = { nav.navigate("settings") })
+            }
+            composable("settings") { SettingsScreen() }
+            composable("more") {
+                MoreScreen(state, connected, outputOnWatch, onToggleOutput = ::toggleOutput, onQueue = { nav.navigate("queue") },
+                    onAction = { action -> command(PlaybackCommand(action, songId = state.songId)) },
+                    onSeekTo = { position -> command(PlaybackCommand(PlaybackCommand.Action.SEEK, positionMs = position, songId = state.songId)) },
+                    onAdjustVolume = ::adjustVolume)
             }
             composable("playing") {
                 NowPlayingScreen(state, connected, outputOnWatch, onToggleOutput = ::toggleOutput, onRetry = retry,
                     onAction = { action -> command(PlaybackCommand(action, songId = state.songId)) },
-                    onSeekTo = { position -> command(PlaybackCommand(PlaybackCommand.Action.SEEK, positionMs = position, songId = state.songId)) },
                     onAdjustVolume = ::adjustVolume,
-                    onLyrics = { nav.navigate("lyrics") }, onQueue = { nav.navigate("queue") },
+                    onLyrics = { nav.navigate("lyrics") }, onMore = { nav.navigate("more") },
                     playbackError = if (outputOnWatch) playbackError else null)
             }
             composable("playlists") {
