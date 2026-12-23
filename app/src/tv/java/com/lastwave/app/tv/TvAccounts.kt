@@ -147,7 +147,7 @@ internal fun TvSpotifyAccountScreen(viewModel: SpotifyLoginViewModel = hiltViewM
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(20.dp), contentPadding = PaddingValues(16.dp)) {
         item { TvHeading("Spotify") }
-        item { TvMessage(if (connected) "Connected" else "Connect to import playlists and use Spotify Canvas.") }
+        item { TvMessage(if (connected) "Connected" else "Connect to import your playlists.") }
         if (!busy) item { TvButton("Open browser sign-in", { operation.clearOutcome(); browser = true }) }
         item { OutlinedTextField(cookie, { cookie = it }, label = { Text("sp_dc cookie") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth()) }
         if (!busy && cookie.isNotBlank()) item { TvButton("Connect", { connect(cookie) }) }

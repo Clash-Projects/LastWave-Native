@@ -67,15 +67,10 @@ fun TvAudioSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewM
 
 @Composable
 private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String) -> Unit) {
-    val misc by viewModel.misc.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("Audio output") }
-        item { TvSettingRow("Studio Master clarity", enabled(misc.isStudioMasterClarityEnabled), { viewModel.setStudioMasterClarity(!misc.isStudioMasterClarityEnabled) }) }
-        item { TvButton("Clarity preset: ${listOf("Reference", "Speaker", "Headphone", "DAC")[misc.clarityPreset.coerceIn(0, 3)]}", { viewModel.setClarityPreset((misc.clarityPreset + 1) % 4) }, Modifier.fillMaxWidth()) }
-        item { TvSettingRow("Clarity spatial bypass", enabled(misc.clarityAtmosBypass), { viewModel.setClarityAtmosBypass(!misc.clarityAtmosBypass) }) }
-        item { TvSettingRow("System audio effects", enabled(misc.systemEffectsMode), { viewModel.setSystemEffectsMode(!misc.systemEffectsMode) }) }
         LoudnessMode.entries.forEach { mode -> item {
             TvButton("Loudness: ${mode.name.tvLabel()}", { viewModel.setLoudnessMode(mode) }, Modifier.fillMaxWidth(), selected = mode == loudness.mode)
         } }

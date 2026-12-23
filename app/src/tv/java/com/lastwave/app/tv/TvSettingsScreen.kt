@@ -13,7 +13,6 @@ import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Smartphone
 import androidx.compose.material.icons.rounded.Tv
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +69,6 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
             tvLink("Permissions") { onNavigate("tv_permissions") },
             tvToggle("Crash reporting", reporting) { reporting = it; SentryReporting.setEnabled(context, it) },
         )),
-        TvSettingsGroup("Phone settings", Icons.Rounded.Smartphone, tvPhoneSettings(misc, viewModel)),
         TvSettingsGroup("Find a setting", Icons.Rounded.Search, emptyList()),
     ))
 }

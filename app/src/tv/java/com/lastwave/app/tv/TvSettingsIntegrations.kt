@@ -59,8 +59,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
     val scrobbler by viewModel.scrobbler.collectAsStateWithLifecycle()
     val discord by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
     val spotify by viewModel.spotifyConnected.collectAsStateWithLifecycle()
-    val spotifyCanvas by viewModel.spotifyCanvasEnabled.collectAsStateWithLifecycle()
-    val preferSpotifyCanvas by viewModel.spotifyPreferCanvas.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableStateOf("Accounts") }
     var keysDialog by remember { mutableStateOf(false) }
     var languageDialog by remember { mutableStateOf(false) }
@@ -114,13 +112,10 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                     item(key = "spotify_account") { TvButton(if (spotify) "Spotify: connected" else "Connect Spotify", { onNavigate("tv_spotify_account") }) }
                     if (spotify) {
                         item(key = "spotify_sync") { TvSettingRow("Spotify playlist sync", enabled(misc.spotifyPlaylistsSyncEnabled), { viewModel.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) }) }
-                        item(key = "spotify_canvas") { TvSettingRow("Spotify Canvas", enabled(spotifyCanvas), { viewModel.setSpotifyCanvasEnabled(!spotifyCanvas) }) }
-                        item(key = "prefer_canvas") { TvSettingRow("Prefer Spotify Canvas", enabled(preferSpotifyCanvas), { viewModel.setSpotifyPreferCanvas(!preferSpotifyCanvas) }) }
                         item(key = "disconnect_spotify") { TvButton("Disconnect Spotify", { confirm("Disconnect Spotify?", viewModel::disconnectSpotify) }) }
                     }
                     item(key = "providers") { TvButton("Provider modules & HTTP addons", { onNavigate(Screen.ProviderModules.route) }) }
                     item(key = "discord") { TvSettingRow("Discord Rich Presence", enabled(discord), { viewModel.setDiscordPresenceEnabled(!discord) }) }
-                    item(key = "jam") { TvButton("Listen Together", { onNavigate(Screen.Jam.createRoute()) }) }
                 }
                 "Scrobbling" -> {
                     item(key = "master") { TvSettingRow("Scrobbling", enabled(scrobbler.enabled), { viewModel.setScrobblerEnabled(!scrobbler.enabled) }) }
@@ -132,10 +127,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                             item { TvButton("Later", { viewModel.setScrobblePercent(scrobbler.scrobblePercent + 5) }) }
                         }
                     }
-                    item(key = "notification_access") { TvButton("Android notification listener access", {
-                        try { context.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                        catch (_: android.content.ActivityNotFoundException) { notice = "Notification listener settings are unavailable on this TV." }
-                    }) }
                     item(key = "listenbrainz") { TvScrobblerAccount(ExtraService.LISTENBRAINZ, viewModel) }
                     item(key = "librefm") { TvScrobblerAccount(ExtraService.LIBREFM, viewModel) }
                 }
@@ -159,8 +150,6 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                 }
                 "Language" -> {
                     item(key = "language") { TvSettingRow("Language", AppLanguage.fromTag(misc.appLanguageTag).nativeDisplayName(), { languageDialog = true }) }
-                    item(key = "home_sections") { TvButton("Home sections", { onNavigate(Screen.HomeSections.route) }) }
-                    item(key = "excluded") { TvButton("Excluded songs", { onNavigate(Screen.ExcludedSongs.route) }) }
                 }
             }
         }
