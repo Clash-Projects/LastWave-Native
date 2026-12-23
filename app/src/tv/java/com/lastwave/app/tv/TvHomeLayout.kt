@@ -41,6 +41,7 @@ internal fun TvHomeLayout(
     onRadio: () -> Unit,
     onRefresh: () -> Unit,
     onMore: (() -> Unit)?,
+    loading: Boolean = false,
 ) {
     var pointed by remember { mutableStateOf<Pair<String, TvBrowseCard>?>(null) }
     var shown by remember { mutableStateOf<Pair<String, TvBrowseCard>?>(null) }
@@ -73,6 +74,7 @@ internal fun TvHomeLayout(
                 tvBrowseRow(row.title, row.cards, "${row.id}:$index", row.style) { pointed = row.title to it }
             }
             if (status != null) item(key = "status") { TvMessage(status) }
+            if (loading) item(key = "loading") { TvLoading("Loading music", if (rows.isEmpty()) TvLoadingShape.SHELVES else TvLoadingShape.LINE) }
             if (onMore != null) item(key = "more") { TvButton("Load more", onMore) }
         }
     }
@@ -89,7 +91,7 @@ private fun TvHomeBanner(banner: Pair<String, TvBrowseCard>?) {
         }
         val (shelf, card) = banner
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(shelf, style = type.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(shelf, style = type.labelLarge, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(card.title, style = type.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (!card.subtitle.isNullOrBlank()) Text(card.subtitle, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (card.playable != null) Text("OK to play · Hold OK for options", style = type.labelSmall, color = colors.onSurfaceVariant)

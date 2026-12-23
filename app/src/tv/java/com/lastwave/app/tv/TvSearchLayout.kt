@@ -9,9 +9,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.History
@@ -19,8 +16,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -56,20 +51,9 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TvIconButton(Icons.Rounded.Mic, "Voice search", actions.onVoice, size = 56.dp, filled = true)
-            OutlinedTextField(
-                value = state.query,
-                onValueChange = actions.onQuery,
-                placeholder = { Text("Songs, artists, albums, podcasts") },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                modifier = Modifier.weight(1f),
-                singleLine = true,
-                shape = RoundedCornerShape(28.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = colors.surfaceContainerHigh, focusedContainerColor = colors.surfaceContainerHigh,
-                    unfocusedBorderColor = colors.surfaceContainerHigh,
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { actions.onSearch() }),
+            TvTextField(
+                state.query, actions.onQuery, "Songs, artists, albums, podcasts", Modifier.weight(1f), Icons.Rounded.Search,
+                action = ImeAction.Search, onDone = actions.onSearch,
             )
             if (state.query.isNotBlank()) TvIconButton(Icons.Rounded.Close, "Clear", actions.onClear, size = 56.dp, filled = true)
         }
@@ -100,7 +84,7 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
                     }
                 }
             }
-            if (state.status == SearchStatus.LOADING) line("loading") { TvMessage("Searching…") }
+            if (state.status == SearchStatus.LOADING) line("loading") { TvLoading("Searching", if (songs) TvLoadingShape.ROWS else TvLoadingShape.CARDS) }
             if (state.status == SearchStatus.EMPTY) line("empty") { TvMessage("No results. Try a different search.") }
             itemsIndexed(state.results, key = { index, result -> "result:$index:${result.entityId ?: result.videoId ?: result.url}" }) { _, result ->
                 val subtitle = result.artist ?: result.subtitle

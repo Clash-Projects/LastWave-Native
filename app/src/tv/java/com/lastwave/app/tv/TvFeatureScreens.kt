@@ -52,17 +52,17 @@ internal fun TvDiscoverScreen(onNavigate: (String) -> Unit, viewModel: DiscoverV
         player.playDiscoverQueue(queue, index)
         onNavigate("tv_player")
     }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading("Discover") }
         item("actions") { FeatureActions("Refresh" to viewModel::refresh, "Surprise me" to viewModel::surpriseMe) }
         if (queue.isNotEmpty()) item("queue_actions") {
             FeatureActions("Play all" to { play(0) }, "Save as playlist" to viewModel::saveAsPlaylist)
         }
-        if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading recommendations…") }
+        if (state.isLoading || state.isRefreshing) item("loading") { TvLoading("Loading recommendations") }
         state.error?.let { error -> item("error") { TvMessage(error, viewModel::loadInitial) } }
         if (!state.isLoading && state.tracks.isEmpty() && state.error == null) item("empty") { TvMessage("No recommendations yet.", viewModel::refresh) }
         featureTracks(state.tracks, "discover", play)
-        if (state.isLoadingMore) item("paging") { TvMessage("Loading more recommendations…") }
+        if (state.isLoadingMore) item("paging") { TvLoading("Loading more recommendations", TvLoadingShape.LINE) }
         if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
             item("more") { TvButton("More recommendations", viewModel::loadMore) }
         }
@@ -76,7 +76,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
     val player = LocalMusicPlayer.current
     val genre = state.detailGenre
     BackHandler(genre != null) { viewModel.closeDetail() }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading(genre ?: "Your genres") }
         if (genre == null) {
             item("periods") {
@@ -84,7 +84,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
                     GENRE_PERIODS.first { it.first == period }.second
                 }
             }
-            if (state.isLoading) item("loading") { TvMessage("Loading your genre profile…") }
+            if (state.isLoading) item("loading") { TvLoading("Loading your genre profile") }
             if (!state.isLoading && state.stats.isEmpty()) item("empty") { TvMessage("No genres for this period. Try another period or listen to more music.") }
             itemsIndexed(state.stats, key = { index, stat -> "$index:${stat.name}" }) { _, stat ->
                 TvButton("${stat.name} · ${stat.count}", { viewModel.openDetail(stat.name) }, Modifier.fillMaxWidth())
@@ -104,7 +104,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
                     it.name.lowercase().replaceFirstChar(Char::uppercase)
                 }
             }
-            if (state.detailLoading) item("loading") { TvMessage("Loading $genre tracks…") }
+            if (state.detailLoading) item("loading") { TvLoading("Loading $genre tracks") }
             if (!state.detailLoading && state.detailTracks.isEmpty()) item("empty") {
                 TvMessage("No tracks found.") { viewModel.loadDetailPage(reset = true) }
             }
@@ -126,7 +126,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
 @Composable
 internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewReleasesViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading("New releases") }
         item("refresh") { TvButton("Refresh", viewModel::refresh) }
         if (state.tracks.isNotEmpty()) item("actions") {
@@ -135,7 +135,7 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
                 "Shuffle all" to { viewModel.shuffle(); onNavigate("tv_player") },
             )
         }
-        if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading new releases…") }
+        if (state.isLoading || state.isRefreshing) item("loading") { TvLoading("Loading new releases") }
         state.error?.let { error -> item("error") { TvMessage(error, viewModel::refresh) } }
         if (!state.isLoading && state.tracks.isEmpty() && state.error == null) item("empty") { TvMessage("No new releases available.", viewModel::refresh) }
         itemsIndexed(state.tracks, key = { index, track -> "$index:${track.videoId}" }) { index, track ->
@@ -148,7 +148,7 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
                 onNavigate("tv_player")
             }, track = playable)
         }
-        if (state.isLoadingMore) item("paging") { TvMessage("Loading more releases…") }
+        if (state.isLoadingMore) item("paging") { TvLoading("Loading more releases", TvLoadingShape.LINE) }
         if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
             item("more") { TvButton("More releases", viewModel::loadMore) }
         }
@@ -172,7 +172,7 @@ internal fun TvStatsScreen(onNavigate: (String) -> Unit, viewModel: ListeningSta
         wide("sections") {
             FeatureChoices(listOf("Overview", "Timeline", "Rankings", "Habits", "Activity"), section, { section = it }) { it }
         }
-        if (state.isLoading || state.isRefreshing) wide("loading") { TvMessage("Loading listening stats…") }
+        if (state.isLoading || state.isRefreshing) wide("loading") { TvLoading("Loading listening stats", TvLoadingShape.LINE) }
         when (section) {
             "Overview" -> {
                 featureStat("listening", "Listening time", state.totalListeningLabel, inspect)
@@ -268,12 +268,12 @@ private fun LazyGridScope.featureStat(key: String, title: String, value: String,
 internal fun TvStatTile(title: String, value: String, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     TvAction(title, onClick, Modifier.fillMaxWidth().height(116.dp), focusScale = 1.03f, color = colors.surfaceContainerLow) { focused ->
-        val soft = if (focused) colors.onPrimary else colors.onSurfaceVariant
+        val soft = if (focused) colors.surface else colors.onSurfaceVariant
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.labelLarge, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 value.substringBefore(" · "), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                color = if (focused) colors.onPrimary else colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                color = if (focused) colors.surface else colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Text(value.substringAfter(" · ", ""), style = MaterialTheme.typography.bodySmall, color = soft, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -300,7 +300,7 @@ internal fun TvBars(bars: List<TvBar>) {
                     Box(Modifier.fillMaxSize().padding(horizontal = 3.dp), contentAlignment = Alignment.BottomCenter) {
                         Box(
                             Modifier.fillMaxWidth().fillMaxHeight(bar.fraction.coerceIn(0.02f, 1f))
-                                .background(if (focused || bar.peak) colors.primary else colors.primary.copy(alpha = 0.4f), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
+                                .background(if (focused) colors.onSurface else if (bar.peak) colors.primary else colors.onSurface.copy(alpha = 0.35f), RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)),
                         )
                     }
                 }

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.tv
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,8 +50,18 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
     var trackActions by remember { mutableStateOf<Pair<Int, GeneratedTrack>?>(null) }
     LaunchedEffect(playlistId) { viewModel.loadDetail(playlistId) }
     val playlist = state.detailPlaylist?.takeIf { it.id == playlistId } ?: state.playlists.firstOrNull { it.id == playlistId }
+    var opened by remember { mutableStateOf(false) }
+    if (playlist != null) SideEffect { opened = true }
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    LaunchedEffect(playlist == null, state.isDetailLoading) {
+        // It was just deleted from here.
+        if (opened && playlist == null && !state.isDetailLoading) back?.onBackPressed()
+    }
     if (playlist == null) {
-        Box(Modifier.tvPage()) { TvMessage(if (state.isDetailLoading) "Loading playlist…" else "Playlist unavailable.") { viewModel.loadDetail(playlistId) } }
+        Box(Modifier.tvPage()) {
+            if (state.isDetailLoading || opened) TvLoading("Loading playlist", TvLoadingShape.DETAIL)
+            else TvMessage("Playlist unavailable.") { viewModel.loadDetail(playlistId) }
+        }
         return
     }
     if (playlist.mode == LOCAL_SONGS_MODE) {
@@ -75,7 +87,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         ),
     ) {
         state.toastMessage?.let { message -> item(key = "message") { TvMessage(message) } }
-        if (state.isDetailLoading) item(key = "loading") { TvMessage("Loading tracks…") }
+        if (state.isDetailLoading) item(key = "loading") { TvLoading("Loading tracks") }
         if (!state.isDetailLoading && playlist.tracks.isEmpty()) item(key = "empty") { TvMessage("This playlist has no tracks yet.") }
         itemsIndexed(playlist.tracks, key = { index, track -> "$index:${track.key}" }) { index, track ->
             TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, onHold = { trackActions = index to track })
@@ -132,7 +144,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(playlistId) { viewModel.load(playlistId) }
     when (val current = state) {
-        FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvMessage("Loading playlist…") }
+        FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading playlist", TvLoadingShape.DETAIL) }
         is FeedPlaylistDetailUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.load(playlistId, true) } }
         is FeedPlaylistDetailUiState.Success -> {
             val playlist = current.playlist
@@ -150,7 +162,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
             ) {
                 current.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 current.loadError?.let { error -> item(key = "load_error") { TvMessage(error) { viewModel.load(playlistId, true) } } }
-                if (current.isLoadingMore) item(key = "loading_more") { TvMessage("Loading remaining tracks…") }
+                if (current.isLoadingMore) item(key = "loading_more") { TvLoading("Loading remaining tracks", TvLoadingShape.LINE) }
                 if (playlist.tracks.isEmpty()) item(key = "empty") { TvMessage("No playable tracks available.") }
                 itemsIndexed(playlist.tracks, key = { index, track -> "$index:${track.videoId}" }) { index, track ->
                     TvTrackRow(track.title, track.artist, track.artworkUrl, {

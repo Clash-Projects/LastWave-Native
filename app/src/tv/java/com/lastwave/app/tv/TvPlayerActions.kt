@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -159,7 +158,7 @@ fun TvTrackActions(
         listOf(0, 15, 30, 60).forEach { minutes -> item {
             TvButton(if (minutes == 0) "Cancel timer" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
         } }
-        item { OutlinedTextField(customMinutes, { customMinutes = it }, singleLine = true, label = { Text("Custom minutes") }, modifier = Modifier.fillMaxWidth()) }
+        item { TvTextField(customMinutes, { customMinutes = it }, "Custom minutes", number = true) }
         val minutes = customMinutes.toIntOrNull()?.takeIf { it > 0 }
         if (minutes != null) item { TvButton("Set $minutes minute timer", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth()) }
     }
@@ -196,7 +195,7 @@ fun TvAddToPlaylistDialog(
             item { Text("Create a playlist below to save this track.", style = MaterialTheme.typography.bodyLarge) }
         }
         item {
-            OutlinedTextField(title, { title = it }, label = { Text("New playlist name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            TvTextField(title, { title = it }, "New playlist name")
         }
         if (title.isNotBlank()) item {
             TvButton("Create playlist and add", {
@@ -215,7 +214,7 @@ internal fun TvPlayerDialog(title: String, onDismiss: () -> Unit, content: LazyL
     val close = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.fillMaxSize().tvMediaKeys(), contentAlignment = Alignment.CenterEnd) {
             Surface(
                 Modifier.width(440.dp).fillMaxHeight().onFocusChanged { hasFocus = it.hasFocus },
                 shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),

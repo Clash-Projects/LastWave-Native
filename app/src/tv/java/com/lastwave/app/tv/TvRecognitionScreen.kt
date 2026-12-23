@@ -107,7 +107,7 @@ internal fun TvRecognitionLayout(
     Column(Modifier.fillMaxSize().padding(bottom = 27.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)) {
         if (title != null) TvArtwork(cover, Modifier.size(220.dp), RoundedCornerShape(16.dp), sizePx = 600)
         else Box(Modifier.size(168.dp).background(if (busy) colors.primary else colors.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Mic, contentDescription = null, Modifier.size(72.dp), tint = if (busy) colors.onPrimary else colors.onPrimaryContainer)
+            Icon(Icons.Rounded.Mic, contentDescription = null, Modifier.size(72.dp), tint = if (busy) colors.surface else colors.onPrimaryContainer)
         }
         Text(title ?: "Identify music", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(status ?: artist ?: "Find the name of a song playing near you or on this TV.", style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, textAlign = TextAlign.Center)

@@ -21,7 +21,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -109,9 +107,9 @@ internal fun TvYouTubeAccountScreen(viewModel: YouTubeLoginViewModel = hiltViewM
         item { TvHeading("YouTube Music") }
         item { Text("Sign in with the remote, or enter exported session cookies using a keyboard. Cookies stay on this device.") }
         if (!state.verifying) item { TvButton("Open browser sign-in", { browserAttempt = false; viewModel.dismissError(); browser = true }) }
-        item { OutlinedTextField(cookies, { cookies = it }, label = { Text("Session cookies") }, modifier = Modifier.fillMaxWidth(), visualTransformation = PasswordVisualTransformation(), maxLines = 3) }
+        item { TvTextField(cookies, { cookies = it }, "Session cookies", secret = true) }
         if (!state.verifying && cookies.isNotBlank()) item { TvButton("Connect", { viewModel.attemptCookieConnect(cookies); cookies = "" }) }
-        if (state.verifying) item { TvMessage("Connecting…") }
+        if (state.verifying) item { TvLoading("Connecting", TvLoadingShape.LINE) }
         state.connectedName?.let { name -> item { TvMessage("Connected as $name") } }
         state.errorMessage?.let { message -> item { TvMessage(message, viewModel::dismissError) } }
     }

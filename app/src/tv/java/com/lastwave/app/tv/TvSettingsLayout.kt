@@ -8,8 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
@@ -50,7 +49,7 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
         else if (query.isBlank()) emptyList()
         else groups.flatMap { it.items }.filter { it.title.contains(query, ignoreCase = true) }
     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        LazyColumn(Modifier.width(236.dp).focusRestorer(), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
+        LazyColumn(Modifier.width(236.dp).focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
             item(key = "title") { TvHeading("Settings") }
             itemsIndexed(groups, key = { _, item -> item.title }) { index, item ->
                 TvButton(
@@ -63,7 +62,7 @@ internal fun TvSettingsLayout(groups: List<TvSettingsGroup>) {
         LazyColumn(Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
             item(key = "group") { TvHeading(group.title) }
             if (searching) item(key = "query") {
-                OutlinedTextField(query, { query = it }, placeholder = { Text("Name of the setting") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                TvTextField(query, { query = it }, "Name of the setting", icon = Icons.Rounded.Search)
             }
             if (searching && query.isNotBlank() && items.isEmpty()) item(key = "none") { TvMessage("No setting has that name.") }
             items(items, key = { "${group.title}:${it.title}" }) { setting ->

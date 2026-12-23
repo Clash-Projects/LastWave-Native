@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -81,7 +82,7 @@ internal fun TvPermissionsScreen() {
         if (Build.VERSION.SDK_INT >= 33) "Notifications" to Manifest.permission.POST_NOTIFICATIONS else null,
         if (context.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) "Microphone for recognition" to Manifest.permission.RECORD_AUDIO else null,
     )
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item { TvHeading("Permissions") }
         item { Text("Streaming uses the network and foreground media service without a storage or microphone grant. Grant local audio access to scan device files. Notification access is optional.", style = MaterialTheme.typography.bodyLarge) }
         items(permissions, key = { it.second }) { (label, permission) ->

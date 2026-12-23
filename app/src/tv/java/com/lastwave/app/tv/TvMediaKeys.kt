@@ -1,7 +1,18 @@
 package com.lastwave.app.tv
 
 import android.view.KeyEvent
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.nativeKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import com.lastwave.app.playback.MusicPlayer
+
+/** Dialogs are windows of their own, so the activity never sees the keys pressed in them. */
+@Composable
+internal fun Modifier.tvMediaKeys(): Modifier {
+    val player = LocalTvPlayerViewModel.current?.player ?: return this
+    return onPreviewKeyEvent { TvMediaKeys.handle(it.nativeKeyEvent, player) }
+}
 
 /** D-pad/select/back stay with Compose; transport keys work from every TV destination. */
 object TvMediaKeys {

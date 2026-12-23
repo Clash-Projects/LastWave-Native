@@ -3,19 +3,23 @@
 package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -33,11 +37,11 @@ internal fun TvMoodsScreen(onNavigate: (String) -> Unit, viewModel: MoodsViewMod
     LazyColumn(
         Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title") { TvHeading("Moods & Genres") }
         item(key = "refresh") { TvButton("Refresh", viewModel::refresh) }
-        if (state.isLoading) item(key = "loading") { TvMessage("Loading moods…") }
+        if (state.isLoading) item(key = "loading") { TvLoading("Loading moods", TvLoadingShape.SHELVES) }
         if (state.failed) item(key = "error") { TvMessage("Couldn't load moods.", viewModel::refresh) }
         if (!state.isLoading && !state.failed && state.groups.isEmpty()) item(key = "empty") { TvMessage("No moods available.", viewModel::refresh) }
         state.groups.forEachIndexed { index, group ->
@@ -58,10 +62,10 @@ internal fun TvMoodCategoryScreen(
     LazyColumn(
         Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(24.dp),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title") { TvHeading(state.category?.title?.ifBlank { viewModel.fallbackTitle } ?: viewModel.fallbackTitle) }
-        if (state.isLoading) item(key = "loading") { TvMessage("Loading playlists…") }
+        if (state.isLoading) item(key = "loading") { TvLoading("Loading playlists", TvLoadingShape.SHELVES) }
         if (state.failed) item(key = "error") { TvMessage("Couldn't load this mood.", viewModel::refresh) }
         if (!state.isLoading && !state.failed && state.category?.shelves.isNullOrEmpty()) {
             item(key = "empty") { TvMessage("No playlists available for this mood.", viewModel::refresh) }
@@ -75,22 +79,28 @@ internal fun TvMoodCategoryScreen(
 @Composable
 fun TvPodcastsScreen(onNavigate: (String) -> Unit, viewModel: PodcastsViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        TvHeading("Podcasts")
-        if (!state.enabled) {
-            TvMessage("Podcasts are disabled. Enable podcasts in Settings.")
-            TvButton("Settings", { onNavigate(Screen.Settings.route) })
-            return@Column
+    if (!state.enabled) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            TvHeading("Podcasts")
+            TvMessage("Podcasts are turned off.")
+            TvButton("Open settings", { onNavigate(Screen.Settings.route) })
         }
-        OutlinedTextField(state.query, viewModel::onQueryChange, Modifier.fillMaxWidth(),
-            label = { Text("Search podcasts") }, singleLine = true)
-        TvButton("Refresh", viewModel::refresh)
+        return
+    }
+    Box(Modifier.fillMaxSize()) {
         LazyColumn(
-            Modifier.weight(1f).focusRestorer(),
+            Modifier.fillMaxSize().focusRestorer(),
             verticalArrangement = Arrangement.spacedBy(24.dp),
-            contentPadding = PaddingValues(8.dp),
+            contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
         ) {
-            if (state.isLoading || state.isSearching) item(key = "loading") { TvMessage("Loading podcasts…") }
+            item(key = "title") { TvHeading("Podcasts") }
+            item(key = "search") {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TvTextField(state.query, viewModel::onQueryChange, "Search podcasts", Modifier.weight(1f), Icons.Rounded.Search, action = ImeAction.Search)
+                    TvIconButton(Icons.Rounded.Refresh, "Refresh", viewModel::refresh, size = 56.dp, filled = true)
+                }
+            }
+            if (state.isLoading || state.isSearching) item(key = "loading") { TvLoading("Loading podcasts", TvLoadingShape.SHELVES) }
             state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
             if (state.query.isNotBlank()) {
                 if (!state.isSearching && state.searchResults.isEmpty()) item(key = "no_results") { TvMessage("No episodes found.") }
@@ -127,10 +137,10 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
     LazyColumn(
         Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title") { TvHeading(state.show?.title ?: "Podcast") }
-        if (state.isLoading) item(key = "loading") { TvMessage("Loading episodes…") }
+        if (state.isLoading) item(key = "loading") { TvLoading("Loading episodes") }
         state.error?.let { error -> item(key = "error") { TvMessage(error) { viewModel.load(showId, true) } } }
         if (!state.isLoading && state.episodes.isEmpty()) item(key = "empty") { TvMessage("No episodes available.") }
         itemsIndexed(state.episodes, key = { index, episode -> "$index:${episode.videoId}" }) { _, episode ->
@@ -145,7 +155,7 @@ fun TvPodcastShowScreen(showId: String, onNavigate: (String) -> Unit, viewModel:
                 onNavigate("tv_player")
             })
         }
-        if (state.isLoadingMore) item(key = "paging") { TvMessage("Loading more episodes…") }
+        if (state.isLoadingMore) item(key = "paging") { TvLoading("Loading more episodes", TvLoadingShape.LINE) }
         if (state.hasMore) item(key = "more") { TvButton("More episodes", viewModel::loadMore) }
     }
 }

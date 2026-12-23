@@ -1,6 +1,7 @@
 package com.lastwave.app.tv
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
@@ -8,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -18,7 +20,7 @@ import com.lastwave.app.ui.settings.SettingsViewModel
 internal fun TvUpdateScreen(viewModel: SettingsViewModel = hiltViewModel()) {
     val info by viewModel.updateInfo.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item { TvHeading("LastWave for TV updates") }
         item { Text("Installed: ${info.currentVersion}", style = MaterialTheme.typography.titleLarge) }
         item { TvButton(if (info.isChecking) "Checking…" else "Check for updates", viewModel::checkForUpdates) }

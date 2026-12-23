@@ -20,7 +20,7 @@ import androidx.compose.ui.window.Dialog
 internal fun TvNoticeDialog(message: String, onDismiss: () -> Unit) {
     val close = remember { FocusRequester() }
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.large) {
+        Surface(Modifier.tvMediaKeys(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.fillMaxWidth().padding(32.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                 Text(message, style = MaterialTheme.typography.titleLarge)
                 TvButton("OK", onDismiss, Modifier.focusRequester(close))

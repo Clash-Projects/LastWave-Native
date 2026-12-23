@@ -3,7 +3,7 @@ package com.lastwave.app.tv
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,8 +13,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,51 +40,30 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
     val mix by viewModel.autoMix.collectAsStateWithLifecycle()
     val settings by playerViewModel.settings.collectAsStateWithLifecycle()
     val error by viewModel.message.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var choosing by remember { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item { TvHeading("Automix") }
+        item { TvSettingRow("Automix", enabled(mix.autoMixEnabled), { viewModel.setAutoMix(!mix.autoMixEnabled) }) }
         item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvSettingRow("Automix", enabled(mix.autoMixEnabled), { viewModel.setAutoMix(!mix.autoMixEnabled) })
-                TvSettingRow("Transition length", if (mix.durationMode == TransitionDurationMode.AUTO) "Auto" else "Manual", {
-                    viewModel.setDurationMode(if (mix.durationMode == TransitionDurationMode.AUTO) TransitionDurationMode.MANUAL else TransitionDurationMode.AUTO)
-                })
-            }
-        }
-        if (mix.durationMode == TransitionDurationMode.MANUAL) item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Target transition: ${mix.targetDurationSeconds} seconds", style = MaterialTheme.typography.titleLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    TvButton("Shorter transition${if (mix.targetDurationSeconds == 12) " (minimum)" else ""}", { viewModel.setDuration(mix.targetDurationSeconds - 1) })
-                    TvButton("Longer transition${if (mix.targetDurationSeconds == 30) " (maximum)" else ""}", { viewModel.setDuration(mix.targetDurationSeconds + 1) })
-                }
-            }
-        }
-        item {
-            TvSettingRow("Spectral sweeps", enabled(mix.spectralFilterSweepsEnabled), {
-                viewModel.setSweeps(!mix.spectralFilterSweepsEnabled)
+            TvSettingRow("Transition length", if (mix.durationMode == TransitionDurationMode.AUTO) "Automatic" else "Set by you", {
+                viewModel.setDurationMode(if (mix.durationMode == TransitionDurationMode.AUTO) TransitionDurationMode.MANUAL else TransitionDurationMode.AUTO)
             })
         }
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Thermal profile: ${mix.thermalProfile.name.lowercase()}", style = MaterialTheme.typography.titleLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ThermalProfile.entries.forEach { profile ->
-                        TvButton(profile.name.lowercase().replaceFirstChar { it.uppercase() }, { viewModel.setThermalProfile(profile) }, selected = profile == mix.thermalProfile)
-                    }
-                }
-            }
+        if (mix.durationMode == TransitionDurationMode.MANUAL) item {
+            TvSliderRow("Length", mix.targetDurationSeconds.toFloat(), 12f..30f, 1f, "${mix.targetDurationSeconds} s") { viewModel.setDuration(it.toInt()) }
         }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                TvSettingRow("Crossfade", if (settings.crossfadeEnabled) "On" else "Off", { viewModel.setCrossfade(!settings.crossfadeEnabled) })
-                if (settings.crossfadeEnabled) {
-                    TvSettingRow("Crossfade length", "${settings.crossfadeSeconds} s", { viewModel.setCrossfadeSeconds(if (settings.crossfadeSeconds >= 12) 1 else settings.crossfadeSeconds + 1) })
-                }
-            }
+        item { TvSettingRow("Spectral sweeps", enabled(mix.spectralFilterSweepsEnabled), { viewModel.setSweeps(!mix.spectralFilterSweepsEnabled) }) }
+        item { TvSettingRow("Thermal profile", mix.thermalProfile.name.tvLabel(), { choosing = true }) }
+        item { TvSettingRow("Crossfade", enabled(settings.crossfadeEnabled), { viewModel.setCrossfade(!settings.crossfadeEnabled) }) }
+        if (settings.crossfadeEnabled) item {
+            TvSliderRow("Crossfade length", settings.crossfadeSeconds.toFloat(), 1f..12f, 1f, "${settings.crossfadeSeconds} s") { viewModel.setCrossfadeSeconds(it.toInt()) }
         }
         item { TvMixTelemetry(playerViewModel.player) }
         error?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
     }
+    if (choosing) TvOptionsDialog("Thermal profile", ThermalProfile.entries.map { profile ->
+        TvOption(profile.name.tvLabel(), profile == mix.thermalProfile) { viewModel.setThermalProfile(profile) }
+    }) { choosing = false }
 }
 
 @Composable

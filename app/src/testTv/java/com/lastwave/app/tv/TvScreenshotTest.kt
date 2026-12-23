@@ -1,5 +1,9 @@
 package com.lastwave.app.tv
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import org.robolectric.android.controller.ActivityController
+import org.junit.After
 import org.robolectric.shadows.ShadowChoreographer
 import android.app.Application
 import android.graphics.Bitmap
@@ -90,8 +94,10 @@ class TvScreenshotTest {
     private val tracks = names.mapIndexed { index, (title, artist) ->
         PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L)
     }
-    private lateinit var activity: ComponentActivity
+    private var controller: ActivityController<ComponentActivity>? = null
+    private val activity: ComponentActivity get() = checkNotNull(controller).get()
     private val focusLog = mutableListOf<String>()
+    private val opened = mutableListOf<String>()
 
     @Before
     fun setUp() {
@@ -105,6 +111,14 @@ class TvScreenshotTest {
                 SuccessResult(BitmapDrawable(context.resources, cover), request, DataSource.MEMORY)
             })
         }.build())
+    }
+
+    /** Compose keeps one frame clock for the whole run. A screen left moving would freeze it for the next test. */
+    @After
+    fun close() {
+        controller?.pause()?.stop()?.destroy()
+        controller = null
+        idle(200)
     }
 
     @Test fun welcome() = page("01-welcome", menu = false) {
@@ -219,6 +233,51 @@ class TvScreenshotTest {
         assertThat(clicks to holds).isEqualTo(1 to 1)
     }
 
+    @Test fun `Back opens the menu and OK on the same page returns to it`() {
+        var clicks = 0
+        page(null, route = "tv_explore") { TvButton("Only button", { clicks++ }) }
+        press(KeyEvent.KEYCODE_BACK)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertWithMessage("the page is already open").that(opened).isEmpty()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(clicks).isEqualTo(1)
+        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        assertThat(opened).hasSize(1)
+    }
+
+    @Test fun `a text field takes the keyboard only after OK`() {
+        var text by androidx.compose.runtime.mutableStateOf("")
+        page(null) { TvTextField(text, { text = it }, "Name") }
+        press(KeyEvent.KEYCODE_A)
+        assertThat(text).isEmpty()
+        press(KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_A)
+        assertThat(text).isEqualTo("a")
+        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_B)
+        assertThat(text).isEqualTo("a")
+        page("24-text-field") { TvTextField("Road trip", {}, "Playlist name") }
+    }
+
+    @Test fun `a slider moves in steps and stops at its ends`() {
+        assertThat(tvSliderStep(0f, 0.5f, -12f..12f)).isEqualTo(0.5f)
+        assertThat(tvSliderStep(0.3f, -0.5f, -12f..12f)).isWithin(0.001f).of(0f)
+        assertThat(tvSliderStep(12f, 0.5f, -12f..12f)).isEqualTo(12f)
+        assertThat(tvSliderStep(-12f, -0.5f, -12f..12f)).isEqualTo(-12f)
+        var gain by androidx.compose.runtime.mutableStateOf(0f)
+        page("25-sliders") {
+            androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                TvSliderRow("60 Hz", gain, -12f..12f, 0.5f, "%.1f dB".format(gain)) { gain = it }
+                TvSettingRow("Preset", "Rock", {})
+            }
+        }
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertThat(gain).isEqualTo(1f)
+    }
+
+    @Test fun loading() {
+        page("26-loading-home") { TvLoading("Loading music", TvLoadingShape.SHELVES) }
+        page("27-loading-album") { TvLoading("Loading album", TvLoadingShape.DETAIL) }
+    }
+
     @Test fun `seeking stays inside the song`() {
         assertThat(tvSeekTarget(4_000L, -10_000L, 200_000L)).isEqualTo(0L)
         assertThat(tvSeekTarget(195_000L, 10_000L, 200_000L)).isEqualTo(200_000L)
@@ -269,21 +328,22 @@ class TvScreenshotTest {
     }
 
     private fun page(name: String?, menu: Boolean = true, fullScreen: Boolean = false, route: String = Screen.MainShell.route, content: @Composable () -> Unit) {
-        show(light = false) { TvShell(route, tracks[2], menu, {}) { TvFocusScope(fullScreen, content) } }
+        show(light = false) { TvShell(route, tracks[2], menu, menu, { opened += it }) { TvFocusScope(fullScreen, content) } }
         repeat(40) { if (focusLog.last().contains("true")) return@repeat; Thread.sleep(50); idle(50) }
         if (name != null) save(name)
         assertWithMessage("something is focused on ${name ?: route}: $focusLog").that(focusLog.last()).contains("true")
     }
 
     private fun show(light: Boolean, content: @Composable () -> Unit) {
+        close()
         focusLog.clear()
         // The default is a frame every millisecond, which makes an endless animation take minutes.
         ShadowChoreographer.setPaused(true)
         ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java)
-        activity = controller.get()
+        val built = Robolectric.buildActivity(ComponentActivity::class.java)
+        controller = built
         activity.setTheme(android.R.style.Theme_Material_NoActionBar_Fullscreen)
-        controller.setup()
+        built.setup()
         val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(amoled = false)
         val theme = ThemeUiState(
             darkColorScheme = dark, lightColorScheme = Md3SchemeBuilder.buildMonochromeLightScheme(),
@@ -292,7 +352,7 @@ class TvScreenshotTest {
         )
         activity.setContent {
             LastWaveTheme(theme) {
-                MaterialTheme(MaterialTheme.colorScheme, MaterialTheme.shapes, tvTypography()) {
+                MaterialTheme(tvColors(MaterialTheme.colorScheme), MaterialTheme.shapes, tvTypography()) {
                     val input = LocalInputModeManager.current
                     Surface(Modifier.fillMaxSize().onFocusChanged { focusLog += "${android.os.SystemClock.uptimeMillis()} ${it.hasFocus} ${input.inputMode}" }, color = MaterialTheme.colorScheme.background, content = content)
                 }
@@ -304,7 +364,7 @@ class TvScreenshotTest {
     /** The controls hide after a real delay, then fade on the test's clock. */
     private fun ambient(name: String) {
         repeat(65) { Thread.sleep(100); idle(20) }
-        idle(1_500)
+        idle(4_000)
         save(name)
     }
 

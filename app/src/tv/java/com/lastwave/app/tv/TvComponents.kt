@@ -1,5 +1,9 @@
 package com.lastwave.app.tv
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import androidx.activity.compose.BackHandler
 import kotlin.math.sin
 import kotlin.math.cos
 import kotlin.math.PI
@@ -77,8 +81,29 @@ internal class TvFocusMemory {
 
 internal val LocalTvFocusMemory = staticCompositionLocalOf { TvFocusMemory() }
 
-/** True once the viewer has moved to the side menu, so a loading page must not take the focus back. */
-internal val LocalTvMenuInUse = staticCompositionLocalOf { { false } }
+/** What a page and the side menu need to know about each other. */
+internal class TvMenuState {
+    var focused by mutableStateOf(false)
+    var reached by mutableStateOf(false)
+
+    /** The viewer is in the menu, so a loading page must not take the focus back. */
+    val inUse: Boolean get() = focused && reached
+
+    /** A page the menu itself opens. Back there goes to the menu; elsewhere it goes to the page before. */
+    var onMenuPage by mutableStateOf(false)
+
+    /** The newest page. One that is still fading out no longer asks for the focus. */
+    var page: Any? = null
+
+    val selected = FocusRequester()
+
+    fun open() {
+        reached = true
+        selected.requestFocus()
+    }
+}
+
+internal val LocalTvMenu = staticCompositionLocalOf { TvMenuState() }
 
 /** The song in the player, so lists can mark it. */
 internal val LocalTvPlaying = compositionLocalOf<PlayableTrack?> { null }
@@ -107,14 +132,26 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     var lastFocused by rememberSaveable { mutableStateOf<String?>(null) }
     val memory = remember { TvFocusMemory().apply { this.lastFocused = lastFocused } }
     val fallback = remember { FocusRequester() }
-    val menuInUse = LocalTvMenuInUse.current
+    val menu = LocalTvMenu.current
+    val context = LocalContext.current
+    val page = remember { Any() }
     var hasFocus by remember { mutableStateOf(false) }
+    // Declared before the page, so a page's own Back handling comes first.
+    BackHandler(menu.onMenuPage || menu.inUse) {
+        when {
+            !menu.inUse -> menu.open()
+            // The music keeps playing, as it does with the Home key.
+            menu.onMenuPage -> context.findActivity()?.moveTaskToBack(true)
+            else -> menu.reached = false
+        }
+    }
     LaunchedEffect(memory.lastFocused) { lastFocused = memory.lastFocused }
-    LaunchedEffect(hasFocus) {
+    LaunchedEffect(Unit) { menu.page = page }
+    LaunchedEffect(hasFocus, menu.inUse) {
         withFrameNanos { }
         // A page that is still loading has nothing to focus yet, and a row that reloads can lose it.
         var tries = 0
-        while (!hasFocus && !menuInUse()) {
+        while (!hasFocus && !menu.inUse && menu.page === page) {
             fallback.requestFocus()
             // Usually only the first layout is missing, so the next frames come first.
             if (tries++ < 10) withFrameNanos { } else delay(150)
@@ -126,6 +163,8 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     }
 }
 
+private tailrec fun Context.findActivity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.findActivity()
+
 /** The one focusable surface every TV control is built from. Holding OK, or Menu, calls [onHold]. */
 @Composable
 internal fun TvAction(
@@ -134,11 +173,11 @@ internal fun TvAction(
     modifier: Modifier = Modifier,
     onHold: (() -> Unit)? = null,
     shape: Shape = RoundedCornerShape(16.dp),
-    focusScale: Float = 1.04f,
+    focusScale: Float = 1.05f,
     color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     contentColor: Color = MaterialTheme.colorScheme.onSurface,
-    focusedColor: Color = MaterialTheme.colorScheme.primary,
-    focusedContentColor: Color = MaterialTheme.colorScheme.onPrimary,
+    focusedColor: Color = MaterialTheme.colorScheme.onSurface,
+    focusedContentColor: Color = MaterialTheme.colorScheme.surface,
     focusedBorder: Color? = null,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
@@ -150,16 +189,27 @@ internal fun TvAction(
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
     // Read only while drawing, so a moving focus does not rebuild the buttons on every frame.
-    val scale = animateFloatAsState(if (focused) focusScale else 1f, tween(140), label = "tvFocus")
+    val lift = animateFloatAsState(if (focused) 1f else 0f, tween(140), label = "tvFocus")
+    val menu = LocalTvMenu.current
     LaunchedEffect(focusIdentity) {
-        if (!inDialog) {
+        if (!inDialog && !menu.inUse) {
             if (focused) memory.lastFocused = focusIdentity
             else if (memory.lastFocused == focusIdentity) requester.requestFocus()
         }
     }
     Surface(
         modifier = modifier
-            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .graphicsLayer {
+                scaleX = 1f + (focusScale - 1f) * lift.value
+                scaleY = scaleX
+                // A soft glow. Only under a solid fill: it would show through a see-through one.
+                if (focusedColor.alpha == 1f) {
+                    shadowElevation = 16.dp.toPx() * lift.value
+                    this.shape = shape
+                    ambientShadowColor = focusedColor
+                    spotShadowColor = focusedColor
+                }
+            }
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused
@@ -233,7 +283,7 @@ internal fun TvIconButton(
     val colors = MaterialTheme.colorScheme
     TvAction(
         label, onClick, modifier.size(size).semantics { contentDescription = label },
-        shape = CircleShape, focusScale = 1.12f,
+        shape = CircleShape, focusScale = 1.06f,
         color = if (filled) colors.surfaceContainerHighest else Color.Transparent,
         contentColor = if (selected) colors.primary else colors.onSurface,
     ) {
@@ -245,12 +295,12 @@ internal fun TvIconButton(
 
 /** A setting: a real switch when [value] is On or Off, otherwise the current value and an arrow. */
 @Composable
-internal fun TvSettingRow(title: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun TvSettingRow(title: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier, onHold: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     TvAction(
-        title, onClick, modifier.fillMaxWidth().heightIn(min = 60.dp), focusScale = 1.015f,
+        title, onClick, modifier.fillMaxWidth().heightIn(min = 60.dp), onHold, focusScale = 1.015f,
         color = colors.surfaceContainerLow, focusedColor = colors.surfaceContainerHighest,
-        focusedContentColor = colors.onSurface, focusedBorder = colors.primary,
+        focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
     ) {
         Row(
             Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -261,7 +311,7 @@ internal fun TvSettingRow(title: String, value: String, onClick: () -> Unit, mod
             if (value == enabled(true) || value == enabled(false)) {
                 Switch(checked = value == enabled(true), onCheckedChange = null)
             } else {
-                Text(value, style = MaterialTheme.typography.bodyLarge, color = colors.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(value, style = MaterialTheme.typography.bodyLarge, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = colors.onSurfaceVariant)
             }
         }
@@ -294,10 +344,11 @@ fun TvArtwork(
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
 ) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
     Box(modifier.clip(shape).background(colors.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         Icon(fallbackIcon, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxSize(0.36f))
         if (!url.isNullOrBlank()) AsyncImage(
-            model = ImageRequest.Builder(LocalContext.current).data(url).size(sizePx).crossfade(false).build(),
+            model = remember(url, sizePx, context) { ImageRequest.Builder(context).data(url).size(sizePx).crossfade(160).build() },
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize(),
@@ -363,7 +414,7 @@ fun TvCard(
     val colors = MaterialTheme.colorScheme
     val shape = if (round) CircleShape else RoundedCornerShape(12.dp)
     TvAction(
-        "$title:$subtitle", onClick, modifier.width(152.dp), onHold = onHold, focusScale = 1.07f,
+        "$title:$subtitle", onClick, modifier.width(152.dp), onHold = onHold, focusScale = 1.06f,
         color = Color.Transparent, focusedColor = Color.Transparent, focusedContentColor = colors.onSurface,
     ) { focused ->
         Column(
@@ -373,13 +424,13 @@ fun TvCard(
             TvArtwork(
                 artworkUrl,
                 Modifier.fillMaxWidth().aspectRatio(1f)
-                    .border(3.dp, if (focused) colors.primary else Color.Transparent, shape),
+                    .border(3.dp, if (focused) colors.onSurface else Color.Transparent, shape),
                 shape,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, color = if (focused) colors.primary else colors.onSurface,
+                overflow = TextOverflow.Ellipsis, color = colors.onSurface,
             )
             if (!subtitle.isNullOrBlank()) Text(
                 subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
@@ -411,7 +462,7 @@ fun TvTrackRow(
         TvAction(
             "$title:$subtitle", onClick, Modifier.weight(1f).heightIn(min = 64.dp), onHold = hold, focusScale = 1.015f,
             color = Color.Transparent, focusedColor = colors.surfaceContainerHighest,
-            focusedContentColor = colors.onSurface, focusedBorder = colors.primary,
+            focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
         ) { focused ->
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(8.dp), sizePx = 128)

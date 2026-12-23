@@ -150,12 +150,11 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
         chips = state.homeChips,
         selectedChip = state.selectedChip.takeIf { state.isChipActive },
         status = when {
-            loading && orderedRows.isEmpty() -> "Loading music…"
-            state.isLoadingMore -> "Loading more…"
             !loading && !feed.hasContent && orderedRows.isEmpty() -> "No music yet. Search for a song or connect your account in Settings."
             else -> null
         },
         error = state.error,
+        loading = (loading && orderedRows.isEmpty()) || state.isLoadingMore,
         onChip = { viewModel.onHomeChipSelected(it) },
         onRadio = { play { viewModel.playInfiniteRadio() } },
         onRefresh = { viewModel.refresh() },

@@ -210,7 +210,7 @@ private fun TvPlayerTitles(state: MusicPlayerState, notice: String?, large: Bool
         }
         Text(
             status, style = type.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            color = if (state.error != null) colors.error else colors.primary,
+            color = if (state.error != null) colors.error else colors.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp).border(1.dp, colors.outlineVariant, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }
@@ -306,7 +306,7 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, onSeek: (Long)
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text(tvTime(seconds), style = MaterialTheme.typography.labelSmall, color = if (focused) colors.primary else colors.onSurfaceVariant)
+        Text(tvTime(seconds), style = MaterialTheme.typography.labelSmall, color = if (focused) colors.onSurface else colors.onSurfaceVariant)
         Canvas(Modifier.weight(1f).height(18.dp)) {
             val position = target ?: current.value.positionMs
             val bar = (if (focused) 8.dp else 4.dp).toPx()
@@ -314,7 +314,7 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, onSeek: (Long)
             val played = if (duration > 0L) size.width * (position.toFloat() / duration).coerceIn(0f, 1f) else 0f
             drawRoundRect(colors.onSurface.copy(alpha = 0.22f), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
             drawRoundRect(colors.primary, Offset(0f, top), Size(played, bar), CornerRadius(bar / 2))
-            if (focused) drawCircle(colors.primary, 9.dp.toPx(), Offset(played, size.height / 2))
+            if (focused) drawCircle(colors.onSurface, 9.dp.toPx(), Offset(played, size.height / 2))
         }
         Text(tvTime(duration), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
     }

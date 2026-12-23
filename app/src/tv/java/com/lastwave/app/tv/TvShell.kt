@@ -20,7 +20,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -63,32 +62,32 @@ internal fun TvShell(
     selected: String,
     playing: PlayableTrack?,
     showMenu: Boolean,
+    onMenuPage: Boolean,
     onNavigate: (String) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    var reached by remember { mutableStateOf(false) }
-    var focused by remember { mutableStateOf(false) }
-    val open = focused && reached
-    val menuInUse = remember { { focused && reached } }
-    val current = remember { FocusRequester() }
+    val menu = remember { TvMenuState() }
+    SideEffect { menu.onMenuPage = onMenuPage && showMenu }
+    val open = menu.inUse
     val colors = MaterialTheme.colorScheme
     val width = animateDpAsState(if (open) 248.dp else 92.dp, tween(180), label = "tvMenu")
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { if (it.key == Key.DirectionLeft) reached = true; false }) {
-        CompositionLocalProvider(LocalTvMenuInUse provides menuInUse, LocalTvPlaying provides playing) { content() }
+    Box(Modifier.fillMaxSize().onPreviewKeyEvent { if (it.key == Key.DirectionLeft) menu.reached = true; false }) {
+        CompositionLocalProvider(LocalTvMenu provides menu, LocalTvPlaying provides playing) { content() }
         if (!showMenu) return@Box
+        val memory = remember { TvFocusMemory() }
         if (open) Box(
             Modifier.fillMaxHeight().width(420.dp)
                 .background(Brush.horizontalGradient(0f to colors.background, 0.55f to colors.background.copy(alpha = 0.94f), 1f to Color.Transparent)),
         )
-        Column(
+        CompositionLocalProvider(LocalTvMenu provides menu, LocalTvFocusMemory provides memory) { Column(
             Modifier.layout { measurable, limits ->
                 val wide = width.value.roundToPx()
                 val placed = measurable.measure(limits.copy(minWidth = wide, maxWidth = wide))
                 layout(placed.width, placed.height) { placed.place(0, 0) }
             }.fillMaxHeight().padding(start = 24.dp, top = 27.dp, bottom = 27.dp)
-                .onFocusChanged { focused = it.hasFocus; if (!it.hasFocus) reached = false }
-                .onPreviewKeyEvent { reached = true; false }
-                .focusProperties { onEnter = { current.requestFocus() } }
+                .onFocusChanged { menu.focused = it.hasFocus; if (!it.hasFocus) menu.reached = false }
+                .onPreviewKeyEvent { menu.reached = true; false }
+                .focusProperties { onEnter = { menu.selected.requestFocus() } }
                 .focusGroup(),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -100,16 +99,20 @@ internal fun TvShell(
             tvMenu.forEach { item ->
                 if (item.route == Screen.Settings.route) Spacer(Modifier.weight(1f))
                 val here = item.route == selected
-                TvMenuButton(item.label, open, here, { onNavigate(item.route) }, if (here) Modifier.focusRequester(current) else Modifier) {
+                TvMenuButton(item.label, open, here, {
+                    // Letting go of the menu lets the page take the focus.
+                    menu.reached = false
+                    if (!here || !onMenuPage) onNavigate(item.route)
+                }, if (here) Modifier.focusRequester(menu.selected) else Modifier) {
                     Icon(item.icon, contentDescription = null, modifier = Modifier.size(26.dp))
                 }
             }
             if (playing != null) {
-                TvMenuButton(playing.title, open, false, { onNavigate(TV_PLAYER_ROUTE) }, Modifier, "Now playing: ${playing.title}", playing.artist) {
+                TvMenuButton(playing.title, open, false, { menu.reached = false; onNavigate(TV_PLAYER_ROUTE) }, Modifier, "Now playing: ${playing.title}", playing.artist) {
                     TvArtwork(rememberTvCover(playing), Modifier.size(36.dp), RoundedCornerShape(8.dp), sizePx = 128)
                 }
             }
-        }
+        } }
     }
 }
 
@@ -129,7 +132,7 @@ private fun TvMenuButton(
         label, onClick, modifier.fillMaxWidth().height(52.dp).semantics { contentDescription = description },
         shape = RoundedCornerShape(26.dp), focusScale = 1f,
         color = if (selected) colors.primaryContainer else Color.Transparent,
-        contentColor = if (selected) colors.primary else colors.onSurfaceVariant,
+        contentColor = if (selected) colors.onSurface else colors.onSurfaceVariant,
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(52.dp).fillMaxHeight(), contentAlignment = Alignment.Center) { icon() }

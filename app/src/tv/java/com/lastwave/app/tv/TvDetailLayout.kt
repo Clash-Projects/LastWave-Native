@@ -63,7 +63,7 @@ internal fun TvDetailLayout(
                     color = colors.background.copy(alpha = 0f), focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface,
                 ) { Text(about, Modifier.padding(6.dp), style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
-            hint?.let { Text(it, style = type.labelSmall, color = colors.primary, maxLines = 1) }
+            hint?.let { Text(it, style = type.labelSmall, color = colors.onSurfaceVariant, maxLines = 1) }
         }
         LazyColumn(
             Modifier.weight(1f).focusRestorer(), verticalArrangement = Arrangement.spacedBy(2.dp),

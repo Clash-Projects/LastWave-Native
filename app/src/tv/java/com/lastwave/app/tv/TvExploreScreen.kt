@@ -54,7 +54,6 @@ private val tvDestinations = listOf(
 @Composable
 internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val tints = listOf(colors.primary, colors.tertiary, colors.secondary)
     LazyVerticalGrid(
         GridCells.Fixed(4), Modifier.fillMaxSize().focusRestorer(),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -66,10 +65,10 @@ internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
                 place.title, { onNavigate(place.route) }, Modifier.fillMaxWidth().height(128.dp), shape = RoundedCornerShape(20.dp), focusScale = 1.05f,
             ) { focused ->
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
-                    Icon(place.icon, contentDescription = null, Modifier.size(32.dp), tint = if (focused) colors.onPrimary else tints[tvDestinations.indexOf(place) % tints.size])
+                    Icon(place.icon, contentDescription = null, Modifier.size(32.dp), tint = if (focused) colors.surface else colors.onSurface)
                     Spacer(Modifier.weight(1f))
                     Text(place.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(place.detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (focused) colors.onPrimary else colors.onSurfaceVariant)
+                    Text(place.detail, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, color = if (focused) colors.surface else colors.onSurfaceVariant)
                 }
             }
         }

@@ -20,8 +20,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -132,69 +131,71 @@ fun TvLocalMusicScreen(
         viewModel.playTracks(displayed, index, group?.title ?: "Device music", shuffle)
         if (displayed.isNotEmpty()) onNavigate("tv_player")
     }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvHeading(group?.title ?: "Device music")
-        OutlinedTextField(query, { query = it }, label = { Text("Search device music") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
-            if (groupId != null) item { TvButton("All $tab", { groupId = null }) }
-            items(listOf("Songs", "Albums", "Artists", "Folders", "Playlists", "Liked")) { value ->
-                TvButton(value, { tab = value; groupId = null; selection = emptyList() }, selected = tab == value)
-            }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
-            item { TvButton("Play", { play(0) }) }
-            item { TvButton("Shuffle", { play(0, true) }) }
-            item { TvButton(if (autoScan) "Auto scan: on" else "Auto scan: off", {
-                if (autoScan || viewModel.hasAudioPermission()) viewModel.setAutoScanEnabled(!autoScan)
-                else permission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
-            }) }
-            item { TvButton(if (filterNonMusic) "Non-music: hidden" else "Non-music: shown", { viewModel.setFilterNonMusicAudio(!filterNonMusic) }) }
-            item { TvButton("New offline playlist", { rename = false; playlistName = ""; playlistDialog = true }) }
-            if (currentOffline != null) {
-                item { TvButton("Rename playlist", { rename = true; playlistName = currentOffline.name; playlistDialog = true }) }
-                item { TvButton("Delete playlist", { playlistDelete = true }) }
-            }
-        }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(LocalSortMode.entries, key = { it.name }) { mode ->
-                TvButton(mode.name.tvLabel(), {
-                    sort = mode; LocalSortMemory.save(context, sort, ascending)
-                }, selected = sort == mode)
-            }
-            item { TvButton(if (ascending) "Ascending" else "Descending", {
-                ascending = !ascending; LocalSortMemory.save(context, sort, ascending)
-            }) }
-        }
-        if (permissionDenied) TvMessage("Audio permission was denied. You can still add folders with the file picker.")
-        if (selection.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { TvButton("Clear ${selection.size} selected", { selection = emptyList() }) }
-            item { TvButton("Play next", { viewModel.playNext(selectedTracks); selection = emptyList() }) }
-            item { TvButton("Add to queue", { viewModel.addToQueue(selectedTracks); selection = emptyList() }) }
-            item { TvButton("Like selected", { viewModel.setAllOfflineLiked(selectedTracks, true); selection = emptyList() }) }
-            item { TvButton("Add to playlist", { addSelection = true }) }
-            item { TvButton("Remove selected", { removeConfirm = true }) }
-        }
-        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (tab == "Folders" && groupId == null) item(key = "folders") { TvLocalFoldersPanel() }
-            if (state.isLoading) item(key = "loading") { TvMessage("Loading device music…") }
-            if (importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Finished) item(key = "finished") {
-                TvMessage("Device music scan finished.")
-                TvButton("Dismiss", { viewModel.acknowledgeReport(); library.load() })
-            }
-            if (groups.isNotEmpty() && groupId == null) {
-                itemsIndexed(groups.filter { query.isBlank() || it.title.contains(query, true) }, key = { index, item -> "$index:${item.id}" }) { _, item ->
-                    TvTrackRow(item.title, "${item.tracks.size} tracks", item.tracks.firstOrNull()?.artworkUrl, { groupId = item.id })
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item(key = "header") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvHeading(group?.title ?: "Device music")
+                TvTextField(query, { query = it }, "Search device music", icon = Icons.Rounded.Search)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
+                    if (groupId != null) item { TvButton("All $tab", { groupId = null }) }
+                    items(listOf("Songs", "Albums", "Artists", "Folders", "Playlists", "Liked")) { value ->
+                        TvButton(value, { tab = value; groupId = null; selection = emptyList() }, selected = tab == value)
+                    }
                 }
-            } else if (groups.isEmpty() && tab !in listOf("Songs", "Liked") && groupId == null) {
-                item(key = "empty_groups") { TvMessage("No ${tab.lowercase()} yet.") }
-            } else {
-                if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a music folder or enable auto scan.") }
-                itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
-                    val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
-                    TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}${if (track.url in selection) " · Selected" else ""}", track.artworkUrl,
-                        { if (selection.isEmpty()) play(index) else select(track) },
-                        playing = track.url in selection, onHold = { held = track })
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
+                    item { TvButton("Play", { play(0) }) }
+                    item { TvButton("Shuffle", { play(0, true) }) }
+                    item { TvButton(if (autoScan) "Auto scan: on" else "Auto scan: off", {
+                        if (autoScan || viewModel.hasAudioPermission()) viewModel.setAutoScanEnabled(!autoScan)
+                        else permission.launch(if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
+                    }) }
+                    item { TvButton(if (filterNonMusic) "Non-music: hidden" else "Non-music: shown", { viewModel.setFilterNonMusicAudio(!filterNonMusic) }) }
+                    item { TvButton("New offline playlist", { rename = false; playlistName = ""; playlistDialog = true }) }
+                    if (currentOffline != null) {
+                        item { TvButton("Rename playlist", { rename = true; playlistName = currentOffline.name; playlistDialog = true }) }
+                        item { TvButton("Delete playlist", { playlistDelete = true }) }
+                    }
                 }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(LocalSortMode.entries, key = { it.name }) { mode ->
+                        TvButton(mode.name.tvLabel(), {
+                            sort = mode; LocalSortMemory.save(context, sort, ascending)
+                        }, selected = sort == mode)
+                    }
+                    item { TvButton(if (ascending) "Ascending" else "Descending", {
+                        ascending = !ascending; LocalSortMemory.save(context, sort, ascending)
+                    }) }
+                }
+                if (permissionDenied) TvMessage("Audio permission was denied. You can still add folders with the file picker.")
+                if (selection.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    item { TvButton("Clear ${selection.size} selected", { selection = emptyList() }) }
+                    item { TvButton("Play next", { viewModel.playNext(selectedTracks); selection = emptyList() }) }
+                    item { TvButton("Add to queue", { viewModel.addToQueue(selectedTracks); selection = emptyList() }) }
+                    item { TvButton("Like selected", { viewModel.setAllOfflineLiked(selectedTracks, true); selection = emptyList() }) }
+                    item { TvButton("Add to playlist", { addSelection = true }) }
+                    item { TvButton("Remove selected", { removeConfirm = true }) }
+                }
+            }
+        }
+        if (tab == "Folders" && groupId == null) item(key = "folders") { TvLocalFoldersPanel() }
+        if (state.isLoading) item(key = "loading") { TvLoading("Loading device music") }
+        if (importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Finished) item(key = "finished") {
+            TvMessage("Device music scan finished.")
+            TvButton("Dismiss", { viewModel.acknowledgeReport(); library.load() })
+        }
+        if (groups.isNotEmpty() && groupId == null) {
+            itemsIndexed(groups.filter { query.isBlank() || it.title.contains(query, true) }, key = { index, item -> "$index:${item.id}" }) { _, item ->
+                TvTrackRow(item.title, "${item.tracks.size} tracks", item.tracks.firstOrNull()?.artworkUrl, { groupId = item.id })
+            }
+        } else if (groups.isEmpty() && tab !in listOf("Songs", "Liked") && groupId == null) {
+            item(key = "empty_groups") { TvMessage("No ${tab.lowercase()} yet.") }
+        } else {
+            if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a music folder or enable auto scan.") }
+            itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
+                val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
+                TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}${if (track.url in selection) " · Selected" else ""}", track.artworkUrl,
+                    { if (selection.isEmpty()) play(index) else select(track) },
+                    playing = track.url in selection, onHold = { held = track })
             }
         }
     }
@@ -209,7 +210,7 @@ fun TvLocalMusicScreen(
     }
     songOptions?.let { track -> TvTrackActions(track.toPlayableTrack(), { songOptions = null }) }
     if (playlistDialog) TvPlayerDialog(if (rename) "Rename offline playlist" else "New offline playlist", { playlistDialog = false }) {
-        item { OutlinedTextField(playlistName, { playlistName = it }, label = { Text("Playlist name") }, singleLine = true) }
+        item { TvTextField(playlistName, { playlistName = it }, "Playlist name") }
         if (playlistName.isNotBlank()) item { TvButton("Save", {
             if (rename && currentOffline != null) viewModel.renameOfflinePlaylist(currentOffline.id, playlistName)
             else viewModel.createOfflinePlaylist(playlistName, selectedTracks)

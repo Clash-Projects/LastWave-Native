@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -81,7 +80,7 @@ internal fun TvPlayerVideoDialog(
         val failure = video as? SyncedVideoUiState.Error
         val autoHide = rememberTvAutoHide(chrome.isPlaying && failure == null)
         val controlsAlpha by animateFloatAsState(if (autoHide.visible) 1f else 0f, label = "tvVideoControls")
-        Box(Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent(autoHide::onKey)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).tvMediaKeys().onPreviewKeyEvent(autoHide::onKey)) {
             if (failure != null) Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
                 TvMessage(failure.message) { viewModel.retry(shown.title, shown.artist, shown.videoId, shown.durationMs) }
             } else {
@@ -130,12 +129,12 @@ private fun TvPlayerVideoPicker(viewModel: SyncedVideoViewModel, track: Playable
     var link by remember(track) { mutableStateOf("") }
     var invalidLink by remember { mutableStateOf(false) }
     if (picker != VideoPickerUiState.Hidden) TvPlayerDialog("Choose a music video", viewModel::dismissVideoPicker) {
-        item { OutlinedTextField(link, { link = it; invalidLink = false }, singleLine = true, label = { Text("YouTube link or video ID") }, isError = invalidLink, modifier = Modifier.fillMaxWidth()) }
+        item { TvTextField(link, { link = it; invalidLink = false }, "YouTube link or video ID", error = invalidLink) }
         if (link.isNotBlank()) item { TvButton("Use video link", { invalidLink = !viewModel.selectVideoUrl(link) }, Modifier.fillMaxWidth()) }
         item { TvButton("Use automatic match", viewModel::clearVideoOverride, Modifier.fillMaxWidth()) }
         when (val state = picker) {
             VideoPickerUiState.Hidden -> Unit
-            VideoPickerUiState.Loading -> item { Text("Searching for music videos…", style = MaterialTheme.typography.bodyLarge) }
+            VideoPickerUiState.Loading -> item { TvLoading("Searching for music videos") }
             is VideoPickerUiState.Error -> item { TvMessage(state.message) { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) } }
             is VideoPickerUiState.Results -> items(state.candidates, key = { it.videoId }) { candidate ->
                 TvButton("${candidate.title} · ${candidate.channel}", { viewModel.selectVideo(candidate) }, Modifier.fillMaxWidth())

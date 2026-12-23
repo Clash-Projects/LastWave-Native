@@ -13,8 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,7 +64,7 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                 TvButton(label, { section = label }, selected = section == label)
             }
         }
-        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             state.toastMessage?.let { message -> item(key = "native_notice") { TvMessage(message); TvButton("Dismiss", viewModel::dismissToast) } }
             notice?.let { message -> item(key = "notice") { TvMessage(message); TvButton("Dismiss", { notice = null }) } }
             when (section) {
@@ -144,7 +146,7 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
         }
     }
     if (selectChannels) TvPlayerDialog("YouTube channel", { selectChannels = false }) {
-        if (loading) item { TvMessage("Loading channels…") }
+        if (loading) item { TvLoading("Loading channels") }
         itemsIndexed(channels, key = { index, channel -> "$index:${channel.channelId}:${channel.pageId}" }) { _, channel ->
             TvButton(channel.accountName, { viewModel.selectYtChannel(channel); selectChannels = false }, Modifier.fillMaxWidth(), selected = channel.isActive)
         }
@@ -154,12 +156,12 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
 @Composable
 internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: ExternalPlaylistImportViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "title") { TvHeading("Import playlists") }
         item(key = "youtube") { TvButton("YouTube Music or playlist file", { onNavigate(Screen.YouTubeImport.route) }) }
-        item(key = "link") { OutlinedTextField(state.link, viewModel::onLinkChange, label = { Text("Apple Music playlist link") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item(key = "link") { TvTextField(state.link, viewModel::onLinkChange, "Apple Music playlist link") }
         if (!state.isLoading && !state.isImporting && !state.link.contains("spotify", ignoreCase = true)) item(key = "preview") { TvButton("Preview link", viewModel::loadPreview) }
-        if (state.isLoading) item(key = "loading") { TvMessage("Loading playlist…") }
+        if (state.isLoading) item(key = "loading") { TvLoading("Loading playlist") }
         if (state.isImporting) item(key = "importing") { TvMessage(state.progress ?: "Importing playlist…") }
         state.errorMessage?.let { message -> item(key = "error") { TvMessage(message) } }
         state.preview?.let { preview ->
@@ -204,7 +206,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
                 TvButton(stringResource(tab.titleRes), { viewModel.selectTab(tab) }, selected = state.selectedTab == tab)
             }
         }
-        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             state.errorMessage?.let { error -> item(key = "error") { TvMessage(error) } }
             if (state.isImporting || state.isCsvImporting) item(key = "importing") { TvMessage(state.importProgress ?: "Importing…") }
             when (state.selectedTab) {
@@ -219,11 +221,11 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
                     }
                 }
                 ImportTab.SEARCH -> {
-                    item(key = "search_field") { OutlinedTextField(state.query, viewModel::onQueryChange, modifier = Modifier.fillMaxWidth(), label = { Text("Find YouTube playlists") }, singleLine = true) }
+                    item(key = "search_field") { TvTextField(state.query, viewModel::onQueryChange, "Find YouTube playlists", icon = Icons.Rounded.Search, action = ImeAction.Search, onDone = { viewModel.search() }) }
                     item(key = "search") { TvButton("Search", { viewModel.search() }) }
                 }
                 ImportTab.LINK -> {
-                    item(key = "link") { OutlinedTextField(state.directLink, viewModel::onDirectLinkChange, modifier = Modifier.fillMaxWidth(), label = { Text("YouTube Music playlist link") }, singleLine = true) }
+                    item(key = "link") { TvTextField(state.directLink, viewModel::onDirectLinkChange, "YouTube Music playlist link") }
                     item(key = "open_link") { TvButton("Preview playlist", { viewModel.resolveDirectLink() }) }
                 }
                 ImportTab.CSV -> item(key = "file_picker") {
@@ -233,7 +235,7 @@ internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouT
                     })
                 }
             }
-            if (state.isSearching || state.isLoadingLibrary || state.isPreviewLoading) item(key = "loading") { TvMessage("Loading playlists…") }
+            if (state.isSearching || state.isLoadingLibrary || state.isPreviewLoading) item(key = "loading") { TvLoading("Loading playlists") }
             val playlists = when (state.selectedTab) {
                 ImportTab.LIBRARY -> state.libraryPlaylists
                 ImportTab.SEARCH -> state.searchResults

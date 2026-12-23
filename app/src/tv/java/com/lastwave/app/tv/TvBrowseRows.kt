@@ -80,15 +80,14 @@ private fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowSt
 @Composable
 private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
-    val stripes = listOf(colors.primary, colors.tertiary, colors.secondary, colors.error)
     TvAction(
         "${card.title}:${card.subtitle}", card.action, modifier.width(248.dp).height(68.dp), onHold,
         shape = RoundedCornerShape(12.dp), focusScale = 1.05f,
-        focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface, focusedBorder = colors.primary,
+        focusedColor = colors.surfaceContainerHighest, focusedContentColor = colors.onSurface, focusedBorder = colors.onSurface,
     ) {
         Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             if (card.artwork != null) TvArtwork(card.artwork, Modifier.size(68.dp), RoundedCornerShape(0.dp), sizePx = 160)
-            else Box(Modifier.width(6.dp).fillMaxHeight().background(stripes[card.title.hashCode().mod(stripes.size)]))
+            else Box(Modifier.width(6.dp).fillMaxHeight().background(colors.outline))
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(card.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)
                 if (!card.subtitle.isNullOrBlank()) Text(card.subtitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

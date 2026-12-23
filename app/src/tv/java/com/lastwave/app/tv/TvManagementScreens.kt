@@ -13,8 +13,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -118,14 +119,14 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
                 AlbumSortOption.MOST_TRACKS -> list.sortedByDescending { it.tracks.size }
                 AlbumSortOption.RECENT -> list.sortedByDescending { it.tracks.maxOfOrNull { track -> track.downloadedAtMillis } ?: 0L }
             } } }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading(artistName ?: albumKey?.substringBefore('|') ?: "Downloads") }
         item("summary") { Text("${tracks.size} songs · ${Formatter.formatFileSize(context, bytes ?: 0L)}", style = MaterialTheme.typography.titleMedium) }
-        item("search") { OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search downloads") }, singleLine = true) }
+        item("search") { TvTextField(query, { query = it }, "Search downloads", icon = Icons.Rounded.Search) }
         item("options") { ManagementActions("Download options" to { options = !options }, "Storage" to { onNavigate(Screen.Storage.route) }) }
         if (options) {
             item("lyrics") { TvSettingRow("Download lyrics", if (lyrics) "On" else "Off", { viewModel.setDownloadLyrics(!lyrics) }) }
-            item("folder") { OutlinedTextField(folderInput, { folderInput = it }, Modifier.fillMaxWidth(), label = { Text("Music subfolder name") }, singleLine = true) }
+            item("folder") { TvTextField(folderInput, { folderInput = it }, "Music subfolder name") }
             item("location") {
                 Text(viewModel.describeCustomLocation() ?: "Music/$folder")
                 ManagementActions("Save folder name" to { viewModel.setDownloadFolder(folderInput) }, "Choose folder" to {
@@ -197,7 +198,7 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     ManagementStorageEvents(viewModel) { message = it }
     LaunchedEffect(viewModel) { viewModel.refreshCacheUsage() }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading("Storage") }
         item("refresh") { TvButton("Refresh usage", viewModel::refreshCacheUsage) }
         item("cache") { TvMessage("Artwork: ${Formatter.formatFileSize(context, state.artworkCacheBytes)}\nStreamed audio: ${Formatter.formatFileSize(context, state.streamedAudioCacheBytes)}\nDownloads: ${state.downloadCount} songs · ${Formatter.formatFileSize(context, state.downloadBytes)}") }
@@ -225,16 +226,16 @@ internal fun TvModulesScreen(onNavigate: (String) -> Unit, viewModel: ModulesVie
     var message by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.install(uri) }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading("Provider modules") }
         item("prefer") { TvSettingRow("Prefer provider modules", if (prefer) "On" else "Off", { viewModel.setPreferModules(!prefer) }) }
-        if (busy) item("busy") { TvMessage("Working…") }
+        if (busy) item("busy") { TvLoading("Working", TvLoadingShape.LINE) }
         else {
             item("install") { TvButton("Install .lwp module", {
                 runCatching { picker.launch(arrayOf("*/*")) }.onFailure { message = "No file picker is installed on this TV." }
             }) }
             item("addon_title") { TvHeading(if (editingId == null) "Add HTTP addon" else "Edit HTTP addon") }
-            item("url") { OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Addon URL") }, singleLine = true) }
+            item("url") { TvTextField(url, { url = it }, "Addon URL") }
             item("save") { ManagementActions("Save addon" to { viewModel.saveAddon(editingId, url) }, "Clear editor" to { editingId = null; url = "" }) }
         }
         if (addons.isEmpty()) item("no_addons") { TvMessage("No HTTP addons configured.") }
@@ -301,7 +302,7 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     }
     val canControl = state.isHost || state.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
     val modes = listOf(JamProtocolConstants.MODE_COLLABORATIVE, JamProtocolConstants.MODE_HOST_ONLY)
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item("title") { TvHeading(if (state.isConnected) state.roomName.ifBlank { "Jam · ${state.roomCode}" } else "Listen together") }
         state.errorMessage?.let { error -> item("error") { TvMessage(error) } }
         if (!state.isConnected) {
@@ -325,8 +326,8 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                         Text("Your own room", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                item("name") { OutlinedTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, Modifier.fillMaxWidth(), label = { Text("Display name") }, singleLine = true) }
-                item("code") { OutlinedTextField(roomInput, { roomInput = it }, Modifier.fillMaxWidth(), label = { Text("Room code or invite link") }, singleLine = true) }
+                item("name") { TvTextField(state.pendingDisplayName, viewModel::setPendingDisplayName, "Display name") }
+                item("code") { TvTextField(roomInput, { roomInput = it }, "Room code or invite link") }
                 item("join") { TvButton("Join room", {
                     val code = parseJamCode(roomInput)
                     viewModel.setPendingCode(code)
@@ -359,7 +360,7 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                 }
                 "Chat" -> {
                     reply?.let { target -> item("reply") { TvButton("Replying to ${target.userName}: ${target.text} · Cancel", { reply = null }) } }
-                    item("input") { OutlinedTextField(chatInput, { chatInput = it }, Modifier.fillMaxWidth(), label = { Text("Message") }, singleLine = true) }
+                    item("input") { TvTextField(chatInput, { chatInput = it }, "Message") }
                     if (chatInput.isNotBlank()) item("send") { TvButton("Send message", { viewModel.sendChat(chatInput, reply?.id); chatInput = ""; reply = null }) }
                     if (chats.isEmpty()) item("empty_chat") { TvMessage("No messages yet.") }
                     itemsIndexed(chats, key = { index, chat -> "chat:$index:${chat.id}" }) { _, chat ->

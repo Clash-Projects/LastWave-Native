@@ -6,13 +6,19 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,9 +28,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -63,23 +72,27 @@ private fun TvAudioOutputPanel(viewModel: SettingsViewModel, onNavigate: (String
     val correction by autoEq.enabled.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    var choosing by remember { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item { TvHeading("Audio output") }
         // The TV has no AutoEQ editor, but a restored phone backup can bring a correction along.
         if (correction) item { TvSettingRow("AutoEQ from your phone", enabled(true), { autoEq.setEnabled(false) }) }
-        LoudnessMode.entries.forEach { mode -> item {
-            TvButton("Loudness: ${mode.name.tvLabel()}", { viewModel.setLoudnessMode(mode) }, Modifier.fillMaxWidth(), selected = mode == loudness.mode)
-        } }
-        item { TvNumberControl("Loudness preamp", loudness.preampDb.toDouble(), -12.0, 12.0, 0.5, "dB") { viewModel.setLoudnessPreamp(it.toFloat()) } }
-        item { TvButton("Automix and crossfade", { onNavigate("tv_automix") }, Modifier.fillMaxWidth()) }
+        item { TvSettingRow("Loudness", loudness.mode.name.tvLabel(), { choosing = true }) }
+        item { TvSliderRow("Loudness preamp", loudness.preampDb, -12f..12f, 0.5f, "%.1f dB".format(loudness.preampDb)) { viewModel.setLoudnessPreamp(it) } }
+        item { TvSettingRow("Automix and crossfade", "", { onNavigate("tv_automix") }) }
         ui.toastMessage?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
     }
+    if (choosing) TvOptionsDialog("Loudness", LoudnessMode.entries.map { mode ->
+        TvOption(mode.name.tvLabel(), mode == loudness.mode) { viewModel.setLoudnessMode(mode) }
+    }) { choosing = false }
 }
 
 @Composable
 private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     val eq by viewModel.equalizer.collectAsStateWithLifecycle()
     var presetDialog by remember { mutableStateOf<TvEqPresetAction?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    var managing by remember { mutableStateOf<String?>(null) }
     var oldName by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
     var restoreFocus by remember { mutableStateOf(false) }
@@ -94,37 +107,43 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
         }
     }
     val problem = eqPresetNameProblem(name, eq, renaming = oldName.takeIf { presetDialog == TvEqPresetAction.RENAME })
-    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)) {
         item { TvHeading("15-band equalizer") }
         item { TvSettingRow("Equalizer", enabled(eq.enabled), { viewModel.setEqualizerEnabled(!eq.enabled) }, Modifier.focusRequester(toggle)) }
-        item { Text("Active preset: ${eq.presetName}", style = MaterialTheme.typography.titleLarge) }
-        items(EqualizerPresets.ALL, key = { "built:${it.name}" }) { preset ->
-            TvButton(preset.name, { viewModel.applyEqPreset(preset.name) }, Modifier.fillMaxWidth())
+        item { TvSettingRow("Preset", eq.presetName, { picking = true }) }
+        if (eq.userPresets.size < MAX_USER_EQ_PRESETS) item {
+            TvSettingRow("Save this curve as a preset", "", { name = ""; presetDialog = TvEqPresetAction.SAVE })
         }
+        EQ_BAND_FREQS_HZ.forEachIndexed { index, frequency -> item(key = "band:$index") {
+            val gain = eq.gainsDb.getOrElse(index) { 0f }
+            TvSliderRow("${eqBandLabel(frequency)} Hz", gain, -EQ_MAX_GAIN_DB..EQ_MAX_GAIN_DB, 0.5f, "%.1f dB".format(gain)) { viewModel.setEqBandGain(index, it) }
+        } }
+        item { TvSettingRow("Reset to flat", "", { viewModel.applyEqPreset(EqualizerPresets.FLAT.name) }) }
+    }
+    if (picking) TvPlayerDialog("Preset", { picking = false }) {
+        val wide = Modifier.fillMaxWidth()
+        fun pick(preset: String) { viewModel.applyEqPreset(preset); picking = false }
         items(eq.userPresets, key = { "own:${it.name}" }) { preset ->
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TvButton(preset.name, { viewModel.applyEqPreset(preset.name) }, Modifier.fillMaxWidth())
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvButton("Rename", { name = preset.name; oldName = preset.name; presetDialog = TvEqPresetAction.RENAME })
-                    TvButton("Delete", { oldName = preset.name; presetDialog = TvEqPresetAction.DELETE })
+            TvAction(preset.name, { pick(preset.name) }, wide, onHold = { managing = preset.name; picking = false }, shape = RoundedCornerShape(24.dp)) {
+                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(preset.name, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Hold OK to edit", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
-        if (eq.userPresets.size < MAX_USER_EQ_PRESETS) item {
-            TvButton("Save current curve as a preset", { name = ""; presetDialog = TvEqPresetAction.SAVE }, Modifier.fillMaxWidth())
+        items(EqualizerPresets.ALL, key = { "built:${it.name}" }) { preset ->
+            TvButton(preset.name, { pick(preset.name) }, wide, Icons.Rounded.Check.takeIf { preset.name == eq.presetName }, preset.name == eq.presetName)
         }
-        EQ_BAND_FREQS_HZ.forEachIndexed { index, frequency -> item(key = "band:$index") {
-            TvNumberControl("${eqBandLabel(frequency)} Hz", eq.gainsDb.getOrElse(index) { 0f }.toDouble(), -EQ_MAX_GAIN_DB.toDouble(), EQ_MAX_GAIN_DB.toDouble(), 0.5, "dB") {
-                viewModel.setEqBandGain(index, it.toFloat())
-            }
-        } }
-        item { TvButton("Reset to flat", { viewModel.applyEqPreset(EqualizerPresets.FLAT.name) }, Modifier.fillMaxWidth()) }
     }
+    managing?.let { preset -> TvPlayerDialog(preset, { managing = null }) {
+        item { TvButton("Rename", { name = preset; oldName = preset; presetDialog = TvEqPresetAction.RENAME; managing = null }, Modifier.fillMaxWidth()) }
+        item { TvButton("Delete", { oldName = preset; presetDialog = TvEqPresetAction.DELETE; managing = null }, Modifier.fillMaxWidth()) }
+    } }
     presetDialog?.let { action -> TvPlayerDialog(if (action == TvEqPresetAction.DELETE) "Delete equalizer preset?" else "Save equalizer preset", { presetDialog = null }) {
         if (action == TvEqPresetAction.DELETE) {
             item { TvButton("Delete $oldName", { viewModel.deleteEqPreset(oldName); presetDialog = null; restoreFocus = true }, Modifier.fillMaxWidth()) }
         } else {
-            item { OutlinedTextField(name, { name = it }, label = { Text("Preset name") }, singleLine = true, isError = problem != null && name.isNotEmpty(), modifier = Modifier.fillMaxWidth()) }
+            item { TvTextField(name, { name = it }, "Preset name", error = problem != null && name.isNotEmpty()) }
             problem?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
             if (problem == null) item {
                 TvButton("Save preset", {
@@ -135,15 +154,4 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
             }
         }
     } }
-}
-
-@Composable
-private fun TvNumberControl(label: String, value: Double, min: Double, max: Double, step: Double, unit: String, onChange: (Double) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("$label: %.2f $unit".format(value), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TvButton("Decrease $label${if (value <= min) " (minimum)" else ""}", { onChange((value - step).coerceIn(min, max)) })
-            TvButton("Increase $label${if (value >= max) " (maximum)" else ""}", { onChange((value + step).coerceIn(min, max)) })
-        }
-    }
 }

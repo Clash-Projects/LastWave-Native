@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -17,9 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRestorer
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
@@ -68,7 +65,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
     LazyColumn(
         Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item("title") { TvHeading("History & top music") }
         item("actions") {
@@ -78,7 +75,7 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                 item { TvButton("Genres", { onNavigate(Screen.Genres.route) }) }
             }
         }
-        if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading listening history…") }
+        if (state.isLoading || state.isRefreshing) item("loading") { TvLoading("Loading listening history") }
         state.error?.let { error -> item("error") { TvMessage(error, viewModel::refresh) } }
         if (!state.isLoading) {
             state.stats?.let { stats -> item("stats") {
@@ -151,11 +148,10 @@ private fun HomeTrack.historyPlayable() = PlayableTrack(name, artist, artworkUrl
 internal fun TvExcludedSongsScreen(viewModel: ExcludedSongsViewModel = hiltViewModel()) {
     val exclusions by viewModel.exclusions.collectAsStateWithLifecycle()
     val dateFormat = remember { DateFormat.getDateInstance(DateFormat.MEDIUM) }
-    val focus = LocalFocusManager.current
     LazyColumn(
         Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(8.dp),
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item("title") { TvHeading("Excluded songs") }
         item("summary") { TvMessage("${exclusions.size} songs hidden from recommendations. Restore a song to allow it again.") }
@@ -164,17 +160,9 @@ internal fun TvExcludedSongsScreen(viewModel: ExcludedSongsViewModel = hiltViewM
             val legacy = exclusion.trackKey.split('|', limit = 2)
             val title = exclusion.trackName.ifBlank { legacy.firstOrNull().orEmpty().historyDisplayName("Unknown song") }
             val artist = exclusion.artistName.ifBlank { legacy.getOrNull(1).orEmpty().historyDisplayName("Unknown artist") }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
-                Text("$artist · Excluded ${dateFormat.format(Date(exclusion.excludedAtMillis))}", style = MaterialTheme.typography.bodyLarge)
-                TvButton("Restore $title", {
-                    // Move before Room removes the focused row, including the final item.
-                    if (!focus.moveFocus(FocusDirection.Down) && !focus.moveFocus(FocusDirection.Up) && !focus.moveFocus(FocusDirection.Left)) {
-                        focus.moveFocus(FocusDirection.Right)
-                    }
-                    viewModel.allowAgain(exclusion.trackKey)
-                })
-            }
+            TvTrackRow(title, "$artist · Excluded ${dateFormat.format(Date(exclusion.excludedAtMillis))} · OK to allow again", null, {
+                viewModel.allowAgain(exclusion.trackKey)
+            })
         }
     }
 }

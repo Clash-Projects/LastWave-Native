@@ -72,14 +72,14 @@ fun TvApp() {
         LocalArtworkCellular provides cellular,
         LocalLiquidGlass provides false,
     ) {
-        MaterialTheme(colorScheme = MaterialTheme.colorScheme, typography = tvTypography(), shapes = MaterialTheme.shapes) {
+        MaterialTheme(colorScheme = tvColors(MaterialTheme.colorScheme), typography = tvTypography(), shapes = MaterialTheme.shapes) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                 val playing by remember(player) { player.chromeState.map { it.current }.distinctUntilChanged() }
                     .collectAsStateWithLifecycle(player.chromeState.value.current)
                 var menuRoute by rememberSaveable { mutableStateOf(Screen.MainShell.route) }
                 LaunchedEffect(route) { tvMenuRoute(route)?.let { menuRoute = it } }
                 val menu = route !in listOf(null, Screen.Splash.route, Screen.Login.route, TV_PLAYER_ROUTE)
-                TvShell(menuRoute, playing, menu, { target ->
+                TvShell(menuRoute, playing, menu, tvMenuRoute(route) != null, { target ->
                     if (target == TV_PLAYER_ROUTE) navigate(target) else nav.navigate(target) {
                         popUpTo(Screen.MainShell.route) { saveState = true }
                         launchSingleTop = true

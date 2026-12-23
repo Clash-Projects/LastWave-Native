@@ -20,9 +20,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -53,7 +51,6 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
         onPauseOrDispose { }
     }
     val message = state.toastMessage ?: when {
-        state.isLoading && state.playlists.isEmpty() -> "Loading library…"
         !state.isLoading && state.playlists.isEmpty() -> "Create or import a playlist to start your library."
         else -> null
     }
@@ -67,6 +64,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
     TvLibraryLayout(
         cards = cards,
         message = message,
+        loading = state.isLoading && state.playlists.isEmpty(),
         actions = listOf(
             TvPageAction("Downloads", Icons.Rounded.Download) { onNavigate(Screen.Downloads.route) },
             TvPageAction("Device music", Icons.Rounded.FolderOpen) { onNavigate("tv_local_music") },
@@ -90,7 +88,7 @@ internal class TvLibraryCard(
 )
 
 @Composable
-internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actions: List<TvPageAction>, sorts: List<TvOption>) {
+internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actions: List<TvPageAction>, sorts: List<TvOption>, loading: Boolean = false) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(152.dp),
         modifier = Modifier.fillMaxSize().focusRestorer(),
@@ -112,6 +110,7 @@ internal fun TvLibraryLayout(cards: List<TvLibraryCard>, message: String?, actio
                     if (cards.isNotEmpty()) Text("Hold OK for options", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 if (message != null) TvMessage(message)
+                if (loading) TvLoading("Loading library", TvLoadingShape.CARDS)
             }
         }
         items(cards, key = { it.id }) { card ->
@@ -159,27 +158,18 @@ internal fun TvPlaylistDialogs(viewModel: PlaylistViewModel) {
             ?: state.detailPlaylist?.takeIf { it.id == renameId }?.title.orEmpty()
         var title by remember(state.createDialogVisible, renameId) { mutableStateOf(if (renameId == null) "" else initialTitle) }
         val dismiss = { if (renameId == null) viewModel.dismissCreateDialog() else viewModel.dismissRename() }
-        AlertDialog(
-            onDismissRequest = dismiss,
-            title = { TvHeading(if (renameId == null) "New playlist" else "Rename playlist") },
-            text = { OutlinedTextField(title, { title = it }, label = { Text("Playlist name") }, singleLine = true) },
-            confirmButton = {
-                TvButton("Save", {
-                    if (title.isNotBlank()) {
-                        if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title)
-                    }
-                })
-            },
-            dismissButton = { TvButton("Cancel", dismiss) },
-        )
+        TvPlayerDialog(if (renameId == null) "New playlist" else "Rename playlist", dismiss) {
+            item { TvTextField(title, { title = it }, "Playlist name") }
+            if (title.isNotBlank()) item {
+                TvButton("Save", { if (renameId == null) viewModel.createCustomPlaylist(title) else viewModel.renamePlaylist(title) }, Modifier.fillMaxWidth())
+            }
+        }
     }
     if (state.deleteConfirmForPlaylistId != null) {
-        AlertDialog(
-            onDismissRequest = viewModel::dismissDeleteConfirm,
-            title = { TvHeading("Delete playlist?") },
-            text = { Text("This removes the playlist from your library.") },
-            confirmButton = { TvButton("Delete", viewModel::confirmDelete) },
-            dismissButton = { TvButton("Cancel", viewModel::dismissDeleteConfirm) },
-        )
+        TvPlayerDialog("Delete playlist?", viewModel::dismissDeleteConfirm) {
+            item { Text("This removes the playlist from your library.", style = MaterialTheme.typography.bodyLarge) }
+            item { TvButton("Keep it", viewModel::dismissDeleteConfirm, Modifier.fillMaxWidth()) }
+            item { TvButton("Delete playlist", viewModel::confirmDelete, Modifier.fillMaxWidth()) }
+        }
     }
 }

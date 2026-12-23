@@ -31,7 +31,7 @@ fun TvArtistDetailScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(artistName, browseId) { viewModel.loadArtist(artistName, browseId) }
     when (val current = state) {
-        ArtistUiState.Loading -> Box(Modifier.tvPage()) { TvMessage("Loading artist…") }
+        ArtistUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading artist", TvLoadingShape.DETAIL) }
         is ArtistUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.loadArtist(artistName, browseId) } }
         is ArtistUiState.Success -> {
             val artist = current.data
@@ -89,7 +89,7 @@ fun TvAlbumDetailScreen(
     val saveState by viewModel.saveUiState.collectAsStateWithLifecycle()
     LaunchedEffect(albumTitle, artistName, browseId) { viewModel.loadAlbum(albumTitle, artistName, browseId) }
     when (val current = state) {
-        AlbumUiState.Loading -> Box(Modifier.tvPage()) { TvMessage("Loading album…") }
+        AlbumUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading album", TvLoadingShape.DETAIL) }
         is AlbumUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.loadAlbum(albumTitle, artistName, browseId) } }
         is AlbumUiState.Success -> {
             val album = current.data

@@ -38,7 +38,7 @@ internal fun TvPlayerTrackDetailsDialog(
     TvPlayerDialog("Audio details and metadata", onDismiss) {
         val details = specs
         if (details == null || details.title != track.title || details.artist != track.artist) {
-            item { TvMessage("Resolving track details…") }
+            item { TvLoading("Resolving track details") }
         } else {
             val rows = listOfNotNull(
                 "Title" to details.title,
@@ -72,7 +72,7 @@ private fun TvTrackDetailRow(label: String, value: String) {
     var focused by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }
-            .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
+            .border(2.dp, if (focused) MaterialTheme.colorScheme.onSurface else Color.Transparent, RoundedCornerShape(12.dp))
             .focusable().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
