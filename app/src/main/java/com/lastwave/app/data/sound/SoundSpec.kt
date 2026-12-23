@@ -12,8 +12,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.floatOrNull
-import kotlin.math.exp
-import kotlin.math.ln
 import kotlin.math.roundToInt
 
 /** The message is for the maker: it says which part of the module is wrong. */
@@ -23,40 +21,22 @@ class InvalidSound(message: String) : Exception(message)
 class SoundOption(val label: String, val number: Float? = null, val text: String? = null)
 
 /**
- * Something the listener can set. The engine only sees where it stands between
- * [min] and [max], 0..1. A choice stands at the number of its option, a switch at 0 or 1.
+ * A value the maker names once and uses in many places. It always plays at [default]: the listener only turns a module on or off.
+ * The engine sees where it stands between [min] and [max], 0..1. A choice stands at the number of its option, a switch at 0 or 1.
  */
 data class SoundControl(
     val id: String,
-    val label: String,
     val min: Float,
     val max: Float,
     val default: Float,
-    val unit: String? = null,
     val options: List<SoundOption> = emptyList(),
     val isSwitch: Boolean = false,
-    /** The slider covers each doubling evenly, as ears do. */
-    val isLog: Boolean = false,
-    val step: Float = 0f,
-    val group: String? = null,
-    val about: String? = null,
 ) {
     fun position(value: Float): Float = ((value - min) / (max - min)).coerceIn(0f, 1f)
 
     /** What a number outside the engine makes of it. */
-    fun number(value: Float): Float = options.getOrNull(value.roundToInt())?.number ?: value
-
-    /** Where the slider stands, 0..1. */
-    fun along(value: Float): Float = if (isLog) (ln(value.coerceIn(min, max) / min) / ln(max / min)).coerceIn(0f, 1f) else position(value)
-
-    fun valueAt(along: Float): Float {
-        val value = if (isLog) min * exp(along * ln(max / min)) else min + along * (max - min)
-        return (if (step > 0f) min + ((value - min) / step).roundToInt() * step else value).coerceIn(min, max)
-    }
+    val number: Float get() = options.getOrNull(default.roundToInt())?.number ?: default
 }
-
-/** Every control's value, by id. */
-class SoundPreset(val name: String, val values: Map<String, Float>)
 
 /** A sound module. [program] is what the native engine plays, see SoundProgram::decode in SoundGraph.cpp. */
 class SoundSpec(
@@ -69,7 +49,6 @@ class SoundSpec(
     val controls: List<SoundControl>,
     val program: FloatArray,
     val transitions: SoundTransitions = SoundTransitions(),
-    val presets: List<SoundPreset> = emptyList(),
     /** The name of its picture inside the package. */
     val logo: String? = null,
 )
@@ -91,7 +70,6 @@ object SoundParser {
     private const val MOVER_PARAMS = 6
     private const val MAX_POINTS = 64
     private const val MAX_OPTIONS = 12
-    private const val MAX_PRESETS = 16
 
     private class Setting(val name: String, val default: Float, val choices: List<String>? = null)
     private class Kind(val name: String, vararg val settings: Setting)
@@ -170,17 +148,13 @@ object SoundParser {
             controls = controls,
             program = Compiler(controls, root).compile(),
             transitions = transitions(root, controls),
-            presets = presets(root, controls),
             logo = root["logo"]?.let { root.string("logo")?.takeIf(LOGO::matches) ?: throw InvalidSound("logo must name a .png, .webp or .jpg next to $MANIFEST") },
         )
     }
 
-    private val CONTROL_KEYS = setOf("id", "label", "type", "min", "max", "default", "unit", "options", "scale", "step", "group", "about")
-
     private fun control(o: JsonObject): SoundControl {
         val id = o.string("id")?.takeIf(ID::matches) ?: throw InvalidSound("a control has no usable id")
         val where = "control $id"
-        o.keys.firstOrNull { it !in CONTROL_KEYS }?.let { throw InvalidSound("$where: there is no setting $it") }
         val type = if ("type" in o) o.string("type") else "slider"
         if (type !in listOf("slider", "switch", "choice")) throw InvalidSound("$where: type is one of slider, switch, choice")
         val options = objectsOrNames(o["options"], where)
@@ -190,25 +164,13 @@ object SoundParser {
         val min = if (slider) o.float("min") ?: 0f else 0f
         val max = if (slider) o.float("max") ?: 1f else if (type == "switch") 1f else options.size - 1f
         if (max <= min) throw InvalidSound("$where: max must be above min")
-        val log = when (o["scale"]?.let { o.string("scale") }) {
-            null -> if ("scale" in o) throw InvalidSound("$where: scale is linear or log") else false
-            "linear" -> false
-            "log" -> if (min > 0f) true else throw InvalidSound("$where: a log scale needs a min above 0")
-            else -> throw InvalidSound("$where: scale is linear or log")
-        }
         val control = SoundControl(
             id = id,
-            label = o.string("label")?.take(32) ?: id,
             min = min,
             max = max,
             default = min,
-            unit = o.string("unit")?.take(12),
             options = options,
             isSwitch = type == "switch",
-            isLog = log,
-            step = o.float("step")?.coerceAtLeast(0f) ?: 0f,
-            group = o.string("group")?.trim()?.take(32)?.ifEmpty { null },
-            about = o.string("about")?.trim()?.take(160)?.ifEmpty { null },
         )
         return o["default"]?.let { control.copy(default = control.read(it, "$where: default")) } ?: control
     }
@@ -243,18 +205,6 @@ object SoundParser {
                 else -> "$where must be a number"
             },
         )
-    }
-
-    private fun presets(root: JsonObject, controls: List<SoundControl>): List<SoundPreset> {
-        val presets = objects(root["presets"], "presets").map { o ->
-            val name = o.string("name")?.trim()?.take(24)?.ifEmpty { null } ?: throw InvalidSound("a preset has no name")
-            val values = o["values"] as? JsonObject ?: throw InvalidSound("preset $name has no values")
-            values.keys.firstOrNull { key -> controls.none { it.id == key } }?.let { throw InvalidSound("preset $name: there is no control $it") }
-            SoundPreset(name, controls.associate { it.id to (values[it.id]?.let { value -> it.read(value, "preset $name: ${it.id}") } ?: it.default) })
-        }
-        if (presets.size > MAX_PRESETS) throw InvalidSound("there are more than $MAX_PRESETS presets")
-        if (presets.distinctBy { it.name }.size < presets.size) throw InvalidSound("two presets have the same name")
-        return presets
     }
 
     private fun transitions(root: JsonObject, controls: List<SoundControl>): SoundTransitions {

@@ -40,57 +40,40 @@ class SoundParserTest {
             listOf(1f, 0f) + fixed(2f) + fixed(0.1f) + zero + zero + zero + zero + 0f + 0f +
             0.5f
         assertArrayEquals(expected.toFloatArray(), spec.program, 1e-6f)
-        assertEquals("Room", spec.controls.single().label)
     }
 
     @Test
     fun `a module can change how songs meet, but not switch it on`() {
         val spec = SoundParser.parse(
-            """{ "id": "club", "name": "Club", "controls": [{ "id": "len", "min": 2, "max": 40, "default": 6 }],
+            """{ "id": "club", "name": "Club", "controls": [{ "id": "len", "min": 2, "max": 40, "default": 30 }],
                 "crossfade": { "seconds": "${'$'}len", "curve": "dip" }, "automix": { "seconds": 20, "bassSwap": false } }""",
         )
-        val sound = ActiveSound(spec, mapOf("len" to 30f, "old" to 1f))
-        assertEquals(12_000L, spec.transitions.crossfadeMs(sound.values))
-        assertEquals(CrossfadeShape.DIP, spec.transitions.crossfadeShape(sound.values))
+        assertEquals(12_000L, spec.transitions.crossfadeMs)
+        assertEquals(CrossfadeShape.DIP, spec.transitions.crossfadeShape)
         val chosen = AutoMixSettings(autoMixEnabled = false, targetDurationSeconds = 14)
-        val mixed = spec.transitions.applyTo(chosen, sound.values)
+        val mixed = spec.transitions.applyTo(chosen)
         assertEquals(chosen.copy(durationMode = TransitionDurationMode.MANUAL, targetDurationSeconds = 20, spectralFilterSweepsEnabled = false), mixed)
-        assertEquals(chosen, module("""{ "type": "gain" }""").transitions.applyTo(chosen, emptyMap()))
-        assertEquals(null, module("""{ "type": "gain" }""").transitions.crossfadeMs(emptyMap()))
+        assertEquals(chosen, module("""{ "type": "gain" }""").transitions.applyTo(chosen))
+        assertEquals(null, module("""{ "type": "gain" }""").transitions.crossfadeMs)
         assertThrows(InvalidSound::class.java) { SoundParser.parse("""{ "id": "x", "name": "X", "crossfade": { "curve": "steep" } }""") }
         assertThrows(InvalidSound::class.java) { SoundParser.parse("""{ "id": "x", "name": "X", "automix": { "enabled": true } }""") }
     }
 
     @Test
-    fun `controls keep the listener's values within range`() {
-        val spec = module("""{ "type": "gain", "level": "${'$'}x" }""", controls = """{ "id": "x", "min": 0, "max": 2, "default": 1 }""")
-        assertEquals(0.5f, spec.program.last(), 0f)
-        assertEquals(1f, ActiveSound(spec, SoundModules.decodeValues("x=9;y;z=NaN")).program().last(), 0f)
-        assertEquals(0.25f, ActiveSound(spec).with(mapOf("x" to 0.5f)).program().last(), 0f)
-        assertEquals(mapOf("x" to 0.5f), SoundModules.decodeValues(SoundModules.encodeValues(mapOf("x" to 0.5f))))
-        assertEquals(0.5f, spec.program.last(), 0f)
-    }
-
-    @Test
-    fun `one choice can set many things`() {
+    fun `named values play at what the maker chose`() {
         val spec = SoundParser.parse(
             """{ "id": "pick", "name": "Pick",
                 "controls": [
-                    { "id": "style", "type": "choice", "options": [{ "label": "Soft" }, { "label": "Hard", "value": "clip" }, { "label": "Folded", "value": "fold" }], "default": "Hard" },
-                    { "id": "wide", "type": "switch", "default": true },
-                    { "id": "freq", "min": 100, "max": 10000, "scale": "log", "default": 1000 }
+                    { "id": "curve", "type": "choice", "options": [{ "label": "Smooth", "value": "smooth" }, { "label": "Dip", "value": "dip" }], "default": "Dip" },
+                    { "id": "swap", "type": "switch", "default": false },
+                    { "id": "level", "min": 0, "max": 2, "default": 1 }
                 ],
-                "presets": [{ "name": "Bent", "values": { "style": "Folded", "wide": false } }],
-                "automix": { "bassSwap": "${'$'}wide" },
-                "blocks": [{ "type": "gain" }] }""",
+                "crossfade": { "curve": "${'$'}curve" }, "automix": { "bassSwap": "${'$'}swap" },
+                "blocks": [{ "type": "gain", "level": "${'$'}level" }] }""",
         )
-        val (style, wide, freq) = spec.controls
-        assertEquals(1f, style.default, 0f)
-        assertEquals(1f, wide.default, 0f)
-        assertEquals(0.5f, freq.along(freq.default), 1e-5f)
-        assertEquals(1000f, freq.valueAt(0.5f), 0.1f)
-        assertEquals(mapOf("style" to 2f, "wide" to 0f, "freq" to 1000f), spec.presets.single().values)
-        assertEquals(false, spec.transitions.applyTo(AutoMixSettings(), spec.presets.single().values).spectralFilterSweepsEnabled)
+        assertEquals(listOf(1f, 0f, 0.5f), spec.program.takeLast(3))
+        assertEquals(CrossfadeShape.DIP, spec.transitions.crossfadeShape)
+        assertEquals(false, spec.transitions.applyTo(AutoMixSettings()).spectralFilterSweepsEnabled)
     }
 
     @Test
@@ -174,7 +157,6 @@ class SoundParserTest {
         val choice = """{ "id": "x", "type": "choice", "options": ["A", "B"] }"""
         assertTrue(problem("""{ "type": "gain", "level": { "pick": "${'$'}x", "values": [1] } }""", controls = choice).contains("2 values"))
         assertTrue(problem("""{ "type": "gain" }""", controls = """{ "id": "x", "type": "choice", "options": ["A"] }""").contains("2 to"))
-        assertTrue(problem("""{ "type": "gain" }""", controls = """{ "id": "x", "scale": "log" }""").contains("above 0"))
         assertTrue(problem("""{ "type": "gain" }""", movers = """{ "type": "map" }""").contains("points"))
     }
 }

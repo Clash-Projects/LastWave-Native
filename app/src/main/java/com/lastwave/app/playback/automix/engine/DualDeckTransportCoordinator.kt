@@ -126,7 +126,7 @@ class DualDeckTransportCoordinator @Inject constructor(
     init {
         scope.launch {
             combine(preferences.settings, soundModules.active) { chosen, sound ->
-                sound?.spec?.transitions?.applyTo(chosen, sound.values) ?: chosen
+                sound?.transitions?.applyTo(chosen) ?: chosen
             }.collect { latest ->
                 val changed = latest != settings
                 settings = latest

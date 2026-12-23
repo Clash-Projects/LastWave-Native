@@ -442,11 +442,6 @@ bool AudioEngine::setSoundModule(const SoundProgram& program) {
     return oboeDsp_.soundModule().set(program) && mediaDsp_.soundModule().set(program);
 }
 
-void AudioEngine::setSoundKnob(std::size_t index, float position) {
-    oboeDsp_.soundModule().setKnob(index, position);
-    mediaDsp_.soundModule().setKnob(index, position);
-}
-
 void AudioEngine::setSoundBlend(float leaving, float arriving) {
     oboeDsp_.soundModule().setBlend(leaving, arriving);
     mediaDsp_.soundModule().setBlend(leaving, arriving);

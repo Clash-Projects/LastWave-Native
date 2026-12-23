@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -30,23 +29,6 @@ import java.util.zip.ZipException
 import java.util.zip.ZipFile
 import javax.inject.Inject
 import javax.inject.Singleton
-
-/** The module that is on, with its controls where the listener left them. */
-data class ActiveSound(val spec: SoundSpec, private val saved: Map<String, Float> = emptyMap()) {
-    /** By control id, always within the control's range. */
-    val values: Map<String, Float> = spec.controls.associate { it.id to (saved[it.id] ?: it.default).coerceIn(it.min, it.max) }
-
-    /** As the engine wants them: 0..1, in the order of the controls. */
-    fun positions(): FloatArray = FloatArray(spec.controls.size) { spec.controls[it].run { position(values.getValue(id)) } }
-
-    /** The program starting from the listener's controls instead of the maker's; they are its last numbers. */
-    fun program(): FloatArray = spec.program.copyOf().also { program ->
-        val positions = positions()
-        positions.copyInto(program, program.size - positions.size)
-    }
-
-    fun with(changed: Map<String, Float>) = copy(saved = values + changed)
-}
 
 /** The installed sound modules, from the online list or files the listener added. One is on at a time. */
 @Singleton
@@ -62,8 +44,8 @@ class SoundModules @Inject constructor(
     private val _installed = MutableStateFlow<List<SoundSpec>>(emptyList())
     val installed: StateFlow<List<SoundSpec>> = _installed.asStateFlow()
 
-    private val _active = MutableStateFlow<ActiveSound?>(null)
-    val active: StateFlow<ActiveSound?> = _active.asStateFlow()
+    private val _active = MutableStateFlow<SoundSpec?>(null)
+    val active: StateFlow<SoundSpec?> = _active.asStateFlow()
 
     init {
         applicationScope.launch(Dispatchers.IO) {
@@ -83,11 +65,7 @@ class SoundModules @Inject constructor(
     private fun read(name: String, text: () -> String): SoundSpec? =
         runCatching { SoundParser.parse(text()) }.onFailure { Log.w(TAG, "Sound module $name is not usable", it) }.getOrNull()
 
-    private suspend fun activeOf(id: String): ActiveSound? {
-        val spec = _installed.value.firstOrNull { it.id == id } ?: return null
-        val saved = runCatching { dataStore.data.first()[valuesKey(id)] }.getOrNull().orEmpty()
-        return ActiveSound(spec, decodeValues(saved))
-    }
+    private fun activeOf(id: String): SoundSpec? = _installed.value.firstOrNull { it.id == id }
 
     /** Null turns modules off. */
     suspend fun turnOn(id: String?) {
@@ -101,25 +79,6 @@ class SoundModules @Inject constructor(
         }
     }
 
-    /** Heard at once, but not kept until [saveControls]. */
-    fun setControl(control: String, value: Float) = _active.update { it?.with(mapOf(control to value)) }
-
-    suspend fun use(preset: SoundPreset) {
-        _active.update { it?.with(preset.values) }
-        saveControls()
-    }
-
-    suspend fun saveControls() {
-        val now = _active.value ?: return
-        dataStore.edit { it[valuesKey(now.spec.id)] = encodeValues(now.values) }
-    }
-
-    suspend fun resetControls() {
-        val spec = _active.value?.spec ?: return
-        _active.value = ActiveSound(spec)
-        dataStore.edit { it.remove(valuesKey(spec.id)) }
-    }
-
     /** A `.lwp`, or `sound.json` alone. [refuse] is the engine's own check. Throws [InvalidSound] with the reason, and then nothing has changed. */
     suspend fun import(uri: Uri, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
         val input = context.contentResolver.openInputStream(uri) ?: throw IOException("Cannot open the file")
@@ -129,7 +88,7 @@ class SoundModules @Inject constructor(
 
     suspend fun onlineSounds(): List<OnlineSkin> = online.sounds()
 
-    /** Installs or updates; the listener's controls stay where they are. Fails like [import]. */
+    /** Installs or updates. Fails like [import]. */
     suspend fun install(sound: OnlineSkin, refuse: (SoundSpec) -> String?): SoundSpec = withTemporaryFile { file ->
         if (sound.size > MAX_PACKAGE) throw InvalidSound(TOO_BIG)
         online.download(sound, file)
@@ -162,7 +121,7 @@ class SoundModules @Inject constructor(
             // Only one that came from the list is offered its updates: the listener's own may share its id.
             if (from != null) onlineNote(spec.id).writeText(from.version) else onlineNote(spec.id).delete()
             load()
-            if (_active.value?.spec?.id == spec.id) _active.value = activeOf(spec.id)
+            if (_active.value?.id == spec.id) _active.value = activeOf(spec.id)
             spec
         }
     }
@@ -205,14 +164,13 @@ class SoundModules @Inject constructor(
     suspend fun canUpdate(installed: List<SoundSpec>): Boolean = withContext(Dispatchers.IO) { installed.any { onlineNote(it.id).isFile } }
 
     suspend fun delete(id: String) {
-        if (_active.value?.spec?.id == id) turnOn(null)
+        if (_active.value?.id == id) turnOn(null)
         withContext(Dispatchers.IO) {
             File(folder, "$id.json").delete()
             onlineNote(id).delete()
             logoOf(id).delete()
             load()
         }
-        dataStore.edit { it.remove(valuesKey(id)) }
     }
 
     private fun InputStream.readAtMost(limit: Int): ByteArray {
@@ -233,14 +191,5 @@ class SoundModules @Inject constructor(
         private const val MAX_PACKAGE = 2 * 1024 * 1024
         private const val TOO_BIG = "the file is too big for a sound module"
         private val ACTIVE = stringPreferencesKey("lw_sound_active")
-
-        private fun valuesKey(id: String) = stringPreferencesKey("lw_sound_values_$id")
-
-        internal fun encodeValues(values: Map<String, Float>) = values.entries.joinToString(";") { "${it.key}=${it.value}" }
-
-        internal fun decodeValues(text: String): Map<String, Float> = text.split(';').mapNotNull { pair ->
-            val value = pair.substringAfter('=', "").toFloatOrNull()?.takeIf { it.isFinite() } ?: return@mapNotNull null
-            pair.substringBefore('=') to value
-        }.toMap()
     }
 }

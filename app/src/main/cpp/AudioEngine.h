@@ -85,7 +85,6 @@ public:
     void setReverb(int type, float amount) noexcept;
     /** An empty program is off. */
     bool setSoundModule(const SoundProgram& program);
-    void setSoundKnob(std::size_t index, float position);
     void setSoundBlend(float leaving, float arriving);
     void setSoundSpeaker(bool speaker);
     [[nodiscard]] bool isSoundModuleOverloaded() const noexcept;

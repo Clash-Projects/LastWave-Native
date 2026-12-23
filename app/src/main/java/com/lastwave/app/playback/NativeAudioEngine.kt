@@ -24,8 +24,8 @@ import android.util.Log
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.ReverbSettings
-import com.lastwave.app.data.sound.ActiveSound
 import com.lastwave.app.data.sound.SoundModules
+import com.lastwave.app.data.sound.SoundSpec
 import com.lastwave.app.data.local.SettingsPreferences
 import java.io.Closeable
 import java.nio.ByteBuffer
@@ -181,24 +181,15 @@ class NativeAudioEngine @Inject constructor(
         withHandle(Unit) { nativeSetReverb(it, reverb.type.ordinal, if (reverb.enabled) reverb.amount else 0f) }
     }
 
-    /**
-     * Plays a sound module, or none for null; fades over in C++. When it is
-     * the one already playing only its controls move, smoothed in C++.
-     * Dropped while [systemFlattened] — external effects own the feed.
-     */
-    fun setSound(sound: ActiveSound?) {
+    /** Plays a sound module, or none for null; fades over in C++. Dropped while [systemFlattened] — external effects own the feed. */
+    fun setSound(sound: SoundSpec?) {
         if (systemFlattened) return
         synchronized(soundLock) {
-            val program = sound?.spec?.program
-            if (program !== playingSound) {
-                playingSound = program
-                val problem = withHandle(null) { nativeSetSoundModule(it, sound?.program()) }
-                if (problem != null) Log.w(TAG, "Sound module ${sound?.spec?.id} was refused: $problem")
-            } else {
-                sound?.positions()?.forEachIndexed { index, position ->
-                    withHandle(Unit) { nativeSetSoundKnob(it, index, position) }
-                }
-            }
+            val program = sound?.program
+            if (program === playingSound) return
+            playingSound = program
+            val problem = withHandle(null) { nativeSetSoundModule(it, program) }
+            if (problem != null) Log.w(TAG, "Sound module ${sound?.id} was refused: $problem")
         }
     }
 
@@ -456,7 +447,6 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeSetEqualizer(handle: Long, enabled: Boolean, gainsDb: FloatArray)
     private external fun nativeSetReverb(handle: Long, type: Int, amount: Float)
     private external fun nativeSetSoundModule(handle: Long, program: FloatArray?): String?
-    private external fun nativeSetSoundKnob(handle: Long, index: Int, position: Float)
     private external fun nativeSetSoundBlend(handle: Long, leaving: Float, arriving: Float)
     private external fun nativeSetSoundSpeaker(handle: Long, speaker: Boolean)
     private external fun nativeSoundProblem(program: FloatArray): String?

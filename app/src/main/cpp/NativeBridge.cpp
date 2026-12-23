@@ -224,18 +224,6 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetSoundModule(
 }
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetSoundKnob(
-    JNIEnv*,
-    jobject,
-    jlong handle,
-    jint index,
-    jfloat position) {
-    if (auto* engine = fromHandle(handle); engine != nullptr && index >= 0) {
-        engine->setSoundKnob(static_cast<std::size_t>(index), position);
-    }
-}
-
-extern "C" JNIEXPORT void JNICALL
 Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetSoundBlend(
     JNIEnv*,
     jobject,

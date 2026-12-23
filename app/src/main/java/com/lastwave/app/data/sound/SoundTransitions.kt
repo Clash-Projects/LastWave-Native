@@ -7,7 +7,7 @@ import kotlin.math.roundToInt
 
 /** A plain number, or one of the module's controls. */
 class SoundNumber(private val fixed: Float, private val control: SoundControl? = null) {
-    fun at(values: Map<String, Float>): Float = control?.let { it.number(values[it.id] ?: it.default) } ?: fixed
+    val value: Float get() = control?.number ?: fixed
 }
 
 /**
@@ -25,15 +25,14 @@ class SoundTransitions(
     private val beatMatch: SoundNumber? = null,
 ) {
     /** The same range as the setting in the app. */
-    fun crossfadeMs(values: Map<String, Float>): Long? = crossfadeSeconds?.let { (it.at(values).coerceIn(1f, 12f) * 1000).toLong() }
+    val crossfadeMs: Long? get() = crossfadeSeconds?.let { (it.value.coerceIn(1f, 12f) * 1000).toLong() }
 
-    fun crossfadeShape(values: Map<String, Float>): CrossfadeShape? =
-        crossfadeShapes.getOrNull(crossfadeCurve?.let { (values[it.id] ?: it.default).roundToInt() } ?: 0)
+    val crossfadeShape: CrossfadeShape? get() = crossfadeShapes.getOrNull(crossfadeCurve?.default?.roundToInt() ?: 0)
 
-    fun applyTo(settings: AutoMixSettings, values: Map<String, Float>): AutoMixSettings = settings.copy(
+    fun applyTo(settings: AutoMixSettings): AutoMixSettings = settings.copy(
         durationMode = if (autoMixSeconds != null) TransitionDurationMode.MANUAL else settings.durationMode,
-        targetDurationSeconds = autoMixSeconds?.at(values)?.roundToInt()?.coerceIn(4, 30) ?: settings.targetDurationSeconds,
-        spectralFilterSweepsEnabled = bassSwap?.let { it.at(values) >= 0.5f } ?: settings.spectralFilterSweepsEnabled,
-        beatMatchEnabled = beatMatch?.let { it.at(values) >= 0.5f } ?: settings.beatMatchEnabled,
+        targetDurationSeconds = autoMixSeconds?.value?.roundToInt()?.coerceIn(4, 30) ?: settings.targetDurationSeconds,
+        spectralFilterSweepsEnabled = bassSwap?.let { it.value >= 0.5f } ?: settings.spectralFilterSweepsEnabled,
+        beatMatchEnabled = beatMatch?.let { it.value >= 0.5f } ?: settings.beatMatchEnabled,
     )
 }

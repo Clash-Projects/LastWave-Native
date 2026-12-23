@@ -546,7 +546,7 @@ class MusicPlayer @Inject constructor(
     internal var crossfadeDurationMs = 5_000L
     /** The listener's length, unless the sound module that is on brings its own. */
     internal val effectiveCrossfadeMs: Long
-        get() = soundModules.active.value?.let { it.spec.transitions.crossfadeMs(it.values) } ?: crossfadeDurationMs
+        get() = soundModules.active.value?.transitions?.crossfadeMs ?: crossfadeDurationMs
     internal val onPhoneSpeaker: Boolean
         get() = autoEqController.currentDevice.value?.key == "speaker"
     /**

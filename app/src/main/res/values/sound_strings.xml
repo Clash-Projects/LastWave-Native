@@ -16,9 +16,6 @@
     <string name="sound_offline">You\'re offline. Connect to see online sound modules.</string>
     <string name="sound_failed">Could not load the online sound modules</string>
     <string name="sound_none">No online sound modules yet</string>
-    <string name="sound_group_open">Show</string>
-    <string name="sound_group_close">Hide</string>
-    <string name="sound_reset">Reset controls</string>
     <string name="sound_bypassed">Not heard right now: Bit-Perfect, exclusive USB or System Audio Effects is on.</string>
     <string name="sound_overloaded">Too heavy for this phone, so it switched itself off. Turn it off and on to try again.</string>
 </resources>
