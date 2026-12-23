@@ -32,6 +32,9 @@ constexpr float kPi = 3.14159265358979323846F;
 constexpr float kRail = 8.0F;
 constexpr float kFadeMs = 50.0F;
 constexpr float kPitchWindowMs = 60.0F;
+// How long sound takes to cross half an average head.
+constexpr float kHeadSeconds = 0.0875F / 343.0F;
+constexpr float kSpaceMs = 1.0F;
 
 struct Range final {
     float low{0.0F};
@@ -59,6 +62,8 @@ constexpr std::array<BlockInfo, static_cast<std::size_t>(SoundBlock::kCount)> kB
     {4, {{{-12.0F, 12.0F}}}},
     {1, {{{0.0F, 1.0F}}}},
     {1, {{{0.0F, 1.0F}, {0.0F, 100.0F}}}},
+    {4, {{{-3600.0F, 3600.0F}, {-90.0F, 90.0F}, {0.3F, 20.0F}, {0.0F, 180.0F}}}},
+    {1, {{{-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}, {-1.0e6F, 1.0e6F}}}},
 }};
 
 bool finite(const SoundParam& param) noexcept {
@@ -82,7 +87,63 @@ double threadSeconds() noexcept {
     return static_cast<double>(now.tv_sec) + static_cast<double>(now.tv_nsec) * 1.0e-9;
 }
 
+/** How many numbers a step takes off the stack; every step but kStore puts one back. */
+int taken(SoundOp op) noexcept {
+    switch (op) {
+        case SoundOp::kNumber:
+        case SoundOp::kLoad:
+        case SoundOp::kRandom:
+            return 0;
+        case SoundOp::kAdd:
+        case SoundOp::kSubtract:
+        case SoundOp::kMultiply:
+        case SoundOp::kDivide:
+        case SoundOp::kMin:
+        case SoundOp::kMax:
+        case SoundOp::kPower:
+        case SoundOp::kModulo:
+        case SoundOp::kLess:
+        case SoundOp::kGreater:
+            return 2;
+        case SoundOp::kChoose:
+            return 3;
+        default:
+            return 1;
+    }
+}
+
 }  // namespace
+
+const char* SoundFormula::problem() const noexcept {
+    if (steps.empty()) return "the formula is empty";
+    if (steps.size() > kMaxSteps) return "the formula is too long";
+    int depth = 0;
+    for (const SoundStep& step : steps) {
+        if (step.op < 0 || step.op >= static_cast<std::int32_t>(SoundOp::kCount)) return "unknown step in the formula";
+        if (!std::isfinite(step.value)) return "a number in the formula is not one";
+        const auto op = static_cast<SoundOp>(step.op);
+        if (op == SoundOp::kLoad || op == SoundOp::kStore) {
+            const auto first = static_cast<float>(op == SoundOp::kStore ? kFirstMemory : 0);
+            if (step.value < first || step.value >= static_cast<float>(kVariables)) return "unknown variable in the formula";
+        }
+        depth -= taken(op);
+        if (depth < 0) return "the formula misses a value";
+        if (op != SoundOp::kStore) ++depth;
+        if (depth > static_cast<int>(kStack)) return "the formula is nested too deeply";
+    }
+    return depth == 1 ? nullptr : "the formula must give one value";
+}
+
+int SoundFormula::cost() const noexcept {
+    int quarters = 0;
+    for (const SoundStep& step : steps) {
+        const auto op = static_cast<SoundOp>(step.op);
+        const bool slow = op == SoundOp::kSin || op == SoundOp::kCos || op == SoundOp::kTanh || op == SoundOp::kExp ||
+            op == SoundOp::kLog || op == SoundOp::kPower || op == SoundOp::kModulo;
+        quarters += slow ? 4 : 1;
+    }
+    return quarters / 4;
+}
 
 bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out) {
     std::size_t at = 0;
@@ -122,6 +183,13 @@ bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out
         node.a = integer();
         node.b = integer();
         params(node.params);
+        const std::int32_t steps = integer();
+        if (steps < 0 || steps > static_cast<std::int32_t>(SoundFormula::kMaxSteps)) return false;
+        node.formula.steps.resize(static_cast<std::size_t>(steps));
+        for (SoundStep& step : node.formula.steps) {
+            step.op = integer();
+            step.value = number();
+        }
     }
     for (SoundMove& mover : program.movers) {
         mover.mover = integer();
@@ -136,7 +204,7 @@ bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out
 
 int SoundProgram::cost() const noexcept {
     int total = 0;
-    for (const SoundNode& node : nodes) total += kBlocks[static_cast<std::size_t>(node.block)].cost;
+    for (const SoundNode& node : nodes) total += kBlocks[static_cast<std::size_t>(node.block)].cost + node.formula.cost();
     return total;
 }
 
@@ -153,6 +221,11 @@ const char* SoundProgram::problem() const noexcept {
         for (const SoundParam& param : node.params) {
             if (!finite(param)) return "a setting is not a number";
             if (param.mover < -1 || param.mover >= static_cast<std::int32_t>(movers.size())) return "unknown mover";
+        }
+        if (node.block == static_cast<std::int32_t>(SoundBlock::kFormula)) {
+            if (const char* wrong = node.formula.problem(); wrong != nullptr) return wrong;
+        } else if (!node.formula.steps.empty()) {
+            return "only a formula block has a formula";
         }
         if (node.block == static_cast<std::int32_t>(SoundBlock::kDelay)) {
             delaySeconds += static_cast<double>(longestDelayMs(node)) * 0.001;
@@ -216,6 +289,9 @@ SoundGraph::SoundGraph(const SoundProgram& program, double sampleRate) : sampleR
                 break;
             case SoundBlock::kPitch:
                 for (Line& line : node.lines) line.allocate(static_cast<double>(kPitchWindowMs) * 0.001 * sampleRate_);
+                break;
+            case SoundBlock::kSpace:
+                for (Line& line : node.lines) line.allocate(static_cast<double>(kSpaceMs) * 0.001 * sampleRate_);
                 break;
             case SoundBlock::kReverb:
                 node.reverb = std::make_unique<Reverb>();
@@ -458,6 +534,12 @@ void SoundGraph::play(Node& node, std::size_t frames) noexcept {
         case SoundBlock::kPitch:
             pitch(node, in, frames);
             break;
+        case SoundBlock::kSpace:
+            space(node, in, frames);
+            break;
+        case SoundBlock::kFormula:
+            formula(node, in, frames);
+            break;
         case SoundBlock::kNoise:
             for (std::size_t side = 0; side < 2; ++side) {
                 for (std::size_t i = 0; i < frames; ++i) out[side][i] = (random() * 2.0F - 1.0F) * glide(0, i);
@@ -638,6 +720,139 @@ void SoundGraph::pitch(Node& node, const Buffer& in, std::size_t frames) noexcep
     }
 }
 
+/**
+ * The song's left and right as two loudspeakers placed around the head. Each
+ * ear hears each of them later and duller the further it is turned away, plus
+ * one echo off the outer ear, whose timing is what tells height.
+ */
+void SoundGraph::space(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    constexpr float kEarEcho = 0.45F;
+    const auto rate = static_cast<float>(sampleRate_);
+    const float up = node.now[1] * kPi / 180.0F;
+    const float distance = node.now[2];
+    const float level = 0.6F * (distance < 1.0F ? 1.5F - 0.5F * distance : 1.0F / distance);
+    const float height = std::sin(up);
+    const float echoFrames = (0.000067F - 0.000022F * height) * rate;
+    const float k = kHeadSeconds * rate;
+    const float pole = (1.0F - k) / (1.0F + k);
+    const float dullCut = 1.0F - std::exp(-2.0F * kPi * std::min(4000.0F, rate * 0.45F) / rate);
+
+    for (auto& side : node.out) side.fill(0.0F);
+    for (std::size_t source = 0; source < 2; ++source) {
+        const float turn = (node.now[0] + node.now[3] * (source == 0 ? -0.5F : 0.5F)) * kPi / 180.0F;
+        const float right = std::cos(up) * std::sin(turn);
+        const float front = std::cos(up) * std::cos(turn);
+        // Behind you and far away both sound duller.
+        const float dullness = std::clamp(std::max(-front * 0.6F, (distance - 1.0F) * 0.04F), 0.0F, 0.8F);
+        // Per source: 0 dulling filter, 1 dullness, 2 level. Per ear from 3: delay, tilt, last in, last out.
+        float* memory = node.state.data() + source * 11;
+        Line& line = node.lines[source];
+        std::array<float, 2> delayTo{};
+        std::array<float, 2> tiltTo{};
+        for (std::size_t ear = 0; ear < 2; ++ear) {
+            const float toward = std::clamp(ear == 0 ? -right : right, -1.0F, 1.0F);
+            const float angle = std::acos(toward);
+            delayTo[ear] = kHeadSeconds * rate * (toward > 0.0F ? 1.0F - toward : 1.0F + angle - kPi * 0.5F);
+            tiltTo[ear] = 1.05F + 0.95F * std::cos(angle * 1.2F);
+        }
+        if (fresh_) {
+            memory[1] = dullness;
+            memory[2] = level;
+            for (std::size_t ear = 0; ear < 2; ++ear) {
+                memory[3 + ear * 4] = delayTo[ear];
+                memory[4 + ear * 4] = tiltTo[ear];
+            }
+        }
+        const float dullFrom = memory[1];
+        const float levelFrom = memory[2];
+        const std::array<float, 2> delayFrom{memory[3], memory[7]};
+        const std::array<float, 2> tiltFrom{memory[4], memory[8]};
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            const float sample = in[source][i];
+            memory[0] += (sample - memory[0]) * dullCut;
+            const float dull = dullFrom + (dullness - dullFrom) * part;
+            line.push((sample + (memory[0] - sample) * dull) * (levelFrom + (level - levelFrom) * part));
+            for (std::size_t ear = 0; ear < 2; ++ear) {
+                const float time = delayFrom[ear] + (delayTo[ear] - delayFrom[ear]) * part;
+                const float tilt = (tiltFrom[ear] + (tiltTo[ear] - tiltFrom[ear]) * part) * k;
+                const float heard = (line.at(time) + line.at(time + echoFrames) * kEarEcho) / (1.0F + kEarEcho);
+                float& lastIn = memory[5 + ear * 4];
+                float& lastOut = memory[6 + ear * 4];
+                const float value = ((1.0F + tilt) * heard + (1.0F - tilt) * lastIn) / (1.0F + k) - pole * lastOut;
+                lastIn = heard;
+                lastOut = value;
+                node.out[ear][i] += value;
+            }
+        }
+        memory[1] = dullness;
+        memory[2] = level;
+        for (std::size_t ear = 0; ear < 2; ++ear) {
+            memory[3 + ear * 4] = delayTo[ear];
+            memory[4 + ear * 4] = tiltTo[ear];
+        }
+    }
+}
+
+void SoundGraph::formula(Node& node, const Buffer& in, std::size_t frames) noexcept {
+    const std::vector<SoundStep>& steps = node.spec.formula.steps;
+    std::array<float, SoundFormula::kVariables> variables{};
+    variables[3] = static_cast<float>(sampleRate_);
+    for (std::size_t side = 0; side < 2; ++side) {
+        float* memory = node.state.data() + side * SoundFormula::kMemory;
+        std::copy_n(memory, SoundFormula::kMemory, variables.begin() + SoundFormula::kFirstMemory);
+        variables[2] = side == 0 ? -1.0F : 1.0F;
+        for (std::size_t i = 0; i < frames; ++i) {
+            variables[0] = in[side][i];
+            variables[1] = in[1 - side][i];
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            for (std::size_t setting = 0; setting < SoundFormula::kSettings; ++setting) {
+                variables[SoundFormula::kFirstSetting + setting] =
+                    node.before[setting] + (node.now[setting] - node.before[setting]) * part;
+            }
+            // problem() has checked that the stack can neither run out nor overflow. One spare slot below it.
+            std::array<float, SoundFormula::kStack + 1> stack{};
+            std::size_t top = 0;
+            for (const SoundStep& step : steps) {
+                float& x = stack[top];
+                switch (static_cast<SoundOp>(step.op)) {
+                    case SoundOp::kNumber: stack[++top] = step.value; break;
+                    case SoundOp::kLoad: stack[++top] = variables[static_cast<std::size_t>(step.value)]; break;
+                    case SoundOp::kStore:
+                        variables[static_cast<std::size_t>(step.value)] = std::isfinite(x) ? std::clamp(x, -1.0e6F, 1.0e6F) : 0.0F;
+                        --top;
+                        break;
+                    case SoundOp::kAdd: --top; stack[top] += x; break;
+                    case SoundOp::kSubtract: --top; stack[top] -= x; break;
+                    case SoundOp::kMultiply: --top; stack[top] *= x; break;
+                    case SoundOp::kDivide: --top; stack[top] = x == 0.0F ? 0.0F : stack[top] / x; break;
+                    case SoundOp::kNegate: x = -x; break;
+                    case SoundOp::kSin: x = std::sin(x); break;
+                    case SoundOp::kCos: x = std::cos(x); break;
+                    case SoundOp::kTanh: x = std::tanh(x); break;
+                    case SoundOp::kExp: x = std::exp(x); break;
+                    case SoundOp::kLog: x = x > 0.0F ? std::log(x) : 0.0F; break;
+                    case SoundOp::kSqrt: x = x > 0.0F ? std::sqrt(x) : 0.0F; break;
+                    case SoundOp::kAbs: x = std::abs(x); break;
+                    case SoundOp::kFloor: x = std::floor(x); break;
+                    case SoundOp::kRound: x = std::round(x); break;
+                    case SoundOp::kMin: --top; stack[top] = std::min(stack[top], x); break;
+                    case SoundOp::kMax: --top; stack[top] = std::max(stack[top], x); break;
+                    case SoundOp::kPower: --top; stack[top] = std::pow(stack[top], x); break;
+                    case SoundOp::kModulo: --top; stack[top] = x == 0.0F ? 0.0F : stack[top] - x * std::floor(stack[top] / x); break;
+                    case SoundOp::kLess: --top; stack[top] = stack[top] < x ? 1.0F : 0.0F; break;
+                    case SoundOp::kGreater: --top; stack[top] = stack[top] > x ? 1.0F : 0.0F; break;
+                    case SoundOp::kChoose: top -= 2; stack[top] = stack[top] != 0.0F ? stack[top + 1] : x; break;
+                    case SoundOp::kRandom:
+                    default: stack[++top] = random(); break;
+                }
+            }
+            node.out[side][i] = stack[top];
+        }
+        std::copy_n(variables.begin() + SoundFormula::kFirstMemory, SoundFormula::kMemory, memory);
+    }
+}
+
 SoundModule::~SoundModule() {
     delete pending_.load(std::memory_order_acquire);
     freeRetired();
@@ -686,6 +901,7 @@ void SoundModule::configure(double sampleRate) {
     wet_ = target_;
     load_ = 0.0F;
     songPower_ = 0.0F;
+    songHeld_ = 0.0F;
     modulePower_ = 0.0F;
     held_ = 1.0F;
 }
@@ -709,6 +925,7 @@ bool SoundModule::beginBlock() noexcept {
             overloaded_.store(false, std::memory_order_relaxed);
             load_ = 0.0F;
             songPower_ = 0.0F;
+            songHeld_ = 0.0F;
             modulePower_ = 0.0F;
             held_ = 1.0F;
         }
@@ -733,10 +950,11 @@ void SoundModule::hold(const SoundGraph::Buffer& in, const SoundGraph::Buffer& o
     const float length = static_cast<float>(frames) / static_cast<float>(sampleRate_);
     song /= count;
     module /= count;
-    // The song's level falls slowly, so echoes may ring on after it stops.
-    songPower_ += (song - songPower_) * std::min(1.0F, length / (song > songPower_ ? 0.05F : 3.0F));
+    songPower_ += (song - songPower_) * std::min(1.0F, length / 0.05F);
+    // Falls slowly, so echoes may ring on after the song stops.
+    songHeld_ = std::max(songPower_, songHeld_ - songHeld_ * std::min(1.0F, length / 3.0F));
     modulePower_ += (module - modulePower_) * std::min(1.0F, length / 0.05F);
-    const float allowed = std::max(songPower_ * 4.0F, 0.01F);
+    const float allowed = std::max(songHeld_ * 4.0F, 0.01F);
     const float wanted = modulePower_ > allowed ? std::sqrt(allowed / modulePower_) : 1.0F;
     held_ += (wanted - held_) * std::min(1.0F, length / (wanted < held_ ? 0.01F : 0.3F));
 }

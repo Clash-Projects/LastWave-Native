@@ -47,7 +47,9 @@ enum class SoundBlock : std::int32_t {
     kPitch = 11,      // semitones
     kNoise = 12,      // level
     kCrackle = 13,    // level, clicks per second
-    kCount = 14,
+    kSpace = 14,      // degrees around you (90 is right), degrees up, distance, degrees between left and right; headphones only
+    kFormula = 15,    // the maker's own maths; its six settings are the formula's a..f
+    kCount = 16,
 };
 
 enum class SoundFilter : std::int32_t { kLowPass, kHighPass, kBandPass, kNotch, kPeak, kLowShelf, kHighShelf };
@@ -61,6 +63,41 @@ enum class SoundMover : std::int32_t {
     kBeat = 4,   // release ms; jumps to 1 on a hit in its source block
     kMath = 5,   // x, y, z: x * y + z
     kCount = 6,
+};
+
+/** One step of a formula, on a small stack. Same rule for the numbers. */
+enum class SoundOp : std::int32_t {
+    kNumber, kLoad, kStore, kAdd, kSubtract, kMultiply, kDivide, kNegate,
+    kSin, kCos, kTanh, kExp, kLog, kSqrt, kAbs, kFloor, kRound,
+    kMin, kMax, kPower, kModulo, kLess, kGreater, kChoose, kRandom,
+    kCount,
+};
+
+struct SoundStep final {
+    std::int32_t op{0};
+    /** The number itself, or which variable to load or store. */
+    float value{0.0F};
+};
+
+/**
+ * A formula runs once per sample for each side and must leave one number, the
+ * new sample. It can reach these variables and nothing else.
+ */
+struct SoundFormula final {
+    static constexpr std::size_t kMaxSteps = 96;
+    static constexpr std::size_t kStack = 16;
+    static constexpr std::size_t kSettings = 6;
+    /** Remembered from one sample to the next, one set per side. The only ones that can be stored. */
+    static constexpr std::size_t kMemory = 8;
+    // in, the other side's in, side (-1 left, 1 right), sample rate, settings, memory
+    static constexpr std::size_t kFirstSetting = 4;
+    static constexpr std::size_t kFirstMemory = kFirstSetting + kSettings;
+    static constexpr std::size_t kVariables = kFirstMemory + kMemory;
+
+    std::vector<SoundStep> steps;
+
+    [[nodiscard]] const char* problem() const noexcept;
+    [[nodiscard]] int cost() const noexcept;
 };
 
 /** A setting: base + depth * mover. */
@@ -80,6 +117,8 @@ struct SoundNode final {
     std::int32_t a{0};
     std::int32_t b{-1};
     std::array<SoundParam, kParams> params{};
+    /** Only for kFormula. */
+    SoundFormula formula;
 };
 
 struct SoundMove final {
@@ -144,7 +183,7 @@ private:
         SoundNode spec;
         std::array<float, SoundNode::kParams> now{};
         std::array<float, SoundNode::kParams> before{};
-        std::array<float, 16> state{};
+        std::array<float, 32> state{};
         std::array<Line, 2> lines{};
         std::unique_ptr<Reverb> reverb;
         Buffer out{};
@@ -169,6 +208,8 @@ private:
     void phaser(Node& node, const Buffer& in, std::size_t frames) noexcept;
     void compressor(Node& node, const Buffer& in, std::size_t frames) noexcept;
     void pitch(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void space(Node& node, const Buffer& in, std::size_t frames) noexcept;
+    void formula(Node& node, const Buffer& in, std::size_t frames) noexcept;
 
     double sampleRate_;
     std::vector<Node> nodes_;
@@ -220,6 +261,7 @@ private:
     float wet_{0.0F};
     float load_{0.0F};
     float songPower_{0.0F};
+    float songHeld_{0.0F};
     float modulePower_{0.0F};
     float held_{1.0F};
 };

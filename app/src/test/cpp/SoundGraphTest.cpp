@@ -146,6 +146,75 @@ void blocks() {
     check(loud < 0.3 && quiet > 0.99, "the compressor only turns down what is loud");
 }
 
+SoundNode formula(std::vector<SoundStep> steps, std::vector<SoundParam> settings = {}) {
+    SoundNode made = node(SoundBlock::kFormula, settings);
+    made.formula.steps = std::move(steps);
+    return made;
+}
+
+SoundStep step(SoundOp op, float value = 0.0F) { return {static_cast<int>(op), value}; }
+
+/** memory = memory + (in - memory) * a; memory: a low-pass, as a maker would write it. */
+std::vector<SoundStep> ownLowPass() {
+    return {step(SoundOp::kLoad, 10), step(SoundOp::kLoad, 0), step(SoundOp::kLoad, 10), step(SoundOp::kSubtract),
+        step(SoundOp::kLoad, 4), step(SoundOp::kMultiply), step(SoundOp::kAdd), step(SoundOp::kStore, 10), step(SoundOp::kLoad, 10)};
+}
+
+void spaceAndFormula() {
+    Side click(4800, 0.0F);
+    click[0] = 0.5F;
+    const auto firstHeard = [](const Side& side) {
+        return std::find_if(side.begin(), side.end(), [](float sample) { return std::abs(sample) > 0.01F; }) - side.begin();
+    };
+    const Side tone = sine(4000.0, kSecond);
+    const auto placed = [](float around, float up, float distance, const Side& song) {
+        SoundProgram program;
+        program.nodes = {node(SoundBlock::kSpace, {{around}, {up}, {distance}, {0.0F}})};
+        return play(program, song, song);
+    };
+    const Sound rightClick = placed(90.0F, 0.0F, 1.0F, click);
+    const auto late = firstHeard(rightClick.left) - firstHeard(rightClick.right);
+    check(late > 24 && late < 40, "from the right, the left ear hears it about 0.65 ms later");
+    const Sound right = placed(90.0F, 0.0F, 1.0F, tone);
+    check(rms(right.right, 0, kSecond) > 3.0 * rms(right.left, 0, kSecond), "and duller");
+    const Sound left = placed(-90.0F, 0.0F, 1.0F, tone);
+    check(std::abs(rms(left.left, 0, kSecond) - rms(right.right, 0, kSecond)) < 1.0e-4, "left mirrors right");
+    const Sound front = placed(0.0F, 0.0F, 1.0F, tone);
+    check(std::abs(rms(front.left, 0, kSecond) - rms(front.right, 0, kSecond)) < 1.0e-5, "in front is even");
+    check(rms(placed(180.0F, 0.0F, 1.0F, tone).left, 0, kSecond) < 0.9 * rms(front.left, 0, kSecond), "behind is duller");
+    check(rms(placed(0.0F, 0.0F, 4.0F, tone).left, 0, kSecond) < 0.3 * rms(front.left, 0, kSecond), "far is quieter");
+    const Side bright = sine(9000.0, kSecond);
+    check(std::abs(rms(placed(0.0F, 90.0F, 1.0F, bright).left, 0, kSecond) / rms(placed(0.0F, -45.0F, 1.0F, bright).left, 0, kSecond) - 1.0) > 0.1,
+        "height changes the highs");
+
+    // 8D: once around per second without a step where the circle closes.
+    SoundProgram circle;
+    circle.movers = {mover(SoundMover::kWave, {{2.0F}, {1.0F}})};
+    circle.nodes = {node(SoundBlock::kSpace, {{0.0F, 0, 360.0F}, {0.0F}, {1.0F}, {60.0F}})};
+    const Side low = sine(200.0, kSecond * 2);
+    const Sound around = play(circle, low, low);
+    float most = 0.0F;
+    for (std::size_t i = 1; i < around.left.size(); ++i) most = std::max(most, std::abs(around.left[i] - around.left[i - 1]));
+    check(most < 0.015F, "a full circle has no click");
+
+    SoundProgram own;
+    own.nodes = {formula(ownLowPass(), {{0.05F}})};
+    check(rms(play(own, bright, low).left, 0, kSecond) < 0.1 * rms(bright, 0, kSecond), "a maker's own filter works");
+    own.nodes = {formula({step(SoundOp::kLoad, 2), step(SoundOp::kNumber, 0), step(SoundOp::kGreater),
+        step(SoundOp::kNumber, 0.5F), step(SoundOp::kLoad, 0), step(SoundOp::kChoose)})};
+    const Sound chosen = play(own, tone, tone);
+    check(chosen.left == tone && chosen.right[100] == 0.5F, "a choice by side");
+
+    const auto refused = [](std::vector<SoundStep> steps) { return formula(std::move(steps)).formula.problem() != nullptr; };
+    check(refused({}), "an empty formula");
+    check(refused({step(SoundOp::kAdd)}), "a formula missing values");
+    check(refused({step(SoundOp::kNumber), step(SoundOp::kNumber)}), "two results");
+    check(refused({step(SoundOp::kLoad, 18)}), "a variable that is not there");
+    check(refused({step(SoundOp::kNumber), step(SoundOp::kStore, 0), step(SoundOp::kNumber)}), "storing over the song");
+    check(refused(std::vector<SoundStep>(17, step(SoundOp::kNumber))), "too deep");
+    check(refused(std::vector<SoundStep>(97, step(SoundOp::kNumber))), "too long");
+}
+
 void movers() {
     // Once around per second: right half of the time, left the other half.
     SoundProgram around;
@@ -205,6 +274,7 @@ void refusals() {
     // One gain block, no movers, one knob.
     std::vector<float> flat{1, 0, 1, 1, 0, -1};
     for (std::size_t i = 0; i < SoundNode::kParams; ++i) flat.insert(flat.end(), {i == 0 ? 0.5F : 1.0F, -1.0F, 0.0F});
+    flat.push_back(0.0F);
     flat.push_back(0.25F);
     SoundProgram read;
     check(SoundProgram::decode(flat.data(), flat.size(), read), "the flat form reads");
@@ -238,6 +308,11 @@ void torture() {
                 param = {dice(-size, size), static_cast<int>(dice(0.0F, 5.99F)), dice(-size, size)};
             }
             if (made.block == static_cast<int>(SoundBlock::kDelay)) made.params[0] = {dice(0.0F, 900.0F), 1, dice(-900.0F, 100.0F)};
+            if (made.block == static_cast<int>(SoundBlock::kFormula)) {
+                made.formula.steps = {step(SoundOp::kLoad, 4), step(SoundOp::kLoad, 10), step(SoundOp::kPower), step(SoundOp::kExp),
+                    step(SoundOp::kLoad, 0), step(SoundOp::kModulo), step(SoundOp::kStore, 10), step(SoundOp::kLoad, 10), step(SoundOp::kLog),
+                    step(SoundOp::kRandom), step(SoundOp::kDivide)};
+            }
             program.nodes.push_back(made);
         }
         check(program.problem() == nullptr, "the torture program is playable");
@@ -323,6 +398,7 @@ void chain() {
 
 int main() {
     blocks();
+    spaceAndFormula();
     movers();
     refusals();
     torture();
