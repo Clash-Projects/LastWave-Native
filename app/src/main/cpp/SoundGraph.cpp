@@ -1206,7 +1206,8 @@ void SoundGraph::chorus(Node& node, const Buffer& in, std::size_t frames) noexce
     for (std::size_t side = 0; side < 2; ++side) {
         for (std::size_t i = 0; i < frames; ++i) node.out[side][i] = 0.0F;
         const auto place = [&](const std::array<float, SoundNode::kParams>& set, float at, std::size_t voice) noexcept {
-            const float turn = at + static_cast<float>(voice) / static_cast<float>(voices) + (side == 0 ? 0.0F : 0.25F * set[4]);
+            // The right side's voices sit between the left's; a whole step further they would be the same ones again.
+            const float turn = at + (static_cast<float>(voice) + (side == 0 ? 0.0F : 0.5F * set[4])) / static_cast<float>(voices);
             return (set[3] + set[2] * (0.5F + 0.5F * std::sin(2.0F * kPi * turn))) * perMs;
         };
         std::array<float, 6> from{};

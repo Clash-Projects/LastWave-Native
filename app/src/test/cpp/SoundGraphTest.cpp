@@ -20,10 +20,13 @@ namespace {
 constexpr int kRate = 48000;
 constexpr std::size_t kSecond = kRate;
 
+int failures = 0;
+
+/** Goes on after a failure, so one run tells everything. */
 void check(bool ok, const char* what) {
     if (ok) return;
     std::fprintf(stderr, "FAILED: %s\n", what);
-    std::exit(1);
+    if (++failures == 40) std::exit(1);
 }
 
 using Side = std::vector<float>;
@@ -568,6 +571,7 @@ int main(int count, char** files) {
     refusals();
     torture();
     chain();
+    if (failures > 0) return 1;
     std::puts("sound modules ok");
     return 0;
 }
