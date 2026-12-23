@@ -1,5 +1,6 @@
 package com.lastwave.app.tv
 
+import org.robolectric.shadows.ShadowChoreographer
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -129,11 +130,9 @@ class TvScreenshotTest {
 
     @Test fun player() {
         player("07-player-lyrics", TvPanel.LYRICS)
-        idle(9_000)
-        save("22-ambient-lyrics")
+        ambient("22-ambient-lyrics")
         player("08-player-cover", null)
-        idle(9_000)
-        save("23-ambient-cover")
+        ambient("23-ambient-cover")
         player("09-player-queue", TvPanel.QUEUE)
         player("10-player-light", TvPanel.LYRICS, light = true)
     }
@@ -276,6 +275,9 @@ class TvScreenshotTest {
 
     private fun show(light: Boolean, content: @Composable () -> Unit) {
         focusLog.clear()
+        // The default is a frame every millisecond, which makes an endless animation take minutes.
+        ShadowChoreographer.setPaused(true)
+        ShadowChoreographer.setFrameDelay(Duration.ofMillis(16))
         val controller = Robolectric.buildActivity(ComponentActivity::class.java)
         activity = controller.get()
         activity.setTheme(android.R.style.Theme_Material_NoActionBar_Fullscreen)
@@ -295,6 +297,13 @@ class TvScreenshotTest {
             }
         }
         idle(1_500)
+    }
+
+    /** The controls hide after a real delay, then fade on the test's clock. */
+    private fun ambient(name: String) {
+        repeat(65) { Thread.sleep(100); idle(20) }
+        idle(1_500)
+        save(name)
     }
 
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))

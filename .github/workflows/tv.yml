@@ -24,6 +24,7 @@ env:
 jobs:
   screens:
     name: TV tests and screenshots
+    timeout-minutes: 15
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: read
