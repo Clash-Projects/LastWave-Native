@@ -57,7 +57,7 @@ internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
     LazyVerticalGrid(
         GridCells.Fixed(4), Modifier.fillMaxSize().focusRestorer(),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
-        contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 40.dp),
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp),
     ) {
         item(key = "title", span = { GridItemSpan(maxLineSpan) }) { TvHeading("Explore") }
         items(tvDestinations, key = { it.route }) { place ->

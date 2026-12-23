@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.LibraryAddCheck
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Shuffle
@@ -29,10 +31,13 @@ fun TvArtistDetailScreen(
     viewModel: ArtistViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(artistName, browseId) { viewModel.loadArtist(artistName, browseId) }
+    LaunchedEffect(artistName, browseId) {
+        // Coming back from an album or the player must not empty the page.
+        if (viewModel.uiState.value !is ArtistUiState.Success) viewModel.loadArtist(artistName, browseId)
+    }
     when (val current = state) {
         ArtistUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading artist", TvLoadingShape.DETAIL) }
-        is ArtistUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.loadArtist(artistName, browseId) } }
+        is ArtistUiState.Error -> TvErrorPage(current.message) { viewModel.loadArtist(artistName, browseId) }
         is ArtistUiState.Success -> {
             val artist = current.data
             TvDetailLayout(
@@ -48,11 +53,8 @@ fun TvArtistDetailScreen(
                 round = true,
             ) {
                 if (artist.topSongs.isNotEmpty()) item(key = "songs") { TvHeading("Top songs") }
-                itemsIndexed(artist.topSongs, key = { index, song -> "song:$index:${song.videoId ?: song.title}" }) { index, song ->
-                    TvTrackRow(song.title, song.artist, song.artworkUrl, {
-                        viewModel.playAll(index)
-                        onNavigate("tv_player")
-                    }, track = song)
+                itemsIndexed(artist.topSongs, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, song ->
+                    TvDetailTrack(index + 1, song, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
                 tvBrowseRow("Albums", artist.albums.map { album ->
                     TvBrowseCard(album.title, album.year, album.artworkUrl) {
@@ -70,7 +72,7 @@ fun TvArtistDetailScreen(
                     }
                 }, "similar_artists", TvRowStyle.CIRCLES)
                 if (artist.topSongs.isEmpty() && artist.albums.isEmpty() && artist.singles.isEmpty()) {
-                    item(key = "empty") { TvMessage("No songs or albums are available for this artist.") }
+                    item(key = "empty") { TvEmptyPage(Icons.Rounded.Person, "No songs or albums for this artist") }
                 }
             }
         }
@@ -90,29 +92,27 @@ fun TvAlbumDetailScreen(
     LaunchedEffect(albumTitle, artistName, browseId) { viewModel.loadAlbum(albumTitle, artistName, browseId) }
     when (val current = state) {
         AlbumUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading album", TvLoadingShape.DETAIL) }
-        is AlbumUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.loadAlbum(albumTitle, artistName, browseId) } }
+        is AlbumUiState.Error -> TvErrorPage(current.message) { viewModel.loadAlbum(albumTitle, artistName, browseId) }
         is AlbumUiState.Success -> {
             val album = current.data
             TvDetailLayout(
                 title = album.title,
-                subtitle = listOfNotNull(album.artist, album.releaseYear, album.trackCountText).joinToString(" · "),
+                subtitle = listOfNotNull(album.artist, album.releaseYear, album.trackCountText).filter(String::isNotBlank).joinToString(" · "),
                 artworkUrl = album.artworkUrl ?: album.tracks.firstOrNull()?.artworkUrl,
                 onPlay = { viewModel.playAll(); onNavigate(TV_PLAYER_ROUTE) },
-                actions = listOfNotNull(
+                actions = listOf(
                     TvPageAction("Shuffle", Icons.Rounded.Shuffle) { viewModel.playShuffle(); onNavigate(TV_PLAYER_ROUTE) },
                     TvPageAction("Go to ${album.artist}", Icons.Rounded.Person) { onNavigate(Screen.ArtistDetail.createRoute(album.artist, album.artistBrowseId)) },
-                    if (saveState.savedToLibrary) null
+                    // It stays once pressed, or the focus would have nowhere to be.
+                    if (saveState.savedToLibrary) TvPageAction("In your library", Icons.Rounded.LibraryAddCheck) {}
                     else TvPageAction(if (saveState.isSaving) "Saving…" else "Save to library", Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
                 ),
                 about = album.description,
             ) {
                 saveState.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
-                if (album.tracks.isEmpty()) item(key = "empty") { TvMessage("No playable tracks available.") }
-                itemsIndexed(album.tracks, key = { index, track -> "track:$index:${track.videoId ?: track.title}" }) { index, track ->
-                    TvTrackRow(track.title, track.artist, track.artworkUrl, {
-                        viewModel.playAll(index)
-                        onNavigate("tv_player")
-                    }, track = track)
+                if (album.tracks.isEmpty()) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "No songs to play here") }
+                itemsIndexed(album.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
+                    TvDetailTrack(track.trackNumber ?: (index + 1), track, { viewModel.playAll(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
                 tvBrowseRow("More albums", album.otherAlbums.map { other ->
                     TvBrowseCard(other.title, other.year, other.artworkUrl) {

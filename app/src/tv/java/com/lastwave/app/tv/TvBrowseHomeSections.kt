@@ -7,13 +7,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.res.stringResource
@@ -35,13 +32,13 @@ fun TvHomeSectionsScreen(viewModel: HomeSectionsViewModel = hiltViewModel()) {
         if (!state.isLoaded) item(key = "loading") { TvLoading("Loading home preferences") }
         if (state.isLoaded) {
             item(key = "controls") {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButtonRow {
                     item { TvButton("Show all", viewModel::showAll) }
                     item { TvButton("Reset order and visibility", viewModel::resetAll) }
                 }
             }
             item(key = "hint") { Text("OK shows or hides a section. Hold OK to pin or move it.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            itemsIndexed(state.sections, key = { _, item -> item.id }) { _, section ->
+            items(state.sections, key = { it.id }, contentType = { "section" }) { section ->
                 val title = section.titleRes?.let { stringResource(it) } ?: section.rawTitle ?: section.id
                 val visible = section.id !in state.hiddenSections
                 val pinned = section.id in state.pinnedSections

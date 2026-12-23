@@ -13,21 +13,28 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -42,8 +49,60 @@ import com.lastwave.app.ui.playlist.LocalMusicHubViewModel
 import com.lastwave.app.ui.playlist.LocalSortMemory
 import com.lastwave.app.ui.playlist.LocalSortMode
 import com.lastwave.app.ui.playlist.PlaylistViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-private data class TvLocalGroup(val id: String, val title: String, val tracks: List<GeneratedTrack>)
+internal data class TvLocalGroup(val id: String, val title: String, val tracks: List<GeneratedTrack>)
+
+/** What the list shows for one [tab] and, once a group is open, one [groupId]: [groups] if there are any, else [songs]. Play always plays [songs]. */
+internal class TvLocalView(val tab: String, val groupId: String?, val groups: List<TvLocalGroup>?, val group: TvLocalGroup?, val songs: List<GeneratedTrack>)
+
+/** Grouping, filtering and sorting. A library can hold thousands of songs, so this never runs on the main thread. */
+internal fun tvLocalView(
+    tracks: List<GeneratedTrack>,
+    tab: String,
+    groupId: String?,
+    folderNames: Map<String, String>,
+    trackFolders: Map<String, String>,
+    liked: Set<String>,
+    playlists: List<LocalOfflineRepository.OfflinePlaylist>,
+    sort: LocalSortMode,
+    ascending: Boolean,
+    query: String,
+): TvLocalView {
+    val groups = when (tab) {
+        "Albums" -> tracks.groupBy { "${it.albumArtist ?: it.artist}\u0000${it.album.orEmpty()}" }.map { (id, songs) ->
+            TvLocalGroup(id, "${songs.first().album?.takeIf(String::isNotBlank) ?: "Unknown album"} · ${songs.first().albumArtist ?: songs.first().artist}",
+                songs.sortedWith(compareBy({ it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }, { it.name.lowercase() })))
+        }
+        "Artists" -> tracks.groupBy { it.albumArtist ?: it.artist }.map { (artist, songs) -> TvLocalGroup(artist, artist.ifBlank { "Unknown artist" }, songs) }
+        "Folders" -> {
+            val grouped = tracks.groupBy { trackFolders[it.url] ?: it.url.substringBeforeLast('/', "Device music") }.toMutableMap()
+            folderNames.keys.forEach { grouped.putIfAbsent(it, emptyList()) }
+            grouped.map { (id, songs) -> TvLocalGroup(id, folderNames[id] ?: id.substringAfterLast('/'), songs) }
+        }
+        "Playlists" -> {
+            val byUrl = tracks.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
+            playlists.map { playlist -> TvLocalGroup(playlist.id, playlist.name,
+                playlist.trackUrls.mapNotNull { byUrl[LocalOfflineRepository.normalizeUrl(it)] }) }
+        }
+        else -> null
+    }
+    val group = groups?.firstOrNull { it.id == groupId }
+    val source = group?.tracks ?: if (tab == "Liked") tracks.filter { LocalOfflineRepository.normalizeUrl(it.url) in liked } else tracks
+    val filtered = source.filter { query.isBlank() || it.name.contains(query, true) || it.artist.contains(query, true) || it.album.orEmpty().contains(query, true) }
+    val sorted = if (tab == "Albums" && group != null && sort == LocalSortMode.TITLE && ascending) filtered else when (sort) {
+        LocalSortMode.TITLE -> filtered.sortedWith(compareBy({ it.name.lowercase() }, { it.artist.lowercase() }))
+        LocalSortMode.ARTIST -> filtered.sortedWith(compareBy({ it.artist.lowercase() }, { it.name.lowercase() }))
+        LocalSortMode.ALBUM -> filtered.sortedWith(compareBy({ it.album.orEmpty().lowercase() }, { it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }))
+        LocalSortMode.TRACK_NUMBER -> filtered.sortedWith(compareBy({ it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }, { it.name.lowercase() }))
+        LocalSortMode.DURATION -> filtered.sortedBy { it.durationMs ?: 0L }
+        LocalSortMode.ADDED -> filtered
+        LocalSortMode.FORMAT -> filtered.sortedWith(compareBy({ it.url.substringAfterLast('.', "").lowercase() }, { it.name.lowercase() }))
+    }
+    val shown = if (group == null) groups?.filter { query.isBlank() || it.title.contains(query, true) } else null
+    return TvLocalView(tab, groupId, shown, group, if (ascending) sorted else sorted.reversed())
+}
 
 @Composable
 fun TvLocalMusicScreen(
@@ -80,69 +139,62 @@ fun TvLocalMusicScreen(
     }
     LifecycleResumeEffect(Unit) { library.load(); onPauseOrDispose { } }
     val tracks = state.playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }?.tracks.orEmpty()
-    val groups = remember(tracks, tab, folders, trackFolders, offlinePlaylists) {
-        when (tab) {
-            "Albums" -> tracks.groupBy { "${it.albumArtist ?: it.artist}\u0000${it.album.orEmpty()}" }.map { (id, songs) ->
-                TvLocalGroup(id, "${songs.first().album ?: "Unknown album"} · ${songs.first().albumArtist ?: songs.first().artist}",
-                    songs.sortedWith(compareBy({ it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }, { it.name.lowercase() })))
-            }
-            "Artists" -> tracks.groupBy { it.albumArtist ?: it.artist }.map { (artist, songs) -> TvLocalGroup(artist, artist, songs) }
-            "Folders" -> {
-                val grouped = tracks.groupBy { trackFolders[it.url] ?: it.url.substringBeforeLast('/', "Device music") }.toMutableMap()
-                folders.forEach { grouped.putIfAbsent(it.toString(), emptyList()) }
-                grouped.map { (id, songs) ->
-                    TvLocalGroup(id, folders.firstOrNull { it.toString() == id }?.let(viewModel::folderLabel) ?: id.substringAfterLast('/'), songs)
-                }
-            }
-            "Playlists" -> {
-                val byUrl = tracks.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
-                offlinePlaylists.map { playlist -> TvLocalGroup(playlist.id, playlist.name,
-                    playlist.trackUrls.mapNotNull { byUrl[LocalOfflineRepository.normalizeUrl(it)] }) }
-            }
-            else -> emptyList()
+    val folderNames = remember(folders) { folders.associate { it.toString() to viewModel.folderLabel(it) } }
+    val current by produceState<TvLocalView?>(null, tracks, tab, groupId, folderNames, trackFolders, offlineLikes, offlinePlaylists, sort, ascending, query) {
+        value = withContext(Dispatchers.Default) {
+            tvLocalView(tracks, tab, groupId, folderNames, trackFolders, offlineLikes, offlinePlaylists, sort, ascending, query)
         }
     }
-    val group = groups.firstOrNull { it.id == groupId }
+    // The list on screen stays until the next one is ready.
+    val view = current
+    val ready = view != null && view.tab == tab && view.groupId == groupId && !state.isLoading
+    val group = view?.group
+    val displayed = view?.songs.orEmpty()
     val currentOffline = offlinePlaylists.firstOrNull { it.id == groupId }
-    val displayed = remember(tracks, group, tab, offlineLikes, sort, ascending, query) {
-        val source = group?.tracks ?: if (tab == "Liked") tracks.filter { LocalOfflineRepository.normalizeUrl(it.url) in offlineLikes } else tracks
-        val filtered = source.filter { query.isBlank() || it.name.contains(query, true) || it.artist.contains(query, true) || it.album.orEmpty().contains(query, true) }
-        val sorted = if (tab == "Albums" && group != null && sort == LocalSortMode.TITLE && ascending) filtered else when (sort) {
-            LocalSortMode.TITLE -> filtered.sortedWith(compareBy({ it.name.lowercase() }, { it.artist.lowercase() }))
-            LocalSortMode.ARTIST -> filtered.sortedWith(compareBy({ it.artist.lowercase() }, { it.name.lowercase() }))
-            LocalSortMode.ALBUM -> filtered.sortedWith(compareBy({ it.album.orEmpty().lowercase() }, { it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }))
-            LocalSortMode.TRACK_NUMBER -> filtered.sortedWith(compareBy({ it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }, { it.name.lowercase() }))
-            LocalSortMode.DURATION -> filtered.sortedBy { it.durationMs ?: 0L }
-            LocalSortMode.ADDED -> filtered
-            LocalSortMode.FORMAT -> filtered.sortedWith(compareBy({ it.url.substringAfterLast('.', "").lowercase() }, { it.name.lowercase() }))
+    val groupList = rememberLazyListState()
+    val songList = rememberLazyListState()
+    // Opening a group goes to its first song, and leaving it goes back to that group.
+    val target = remember { FocusRequester() }
+    var targetIndex by remember { mutableIntStateOf(-1) }
+    var openedIndex by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(view, ready) {
+        if (targetIndex < 0 || !ready) return@LaunchedEffect
+        for (frame in 1..10) {
+            withFrameNanos { }
+            if (target.requestFocus()) break
         }
-        if (ascending) sorted else sorted.reversed()
+        targetIndex = -1
     }
     var held by remember { mutableStateOf<GeneratedTrack?>(null) }
     var songOptions by remember { mutableStateOf<GeneratedTrack?>(null) }
     fun select(track: GeneratedTrack) {
         selection = if (track.url in selection) selection - track.url else selection + track.url
     }
-    val selectedTracks = tracks.filter { it.url in selection }
-    BackHandler(groupId != null || selection.isNotEmpty()) {
-        if (selection.isNotEmpty()) selection = emptyList() else groupId = null
+    val selectedTracks = remember(tracks, selection) { if (selection.isEmpty()) emptyList() else selection.toHashSet().let { urls -> tracks.filter { it.url in urls } } }
+    fun closeGroup() { targetIndex = openedIndex; groupId = null }
+    // In the side menu, Back belongs to the menu.
+    BackHandler((groupId != null || selection.isNotEmpty()) && !LocalTvMenu.current.inUse) {
+        if (selection.isNotEmpty()) selection = emptyList() else closeGroup()
     }
     fun play(index: Int, shuffle: Boolean = false) {
         viewModel.playTracks(displayed, index, group?.title ?: "Device music", shuffle)
         if (displayed.isNotEmpty()) onNavigate("tv_player")
     }
-    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item(key = "header") {
+    LazyColumn(
+        Modifier.fillMaxSize().focusRestorer(), if (group == null) groupList else songList,
+        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        item(key = "header", contentType = "header") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TvHeading(group?.title ?: "Device music")
                 TvTextField(query, { query = it }, "Search device music", icon = Icons.Rounded.Search)
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
-                    if (groupId != null) item { TvButton("All $tab", { groupId = null }) }
+                TvButtonRow {
+                    if (groupId != null) item { TvButton("All ${tab.lowercase()}", { closeGroup() }) }
                     items(listOf("Songs", "Albums", "Artists", "Folders", "Playlists", "Liked")) { value ->
                         TvButton(value, { tab = value; groupId = null; selection = emptyList() }, selected = tab == value)
                     }
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
+                TvButtonRow {
                     item { TvButton("Play", { play(0) }) }
                     item { TvButton("Shuffle", { play(0, true) }) }
                     item { TvButton(if (autoScan) "Auto scan: on" else "Auto scan: off", {
@@ -156,7 +208,7 @@ fun TvLocalMusicScreen(
                         item { TvButton("Delete playlist", { playlistDelete = true }) }
                     }
                 }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                TvButtonRow {
                     items(LocalSortMode.entries, key = { it.name }) { mode ->
                         TvButton(mode.name.tvLabel(), {
                             sort = mode; LocalSortMemory.save(context, sort, ascending)
@@ -167,7 +219,7 @@ fun TvLocalMusicScreen(
                     }) }
                 }
                 if (permissionDenied) TvMessage("Audio permission was denied. You can still add folders with the file picker.")
-                if (selection.isNotEmpty()) LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (selection.isNotEmpty()) TvButtonRow {
                     item { TvButton("Clear ${selection.size} selected", { selection = emptyList() }) }
                     item { TvButton("Play next", { viewModel.playNext(selectedTracks); selection = emptyList() }) }
                     item { TvButton("Add to queue", { viewModel.addToQueue(selectedTracks); selection = emptyList() }) }
@@ -178,24 +230,35 @@ fun TvLocalMusicScreen(
             }
         }
         if (tab == "Folders" && groupId == null) item(key = "folders") { TvLocalFoldersPanel() }
-        if (state.isLoading) item(key = "loading") { TvLoading("Loading device music") }
+        if (view == null || (state.isLoading && tracks.isEmpty())) item(key = "loading") { TvLoading("Loading device music") }
         if (importState is com.lastwave.app.data.localmusic.LocalMusicLibrary.ImportState.Finished) item(key = "finished") {
             TvMessage("Device music scan finished.")
             TvButton("Dismiss", { viewModel.acknowledgeReport(); library.load() })
         }
-        if (groups.isNotEmpty() && groupId == null) {
-            itemsIndexed(groups.filter { query.isBlank() || it.title.contains(query, true) }, key = { index, item -> "$index:${item.id}" }) { _, item ->
-                TvTrackRow(item.title, "${item.tracks.size} tracks", item.tracks.firstOrNull()?.artworkUrl, { groupId = item.id })
+        val groups = view?.groups
+        if (groups != null) {
+            if (groups.isEmpty() && ready) item(key = "empty_groups") {
+                TvEmptyPage(Icons.Rounded.LibraryMusic, if (query.isBlank()) "No ${tab.lowercase()} yet" else "Nothing found for “${query.trim()}”")
             }
-        } else if (groups.isEmpty() && tab !in listOf("Songs", "Liked") && groupId == null) {
-            item(key = "empty_groups") { TvMessage("No ${tab.lowercase()} yet.") }
+            itemsIndexed(groups, key = { index, _ -> index }, contentType = { _, _ -> "group" }) { index, item ->
+                TvTrackRow(item.title, tvSongs(item.tracks.size), item.tracks.firstOrNull()?.artworkUrl, {
+                    openedIndex = index
+                    targetIndex = 0
+                    songList.requestScrollToItem(0)
+                    groupId = item.id
+                }, if (index == targetIndex) Modifier.focusRequester(target) else Modifier)
+            }
         } else {
-            if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a music folder or enable auto scan.") }
-            itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
+            if (displayed.isEmpty() && ready) item(key = "empty") {
+                if (query.isNotBlank()) TvEmptyPage(Icons.Rounded.Search, "Nothing found for “${query.trim()}”")
+                else TvEmptyPage(Icons.Rounded.LibraryMusic, "No songs here", detail = "Add a music folder under Folders, or turn on Auto scan.")
+            }
+            // Songs are known by their place: after one is removed or the order changes, the focus stays where it is.
+            itemsIndexed(displayed, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
                 val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
-                TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}${if (track.url in selection) " · Selected" else ""}", track.artworkUrl,
-                    { if (selection.isEmpty()) play(index) else select(track) },
-                    playing = track.url in selection, onHold = { held = track })
+                TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked" else ""}${if (track.url in selection) " · Selected" else ""}", track.artworkUrl,
+                    { if (selection.isEmpty()) play(index) else select(track) }, if (index == targetIndex) Modifier.focusRequester(target) else Modifier,
+                    track = remember(track) { track.toPlayableTrack() }, playing = track.url in selection, onHold = { held = track })
             }
         }
     }
@@ -234,3 +297,5 @@ fun TvLocalMusicScreen(
         }) }
     }
 }
+
+private fun tvSongs(count: Int): String = if (count == 1) "1 song" else "$count songs"

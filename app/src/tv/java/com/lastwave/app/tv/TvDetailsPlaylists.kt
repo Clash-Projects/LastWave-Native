@@ -10,14 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.LibraryAddCheck
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.runtime.Composable
@@ -58,10 +59,8 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         if (opened && playlist == null && !state.isDetailLoading) back?.onBackPressed()
     }
     if (playlist == null) {
-        Box(Modifier.tvPage()) {
-            if (state.isDetailLoading || opened) TvLoading("Loading playlist", TvLoadingShape.DETAIL)
-            else TvMessage("Playlist unavailable.") { viewModel.loadDetail(playlistId) }
-        }
+        if (state.isDetailLoading || opened) Box(Modifier.tvPage()) { TvLoading("Loading playlist", TvLoadingShape.DETAIL) }
+        else TvErrorPage("This playlist could not be opened") { viewModel.loadDetail(playlistId) }
         return
     }
     if (playlist.mode == LOCAL_SONGS_MODE) {
@@ -86,13 +85,17 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
             TvPageAction("Refresh", Icons.Rounded.Refresh) { viewModel.loadDetail(playlistId) },
         ),
     ) {
-        state.toastMessage?.let { message -> item(key = "message") { TvMessage(message) } }
-        if (state.isDetailLoading) item(key = "loading") { TvLoading("Loading tracks") }
-        if (!state.isDetailLoading && playlist.tracks.isEmpty()) item(key = "empty") { TvMessage("This playlist has no tracks yet.") }
-        itemsIndexed(playlist.tracks, key = { index, track -> "$index:${track.key}" }) { index, track ->
-            TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, onHold = { trackActions = index to track })
+        // A refresh keeps the songs in place; only an empty list shows that it is loading.
+        if (playlist.tracks.isEmpty()) item(key = "empty") {
+            if (state.isDetailLoading) TvLoading("Loading songs")
+            else TvEmptyPage(Icons.Rounded.MusicOff, "This playlist has no songs yet", detail = "Hold OK on any song and choose Add to playlist.")
+        }
+        // Rows are known by their place: after a song is removed or moved, the focus stays where it is.
+        itemsIndexed(playlist.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
+            TvDetailTrack(index + 1, remember(track) { track.toPlayableTrack() }, { play(index) }, { trackActions = index to track }, track.durationMs)
         }
     }
+    TvPlaylistNotice(state.toastMessage, viewModel)
     songOptions?.let { track -> TvTrackActions(track, { songOptions = null }) }
     if (actions) TvPlaylistActions(playlist, viewModel, { actions = false }, onNavigate)
     TvPlaylistDialogs(viewModel)
@@ -119,11 +122,11 @@ internal fun TvLocalFoldersPanel(viewModel: LocalSongsViewModel = hiltViewModel(
         if (uri != null) viewModel.addFolder(uri)
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        TvHeading("Device music")
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvHeading("Folders")
+        TvButtonRow {
             item { TvButton("Add folder", {
                 try { folderPicker.launch(null) } catch (_: android.content.ActivityNotFoundException) {
-                    error = "This TV has no file picker. Install a compatible document provider to select USB or device music."
+                    error = "This TV has no file picker. Install a file manager app to choose a folder."
                 }
             }) }
             item { TvButton("Rescan folders", viewModel::rescan) }
@@ -145,31 +148,28 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
     LaunchedEffect(playlistId) { viewModel.load(playlistId) }
     when (val current = state) {
         FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading playlist", TvLoadingShape.DETAIL) }
-        is FeedPlaylistDetailUiState.Error -> Box(Modifier.tvPage()) { TvMessage(current.message) { viewModel.load(playlistId, true) } }
+        is FeedPlaylistDetailUiState.Error -> TvErrorPage(current.message) { viewModel.load(playlistId, true) }
         is FeedPlaylistDetailUiState.Success -> {
             val playlist = current.playlist
             TvDetailLayout(
                 title = playlist.title,
-                subtitle = listOfNotNull(playlist.author, "${maxOf(playlist.trackCount, playlist.tracks.size)} songs").joinToString(" · "),
+                subtitle = listOfNotNull(playlist.author?.takeIf(String::isNotBlank), "${maxOf(playlist.trackCount, playlist.tracks.size)} songs").joinToString(" · "),
                 artworkUrl = playlist.artworkUrl ?: playlist.tracks.firstOrNull()?.artworkUrl,
                 onPlay = { viewModel.playFrom(0); onNavigate(TV_PLAYER_ROUTE) },
-                actions = listOfNotNull(
+                actions = listOf(
                     TvPageAction("Shuffle", Icons.Rounded.Shuffle) { viewModel.shuffle(); onNavigate(TV_PLAYER_ROUTE) },
-                    if (current.savedToLibrary) null
+                    if (current.savedToLibrary) TvPageAction("In your library", Icons.Rounded.LibraryAddCheck) {}
                     else TvPageAction(if (current.isSaving) "Saving…" else "Save to library", Icons.Rounded.LibraryAdd, viewModel::saveToLibrary),
                     TvPageAction("Refresh", Icons.Rounded.Refresh) { viewModel.load(playlistId, true) },
                 ),
             ) {
                 current.saveError?.let { error -> item(key = "save_error") { TvMessage(error, viewModel::saveToLibrary) } }
                 current.loadError?.let { error -> item(key = "load_error") { TvMessage(error) { viewModel.load(playlistId, true) } } }
-                if (current.isLoadingMore) item(key = "loading_more") { TvLoading("Loading remaining tracks", TvLoadingShape.LINE) }
-                if (playlist.tracks.isEmpty()) item(key = "empty") { TvMessage("No playable tracks available.") }
-                itemsIndexed(playlist.tracks, key = { index, track -> "$index:${track.videoId}" }) { index, track ->
-                    TvTrackRow(track.title, track.artist, track.artworkUrl, {
-                        viewModel.playFrom(index)
-                        onNavigate("tv_player")
-                    }, track = track.toPlayableTrack())
+                if (playlist.tracks.isEmpty() && !current.isLoadingMore) item(key = "empty") { TvEmptyPage(Icons.Rounded.MusicOff, "No songs to play here") }
+                itemsIndexed(playlist.tracks, key = { index, _ -> index }, contentType = { _, _ -> "track" }) { index, track ->
+                    TvDetailTrack(index + 1, remember(track) { track.toPlayableTrack() }, { viewModel.playFrom(index); onNavigate(TV_PLAYER_ROUTE) })
                 }
+                if (current.isLoadingMore) item(key = "loading_more") { TvLoading("Loading more songs", TvLoadingShape.LINE) }
             }
         }
     }

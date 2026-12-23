@@ -1,11 +1,14 @@
 package com.lastwave.app.tv
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.net.Uri
+import android.net.http.SslError
 import android.view.KeyEvent
 import android.view.ViewGroup
 import android.webkit.CookieManager
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -13,8 +16,9 @@ import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,6 +27,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -32,6 +37,8 @@ import kotlinx.coroutines.delay
 internal enum class TvLoginProvider(val title: String, val loginUrl: String) {
     YOUTUBE("YouTube Music", "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Den%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F&hl=en"),
 }
+
+private const val NO_WEBVIEW = "This TV has no web page viewer (Android System WebView). Install or update it from the app store, or close this window and paste cookies instead."
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -54,7 +61,7 @@ internal fun TvBrowserLoginDialog(
         if (busyNow) return
         val cookie = runCatching { provider.readSession(browser?.url) }.getOrNull()
         if (cookie == null) {
-            if (explicit) error = "Finish signing in on the page first, or choose Enter cookies."
+            if (explicit) error = "Not signed in yet. Finish the steps on the page first."
         } else if (explicit || cookie != attemptedCookie) {
             attemptedCookie = cookie
             error = null
@@ -78,26 +85,31 @@ internal fun TvBrowserLoginDialog(
         },
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false),
     ) {
-        Surface(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), shape = MaterialTheme.shapes.large) {
-            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Connect ${provider.title}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    TvButton("Close", onDismiss, Modifier.focusRequester(controls))
-                }
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
-                    item { TvButton("Enter cookies", onDismiss) }
-                    if (browser != null) {
-                        item { TvButton("Page", { browser?.requestFocus() }) }
-                        item { TvButton("Previous field", { browser?.traverseLoginField(true) }) }
-                        item { TvButton("Next field", { browser?.traverseLoginField(false) }) }
-                        item { TvButton("Back page", { browser?.let { if (it.canGoBack()) it.goBack() } }) }
-                        if (!busy) {
-                            item { TvButton("Reload", { error = null; browser?.reload() }) }
-                            item { TvButton("Check login", { capture(true) }) }
-                        }
+        val colors = MaterialTheme.colorScheme
+        val ready = browser != null
+        Surface(Modifier.fillMaxSize().padding(horizontal = 48.dp, vertical = 27.dp), shape = MaterialTheme.shapes.large, color = colors.surfaceContainer) {
+            Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("Sign in to ${provider.title}", Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                // Not a lazy row: Back must always find its first button, also when that is scrolled away.
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    if (ready) {
+                        TvButton("Use the page", { browser?.requestFocus() }, Modifier.focusRequester(controls))
+                        TvButton("Next field", { browser?.traverseLoginField(false) })
+                        TvButton("Previous field", { browser?.traverseLoginField(true) })
+                        TvButton("Page before", { browser?.let { if (it.canGoBack()) it.goBack() } })
+                        TvButton("Reload", { if (!busy) { error = null; browser?.reload() } })
+                        TvButton("I'm signed in", { capture(true) })
                     }
+                    TvButton("Close", onDismiss, if (ready) Modifier else Modifier.focusRequester(controls))
                 }
-                Text("Select Page to use the D-pad. Press Back to return to these controls.", style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    when {
+                        busy -> "Connecting your account…"
+                        else -> error ?: status ?: if (loading) "Loading the sign-in page…" else "Press Back to leave the page and return to these buttons."
+                    },
+                    Modifier.padding(horizontal = 6.dp), style = MaterialTheme.typography.bodyLarge,
+                    color = if (!busy && error != null) colors.error else colors.onSurfaceVariant,
+                )
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     AndroidView(
                         modifier = Modifier.fillMaxSize(),
@@ -122,13 +134,19 @@ internal fun TvBrowserLoginDialog(
                                     override fun onProgressChanged(view: WebView?, progress: Int) { loading = progress < 100 }
                                 }
                                 view.webViewClient = object : WebViewClient() {
+                                    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) { loading = true; error = null }
                                     override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) { capture() }
                                     override fun onPageFinished(view: WebView?, url: String?) { loading = false; capture() }
                                     override fun onReceivedError(view: WebView?, request: WebResourceRequest?, failure: WebResourceError?) {
                                         if (request?.isForMainFrame == true) {
                                             loading = false
-                                            error = "Could not load sign-in. Reload the page or choose Enter cookies."
+                                            error = "The page did not load. Check the internet connection, then choose Reload."
                                         }
+                                    }
+                                    override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, failure: SslError?) {
+                                        handler?.cancel()
+                                        loading = false
+                                        error = "No safe connection. Check that the TV's date and time are right, then choose Reload."
                                     }
                                     override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                                         val active = view != null && browser === view
@@ -136,8 +154,7 @@ internal fun TvBrowserLoginDialog(
                                         view?.releaseLoginBrowser(rendererGone = true)
                                         if (active) {
                                             loading = false
-                                            error = "The sign-in browser stopped. Close this window and retry, or enter cookies."
-                                            controls.requestFocus()
+                                            error = "The sign-in page stopped. Close this window and try again."
                                         }
                                         return true
                                     }
@@ -157,7 +174,7 @@ internal fun TvBrowserLoginDialog(
                                             browser = null
                                             view.releaseLoginBrowser()
                                             loading = false
-                                            error = "Could not start sign-in. Close this window and enter cookies instead."
+                                            error = "Could not start the sign-in page. Close this window and try again."
                                         }
                                     }
                                 }
@@ -165,23 +182,25 @@ internal fun TvBrowserLoginDialog(
                                 browser = null
                                 created?.releaseLoginBrowser()
                                 loading = false
-                                error = "Android System WebView is unavailable. Close this window and enter cookies instead."
+                                error = NO_WEBVIEW
                             } catch (_: LinkageError) {
                                 browser = null
                                 created?.releaseLoginBrowser()
                                 loading = false
-                                error = "This TV's WebView is incompatible. Close this window and enter cookies instead."
+                                error = NO_WEBVIEW
                             }
                             holder
                         },
                     )
-                    if (loading) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    if (loading || busy) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
-                val message = if (busy) "Connecting…" else error ?: status
-                if (message != null) Text(message, style = MaterialTheme.typography.bodyLarge)
             }
         }
-        LaunchedEffect(Unit) { controls.requestFocus() }
+        // The buttons change when the browser starts or stops, so the focus has to be placed again.
+        LaunchedEffect(ready) {
+            repeat(2) { withFrameNanos { } }
+            controls.requestFocus()
+        }
     }
 }
 
@@ -201,7 +220,6 @@ private fun WebView.releaseLoginBrowser(rendererGone: Boolean = false) {
 private fun TvLoginProvider.readSession(url: String?): String? {
     if (url == null) return null
     val cookies = CookieManager.getInstance()
-    cookies.flush()
     val uri = Uri.parse(url)
     if (uri.scheme != "https" || uri.host !in setOf("music.youtube.com", "www.youtube.com", "youtube.com")) return null
     val merged = linkedMapOf<String, String>()
@@ -213,5 +231,7 @@ private fun TvLoginProvider.readSession(url: String?): String? {
     }
     if (merged.keys.none { it in setOf("SAPISID", "__Secure-3PAPISID") } ||
         merged.keys.none { it in setOf("SID", "__Secure-3PSID") }) return null
+    // Writes to disk, so not on every look.
+    cookies.flush()
     return merged.entries.joinToString("; ") { "${it.key}=${it.value}" }
 }

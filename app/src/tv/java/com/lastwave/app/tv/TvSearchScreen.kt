@@ -26,7 +26,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
         }
     }
     TvSearchLayout(state, voiceError, TvSearchActions(
-        onQuery = viewModel::setQuery,
+        onQuery = { voiceError = null; viewModel.setQuery(it) },
         onSearch = { viewModel.searchNow() },
         onVoice = {
             try {
@@ -35,7 +35,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
                     putExtra(RecognizerIntent.EXTRA_PROMPT, "Search LastWave")
                 })
             } catch (_: android.content.ActivityNotFoundException) {
-                voiceError = "Voice input is unavailable on this TV. Select the search field to use the keyboard."
+                voiceError = "This TV has no voice input. Press OK on the search field to type."
             }
         },
         onClear = { viewModel.clearQuery() },
@@ -47,7 +47,7 @@ fun TvSearchScreen(onNavigate: (String) -> Unit, viewModel: SearchViewModel = hi
             when (state.tab) {
                 SearchTab.ARTISTS -> onNavigate(Screen.ArtistDetail.createRoute(result.name, result.entityId))
                 SearchTab.ALBUMS -> onNavigate(Screen.AlbumDetail.createRoute(result.name, result.artist.orEmpty(), result.entityId))
-                SearchTab.PLAYLISTS -> result.entityId?.let { onNavigate(Screen.FeedPlaylistDetail.createRoute(it)) }
+                SearchTab.PLAYLISTS -> result.entityId?.takeIf(String::isNotBlank)?.let { onNavigate(Screen.FeedPlaylistDetail.createRoute(it)) }
                 else -> { viewModel.playResult(result); onNavigate(TV_PLAYER_ROUTE) }
             }
         },
