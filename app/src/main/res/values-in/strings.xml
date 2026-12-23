@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Suara terbuka jernih • detail lapang • pemisahan dalam yang bersih</string>
     <string name="settings_studio_clarity_off">Output asli tanpa proses</string>
     <string name="settings_canvas_enabled">Kanvas Album Animasi</string>
-    <string name="settings_canvas_enabled_sub">Streaming loop karya seni gerak dari Apple Music, Tidal, dan komunitas</string>
+    <string name="settings_canvas_enabled_sub">Streaming loop karya seni gerak dari Apple Music, dan komunitas</string>
     <string name="settings_canvas_full_bleed">Karya Seni Layar Penuh</string>
     <string name="settings_canvas_full_bleed_sub">Karya seni tepi-ke-tepi layar penuh untuk trek statis dan animasi</string>
     <string name="settings_canvas_gradient_blur">\"Gradasi buram pada kanvas\"</string>

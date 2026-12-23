@@ -161,6 +161,9 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
             // do not stop its outgoingPlayer or snap incoming volume mid-blend.
             return
         }
+        val fadeToCancel = hotSwapFade
+        hotSwapFade = null
+        fadeToCancel?.cancel()
         crossfadeStandbyArmed = false
         crossfadeStandbyPreparing = false
         lastCrossfadeLogKey = null
@@ -186,7 +189,7 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
      */
 internal fun MusicPlayer.currentStandby(): ExoPlayer? =
         if (player === secondaryPlayer) {
-            playerDelegate.value.takeIf { playerDelegate.isInitialized() }
+            if (playerDelegate.isInitialized()) playerDelegate.value else null
         } else {
             secondaryPlayer
         }
@@ -533,6 +536,7 @@ internal fun MusicPlayer.updateSystemEffectsState() {
         val effective = systemEffectsModePref && !bypassRoute
         if (effective == systemEffectsEffective) return
         systemEffectsEffective = effective
+        PlaybackDiagnostics.event("Dsp", "systemEffects bridgeActive=${!bypassRoute} pref=$systemEffectsModePref effective=$effective bypassRoute=$bypassRoute")
         val engines = listOfNotNull(
             runCatching { nativeAudioEngine.get() }.getOrNull(),
             secondaryNativeEngine,

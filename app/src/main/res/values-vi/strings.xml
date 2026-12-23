@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Âm thanh trong trẻo, thoáng đãng • chi tiết rõ • tách lớp sâu và sạch</string>
     <string name="settings_studio_clarity_off">Đầu ra gốc, không xử lý</string>
     <string name="settings_canvas_enabled">Canvas album chuyển động</string>
-    <string name="settings_canvas_enabled_sub">Phát ảnh bìa chuyển động lặp từ Apple Music, Tidal và cộng đồng</string>
+    <string name="settings_canvas_enabled_sub">Phát ảnh bìa chuyển động lặp từ Apple Music và cộng đồng</string>
     <string name="settings_canvas_full_bleed">Ảnh bìa toàn màn hình</string>
     <string name="settings_canvas_full_bleed_sub">Ảnh bìa tràn viền toàn màn hình cho bài tĩnh và bài chuyển động</string>
     <string name="settings_canvas_gradient_blur">Làm mờ chuyển sắc trên canvas</string>

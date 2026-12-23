@@ -455,16 +455,31 @@ internal fun MiniPlayer(
     val windowActive = rememberPlayerWindowActive()
     // Haptics for every mini-player control and swipe gesture.
     val miniHaptic = LocalHapticFeedback.current
+    val rawOnToggle by rememberUpdatedState(onToggle)
+    val rawOnNext by rememberUpdatedState(onNext)
+    val rawOnPrevious by rememberUpdatedState(onPrevious)
+    val rawOnExpand by rememberUpdatedState(onExpand)
+    val rawOnClose by rememberUpdatedState(onClose)
     @Suppress("NAME_SHADOWING")
-    val onToggle: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onToggle() }
+    val onToggle: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnToggle() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onNext: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onNext() }
+    val onNext: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnNext() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onPrevious: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onPrevious() }
+    val onPrevious: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnPrevious() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onExpand: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onExpand() }
+    val onExpand: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); rawOnExpand() }
+    }
     @Suppress("NAME_SHADOWING")
-    val onClose: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); onClose() }
+    val onClose: () -> Unit = remember(miniHaptic) {
+        { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); rawOnClose() }
+    }
     val latestOnExpand by rememberUpdatedState(onExpand)
     val latestOnPrevious by rememberUpdatedState(onPrevious)
     val latestOnNext by rememberUpdatedState(onNext)

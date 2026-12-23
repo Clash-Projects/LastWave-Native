@@ -15,10 +15,15 @@ on:
         description: 'Changelog / Release Notes'
         required: false
         default: ''
+      prerelease:
+        description: 'Mark GitHub release as a pre-release'
+        required: false
+        type: boolean
+        default: false
 
 env:
-  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
-  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
   GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
   KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
   NINJA_STATUS: "[%f/%t %es] "
@@ -30,7 +35,7 @@ env:
 jobs:
   build:
     name: Build ${{ matrix.variant }} APKs
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: read
     strategy:
@@ -71,7 +76,7 @@ jobs:
           distribution: 'temurin'
 
       - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Cache Android build cache
         uses: actions/cache@v4
@@ -85,7 +90,9 @@ jobs:
         with:
           key: ${{ runner.os }}-ndk-release-${{ matrix.variant }}
           max-size: 500M
-          update-package-index: true
+          # The verified static binary takes under a second; installing from apt
+          # first runs apt-get update, which took 12 s of this step on every run.
+          install: binary
 
       - name: Cache CMake/NDK .cxx build state
         uses: actions/cache@v4
@@ -195,7 +202,7 @@ jobs:
   publish:
     name: Verify & Publish Release
     needs: build
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
       contents: write
     steps:
@@ -254,7 +261,7 @@ jobs:
           | **`LastWave-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
           | **`LastWave-wear-v__TAG__.apk`** | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
           | **`LastWave-wear-v__TAG__-vivo-origin.apk`** | **Wear OS 3+ with vivo phone variant** | **Watch companion for the vivo Origin build.** Matches its application ID and signing certificate. |
-          | **`LastWave-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 10+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
+          | **`LastWave-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 9+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
           | **`LastWave-v__TAG__-vivo-origin.apk`** (~22 MB) | **vivo phones (OriginOS)** | **vivo Origin Island & music widget build.** Separate APK so vivo's Origin Island and music widget show LastWave. |
 
           > [!NOTE]
@@ -288,6 +295,6 @@ jobs:
             final_apk/*.apk
             final_apk/SHA256SUMS.txt
           draft: false
-          prerelease: false
+          prerelease: ${{ inputs.prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

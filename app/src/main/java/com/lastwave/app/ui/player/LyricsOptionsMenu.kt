@@ -75,11 +75,11 @@ internal fun LyricsOptionsMenuDialog(
     val onOpenLyricsSource = onOpenLyricsSource?.let { hapticClick(action = it) }
     val onShareLyrics = hapticClick(action = onShareLyrics)
     val onToggleTranslation = hapticClick(
-        if (displayMode == LyricsDisplayMode.Translated) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+        if (displayMode.showsTranslation) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
         onToggleTranslation,
     )
     val onToggleRomanization = hapticClick(
-        if (displayMode == LyricsDisplayMode.Romanized) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
+        if (displayMode.showsRomanization) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
         onToggleRomanization,
     )
     val onOpenLyricsOffset = onOpenLyricsOffset?.let { hapticClick(action = it) }
@@ -278,13 +278,13 @@ internal fun LyricsOptionsMenuDialog(
                 if (translationAvailable) {
                     LyricsOptionsRow(Icons.Rounded.Translate, textContext.getString(R.string.ly_translate_cd), onToggleTranslation) {
                         androidx.compose.material3.Switch(
-                            checked = displayMode == LyricsDisplayMode.Translated,
+                            checked = displayMode.showsTranslation,
                             onCheckedChange = { onToggleTranslation() },
                         )
                     }
                     LyricsOptionsRow(Icons.Rounded.Language, textContext.getString(R.string.ly_romanize_cd), onToggleRomanization) {
                         androidx.compose.material3.Switch(
-                            checked = displayMode == LyricsDisplayMode.Romanized,
+                            checked = displayMode.showsRomanization,
                             onCheckedChange = { onToggleRomanization() },
                         )
                     }

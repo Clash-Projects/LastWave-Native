@@ -2138,19 +2138,11 @@ class InnerTubeMusicApi @Inject constructor(
             if (!facepileName.isNullOrBlank()) {
                 facepileName
             } else {
-                val beforeMeta = subRuns.takeWhile { run ->
-                    val txt = run.string("text")?.trim().orEmpty()
-                    !txt.matches(com.lastwave.app.util.ArtistHelper.YEAR) &&
-                        txt != "•" && txt != "·" &&
-                        !txt.equals("Playlist", ignoreCase = true) &&
-                        !txt.equals("Album", ignoreCase = true) &&
-                        !txt.equals("EP", ignoreCase = true) &&
-                        !txt.equals("Single", ignoreCase = true) &&
-                        !txt.contains("song", ignoreCase = true) &&
-                        !txt.contains("min", ignoreCase = true)
-                }.mapNotNull { it.string("text")?.trim() }.filter { it.isNotBlank() && it != "," && it != "&" }
-                if (beforeMeta.isNotEmpty()) {
-                    beforeMeta.joinToString(", ")
+                val beforeMeta = com.lastwave.app.util.ArtistHelper.albumArtistFromByline(
+                    subRuns.mapNotNull { it.string("text") },
+                )
+                if (!beforeMeta.isNullOrBlank()) {
+                    beforeMeta
                 } else {
                     header?.obj("straplineTextOne")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }?.joinToString("")?.trim()?.takeIf { it.isNotBlank() }
                         ?: artistFallback.ifBlank { "Various Artists" }
@@ -2163,13 +2155,8 @@ class InnerTubeMusicApi @Inject constructor(
                 ?.obj("onTap")?.obj("innertubeCommand")?.obj("browseEndpoint")?.string("browseId")
 
         val releaseYear = subRuns.mapNotNull { it.string("text") }.firstOrNull { it.trim().matches(com.lastwave.app.util.ArtistHelper.YEAR) }
-        val releaseType = subRuns.mapNotNull { it.string("text")?.trim() }
-            .firstOrNull {
-                it.equals("Album", ignoreCase = true) ||
-                    it.equals("Single", ignoreCase = true) ||
-                    it.equals("EP", ignoreCase = true) ||
-                    it.equals("Compilation", ignoreCase = true)
-            }
+        val releaseType = subRuns.mapNotNull { it.string("text") }
+            .firstNotNullOfOrNull { com.lastwave.app.util.ArtistHelper.canonicalReleaseType(it) }
 
         val secondSubtitleRuns = header?.obj("secondSubtitle")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }.orEmpty()
         val durationText = secondSubtitleRuns.firstOrNull { "min" in it.lowercase() || "hour" in it.lowercase() || "sec" in it.lowercase() }
@@ -2951,7 +2938,22 @@ class InnerTubeMusicApi @Inject constructor(
     }
 
     internal suspend fun okhttp3.Call.readResponseBody(): Pair<Int, String> =
-        readResponse { it.code to it.body?.string().orEmpty() }
+        readResponse { response ->
+            val body = response.body ?: return@readResponse response.code to ""
+            val source = body.source()
+            val maxBytes = 16L * 1024L * 1024L
+            val length = body.contentLength()
+            if (length > maxBytes) {
+                throw IOException("InnerTube response too large: $length bytes")
+            }
+            val text = source.use {
+                if (it.request(maxBytes + 1)) {
+                    throw IOException("InnerTube response exceeded $maxBytes bytes")
+                }
+                it.readUtf8()
+            }
+            response.code to text
+        }
 
     internal suspend fun <T> okhttp3.Call.readResponse(read: (okhttp3.Response) -> T): T =
         suspendCancellableCoroutine { continuation ->
@@ -2962,6 +2964,10 @@ class InnerTubeMusicApi @Inject constructor(
                 }
 
                 override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    if (!continuation.isActive) {
+                        runCatching { response.close() }
+                        return
+                    }
                     continuation.resumeWith(runCatching { response.use(read) })
                 }
             })

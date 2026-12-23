@@ -1,5 +1,6 @@
 package com.lastwave.app.data.canvas
 
+import android.os.SystemClock
 import android.util.Log
 import com.lastwave.app.data.network.NetworkMonitor
 import com.lastwave.app.data.spotify.SpotifyPreferences
@@ -16,12 +17,8 @@ import javax.inject.Singleton
 private const val REPO_LOG_TAG = "CanvasRepository"
 private const val MEMORY_CACHE_CAPACITY = 64
 
-private val collapseSpaceRegex = Regex("\\s+")
-private val titleNoiseRegex = Regex(
-    """\((?:from|official|lyrical|video|audio)[^)]*\)|\[[^]]*]|""" +
-        """\b(?:official (?:video|audio|music video)|lyrical|full song|4k video)\b""",
-    RegexOption.IGNORE_CASE,
-)
+// A failed request looks the same as "no canvas", so a miss is only trusted briefly.
+private const val MISS_TTL_MS = 10L * 60 * 1000
 
 @Singleton
 class CanvasRepository @Inject constructor(
@@ -34,8 +31,11 @@ class CanvasRepository @Inject constructor(
         val artwork: CanvasArtwork?,
         val queriedWithAlbum: Boolean,
     ) {
+        private val storedAtMs = SystemClock.elapsedRealtime()
+
         fun satisfies(needsAlbumContext: Boolean): Boolean =
-            artwork != null || queriedWithAlbum || !needsAlbumContext
+            artwork != null ||
+                ((queriedWithAlbum || !needsAlbumContext) && SystemClock.elapsedRealtime() - storedAtMs < MISS_TTL_MS)
     }
 
     private val cacheGuard = Any()
@@ -102,7 +102,7 @@ class CanvasRepository @Inject constructor(
                 durationMs = durationMs,
             )
             selectMatchingArtwork(providers) { candidate ->
-                candidate.matches(cleanTitle, cleanArtist, album)
+                candidate.matches(cleanTitle, cleanArtist)
             }
         }
     }
@@ -124,7 +124,7 @@ class CanvasRepository @Inject constructor(
     fun hasResolved(title: String, artist: String, trackId: String? = null): Boolean {
         val (idKey, nameKey) = trackCacheKeys(title, artist, trackId)
         return synchronized(cacheGuard) {
-            (idKey != null && lruCache.containsKey(idKey)) || lruCache.containsKey(nameKey)
+            listOfNotNull(idKey, nameKey).any { lruCache[it]?.satisfies(false) == true }
         }
     }
 
@@ -138,16 +138,15 @@ class CanvasRepository @Inject constructor(
         if (cleanAlbum.isBlank() || cleanArtist.isBlank()) return null
 
         val cacheKey = "album|$cleanAlbum|$cleanArtist"
-        synchronized(cacheGuard) { lruCache[cacheKey] }?.let { return it.artwork }
+        synchronized(cacheGuard) { lruCache[cacheKey] }?.takeIf { it.satisfies(true) }?.let { return it.artwork }
         if (!cellularAllowed && networkMonitor.isOnCellular()) return null
 
         return lookupAndStore(cacheKey, withAlbum = true) {
             val providers = listOf<suspend () -> CanvasArtwork?>(
                 { AppleMusicCanvas.searchAlbum(okHttpClient, cleanAlbum, cleanArtist) },
-                { TidalCanvas.searchAlbum(okHttpClient, cleanAlbum, cleanArtist) },
             )
             selectMatchingArtwork(providers) { candidate ->
-                candidate.matches(cleanAlbum, cleanArtist, cleanAlbum)
+                candidate.matches(cleanAlbum, cleanArtist)
             }
         }
     }
@@ -160,7 +159,7 @@ class CanvasRepository @Inject constructor(
         if (cleanArtist.isBlank()) return null
 
         val cacheKey = "artist|$cleanArtist"
-        synchronized(cacheGuard) { lruCache[cacheKey] }?.let { return it.artwork }
+        synchronized(cacheGuard) { lruCache[cacheKey] }?.takeIf { it.satisfies(false) }?.let { return it.artwork }
         if (!cellularAllowed && networkMonitor.isOnCellular()) return null
 
         return lookupAndStore(cacheKey, withAlbum = false) {
@@ -193,12 +192,11 @@ class CanvasRepository @Inject constructor(
         artist: String,
         album: String?,
         durationMs: Long?,
-    ): List<suspend () -> CanvasArtwork?> = buildList(3) {
+    ): List<suspend () -> CanvasArtwork?> = buildList(2) {
         if (spotifyFirst) {
             add { spotifyCanvas.search(title, artist, album, durationMs) }
         }
         add { AppleMusicCanvas.search(okHttpClient, title, artist, album) }
-        add { TidalCanvas.search(okHttpClient, title, artist, album) }
         if (!spotifyFirst) {
             add { spotifyCanvas.search(title, artist, album, durationMs) }
         }
@@ -254,14 +252,5 @@ class CanvasRepository @Inject constructor(
         }
         Log.d(REPO_LOG_TAG, "No canvas from any provider")
         return null
-    }
-
-    private fun stripNoise(raw: String): String {
-        val cleaned = raw
-            .replace(titleNoiseRegex, " ")
-            .substringBefore(" | ")
-            .replace(collapseSpaceRegex, " ")
-            .trim()
-        return cleaned.ifEmpty { raw }
     }
 }

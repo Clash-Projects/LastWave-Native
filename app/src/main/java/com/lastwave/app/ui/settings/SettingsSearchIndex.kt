@@ -717,6 +717,24 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.liquid_tabs_nav_bar",
+                    title = "Liquid Tabs Navigation Bar",
+                    subtitle = "Floating refractive liquid glass tab bar with a draggable lens",
+                    keywords = listOf(
+                        "new nav bar", "new navigation bar", "liquid tabs", "liquid bottom tabs",
+                        "liquid glass nav", "navigation bar", "bottom bar", "nav bar",
+                        "floating tabs", "capsule", "lens", "refractive"
+                    ),
+                    icon = Icons.Rounded.BlurOn,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.APPEARANCE,
+                    section = "Appearance",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.dynamic_now_playing",
                     title = "Dynamic Now Playing Screen",
                     subtitle = "Adaptive color background on the now playing screen driven by album art",
@@ -736,17 +754,20 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.app_font",
                     title = "App Font",
-                    subtitle = "Toggle between system font and custom typography",
+                    subtitle = "Choose from 20 bundled fonts with live preview",
                     keywords = listOf(
                         "font", "typeface", "typography", "text style", "custom font", "app font",
-                        "lettering", "outfit font"
+                        "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
+                        "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
+                        "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
+                        "system font", "roboto"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(
@@ -1359,9 +1380,9 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "spotify.prefer_canvas",
                     title = "Prefer Spotify Canvas",
-                    subtitle = "Ask Spotify first, before Apple Music, Tidal and community artwork",
+                    subtitle = "Ask Spotify first, before Apple Music and community artwork",
                     keywords = listOf(
-                        "spotify canvas", "prefer", "priority", "first", "apple music", "tidal"
+                        "spotify canvas", "prefer", "priority", "first", "apple music"
                     ),
                     icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

@@ -71,6 +71,7 @@ import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import androidx.compose.foundation.shape.CornerBasedShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.LocalLiquidTabsNavBar
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.liquidGlassChrome
@@ -100,6 +101,7 @@ object FloatingNavDefaults {
         val basePadding = when {
             hideNav -> 16.dp
             skinNav != null -> skinNav.clearance.dp
+            LocalLiquidTabsNavBar.current -> 84.dp
             LocalMd3NavBar.current -> ContentBottomPadding
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp

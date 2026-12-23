@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Operações nativas do Android"</string>
     <string name="profile_settings_sub" formatted="false">"Preferências de apps e opções de áudio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprovar no seu navegador. Você pode desconectar a qualquer momento — As estatísticas continuam funcionando localmente."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Pergunte ao Spotify primeiro antes da Apple Music, Tidal e arte da comunidade"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Pergunte ao Spotify primeiro antes da Apple Music e arte da comunidade"</string>
     <string name="player_audio_controls" formatted="false">"Controles de áudio"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Reprodução automática de músicas similares"</string>

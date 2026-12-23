@@ -115,7 +115,10 @@ internal fun MusicPlaybackService.cancelNotificationOrdered() {
             val currentPending = pendingNotification.get()
             val ownsActiveNotification = lastNotifiedOwnerId == ownerId || lastNotifiedOwnerId == 0L
             if (currentPending == null && ownsActiveNotification && (isServiceDestroyed || !isPlaybackForeground)) {
-                runCatching { appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+                runCatching {
+                    appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+                    MediaControlDiagnostics.event("notification-cancelled owner=$ownerId")
+                }
                 lastNotifiedOwnerId = 0L
             }
         }
@@ -194,6 +197,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
                 runCatching {
                     lastNotifiedOwnerId = ownerId
                     appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next.notification)
+                    MediaControlDiagnostics.event("notification-posted owner=$ownerId actions=${next.notification.actions?.size ?: 0} flags=${next.notification.flags}")
                 }.onFailure { error ->
                     // Some OEMs throw from notify() for transient binder failures;
                     // clearing signature allows subsequent state emissions to retry.
@@ -228,6 +232,7 @@ internal fun MusicPlaybackService.requestArtwork(track: PlayableTrack?) {
         val key = com.lastwave.app.data.artwork.ArtworkNormalizer.cacheKey(track.title, track.artist)
         val cached = artworkRepository.resolved.value[key]?.takeIf(String::isNotBlank)
         if (cached != null) {
+            PlaybackDiagnostics.event("Artwork", "notif-cache-hit vid=${track.videoId ?: "none"} local=${track.artworkUrl?.startsWith("file://") == true}")
             fetchArtwork(cached)
             return
         }
@@ -291,22 +296,20 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
 
         artworkJob = scope.launch {
             val expectedUrl = cleanUrl
-            val result = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                imageLoader.execute(
+            val bitmap = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                val res = imageLoader.execute(
                     ImageRequest.Builder(this@fetchArtwork)
                         .data(expectedUrl)
                         .size(512)
                         .allowHardware(false)
                         .build(),
-                ).also { res ->
-                    runCatching {
-                        (res as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }
-                            ?.let(::prewarmNotificationArtwork)
-                    }
+                )
+                (res as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }?.also { bmp ->
+                    runCatching { prewarmNotificationArtwork(bmp) }
                 }
             }
             if (expectedUrl != artworkUrl) return@launch
-            artworkBitmap = (result as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }
+            artworkBitmap = bitmap
             val state = musicPlayer.state.value
             publishSystemState(state)
             publishNotification(state, force = true)
@@ -317,24 +320,39 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
     }
 
 
-internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent =
-    cachedOpenAppPendingIntent ?: PendingIntent.getActivity(
-        this,
-        0,
-        // ColorOS opens the activity from the MediaSession's sessionActivity
-        // when the user taps the artwork in its expanded control-center
-        // player. Target the declared activity directly instead of the
-        // launcher alias, and explicitly bring the app task to the foreground.
-        ((if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
-            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
-        ) packageManager.getLeanbackLaunchIntentForPackage(packageName)?.putExtra("tv_now_playing", true) else null)
-        ?: Intent(this, MainShellActivity::class.java)).addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP,
-        ),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    ).also { cachedOpenAppPendingIntent = it }
+// Process-wide caches survive service restarts so recreation avoids repeating
+// AMS Binder IPCs for PendingIntents and re-rendering default palette cards.
+private val openAppIntentLock = Any()
+@Volatile private var cachedOpenAppPendingIntent: PendingIntent? = null
+private val cachedServiceActions = java.util.concurrent.ConcurrentHashMap<String, PendingIntent>()
+private val cachedGlassBackgrounds = object : LinkedHashMap<String, Bitmap>(4, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 4
+}
+
+internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent {
+    cachedOpenAppPendingIntent?.let { return it }
+    return synchronized(openAppIntentLock) {
+        cachedOpenAppPendingIntent?.let { return it }
+        val ctx = applicationContext
+        PendingIntent.getActivity(
+            ctx,
+            0,
+            // ColorOS opens the activity from the MediaSession's sessionActivity
+            // when the user taps the artwork in its expanded control-center
+            // player. Target the declared activity directly instead of the
+            // launcher alias, and explicitly bring the app task to the foreground.
+            ((if (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
+                android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            ) ctx.packageManager.getLeanbackLaunchIntentForPackage(ctx.packageName)?.putExtra("tv_now_playing", true) else null)
+            ?: Intent(ctx, MainShellActivity::class.java)).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            ),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ).also { cachedOpenAppPendingIntent = it }
+    }
+}
 
 internal fun MusicPlaybackService.useSystemMediaStyle(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isChineseOemSkin()
@@ -571,7 +589,6 @@ internal fun MusicPlaybackService.glassBackground(widthDp: Int, heightDp: Int, p
         }
         return renderGlassBackground(width, height, palette).also { rendered ->
             synchronized(cachedGlassBackgrounds) {
-                if (cachedGlassBackgrounds.size >= 4) cachedGlassBackgrounds.clear()
                 cachedGlassBackgrounds[key] = rendered
             }
         }
@@ -647,12 +664,15 @@ internal fun scaledBitmap(source: Bitmap?, maxEdge: Int): Bitmap? {
     }
 
 internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int): PendingIntent =
-    cachedServiceActions[action] ?: PendingIntent.getService(
-        this,
-        requestCode,
-        Intent(this, MusicPlaybackService::class.java).setAction(action),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    ).also { cachedServiceActions.putIfAbsent(action, it) }
+    cachedServiceActions.computeIfAbsent(action) {
+        val ctx = applicationContext
+        PendingIntent.getService(
+            ctx,
+            requestCode,
+            Intent(ctx, MusicPlaybackService::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
 
 @Volatile private var notificationChannelEnsured = false
 @Volatile private var legacyChannelsDeleted = false

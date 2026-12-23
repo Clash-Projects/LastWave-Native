@@ -115,15 +115,16 @@ class ITunesSearchClient @Inject constructor(
         artist: String,
         durationSeconds: Int? = null,
         country: String? = null,
+        album: String? = null,
     ): ITunesSong? = withContext(Dispatchers.IO) {
         if (title.isBlank()) return@withContext null
 
-        findBest(title, artist, durationSeconds, country)
+        findBest(title, artist, durationSeconds, country, album)
             ?: run {
                 val cleanedTitle = LrclibLyricsApi.cleanTrackTitle(title)
                 val cleanedArtist = LrclibLyricsApi.cleanArtistName(artist)
                 if (cleanedTitle != title || cleanedArtist != artist) {
-                    findBest(cleanedTitle, cleanedArtist, durationSeconds, country)
+                    findBest(cleanedTitle, cleanedArtist, durationSeconds, country, album)
                 } else null
             }
     }
@@ -133,6 +134,7 @@ class ITunesSearchClient @Inject constructor(
         artist: String,
         durationSeconds: Int?,
         country: String?,
+        album: String?,
     ): ITunesSong? {
         val query = if (artist.isNotBlank()) "$title $artist" else title
         val results = searchSongs(query = query, limit = 5, country = country)
@@ -141,6 +143,7 @@ class ITunesSearchClient @Inject constructor(
         val expectedMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L)
         val cleanReqTitle = LrclibLyricsApi.cleanTrackTitle(title)
         val cleanReqArtist = LrclibLyricsApi.cleanArtistName(artist)
+        val requestedAlbum = album?.trim()?.takeIf { it.isNotEmpty() }
 
         return results
             .filter { it.trackId > 0 }
@@ -149,6 +152,7 @@ class ITunesSearchClient @Inject constructor(
                 compareBy<ITunesSong>(
                     { !it.trackName.equals(title, ignoreCase = true) && !LrclibLyricsApi.cleanTrackTitle(it.trackName.orEmpty()).equals(cleanReqTitle, ignoreCase = true) },
                     { artist.isNotBlank() && !it.artistName.equals(artist, ignoreCase = true) && !LrclibLyricsApi.cleanArtistName(it.artistName.orEmpty()).equals(cleanReqArtist, ignoreCase = true) },
+                    { requestedAlbum != null && !it.collectionName?.trim().equals(requestedAlbum, ignoreCase = true) },
                     { durationDiff(it.trackTimeMillis, expectedMs) }
                 )
             )

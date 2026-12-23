@@ -9,6 +9,7 @@ import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.data.artwork.ArtworkRepository
 import com.lastwave.app.data.artwork.DeferredArtworkLookup
 import com.lastwave.app.data.local.AccentMode
+import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.data.local.MiscSettings
@@ -51,12 +52,14 @@ data class ThemeUiState(
     /** Settings' "Use Application Font" toggle — see ui/theme/Type.kt for
      *  what turning it off falls back to. */
     val useCustomFont: Boolean = true,
+    val appFont: AppFont = AppFont.GOOGLE_SANS_FLEX,
     val useBoldFont: Boolean = false,
     /** Experimental liquid-glass materials (Settings → Experimental). When
      *  true, container roles in [colorScheme] are semi-translucent and the
      *  chrome surfaces get specular glass dressing. */
     val liquidGlass: Boolean = false,
     val md3NavBar: Boolean = false,
+    val liquidTabsNavBar: Boolean = false,
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures (Settings toggle). */
     val uiHaptics: Boolean = true,
@@ -246,7 +249,7 @@ class ThemeRepository @Inject constructor(
         dynamicHex,
         nowPlayingAccent,
         settingsPreferences.settings.distinctUntilChangedBy {
-            Triple(it.dynamicNowPlayingEnabled, it.useCustomFont, it.useBoldFont)
+            listOf(it.dynamicNowPlayingEnabled, it.useCustomFont, it.appFont, it.useBoldFont)
         },
     ) { prefs: ThemePrefs, dynamic: String?, nowPlaying: ArtworkAccent?, misc: MiscSettings ->
         val isAmoled = prefs.amoled
@@ -302,9 +305,11 @@ class ThemeRepository @Inject constructor(
             mode = prefs.accentMode,
             accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
             useCustomFont = misc.useCustomFont,
+            appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,
+            liquidTabsNavBar = prefs.liquidTabsNavBar,
             hideNavTabs = prefs.hideNavTabs,
             uiHaptics = prefs.uiHaptics,
             isNowPlayingThemed = nowPlayingActive,
@@ -326,6 +331,7 @@ class ThemeRepository @Inject constructor(
             useCustomFont = true,
             liquidGlass = false,
             md3NavBar = false,
+            liquidTabsNavBar = false,
             hideNavTabs = false,
             isLastWaveTheme = false,
             useLegacyColors = true,
@@ -382,6 +388,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setLiquidGlass(enabled: Boolean) = themePreferences.setLiquidGlass(enabled)
 
     suspend fun setMd3NavBar(enabled: Boolean) = themePreferences.setMd3NavBar(enabled)
+    suspend fun setLiquidTabsNavBar(enabled: Boolean) = themePreferences.setLiquidTabsNavBar(enabled)
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
 

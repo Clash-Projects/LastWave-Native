@@ -80,6 +80,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +89,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -174,6 +177,7 @@ fun SearchScreen(
     // the overflow button keeps the full sheet.
     var miniTrayItem by remember { mutableStateOf<SearchResultItem?>(null) }
     val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
     var searchFocused by remember { mutableStateOf(false) }
     var keyboardWasVisible by remember { mutableStateOf(false) }
     val keyboardVisible = WindowInsets.isImeVisible
@@ -189,6 +193,18 @@ fun SearchScreen(
             if (!spokenQuery.isNullOrBlank()) {
                 viewModel.executeSearch(spokenQuery)
             }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+        keyboardController?.show()
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            keyboardController?.hide()
+            focusManager.clearFocus()
         }
     }
 
@@ -258,6 +274,7 @@ fun SearchScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
+                            .focusRequester(focusRequester)
                             .onFocusChanged { searchFocused = it.isFocused },
                         decorationBox = { innerTextField ->
                             Row(

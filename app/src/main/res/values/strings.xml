@@ -129,7 +129,7 @@
     <string name="settings_dynamic_color_sub">Use your wallpaper\'s colors</string>
     <string name="settings_dynamic_now_playing">Dynamic Now Playing</string>
     <string name="settings_dynamic_now_playing_sub">Match player artwork</string>
-    <string name="settings_app_font">Use Application Font</string>
+    <string name="settings_app_font">App Font</string>
     <string name="settings_app_font_sub">A custom look across the whole app</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Makes all text thicker, lyrics included</string>
@@ -163,6 +163,8 @@
     <string name="settings_liquid_glass_sub">iOS-style translucent materials across the app</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
     <string name="settings_md3_nav_bar_sub">Enable modern floating dock navigation instead of classic bottom tabs</string>
+    <string name="settings_liquid_tabs_nav_bar">Liquid Tabs Navigation Bar</string>
+    <string name="settings_liquid_tabs_nav_bar_sub">Floating refractive liquid glass tab bar with a draggable lens</string>
     <string name="settings_hide_nav_tabs">Hide Navigation Tabs</string>
     <string name="settings_hide_nav_tabs_sub">Completely hide navigation tabs and switch between screens using swipe gestures only</string>
     <string name="settings_ui_haptics">Haptic Feedback</string>
@@ -201,7 +203,7 @@
     <string name="settings_studio_clarity_on">Crystal-clear open sound • airy detail • deep clean separation</string>
     <string name="settings_studio_clarity_off">Original unshaped output</string>
     <string name="settings_canvas_enabled">Animated Album Canvas</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music, Tidal and community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music and community</string>
     <string name="settings_canvas_full_bleed">Full Screen Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Full screen edge-to-edge artwork for static and animated tracks</string>
     <string name="settings_canvas_gradient_blur">Gradient blur on canvas</string>
@@ -526,6 +528,7 @@
     <string name="local_forget_folder">Forget this folder</string>
     <string name="local_choose_folder">Choose a folder</string>
     <string name="local_rescan">Rescan</string>
+    <string name="local_fast_scroll_cd">Fast scroll through local songs</string>
     <string name="local_scanning">Searching… %1$d files found</string>
     <string name="local_copying">Indexing %1$d/%2$d — %3$s</string>
     <string name="local_report_space">Not enough free space.</string>
@@ -795,6 +798,7 @@
     <string name="pl_unpin">Unpin</string>
     <string name="pl_format_csv_desc">Spreadsheet-compatible</string>
     <string name="pl_format_m3u_desc">Media-player playlist file</string>
+    <string name="pl_format_m3u8_desc">Local files only, saved where you choose</string>
 
     <!-- Playlist detail -->
     <string name="pd_search_hint">Search in playlist</string>
@@ -1304,6 +1308,15 @@
     <string name="alb_empty">No tracks listed for this album right now — try again later.</string>
     <string name="alb_load_fail">Failed to load album details</string>
     <string name="alb_save_fail">Couldn\'t save album. Try again.</string>
+    <string name="alb_download">Download album</string>
+    <string name="alb_downloaded">Album downloaded</string>
+    <string name="alb_downloading_cd">Downloading album</string>
+    <string name="alb_cancel_downloads">Cancel album downloads</string>
+    <string name="alb_downloading_progress">Downloading %1$d of %2$d songs</string>
+    <string name="alb_download_all_saved">All songs already downloaded</string>
+    <string name="alb_download_already_running">Album download is already in progress</string>
+    <string name="alb_download_cancelled">Cancelled %1$d downloads</string>
+    <string name="alb_download_none_active">No active album downloads</string>
 
     <!-- New releases -->
     <string name="nr_title">New releases</string>

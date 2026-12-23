@@ -1059,10 +1059,11 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    fun toggleLiked(track: PlayableTrack) {
+    fun toggleLiked(track: PlayableTrack, onResult: ((Boolean) -> Unit)? = null) {
         viewModelScope.launch {
             try {
                 val liked = trackLikeController.toggle(track)
+                onResult?.invoke(liked)
                 _toastMessage.emit(if (liked) "Added to Liked Songs" else "Removed from Liked Songs")
             } catch (cancellation: CancellationException) {
                 throw cancellation

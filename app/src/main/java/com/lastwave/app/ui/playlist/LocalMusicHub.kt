@@ -13,6 +13,7 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -31,6 +32,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -112,6 +114,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
@@ -140,6 +143,7 @@ import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.ExpressiveModalSheet
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.FastScrollBar
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.OverflowMenuButton
@@ -165,6 +169,7 @@ import javax.inject.Inject
 fun LocalMusicHub(
     playlist: SavedPlaylist,
     onBack: () -> Unit,
+    initialOfflinePlaylistId: String? = null,
     viewModel: LocalMusicHubViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -183,14 +188,20 @@ fun LocalMusicHub(
     val storageBytes by viewModel.storageBytes.collectAsStateWithLifecycle()
     val playbackState by viewModel.musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
 
-    var activeTab by rememberSaveable(playlist.id) { mutableStateOf(LocalHubTab.SONGS) }
+    var activeTab by rememberSaveable(playlist.id, initialOfflinePlaylistId) {
+        mutableStateOf(if (initialOfflinePlaylistId != null) LocalHubTab.PLAYLISTS else LocalHubTab.SONGS)
+    }
     val initialSort = remember { LocalSortMemory.load(context) }
     var sortMode by rememberSaveable(playlist.id) { mutableStateOf(initialSort.first) }
     var sortAscending by rememberSaveable(playlist.id) { mutableStateOf(initialSort.second) }
     var isGridView by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var isSearchActive by rememberSaveable(playlist.id) { mutableStateOf(false) }
     var searchQuery by rememberSaveable(playlist.id) { mutableStateOf("") }
-    var detailRoute by remember { mutableStateOf<LocalDetailRoute?>(null) }
+    var detailRoute by remember(playlist.id, initialOfflinePlaylistId) {
+        mutableStateOf<LocalDetailRoute?>(
+            initialOfflinePlaylistId?.let { LocalDetailRoute.OfflinePlaylistDetail(it) },
+        )
+    }
     var selectedUrls by remember { mutableStateOf(emptySet<String>()) }
 
     var hasAudioPermission by remember { mutableStateOf(checkAudioPermission(context)) }
@@ -394,18 +405,18 @@ fun LocalMusicHub(
         }
     }
 
+    // The list is capped at 860dp, so on wide screens the scrollbar sits beside
+    // the list rather than out at the window edge.
+    val scrollBarGutter = with(LocalConfiguration.current) {
+        ((screenWidthDp - 860) / 2).coerceAtLeast(0).dp
+    }
+
     val selectionActive = selectedUrls.isNotEmpty()
     val runningImport = importState is LocalMusicLibrary.ImportState.Scanning ||
         importState is LocalMusicLibrary.ImportState.Copying
 
-    BackHandler(enabled = selectionActive || detailRoute != null) {
-        if (selectionActive) {
-            selectedUrls = emptySet()
-        } else {
-            detailRoute = null
-            searchQuery = ""
-            isSearchActive = false
-        }
+    BackHandler(enabled = selectionActive) {
+        selectedUrls = emptySet()
     }
 
     val selectedTracks = remember(selectedUrls, playlist.tracks) {
@@ -430,6 +441,18 @@ fun LocalMusicHub(
         }
     }
 
+    PredictiveBackScreen(
+        enabled = !selectionActive && detailRoute != null,
+        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+        resetKey = detailRoute,
+        // Overview and detail share a single list, so keep the parent from sliding off to a blank surface.
+        animateCommitExit = false,
+        onBack = {
+            detailRoute = null
+            searchQuery = ""
+            isSearchActive = false
+        },
+    ) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -454,14 +477,15 @@ fun LocalMusicHub(
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
-                end = 16.dp,
+                // Clear the fast-scroll touch target so row controls stay reachable.
+                end = 48.dp,
                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
                 bottom = FloatingNavDefaults.contentBottomPadding() + if (selectionActive) 84.dp else 12.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
             modifier = Modifier
-                .fillMaxSize()
                 .adaptiveContentWidth(maxWidth = 860.dp)
+                .fillMaxSize()
                 .align(Alignment.TopCenter),
         ) {
             // 1. Header Hero
@@ -1210,6 +1234,19 @@ fun LocalMusicHub(
             }
         }
 
+        FastScrollBar(
+            state = listState,
+            contentDescription = stringResource(R.string.local_fast_scroll_cd),
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .padding(
+                    end = scrollBarGutter,
+                    top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 72.dp,
+                    bottom = FloatingNavDefaults.contentBottomPadding() + 8.dp,
+                ),
+        )
+
         // Fixed Top Bar
         AnimatedTopBarSurface(
             color = if (showScrolledHeader || detailRoute != null) {
@@ -1376,6 +1413,7 @@ fun LocalMusicHub(
                 }
             }
         }
+    }
     }
 
     // Track Context Menu Sheet

@@ -248,6 +248,10 @@ internal class CompanionClient(
             override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
 
             override fun onResponse(call: Call, response: Response) {
+                if (!continuation.isActive) {
+                    runCatching { response.close() }
+                    return
+                }
                 val result = runCatching {
                     response.use {
                         if (!it.isSuccessful) throw CompanionRequestException(it.code)

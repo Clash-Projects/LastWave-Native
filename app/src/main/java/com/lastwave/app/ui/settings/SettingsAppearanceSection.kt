@@ -156,6 +156,8 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
@@ -232,8 +234,10 @@ import java.util.Locale
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.R
 import com.lastwave.app.data.local.AccentMode
+import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.local.AppIcon
+import com.lastwave.app.ui.theme.appFontPreviewFamily
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPresets
@@ -449,5 +453,148 @@ internal fun ColorTile(
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
+    }
+}
+
+/**
+ * Settings row that opens a dropdown menu listing all [AppFont] options, with
+ * every entry rendered in its own typeface for instant preview.
+ */
+@Composable
+internal fun AppFontSelectorCard(
+    currentFont: AppFont,
+    onSelectFont: (AppFont) -> Unit,
+    position: GroupPosition = GroupPosition.SINGLE,
+    isHighlighted: Boolean = false,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val scale by rememberPressScale(interactionSource)
+    val shape = groupShape(position)
+    val haptic = LocalHapticFeedback.current
+
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Card(
+            shape = shape,
+            colors = CardDefaults.cardColors(
+                containerColor = if (isHighlighted) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainer
+                },
+            ),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .settingHighlightGlow(isHighlighted = isHighlighted, shape = shape)
+                .clip(shape)
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = androidx.compose.material3.ripple(),
+                    onClick = { expanded = true },
+                ),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconBadge(
+                    icon = Icons.Rounded.TextFields,
+                    container = MaterialTheme.colorScheme.secondaryContainer,
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Spacer(Modifier.width(16.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_app_font),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = currentFont.displayName,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontFamily = remember(currentFont) { appFontPreviewFamily(currentFont) },
+                            fontSize = 13.sp,
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            shape = RoundedCornerShape(12.dp),
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            border = BorderStroke(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            ),
+            modifier = Modifier
+                .widthIn(min = 240.dp, max = 320.dp)
+                .heightIn(max = 420.dp),
+        ) {
+            AppFont.entries.forEach { font ->
+                val isSelected = font == currentFont
+                val previewFamily = remember(font) { appFontPreviewFamily(font) }
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = font.displayName,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontFamily = previewFamily,
+                                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                fontSize = 16.sp,
+                            ),
+                            color = if (isSelected) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f)
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    } else null,
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        expanded = false
+                        if (font != currentFont) {
+                            onSelectFont(font)
+                        }
+                    },
+                    modifier = Modifier
+                        .background(
+                            if (isSelected) MaterialTheme.colorScheme.surfaceContainerHighest
+                            else Color.Transparent,
+                        ),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 2.dp),
+                )
+            }
+        }
     }
 }

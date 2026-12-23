@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">晶透开阔的声音 • 空灵细节 • 深邃干净的分离度</string>
     <string name="settings_studio_clarity_off">原始未加工输出</string>
     <string name="settings_canvas_enabled">动画专辑画布</string>
-    <string name="settings_canvas_enabled_sub">从 Apple Music、Tidal 和社区加载动态封面动画</string>
+    <string name="settings_canvas_enabled_sub">从 Apple Music 和社区加载动态封面动画</string>
     <string name="settings_canvas_full_bleed">封面全屏显示</string>
     <string name="settings_canvas_full_bleed_sub">让静态封面和动态封面铺满整个屏幕</string>
     <string name="settings_canvas_gradient_blur">画布渐变模糊</string>

@@ -150,6 +150,81 @@ object ArtistHelper {
         return false
     }
 
+    // Release-type labels YouTube Music writes into the album byline and the
+    // list subtitles, per UI language, mapped to the canonical value the rest of
+    // the app compares against. They are not artists: #733 showed the album
+    // artist replaced by "Álbum" (pt-BR), which also broke "Go to artist", and
+    // the release type stayed null on every non-English page.
+    private val RELEASE_TYPE_BY_LABEL = mapOf(
+        // English
+        "album" to "Album", "albums" to "Album", "compilation" to "Compilation",
+        "compilations" to "Compilation", "sampler" to "Compilation",
+        "single" to "Single", "singles" to "Single", "ep" to "EP", "e.p." to "EP",
+        "eps" to "EP", "extended play" to "EP",
+        "playlist" to "Playlist", "playlists" to "Playlist",
+        // Romance
+        "álbum" to "Album", "álbumes" to "Album", "álbuns" to "Album",
+        "sencillo" to "Single", "sencillos" to "Single", "recopilatorio" to "Compilation",
+        "lista de reproducción" to "Playlist", "lista de reprodução" to "Playlist",
+        "playlista" to "Playlist",
+        // Turkish
+        "albüm" to "Album", "albümler" to "Album", "albumler" to "Album",
+        "tekli" to "Single", "tekliler" to "Single", "single'lar" to "Single",
+        "çalma listesi" to "Playlist",
+        // Slavic
+        "альбом" to "Album", "альбомы" to "Album", "сингл" to "Single",
+        "сборник" to "Compilation", "kompilacja" to "Compilation", "singiel" to "Single",
+        // CJK
+        "アルバム" to "Album", "シングル" to "Single", "プレイリスト" to "Playlist",
+        "앨범" to "Album", "싱글" to "Single", "재생목록" to "Playlist",
+        "专辑" to "Album", "專輯" to "Album", "单曲" to "Single", "單曲" to "Single",
+        "歌单" to "Playlist", "歌單" to "Playlist",
+        // Arabic / Hindi
+        "ألبوم" to "Album", "قائمة التشغيل" to "Playlist", "एल्बम" to "Album",
+    )
+
+    /**
+     * Canonical release type ("Album", "Single", "EP", "Playlist", "Compilation")
+     * for a localized label, or null when the text is not a label. Exact match
+     * only, so "Singles Only" or "Album Rock" stay names.
+     */
+    fun canonicalReleaseType(raw: String?): String? {
+        val value = raw?.trim()?.lowercase() ?: return null
+        val cleaned = value.trim('\u2022', '\u00B7', ',', ' ').trim()
+        if (cleaned.isBlank()) return null
+        return RELEASE_TYPE_BY_LABEL[cleaned] ?: RELEASE_TYPE_BY_LABEL[cleaned.removeSuffix(".")]
+    }
+
+    /**
+     * True when the text is a release-type label ("Album", "Álbum", "Albüm",
+     * "EP", "Single", "Playlist", …) rather than a name.
+     */
+    fun isReleaseTypeLabel(raw: String?): Boolean = canonicalReleaseType(raw) != null
+
+    /**
+     * Artist segment of an album header byline, e.g. "Sfera Ebbasta • Album • 2020"
+     * or "Álbum • 2020". The byline lists the artist first and then the release
+     * type, the year, the track count and the duration; the artist is the text
+     * before the first separator, minus anything that is a label rather than a
+     * name. Returns null when there is no artist text, so the caller can fall
+     * back to the facepile or the page it was opened from (#733).
+     */
+    fun albumArtistFromByline(texts: List<String>): String? {
+        val segment = texts.map { it.trim() }.takeWhile { text ->
+            text.isNotEmpty() &&
+                text != "\u2022" && text != "\u00B7" &&
+                !text.matches(YEAR) &&
+                !isReleaseTypeLabel(text) &&
+                !text.contains("song", ignoreCase = true) &&
+                !text.contains("min", ignoreCase = true)
+        }
+        val artist = segment
+            .filter { it.isNotBlank() && it != "," && it != "&" }
+            .joinToString(", ")
+            .trim()
+        return artist.takeIf { it.isNotBlank() }
+    }
+
     /**
      * Splits multi-artist strings (e.g. "Arijit Singh, Badshah", "Alan Walker feat. Au/Ra", "Drake & 21 Savage")
      * into clean, individual artist names.

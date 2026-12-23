@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">صوت مفتوح صافٍ • تفاصيل رحبة • فصل عميق ونظيف</string>
     <string name="settings_studio_clarity_off">خرج أصلي دون معالجة</string>
     <string name="settings_canvas_enabled">قماش الألبوم المتحركة</string>
-    <string name="settings_canvas_enabled_sub">قم ببث حلقات الأعمال الفنية المتحركة من Apple Music وTidal والمجتمع</string>
+    <string name="settings_canvas_enabled_sub">قم ببث حلقات الأعمال الفنية المتحركة من Apple Music والمجتمع</string>
     <string name="settings_canvas_full_bleed">عمل فني بملء الشاشة</string>
     <string name="settings_canvas_full_bleed_sub">عمل فني بملء الشاشة من الحافة إلى الحافة للمسارات الثابتة والمتحركة</string>
     <string name="settings_canvas_gradient_blur">تمويه متدرج على اللوحة</string>

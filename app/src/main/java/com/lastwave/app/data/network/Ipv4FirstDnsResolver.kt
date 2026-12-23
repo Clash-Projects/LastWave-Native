@@ -37,8 +37,8 @@ class Ipv4FirstDnsResolver(
 ) : Dns {
 
     private val dohClient: OkHttpClient by lazy {
-        val builder = bootstrapClient?.newBuilder() ?: OkHttpClient.Builder()
-        builder
+        if (bootstrapClient == null) return@lazy sharedDohClient
+        bootstrapClient.newBuilder()
             .dns(Dns.SYSTEM)
             .connectTimeout(2500, TimeUnit.MILLISECONDS)
             .readTimeout(2500, TimeUnit.MILLISECONDS)
@@ -188,5 +188,23 @@ class Ipv4FirstDnsResolver(
         const val VPN_CHECK_TTL_MS = 10_000L
         const val MAX_CACHED_HOSTS = 256
         val DOH_ENDPOINTS = listOf("https://1.1.1.1/dns-query", "https://8.8.8.8/resolve")
+        // Share one bounded DoH client across callers without an explicit bootstrapClient
+        // instead of spawning a new OkHttp Dispatcher thread pool per resolver instance.
+        val sharedDohClient: OkHttpClient by lazy {
+            OkHttpClient.Builder()
+                .dispatcher(
+                    okhttp3.Dispatcher().apply {
+                        maxRequests = 8
+                        maxRequestsPerHost = 4
+                    },
+                )
+                .connectionPool(okhttp3.ConnectionPool(4, 2, TimeUnit.MINUTES))
+                .dns(Dns.SYSTEM)
+                .connectTimeout(2500, TimeUnit.MILLISECONDS)
+                .readTimeout(2500, TimeUnit.MILLISECONDS)
+                .writeTimeout(2500, TimeUnit.MILLISECONDS)
+                .retryOnConnectionFailure(true)
+                .build()
+        }
     }
 }

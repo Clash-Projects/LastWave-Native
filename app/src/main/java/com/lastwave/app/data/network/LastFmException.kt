@@ -1,5 +1,12 @@
 package com.lastwave.app.data.network
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import okhttp3.ResponseBody
+import retrofit2.Response
+
 /** Thrown for any Last.fm API-level error (HTTP-200-with-error-body,
  *  network failure, or malformed response). [message] is already the
  *  user-friendly string — show it directly. */
@@ -22,10 +29,38 @@ object LastFmErrors {
         14 to "Unauthorized token — please authorize the app in the browser first.",
         15 to "This token has expired — please sign in again.",
         16 to "Service temporarily unavailable — try again in a few seconds.",
+        17 to "This Last.fm profile is private or is not sharing its listening history.",
         26 to "Suspended API key — contact Last.fm support.",
         29 to "Rate limit exceeded — please wait a moment then try again.",
     )
 
     fun friendlyMessage(code: Int?, rawMessage: String?): String =
-        code?.let { MESSAGES[it] } ?: rawMessage ?: "Auth error (code ${code ?: "unknown"})"
+        code?.let { MESSAGES[it] } ?: rawMessage?.takeIf { it.isNotBlank() } ?: "Auth error (code ${code ?: "unknown"})"
+}
+
+private val lastFmResponseJson = Json { ignoreUnknownKeys = true }
+
+/**
+ * Returns the Last.fm JSON payload from [this] response, or throws [LastFmException].
+ *
+ * Retrofit leaves body() null on non-2xx responses and puts Last.fm's error payload
+ * (`{"error": 17, "message": "..."}`) in errorBody(), so both must be read. A Last.fm
+ * error object becomes a friendly [LastFmException] carrying its code; any other
+ * non-2xx response falls back to the HTTP status, a blank 2xx body says it was empty,
+ * and a 2xx body that is not a JSON object is rejected as unexpected (so a malformed
+ * write response can never be reported as success).
+ */
+fun Response<ResponseBody>.lastFmBodyOrThrow(): String {
+    val payload = (if (isSuccessful) body() else errorBody())?.use { it.string() }.orEmpty()
+    val parsed = payload.takeIf { it.isNotBlank() }
+        ?.let { text -> runCatching { lastFmResponseJson.parseToJsonElement(text).jsonObject }.getOrNull() }
+    if (parsed?.containsKey("error") == true) {
+        val errorCode = (parsed["error"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull()
+        val rawMessage = (parsed["message"] as? JsonPrimitive)?.contentOrNull
+        throw LastFmException(LastFmErrors.friendlyMessage(errorCode, rawMessage), errorCode)
+    }
+    if (!isSuccessful) throw LastFmException("Last.fm HTTP ${code()}")
+    if (payload.isBlank()) throw LastFmException("Empty response from Last.fm")
+    if (parsed == null) throw LastFmException("Last.fm returned an unexpected response")
+    return payload
 }

@@ -7,12 +7,15 @@ import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.layout.layout
+import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.common.PredictiveBackScreen
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -62,7 +65,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -678,31 +680,54 @@ fun SettingsScreen(
                 onBack()
             }
         }
-        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null, onBack = handleBack)
+        val innerBackEnabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null
+        val (parentTab, parentScrobbler) = when {
+            searchQuery.isNotBlank() || isSearchBarVisible -> activeTab to activeScrobbler
+            activeScrobbler != null -> SettingsTab.SCROBBLERS to null
+            activeTab in connectorSettingsTabs -> SettingsTab.CONNECTORS to null
+            activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING || activeTab == SettingsTab.ACCENT -> SettingsTab.APPEARANCE to null
+            else -> null to null
+        }
+        var innerPredictiveProgress by remember { mutableFloatStateOf(0f) }
+        var skipNextTabTransition by remember { mutableStateOf(false) }
+        LaunchedEffect(activeTab, activeScrobbler, isSearchBarVisible, searchQuery) {
+            if (skipNextTabTransition) {
+                skipNextTabTransition = false
+            }
+        }
 
+        @Composable
+        fun SettingsPageBody(
+            pageTab: SettingsTab?,
+            pageScrobbler: ScrobblerSettingsPage?,
+            allowSearch: Boolean,
+            onHeaderBack: () -> Unit,
+            useAnimatedContent: Boolean,
+        ) {
         GlassHeaderLayout(
             Modifier
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .adaptiveContentWidth(maxWidth = 760.dp),
             header = { headerModifier, headerBackdrop ->
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = if (searchQuery.isNotBlank()) {
+            title = if (allowSearch && searchQuery.isNotBlank()) {
                 stringResource(R.string.settings_search_title)
             } else {
-                activeScrobbler?.title ?: activeTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
+                pageScrobbler?.title ?: pageTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
             },
-            onBack = handleBack,
+            onBack = onHeaderBack,
             actions = {
                 HeaderActionIcon(
-                    icon = if (isSearchBarVisible || searchQuery.isNotBlank()) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = if (isSearchBarVisible || searchQuery.isNotBlank()) stringResource(R.string.settings_search_clear) else stringResource(R.string.settings_search_title),
+                    icon = if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) Icons.Rounded.Close else Icons.Rounded.Search,
+                    contentDescription = if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) stringResource(R.string.settings_search_clear) else stringResource(R.string.settings_search_title),
                     onClick = {
-                        if (isSearchBarVisible || searchQuery.isNotBlank()) {
+                        if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) {
                             viewModel.clearSearch()
                             isSearchBarVisible = false
-                        } else {
+                        } else if (allowSearch) {
                             isSearchBarVisible = true
                         }
                     },
@@ -712,11 +737,11 @@ fun SettingsScreen(
             },
         ) { headerInset ->
         // While searching, the search bar and results start below the header.
-        val searching = isSearchBarVisible || searchQuery.isNotBlank()
+        val searching = allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())
         val listTopInset = if (searching) 0.dp else headerInset
         Column(Modifier.fillMaxSize().padding(top = headerInset - listTopInset)) {
         AnimatedVisibility(
-            visible = isSearchBarVisible,
+            visible = allowSearch && isSearchBarVisible,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
@@ -736,7 +761,7 @@ fun SettingsScreen(
             )
         }
 
-        if (searchQuery.isNotBlank()) {
+        if (allowSearch && searchQuery.isNotBlank()) {
             SettingsSearchResultsList(
                 query = searchQuery,
                 results = searchResults,
@@ -762,34 +787,7 @@ fun SettingsScreen(
             (maxHeight - (16.dp + listTopInset) -
                 (32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding()) - 14.dp * 2) / 3,
         )
-        AnimatedContent(
-            targetState = activeTab to activeScrobbler,
-            transitionSpec = {
-                val (initialTab, initialScrobbler) = initialState
-                val (targetTab, targetScrobbler) = targetState
-                val isForward = (initialTab == null && targetTab != null) ||
-                    (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
-                    (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
-                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT))
-                val isBack = (initialTab != null && targetTab == null) ||
-                    (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
-                    (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
-                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
-                if (isForward) {
-                    (slideInHorizontally(tween(180)) { width -> width / 5 } + fadeIn(tween(180))).togetherWith(
-                        slideOutHorizontally(tween(180)) { width -> -width / 5 } + fadeOut(tween(150)),
-                    )
-                } else if (isBack) {
-                    (slideInHorizontally(tween(180)) { width -> -width / 5 } + fadeIn(tween(180))).togetherWith(
-                        slideOutHorizontally(tween(180)) { width -> width / 5 } + fadeOut(tween(150)),
-                    )
-                } else {
-                    fadeIn(tween(150)).togetherWith(fadeOut(tween(120)))
-                }
-            },
-            label = "SettingsTabTransition",
-            modifier = Modifier.fillMaxSize(),
-        ) { (tab, scrobblerPage) ->
+        val renderTab: @Composable (SettingsTab?, ScrobblerSettingsPage?) -> Unit = { tab, scrobblerPage ->
             val listState = remember(tab, scrobblerPage) { LazyListState() }
 
             LaunchedEffect(highlightedSettingId, tab, scrobblerPage) {
@@ -814,7 +812,10 @@ fun SettingsScreen(
                     bottom = 32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .safeHorizontalContentPadding(),
             ) {
                 when (tab) {
                     null, SettingsTab.ROOT -> {
@@ -1553,7 +1554,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 10) { index, position ->
+                    SettingsGroup(rowCount = 11) { index, position ->
                         when (index) {
                             0 -> ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
@@ -1624,11 +1625,32 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_md3_nav_bar),
                                 subtitle = stringResource(R.string.settings_md3_nav_bar_sub),
                                 checked = theme?.md3NavBar ?: false,
-                                onCheckedChange = viewModel::setMd3NavBar,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && (theme?.liquidTabsNavBar == true)) {
+                                        viewModel.setLiquidTabsNavBar(false)
+                                    }
+                                    viewModel.setMd3NavBar(enabled)
+                                },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             )
                             7 -> SettingsToggleCard(
+                                icon = Icons.Rounded.BlurOn,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_liquid_tabs_nav_bar),
+                                subtitle = stringResource(R.string.settings_liquid_tabs_nav_bar_sub),
+                                checked = theme?.liquidTabsNavBar ?: false,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && (theme?.md3NavBar == true)) {
+                                        viewModel.setMd3NavBar(false)
+                                    }
+                                    viewModel.setLiquidTabsNavBar(enabled)
+                                },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
+                            )
+                            8 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1639,18 +1661,13 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             )
-                            8 -> SettingsToggleCard(
-                                icon = Icons.Rounded.TextFields,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_app_font),
-                                subtitle = stringResource(R.string.settings_app_font_sub),
-                                checked = misc.useCustomFont,
-                                onCheckedChange = viewModel::setUseCustomFont,
+                            9 -> AppFontSelectorCard(
+                                currentFont = misc.appFont,
+                                onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             )
-                            9 -> SettingsToggleCard(
+                            10 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -3004,10 +3021,91 @@ fun SettingsScreen(
                 }
             }
         }
+        if (useAnimatedContent) {
+            AnimatedContent(
+                targetState = pageTab to pageScrobbler,
+                transitionSpec = {
+                    if (skipNextTabTransition) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        val (initialTab, initialScrobbler) = initialState
+                        val (targetTab, targetScrobbler) = targetState
+                        val isForward = (initialTab == null && targetTab != null) ||
+                            (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
+                            (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
+                            (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT))
+                        val isBack = (initialTab != null && targetTab == null) ||
+                            (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
+                            (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
+                            ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
+                        if (isForward) {
+                            ExpressiveMotion.forwardEnter().togetherWith(ExpressiveMotion.forwardExit())
+                        } else if (isBack) {
+                            ExpressiveMotion.backEnter().togetherWith(ExpressiveMotion.backExit())
+                        } else {
+                            fadeIn(ExpressiveMotion.effectsFast()).togetherWith(fadeOut(ExpressiveMotion.effectsFast()))
+                        }
+                    }
+                },
+                label = "SettingsTabTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { (tab, scrobblerPage) ->
+                renderTab(tab, scrobblerPage)
+            }
+        } else {
+            renderTab(pageTab, pageScrobbler)
         }
         }
         }
-    }
+        }
+        }
+        }
+        var lockedParent by remember { mutableStateOf<Pair<SettingsTab?, ScrobblerSettingsPage?>?>(null) }
+        val bgParent = lockedParent ?: (parentTab to parentScrobbler)
+        Box(Modifier.fillMaxSize()) {
+            if (innerBackEnabled || innerPredictiveProgress > 0f) {
+                Box(
+                    Modifier.fillMaxSize().layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints)
+                        layout(placeable.width, placeable.height) {
+                            if (innerPredictiveProgress > 0f) placeable.place(0, 0)
+                        }
+                    },
+                ) {
+                    SettingsPageBody(
+                        pageTab = bgParent.first,
+                        pageScrobbler = bgParent.second,
+                        allowSearch = false,
+                        onHeaderBack = {},
+                        useAnimatedContent = false,
+                    )
+                }
+            }
+            PredictiveBackScreen(
+                enabled = innerBackEnabled,
+                backgroundColor = Color.Transparent,
+                cardBackgroundColor = if (innerBackEnabled) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
+                resetKey = Triple(activeTab, activeScrobbler, isSearchBarVisible || searchQuery.isNotBlank()),
+                onProgress = { p ->
+                    if (p > 0f && lockedParent == null && innerBackEnabled) {
+                        lockedParent = parentTab to parentScrobbler
+                    } else if (p <= 0f) {
+                        lockedParent = null
+                    }
+                    innerPredictiveProgress = p
+                },
+                onPredictiveCommit = { skipNextTabTransition = true },
+                onBack = handleBack,
+            ) {
+                SettingsPageBody(
+                    pageTab = activeTab,
+                    pageScrobbler = activeScrobbler,
+                    allowSearch = true,
+                    onHeaderBack = handleBack,
+                    useAnimatedContent = true,
+                )
+            }
+        }
     }
 
     // -- Clear-all-data confirm --

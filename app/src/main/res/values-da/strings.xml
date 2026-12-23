@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Krystalklar åben lyd • luftige detaljer • dyb ren adskillelse</string>
     <string name="settings_studio_clarity_off">Oprindelig uformet output</string>
     <string name="settings_canvas_enabled">Animeret Albumlærred</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork loops fra Apple Music, Tidal og community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork loops fra Apple Music og community</string>
     <string name="settings_canvas_full_bleed">Fuldskærms Kunstværker</string>
     <string name="settings_canvas_full_bleed_sub">Fuldskærms kant-til-kant-grafik for statiske og animerede spor</string>
     <string name="settings_canvas_gradient_blur">Gradient sløring på lærred</string>

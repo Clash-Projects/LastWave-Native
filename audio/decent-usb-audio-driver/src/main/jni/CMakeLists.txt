@@ -2,8 +2,10 @@ cmake_minimum_required(VERSION 3.22.1)
 if(DEFINED ENV{CI} OR DEFINED ENV{USE_CCACHE})
     find_program(CCACHE_PROGRAM ccache)
     if(CCACHE_PROGRAM)
-        set(CMAKE_C_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
-        set(CMAKE_CXX_COMPILER_LAUNCHER "${CCACHE_PROGRAM}")
+        # Launch by name: CI caches .cxx, and a baked-in absolute path breaks
+        # the restored build when ccache is installed somewhere else.
+        set(CMAKE_C_COMPILER_LAUNCHER ccache)
+        set(CMAKE_CXX_COMPILER_LAUNCHER ccache)
     endif()
 endif()
 project("decent_usb_audio" C CXX)

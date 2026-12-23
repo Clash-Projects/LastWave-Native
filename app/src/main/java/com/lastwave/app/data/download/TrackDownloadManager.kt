@@ -27,6 +27,7 @@ import com.lastwave.app.data.lyrics.toLrc
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.network.ITunesSearchClient
 import com.lastwave.app.data.lossless.LosslessAudioStream
 import com.lastwave.app.data.lossless.LosslessMusicApi
 import android.media.AudioManager
@@ -104,6 +105,7 @@ class TrackDownloadManager internal constructor(
     @ApplicationContext internal val context: Context,
     internal val innerTube: InnerTubeMusicApi,
     internal val artworkRepository: ArtworkRepository,
+    internal val iTunesSearchClient: ITunesSearchClient,
     internal val lyricsRepository: LyricsRepository,
     internal val audioTagWriter: AudioTagWriter,
     okHttpClient: OkHttpClient,
@@ -123,6 +125,7 @@ class TrackDownloadManager internal constructor(
         @ApplicationContext context: Context,
         innerTube: InnerTubeMusicApi,
         artworkRepository: ArtworkRepository,
+        iTunesSearchClient: ITunesSearchClient,
         lyricsRepository: LyricsRepository,
         audioTagWriter: AudioTagWriter,
         okHttpClient: OkHttpClient,
@@ -140,6 +143,7 @@ class TrackDownloadManager internal constructor(
         context = context,
         innerTube = innerTube,
         artworkRepository = artworkRepository,
+        iTunesSearchClient = iTunesSearchClient,
         lyricsRepository = lyricsRepository,
         audioTagWriter = audioTagWriter,
         okHttpClient = okHttpClient,
@@ -1900,6 +1904,19 @@ class TrackDownloadManager internal constructor(
                 ?: resolvedYtVideoId?.takeIf { it.isNotBlank() }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
         }
 
+        // Track Number, Date and Genre are not in the YouTube Music feed, so
+        // they come from the same iTunes lookup the details sheet uses.
+        val tagMetadata = resolveDownloadTagMetadata(
+            iTunesSearchClient = iTunesSearchClient,
+            title = finalTitle,
+            artist = finalArtist,
+            durationSeconds = (durationMs / 1000)
+                .takeIf { it in 1L..Int.MAX_VALUE.toLong() }
+                ?.toInt(),
+            year = year,
+            album = resolvedAlbum,
+        )
+
         val metadataEmbedded = audioTagWriter.embedMetadata(
             audioFile = audioFile,
             title = finalTitle,
@@ -1909,10 +1926,17 @@ class TrackDownloadManager internal constructor(
             artworkFallbackUrl = preloadedBestMatch?.artworkUrl,
             lyrics = if (shouldDownloadLyrics) (syncedLyrics ?: plainLyrics) else null,
             year = year,
+            genre = tagMetadata.genre,
+            trackNumber = tagMetadata.trackNumber,
+            date = tagMetadata.date,
         )
         if (!metadataEmbedded) {
             android.util.Log.w("TrackDownloadManager", "Could not safely embed audio metadata; preserving audio file")
         }
+        com.lastwave.app.playback.PlaybackDiagnostics.event(
+            "Download",
+            "meta-embedded=$metadataEmbedded hasLyrics=$hasLyrics dlLyrics=$shouldDownloadLyrics",
+        )
 
         return PreparedTrackMetadata(
             durationMs = durationMs,
@@ -1961,6 +1985,10 @@ class TrackDownloadManager internal constructor(
             if (!lyricsText.isNullOrBlank()) {
                 val lrcFilename = sanitizeFilename("$finalArtist - $finalTitle") + ".lrc"
                 lrcPath = writePublicCompanionFile(lrcFilename, lyricsText, "text/plain", dirName, subpath, customTreeUri)
+                com.lastwave.app.playback.PlaybackDiagnostics.event(
+                    "Download",
+                    "lrc-saved=${lrcPath != null} saf=${customTreeUri != null} format=$formatBadge lossless=$isLossless",
+                )
             }
         }
 

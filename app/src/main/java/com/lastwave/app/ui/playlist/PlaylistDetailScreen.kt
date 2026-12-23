@@ -189,6 +189,7 @@ internal object PlaylistSortMemory {
 fun PlaylistDetailScreen(
     playlistId: Long,
     onBack: () -> Unit,
+    initialOfflinePlaylistId: String? = null,
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -198,6 +199,12 @@ fun PlaylistDetailScreen(
     val haptic = LocalHapticFeedback.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
+
+    // M3U8 export goes through the system document picker so the user picks
+    // where the file lands; prepareM3u8Export supplies the suggested name.
+    val m3u8ExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        viewModel.completeM3u8Export(uri)
+    }
 
     LaunchedEffect(playlistId) {
         viewModel.loadDetail(playlistId)
@@ -255,6 +262,7 @@ fun PlaylistDetailScreen(
     if (playlist.mode == LOCAL_SONGS_MODE) {
         LocalMusicHub(
             playlist = playlist,
+            initialOfflinePlaylistId = initialOfflinePlaylistId,
             onBack = onBack,
         )
         return
@@ -1408,6 +1416,14 @@ fun PlaylistDetailScreen(
             onSaveM3u = { viewModel.exportSave(id, ExportFormat.M3U) },
             onShareCsv = { viewModel.exportShare(id, ExportFormat.CSV) },
             onShareM3u = { viewModel.exportShare(id, ExportFormat.M3U) },
+            onSaveM3u8 = {
+                viewModel.prepareM3u8Export(id)?.let { filename ->
+                    if (!com.lastwave.app.ui.common.launchSafely(m3u8ExportLauncher, filename, context)) {
+                        viewModel.cancelPendingM3u8Export()
+                    }
+                }
+            },
+            onShareM3u8 = { viewModel.exportShare(id, ExportFormat.M3U8) },
         )
     }
 

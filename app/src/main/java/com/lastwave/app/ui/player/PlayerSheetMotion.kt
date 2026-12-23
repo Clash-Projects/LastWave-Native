@@ -12,15 +12,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 
 internal val PlayerSheetOpenSpec = spring<Float>(
-    dampingRatio = 0.88f,
-    stiffness = 110f,
-    visibilityThreshold = 0.001f,
+    dampingRatio = 0.90f,
+    stiffness = 480f,
+    visibilityThreshold = 0.002f,
 )
 
 internal val PlayerSheetCloseSpec = spring<Float>(
-    dampingRatio = 0.92f,
-    stiffness = 95f,
-    visibilityThreshold = 0.001f,
+    dampingRatio = 0.94f,
+    stiffness = 460f,
+    visibilityThreshold = 0.002f,
 )
 
 /** Top corner radius of the sliding sheet in collapsed/transit state. */

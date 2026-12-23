@@ -437,6 +437,7 @@ class MusicPlayer @Inject constructor(
     @Volatile private var swappingMediaId: String? = null
     /** True while the standby is preparing or fading in for a quality hot-swap. */
     internal var hotSwapActive = false
+    internal var hotSwapFade: HotSwapFade? = null
     internal var queueEnrichmentJob: Job? = null
     private var recommendationJob: Job? = null
     internal var preloadJob: Job? = null
@@ -688,7 +689,7 @@ class MusicPlayer @Inject constructor(
         ZeroVolumePlaybackObserver(
             context = appContext,
             audioManager = audioManager,
-            isPauseOnZeroVolumeEnabled = { pauseOnZeroVolumePref && !isCasting },
+            isPauseOnZeroVolumeEnabled = { pauseOnZeroVolumePref && !isCasting && !internalDirectOutput.isAndroidAutoActive() },
             isPlaying = { _state.value.isPlaying && pauseFade == null },
             onPausePlayback = { onMain { pauseTransport(animate = false, zeroVolumeInitiated = true) } },
             onResumePlayback = { resume() },
@@ -701,7 +702,13 @@ class MusicPlayer @Inject constructor(
         else -> oneTimeShuffleActive
     }
 
-    private val playbackFocus by lazy { PlaybackAudioFocus(audioManager, ::handleAudioFocusChange) }
+    private val playbackFocus by lazy {
+        PlaybackAudioFocus(
+            manager = audioManager,
+            onChange = ::handleAudioFocusChange,
+            onAcquired = { applyFocusGain(1f) },
+        )
+    }
     @Volatile private var focusGain = 1f
     internal var releaseWrappedFocus: (() -> Unit)? = null
     private var transportActionGeneration = 0L
@@ -1267,6 +1274,7 @@ class MusicPlayer @Inject constructor(
                 if (live.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
                     onMain {
                         runCatching {
+                            reclaimUsbBeforePlay()
                             live.seekTo(live.currentMediaItemIndex, 0L)
                             live.prepare()
                             live.play()
@@ -1542,6 +1550,7 @@ class MusicPlayer @Inject constructor(
             ) {
                 errorRetryCount = 1
                 android.util.Log.i("MusicPlayer", "Transient network glitch for '${currentTrack?.title}', retrying same stream at ${currentPos}ms")
+                reclaimUsbBeforePlay()
                 player.prepare()
                 player.seekTo(failedIndex, currentPos)
                 player.play()
@@ -1634,6 +1643,7 @@ class MusicPlayer @Inject constructor(
                             if (failedIndex in 0 until player.mediaItemCount) {
                                 registerPreparedStream(stream)
                                 publishResolvedQuality(stream, expectedMediaId = failedMediaId)
+                                reclaimUsbBeforePlay()
                                 applyDacRoutingFor(dacRateFor(stream))
                                 logStreamEvent("player-retry", stream, retry = retry)
                                 cacheCurrentTrackStream(stream)
@@ -2009,6 +2019,7 @@ class MusicPlayer @Inject constructor(
                     createdSink.onDsdFocusBlocked = {
                         onMain {
                             if (focusGain < 1f && exclusiveUsbOutput.isDsdActive()) {
+                                playbackFocus.markRequiresReacquire()
                                 pauseForAudioFocus(autoRestore = true)
                             }
                         }
@@ -2336,13 +2347,24 @@ class MusicPlayer @Inject constructor(
         cancelPauseFade()
         zeroVolumePlaybackObserver.unregister()
         cancelCrossfade()
-        activePlayer?.removeListener(listener)
-        activePlayer?.release()
+        val decks = java.util.Collections.newSetFromMap(java.util.IdentityHashMap<ExoPlayer, Boolean>())
+        activePlayer?.let { decks.add(it) }
+        secondaryPlayer?.let { decks.add(it) }
+        outgoingPlayer?.let { decks.add(it) }
+        if (playerDelegate.isInitialized()) {
+            decks.add(playerDelegate.value)
+        }
         activePlayer = null
-        secondaryPlayer?.removeListener(listener)
-        secondaryPlayer?.release()
         secondaryPlayer = null
-        playerDelegate.reset()
+        outgoingPlayer = null
+        try {
+            decks.forEach { deck ->
+                runCatching { deck.removeListener(listener) }
+                runCatching { deck.release() }
+            }
+        } finally {
+            playerDelegate.reset()
+        }
     }
 
     init {
@@ -3275,6 +3297,7 @@ class MusicPlayer @Inject constructor(
                     }
                     PlaybackStartupLog.prepareStart()
                     resetRenderWatchdog()
+                    if (playWhenReady) reclaimUsbBeforePlay()
                     player.prepare()
                     if (playWhenReady) player.play() else player.pause()
                     flushDeferredNextAdds()
@@ -3337,6 +3360,7 @@ class MusicPlayer @Inject constructor(
                             player.setMediaItems(mediaItems, effectiveIndex, startPositionMs.coerceAtLeast(0L))
                             applyQueueShuffle(isShuffle, effectiveIndex, mediaItems.size)
                             player.repeatMode = _state.value.repeatMode
+                            if (playWhenReady) reclaimUsbBeforePlay()
                             player.prepare()
                             if (playWhenReady) player.play() else player.pause()
                             flushDeferredNextAdds()
@@ -3506,6 +3530,7 @@ class MusicPlayer @Inject constructor(
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
         if (anchor == currentIndex) preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
+            reclaimUsbBeforePlay()
             player.seekToDefaultPosition(index)
             player.prepare()
             player.play()
@@ -3534,6 +3559,7 @@ class MusicPlayer @Inject constructor(
                 preloadNextTrack(nextIndex, player.getMediaItemAt(nextIndex).toPlayableTrack())
             }
             if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
+                reclaimUsbBeforePlay()
                 player.seekToDefaultPosition(previousCount)
                 player.prepare()
                 player.play()
@@ -3565,6 +3591,7 @@ class MusicPlayer @Inject constructor(
             val currentIndex = player.currentMediaItemIndex
             enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
             if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
+                reclaimUsbBeforePlay()
                 player.seekToDefaultPosition(previousCount)
                 player.prepare()
                 player.play()
@@ -3725,6 +3752,7 @@ class MusicPlayer @Inject constructor(
             seekTo(0)
             player.prepare()
         }
+        reclaimUsbBeforePlay()
         outgoingPlayer?.play()
         player.play()
         runCatching { autoMixCoordinator.get().setTransportPaused(!player.playWhenReady) }
@@ -3806,8 +3834,10 @@ class MusicPlayer @Inject constructor(
             checkpointPodcastProgress()
             persistPlaybackSession()
             if (focusInitiated && playerDelegate.isInitialized()) syncUsbHoldWithPlayback(player, focusLost = true)
+            PlaybackDiagnostics.event("Player", "pause-complete focus=$focusInitiated zeroVol=$zeroVolumeInitiated disconnect=$disconnectInitiated cast=$isCasting")
         }
         if (animate && !isCasting && playerDelegate.isInitialized() && player.isPlaying) {
+            PlaybackDiagnostics.event("Player", "pause-fade-start")
             val volumes = listOfNotNull(player, outgoingPlayer, currentStandby())
                 .distinct().associateWith { it.volume }
             lateinit var fade: PlaybackPauseFade
@@ -3852,17 +3882,23 @@ class MusicPlayer @Inject constructor(
         return playbackFocus.request()
     }
 
+    private fun applyFocusGain(gain: Float) {
+        focusGain = gain
+        exclusiveUsbOutput.setFocusGain(gain)
+    }
+
     internal fun abandonMediaAudioFocus() {
         focusPauseAwaitingRecovery = false
-        focusGain = 1f
+        applyFocusGain(1f)
         playbackFocus.abandon()
     }
 
     private fun handleAudioFocusChange(action: AudioFocusAction) {
         android.util.Log.i("MusicPlayer", "Audio focus change: $action")
+        PlaybackDiagnostics.event("Focus", "change=$action cast=$isCasting usbDsd=${exclusiveUsbOutput.isDsdActive()}")
         when (action) {
             AudioFocusAction.Restore -> {
-                focusGain = 1f
+                applyFocusGain(1f)
                 restoreAfterAudioFocus()
             }
             AudioFocusAction.PausePermanently -> {
@@ -3871,9 +3907,12 @@ class MusicPlayer @Inject constructor(
             }
             AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
             AudioFocusAction.Duck -> {
-                focusGain = 0.2f
+                applyFocusGain(0.2f)
                 // DoP carries DSD marker bytes; PCM scaling would corrupt its payload.
-                if (exclusiveUsbOutput.isDsdActive()) pauseForAudioFocus(autoRestore = true)
+                if (exclusiveUsbOutput.isDsdActive()) {
+                    playbackFocus.markRequiresReacquire()
+                    pauseForAudioFocus(autoRestore = true)
+                }
             }
             AudioFocusAction.KeepPlaying -> Unit
         }
@@ -4216,6 +4255,7 @@ class MusicPlayer @Inject constructor(
         val snapshot = _state.value
         // If user taps the song currently playing, restart it from 0:00 immediately
         if (index in snapshot.queue.indices && index == snapshot.currentIndex) {
+            reclaimUsbBeforePlay()
             seekTo(0)
             player.play()
             return@onMain
@@ -5883,6 +5923,7 @@ class MusicPlayer @Inject constructor(
         // REPEAT_ONE loops the same track: always replay the current item, never advance
         if (player.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
             runCatching {
+                reclaimUsbBeforePlay()
                 player.seekTo(currentIndex, 0L)
                 player.prepare()
                 player.play()
@@ -5935,6 +5976,7 @@ class MusicPlayer @Inject constructor(
             val isRepeatOne = player.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE
             if (isRepeatOne) {
                 runCatching {
+                    reclaimUsbBeforePlay()
                     player.seekTo(currentIndex, 0L)
                     player.prepare()
                     player.play()
@@ -6368,6 +6410,7 @@ class MusicPlayer @Inject constructor(
                         val updated = track.copy(playbackUrl = null, playbackMimeType = null)
                         registerPreparedStream(stream)
                         publishResolvedQuality(stream, expectedMediaId = failedMediaId)
+                        reclaimUsbBeforePlay()
                         applyDacRoutingFor(dacRateFor(stream))
                         cacheCurrentTrackStream(stream)
                         logStreamEvent("playback-recovery", stream, retry = attempt)
@@ -7085,16 +7128,22 @@ class MusicPlayer @Inject constructor(
                     }
 
                     override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                        val readable = response.use {
-                            val type = it.body?.contentType()
-                            it.isSuccessful && type?.type != "text" && type?.subtype != "json" &&
-                                runCatching {
-                                    val source = it.body?.source() ?: return@runCatching false
-                                    source.request(1L).also { ok ->
-                                        if (ok) source.request(STARTUP_PROBE_BYTES)
-                                    }
-                                }.getOrDefault(false)
+                        if (!continuation.isActive) {
+                            runCatching { response.close() }
+                            return
                         }
+                        val readable = runCatching {
+                            response.use {
+                                val type = it.body?.contentType()
+                                it.isSuccessful && type?.type != "text" && type?.subtype != "json" &&
+                                    runCatching {
+                                        val source = it.body?.source() ?: return@runCatching false
+                                        source.request(1L).also { ok ->
+                                            if (ok) source.request(STARTUP_PROBE_BYTES)
+                                        }
+                                    }.getOrDefault(false)
+                            }
+                        }.getOrDefault(false)
                         android.util.Log.i(
                             "MusicPlayer",
                             "[STARTUP SOURCE] provider probe http=${response.code} readable=$readable " +
@@ -8721,6 +8770,7 @@ class MusicPlayer @Inject constructor(
                     player.seekTo(currentIndex, swapTargetMs)
                     player.prepare()
                     if (playWhenReady) {
+                        reclaimUsbBeforePlay()
                         player.play()
                     }
                     applicationScope.launch(Dispatchers.Main.immediate) {
@@ -9178,6 +9228,7 @@ class MusicPlayer @Inject constructor(
             standby.repeatMode = live.repeatMode
 
             live.removeListener(listener)
+            outgoingPlayer = live
             activePlayer = standby
             musicHapticsController.bindToPlayer(standby)
             musicHapticsController.onAudioSessionIdChanged(standby.audioSessionId)
@@ -9196,29 +9247,29 @@ class MusicPlayer @Inject constructor(
                 "[STREAM UPGRADE] Overlap hot-swapped '${track.title}' to ${candidate.audioCodec} (offset ${lagMs}ms, drift ${driftMs}ms)",
             )
 
-            applicationScope.launch(Dispatchers.Main.immediate) {
-                val targetVolume = appVolume
-                val fadeStartedAtMs = SystemClock.elapsedRealtime()
-                try {
-                    // Linear gains: both sides carry the same audio, so they sum to constant level.
-                    for (step in 1..HOT_SWAP_FADE_STEPS) {
-                        val progress = step.toFloat() / HOT_SWAP_FADE_STEPS
-                        standby.volume = targetVolume * progress
-                        live.volume = targetVolume * (1f - progress)
-                        delay(HOT_SWAP_FADE_STEP_MS)
-                    }
-                } finally {
-                    if (player === standby) standby.volume = appVolume
-                    standby.setSeekParameters(SeekParameters.EXACT)
-                    live.stop()
-                    live.clearMediaItems()
-                    hotSwapActive = false
+            val fadeStartedAtMs = SystemClock.elapsedRealtime()
+            lateinit var fade: HotSwapFade
+            fade = HotSwapFade(
+                scope = CoroutineScope(applicationScope.coroutineContext + Dispatchers.Main.immediate),
+                standby = standby,
+                live = live,
+                steps = HOT_SWAP_FADE_STEPS,
+                stepMs = HOT_SWAP_FADE_STEP_MS,
+                appVolume = { appVolume },
+                isActiveDeck = { player === it },
+                getOutgoing = { outgoingPlayer },
+                setOutgoing = { outgoingPlayer = it },
+                setHotSwapActive = { hotSwapActive = it },
+                onComplete = {
+                    if (hotSwapFade === fade) hotSwapFade = null
                     android.util.Log.i(
                         "LastWaveSwitch",
                         "fadeMs=${SystemClock.elapsedRealtime() - fadeStartedAtMs} track='${track.title.take(48)}'",
                     )
-                }
-            }
+                },
+            )
+            hotSwapFade = fade
+            fade.start()
             return OverlapSwap.Swapped(roundsUsed, driftMs)
         } finally {
             if (!committed) {

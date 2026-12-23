@@ -152,6 +152,7 @@ class InternalDirectOutput @Inject constructor(
 
     @Volatile private var wanted = false
     @Volatile private var experimentalQualcommDirect = false
+    @Volatile private var carProjected = false
     @Volatile private var qualcommTrack: QualcommDirectStream? = null
     @Volatile private var stream: InternalDirectStream? = null
     @Volatile private var track: DirectTrackStream? = null
@@ -271,7 +272,19 @@ class InternalDirectOutput @Inject constructor(
         return stream?.counters()?.getOrNull(2) ?: 0L
     }
 
+    fun setCarProjected(projected: Boolean) {
+        if (carProjected == projected) return
+        carProjected = projected
+        if (projected) {
+            synchronized(openLock) { qualcommTrack?.markDead() }
+            lastFailure = InternalDirectReason.ANDROID_AUTO
+        }
+        refreshAvailability(probe = false)
+        _deviceChanges.update { it + 1 }
+    }
+
     fun isAndroidAutoActive(): Boolean {
+        if (carProjected) return true
         val uiMode = appContext.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
         val outTypes = runCatching {
             audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.map { it.type }

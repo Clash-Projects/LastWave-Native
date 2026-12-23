@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristallinkirkas avoin ääni • ilmava yksityiskohta • syvä puhdas erotus</string>
     <string name="settings_studio_clarity_off">Alkuperäinen muotoilematon ulostulo</string>
     <string name="settings_canvas_enabled">Animoitu Albumin Kanava</string>
-    <string name="settings_canvas_enabled_sub">Stream motion taideteoksia silmukat Apple Music, Tidal ja yhteisö</string>
+    <string name="settings_canvas_enabled_sub">Stream motion taideteoksia silmukat Apple Music ja yhteisö</string>
     <string name="settings_canvas_full_bleed">Koko Näytön Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Koko näytön reunasta reunaan ulottuva taideteos staattisia ja animoituja kappaleita varten</string>
     <string name="settings_canvas_gradient_blur">Liukuva sumennus kankaalle</string>

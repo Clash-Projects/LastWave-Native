@@ -66,8 +66,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // This replaces CrashGuard: it records the same uncaught exceptions plus
         // ANRs, native crashes and low-memory kills, keeping the last 10 as
         // separate readable files instead of one truncating log.
-        com.lastwave.app.diagnostics.Diagnostics.install(this)
+        // The trail starts first: Diagnostics records the previous session end on
+        // its own thread, and that thread writes a trail marker. Started before
+        // begin(), the marker found no file and vanished silently.
         StartupTrail.begin(this)
+        com.lastwave.app.diagnostics.Diagnostics.install(this)
         StartupTrail.mark("app.attach")
     }
 
@@ -109,6 +112,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         }
         // Its own coroutine: it collects for as long as the app lives.
         applicationScope.launch(Dispatchers.IO) { runCatching { skinLookSync.get() }.getOrNull()?.run() }
+        applicationScope.launch(Dispatchers.IO) {
+            // Hydrate saved heart keys immediately so Liked Songs show pink on first open.
+            runCatching { likedSongsManager.get().hydrate() }
+                .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Liked Songs hydration failed", it) }
+        }
         applicationScope.launch(Dispatchers.IO) {
             // Warm the InnerTube web config (visitor data) so the first
             // playback's direct-URL fast path can attach it immediately.

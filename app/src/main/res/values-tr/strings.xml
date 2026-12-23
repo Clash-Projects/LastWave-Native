@@ -192,7 +192,7 @@
     <string name="settings_studio_clarity_on">Kristal netliğinde açık ses • havadar detay • derin temiz ayrım</string>
     <string name="settings_studio_clarity_off">Orijinal işlenmemiş çıkış</string>
     <string name="settings_canvas_enabled">Hareketli Albüm Canvas</string>
-    <string name="settings_canvas_enabled_sub">Apple Music, Tidal ve topluluktan hareketli kapak döngüleri aktar</string>
+    <string name="settings_canvas_enabled_sub">Apple Music ve topluluktan hareketli kapak döngüleri aktar</string>
     <string name="settings_canvas_full_bleed">Tam Ekran Kapak</string>
     <string name="settings_canvas_full_bleed_sub">Statik ve hareketli parçalar için uçtan uca tam ekran kapak</string>
     <string name="settings_canvas_gradient_blur">Canvas üzerinde degrade bulanıklık</string>
