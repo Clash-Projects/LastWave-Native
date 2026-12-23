@@ -62,7 +62,8 @@ enum class SoundMover : std::int32_t {
     kLevel = 3,  // attack ms, release ms, gain; how loud its source block is
     kBeat = 4,   // release ms; jumps to 1 on a hit in its source block
     kMath = 5,   // x, y, z: x * y + z
-    kCount = 6,
+    kBlend = 6,  // 0: how far this song has faded out; 1: how far it still has to come in. Both are 0 between blends.
+    kCount = 7,
 };
 
 /** One step of a formula, on a small stack. Same rule for the numbers. */
@@ -160,6 +161,9 @@ public:
     [[nodiscard]] bool empty() const noexcept { return nodes_.empty(); }
     /** Any thread. */
     void setKnob(std::size_t index, float value) noexcept;
+    void setBlend(float leaving, float arriving) noexcept;
+    /** Any thread. On the phone's own speaker kSpace only pans: its tricks need one sound per ear. */
+    void setSpeaker(bool speaker) noexcept { speaker_.store(speaker, std::memory_order_relaxed); }
     void clear() noexcept;
     [[nodiscard]] Buffer& input() noexcept { return input_; }
     /** Plays [frames] (at most kChunk) of input() and returns the result. */
@@ -215,6 +219,8 @@ private:
     std::vector<Node> nodes_;
     std::vector<Mover> movers_;
     std::array<std::atomic<float>, SoundProgram::kMaxKnobs> knobs_{};
+    std::array<std::atomic<float>, 2> blend_{};
+    std::atomic<bool> speaker_{false};
     Buffer input_{};
     std::uint32_t seed_{0x9E3779B9U};
     bool fresh_{true};
@@ -233,6 +239,9 @@ public:
     /** An empty program switches the module off. False when the program cannot be played: nothing changes then. */
     bool set(SoundProgram program);
     void setKnob(std::size_t index, float value);
+    /** Where this chain's song is in a crossfade, see SoundMover::kBlend. */
+    void setBlend(float leaving, float arriving);
+    void setSpeaker(bool speaker);
     void configure(double sampleRate);
     void clear() noexcept;
 
@@ -251,6 +260,11 @@ private:
     SoundProgram program_;
     double sampleRate_{0.0};
     SoundGraph* latest_{nullptr};
+    std::array<float, 2> blend_{};
+    bool speaker_{false};
+
+    /** The newest graph, told what the host said before it existed. Needs the lock. */
+    std::unique_ptr<SoundGraph> build();
 
     std::atomic<SoundGraph*> pending_{nullptr};
     std::atomic<SoundGraph*> retired_{nullptr};

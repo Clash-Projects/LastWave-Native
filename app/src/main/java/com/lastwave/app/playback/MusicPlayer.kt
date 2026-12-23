@@ -182,6 +182,7 @@ class MusicPlayer @Inject constructor(
     private val segBridge: SegmentedDashBridge,
     internal val settingsPreferences: SettingsPreferences,
     internal val equalizerPreferences: EqualizerPreferences,
+    internal val soundModules: com.lastwave.app.data.sound.SoundModules,
     private val discoverRepository: DiscoverRepository,
     private val playlistRepository: PlaylistRepository,
     internal val nativeAudioEngine: dagger.Lazy<NativeAudioEngine>,
@@ -543,6 +544,11 @@ class MusicPlayer @Inject constructor(
     @Volatile internal var autoplaySimilarEnabled = true
     @Volatile
     internal var crossfadeDurationMs = 5_000L
+    /** The listener's length, unless the sound module that is on brings its own. */
+    internal val effectiveCrossfadeMs: Long
+        get() = soundModules.active.value?.let { it.spec.transitions.crossfadeMs(it.values) } ?: crossfadeDurationMs
+    internal val onPhoneSpeaker: Boolean
+        get() = autoEqController.currentDevice.value?.key == "speaker"
     /**
      * Mirror of [MiscSettings.stopPlaybackOnTaskRemoved] for the playback
      * service, which cannot block on DataStore from onTaskRemoved(). The
@@ -2427,6 +2433,12 @@ class MusicPlayer @Inject constructor(
             toStop?.stop()
             toStop?.clearMediaItems()
         }
+        autoMixCoord.onBlendProgress = { outgoing, incoming, progress -> signalBlend(outgoing, incoming, progress) }
+        applicationScope.launch(Dispatchers.Main.immediate) {
+            autoEqController.currentDevice.collect {
+                listOfNotNull(nativeAudioEngine.get(), secondaryNativeEngine).forEach { it.setSoundSpeaker(onPhoneSpeaker) }
+            }
+        }
         autoMixCoord.analysisInput = ::autoMixAnalysisInput
         autoMixCoord.deckSink = { deck -> playerToSink[deck]?.autoMixTaps }
         setupSpatializerListener()
@@ -2756,7 +2768,7 @@ class MusicPlayer @Inject constructor(
                                 outgoingPlayer != null -> true
                                 autoMix.isEnabled -> autoMix.needsFineTicks(pos)
                                 else -> dur > 0L && dur - pos <
-                                    (crossfadeDurationMs * player.playbackParameters.speed).toLong() + TRANSITION_TICK_LEAD_MS
+                                    (effectiveCrossfadeMs * player.playbackParameters.speed).toLong() + TRANSITION_TICK_LEAD_MS
                             }
                             val screenOn = powerManager?.isInteractive == true
                             cadenceMs = when {
@@ -9109,6 +9121,7 @@ class MusicPlayer @Inject constructor(
         hotSwapActive = true
         registerPreparedStream(candidate)
         val standby = standbyOrCreate()
+        signalBlend(null, standby, null)
         var committed = false
         val alignStartedAtMs = SystemClock.elapsedRealtime()
         val rounds = StringBuilder()

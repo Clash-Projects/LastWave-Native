@@ -447,6 +447,16 @@ void AudioEngine::setSoundKnob(std::size_t index, float position) {
     mediaDsp_.soundModule().setKnob(index, position);
 }
 
+void AudioEngine::setSoundBlend(float leaving, float arriving) {
+    oboeDsp_.soundModule().setBlend(leaving, arriving);
+    mediaDsp_.soundModule().setBlend(leaving, arriving);
+}
+
+void AudioEngine::setSoundSpeaker(bool speaker) {
+    oboeDsp_.soundModule().setSpeaker(speaker);
+    mediaDsp_.soundModule().setSpeaker(speaker);
+}
+
 bool AudioEngine::isSoundModuleOverloaded() const noexcept {
     return oboeDsp_.soundModule().overloaded() || mediaDsp_.soundModule().overloaded();
 }

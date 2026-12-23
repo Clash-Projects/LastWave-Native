@@ -312,6 +312,11 @@ void SoundGraph::setKnob(std::size_t index, float value) noexcept {
     if (index < knobs_.size() && std::isfinite(value)) knobs_[index].store(value, std::memory_order_relaxed);
 }
 
+void SoundGraph::setBlend(float leaving, float arriving) noexcept {
+    blend_[0].store(leaving, std::memory_order_relaxed);
+    blend_[1].store(arriving, std::memory_order_relaxed);
+}
+
 void SoundGraph::clear() noexcept {
     for (Node& node : nodes_) {
         node.state.fill(0.0F);
@@ -423,6 +428,12 @@ void SoundGraph::move(Mover& mover, std::size_t frames) noexcept {
                 mover.value = 1.0F;
                 wait = 0.2F;
             }
+            break;
+        }
+        case SoundMover::kBlend: {
+            // The host only says where the blend is about every 60 ms.
+            const float now = blend_[mover.spec.params[0].base >= 1.0F ? 1 : 0].load(std::memory_order_relaxed);
+            mover.value = fresh_ ? now : mover.value + (now - mover.value) * easing(60.0F, frames);
             break;
         }
         case SoundMover::kMath:
@@ -733,6 +744,21 @@ void SoundGraph::space(Node& node, const Buffer& in, std::size_t frames) noexcep
     const float up = node.now[1] * kPi / 180.0F;
     const float distance = node.now[2];
     const float level = 0.6F * (distance < 1.0F ? 1.5F - 0.5F * distance : 1.0F / distance);
+    if (speaker_.load(std::memory_order_relaxed)) {
+        const float to = std::cos(up) * std::sin(node.now[0] * kPi / 180.0F) * 0.7F;
+        float& pan = node.state[22];
+        const float from = fresh_ ? to : pan;
+        pan = to;
+        for (std::size_t i = 0; i < frames; ++i) {
+            const float part = static_cast<float>(i + 1) / static_cast<float>(frames);
+            const float side = from + (to - from) * part;
+            const float volume = (node.before[2] < 1.0F ? 1.0F : 1.0F / node.before[2]) * (1.0F - part) +
+                (distance < 1.0F ? 1.0F : 1.0F / distance) * part;
+            node.out[0][i] = in[0][i] * volume * std::min(1.0F, 1.0F - side);
+            node.out[1][i] = in[1][i] * volume * std::min(1.0F, 1.0F + side);
+        }
+        return;
+    }
     const float height = std::sin(up);
     const float echoFrames = (0.000067F - 0.000022F * height) * rate;
     const float k = kHeadSeconds * rate;
@@ -869,15 +895,34 @@ void SoundModule::freeRetired() noexcept {
     }
 }
 
+std::unique_ptr<SoundGraph> SoundModule::build() {
+    auto graph = std::make_unique<SoundGraph>(program_, sampleRate_);
+    graph->setBlend(blend_[0], blend_[1]);
+    graph->setSpeaker(speaker_);
+    latest_ = graph.get();
+    return graph;
+}
+
+void SoundModule::setBlend(float leaving, float arriving) {
+    if (!std::isfinite(leaving) || !std::isfinite(arriving)) return;
+    std::lock_guard<std::mutex> lock(control_);
+    blend_ = {std::clamp(leaving, 0.0F, 1.0F), std::clamp(arriving, 0.0F, 1.0F)};
+    if (latest_ != nullptr) latest_->setBlend(blend_[0], blend_[1]);
+}
+
+void SoundModule::setSpeaker(bool speaker) {
+    std::lock_guard<std::mutex> lock(control_);
+    speaker_ = speaker;
+    if (latest_ != nullptr) latest_->setSpeaker(speaker);
+}
+
 bool SoundModule::set(SoundProgram program) {
     if (program.problem() != nullptr) return false;
     std::lock_guard<std::mutex> lock(control_);
     program_ = std::move(program);
     // Before the stream opens there is no sample rate yet; configure() builds it then.
     if (sampleRate_ <= 0.0) return true;
-    auto next = std::make_unique<SoundGraph>(program_, sampleRate_);
-    latest_ = next.get();
-    delete pending_.exchange(next.release(), std::memory_order_acq_rel);
+    delete pending_.exchange(build().release(), std::memory_order_acq_rel);
     // shortcut: a replaced module keeps its memory until the next change; free it on a timer if that ever matters.
     freeRetired();
     return true;
@@ -896,8 +941,7 @@ void SoundModule::configure(double sampleRate) {
     sampleRate_ = sampleRate;
     delete pending_.exchange(nullptr, std::memory_order_acq_rel);
     freeRetired();
-    current_ = std::make_unique<SoundGraph>(program_, sampleRate_);
-    latest_ = current_.get();
+    current_ = build();
     overloaded_.store(false, std::memory_order_relaxed);
     target_ = current_->empty() ? 0.0F : 1.0F;
     wet_ = target_;

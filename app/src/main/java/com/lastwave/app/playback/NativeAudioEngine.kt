@@ -24,6 +24,8 @@ import android.util.Log
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.ReverbSettings
+import com.lastwave.app.data.sound.ActiveSound
+import com.lastwave.app.data.sound.SoundModules
 import com.lastwave.app.data.local.SettingsPreferences
 import java.io.Closeable
 import java.nio.ByteBuffer
@@ -51,9 +53,12 @@ enum class NativePcmEncoding(internal val nativeValue: Int, internal val bytesPe
 class NativeAudioEngine @Inject constructor(
     settingsPreferences: SettingsPreferences,
     equalizerPreferences: EqualizerPreferences,
+    soundModules: SoundModules,
     applicationScope: CoroutineScope,
 ) : Closeable {
     private val handleLock = Any()
+    private val soundLock = Any()
+    private var playingSound: FloatArray? = null
     @Volatile
     private var nativeHandle = if (libraryLoaded) {
         try {
@@ -96,6 +101,9 @@ class NativeAudioEngine @Inject constructor(
             }
             applicationScope.launch(Dispatchers.Default) {
                 equalizerPreferences.reverb.collect(::setReverb)
+            }
+            applicationScope.launch(Dispatchers.Default) {
+                soundModules.active.collect(::setSound)
             }
             applicationScope.launch(Dispatchers.Default) {
                 equalizerPreferences.settings.collect { settings ->
@@ -174,19 +182,37 @@ class NativeAudioEngine @Inject constructor(
     }
 
     /**
-     * Plays a sound module's program, or none for null; fades over in C++.
-     * Returns why the engine refused it, in which case nothing changed.
-     * Allocates, so keep it off the main thread.
+     * Plays a sound module, or none for null; fades over in C++. When it is
+     * the one already playing only its controls move, smoothed in C++.
      * Dropped while [systemFlattened] — external effects own the feed.
      */
-    fun setSoundModule(program: FloatArray?): String? {
-        if (systemFlattened) return null
-        return withHandle(null) { nativeSetSoundModule(it, program) }
+    fun setSound(sound: ActiveSound?) {
+        if (systemFlattened) return
+        synchronized(soundLock) {
+            val program = sound?.spec?.program
+            if (program !== playingSound) {
+                playingSound = program
+                val problem = withHandle(null) { nativeSetSoundModule(it, sound?.program()) }
+                if (problem != null) Log.w(TAG, "Sound module ${sound?.spec?.id} was refused: $problem")
+            } else {
+                sound?.positions()?.forEachIndexed { index, position ->
+                    withHandle(Unit) { nativeSetSoundKnob(it, index, position) }
+                }
+            }
+        }
     }
 
-    /** Moves the module's control [index] to [position], 0..1. Smoothed in C++. */
-    fun setSoundKnob(index: Int, position: Float) {
-        withHandle(Unit) { nativeSetSoundKnob(it, index, position) }
+    /** Why the engine would refuse [program], or null. */
+    fun soundProblem(program: FloatArray): String? = withHandle(null) { nativeSoundProblem(program) }
+
+    /** Where this engine's song is in a blend: how far gone, and how far it still has to come in. Both 0 otherwise. */
+    fun setSoundBlend(leaving: Float, arriving: Float) {
+        withHandle(Unit) { nativeSetSoundBlend(it, leaving, arriving) }
+    }
+
+    /** 3D needs one sound per ear, so on the phone's speaker it becomes a simple pan. */
+    fun setSoundSpeaker(speaker: Boolean) {
+        withHandle(Unit) { nativeSetSoundSpeaker(it, speaker) }
     }
 
     /** The phone could not keep up and the module switched itself off; the music plays on without it. */
@@ -431,6 +457,9 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeSetReverb(handle: Long, type: Int, amount: Float)
     private external fun nativeSetSoundModule(handle: Long, program: FloatArray?): String?
     private external fun nativeSetSoundKnob(handle: Long, index: Int, position: Float)
+    private external fun nativeSetSoundBlend(handle: Long, leaving: Float, arriving: Float)
+    private external fun nativeSetSoundSpeaker(handle: Long, speaker: Boolean)
+    private external fun nativeSoundProblem(program: FloatArray): String?
     private external fun nativeIsSoundModuleOverloaded(handle: Long): Boolean
     private external fun nativeSetClarityWet(handle: Long, wet: Float)
     private external fun nativeSetClarityTrims(handle: Long, trimsDb: FloatArray)

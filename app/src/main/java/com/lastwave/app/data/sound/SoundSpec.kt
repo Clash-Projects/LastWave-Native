@@ -1,7 +1,9 @@
 package com.lastwave.app.data.sound
 
+import com.lastwave.app.data.skin.bool
 import com.lastwave.app.data.skin.float
 import com.lastwave.app.data.skin.string
+import com.lastwave.app.playback.CrossfadeShape
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -26,7 +28,12 @@ class SoundSpec(
     val version: String?,
     val controls: List<SoundControl>,
     val program: FloatArray,
-)
+    val transitions: SoundTransitions = SoundTransitions(),
+) {
+    /** Comes with the app, so it cannot be deleted. */
+    var isBundled: Boolean = false
+        internal set
+}
 
 /**
  * Reads `sound.json`. Unlike a skin, a module with a mistake is refused with
@@ -81,6 +88,7 @@ object SoundParser {
         Kind("level", Setting("attack", 10f), Setting("release", 200f), Setting("gain", 1f)),
         Kind("beat", Setting("release", 200f)),
         Kind("math", Setting("x", 1f), Setting("y", 1f), Setting("add", 0f)),
+        Kind("blend", Setting("when", 0f, listOf("leaving", "arriving"))),
     )
 
     private val ID = Regex("[A-Za-z][A-Za-z0-9_-]{0,31}")
@@ -101,6 +109,7 @@ object SoundParser {
             version = root.string("version")?.take(16),
             controls = controls,
             program = Compiler(controls, root).compile(),
+            transitions = transitions(root, controls),
         )
     }
 
@@ -112,13 +121,44 @@ object SoundParser {
         return SoundControl(id, o.string("label")?.take(32) ?: id, min, max, (o.float("default") ?: min).coerceIn(min, max))
     }
 
+    private fun transitions(root: JsonObject, controls: List<SoundControl>): SoundTransitions {
+        fun part(name: String, vararg keys: String): JsonObject? {
+            val element = root[name] ?: return null
+            val o = element as? JsonObject ?: throw InvalidSound("$name must be an object")
+            o.keys.firstOrNull { it !in keys }?.let { throw InvalidSound("$name: there is no setting $it") }
+            return o
+        }
+        fun seconds(o: JsonObject?, name: String): SoundNumber? {
+            val text = o?.string("seconds")
+            return when {
+                o == null || "seconds" !in o -> null
+                text == null -> SoundNumber(o.float("seconds") ?: throw InvalidSound("$name: seconds must be a number or a \$control"))
+                else -> SoundNumber(0f, controls.firstOrNull { "$" + it.id == text } ?: throw InvalidSound("$name: there is no control $text"))
+            }
+        }
+        fun switch(o: JsonObject?, name: String, key: String): Boolean? =
+            if (o == null || key !in o) null else o.bool(key) ?: throw InvalidSound("$name: $key must be true or false")
+        val crossfade = part("crossfade", "seconds", "curve")
+        val autoMix = part("automix", "seconds", "bassSwap", "beatMatch")
+        return SoundTransitions(
+            crossfadeSeconds = seconds(crossfade, "crossfade"),
+            crossfadeShape = crossfade?.get("curve")?.let { _ ->
+                CrossfadeShape.entries.firstOrNull { it.name.lowercase() == crossfade.string("curve") }
+                    ?: throw InvalidSound("crossfade: curve is one of ${CrossfadeShape.entries.joinToString { it.name.lowercase() }}")
+            },
+            autoMixSeconds = seconds(autoMix, "automix"),
+            bassSwap = switch(autoMix, "automix", "bassSwap"),
+            beatMatch = switch(autoMix, "automix", "beatMatch"),
+        )
+    }
+
     private fun objects(element: JsonElement?, key: String): List<JsonObject> {
         if (element == null) return emptyList()
         val list = element as? JsonArray ?: throw InvalidSound("$key must be a list")
         return list.map { it as? JsonObject ?: throw InvalidSound("$key holds something that is not an object") }
     }
 
-    private class Compiler(private val controls: List<SoundControl>, root: JsonObject) {
+    private class Compiler(private val controls: List<SoundControl>, private val root: JsonObject) {
         private val blocks = objects(root["blocks"], "blocks")
         private val movers = objects(root["movers"], "movers")
         private val blockIds = names(blocks, "block")
@@ -126,7 +166,8 @@ object SoundParser {
         private val out = ArrayList<Float>()
 
         fun compile(): FloatArray {
-            if (blocks.isEmpty()) throw InvalidSound("the module has no blocks")
+            // One that only changes how songs meet needs none.
+            if (blocks.isEmpty() && "crossfade" !in root && "automix" !in root) throw InvalidSound("the module has no blocks")
             // The controls come first, as movers of their own.
             put(blocks.size, controls.size + movers.size, controls.size)
             blocks.forEachIndexed(::block)

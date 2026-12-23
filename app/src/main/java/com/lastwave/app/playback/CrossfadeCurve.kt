@@ -5,6 +5,16 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+/** How the two songs' levels move across a crossfade. Sound modules choose one by its name in lower case. */
+enum class CrossfadeShape {
+    /** Equal power: as loud in the middle as at the ends. */
+    SMOOTH,
+    /** The old song is gone before the new one starts. */
+    DIP,
+    /** The new song is all in before the old one starts to go. */
+    OVERLAP,
+}
+
 /**
  * Gain law for the two-player blend.
  *
@@ -30,12 +40,18 @@ internal object CrossfadeCurve {
     const val MIN_OVERLAP_MS = 250L
 
     /** Outgoing fader at [progress] (0 = full, 1 = silent). */
-    fun outgoingGain(progress: Float): Float =
-        cos(progress.coerceIn(0f, 1f) * HALF_PI)
+    fun outgoingGain(progress: Float, shape: CrossfadeShape = CrossfadeShape.SMOOTH): Float = when (shape) {
+        CrossfadeShape.SMOOTH -> cos(progress.coerceIn(0f, 1f) * HALF_PI)
+        CrossfadeShape.DIP -> outgoingGain(progress * 2f)
+        CrossfadeShape.OVERLAP -> outgoingGain(progress * 2f - 1f)
+    }
 
     /** Incoming fader at [progress] (0 = silent, 1 = full). */
-    fun incomingGain(progress: Float): Float =
-        sin(progress.coerceIn(0f, 1f) * HALF_PI)
+    fun incomingGain(progress: Float, shape: CrossfadeShape = CrossfadeShape.SMOOTH): Float = when (shape) {
+        CrossfadeShape.SMOOTH -> sin(progress.coerceIn(0f, 1f) * HALF_PI)
+        CrossfadeShape.DIP -> incomingGain(progress * 2f - 1f)
+        CrossfadeShape.OVERLAP -> incomingGain(progress * 2f)
+    }
 
     /**
      * A single trim applied to both decks while they overlap.

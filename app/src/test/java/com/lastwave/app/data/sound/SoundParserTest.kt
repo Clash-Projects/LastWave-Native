@@ -1,5 +1,9 @@
 package com.lastwave.app.data.sound
 
+import com.lastwave.app.playback.CrossfadeCurve
+import com.lastwave.app.playback.CrossfadeShape
+import com.lastwave.app.playback.automix.api.AutoMixSettings
+import com.lastwave.app.playback.automix.api.TransitionDurationMode
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -37,6 +41,46 @@ class SoundParserTest {
             0.5f
         assertArrayEquals(expected.toFloatArray(), spec.program, 1e-6f)
         assertEquals("Room", spec.controls.single().label)
+    }
+
+    @Test
+    fun `a module can change how songs meet, but not switch it on`() {
+        val spec = SoundParser.parse(
+            """{ "id": "club", "name": "Club", "controls": [{ "id": "len", "min": 2, "max": 40, "default": 6 }],
+                "crossfade": { "seconds": "${'$'}len", "curve": "dip" }, "automix": { "seconds": 20, "bassSwap": false } }""",
+        )
+        val sound = ActiveSound(spec, mapOf("len" to 30f, "old" to 1f))
+        assertEquals(12_000L, spec.transitions.crossfadeMs(sound.values))
+        assertEquals(CrossfadeShape.DIP, spec.transitions.crossfadeShape)
+        val chosen = AutoMixSettings(autoMixEnabled = false, targetDurationSeconds = 14)
+        val mixed = spec.transitions.applyTo(chosen, sound.values)
+        assertEquals(chosen.copy(durationMode = TransitionDurationMode.MANUAL, targetDurationSeconds = 20, spectralFilterSweepsEnabled = false), mixed)
+        assertEquals(chosen, module("""{ "type": "gain" }""").transitions.applyTo(chosen, emptyMap()))
+        assertEquals(null, module("""{ "type": "gain" }""").transitions.crossfadeMs(emptyMap()))
+        assertThrows(InvalidSound::class.java) { SoundParser.parse("""{ "id": "x", "name": "X", "crossfade": { "curve": "steep" } }""") }
+        assertThrows(InvalidSound::class.java) { SoundParser.parse("""{ "id": "x", "name": "X", "automix": { "enabled": true } }""") }
+    }
+
+    @Test
+    fun `controls keep the listener's values within range`() {
+        val spec = module("""{ "type": "gain", "level": "${'$'}x" }""", controls = """{ "id": "x", "min": 0, "max": 2, "default": 1 }""")
+        assertEquals(0.5f, spec.program.last(), 0f)
+        assertEquals(1f, ActiveSound(spec, SoundModules.decodeValues("x=9;y;z=NaN")).program().last(), 0f)
+        assertEquals(0.25f, ActiveSound(spec).with("x", 0.5f).program().last(), 0f)
+        assertEquals(mapOf("x" to 0.5f), SoundModules.decodeValues(SoundModules.encodeValues(mapOf("x" to 0.5f))))
+        assertEquals(0.5f, spec.program.last(), 0f)
+    }
+
+    @Test
+    fun `crossfade shapes start and end where they should`() {
+        for (shape in CrossfadeShape.entries) {
+            assertEquals(1f, CrossfadeCurve.outgoingGain(0f, shape), 1e-6f)
+            assertEquals(0f, CrossfadeCurve.incomingGain(0f, shape), 1e-6f)
+            assertEquals(0f, CrossfadeCurve.outgoingGain(1f, shape), 1e-6f)
+            assertEquals(1f, CrossfadeCurve.incomingGain(1f, shape), 1e-6f)
+        }
+        assertEquals(0f, CrossfadeCurve.outgoingGain(0.5f, CrossfadeShape.DIP), 1e-6f)
+        assertEquals(1f, CrossfadeCurve.incomingGain(0.5f, CrossfadeShape.OVERLAP), 1e-6f)
     }
 
     @Test

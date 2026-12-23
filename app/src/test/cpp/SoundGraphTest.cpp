@@ -187,6 +187,13 @@ void spaceAndFormula() {
     check(std::abs(rms(placed(0.0F, 90.0F, 1.0F, bright).left, 0, kSecond) / rms(placed(0.0F, -45.0F, 1.0F, bright).left, 0, kSecond) - 1.0) > 0.1,
         "height changes the highs");
 
+    SoundProgram beside;
+    beside.nodes = {node(SoundBlock::kSpace, {{90.0F}, {0.0F}, {1.0F}, {60.0F}})};
+    SoundGraph speaker(beside, kRate);
+    speaker.setSpeaker(true);
+    const Sound panned = play(speaker, {tone, tone});
+    check(std::abs(rms(panned.right, 0, kSecond) / rms(tone, 0, kSecond) - 1.0) < 1.0e-4 && std::abs(rms(panned.left, 0, kSecond) / rms(tone, 0, kSecond) - 0.3) < 0.01, "a speaker only gets the pan");
+
     // 8D: once around per second without a step where the circle closes.
     SoundProgram circle;
     circle.movers = {mover(SoundMover::kWave, {{2.0F}, {1.0F}})};
@@ -233,6 +240,17 @@ void movers() {
     check(std::abs(rms(play(graph, {tone, tone}).left, 0, kSecond) / rms(tone, 0, kSecond) - 0.5) < 1.0e-3, "knob times a half");
     graph.setKnob(0, 0.0F);
     check(rms(play(graph, {tone, tone}).left, kSecond / 2, kSecond) < 1.0e-4, "turning the knob down");
+
+    // The song turns down as it leaves, and is untouched between blends.
+    SoundProgram leaving;
+    leaving.movers = {mover(SoundMover::kBlend, {{0.0F}}), mover(SoundMover::kBlend, {{1.0F}})};
+    leaving.nodes = {node(SoundBlock::kGain, {{1.0F, 0, -1.0F}}), node(SoundBlock::kGain, {{1.0F, 1, -1.0F}}, 1)};
+    SoundGraph blend(leaving, kRate);
+    check(play(blend, {tone, tone}).left == tone, "nothing happens between blends");
+    blend.setBlend(1.0F, 0.0F);
+    check(rms(play(blend, {tone, tone}).left, kSecond / 2, kSecond) < 1.0e-3, "a leaving song");
+    blend.setBlend(0.0F, 1.0F);
+    check(rms(play(blend, {tone, tone}).left, kSecond / 2, kSecond) < 1.0e-3, "an arriving song");
 
     // Four kicks in two seconds, each opening a gate that shuts again.
     Side kicks(kSecond * 2, 0.0F);
