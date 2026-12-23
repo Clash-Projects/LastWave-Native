@@ -97,17 +97,17 @@ class SoundParserTest {
     fun `a pick is looked up between the controls and the movers`() {
         val spec = module(
             blocks = """{ "type": "drive", "shape": "${'$'}style", "amount": { "pick": "${'$'}style", "values": [2, 10, 6] }, "bias": { "from": 0, "to": 1, "by": "slow" } }""",
-            movers = """{ "id": "slow", "type": "map", "x": "${'$'}style", "points": [0, 1], "smooth": false }""",
+            movers = """{ "id": "slow", "type": "map", "x": { "from": 0, "to": 1, "by": "${'$'}style" }, "points": [0, 1], "smooth": false }""",
             controls = """{ "id": "style", "type": "choice", "options": [{ "label": "A", "value": "tape" }, { "label": "B", "value": "soft" }, { "label": "C", "value": "fold" }] }""",
         )
         val zero = listOf(0f, -1f, 0f)
         fun look(vararg points: Float) = listOf(7f, 0f) + listOf(0f, 0f, 1f) + zero + zero + zero + zero + zero + 0f + points.size.toFloat() + points.toList()
-        val expected = listOf(1f, 5f, 1f) +
-            // amount from 2 to 10 by the first look-up, shape from 0 to 4 by the second, bias by the maker's own mover behind all three
-            listOf(3f, 0f, -1f) + listOf(2f, 1f, 8f) + listOf(0f, 2f, 4f) + listOf(0f, 4f, 1f) + zero + zero + zero + zero + listOf(1f, -1f, 0f) + 0f +
+        val expected = listOf(1f, 4f, 1f) +
+            // amount from 2 to 10 by the first look-up, shape from 0 to 4 by the second, bias by the maker's own mover behind both
+            listOf(3f, 0f, -1f) + listOf(2f, 1f, 8f) + listOf(0f, 2f, 4f) + listOf(0f, 3f, 1f) + zero + zero + zero + zero + listOf(1f, -1f, 0f) + 0f +
             listOf(0f, 0f) + zero + zero + zero + zero + zero + zero + 0f + 0f +
-            look(0f, 1f, 0.5f) + look(0.5f, 0f, 1f) + look(0f, 0.5f, 1f) +
-            listOf(7f, 0f) + listOf(0f, 3f, 2f) + zero + zero + zero + zero + zero + 0f + 2f + 0f + 1f +
+            look(0f, 1f, 0.5f) + look(0.5f, 0f, 1f) +
+            listOf(7f, 0f) + listOf(0f, 0f, 1f) + zero + zero + zero + zero + zero + 0f + 2f + 0f + 1f +
             0f
         assertArrayEquals(expected.toFloatArray(), spec.program, 1e-6f)
     }

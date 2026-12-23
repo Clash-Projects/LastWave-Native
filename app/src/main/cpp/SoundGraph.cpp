@@ -1079,7 +1079,8 @@ void SoundGraph::punch(Node& node, const Buffer& in, std::size_t frames) noexcep
     // Kept as distance from 1, so a cleared state means "as it was".
     float& gain = node.state[3];
     quick += (peak - quick) * easing(peak > quick ? 1.0F : 60.0F, frames);
-    late += (peak - late) * easing(peak > late ? 30.0F : 60.0F, frames);
+    // Falls slower than the quick one, so that one drops below it and the start is over.
+    late += (peak - late) * easing(peak > late ? 30.0F : 200.0F, frames);
     lasting += (peak - lasting) * easing(peak > lasting ? 1.0F : 600.0F, frames);
     const float start = quick > 1.0e-5F ? std::clamp(1.0F - late / quick, 0.0F, 1.0F) : 0.0F;
     const float rest = lasting > 1.0e-5F ? std::clamp(1.0F - quick / lasting, 0.0F, 1.0F) : 0.0F;
