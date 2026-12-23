@@ -3555,7 +3555,8 @@ class MusicPlayer @Inject constructor(
     fun addToQueue(track: PlayableTrack) = onMain {
         val enriched = track.withYoutubeArtwork()
         if (isCasting) {
-            _state.update { it.copy(queue = it.queue + enriched) }
+            // A copy, as in insertNext: the same song added twice must stay two different rows.
+            _state.update { it.copy(queue = it.queue + enriched.copy()) }
             persistPlaybackSession()
         } else {
             val wasEnded = player.playbackState == Player.STATE_ENDED
@@ -4696,6 +4697,8 @@ class MusicPlayer @Inject constructor(
     }
 
     fun setPlaybackParameters(speed: Float, pitch: Float) = onMain {
+        // The desktop plays at 1x; a speed saved now would hit the next song on the phone after sync.
+        if (desktop.active) return@onMain
         val clampedSpeed = speed.coerceIn(0.25f, 3.0f)
         val clampedPitch = pitch.coerceIn(0.25f, 3.0f)
         userPlaybackSpeed = clampedSpeed
