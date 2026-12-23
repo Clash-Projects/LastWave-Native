@@ -137,6 +137,7 @@ jobs:
           --tests 'com.lastwave.app.data.generate.*'
           --tests 'com.lastwave.app.ui.genres.*'
           --tests 'com.lastwave.app.data.skin.*'
+          --tests 'com.lastwave.app.data.sound.*'
           --tests 'com.lastwave.app.ui.skin.*'
           --tests 'com.lastwave.app.skincode.*'
           --tests 'com.lastwave.app.playback.rhythm.SpectrumBandsTest'

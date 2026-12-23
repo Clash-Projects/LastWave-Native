@@ -145,7 +145,8 @@ int SoundFormula::cost() const noexcept {
     return quarters / 4;
 }
 
-bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out) {
+const char* SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out) {
+    constexpr const char* kBroken = "the program is damaged or too big";
     std::size_t at = 0;
     bool whole = true;
     const auto number = [&]() -> float {
@@ -172,7 +173,7 @@ bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out
         nodeCount > static_cast<std::int32_t>(kMaxNodes) ||
         moverCount > static_cast<std::int32_t>(kMaxMovers) ||
         knobCount > static_cast<std::int32_t>(kMaxKnobs)) {
-        return false;
+        return kBroken;
     }
     SoundProgram program;
     program.nodes.resize(static_cast<std::size_t>(nodeCount));
@@ -184,7 +185,7 @@ bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out
         node.b = integer();
         params(node.params);
         const std::int32_t steps = integer();
-        if (steps < 0 || steps > static_cast<std::int32_t>(SoundFormula::kMaxSteps)) return false;
+        if (steps < 0 || steps > static_cast<std::int32_t>(SoundFormula::kMaxSteps)) return kBroken;
         node.formula.steps.resize(static_cast<std::size_t>(steps));
         for (SoundStep& step : node.formula.steps) {
             step.op = integer();
@@ -197,9 +198,10 @@ bool SoundProgram::decode(const float* data, std::size_t size, SoundProgram& out
         params(mover.params);
     }
     for (float& knob : program.knobs) knob = number();
-    if (!whole || at != size || program.problem() != nullptr) return false;
+    if (!whole || at != size) return kBroken;
+    if (const char* wrong = program.problem(); wrong != nullptr) return wrong;
     out = std::move(program);
-    return true;
+    return nullptr;
 }
 
 int SoundProgram::cost() const noexcept {

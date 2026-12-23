@@ -438,6 +438,19 @@ void AudioEngine::setReverb(int type, float amount) noexcept {
     mediaDsp_.setReverb(type, amount);
 }
 
+bool AudioEngine::setSoundModule(const SoundProgram& program) {
+    return oboeDsp_.soundModule().set(program) && mediaDsp_.soundModule().set(program);
+}
+
+void AudioEngine::setSoundKnob(std::size_t index, float position) {
+    oboeDsp_.soundModule().setKnob(index, position);
+    mediaDsp_.soundModule().setKnob(index, position);
+}
+
+bool AudioEngine::isSoundModuleOverloaded() const noexcept {
+    return oboeDsp_.soundModule().overloaded() || mediaDsp_.soundModule().overloaded();
+}
+
 bool AudioEngine::configureMediaProcessor(
     std::int32_t inputSampleRate,
     std::int32_t outputSampleRate,

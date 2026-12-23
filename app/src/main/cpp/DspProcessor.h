@@ -83,6 +83,7 @@ public:
     void setReverb(int type, float amount) noexcept { reverb_.setTarget(type, amount); }
     /** The sound module, which plays before the listener's own effects. */
     [[nodiscard]] SoundModule& soundModule() noexcept { return module_; }
+    [[nodiscard]] const SoundModule& soundModule() const noexcept { return module_; }
     void process(
         float* interleaved,
         std::int32_t frameCount,

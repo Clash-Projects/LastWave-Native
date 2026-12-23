@@ -277,13 +277,13 @@ void refusals() {
     flat.push_back(0.0F);
     flat.push_back(0.25F);
     SoundProgram read;
-    check(SoundProgram::decode(flat.data(), flat.size(), read), "the flat form reads");
+    check(SoundProgram::decode(flat.data(), flat.size(), read) == nullptr, "the flat form reads");
     check(read.nodes.size() == 1 && read.nodes[0].params[0].base == 0.5F && read.knobs[0] == 0.25F, "and says the same");
     for (std::size_t size = 0; size < flat.size(); ++size) {
-        check(!SoundProgram::decode(flat.data(), size, read), "cut short");
+        check(SoundProgram::decode(flat.data(), size, read) != nullptr, "cut short");
     }
     flat.push_back(0.0F);
-    check(!SoundProgram::decode(flat.data(), flat.size(), read), "something left over");
+    check(SoundProgram::decode(flat.data(), flat.size(), read) != nullptr, "something left over");
 }
 
 /** Every block at its extremes, moved as fast as it goes, on a bad signal. */

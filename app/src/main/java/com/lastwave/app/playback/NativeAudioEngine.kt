@@ -174,6 +174,26 @@ class NativeAudioEngine @Inject constructor(
     }
 
     /**
+     * Plays a sound module's program, or none for null; fades over in C++.
+     * Returns why the engine refused it, in which case nothing changed.
+     * Allocates, so keep it off the main thread.
+     * Dropped while [systemFlattened] — external effects own the feed.
+     */
+    fun setSoundModule(program: FloatArray?): String? {
+        if (systemFlattened) return null
+        return withHandle(null) { nativeSetSoundModule(it, program) }
+    }
+
+    /** Moves the module's control [index] to [position], 0..1. Smoothed in C++. */
+    fun setSoundKnob(index: Int, position: Float) {
+        withHandle(Unit) { nativeSetSoundKnob(it, index, position) }
+    }
+
+    /** The phone could not keep up and the module switched itself off; the music plays on without it. */
+    val isSoundModuleOverloaded: Boolean
+        get() = withHandle(false, ::nativeIsSoundModuleOverloaded)
+
+    /**
      * Clarity wet/dry mix in 0..1. Defaults to 1.0, which reproduces the
      * shipping curve sample-exactly; lower values blend toward dry.
      * Thread-safe; smoothed on the native 50 ms ramp.
@@ -409,6 +429,9 @@ class NativeAudioEngine @Inject constructor(
     private external fun nativeIsBitPerfect(handle: Long): Boolean
     private external fun nativeSetEqualizer(handle: Long, enabled: Boolean, gainsDb: FloatArray)
     private external fun nativeSetReverb(handle: Long, type: Int, amount: Float)
+    private external fun nativeSetSoundModule(handle: Long, program: FloatArray?): String?
+    private external fun nativeSetSoundKnob(handle: Long, index: Int, position: Float)
+    private external fun nativeIsSoundModuleOverloaded(handle: Long): Boolean
     private external fun nativeSetClarityWet(handle: Long, wet: Float)
     private external fun nativeSetClarityTrims(handle: Long, trimsDb: FloatArray)
     private external fun nativeSetClarityPreset(handle: Long, preset: Int)

@@ -142,8 +142,8 @@ struct SoundProgram final {
     std::vector<SoundMove> movers;
     std::vector<float> knobs;
 
-    /** Reads the flat form that crosses JNI. False when it is cut short or breaks a rule of [problem]. */
-    static bool decode(const float* data, std::size_t size, SoundProgram& out);
+    /** Reads the flat form that crosses JNI. Returns why it cannot be played, or null once it is in [out]. */
+    static const char* decode(const float* data, std::size_t size, SoundProgram& out);
     /** Why it cannot be played, or null. */
     [[nodiscard]] const char* problem() const noexcept;
     [[nodiscard]] int cost() const noexcept;
