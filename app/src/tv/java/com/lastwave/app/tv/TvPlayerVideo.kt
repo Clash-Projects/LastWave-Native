@@ -39,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.keepScreenOn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -74,15 +75,23 @@ internal fun TvPlayerVideoDialog(
         viewModel.loadVideo(shown.title, shown.artist, shown.videoId, shown.durationMs)
     }
     DisposableEffect(viewModel) {
-        onDispose { viewModel.setVideoActive(false); viewModel.player.playWhenReady = false }
+        onDispose {
+            viewModel.setVideoActive(false)
+            // Gives the TV's video decoder back. Opening the video again loads it where the song is.
+            viewModel.player.stop()
+        }
     }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         val failure = video as? SyncedVideoUiState.Error
         val autoHide = rememberTvAutoHide(chrome.isPlaying && failure == null)
         val controlsAlpha by animateFloatAsState(if (autoHide.visible) 1f else 0f, label = "tvVideoControls")
-        Box(Modifier.fillMaxSize().background(Color.Black).tvMediaKeys().onPreviewKeyEvent(autoHide::onKey)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).then(if (chrome.isPlaying) Modifier.keepScreenOn() else Modifier).tvMediaKeys().onPreviewKeyEvent(autoHide::onKey)) {
             if (failure != null) Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
-                TvMessage(failure.message) { viewModel.retry(shown.title, shown.artist, shown.videoId, shown.durationMs) }
+                TvMessage(failure.message) {
+                    // This button goes away with the message, so the focus moves on first.
+                    play.requestFocus()
+                    viewModel.retry(shown.title, shown.artist, shown.videoId, shown.durationMs)
+                }
             } else {
                 // Native video keeps its muted renderer, stream headers, decoder fallback and audio-clock sync.
                 // The remote's controls sit over it; its own touch controls never take the focus.
@@ -113,12 +122,15 @@ internal fun TvPlayerVideoDialog(
         }
         LaunchedEffect(Unit) { play.requestFocus() }
     }
-    if (quality) TvPlayerDialog("Video quality", { quality = false }) {
-        item { TvButton("Auto", { viewModel.selectQuality(null); quality = false }, Modifier.fillMaxWidth()) }
+    if (quality) {
         val ready = video as? SyncedVideoUiState.Ready
-        items(ready?.bundle?.availableStreams.orEmpty().distinctBy { it.height }.sortedByDescending { it.height ?: 0 }) { stream ->
-            TvButton(stream.displayQuality, { viewModel.selectQuality(stream.height); quality = false }, Modifier.fillMaxWidth())
-        }
+        val streams = ready?.bundle?.availableStreams.orEmpty().distinctBy { it.height }.sortedByDescending { it.height ?: 0 }
+        TvOptionsDialog(
+            "Video quality",
+            listOf(TvOption("Auto", ready?.isAuto != false) { viewModel.selectQuality(null) }) + streams.map { stream ->
+                TvOption(stream.displayQuality, ready?.isAuto == false && stream.height == ready.selectedHeight) { viewModel.selectQuality(stream.height) }
+            },
+        ) { quality = false }
     }
     TvPlayerVideoPicker(viewModel, shown)
 }

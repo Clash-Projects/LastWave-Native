@@ -1,5 +1,8 @@
 package com.lastwave.app.tv
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
@@ -46,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,13 +179,21 @@ fun TvAddToPlaylistDialog(
     val offline by viewModel.offlinePlaylists.collectAsStateWithLifecycle()
     var title by remember { mutableStateOf("") }
     LaunchedEffect(viewModel) { viewModel.prepareCustomPlaylists() }
+    val first = remember { FocusRequester() }
+    val shown = if (track.isLocalTrack()) offline.size else playlists.size
+    LaunchedEffect(shown > 0) {
+        // Playlists that arrive late push the name field down, and the focus with it.
+        if (shown == 0 || title.isNotEmpty()) return@LaunchedEffect
+        repeat(3) { withFrameNanos { } }
+        first.requestFocus()
+    }
     TvPlayerDialog("Add to playlist", onDismiss) {
         if (track.isLocalTrack()) {
             items(offline, key = { it.id }) { playlist ->
                 TvButton(playlist.name, {
                     viewModel.addToOfflinePlaylists(setOf(playlist.id), track)
                     onDismiss()
-                }, Modifier.fillMaxWidth())
+                }, (if (playlist === offline.first()) Modifier.focusRequester(first) else Modifier).fillMaxWidth())
             }
         } else {
             items(playlists, key = { it.id }) { playlist ->
@@ -188,7 +201,7 @@ fun TvAddToPlaylistDialog(
                     // Native repository keeps its duplicate policy; selecting a playlist never silently permits duplicates.
                     viewModel.addToPlaylists(setOf(playlist.id), emptySet(), track)
                     onDismiss()
-                }, Modifier.fillMaxWidth())
+                }, (if (playlist === playlists.first()) Modifier.focusRequester(first) else Modifier).fillMaxWidth())
             }
         }
         if (playlists.isEmpty() && (!track.isLocalTrack() || offline.isEmpty())) {
@@ -207,16 +220,27 @@ fun TvAddToPlaylistDialog(
     }
 }
 
-/** Options open as a panel on the right, so what they belong to stays in view. Back closes it. */
+/** Options open as a panel on the right, so what they belong to stays in view. Back closes it.
+ *  A list to choose from opens scrolled to [startIndex], the choice in use. */
 @Composable
-internal fun TvPlayerDialog(title: String, onDismiss: () -> Unit, content: LazyListScope.() -> Unit) {
+internal fun TvPlayerDialog(
+    title: String,
+    onDismiss: () -> Unit,
+    startIndex: Int = 0,
+    content: LazyListScope.() -> Unit,
+) {
+    val rows = rememberLazyListState((startIndex - 2).coerceAtLeast(0))
+    val shown = remember { Animatable(0f) }
     val list = remember { FocusRequester() }
     val close = remember { FocusRequester() }
     var hasFocus by remember { mutableStateOf(false) }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().tvMediaKeys(), contentAlignment = Alignment.CenterEnd) {
             Surface(
-                Modifier.width(440.dp).fillMaxHeight().onFocusChanged { hasFocus = it.hasFocus },
+                Modifier.width(440.dp).fillMaxHeight().graphicsLayer {
+                    alpha = shown.value
+                    translationX = (1f - shown.value) * 72.dp.toPx()
+                }.onFocusChanged { hasFocus = it.hasFocus },
                 shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
             ) {
@@ -226,14 +250,17 @@ internal fun TvPlayerDialog(title: String, onDismiss: () -> Unit, content: LazyL
                         TvIconButton(Icons.Rounded.Close, "Close", onDismiss, Modifier.focusRequester(close), size = 48.dp)
                     }
                     LazyColumn(
-                        Modifier.weight(1f).focusRequester(list).focusGroup(),
+                        Modifier.weight(1f).focusRequester(list).focusGroup(), rows,
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(top = 4.dp, bottom = 28.dp), content = content,
                     )
                 }
             }
         }
-        LaunchedEffect(Unit) {
+        LaunchedEffect(Unit) { shown.animateTo(1f, tween(200, easing = LinearOutSlowInEasing)) }
+        LaunchedEffect(hasFocus) {
+            // Also when the focused row is replaced, as when a list has finished loading.
+            if (hasFocus) return@LaunchedEffect
             // The rows exist one frame after the panel does.
             withFrameNanos { }
             withFrameNanos { }

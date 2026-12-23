@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.automirrored.rounded.VolumeDown
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lyrics
@@ -15,6 +13,7 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,6 +26,8 @@ import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.PlayerViewModel
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -38,9 +39,9 @@ fun TvNowPlayingScreen(
     viewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel(),
 ) {
     val player = viewModel.player
-    // The position ticks 16 times a second; the seek bar reads it on its own.
+    // The position already comes separately. The mix and the sleep timer tick too, and nothing on this page shows them.
     val stableState = remember(viewModel) {
-        viewModel.fullPlayerState.map { it.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE, positionMs = 0L) }.distinctUntilChanged()
+        viewModel.fullPlayerState.map { it.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE, sleepTimerRemainingMs = null) }.distinctUntilChanged()
     }
     val state by stableState.collectAsStateWithLifecycle(initialValue = viewModel.fullPlayerState.value)
     val extras: TvPlayerViewModel = hiltViewModel()
@@ -48,17 +49,28 @@ fun TvNowPlayingScreen(
     val lyrics by viewModel.lyricsState.collectAsStateWithLifecycle()
     val lyricsUi = rememberTvLyricsState(viewModel, lyrics)
     val message by extras.message.collectAsStateWithLifecycle()
-    var showLyrics by rememberSaveable { mutableStateOf(true) }
+    var lyricsPanel by rememberSaveable { mutableStateOf<TvPanel?>(TvPanel.LYRICS) }
     var showQueue by rememberSaveable { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<TvPlayerPanelDialog?>(null) }
     val track = state.current
-    val hasLyrics = (lyrics as? LyricsUiState.Success)?.isInstrumental == false
+    val lyricsShown = (lyrics as? LyricsUiState.Success)?.isInstrumental == false
+    var hasLyrics by remember { mutableStateOf(lyricsShown || lyrics == LyricsUiState.Loading) }
+    LaunchedEffect(lyrics) {
+        // The next song's lyrics usually follow within a moment. Until then their place stays, so the page does not jump twice.
+        if (lyrics == LyricsUiState.Loading) delay(3_000)
+        hasLyrics = lyricsShown
+    }
     val panel = when {
+        track == null -> null
         showQueue -> TvPanel.QUEUE
-        showLyrics && hasLyrics -> TvPanel.LYRICS
+        hasLyrics -> lyricsPanel
         else -> null
     }
-    BackHandler(showQueue) { showQueue = false }
+    // A song's options stay with the song they were opened for, also when the next one starts.
+    val subject = remember(dialog) { track }
+    LaunchedEffect(track == null) { if (track == null) { dialog = null; showQueue = false } }
+    BackHandler(panel == TvPanel.QUEUE) { showQueue = false }
+    BackHandler(panel == TvPanel.LYRICS_FULL) { lyricsPanel = TvPanel.LYRICS }
     TvPlayerLayout(
         state = state,
         progress = viewModel.progressState,
@@ -74,21 +86,21 @@ fun TvNowPlayingScreen(
                 TvControl.PLAY -> player.togglePlayPause()
                 TvControl.NEXT -> player.next()
                 TvControl.REPEAT -> player.cycleRepeatMode()
-                TvControl.LYRICS -> if (hasLyrics) { showLyrics = showQueue || !showLyrics; showQueue = false } else dialog = TvPlayerPanelDialog.LYRICS
+                TvControl.LYRICS -> if (hasLyrics) { lyricsPanel = tvNextLyrics(panel); showQueue = false } else dialog = TvPlayerPanelDialog.LYRICS
                 TvControl.QUEUE -> showQueue = !showQueue
                 TvControl.MORE -> dialog = TvPlayerPanelDialog.MORE
                 TvControl.RETRY -> player.resume()
             }
         },
     ) { shown ->
-        if (shown == TvPanel.QUEUE) TvPlayerQueue(state, player) else TvPlayerLyrics(viewModel, lyricsUi)
+        if (shown == TvPanel.QUEUE) TvPlayerQueue(state, player) else TvPlayerLyrics(viewModel, lyricsUi, large = shown == TvPanel.LYRICS_FULL)
     }
-    if (track == null) return
+    if (track == null || subject == null) return
     val close = { dialog = null }
     when (dialog) {
         TvPlayerPanelDialog.MORE -> TvPlayerMore(viewModel, onNavigate, { dialog = it }, close)
-        TvPlayerPanelDialog.SONG -> TvTrackActions(track, close, viewModel)
-        TvPlayerPanelDialog.PLAYLIST -> TvAddToPlaylistDialog(track, close, viewModel)
+        TvPlayerPanelDialog.SONG -> TvTrackActions(subject, close, viewModel)
+        TvPlayerPanelDialog.PLAYLIST -> TvAddToPlaylistDialog(subject, close, viewModel)
         TvPlayerPanelDialog.LYRICS -> TvLyricsOptions(viewModel, lyricsUi, close)
         TvPlayerPanelDialog.VIDEO -> TvPlayerVideoDialog(track, player, close)
         null -> Unit
@@ -105,16 +117,12 @@ private fun TvPlayerMore(
 ) {
     val player = viewModel.player
     val stable = remember(viewModel) {
-        viewModel.fullPlayerState.map { it.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE, positionMs = 0L) }.distinctUntilChanged()
+        viewModel.fullPlayerState.map { it.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE) }.distinctUntilChanged()
     }
     val state by stable.collectAsStateWithLifecycle(initialValue = viewModel.fullPlayerState.value)
     val preferences by viewModel.settings.collectAsStateWithLifecycle()
     val wide = Modifier.fillMaxWidth()
     var pick by remember { mutableStateOf<Pair<String, List<TvOption>>?>(null) }
-    pick?.let { (title, options) ->
-        TvOptionsDialog(title, options) { pick = null }
-        return
-    }
     TvPlayerDialog("Player options", onDismiss) {
         item { TvButton("Song options", { open(TvPlayerPanelDialog.SONG) }, wide, Icons.Rounded.MoreHoriz) }
         item { TvButton("Add to playlist", { open(TvPlayerPanelDialog.PLAYLIST) }, wide, Icons.AutoMirrored.Rounded.PlaylistAdd) }
@@ -127,13 +135,14 @@ private fun TvPlayerMore(
                 TvOption(if (minutes == 0) "Off" else "$minutes minutes", minutes == 0 && state.sleepTimerRemainingMs == null) { player.setSleepTimerMinutes(minutes) }
             }
         }, wide, Icons.Rounded.Bedtime) }
-        item { TvButton("Volume up · ${(state.appVolume * 100).toInt()}%", { player.setAppVolume(state.appVolume + 0.1f) }, wide, Icons.AutoMirrored.Rounded.VolumeUp) }
-        item { TvButton("Volume down", { player.setAppVolume(state.appVolume - 0.1f) }, wide, Icons.AutoMirrored.Rounded.VolumeDown) }
+        item { TvSliderRow("Volume", state.appVolume, 0f..1f, 0.05f, "${(state.appVolume * 100).roundToInt()}%", onChange = player::setAppVolume) }
         item { TvButton("Speed: ${state.speed}×", {
             pick = "Speed" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
         }, wide, Icons.Rounded.Speed) }
         item { TvButton(if (state.pitch != 1f) "Reset speed and pitch" else "Reset speed", player::resetPlaybackParameters, wide, Icons.Rounded.RestartAlt) }
     }
+    // Over the panel, not in place of it: closing the list leads back to the row that opened it.
+    pick?.let { (title, options) -> TvOptionsDialog(title, options) { pick = null } }
 }
 
 internal fun tvTime(ms: Long): String {
