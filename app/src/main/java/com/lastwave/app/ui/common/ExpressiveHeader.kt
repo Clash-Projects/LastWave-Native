@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.data.skin.SkinTopBar
 import com.lastwave.app.ui.skin.LocalSkin
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -57,7 +58,7 @@ import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 
 /** Only the bottom corners are rounded (24dp) for smooth full-bleed top alignment. */
-private val HeaderShape get() = SkinCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+private val HeaderShape @Composable @ReadOnlyComposable get() = SkinCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
 /**
  * Theme-tinted wash for the glass to blur when no content sits under the

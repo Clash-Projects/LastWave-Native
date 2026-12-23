@@ -17,10 +17,16 @@ import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinColor
 import com.lastwave.app.data.skin.SkinColors
+import com.lastwave.app.data.skin.SkinSet
+import com.lastwave.app.ui.theme.SystemBarIconAppearance
+import androidx.compose.runtime.DisposableEffect
 import com.lastwave.app.data.skin.SkinTheme
 import com.lastwave.app.ui.theme.LastWaveShapes
 
-/** The skin that is on, or null for LastWave's own look. */
+/** The skin each part of the app wears. */
+val LocalSkins = staticCompositionLocalOf { SkinSet() }
+
+/** The skin of the part being drawn, or null for LastWave's own look. */
 val LocalSkin = staticCompositionLocalOf<Skin?> { null }
 
 fun SkinColor.toColor() = Color(argb.toInt())
@@ -36,7 +42,24 @@ fun ColorScheme.withSkin(colors: SkinColors, outline: Boolean = false): ColorSch
     val accent = colors.accent?.toColor() ?: primary
     val onAccent = colors.onAccent?.toColor() ?: colors.accent?.toColor()?.let(::inkOn) ?: onPrimary
     val line = colors.line?.toColor() ?: colors.ink?.toColor()?.copy(alpha = 0.3f) ?: this.outline
+    val tint = colors.accent?.toColor()
+    val alarm = colors.error?.toColor()
+    // Containers are washes of one colour over the surface, all read in the skin's ink.
+    fun wash(of: Color?, amount: Float) = of?.let { lerp(surface, it, amount) }
     return copy(
+        secondary = tint ?: secondary,
+        onSecondary = tint?.let { onAccent } ?: onSecondary,
+        secondaryContainer = wash(tint, 0.2f) ?: secondaryContainer,
+        onSecondaryContainer = tint?.let { ink } ?: onSecondaryContainer,
+        tertiary = tint ?: tertiary,
+        onTertiary = tint?.let { onAccent } ?: onTertiary,
+        tertiaryContainer = wash(tint, 0.28f) ?: tertiaryContainer,
+        onTertiaryContainer = tint?.let { ink } ?: onTertiaryContainer,
+        onError = alarm?.let(::inkOn) ?: onError,
+        errorContainer = wash(alarm, 0.25f) ?: errorContainer,
+        onErrorContainer = alarm?.let { ink } ?: onErrorContainer,
+        inverseSurface = colors.ink?.toColor() ?: inverseSurface,
+        inverseOnSurface = colors.ink?.toColor()?.let { background } ?: inverseOnSurface,
         background = background,
         onBackground = ink,
         surface = surface,
@@ -78,8 +101,15 @@ internal fun inkOn(color: Color) = if (color.luminance() > 0.5f) Color.Black els
 @Composable
 fun skinAllowsCoverTint(): Boolean = LocalSkin.current?.theme?.coverTint != false
 
-/** True when a skin's background needs dark status-bar icons. */
-fun SkinColors.wantsDarkBarIcons(): Boolean? = background?.toColor()?.let { it.luminance() > 0.5f }
+/** Whether the skin's background is a dark one; null when it keeps the app's. */
+fun SkinColors.isDark(): Boolean? = background?.toColor()?.let { it.luminance() <= 0.5f }
+
+/** Keeps the system bars' icons readable over a page drawn in [ink], for as long as the page is there. */
+@Composable
+internal fun SkinBarIcons(ink: Color) = DisposableEffect(ink) {
+    SystemBarIconAppearance.darkIconsOverride.value = ink.luminance() < 0.5f
+    onDispose { SystemBarIconAppearance.darkIconsOverride.value = null }
+}
 
 /** Material corner radii for the skin, from LastWave's own 8/12/18/24/30 scale. */
 fun SkinTheme.shapes(): Shapes {

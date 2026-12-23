@@ -79,6 +79,18 @@ object SkinLooks {
         switch("videoFullBleed", "lw_music_video_full_bleed"),
     )
 
+    private val PlayerLooks = setOf(
+        "playerStyle", "playerBackground", "playerColors", "playerColor", "playerGlass", "backgroundBeat", "seekbar",
+        "playerMiniLyrics", "canvasBlur", "canvasFullBleed", "videoFullBleed",
+    )
+
+    /** The part of the app a look belongs to. */
+    fun part(id: String): SkinPart = when {
+        id in PlayerLooks -> SkinPart.PLAYER
+        id.startsWith("lyrics") -> SkinPart.LYRICS
+        else -> SkinPart.INTERFACE
+    }
+
     private val byId = all.associateBy { it.id.lowercase() }
 
     /** What `looks` sets, by look id; unknown names and bad values are left out. */

@@ -87,7 +87,7 @@ class SkinGalleryViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val skin = work()
-                if (!update) store.setActive(skin.id)
+                if (!update) store.wear(skin.id)
                 _notice.value = Notice.Installed(skin.name, update)
             } catch (e: CancellationException) {
                 throw e

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
@@ -140,13 +141,13 @@ import kotlinx.coroutines.flow.map
 // row on every recomposition. Rows are the hottest path while scrolling, so
 // they must not allocate.
 
-internal val ListContainerShape get() = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)
-internal val TrackRowShape get() = SkinCornerShape(18.dp)
-internal val NowPlayingCardShape get() = SkinCornerShape(22.dp)
-internal val ArtworkShape get() = SkinCornerShape(14.dp)
-internal val BadgePillShape get() = SkinCornerShape(50)
-internal val StatPillShape get() = SkinCornerShape(20.dp)
-internal val HeroInnerShape get() = SkinCornerShape(24.dp)
+internal val ListContainerShape @Composable @ReadOnlyComposable get() = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)
+internal val TrackRowShape @Composable @ReadOnlyComposable get() = SkinCornerShape(18.dp)
+internal val NowPlayingCardShape @Composable @ReadOnlyComposable get() = SkinCornerShape(22.dp)
+internal val ArtworkShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
+internal val BadgePillShape @Composable @ReadOnlyComposable get() = SkinCornerShape(50)
+internal val StatPillShape @Composable @ReadOnlyComposable get() = SkinCornerShape(20.dp)
+internal val HeroInnerShape @Composable @ReadOnlyComposable get() = SkinCornerShape(24.dp)
 
 /**
  * Faithful port of home.html/home.js's layout, top to bottom:

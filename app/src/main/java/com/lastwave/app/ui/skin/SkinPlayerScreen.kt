@@ -126,6 +126,7 @@ internal fun SkinPlayerScreen(
     val track = state.current ?: return
     val foreground = spec.foreground?.toColor() ?: Color.White
     val accent = spec.accent?.toColor() ?: foreground
+    SkinBarIcons(foreground)
     // The closed player can stay composed, so loops also stop when it is not on screen.
     val toggled = remember(skin.id) { mutableStateMapOf<String, Boolean>() }
     val lyricsElements = remember(spec) { spec.allElements.filter { it.type == SkinPlayerElement.LYRICS }.toList() }

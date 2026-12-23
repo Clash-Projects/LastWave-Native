@@ -39,7 +39,7 @@ class SkinLookSync @Inject constructor(
 
     /** Never returns: launch it on its own. */
     suspend fun run() {
-        store.active.map { SkinLooks.writes(it?.looks.orEmpty()) }.distinctUntilChanged().collect { desired ->
+        store.active.map { SkinLooks.writes(it.looks) }.distinctUntilChanged().collect { desired ->
             try {
                 lock.withLock { restore.sync(desired) }
             } catch (e: CancellationException) {

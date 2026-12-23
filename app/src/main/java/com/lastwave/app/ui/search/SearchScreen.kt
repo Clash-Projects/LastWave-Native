@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.search
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.Activity
@@ -144,7 +145,7 @@ import androidx.compose.ui.graphics.SolidColor
 
 
 
-private val SearchHeaderShape get() = SkinCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+private val SearchHeaderShape @Composable @ReadOnlyComposable get() = SkinCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
 private val EXPLORE_GENRES = listOf(
     "Pop", "Rock", "Hip-Hop", "Lo-Fi", "Electronic", "Indie",

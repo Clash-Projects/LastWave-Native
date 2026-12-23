@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.skin.SkinParser
+import com.lastwave.app.data.skin.SkinPart
 import com.lastwave.app.data.skin.SkinStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +22,6 @@ class SkinsViewModel @Inject constructor(
 
     val installed = store.installed
     val active = store.active
-    val layers = store.layers
 
     private val _busy = MutableStateFlow(false)
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
@@ -39,7 +39,7 @@ class SkinsViewModel @Inject constructor(
         _busy.value = true
         _notice.value = runCatching { store.import(uri) }.fold(
             onSuccess = { skin ->
-                store.setActive(skin.id)
+                store.wear(skin.id)
                 ImportNotice.Installed(skin.name)
             },
             onFailure = { ImportNotice.Failed((it as? SkinParser.InvalidSkin)?.message) },
@@ -53,9 +53,8 @@ class SkinsViewModel @Inject constructor(
             .onFailure { _notice.value = ImportNotice.Failed(it.message) }
     }
 
-    fun apply(id: String?) = store.setActive(id)
-
-    fun setLayers(ids: List<String>) = store.setLayers(ids)
+    /** Null [id] is LastWave's own look. */
+    fun wear(id: String?, parts: Set<SkinPart> = SkinPart.entries.toSet()) = store.wear(id, parts)
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
 

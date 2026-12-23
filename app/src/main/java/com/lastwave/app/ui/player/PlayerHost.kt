@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.data.skin.SkinPart
+import com.lastwave.app.ui.theme.SkinPartTheme
 import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.ui.support.SupportPromptHost
 import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
@@ -889,6 +891,33 @@ internal fun ExpandedPlayer(
     onDismissDragEnd: ((Float, Boolean) -> Unit)? = null,
     isOpen: Boolean = true,
 ) {
+    // LastWave's own player opens lyrics inside Now Playing, not as the tab.
+    val lyricsOpen = currentTab == FullPlayerTab.LYRICS || (currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics)
+    SkinPartTheme(if (lyricsOpen) SkinPart.LYRICS else SkinPart.PLAYER) {
+        ExpandedPlayerPages(
+            viewModel, currentTab, onTabChange, playerLyrics, onPlayerLyricsChange, lyricsOpen, onRetryLyrics, onCollapse, onOpenArtist,
+            onDragStatusChange, onDismissDragStart, onDismissDragDelta, onDismissDragEnd, isOpen,
+        )
+    }
+}
+
+@Composable
+private fun ExpandedPlayerPages(
+    viewModel: PlayerViewModel,
+    currentTab: FullPlayerTab,
+    onTabChange: (FullPlayerTab) -> Unit,
+    playerLyrics: Boolean,
+    onPlayerLyricsChange: (Boolean) -> Unit,
+    lyricsOpen: Boolean,
+    onRetryLyrics: () -> Unit,
+    onCollapse: () -> Unit,
+    onOpenArtist: (String) -> Unit,
+    onDragStatusChange: (Boolean) -> Unit,
+    onDismissDragStart: (() -> Unit)?,
+    onDismissDragDelta: ((Float) -> Float)?,
+    onDismissDragEnd: ((Float, Boolean) -> Unit)?,
+    isOpen: Boolean,
+) {
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val lyricsProviderStatuses by viewModel.lyricsProviderStatuses.collectAsStateWithLifecycle()
@@ -921,8 +950,6 @@ internal fun ExpandedPlayer(
         return
     }
     val skinLyrics = skin?.theme?.lyrics
-    // LastWave's own player opens lyrics inside Now Playing, not as the tab.
-    val lyricsOpen = currentTab == FullPlayerTab.LYRICS || (currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics)
     if (skin != null && skinLyrics != null && lyricsOpen) {
         com.lastwave.app.ui.skin.SkinTerminalLyrics(
             skin = skin,

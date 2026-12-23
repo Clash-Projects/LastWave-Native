@@ -74,6 +74,7 @@ internal fun SkinTerminalLyrics(
     val lyricsState = lyrics.state
     val tools = state.current?.let { rememberSkinLyricsTools(skin, SkinSubLine.NONE, lyrics, it, progressState) }
     val colors = MaterialTheme.colorScheme
+    SkinBarIcons(colors.onBackground)
     val family = rememberSkinFont(skin, skin.theme.font) ?: FontFamily.Monospace
     val text = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp, color = colors.onBackground)
     val scale = tools?.ui?.fontScale ?: lyrics.fontScale

@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="skin_parts_section">In use</string>
+    <string name="skin_part_interface">Interface</string>
+    <string name="skin_part_player">Now Playing</string>
+    <string name="skin_part_lyrics">Lyrics</string>
+    <string name="skin_part_missing">Not in this theme</string>
+    <string name="skin_wear_full">Full theme</string>
+    <string name="skin_wear_full_sub">The whole app</string>
+    <string name="skin_wear_only">%1$s only</string>
     <string name="skin_looks_controls">Sets while on: %1$s</string>
-    <string name="skin_layers_section">Layered skins</string>
-    <string name="skin_layers_hint">Each part comes from the first skin in this list that has it, after the one picked above</string>
-    <string name="skin_layer_add">Layer %1$s</string>
-    <string name="skin_layer_up">Move %1$s up</string>
-    <string name="skin_layer_down">Move %1$s down</string>
-    <string name="skin_layer_remove">Remove %1$s from the layers</string>
 
     <string name="skin_look_themeMode">light or dark</string>
     <string name="skin_look_accent">accent colour</string>

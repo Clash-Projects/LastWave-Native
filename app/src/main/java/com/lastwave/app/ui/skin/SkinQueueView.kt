@@ -59,6 +59,7 @@ import com.lastwave.app.ui.player.isQueueLockedState
 internal fun SkinQueuePage(skin: Skin, look: SkinQueueLook, state: MusicPlayerState, player: MusicPlayer, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
+    SkinBarIcons(colors.onBackground)
     val family = rememberSkinFont(skin, look.font) ?: MaterialTheme.typography.titleLarge.fontFamily
     CompositionLocalProvider(LocalContentColor provides colors.onBackground) {
         Column(Modifier.fillMaxSize().background(colors.background).statusBarsPadding().navigationBarsPadding()) {

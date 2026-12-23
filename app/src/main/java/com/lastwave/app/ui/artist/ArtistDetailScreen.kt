@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.artist
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedVisibility
@@ -1255,6 +1256,8 @@ private enum class ArtistSongSortOption {
     KNOWN,
 }
 
+@Composable
+@ReadOnlyComposable
 private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 24.dp
     val inner = 6.dp

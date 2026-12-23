@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -152,6 +153,8 @@ private val GENERATED_MODES = setOf(
     "similar-tracks", "similar-artists", "tag", "never-heard", "library", "radio"
 )
 
+@Composable
+@ReadOnlyComposable
 private fun heroPillShape(
     index: Int,
     count: Int,
@@ -175,6 +178,8 @@ private fun heroPillShape(
     )
 }
 
+@Composable
+@ReadOnlyComposable
 private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 24.dp
     val inner = 6.dp

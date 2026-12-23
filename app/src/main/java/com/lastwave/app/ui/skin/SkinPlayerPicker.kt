@@ -75,8 +75,8 @@ internal fun SkinPlayersRow(skin: Skin) {
 @Composable
 internal fun SkinPlayerPicker(onDismiss: () -> Unit) {
     val viewModel: SkinPlayersViewModel = hiltViewModel()
-    val skin by viewModel.active.collectAsStateWithLifecycle()
-    val current = skin
+    val skins by viewModel.active.collectAsStateWithLifecycle()
+    val current = skins.player
     if (current == null || !current.hasPlayerChoice) {
         LaunchedEffect(Unit) { onDismiss() }
         return

@@ -1,6 +1,6 @@
 package com.lastwave.app.ui.common
 
-import com.lastwave.app.ui.skin.SkinCornerShape
+import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.skin.SkinScreen
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
@@ -223,6 +223,7 @@ fun PredictiveBackScreen(
                     .background(Color.Black),
             )
         }
+        val corners = LocalSkinCorners.current
         val resolvedCardBg = when {
             cardBackgroundColor != Color.Unspecified -> cardBackgroundColor
             backgroundColor != Color.Transparent -> backgroundColor
@@ -251,7 +252,7 @@ fun PredictiveBackScreen(
                         translationX = transform.translationX + (targetExitX - transform.translationX) * exit
                         translationY = transform.translationY * (1f - exit)
                         alpha = 1f
-                        shape = SkinCornerShape(transform.cornerRadius.coerceAtLeast(28.dp * exit))
+                        shape = corners.single(transform.cornerRadius.coerceAtLeast(28.dp * exit))
                         clip = true
                         shadowElevation = 24f
                     } else {

@@ -18,7 +18,7 @@ class ThemeViewModel @Inject constructor(
 ) : ViewModel() {
 
     val uiState = themeRepository.uiState
-    val skin = skinStore.active
+    val skins = skinStore.active
 
     init {
         // Running this long with the skin on clears the skin crash guard's count.

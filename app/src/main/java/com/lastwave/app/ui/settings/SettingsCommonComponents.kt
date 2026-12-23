@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -280,8 +281,8 @@ data class SettingDetailInfo(
 val LocalSettingDetailViewer = staticCompositionLocalOf<((SettingDetailInfo) -> Unit)?> { null }
 
 // -- Expressive shape scale used only within this screen --
-internal val CardOuterShape get() = SkinCornerShape(22.dp)
-internal val IconBadgeShape get() = SkinCornerShape(14.dp)
+internal val CardOuterShape @Composable @ReadOnlyComposable get() = SkinCornerShape(22.dp)
+internal val IconBadgeShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
 
 /** Where a row sits within a visually-connected group of settings rows —
  *  drives per-row corner radii so a multi-row group reads as one premium
@@ -293,6 +294,8 @@ internal val GROUP_OUTER_RADIUS = 22.dp
 internal val GROUP_INNER_RADIUS = 6.dp
 internal val GROUP_GAP = 2.dp
 
+@Composable
+@ReadOnlyComposable
 internal fun groupShape(position: GroupPosition): RoundedCornerShape = when (position) {
     GroupPosition.SINGLE -> SkinCornerShape(GROUP_OUTER_RADIUS)
     GroupPosition.TOP -> SkinCornerShape(

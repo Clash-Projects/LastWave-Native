@@ -25,7 +25,7 @@ import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Installed skins under `files/skins/<id>/` and which one is on. */
+/** Installed skins under `files/skins/<id>/` and which one each part of the app wears. */
 @Singleton
 class SkinStore @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -33,19 +33,15 @@ class SkinStore @Inject constructor(
     private val root = File(context.filesDir, "skins")
     private val prefs = context.getSharedPreferences("lastwave_skins", Context.MODE_PRIVATE)
 
-    // Before [_active]: resolving layered skins at start looks here.
+    // Before [_active]: loading it at start looks here.
     private val _installed = MutableStateFlow<List<Skin>>(emptyList())
     val installed: StateFlow<List<Skin>> = _installed.asStateFlow()
 
     // Read on the calling thread: an async load would draw the first frames in
     // the default look and then snap to the skin. Only costs anything when a skin is on.
     private val _active = MutableStateFlow(loadActiveGuarded())
-    /** The skin on, with any [layers] resolved into it. */
-    val active: StateFlow<Skin?> = _active.asStateFlow()
-
-    private val _layers = MutableStateFlow(readLayers())
-    /** More skins on under the active one, in order: for each part the first that sets it wins. */
-    val layers: StateFlow<List<String>> = _layers.asStateFlow()
+    /** The skin each part of the app wears. */
+    val active: StateFlow<SkinSet> = _active.asStateFlow()
 
     /** True once after the crash guard turned a skin off, so Settings can say why. */
     fun consumeTurnedOffAfterCrashes(): Boolean =
@@ -58,56 +54,39 @@ class SkinStore @Inject constructor(
 
     // A skin that crashes the app at every start would lock the user out of the
     // Settings page that turns it off; after a few unstable starts it turns itself off.
-    private fun loadActiveGuarded(): Skin? {
-        val id = prefs.getString(KEY_ACTIVE, null) ?: return null
+    private fun loadActiveGuarded(): SkinSet {
+        val ids = SkinPart.entries.associateWith(::savedId)
+        if (ids.values.all { it == null }) return SkinSet()
         val starts = prefs.getInt(KEY_UNSTABLE_STARTS, 0)
         if (starts >= MAX_UNSTABLE_STARTS) {
-            Log.w(TAG, "skin $id turned off after $starts unstable starts")
-            prefs.edit().remove(KEY_ACTIVE).remove(KEY_LAYERS).putInt(KEY_UNSTABLE_STARTS, 0).putBoolean(KEY_TURNED_OFF, true).apply()
-            return null
+            Log.w(TAG, "skins ${ids.values} turned off after $starts unstable starts")
+            prefs.edit().apply { PartKeys.values.forEach(::remove) }.putInt(KEY_UNSTABLE_STARTS, 0).putBoolean(KEY_TURNED_OFF, true).apply()
+            return SkinSet()
         }
         // commit, not apply: the count must be on disk before a crash can happen.
         prefs.edit().putInt(KEY_UNSTABLE_STARTS, starts + 1).commit()
-        return effective(id, readLayers())
+        val skins = ids.values.filterNotNull().distinct().associateWith(::load)
+        return SkinSet().map { part, _ -> ids[part]?.let(skins::get) }
     }
 
-    private fun readLayers(): List<String> =
-        prefs.getString(KEY_LAYERS, null)?.split(',')?.mapNotNull(SkinParser::safeId)?.distinct()?.take(MAX_LAYERS) ?: emptyList()
+    // A part never set apart wears the interface's skin: how a skin was kept before parts had their own.
+    private fun savedId(part: SkinPart): String? =
+        (prefs.getString(PartKeys.getValue(part), null) ?: prefs.getString(KEY_ACTIVE, null))?.takeIf { it.isNotEmpty() }
 
-    /** The skins on, first wins; [layers] other than [id] that can't be read are skipped. */
-    private fun effective(id: String?, layers: List<String>): Skin? {
-        fun skin(key: String) = _installed.value.firstOrNull { it.id == key } ?: load(key)
-        val first = skin(id ?: return null) ?: return null
-        val rest = layers.filter { it != id }.mapNotNull(::skin)
-        if (rest.isEmpty()) return first
-        // A bad combination must not take the skin the user picked down with it.
-        return runCatching { SkinLayers.combine(listOf(first) + rest, ::resolved) }
-            .onFailure { Log.w(TAG, "skins layered on $id unreadable", it) }
-            .getOrDefault(first)
-    }
-
-    private fun resolved(skin: Skin): JsonObject? =
-        read(skin.id)?.let { SkinParser.resolve(it, saved(skin.dir), choice(skin.dir), pick(skin.dir)).root }
-
-    /** Puts [ids] on under the active skin, in this order. */
-    fun setLayers(ids: List<String>) {
-        val clean = ids.mapNotNull(SkinParser::safeId).distinct().filter { it != prefs.getString(KEY_ACTIVE, null) }.take(MAX_LAYERS)
-        prefs.edit().putString(KEY_LAYERS, clean.joinToString(",")).putInt(KEY_UNSTABLE_STARTS, 0).apply()
-        _layers.value = clean
-        _active.value = effective(_active.value?.id, clean)
+    /** Dresses [parts] in the skin [id], null for LastWave's own look; the other parts keep theirs. */
+    fun wear(id: String?, parts: Set<SkinPart> = SkinPart.entries.toSet()) {
+        val skin = id?.let { key -> _installed.value.firstOrNull { it.id == key } ?: load(key) }
+        val next = _active.value.map { part, now -> if (part in parts) skin else now }
+        prefs.edit().apply {
+            // Every part, so one left alone keeps its own look and not the interface's next one.
+            SkinPart.entries.forEach { putString(PartKeys.getValue(it), next[it]?.id.orEmpty()) }
+        }.putInt(KEY_UNSTABLE_STARTS, 0).apply()
+        _active.value = next
     }
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
         _installed.value = root.listFiles { f -> f.isDirectory && !f.name.startsWith(".") }
             .orEmpty().mapNotNull { load(it.name) }.sortedBy { it.name.lowercase() }
-    }
-
-    fun setActive(id: String?) {
-        // Turning every skin off drops the layers too; the newly picked one is not also a layer.
-        val layers = if (id == null) emptyList() else _layers.value - id
-        prefs.edit().putString(KEY_ACTIVE, id).putString(KEY_LAYERS, layers.joinToString(",")).putInt(KEY_UNSTABLE_STARTS, 0).apply()
-        _layers.value = layers
-        _active.value = effective(id, layers)
     }
 
     suspend fun setOption(skinId: String, option: String, on: Boolean) = withContext(Dispatchers.IO) {
@@ -253,13 +232,10 @@ class SkinStore @Inject constructor(
     private fun reload(id: String) {
         val skin = load(id) ?: return
         _installed.update { list -> list.map { if (it.id == id) skin else it } }
-        refreshActive(id)
+        refreshActive(skin)
     }
 
-    private fun refreshActive(id: String) {
-        val on = _active.value?.id ?: return
-        if (id == on || id in _layers.value) _active.value = effective(on, _layers.value)
-    }
+    private fun refreshActive(skin: Skin) = _active.update { on -> on.map { _, now -> if (now?.id == skin.id) skin else now } }
 
     private fun optionKey(skinId: String, option: String) = "option/$skinId/$option"
 
@@ -290,7 +266,7 @@ class SkinStore @Inject constructor(
             val skin = load(parsed.id) ?: throw IOException("could not read skin ${parsed.id}")
             SkinCodeConsent(context).recheck(skin)
             refresh()
-            refreshActive(skin.id)
+            refreshActive(skin)
             skin
         } finally {
             incoming.deleteRecursively()
@@ -298,8 +274,7 @@ class SkinStore @Inject constructor(
     }
 
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
-        if (_active.value?.id == id) setActive(null)
-        if (id in _layers.value) setLayers(_layers.value - id)
+        _active.value.partsOf(id).takeIf { it.isNotEmpty() }?.let { wear(null, it) }
         SkinParser.safeId(id)?.let { File(root, it).deleteRecursively() }
         forget(optionKey(id, ""))
         forget(settingKey(id, ""))
@@ -388,9 +363,8 @@ class SkinStore @Inject constructor(
         const val KEY_ACTIVE = "active"
         const val KEY_UNSTABLE_STARTS = "unstable_starts"
         const val KEY_TURNED_OFF = "turned_off_after_crashes"
-        const val KEY_LAYERS = "layers"
+        val PartKeys = mapOf(SkinPart.INTERFACE to KEY_ACTIVE, SkinPart.PLAYER to "active_player", SkinPart.LYRICS to "active_lyrics")
         const val KEY_LYRICS_HINT = "lyrics_hint_shown"
-        const val MAX_LAYERS = 8
         const val MAX_UNSTABLE_STARTS = 3
         const val MAX_FILES = 300
         const val MAX_FILE_BYTES = 24L * 1024 * 1024

@@ -59,7 +59,8 @@ class SkinEditorViewModel @Inject constructor(
     init {
         saving {
             store.refresh()
-            store.setActive(id)
+            // Already on somewhere: it is edited where it is worn.
+            if (store.active.value.partsOf(id).isEmpty()) store.wear(id)
             store.dropUnusedFiles(id)
             readPages()
         }

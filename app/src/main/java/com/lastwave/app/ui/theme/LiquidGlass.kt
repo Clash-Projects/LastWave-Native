@@ -740,7 +740,7 @@ internal fun Modifier.frostedNavigationGlass(
  * [RoundedCornerShape]: identical rectangle visuals, valid lens input.
  */
 internal fun lensSafeGlassShape(shape: Shape): Shape =
-    if (shape == RectangleShape) SkinCornerShape(0.dp) else shape
+    if (shape == RectangleShape) RoundedCornerShape(0.dp) else shape
 
 /** Interactive liquidGlass: static surfaces use fixed mid-luminance. */
 @Composable

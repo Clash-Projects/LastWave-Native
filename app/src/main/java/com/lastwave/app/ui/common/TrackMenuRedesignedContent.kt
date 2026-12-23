@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.ContentCopy
 
@@ -440,6 +441,8 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
     }
 }
 
+@Composable
+@ReadOnlyComposable
 private fun gridLeftShape(position: GroupPosition): RoundedCornerShape = when (position) {
     GroupPosition.SINGLE -> SkinCornerShape(
         topStart = GroupOuterRadius, topEnd = GroupInnerRadius,
@@ -456,6 +459,8 @@ private fun gridLeftShape(position: GroupPosition): RoundedCornerShape = when (p
     )
 }
 
+@Composable
+@ReadOnlyComposable
 private fun gridRightShape(position: GroupPosition): RoundedCornerShape = when (position) {
     GroupPosition.SINGLE -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupOuterRadius,

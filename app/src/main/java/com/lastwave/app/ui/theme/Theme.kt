@@ -10,6 +10,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -28,6 +30,8 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
 import com.lastwave.app.data.skin.Skin
+import com.lastwave.app.data.skin.SkinPart
+import com.lastwave.app.data.skin.SkinSet
 import com.lastwave.app.ui.skin.LocalSkin
 import com.lastwave.app.ui.skin.FlickerIndication
 import com.lastwave.app.data.skin.SkinPress
@@ -37,12 +41,14 @@ import com.lastwave.app.ui.skin.LocalSkinSounds
 import com.lastwave.app.ui.skin.rememberSkinSounds
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.dp
-import com.lastwave.app.ui.skin.SkinShapes
+import com.lastwave.app.ui.skin.LocalSkinCorners
+import com.lastwave.app.ui.skin.LocalSkins
+import com.lastwave.app.ui.skin.SkinCornerScale
+import com.lastwave.app.ui.skin.isDark
 import com.lastwave.app.ui.skin.cornerFactor
 import com.lastwave.app.ui.skin.rememberSkinShader
 import com.lastwave.app.ui.skin.rememberSkinFont
 import com.lastwave.app.ui.skin.shapes
-import com.lastwave.app.ui.skin.wantsDarkBarIcons
 import com.lastwave.app.ui.skin.withFontFamily
 import com.lastwave.app.ui.skin.withSkin
 
@@ -65,45 +71,99 @@ private object SilentHapticFeedback : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
-/**
- * Wraps the whole app. Supports System Default, Light, and Dark modes.
- * Kyant0 Backdrop captures underlying content into a hardware-accelerated layer
- * shared app-wide; screens add their own sibling sources for local content
- * (nav bar, player, headers).
- */
+/** What the app wears now, kept for a part of it that wears another skin. */
+private val LocalThemeState = staticCompositionLocalOf<ThemeUiState?> { null }
+
+private class SkinnedScheme(val colors: ColorScheme, val isDark: Boolean)
+
 @Composable
-fun LastWaveTheme(
-    themeState: ThemeUiState,
-    skin: Skin? = null,
-    content: @Composable () -> Unit,
-) {
+private fun rememberSkinnedScheme(themeState: ThemeUiState, skin: Skin?): SkinnedScheme {
     val isSystemDark = isSystemInDarkTheme()
-    val isDark = when (themeState.themeMode) {
+    val darkMode = when (themeState.themeMode) {
         ThemeMode.SYSTEM -> isSystemDark
         ThemeMode.DARK -> true
         ThemeMode.LIGHT -> false
     }
+    val skinColors = skin?.theme?.let { if (darkMode) it.dark else it.light }
+    // A skin may keep one palette in both modes: the colours it leaves out must suit its background, not the mode.
+    val isDark = skinColors?.isDark() ?: darkMode
     // ThemeRepository resolves the scheme (now-playing artwork, else wallpaper
     // Monet on S+), so the UI, widgets and notification agree. Not animated: the
     // scheme is a static local, so each animation frame recomposed the whole app
     // and froze the full player opening on a new song for ~0.5 s.
-    val baseColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
-    val skinColors = skin?.theme?.let { if (isDark) it.dark else it.light }
-    val skinOutline = skin?.theme?.outline ?: 0f
-    val activeColorScheme = remember(baseColorScheme, skinColors, skinOutline) {
-        skinColors?.let { baseColorScheme.withSkin(it, outline = skinOutline > 0f) } ?: baseColorScheme
+    val base = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
+    val outline = (skin?.theme?.outline ?: 0f) > 0f
+    return remember(base, skinColors, outline, isDark) {
+        SkinnedScheme(skinColors?.let { base.withSkin(it, outline) } ?: base, isDark)
     }
-    val cardOutline = remember(skinOutline, activeColorScheme.outline) {
-        if (skinOutline > 0f) BorderStroke(skinOutline.dp, activeColorScheme.outline) else null
-    }
+}
+
+/** Everything a skin changes about whatever is drawn in it, whether that is the app or one part of it. */
+@Composable
+private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedScheme, content: @Composable () -> Unit) {
+    val outline = skin?.theme?.outline ?: 0f
+    val cardOutline = remember(outline, scheme) { if (outline > 0f) BorderStroke(outline.dp, scheme.colors.outline) else null }
     val skinFont = rememberSkinFont(skin, skin?.theme?.font)
-    SkinShapes.factor = skin?.theme?.cornerFactor() ?: 1f
+    val cornerFactor = skin?.theme?.cornerFactor() ?: 1f
+    MaterialExpressiveTheme(
+        colorScheme = scheme.colors,
+        motionScheme = MotionScheme.expressive(),
+        typography = appTypography(themeState.appFont, themeState.useBoldFont).let { base -> skinFont?.let(base::withFontFamily) ?: base },
+        shapes = skin?.theme?.shapes() ?: LastWaveShapes,
+    ) {
+        val indication = if (skin?.theme?.press == SkinPress.FLICKER) {
+            FlickerIndication(MaterialTheme.colorScheme.onSurface)
+        } else {
+            LocalIndication.current
+        }
+        CompositionLocalProvider(
+            LocalIndication provides indication,
+            LocalLiquidGlass provides (themeState.liquidGlass && skin?.theme?.glass != false),
+            LocalIsDarkTheme provides scheme.isDark,
+            LocalSkin provides skin,
+            LocalSkinOutline provides cardOutline,
+            LocalSkinCorners provides remember(cornerFactor) { SkinCornerScale(cornerFactor) },
+            content = content,
+        )
+    }
+}
+
+/** Draws [content] in the skin [part] wears, when that is not the one around it. */
+@Composable
+fun SkinPartTheme(part: SkinPart, content: @Composable () -> Unit) {
+    val skin = LocalSkins.current[part]
+    val themeState = LocalThemeState.current
+    if (themeState == null || skin === LocalSkin.current) {
+        content()
+        return
+    }
+    val scheme = rememberSkinnedScheme(themeState, skin)
+    SkinnedTheme(themeState, skin, scheme) {
+        CompositionLocalProvider(LocalContentColor provides scheme.colors.onBackground, content = content)
+    }
+}
+
+/**
+ * Wraps the whole app. Supports System Default, Light, and Dark modes.
+ * Kyant0 Backdrop captures underlying content into a hardware-accelerated layer
+ * shared app-wide; screens add their own sibling sources for local content
+ * (nav bar, player, headers). The app wears [skins]' interface; the player and
+ * the lyrics put on their own with [SkinPartTheme].
+ */
+@Composable
+fun LastWaveTheme(
+    themeState: ThemeUiState,
+    skins: SkinSet = SkinSet(),
+    content: @Composable () -> Unit,
+) {
+    val skin = skins.ui
+    val scheme = rememberSkinnedScheme(themeState, skin)
 
     // A screen that paints its own surface (the full player) can state what its bar
     // icons need; this theme is still the one place that writes the window, so a
     // theme update re-applies the override instead of undoing it.
     val darkIconsOverride by SystemBarIconAppearance.darkIconsOverride.collectAsState()
-    val darkIcons = darkIconsOverride ?: skinColors?.wantsDarkBarIcons() ?: !isDark
+    val darkIcons = darkIconsOverride ?: !scheme.isDark
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -122,12 +182,7 @@ fun LastWaveTheme(
         }
     }
 
-    MaterialExpressiveTheme(
-        colorScheme = activeColorScheme,
-        motionScheme = MotionScheme.expressive(),
-        typography = appTypography(themeState.appFont, themeState.useBoldFont).let { base -> skinFont?.let(base::withFontFamily) ?: base },
-        shapes = skin?.theme?.shapes() ?: LastWaveShapes,
-    ) {
+    SkinnedTheme(themeState, skin, scheme) {
         Surface(
             modifier = Modifier.fillMaxSize().then(rememberSkinShader(skin, skin?.let { com.lastwave.app.ui.skin.screenShaderOf(it) })),
             color = MaterialTheme.colorScheme.background,
@@ -158,26 +213,18 @@ fun LastWaveTheme(
                     defaultFontResolver
                 }
             }
-            val skinIndication = if (skin?.theme?.press == SkinPress.FLICKER) {
-                FlickerIndication(MaterialTheme.colorScheme.onSurface)
-            } else {
-                LocalIndication.current
-            }
             CompositionLocalProvider(
-                LocalIndication provides skinIndication,
                 LocalDensity provides rememberFittedDensity(),
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
-                LocalLiquidGlass provides (themeState.liquidGlass && skin?.theme?.glass != false),
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalLiquidTabsNavBar provides themeState.liquidTabsNavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
                 LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
-                LocalIsDarkTheme provides isDark,
-                LocalSkin provides skin,
+                LocalThemeState provides themeState,
+                LocalSkins provides skins,
                 LocalSkinSounds provides rememberSkinSounds(skin),
-                LocalSkinOutline provides cardOutline,
             ) {
                 content()
             }

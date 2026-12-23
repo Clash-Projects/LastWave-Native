@@ -58,6 +58,7 @@ internal fun SkinTreeQueue(
 ) {
     BackHandler(onBack = onClose)
     val colors = MaterialTheme.colorScheme
+    SkinBarIcons(colors.onBackground)
     val family = rememberSkinFont(skin, skin.theme.font) ?: FontFamily.Monospace
     val text = TextStyle(fontFamily = family, fontSize = 15.sp, lineHeight = 22.sp, color = colors.onBackground)
     val queue = state.queue

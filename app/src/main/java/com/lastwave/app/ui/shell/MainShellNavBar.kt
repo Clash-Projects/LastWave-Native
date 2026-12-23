@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
@@ -112,7 +113,7 @@ object FloatingNavDefaults {
     }
 }
 
-private val DockShape: CornerBasedShape get() = SkinCornerShape(32.dp)
+private val DockShape: CornerBasedShape @Composable @ReadOnlyComposable get() = SkinCornerShape(32.dp)
 
 private val PillShape: Shape = CircleShape
 

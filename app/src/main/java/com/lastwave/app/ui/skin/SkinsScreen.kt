@@ -60,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.Skin
+import com.lastwave.app.data.skin.SkinPart
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
@@ -75,7 +76,6 @@ fun SkinsScreen(
     val context = LocalContext.current
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
-    val layers by viewModel.layers.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -86,6 +86,11 @@ fun SkinsScreen(
     installed.firstOrNull { it.id == settingsOpen && it.settings.isNotEmpty() }?.let { skin ->
         SkinSettingsSheet(skin, viewModel, onDismiss = { settingsOpen = null })
     }
+
+    var wearing by remember { mutableStateOf<Skin?>(null) }
+    wearing?.let { skin -> SkinWearSheet(skin, active, onWear = { viewModel.wear(skin.id, it) }, onDismiss = { wearing = null }) }
+    var part by remember { mutableStateOf<SkinPart?>(null) }
+    part?.let { SkinPartSheet(it, active, installed, onWear = { id -> viewModel.wear(id, setOf(it)) }, onDismiss = { part = null }) }
 
     var newName by remember { mutableStateOf<String?>(null) }
     newName?.let { name ->
@@ -175,26 +180,33 @@ fun SkinsScreen(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
         ) {
+            if (installed.isNotEmpty()) skinParts(active) { part = it }
             item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
             item(key = "default") {
                 SkinRow(
                     title = stringResource(R.string.skin_default),
                     subtitle = stringResource(R.string.skin_default_sub),
-                    selected = active == null,
-                    onSelect = { viewModel.apply(null) },
+                    selected = active.isEmpty,
+                    onSelect = { viewModel.wear(null) },
                 )
             }
             items(installed, key = { it.id }) { skin ->
+                val worn = active.partsOf(skin.id)
                 SkinRow(
                     title = skin.name,
-                    subtitle = listOfNotNull(skin.author, skin.version?.let { "v$it" }).joinToString(" · ").ifEmpty { null },
-                    selected = active?.id == skin.id,
-                    onSelect = { viewModel.apply(skin.id) },
+                    subtitle = listOfNotNull(
+                        skin.author,
+                        skin.version?.let { "v$it" },
+                        // Said only when it is part of the app: a full skin needs no words.
+                        if (worn.size in 1 until SkinPart.entries.size) worn.map { stringResource(it.label) }.joinToString(", ") else null,
+                    ).joinToString(" · ").ifEmpty { null },
+                    selected = worn.isNotEmpty(),
+                    onSelect = { wearing = skin },
                     skin = skin,
                     onEdit = { onEdit(skin.id) },
                     onDelete = { pendingDelete = skin },
                 )
-                if (active?.id == skin.id || (active != null && skin.id in layers)) {
+                if (worn.isNotEmpty()) {
                     if (skin.settings.isNotEmpty()) {
                         ListItem(
                             modifier = Modifier.fillMaxWidth().clickable { settingsOpen = skin.id }.padding(start = 40.dp),
@@ -215,13 +227,10 @@ fun SkinsScreen(
                             trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
                         )
                     }
-                    if (active?.id == skin.id) {
-                        SkinCodeRow(skin)
-                        SkinPlayersRow(skin)
-                    }
+                    SkinCodeRow(skin)
+                    if (SkinPart.PLAYER in worn) SkinPlayersRow(skin)
                 }
             }
-            skinLayers(installed, active, layers, viewModel::setLayers)
             if (installed.isEmpty()) {
                 item(key = "empty") {
                     Text(

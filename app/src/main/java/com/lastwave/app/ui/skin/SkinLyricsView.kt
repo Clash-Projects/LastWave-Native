@@ -128,6 +128,7 @@ internal fun SkinLyricsPage(
     BackHandler(enabled = isOpen, onBack = onClose)
     val track = state.current ?: return
     val colors = MaterialTheme.colorScheme
+    SkinBarIcons(colors.onBackground)
     val tools = rememberSkinLyricsTools(skin, look.subLine, lyrics, track, progressState)
     val shown = tools.ui.displayMode
     val active = state.isPlaying && !state.isBuffering && isOpen && rememberPlayerWindowActive()

@@ -310,8 +310,9 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal fun Modifier.settingHighlightGlow(
     isHighlighted: Boolean,
-    shape: Shape = CardOuterShape,
+    shape: Shape? = null,
 ): Modifier = composed {
+    val shape = shape ?: CardOuterShape
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val primaryColor = MaterialTheme.colorScheme.primary
 

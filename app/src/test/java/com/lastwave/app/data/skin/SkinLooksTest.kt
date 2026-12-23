@@ -168,61 +168,22 @@ class SkinLooksTest {
         assertThat(backups.saved).isEmpty()
     }
 
-    // ---- layered skins
+    // ---- parts
 
-    private fun skinDir(name: String, vararg files: String): File =
-        temp.newFolder(name).also { dir -> files.forEach { File(dir, it).apply { parentFile?.mkdirs() }.writeText("x") } }
-
-    private val first = """{ "name": "A", "theme": { "corners": "square" },
-        "player": { "background": { "type": "image", "image": "bg.png" } }, "pages": [], "looks": { "pureBlack": false } }"""
-    private val second = """{ "name": "B", "theme": { "corners": "round", "outline": 2, "font": "f.ttf" },
-        "player": { "overlay": "bg.png" }, "miniPlayer": { "image": "bg.png" }, "looks": { "pureBlack": true, "glass": true },
-        "code": { "file": "x.dex" }, "settings": [ { "id": "s", "type": "switch" } ] }"""
-
-    @Test fun `each section comes from the first skin that sets it`() {
-        val a = skinDir("a", "bg.png")
-        val b = skinDir("b", "bg.png", "f.ttf")
-        val merged = SkinLayers.merge(listOf(SkinParser.readManifest(first)!! to a, SkinParser.readManifest(second)!! to b))
-        val m = SkinLayers.MARK
-        assertThat(merged.keys).containsExactly("name", "player", "pages", "miniPlayer", "theme", "looks").inOrder()
-        assertThat(merged["name"]).isEqualTo(JsonPrimitive("A"))
-        assertThat(merged["player"].toString()).isEqualTo("""{"background":{"type":"image","image":"bg.png"}}""")
-        assertThat((merged["miniPlayer"] as JsonObject)["image"]).isEqualTo(JsonPrimitive("${m}1/bg.png"))
-        val theme = merged["theme"] as JsonObject
-        assertThat(theme.keys).containsExactly("corners", "outline", "font").inOrder()
-        assertThat(theme["corners"]).isEqualTo(JsonPrimitive("square"))
-        assertThat(theme["font"]).isEqualTo(JsonPrimitive("${m}1/f.ttf"))
-        assertThat(merged["looks"].toString()).isEqualTo("""{"pureBlack":false,"glass":true}""")
+    @Test fun `a skin offers the parts it brings`() {
+        fun parts(json: String) = SkinParser.parse(json, temp.root, "a").parts
+        assertThat(parts("""{ "name": "A" }""")).isEmpty()
+        assertThat(parts("""{ "name": "A", "theme": { "corners": "square" } }""")).containsExactly(SkinPart.INTERFACE)
+        assertThat(parts("""{ "name": "A", "player": {} }""")).containsExactly(SkinPart.PLAYER)
+        assertThat(parts("""{ "name": "A", "theme": { "lyrics": "custom" } }""")).containsExactly(SkinPart.LYRICS)
     }
 
-    @Test fun `a merged skin finds each file in the folder of the skin that named it`() {
-        val a = skinDir("a", "bg.png")
-        val b = skinDir("b", "bg.png", "f.ttf")
-        val skins = listOf(SkinParser.parse(first, a, "a"), SkinParser.parse(second, b, "b"))
-        val texts = mapOf("a" to first, "b" to second)
-        val skin = SkinLayers.combine(skins) { SkinParser.readManifest(texts.getValue(it.id)) }
-
-        assertThat(skin.id).isEqualTo("a")
-        assertThat(skin.code).isNull()
-        assertThat(skin.settings).isEmpty()
-        assertThat(skin.theme.corners).isEqualTo(SkinCorners.SQUARE)
-        assertThat(skin.theme.outline).isEqualTo(2f)
-        assertThat(skin.looks).containsExactly("pureBlack", "false", "glass", "true")
-        assertThat(skin.file(skin.player?.background?.image)).isEqualTo(File(a, "bg.png"))
-        assertThat(skin.file(skin.mini?.image)).isEqualTo(File(b, "bg.png"))
-        assertThat(skin.file(skin.theme.font)).isEqualTo(File(b, "f.ttf"))
-        // The player section is the first skin's, so the second's overlay is not taken.
-        assertThat(skin.player?.overlay).isNull()
-    }
-
-    @Test fun `one skin on is that skin, and a mark a skin forged names nothing`() {
-        val a = skinDir("a", "bg.png")
-        val skin = SkinParser.parse(first, a, "a")
-        assertThat(SkinLayers.combine(listOf(skin)) { error("not read") }).isSameInstanceAs(skin)
-        assertThat(skin.file("${SkinLayers.MARK}0/bg.png")).isNull()
-
-        val forged = SkinParser.readManifest("""{ "name": "A", "miniPlayer": { "image": "${SkinLayers.MARK}1/bg.png" } }""")!!
-        val merged = SkinLayers.merge(listOf(forged to a, SkinParser.readManifest(second)!! to skinDir("b", "bg.png")))
-        assertThat(merged.toString()).contains(""""miniPlayer":{"image":""}""")
+    @Test fun `a part sets only the app settings that are its own`() {
+        val a = SkinParser.parse("""{ "name": "A", "looks": { "pureBlack": true, "seekbar": "wavy", "lyricsCentered": true } }""", temp.root, "a")
+        val b = SkinParser.parse("""{ "name": "B", "looks": { "pureBlack": false, "seekbar": "default" } }""", temp.root, "b")
+        assertThat(SkinSet(a, a, a).looks).isEqualTo(a.looks)
+        assertThat(SkinSet(ui = a, player = b).looks).containsExactly("pureBlack", "true", "seekbar", "default")
+        assertThat(SkinSet(lyrics = a).looks).containsExactly("lyricsCentered", "true")
+        assertThat(SkinSet(ui = a, player = b, lyrics = a).partsOf("a")).containsExactly(SkinPart.INTERFACE, SkinPart.LYRICS)
     }
 }

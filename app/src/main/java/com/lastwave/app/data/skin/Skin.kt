@@ -38,17 +38,12 @@ data class Skin(
     val sheets: List<SkinSheet> = emptyList(),
     /** The app's own look settings it sets while on, by [SkinLooks] id. */
     val looks: Map<String, String> = emptyMap(),
-    /** Folders of the skins layered into this one, in order; see [SkinLayers]. */
-    val sources: List<File> = emptyList(),
 ) {
-    /** A file the manifest names, only if it really is inside the folder of the skin that named it. */
+    /** A file the manifest names, only if it really is inside the skin's folder. */
     fun file(relative: String?): File? {
         if (relative.isNullOrBlank()) return null
-        val marked = relative[0] == SkinLayers.MARK
-        val base = if (marked) sources.getOrNull(relative.drop(1).substringBefore('/').toIntOrNull() ?: return null) ?: return null else dir
-        val file = File(base, if (marked) relative.substringAfter('/', "") else relative)
-        val root = base.canonicalPath + File.separator
-        return file.takeIf { it.canonicalPath.startsWith(root) && it.isFile }
+        val file = File(dir, relative)
+        return file.takeIf { it.canonicalPath.startsWith(dir.canonicalPath + File.separator) && it.isFile }
     }
 }
 

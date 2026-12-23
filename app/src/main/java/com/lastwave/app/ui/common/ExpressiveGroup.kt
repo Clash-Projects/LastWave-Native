@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Spring
@@ -72,8 +73,10 @@ enum class GroupPosition { SINGLE, TOP, MIDDLE, BOTTOM }
 val GroupOuterRadius = 22.dp
 val GroupInnerRadius = 6.dp
 val GroupGap = 3.dp
-internal val GroupIconBadgeShape get() = SkinCornerShape(14.dp)
+internal val GroupIconBadgeShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
 
+@Composable
+@ReadOnlyComposable
 fun groupShape(
     position: GroupPosition,
     outerRadius: Dp = GroupOuterRadius,

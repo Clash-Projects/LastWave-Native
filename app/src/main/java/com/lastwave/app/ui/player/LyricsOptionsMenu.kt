@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.ui.platform.LocalContext
@@ -330,6 +331,8 @@ internal fun LyricsOptionsMenuDialog(
 }
 
 /** Outer corners fully round, inner corners tight: one connected button group. */
+@Composable
+@ReadOnlyComposable
 private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 24.dp
     val inner = 6.dp
