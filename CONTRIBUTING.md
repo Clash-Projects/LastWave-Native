@@ -11,7 +11,7 @@ All contributors are expected to adhere to the [Code of Conduct](CODE_OF_CONDUCT
 ### Prerequisites
 * Android Studio Ladybug or newer
 * JDK 17 (Temurin recommended)
-* Android SDK (API 35) & NDK 26+
+* Android SDK (API 37) & NDK 26+
 * Git
 
 ### Cloning the Repository
