@@ -16,6 +16,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -27,8 +28,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
@@ -54,6 +57,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /** Black, white and glass. The accent colour is left for what is playing, how far it is, and what is switched on. */
 @Composable
@@ -118,10 +122,16 @@ internal fun TvTextField(
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterStart) {
                 if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.padding(start = 18.dp).size(24.dp))
-                if (!editing) Text(
-                    when { value.isEmpty() -> label; secret -> "•".repeat(value.length.coerceAtMost(24)); else -> value },
-                    Modifier.padding(inset), style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
+                if (!editing) Column(Modifier.padding(inset)) {
+                    if (value.isNotEmpty()) Text(
+                        label, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        color = if (error) colors.error else LocalContentColor.current.copy(alpha = 0.7f),
+                    )
+                    Text(
+                        when { value.isEmpty() -> label; secret -> "•".repeat(value.length.coerceAtMost(24)); else -> value },
+                        style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
         if (editing) {
@@ -141,9 +151,12 @@ internal fun TvTextField(
                 ),
                 keyboardActions = KeyboardActions(onAny = { finish(); onDone() }),
             ) { input ->
-                Box(Modifier.fillMaxSize().padding(inset), contentAlignment = Alignment.CenterStart) {
-                    if (text.text.isEmpty()) Text(label, style = style, color = colors.onSurfaceVariant, maxLines = 1)
-                    input()
+                Column(Modifier.fillMaxSize().padding(inset), verticalArrangement = Arrangement.Center) {
+                    if (text.text.isNotEmpty()) Text(label, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Box {
+                        if (text.text.isEmpty()) Text(label, style = style, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        input()
+                    }
                 }
             }
             LaunchedEffect(Unit) { field.requestFocus() }
@@ -151,7 +164,7 @@ internal fun TvTextField(
     }
 }
 
-/** A number changed in place with left and right. Up and down leave it. */
+/** A number changed in place with left and right. Up and down leave it. A range through zero fills from its zero. */
 @Composable
 internal fun TvSliderRow(
     title: String,
@@ -165,12 +178,13 @@ internal fun TvSliderRow(
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(16.dp)
     var focused by remember { mutableStateOf(false) }
-    val fraction = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
+    val at = tvSliderAt(value, range)
+    val zero = tvSliderAt(0f, range)
     Row(
         modifier.fillMaxWidth().heightIn(min = 60.dp).clip(shape)
             .background(if (focused) colors.surfaceContainerHighest else colors.surfaceContainerLow)
             .border(2.dp, if (focused) colors.onSurface else Color.Transparent, shape)
-            .onFocusChanged { focused = it.isFocused }
+            .tvFocusMemory(title, focused) { focused = it }
             .onPreviewKeyEvent { event ->
                 val change = when (event.key) {
                     Key.DirectionLeft -> -step
@@ -192,11 +206,19 @@ internal fun TvSliderRow(
         Box(Modifier.weight(0.55f).height(6.dp).drawBehind {
             val round = CornerRadius(size.height / 2)
             drawRoundRect(colors.outlineVariant, cornerRadius = round)
-            drawRoundRect(if (focused) colors.primary else colors.onSurfaceVariant, size = Size(size.width * fraction, size.height), cornerRadius = round)
+            drawRoundRect(
+                if (focused) colors.primary else colors.onSurfaceVariant, Offset(size.width * minOf(at, zero), 0f),
+                Size(size.width * abs(at - zero), size.height), round,
+            )
+            if (focused) drawCircle(colors.onSurface, 8.dp.toPx(), Offset(size.width * at, size.height / 2))
         })
         Text(label, Modifier.widthIn(min = 72.dp), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
+
+/** Where [value] lies on the slider: 0 at its start, 1 at its end. */
+internal fun tvSliderAt(value: Float, range: ClosedFloatingPointRange<Float>): Float =
+    ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
 
 /** The next value on the slider's steps, inside its [range]. */
 internal fun tvSliderStep(value: Float, change: Float, range: ClosedFloatingPointRange<Float>): Float =
@@ -210,43 +232,67 @@ internal fun TvLoading(label: String, shape: TvLoadingShape = TvLoadingShape.ROW
     val pulse = rememberInfiniteTransition(label = "tvLoading")
         .animateFloat(0.45f, 1f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "tvLoading")
     Column(
-        modifier.fillMaxWidth().semantics { contentDescription = label }.focusable().graphicsLayer { alpha = pulse.value },
-        verticalArrangement = Arrangement.spacedBy(18.dp),
+        modifier.fillMaxWidth().semantics { contentDescription = label }
+            // A line comes after songs that are there already. Holding the focus, it would lose it for them when it goes.
+            .then(if (shape == TvLoadingShape.LINE) Modifier else Modifier.focusable())
+            // The shapes never overlap, so each can fade by itself without a second full-size picture.
+            .graphicsLayer { alpha = pulse.value; compositingStrategy = CompositingStrategy.ModulateAlpha },
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         when (shape) {
-            TvLoadingShape.LINE -> TvLoadingRow(0)
-            TvLoadingShape.ROWS -> repeat(6) { TvLoadingRow(it) }
-            TvLoadingShape.SHELVES -> repeat(2) { TvLoadingBlock(180.dp, 22.dp); TvLoadingCards() }
-            TvLoadingShape.CARDS -> repeat(2) { TvLoadingCards() }
-            TvLoadingShape.DETAIL -> Row(horizontalArrangement = Arrangement.spacedBy(92.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    TvLoadingBlock(208.dp, 208.dp, 16.dp)
-                    TvLoadingBlock(180.dp, 24.dp)
-                    TvLoadingBlock(130.dp, 16.dp)
+            TvLoadingShape.LINE -> TvLoadingRows(1)
+            TvLoadingShape.ROWS -> TvLoadingRows(6)
+            TvLoadingShape.SHELVES -> repeat(2) {
+                Column {
+                    Box(Modifier.height(48.dp), contentAlignment = Alignment.CenterStart) { TvLoadingBlock(180.dp, 22.dp) }
+                    TvLoadingCards()
+                    Spacer(Modifier.height(6.dp))
                 }
-                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) { repeat(7) { TvLoadingRow(it) } }
+            }
+            TvLoadingShape.CARDS -> repeat(2) { TvLoadingCards() }
+            // The same places as in TvDetailLayout.
+            TvLoadingShape.DETAIL -> Row(horizontalArrangement = Arrangement.spacedBy(68.dp)) {
+                Column(Modifier.width(264.dp)) {
+                    TvLoadingBlock(200.dp, 200.dp, 16.dp)
+                    Spacer(Modifier.height(18.dp))
+                    TvLoadingBlock(180.dp, 22.dp)
+                    Spacer(Modifier.height(9.dp))
+                    TvLoadingBlock(130.dp, 14.dp)
+                    Spacer(Modifier.height(17.dp))
+                    TvLoadingBlock(264.dp, 48.dp, 24.dp)
+                    Spacer(Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { repeat(3) { TvLoadingBlock(44.dp, 44.dp, 22.dp) } }
+                }
+                TvLoadingRows(7, top = 1.dp)
             }
         }
     }
 }
 
+/** As high and as far apart as [TvTrackRow]. */
 @Composable
-private fun TvLoadingRow(index: Int) = Row(
-    Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
-) {
-    TvLoadingBlock(48.dp, 48.dp)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TvLoadingBlock((190 + index % 3 * 34).dp, 14.dp)
-        TvLoadingBlock((120 + index % 2 * 30).dp, 11.dp)
+private fun TvLoadingRows(count: Int, top: Dp = 8.dp) = Column(Modifier.padding(start = 8.dp, end = 8.dp, top = top, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    repeat(count) { index ->
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            TvLoadingBlock(48.dp, 48.dp)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                TvLoadingBlock((190 + index % 3 * 34).dp, 14.dp)
+                TvLoadingBlock((120 + index % 2 * 30).dp, 11.dp)
+            }
+        }
     }
 }
 
+/** As high and as far apart as [TvCard]. */
 @Composable
-private fun TvLoadingCards() = Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+private fun TvLoadingCards() = Row(Modifier.height(206.dp).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
     repeat(5) {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column {
             TvLoadingBlock(144.dp, 144.dp, 12.dp)
-            TvLoadingBlock(110.dp, 13.dp)
+            Spacer(Modifier.height(13.dp))
+            TvLoadingBlock(110.dp, 14.dp)
+            Spacer(Modifier.height(11.dp))
+            TvLoadingBlock(76.dp, 11.dp)
         }
     }
 }

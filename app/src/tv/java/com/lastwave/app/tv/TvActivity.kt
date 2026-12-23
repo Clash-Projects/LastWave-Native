@@ -93,10 +93,7 @@ class TvActivity : FragmentActivity() {
                     LocalTvVoiceSearch provides ::startVoiceSearch,
                     LocalTvRequestPermission provides ::requestOptionalPermission,
                 ) {
-                    TvApp()
-                    systemMessage?.let { message ->
-                        TvNoticeDialog(message) { systemMessage = null }
-                    }
+                    TvApp(systemMessage) { systemMessage = null }
                 }
             }
         }

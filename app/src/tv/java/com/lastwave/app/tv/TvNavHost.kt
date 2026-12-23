@@ -2,11 +2,11 @@ package com.lastwave.app.tv
 
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,26 +16,41 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.navigation.*
 
+/** Opens [route]. An address no page answers to, such as an artist without a name, is ignored and does not close the app. */
+internal fun NavController.tvOpen(route: String, options: NavOptionsBuilder.() -> Unit = {}) {
+    try {
+        navigate(route, options)
+    } catch (unknown: IllegalArgumentException) {
+        android.util.Log.w("LastWaveTv", "No page for this address", unknown)
+    }
+}
+
 @Composable
 internal fun TvNavHost(navController: NavHostController) {
     // A second press while the pages change would open the page twice, or crash on the one that is leaving.
     val open: (String) -> Unit = { route ->
-        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.navigate(route)
+        if (navController.currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED) navController.tvOpen(route) {
+            // After signing out or clearing the app there is nothing to go back to.
+            if (route == Screen.Login.route) popUpTo(navController.graph.id) { inclusive = true }
+        }
     }
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = { fadeIn(tween(160)) },
-        exitTransition = { fadeOut(tween(90)) },
-        popEnterTransition = { fadeIn(tween(160)) },
-        popExitTransition = { fadeOut(tween(90)) },
+        // The new page comes up quickly while the old one goes, so the screen is never empty in between.
+        enterTransition = { fadeIn(tween(180, easing = LinearOutSlowInEasing)) },
+        exitTransition = { fadeOut(tween(120)) },
+        popEnterTransition = { fadeIn(tween(180, easing = LinearOutSlowInEasing)) },
+        popExitTransition = { fadeOut(tween(120)) },
     ) {
 
         composable(Screen.Playlist.route) { TvFocusScope { TvLibraryScreen(open) } }
@@ -307,19 +322,10 @@ internal fun TvNavHost(navController: NavHostController) {
 private fun LaunchGate() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 10.dp,
-                modifier = Modifier.size(88.dp),
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(com.lastwave.app.R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+            Icon(
+                painterResource(com.lastwave.app.R.drawable.ic_lastwave_logo_mono), contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(72.dp),
+            )
             Spacer(Modifier.height(18.dp))
             Text("LastWave", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))

@@ -15,12 +15,12 @@ internal fun tvPlaybackSettings(misc: MiscSettings, vm: SettingsViewModel): List
 )
 
 internal fun tvQualitySettings(misc: MiscSettings, vm: SettingsViewModel): List<TvPreference> = listOf(
+    tvToggle("Spatialisation", misc.spatialisation, "Music that moves around you. Best with headphones.") { vm.setSpatialisation(it) },
     tvToggle("Prefer lossless", misc.preferLosslessStreaming) { vm.setPreferLosslessStreaming(it) },
     tvChoice("How songs start", misc.hiResStart, HiResStart.entries, { it.title }) { vm.setHiResStart(it) },
     tvChoice("Streaming quality", misc.wifiStreamingQuality, listOf(28, 27, 6, 5, -1, 4), ::tvQualityLabel) { vm.setWifiStreamingQuality(it) },
     tvChoice("Download quality", misc.downloadQuality, listOf(-2, 28, 27, 7, 6, 5, -1, 4), ::tvQualityLabel) { vm.setDownloadQuality(it) },
     tvToggle("Studio Master clarity", misc.isStudioMasterClarityEnabled) { vm.setStudioMasterClarity(it) },
-    tvToggle("Spatialisation", misc.spatialisation) { vm.setSpatialisation(it) },
     tvToggle("System audio effects", misc.systemEffectsMode) { vm.setSystemEffectsMode(it) },
 )
 

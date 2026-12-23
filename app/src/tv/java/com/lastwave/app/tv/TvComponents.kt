@@ -4,24 +4,15 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.BackHandler
-import kotlin.math.sin
-import kotlin.math.cos
-import kotlin.math.PI
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.LinearEasing
-import android.app.ActivityManager
-import androidx.compose.runtime.compositionLocalOf
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,23 +21,28 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
@@ -70,14 +66,25 @@ import coil.request.ImageRequest
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.LocalArtworkViewModel
-import com.lastwave.app.ui.player.BlurTransformation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
-internal class TvFocusMemory {
-    var lastFocused by mutableStateOf<String?>(null)
+/** The control a page last had the focus on. */
+internal class TvFocusMemory(var lastFocused: String? = null) {
+    /** Where the viewer left the page, until that control is back or they press a key. Others may hold the focus while it loads. */
+    var returning: String? = lastFocused
+
+    fun wants(identity: String) = identity == lastFocused || identity == returning
+
+    fun reached(identity: String) {
+        lastFocused = identity
+        if (returning == identity) returning = null
+    }
 }
+
+private val TvFocusMemorySaver = Saver<TvFocusMemory, String>({ it.lastFocused }, { TvFocusMemory(it) })
 
 internal val LocalTvFocusMemory = staticCompositionLocalOf { TvFocusMemory() }
 
@@ -93,7 +100,10 @@ internal class TvMenuState {
     var onMenuPage by mutableStateOf(false)
 
     /** The newest page. One that is still fading out no longer asks for the focus. */
-    var page: Any? = null
+    var page by mutableStateOf<Any?>(null)
+
+    /** The focus is on the page, so only a press to the side may bring it into the menu. */
+    var pageFocused = false
 
     val selected = FocusRequester()
 
@@ -129,8 +139,7 @@ internal fun tvTypography(): Typography {
  *  Pages keep clear of the side menu and the TV's edges unless they are [fullScreen]. */
 @Composable
 internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -> Unit) {
-    var lastFocused by rememberSaveable { mutableStateOf<String?>(null) }
-    val memory = remember { TvFocusMemory().apply { this.lastFocused = lastFocused } }
+    val memory = rememberSaveable(saver = TvFocusMemorySaver) { TvFocusMemory() }
     val fallback = remember { FocusRequester() }
     val menu = LocalTvMenu.current
     val context = LocalContext.current
@@ -145,25 +154,55 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
             else -> menu.reached = false
         }
     }
-    LaunchedEffect(memory.lastFocused) { lastFocused = memory.lastFocused }
-    LaunchedEffect(Unit) { menu.page = page }
-    LaunchedEffect(hasFocus, menu.inUse) {
+    DisposableEffect(Unit) {
+        menu.page = page
+        onDispose { if (menu.page === page) menu.page = null }
+    }
+    // Back can return to a page that had not finished fading out, once the one over it is gone.
+    val newest = menu.page.let { it == null || it === page }
+    LaunchedEffect(hasFocus, menu.inUse, newest) {
         withFrameNanos { }
         // A page that is still loading has nothing to focus yet, and a row that reloads can lose it.
         var tries = 0
-        while (!hasFocus && !menu.inUse && menu.page === page) {
+        while (!hasFocus && !menu.inUse && newest) {
             fallback.requestFocus()
-            // Usually only the first layout is missing, so the next frames come first.
-            if (tries++ < 10) withFrameNanos { } else delay(150)
+            // Usually only the first layout is missing, so the next frames come first. Frames also stop in the background.
+            if (tries++ >= 10) delay(150)
+            withFrameNanos { }
         }
     }
-    CompositionLocalProvider(LocalTvFocusMemory provides memory) {
-        Box(Modifier.fillMaxSize().focusRequester(fallback).onFocusChanged { hasFocus = it.hasFocus }.focusRestorer().focusGroup()
+    CompositionLocalProvider(LocalTvFocusMemory provides memory, LocalBringIntoViewSpec provides TvPageScroll) {
+        Box(Modifier.fillMaxSize()
+            .onPreviewKeyEvent { if (it.type == KeyEventType.KeyDown) memory.returning = null; false }
+            .focusRequester(fallback).onFocusChanged { hasFocus = it.hasFocus }.focusRestorer().focusGroup()
             .then(if (fullScreen) Modifier else Modifier.tvPage())) { content() }
     }
 }
 
+/** The focused entry of a list rests here, so what comes before it stays in view. */
+private val TvPageScroll = TvScrollTo(0.3f)
+
 private tailrec fun Context.findActivity(): Activity? = this as? Activity ?: (this as? ContextWrapper)?.baseContext?.findActivity()
+
+/** Notes [identity] as the page's focused control, and gives it the focus back when the page or its list returns. */
+@Composable
+internal fun Modifier.tvFocusMemory(identity: String, focused: Boolean, onFocus: (Boolean) -> Unit): Modifier {
+    val memory = LocalTvFocusMemory.current
+    val menu = LocalTvMenu.current
+    val inDialog = LocalView.current.parent is DialogWindowProvider
+    val focusIdentity = "$currentCompositeKeyHash:$identity"
+    val requester = remember { FocusRequester() }
+    // Decided now: by the time an effect runs, a reloading list may have put the focus on its first entry.
+    val restores = remember(focusIdentity) { !inDialog && !focused && memory.wants(focusIdentity) }
+    if (restores) LaunchedEffect(focusIdentity) { if (!menu.inUse) requester.requestFocus() }
+    if (focused && !inDialog) SideEffect { memory.lastFocused = focusIdentity }
+    return focusRequester(requester).onFocusChanged {
+        if (it.isFocused && !inDialog) memory.reached(focusIdentity)
+        onFocus(it.isFocused)
+    }
+}
+
+private val TvLift = tween<Float>(140, easing = LinearOutSlowInEasing)
 
 /** The one focusable surface every TV control is built from. Holding OK, or Menu, calls [onHold]. */
 @Composable
@@ -181,40 +220,32 @@ internal fun TvAction(
     focusedBorder: Color? = null,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
-    val memory = LocalTvFocusMemory.current
-    val inDialog = LocalView.current.parent is DialogWindowProvider
-    val slot = currentCompositeKeyHash
-    val focusIdentity = "$slot:$identity"
-    val requester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     var pressed by remember { mutableStateOf(false) }
     // Read only while drawing, so a moving focus does not rebuild the buttons on every frame.
-    val lift = animateFloatAsState(if (focused) 1f else 0f, tween(140), label = "tvFocus")
-    val menu = LocalTvMenu.current
-    LaunchedEffect(focusIdentity) {
-        if (!inDialog && !menu.inUse) {
-            if (focused) memory.lastFocused = focusIdentity
-            else if (memory.lastFocused == focusIdentity) requester.requestFocus()
-        }
-    }
-    Surface(
-        modifier = modifier
+    val lift = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    fun raise(to: Float) { scope.launch { lift.animateTo(to, TvLift) } }
+    Box(
+        modifier
             .graphicsLayer {
                 scaleX = 1f + (focusScale - 1f) * lift.value
                 scaleY = scaleX
+                this.shape = shape
+                clip = true
                 // A soft glow. Only under a solid fill: it would show through a see-through one.
                 if (focusedColor.alpha == 1f) {
                     shadowElevation = 16.dp.toPx() * lift.value
-                    this.shape = shape
                     ambientShadowColor = focusedColor
                     spotShadowColor = focusedColor
                 }
             }
-            .focusRequester(requester)
-            .onFocusChanged {
-                focused = it.isFocused
-                if (!it.isFocused) pressed = false
-                if (it.isFocused && !inDialog) memory.lastFocused = focusIdentity
+            .tvFocusMemory(identity, focused) {
+                if (it != focused) {
+                    focused = it
+                    pressed = false
+                    raise(if (it) 1f else 0f)
+                }
             }
             .onPreviewKeyEvent { event ->
                 when (event.key) {
@@ -225,21 +256,31 @@ internal fun TvAction(
                     // The OK press that opened a panel is still held when the panel takes the focus.
                     // Without this its release would also press the panel's first button.
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> when {
-                        event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { pressed = true; false }
-                        event.type == KeyEventType.KeyUp -> (!pressed).also { pressed = false }
+                        event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0 -> { pressed = true; raise(0.4f); false }
+                        event.type == KeyEventType.KeyUp -> (!pressed).also { pressed = false; raise(1f) }
                         else -> !pressed
                     }
                     else -> false
                 }
             }
-            .clip(shape)
-            .combinedClickable(onLongClick = onHold, onClick = onClick),
-        shape = shape,
-        color = if (focused) focusedColor else color,
-        contentColor = if (focused) focusedContentColor else contentColor,
-        border = focusedBorder?.takeIf { focused }?.let { BorderStroke(2.dp, it) },
-    ) { content(focused) }
+            // The focus and press looks are drawn here, so the usual grey wash would only dull them.
+            .combinedClickable(
+                interactionSource = null, indication = null,
+                // The panel this opens gets the release of OK, so the button has to rise by itself.
+                onLongClick = onHold?.let { hold -> { raise(1f); hold() } },
+                onClick = onClick,
+            )
+            .background(if (focused) focusedColor else color, shape)
+            .then(if (focused && focusedBorder != null) Modifier.border(2.dp, focusedBorder, shape) else Modifier),
+        propagateMinConstraints = true,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides if (focused) focusedContentColor else contentColor) { content(focused) }
+    }
 }
+
+/** Lets a long title glide past twice, calmly, once the viewer has stopped on it. */
+internal fun Modifier.tvMarquee(focused: Boolean): Modifier =
+    if (focused) basicMarquee(iterations = 2, repeatDelayMillis = 1_500, initialDelayMillis = 1_200) else this
 
 @Composable
 fun TvButton(
@@ -334,13 +375,19 @@ fun TvMessage(text: String, onRetry: (() -> Unit)? = null) {
     }
 }
 
+private val TvCoverSize = Regex("=w\\d+-h\\d+")
+
+/** Google sends a cover in the size its address asks for, so a small one need not download and shrink a big one. */
+internal fun tvCoverUrl(url: String, sizePx: Int): String =
+    if ("googleusercontent.com" in url || "ggpht.com" in url) url.replaceFirst(TvCoverSize, "=w$sizePx-h$sizePx") else url
+
 /** Covers are squeezed into the square, never cropped. */
 @Composable
 fun TvArtwork(
     url: String?,
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(12.dp),
-    sizePx: Int = 384,
+    sizePx: Int = 320,
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -348,7 +395,7 @@ fun TvArtwork(
     Box(modifier.clip(shape).background(colors.surfaceContainerHighest), contentAlignment = Alignment.Center) {
         Icon(fallbackIcon, contentDescription = null, tint = colors.onSurfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxSize(0.36f))
         if (!url.isNullOrBlank()) AsyncImage(
-            model = remember(url, sizePx, context) { ImageRequest.Builder(context).data(url).size(sizePx).crossfade(160).build() },
+            model = remember(url, sizePx, context) { ImageRequest.Builder(context).data(tvCoverUrl(url, sizePx)).size(sizePx).crossfade(160).build() },
             contentDescription = null,
             contentScale = ContentScale.FillBounds,
             modifier = Modifier.fillMaxSize(),
@@ -359,46 +406,13 @@ fun TvArtwork(
 /** The best cover known for [track]: the looked-up one when there is one, else the track's own. */
 @Composable
 internal fun rememberTvCover(track: PlayableTrack?): String? {
-    val own = track?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)?.let(ArtworkNormalizer::upscaleYoutubeArtwork)
+    val own = remember(track?.artworkUrl) { track?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)?.let(ArtworkNormalizer::upscaleYoutubeArtwork) }
     val lookup = LocalArtworkViewModel.current
     if (track == null || lookup == null || own?.startsWith("file://") == true) return own
     val key = ArtworkNormalizer.cacheKey(track.title, track.artist)
     LaunchedEffect(key) { lookup.resolve(track.title, track.artist) }
     val found by remember(key) { lookup.resolved.map { it[key] }.distinctUntilChanged() }.collectAsState(lookup.resolved.value[key])
     return found?.takeIf(String::isNotBlank) ?: own
-}
-
-/** A soft wash of the cover behind a page, fading into the theme's background and from one cover to the next.
- *  With [drift] it also wanders slowly, which costs one small picture moved by the graphics chip. */
-@Composable
-internal fun TvBackdrop(url: String?, modifier: Modifier = Modifier, strength: Float = 0.5f, drift: Boolean = false) {
-    val background = MaterialTheme.colorScheme.background
-    val context = LocalContext.current
-    val weak = remember(context) { context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true }
-    val wander = if (drift && !weak) rememberInfiniteTransition(label = "tvAmbient").animateFloat(
-        0f, (2 * PI).toFloat(), infiniteRepeatable(tween(60_000, easing = LinearEasing)), label = "tvAmbient",
-    ) else null
-    Box(modifier.fillMaxSize().clipToBounds()) {
-        Crossfade(url, animationSpec = tween(600), label = "tvBackdrop") { cover ->
-            if (!cover.isNullOrBlank()) AsyncImage(
-                model = remember(cover, context) {
-                    ImageRequest.Builder(context).data(cover).size(128)
-                        .transformations(BlurTransformation(radius = 24, maxDimension = 96)).crossfade(300).build()
-                },
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alpha = strength,
-                modifier = Modifier.fillMaxSize().graphicsLayer {
-                    val turn = wander?.value ?: return@graphicsLayer
-                    scaleX = 1.35f
-                    scaleY = 1.35f
-                    translationX = cos(turn) * size.width * 0.12f
-                    translationY = sin(turn) * size.height * 0.12f
-                },
-            )
-        }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(background.copy(alpha = 0.15f), background.copy(alpha = 0.9f)))))
-    }
 }
 
 @Composable
@@ -423,14 +437,13 @@ fun TvCard(
         ) {
             TvArtwork(
                 artworkUrl,
-                Modifier.fillMaxWidth().aspectRatio(1f)
-                    .border(3.dp, if (focused) colors.onSurface else Color.Transparent, shape),
+                Modifier.fillMaxWidth().aspectRatio(1f).then(if (focused) Modifier.tvRing(colors.onSurface, round) else Modifier),
                 shape,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, color = colors.onSurface,
+                title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                overflow = TextOverflow.Ellipsis, color = if (focused) colors.onSurface else colors.onSurface.copy(alpha = 0.85f),
             )
             if (!subtitle.isNullOrBlank()) Text(
                 subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
@@ -438,6 +451,16 @@ fun TvCard(
             )
         }
     }
+}
+
+/** A white line around the cover with a thin gap, inside the 4 dp a card keeps free. */
+private fun Modifier.tvRing(color: Color, round: Boolean): Modifier = drawBehind {
+    val line = 2.5.dp.toPx()
+    val out = 4.dp.toPx() - line / 2
+    drawRoundRect(
+        color, Offset(-out, -out), Size(size.width + out * 2, size.height + out * 2),
+        CornerRadius(if (round) size.width / 2 + out else 12.dp.toPx() + out), Stroke(line),
+    )
 }
 
 /** A song or list row. With [track] set, holding OK opens that song's options. */
@@ -468,7 +491,7 @@ fun TvTrackRow(
                 TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(8.dp), sizePx = 128)
                 Column(Modifier.weight(1f)) {
                     Text(
-                        title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                        title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
                         overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
                     )
                     if (!subtitle.isNullOrBlank()) Text(
