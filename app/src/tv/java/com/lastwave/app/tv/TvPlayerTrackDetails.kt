@@ -59,8 +59,6 @@ internal fun TvPlayerTrackDetailsDialog(
                 details.discNumber?.let { "Disc number" to "$it${details.discCount?.let { total -> " of $total" }.orEmpty()}" },
                 details.contentRating?.let { "Content rating" to it },
                 if (details.isScrobbleStatsLoaded) "Your plays" to details.userPlayCount.toString() else null,
-                if (details.isScrobbleStatsLoaded) "Global plays" to details.globalPlayCount.toString() else null,
-                if (details.isScrobbleStatsLoaded) "Listeners" to details.listenersCount.toString() else null,
                 details.lastPlayedText?.let { "Last played" to it },
                 details.wikiSummary?.let { "About this track" to it },
             )

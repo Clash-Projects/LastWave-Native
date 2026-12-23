@@ -177,7 +177,7 @@ internal fun TvLyricsOptions(viewModel: PlayerViewModel, ui: PlayerLyricsUiState
         item { TvButton("Smaller lyrics", { viewModel.setLyricsFontScale(settings.lyricsFontScale - 0.1f) }, Modifier.fillMaxWidth()) }
     }
     if (sources) TvPlayerDialog("Lyrics provider", { sources = false }) {
-        items(LyricsProvider.entries, key = { it.id }) { provider ->
+        items(LyricsProvider.entries - LyricsProvider.SPOTIFY, key = { it.id }) { provider ->
             TvButton("${provider.title}${providerStatuses[provider]?.label?.let { " · $it" }.orEmpty()}", {
                 viewModel.selectLyricsProvider(provider)
                 sources = false

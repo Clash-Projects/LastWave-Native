@@ -39,7 +39,7 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
     TvSettingsLayout(listOf(
         TvSettingsGroup("Accounts", Icons.Rounded.AccountCircle, listOf(
             tvLink("YouTube Music account") { onNavigate("tv_youtube_account") },
-            tvLink("Last.fm, scrobbling, backup and language") { onNavigate("tv_native_settings") },
+            tvLink("YouTube sync, backup and language") { onNavigate("tv_native_settings") },
             tvToggle("YouTube playlist sync", ytSync) { viewModel.setYtSyncEnabled(it) },
             tvToggle("YouTube history sync", historySync) { viewModel.setYtHistorySyncEnabled(it) },
         )),

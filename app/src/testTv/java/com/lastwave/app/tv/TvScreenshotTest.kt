@@ -208,7 +208,9 @@ class TvScreenshotTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(clicks to holds).isEqualTo(1 to 0)
         key(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
-        idle(900)
+        // A long press is timed on the real clock.
+        Thread.sleep(700)
+        idle(200)
         key(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DPAD_CENTER)
         assertThat(clicks to holds).isEqualTo(1 to 1)
         // What a panel sees when it takes the focus while OK is still held.
@@ -306,7 +308,8 @@ class TvScreenshotTest {
         save(name)
     }
 
-    private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+    /** One step per frame: a paused choreographer draws at most one frame each time the clock moves. */
+    private fun idle(ms: Long) = repeat((ms / 16 + 1).toInt()) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(16)) }
 
     private fun topView(): View = ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }?.window?.decorView ?: activity.window.decorView
 

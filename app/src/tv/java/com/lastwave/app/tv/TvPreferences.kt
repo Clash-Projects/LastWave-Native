@@ -26,7 +26,7 @@ internal fun tvQualitySettings(misc: MiscSettings, vm: SettingsViewModel): List<
 
 internal fun tvLyricsSettings(misc: MiscSettings, vm: SettingsViewModel): List<TvPreference> = listOf(
     tvToggle("Word-by-word lyrics", misc.wordByWordLyrics) { vm.setWordByWordLyrics(it) },
-    tvChoice("Lyrics source", misc.lyricsProvider, LyricsProvider.entries, { it.title }) { vm.setLyricsProvider(it) },
+    tvChoice("Lyrics source", misc.lyricsProvider, LyricsProvider.entries - LyricsProvider.SPOTIFY, { it.title }) { vm.setLyricsProvider(it) },
     tvChoice("Lyrics style", misc.lyricsStyle, LyricsStyle.entries, { it.displayName }) { vm.setLyricsStyle(it) },
     tvToggle("Keep the screen on with lyrics", misc.keepLyricsScreenAwake) { vm.setKeepLyricsScreenAwake(it) },
     tvToggle("Download lyrics with songs", misc.downloadLyrics) { vm.setDownloadLyrics(it) },

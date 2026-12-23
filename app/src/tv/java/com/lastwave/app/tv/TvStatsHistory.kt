@@ -71,7 +71,6 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         contentPadding = PaddingValues(8.dp),
     ) {
         item("title") { TvHeading("History & top music") }
-        item("account") { Text(state.viewingUsername.ifBlank { "Guest" }, style = MaterialTheme.typography.titleLarge) }
         item("actions") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
                 item { TvButton("Refresh", viewModel::refresh) }
@@ -82,15 +81,9 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         if (state.isLoading || state.isRefreshing) item("loading") { TvMessage("Loading listening history…") }
         state.error?.let { error -> item("error") { TvMessage(error, viewModel::refresh) } }
         if (!state.isLoading) {
-            if (state.isLocalStatsMode) item("local") {
-                TvMessage(if (state.isLastFmConnected) "Last.fm is unavailable. Showing local stats until the account reconnects." else "Local stats. Connect Last.fm in Settings to sync your listening history.")
-                TvButton(if (state.isLastFmConnected) "Retry Last.fm" else "Connect Last.fm", {
-                    if (state.isLastFmConnected) viewModel.refresh() else onNavigate(Screen.Settings.route)
-                })
-            }
             state.stats?.let { stats -> item("stats") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${stats.scrobbles} ${if (state.isLocalStatsMode) "plays" else "scrobbles"}", style = MaterialTheme.typography.headlineSmall)
+                    Text("${stats.scrobbles} plays", style = MaterialTheme.typography.headlineSmall)
                     Text("${stats.trackCount} tracks · ${stats.artistCount} artists · ${stats.albumCount} albums", style = MaterialTheme.typography.titleMedium)
                     TvHistoryTimer(stats.timerBaseSeconds, viewModel)
                 }

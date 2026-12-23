@@ -84,7 +84,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // main thread. CanvasCache.init is idempotent and synchronized, and translation only
         // reads cacheDir later from a suspend call, so late assignment is safe.
         applicationScope.launch(Dispatchers.IO) {
-            runCatching { com.lastwave.app.data.canvas.CanvasCache.init(this@LastWaveApplication) }
+            if (!BuildConfig.ANDROID_TV) runCatching { com.lastwave.app.data.canvas.CanvasCache.init(this@LastWaveApplication) }
             // On-demand lyric translation/romanization keeps its bounded result
             // cache under the app cache directory so Android may reclaim it.
             runCatching { com.lastwave.app.data.lyrics.LyricsTranslation.cacheDir = cacheDir }

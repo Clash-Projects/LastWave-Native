@@ -19,7 +19,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.lastwave.app.data.download.TrackDownloadManager
-import com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator
 import com.lastwave.app.playback.LinkPlaybackResolver
 import com.lastwave.app.playback.MusicPlaybackService
 import com.lastwave.app.playback.MusicPlayer
@@ -46,7 +45,6 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var musicPlayer: Lazy<MusicPlayer>
     @Inject lateinit var linkPlaybackResolver: Lazy<LinkPlaybackResolver>
     @Inject lateinit var navigator: AppRouteNavigator
-    @Inject lateinit var authCallback: LastFmAuthCallbackCoordinator
     @Inject lateinit var downloads: Lazy<TrackDownloadManager>
     @Inject lateinit var appLocaleManager: AppLocaleManager
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
@@ -122,7 +120,6 @@ class TvActivity : FragmentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         intent ?: return
-        authCallback.capture(intent)
         when (intent.action) {
             MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
                 val service = Intent(this, MusicPlaybackService::class.java).setAction(intent.action)
