@@ -24,6 +24,9 @@ Automix transitions, lossless addons, and Bit-Perfect USB DAC output).
 - **`:wear`** — Wear OS companion app (`com.lastwave.wear`, same `applicationId`
   and signing certificate as `:app` as the Data Layer requires; `minSdk 30`),
   with watch playback, tiles, complications and phone sync.
+- **`tv/`** — the Android TV app's screens, resources, manifest and tests. A folder, not
+  a Gradle module: `:app` compiles it together with `app/src/main` when built with
+  `-PandroidTv=true` (`minSdk 28`).
 - **`:audio:decent-usb-audio-driver`** — C++/CMake USB audio driver library
   (`com.decent.usbaudio`) used for bit-perfect USB DAC exclusive output.
 

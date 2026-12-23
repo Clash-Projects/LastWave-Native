@@ -8,8 +8,7 @@ on:
   pull_request:
     branches: [ main, master ]
     paths:
-      - 'app/src/tv/**'
-      - 'app/src/testTv/**'
+      - 'tv/**'
       - '.github/workflows/tv.yml'
   workflow_dispatch:
 
