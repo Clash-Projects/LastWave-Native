@@ -175,7 +175,7 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     }
 }
 
-/** A dB slider from -[max] to [max]. It moves at once and is heard through [preview]; the value is written when the key is let go. */
+/** A dB slider from -[max] to [max]. It moves at once and is heard through [preview]; the value is written when the key or the finger is let go. */
 @Composable
 private fun TvSavedSlider(title: String, saved: Float, max: Float, preview: (Float) -> Unit = {}, save: (Float) -> Unit) {
     var draft by remember { mutableStateOf<Float?>(null) }
@@ -189,7 +189,7 @@ private fun TvSavedSlider(title: String, saved: Float, max: Float, preview: (Flo
     LaunchedEffect(saved) { if (!dirty) draft = null }
     DisposableEffect(Unit) { onDispose { flush() } }
     val value = draft ?: saved
-    TvSliderRow(title, value, -max..max, 0.5f, tvDecibels(value), Modifier.onPreviewKeyEvent { if (it.type == KeyEventType.KeyUp) flush(); false }) {
+    TvSliderRow(title, value, -max..max, 0.5f, tvDecibels(value), Modifier.onPreviewKeyEvent { if (it.type == KeyEventType.KeyUp) flush(); false }, ::flush) {
         draft = it
         dirty = true
         preview(it)

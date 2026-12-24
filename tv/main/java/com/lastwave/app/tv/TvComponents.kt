@@ -107,6 +107,9 @@ internal class TvMenuState {
 
     val selected = FocusRequester()
 
+    /** Goes to Home, or null while Home is open. A finger has no focus to bring to the menu, so Back does this. */
+    var home: (() -> Unit)? = null
+
     fun open() {
         reached = true
         selected.requestFocus()
@@ -114,6 +117,9 @@ internal class TvMenuState {
 }
 
 internal val LocalTvMenu = staticCompositionLocalOf { TvMenuState() }
+
+/** The screen is being touched, until the next press of the remote's arrows. */
+internal val LocalTvTouch = compositionLocalOf { false }
 
 /** The song in the player, so lists can mark it. */
 internal val LocalTvPlaying = compositionLocalOf<PlayableTrack?> { null }
@@ -143,11 +149,13 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     val fallback = remember { FocusRequester() }
     val menu = LocalTvMenu.current
     val context = LocalContext.current
+    val touch = LocalTvTouch.current
     val page = remember { Any() }
     var hasFocus by remember { mutableStateOf(false) }
     // Declared before the page, so a page's own Back handling comes first.
     BackHandler(menu.onMenuPage || menu.inUse) {
         when {
+            !menu.inUse && touch -> menu.home?.invoke() ?: context.findActivity()?.moveTaskToBack(true)
             !menu.inUse -> menu.open()
             // The music keeps playing, as it does with the Home key.
             menu.onMenuPage -> context.findActivity()?.moveTaskToBack(true)
@@ -160,11 +168,12 @@ internal fun TvFocusScope(fullScreen: Boolean = false, content: @Composable () -
     }
     // Back can return to a page that had not finished fading out, once the one over it is gone.
     val newest = menu.page.let { it == null || it === page }
-    LaunchedEffect(hasFocus, menu.inUse, newest) {
+    LaunchedEffect(hasFocus, menu.inUse, newest, touch) {
         withFrameNanos { }
         // A page that is still loading has nothing to focus yet, and a row that reloads can lose it.
         var tries = 0
-        while (!hasFocus && !menu.inUse && newest) {
+        // Under a finger nothing holds the focus, and asking for it would scroll the page away.
+        while (!hasFocus && !menu.inUse && newest && !touch) {
             fallback.requestFocus()
             // Usually only the first layout is missing, so the next frames come first. Frames also stop in the background.
             if (tries++ >= 10) delay(150)

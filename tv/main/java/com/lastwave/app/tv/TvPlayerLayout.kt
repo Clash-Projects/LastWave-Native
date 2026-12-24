@@ -13,6 +13,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -55,6 +57,8 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
@@ -105,7 +109,7 @@ internal fun tvPhase(progress: Float, from: Float, to: Float): Float = ((progres
 /** Where the ambient picture rests during its [step]th minute, so no bright edge burns into the screen. */
 internal fun tvBurnInShift(step: Int): Offset = (step % 8 * PI / 4).let { Offset(cos(it).toFloat(), sin(it).toFloat()) }
 
-/** Fades controls out after a while without a key press. */
+/** Fades controls out after a while without a key press or a touch. */
 internal class TvAutoHide {
     var visible by mutableStateOf(true)
     var keyPresses by mutableIntStateOf(0)
@@ -122,6 +126,30 @@ internal class TvAutoHide {
             event.type == KeyEventType.KeyDown && (!visible || waking) -> { waking = true; visible = true; keyPresses++; true }
             event.type == KeyEventType.KeyUp && waking -> { waking = false; true }
             else -> { keyPresses++; false }
+        }
+    }
+
+    fun onTouch() {
+        visible = true
+        keyPresses++
+    }
+}
+
+/** A finger keeps the controls up. The touch that brings [hidden] ones back must not also press one of them. */
+@Composable
+internal fun Modifier.tvTouchWakes(autoHide: TvAutoHide, hidden: Boolean): Modifier {
+    val nowHidden by rememberUpdatedState(hidden)
+    return pointerInput(autoHide) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val waking = nowHidden
+            if (waking) down.consume()
+            autoHide.onTouch()
+            do {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                if (waking) event.changes.forEach { it.consume() }
+                autoHide.onTouch()
+            } while (event.changes.any { it.pressed })
         }
     }
 }
@@ -164,9 +192,10 @@ internal fun TvPlayerLayout(
     val full = panel == TvPanel.LYRICS_FULL
     // A song that is still loading counts as playing, so skipping does not disturb the picture.
     val playing = state.isPlaying || state.isBuffering
-    val mayHide = track != null && state.error == null && controlsFocused
+    val touch = LocalTvTouch.current
+    val mayHide = track != null && state.error == null && (controlsFocused || touch)
     val autoHide = rememberTvAutoHide(playing && mayHide, if (full) LYRICS_HIDE_MS else CONTROLS_HIDE_MS, PAUSED_HIDE_MS.takeIf { mayHide })
-    val hidden = track != null && (!autoHide.visible || (full && lyricsFocused))
+    val hidden = track != null && (!autoHide.visible || (full && lyricsFocused && !touch))
     // Quick skips and short stalls are not worth a word.
     var buffering by remember { mutableStateOf(false) }
     LaunchedEffect(state.isBuffering, track?.title) {
@@ -195,7 +224,7 @@ internal fun TvPlayerLayout(
     LaunchedEffect(hidden) { while (hidden) { delay(SHIFT_EVERY_MS); withFrameNanos { }; minutes++ } }
     val shift = animateOffsetAsState(tvBurnInShift(minutes), tween(4_000), label = "tvShift")
     Box(
-        Modifier.fillMaxSize().onPreviewKeyEvent(autoHide::onKey),
+        Modifier.fillMaxSize().onPreviewKeyEvent(autoHide::onKey).tvTouchWakes(autoHide, hidden),
     ) {
         TvBackdrop(cover, strength = 0.75f, drift = playing, ambient = true)
         if (track == null) {
@@ -267,6 +296,7 @@ internal fun TvPlayerLayout(
             TvSeekBar(progress, "${state.currentIndex}|${track.title}|${track.artist}", onSeek)
             TvPlayerControls(state, liked, panel, buffering, play, lyricsButton, queueButton, onControl)
         }
+        if (touch) TvBackButton(48.dp, Modifier.padding(start = 4.dp, top = 28.dp).then(controlsAlpha))
         Box(Modifier.fillMaxSize().drawBehind { if (calm.value > 0f) drawRect(Color.Black, alpha = calm.value) })
     }
 }
@@ -438,6 +468,15 @@ private class TvSeek(private val scope: CoroutineScope) {
         return true
     }
 
+    /** A finger [at] this part of the bar. Its lifting is a [release]. */
+    fun onTouch(at: Float, durationMs: Long) {
+        if (durationMs <= 0L) return
+        sending?.cancel()
+        pressed = true
+        held = true
+        target = (durationMs * at).toLong()
+    }
+
     /** After holding, the song jumps at once. After a tap it waits a moment, as more taps may follow. */
     fun release(onSeek: (Long) -> Unit) {
         if (!pressed) return
@@ -456,7 +495,7 @@ private class TvSeek(private val scope: CoroutineScope) {
     fun cancel() { sending?.cancel() }
 }
 
-/** Left and right move ten seconds, and further the longer the key is held. */
+/** Left and right move ten seconds, and further the longer the key is held. A finger taps or drags to a place. */
 @Composable
 private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, onSeek: (Long) -> Unit) {
     val current = progress.collectAsStateWithLifecycle()
@@ -484,14 +523,18 @@ private fun TvSeekBar(progress: StateFlow<PlaybackProgressState>, song: String, 
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Text(tvTime(seconds), style = type.labelSmall, color = if (focused) colors.onSurface else colors.onSurfaceVariant)
-        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.weight(1f).fillMaxHeight().tvTouchSlide({ seek.release(onSeek) }) { seek.onTouch(it, duration) },
+            contentAlignment = Alignment.Center,
+        ) {
+            val active = focused || seek.target != null
             Canvas(Modifier.fillMaxWidth().height(18.dp)) {
-                val bar = (if (focused) 8.dp else 4.dp).toPx()
+                val bar = (if (active) 8.dp else 4.dp).toPx()
                 val top = (size.height - bar) / 2
                 val end = size.width * played()
                 drawRoundRect(colors.onSurface.copy(alpha = 0.22f), Offset(0f, top), Size(size.width, bar), CornerRadius(bar / 2))
                 drawRoundRect(colors.primary, Offset(0f, top), Size(end, bar), CornerRadius(bar / 2))
-                if (focused) drawCircle(colors.onSurface, 9.dp.toPx(), Offset(end, size.height / 2))
+                if (active) drawCircle(colors.onSurface, 9.dp.toPx(), Offset(end, size.height / 2))
             }
             if (seek.target != null) Text(
                 tvTime(seconds),

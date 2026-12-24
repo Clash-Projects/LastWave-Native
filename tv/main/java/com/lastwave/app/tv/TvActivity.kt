@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.speech.RecognizerIntent
 import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
@@ -50,6 +51,7 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
 
     private var systemMessage by mutableStateOf<String?>(null)
+    private var touch by mutableStateOf(false)
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         systemMessage = if (granted) "Permission granted" else "Permission was not granted. Streaming remains available. You can change this in Android Settings."
@@ -92,6 +94,7 @@ class TvActivity : FragmentActivity() {
                 CompositionLocalProvider(
                     LocalTvVoiceSearch provides ::startVoiceSearch,
                     LocalTvRequestPermission provides ::requestOptionalPermission,
+                    LocalTvTouch provides touch,
                 ) {
                     TvApp(systemMessage) { systemMessage = null }
                 }
@@ -159,7 +162,13 @@ class TvActivity : FragmentActivity() {
         }
     }
 
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        touch = true
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_CENTER) touch = false
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
             if (event.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
             return true

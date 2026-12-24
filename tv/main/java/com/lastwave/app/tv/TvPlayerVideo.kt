@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
@@ -85,7 +86,7 @@ internal fun TvPlayerVideoDialog(
         val failure = video as? SyncedVideoUiState.Error
         val autoHide = rememberTvAutoHide(chrome.isPlaying && failure == null)
         val controlsAlpha by animateFloatAsState(if (autoHide.visible) 1f else 0f, label = "tvVideoControls")
-        Box(Modifier.fillMaxSize().background(Color.Black).then(if (chrome.isPlaying) Modifier.keepScreenOn() else Modifier).tvMediaKeys().onPreviewKeyEvent(autoHide::onKey)) {
+        Box(Modifier.fillMaxSize().background(Color.Black).then(if (chrome.isPlaying) Modifier.keepScreenOn() else Modifier).tvMediaKeys().onPreviewKeyEvent(autoHide::onKey).tvTouchWakes(autoHide, !autoHide.visible)) {
             if (failure != null) Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.Center) {
                 TvMessage(failure.message) {
                     // This button goes away with the message, so the focus moves on first.
@@ -100,6 +101,8 @@ internal fun TvPlayerVideoDialog(
                     modifier = Modifier.fillMaxSize().focusProperties { canFocus = false },
                     viewModel = viewModel,
                 )
+                // Keeps fingers off the phone's controls underneath.
+                Box(Modifier.fillMaxSize().pointerInput(Unit) { })
             }
             Column(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth().graphicsLayer { alpha = controlsAlpha }
