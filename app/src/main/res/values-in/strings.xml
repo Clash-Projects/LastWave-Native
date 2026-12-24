@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Pemutar LastWave</string>
     <string name="widget_description">Sampul, detail lagu, dan kontrol pemutaran untuk semua aplikasi media</string>
-    <string name="widget_obsidian_name">LastWave Kaca Obsidian</string>
-    <string name="widget_obsidian_description">Pemutar kaca obsidian buram dengan kedalaman tembus pandang dan tepi kristal</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Pemutar sampul penuh dengan tombol suka, sebelumnya, putar, berikutnya, dan acak; ubah ukuran antara 3×1 dan 4×1</string>
