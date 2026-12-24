@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Player LastWave</string>
     <string name="widget_description">Artwork, detalii melodie și controale de redare pentru fiecare aplicație media</string>
-    <string name="widget_obsidian_name">Sticlă Obsidian LastWave</string>
-    <string name="widget_obsidian_description">Jucător din sticlă obsidian îndoit, cu adâncime translucidă şi margine cristal</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1-4×1</string>
     <string name="wave_widget_strip_description">Jucător acoperit complet cu ceva de genul anterior, redare, următoarea și amestecare; redimensionează între 3×1 și 4×1</string>
