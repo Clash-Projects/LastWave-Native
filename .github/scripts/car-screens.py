@@ -71,7 +71,9 @@ def tap(name, tries=5):
 
 def shot(name):
     with open(f"{OUT}/{name}.png", "wb") as file:
-        file.write(adb("exec-out", "screencap", "-p", binary=True))
+        # Cars have several displays; screencap warns about that in front of the picture.
+        picture = adb("exec-out", "screencap", "-p", binary=True)
+        file.write(picture[max(picture.find(b"\x89PNG"), 0):])
     seen = [label(node) for node in nodes() if label(node)]
     with open(f"{OUT}/labels.txt", "a", encoding="utf-8") as file:
         file.write(f"== {name}\n" + "\n".join(seen) + "\n\n")
@@ -112,18 +114,21 @@ def main():
         file.write("\n".join(problems))
     print("\n".join(problems) or "every step was found")
     crash = adb("logcat", "-d", "-b", "crash")
-    if "com.lastwave.app" in crash:
-        sys.exit("LastWave crashed while the car screens were open:\n" + crash)
+    if "com.lastwave.app" in crash or "com.android.car.media" in crash:
+        sys.exit("A crash while the car screens were open:\n" + crash)
 
 
 STEPS = [
-    ("02-library", "Library"),
-    ("03-playlists", "Playlists"),
-    ("04-long-playlist", "Two Hundred Sixty Songs"),
-    ("05-speed-dial", "reopen", "Speed Dial"),
-    ("06-podcasts", "Podcasts"),
-    ("07-downloads", "Library", "Downloads"),
-    ("08-playing", "Midnight Drive"),
+    ("02-home-more", "scroll"),
+    ("03-library", "Library"),
+    ("04-playlists", "Playlists"),
+    ("05-long-playlist", "Two Hundred Sixty Songs"),
+    ("06-recent", "reopen", "Recent"),
+    ("07-podcasts", "Podcasts"),
+    ("08-downloads", "Library", "Downloads"),
+    ("09-playing", "Midnight Drive"),
+    ("10-albums", "reopen", "Library", "Albums"),
+    ("11-artists", "reopen", "Library", "Artists"),
 ]
 
 if __name__ == "__main__":

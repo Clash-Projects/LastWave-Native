@@ -57,6 +57,7 @@ jobs:
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.playback.auto.*'
+          --tests 'com.lastwave.app.playback.AndroidAuto*'
           -PtargetAbis=x86_64
           -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
           -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
