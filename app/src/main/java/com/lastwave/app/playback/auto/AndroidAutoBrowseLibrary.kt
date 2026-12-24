@@ -68,7 +68,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
     )
 
     /** Rows made only when the car asks for them: a library can hold thousands. */
-    private class Rows(val size: Int, val at: (Int) -> MediaItem)
+    private class Rows(val size: Int, val buttons: Int = 0, val at: (Int) -> MediaItem)
 
     private val items = AndroidAutoItems(context)
     private val pages = AutoBrowseCache<List<MediaItem>>(20, 30_000L, SystemClock::elapsedRealtime)
@@ -111,7 +111,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
             val next = range.last + 1
             if (page == null && !range.isEmpty() && next < rows.size) {
                 add(items.folder(
-                    AutoBrowseContract.moreId(listId, next), "More", "From ${next + 1} of ${rows.size}",
+                    AutoBrowseContract.moreId(listId, next), "More", "From ${next - rows.buttons + 1} of ${rows.size - rows.buttons}",
                     icon = R.drawable.ic_auto_more, style = Style.ICON_LIST,
                 ))
             }
@@ -147,7 +147,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         else -> collectionRows(id)
     }
 
-    private fun fixed(items: List<MediaItem>) = Rows(items.size, items::get)
+    private fun fixed(items: List<MediaItem>) = Rows(items.size) { items[it] }
 
     private suspend fun collectionRows(id: String): Rows {
         val collection = collection(id) ?: return fixed(emptyList())
@@ -159,7 +159,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
             items.action(AutoBrowseContract.playAllId(id), "Play all", R.drawable.ic_widget_play),
             items.action(AutoBrowseContract.shuffleId(id), "Shuffle", R.drawable.ic_widget_shuffle),
         )
-        return Rows(actions.size + tracks.size) { index ->
+        return Rows(actions.size + tracks.size, actions.size) { index ->
             actions.getOrNull(index) ?: tracks[index - actions.size].let { track ->
                 items.track(
                     AutoBrowseContract.trackId(id, track), track,

@@ -167,6 +167,8 @@ class AndroidAutoServiceTest {
         awaitState("Queue selection did not reach the player") {
             controller?.metadata?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) == queue[1].description.title.toString()
         }
+        // Still paused from before until the picked song starts.
+        awaitState("The picked song did not start") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PLAYING }
         controls.pause()
         awaitState("Second track did not pause") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
         val token = browser.sessionToken

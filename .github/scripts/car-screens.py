@@ -28,7 +28,8 @@ def shell(command, timeout=60):
 
 def nodes():
     for _ in range(4):
-        shell("uiautomator dump /data/local/tmp/ui.xml")
+        # A moving screen gives no dump; the last one must not pass for it.
+        shell("rm -f /data/local/tmp/ui.xml; uiautomator dump /data/local/tmp/ui.xml")
         text = shell("cat /data/local/tmp/ui.xml")
         start = text.find("<?xml")
         if start >= 0:
@@ -119,6 +120,9 @@ def main():
                 scroll()
             elif action == "end":
                 fling(30)
+            elif action.startswith("at "):
+                shell(f"input tap {action[3:]}")
+                time.sleep(2)
             elif action.startswith("type "):
                 shell(f"input text {action[5:]}")
                 shell("input keyevent KEYCODE_ENTER")
@@ -144,7 +148,8 @@ STEPS = [
     ("03-library", "Library"),
     ("04-playlists", "Playlists"),
     ("05-long-playlist", "Two Hundred Sixty Songs"),
-    ("06-long-playlist-end", "end"),
+    ("05b-song-menu", "at 873 462"),
+    ("06-long-playlist-end", "reopen", "Library", "Playlists", "Two Hundred Sixty Songs", "end"),
     ("07-long-playlist-rest", "More"),
     ("08-recent", "reopen", "Recent"),
     ("09-podcasts", "Podcasts"),
@@ -152,8 +157,11 @@ STEPS = [
     ("11-artists", "reopen", "Library", "Artists"),
     ("12-downloads", "reopen", "Library", "Downloads"),
     ("13-playing", "Midnight Drive"),
-    ("14-lyrics", "Lyrics off"),
-    ("15-search", "reopen", "Search", "type night"),
+    # Paused, because the names on a moving screen cannot be read.
+    ("14-player-buttons", "at 512 596", "at 972 596"),
+    ("15-lyrics", "Lyrics off", "at 512 596"),
+    ("16-queue", "at 906 126"),
+    ("17-search", "reopen", "Search", "type night"),
 ]
 
 if __name__ == "__main__":
