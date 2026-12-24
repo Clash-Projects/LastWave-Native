@@ -157,12 +157,12 @@ STEPS = [
     ("11-artists", "reopen", "Library", "Artists"),
     ("12-downloads", "reopen", "Library", "Downloads"),
     ("13-playing", "Midnight Drive"),
-    # Paused, because the names on a moving screen cannot be read.
+    # The player's buttons have no names, so they are tapped by place: pause, then the three dots.
     ("14-player-buttons", "at 512 596", "at 972 596"),
-    ("15-lyrics", "Lyrics off", "at 512 596"),
-    ("15b-spatialisation", "at 512 596", "Spatialisation off", "at 512 596"),
-    ("16-queue", "at 906 126"),
-    ("17-search", "reopen", "Search", "type night"),
+    ("15-lyrics", "at 742 468", "at 972 596", "at 512 596"),
+    ("16-spatialisation", "at 972 596", "at 972 468"),
+    ("17-queue", "at 972 596", "at 906 126"),
+    ("18-search", "reopen", "at 813 124", "type night"),
 ]
 
 if __name__ == "__main__":

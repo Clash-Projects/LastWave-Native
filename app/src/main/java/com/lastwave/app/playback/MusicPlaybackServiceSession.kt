@@ -401,6 +401,8 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                     }
                     .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs)
                     .putRating(MediaMetadataCompat.METADATA_KEY_RATING, RatingCompat.newHeartRating(isLiked))
+                    // The car fills its own like button from this one.
+                    .putRating(MediaMetadataCompat.METADATA_KEY_USER_RATING, RatingCompat.newHeartRating(isLiked))
                     .putLong(OriginOsMusicCard.KEY_SUPPORT_EVENT, OriginOsMusicCard.SUPPORTED_EVENTS)
                     .putLong(
                         OriginOsMusicCard.KEY_LOOP_MODE,

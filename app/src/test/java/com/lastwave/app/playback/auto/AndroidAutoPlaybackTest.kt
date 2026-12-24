@@ -186,6 +186,7 @@ class AndroidAutoPlaybackTest {
         assertThat(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM)).isEmpty()
         assertThat(mapped.getLong(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_DURATION)).isEqualTo(42_000L)
         assertThat(mapped.getRating(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_RATING).hasHeart()).isTrue()
+        assertThat(mapped.getRating(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_USER_RATING).hasHeart()).isTrue()
         assertThat(Uri.parse(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI)).scheme)
             .isEqualTo("content")
         assertThat(mapped.containsKey(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM_ART)).isFalse()

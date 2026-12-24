@@ -147,6 +147,8 @@ object AndroidAutoPlayback {
             .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track?.album.orEmpty())
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs.coerceAtLeast(0))
             .putRating(MediaMetadataCompat.METADATA_KEY_RATING, RatingCompat.newHeartRating(isLiked))
+            // The car fills its own like button from this one.
+            .putRating(MediaMetadataCompat.METADATA_KEY_USER_RATING, RatingCompat.newHeartRating(isLiked))
             .apply {
                 if (track != null && subtitle != null) {
                     putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, track.title)
