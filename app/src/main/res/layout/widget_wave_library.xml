@@ -87,6 +87,7 @@
                 android:textColor="#E0FFFFFF"
                 android:textSize="11sp" />
             <LinearLayout
+                android:id="@+id/wave_library_controls"
                 android:layout_width="match_parent"
                 android:layout_height="40dp"
                 android:orientation="horizontal">

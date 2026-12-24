@@ -25,6 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.util.ReflectionHelpers
 
 /** Draws every Wave widget at real launcher sizes into build/wave-widgets. */
 @RunWith(RobolectricTestRunner::class)
@@ -180,6 +181,31 @@ class WaveWidgetRenderTest {
 
         assertThat(time.text.toString()).endsWith(" / 03:42")
         assertThat(time.format).isEqualTo("%s / 03:42")
+    }
+
+    @Test
+    fun library_onlyLetsTheLauncherCountAtNormalSpeed() {
+        val size = SizeF(300f, 184f)
+        fun counting(speed: Float): Boolean {
+            val view = render(WaveWidgetKind.LIBRARY, playing.copy(speed = speed), emptyArt, size)
+            // Chronometer has no getter for it.
+            return ReflectionHelpers.getField(view.findViewById<Chronometer>(R.id.wave_time), "mStarted")
+        }
+        assertThat(counting(1f)).isTrue()
+        assertThat(counting(2f)).isFalse()
+    }
+
+    @Test
+    fun library_keepsItsPlaylistAfterARestoreSwapsTheIds() {
+        val drive = WavePlaylistShortcut("user:4", "Night drive")
+        val gym = WavePlaylistShortcut("user:5", "Gym")
+        WaveWidgetState.saveShortcut(context, 21, drive)
+        WaveWidgetState.saveShortcut(context, 22, gym)
+
+        WaveLibraryWidgetProvider().onRestored(context, intArrayOf(21, 22), intArrayOf(22, 23))
+
+        assertThat(WaveWidgetState.shortcut(context, 22)).isEqualTo(drive)
+        assertThat(WaveWidgetState.shortcut(context, 23)).isEqualTo(gym)
     }
 
     @Test

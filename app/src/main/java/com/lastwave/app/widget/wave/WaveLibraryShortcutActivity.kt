@@ -4,6 +4,7 @@ import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import com.lastwave.app.R
@@ -12,6 +13,7 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +34,14 @@ class WaveLibraryShortcutActivity : ComponentActivity() {
         setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
         lifecycleScope.launch {
             val playlists = withContext(Dispatchers.IO) {
-                runCatching { playlistRepository.getAll() }.getOrDefault(emptyList())
+                try {
+                    playlistRepository.getAll()
+                } catch (cancellation: CancellationException) {
+                    throw cancellation
+                } catch (error: Exception) {
+                    Log.w("WaveLibraryShortcut", "Playlists unavailable", error)
+                    emptyList()
+                }
             }
             val options = WaveWidgetState.defaultShortcuts() + playlists
                 .filter { playlist ->

@@ -47,14 +47,15 @@
     </LinearLayout>
     <LinearLayout
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
+        android:layout_height="48dp"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="8dp"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
         <FrameLayout
             android:id="@+id/wave_previous"
-            android:layout_width="32dp"
-            android:layout_height="40dp"
+            android:layout_width="35dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/desc_previous">
             <ImageView
                 android:id="@+id/wave_previous_icon"
@@ -88,8 +89,8 @@
         </FrameLayout>
         <FrameLayout
             android:id="@+id/wave_next"
-            android:layout_width="32dp"
-            android:layout_height="40dp"
+            android:layout_width="35dp"
+            android:layout_height="48dp"
             android:contentDescription="@string/desc_next">
             <ImageView
                 android:id="@+id/wave_next_icon"

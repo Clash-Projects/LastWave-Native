@@ -53,7 +53,7 @@
         android:orientation="horizontal">
         <FrameLayout
             android:id="@+id/wave_previous"
-            android:layout_width="40dp"
+            android:layout_width="48dp"
             android:layout_height="48dp"
             android:contentDescription="@string/desc_previous">
             <ImageView
@@ -88,7 +88,7 @@
         </FrameLayout>
         <FrameLayout
             android:id="@+id/wave_next"
-            android:layout_width="40dp"
+            android:layout_width="48dp"
             android:layout_height="48dp"
             android:contentDescription="@string/desc_next">
             <ImageView

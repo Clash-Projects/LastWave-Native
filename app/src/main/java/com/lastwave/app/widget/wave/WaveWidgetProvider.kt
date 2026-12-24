@@ -67,6 +67,14 @@ class WaveStripWidgetProvider : WaveWidgetProvider()
 class WaveGlassWidgetProvider : WaveWidgetProvider()
 class WaveCircularWidgetProvider : WaveWidgetProvider()
 class WaveLibraryWidgetProvider : WaveWidgetProvider() {
+    /** A restored widget gets a new id; without this its playlist fell back to Liked songs. */
+    override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {
+        // Read all first: a new id can equal another widget's old one.
+        val shortcuts = oldWidgetIds.map { WaveWidgetState.shortcut(context, it) }
+        newWidgetIds.zip(shortcuts).forEach { (id, shortcut) -> WaveWidgetState.saveShortcut(context, id, shortcut) }
+        super.onRestored(context, oldWidgetIds, newWidgetIds)
+    }
+
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {
         super.onDeleted(context, appWidgetIds)
         appWidgetIds.forEach { WaveWidgetState.saveShortcut(context, it, null) }

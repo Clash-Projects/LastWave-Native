@@ -238,8 +238,12 @@ object WaveWidgetViews {
         }
         textSize(context, views, R.id.wave_title, 13f, if (size.height < 130f) 14f else 17f)
         textSize(context, views, R.id.wave_artist, 11f, 14f)
-        views.setViewVisibility(R.id.wave_artist, if (size.height >= 130f) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.wave_time, if (size.height >= 150f) View.VISIBLE else View.GONE)
+        // On a short widget the time matters more than the artist.
+        views.setViewVisibility(R.id.wave_artist, if (size.height >= 150f) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.wave_time, if (size.height >= 130f) View.VISIBLE else View.GONE)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && size.height >= 170f) {
+            views.setViewLayoutHeight(R.id.wave_library_controls, 48f, TypedValue.COMPLEX_UNIT_DIP)
+        }
         // Large system fonts stop growing where the label would lose its end.
         val headerMost = if (size.height < 130f) 13f else 17f
         textSize(context, views, R.id.wave_recent_header, 11f, headerMost)
@@ -260,6 +264,12 @@ object WaveWidgetViews {
         views.setOnClickPendingIntent(R.id.wave_search, WaveWidgetActions.searchPending(context, widgetId))
         val shortcut = WaveWidgetState.shortcut(context, widgetId)
         views.setTextViewText(R.id.wave_playlist_label, shortcut.label(context))
+        views.setContentDescription(R.id.wave_playlist_shortcut, shortcut.label(context))
+        // A narrow widget has room for the playlist's icon or its name, and the name says more.
+        val narrow = size.width < 230f
+        views.setViewVisibility(R.id.wave_playlist_icon, if (narrow) View.GONE else View.VISIBLE)
+        views.setViewPadding(R.id.wave_playlist_shortcut, dp(context, if (narrow) 6f else 10f), 0,
+            dp(context, if (narrow) 4f else 8f), 0)
         views.setOnClickPendingIntent(R.id.wave_playlist_shortcut,
             WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_PLAYLIST, shortcut.id))
 
@@ -305,12 +315,13 @@ object WaveWidgetViews {
 
     /**
      * The launcher ticks this clock by itself, so the time moves every second without a push.
+     * It only counts real seconds, so at other speeds the progress tick moves the time instead.
      * shortcut: it keeps counting if Android kills the player mid-song, until the next refresh.
      */
     private fun bindClock(views: RemoteViews, state: WaveWidgetState) {
         val position = state.positionAt()
         val total = if (state.durationMs > 0) " / ${DateUtils.formatElapsedTime(state.durationMs / 1000)}" else ""
-        val running = state.hasTrack && state.isPlaying
+        val running = state.hasTrack && state.isPlaying && state.speed == 1f
         views.setChronometer(R.id.wave_time, SystemClock.elapsedRealtime() - position, "%s$total", running)
         // A stopped Chronometer shows "now minus base" and a running one keeps the old total until
         // its next tick, so the text is always set too.
