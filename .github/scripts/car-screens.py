@@ -58,8 +58,13 @@ def find(name, tries=1):
     return None
 
 
-def tap(name, tries=5):
+def tap(name, tries=3):
     node = find(name, tries)
+    for _ in range(4):
+        if node is not None:
+            break
+        scroll()
+        node = find(name)
     if node is None:
         problems.append(f"not on screen: {name}")
         return False
@@ -80,6 +85,14 @@ def shot(name):
     print(name, "|", " / ".join(seen)[:300], flush=True)
 
 
+def fling(times):
+    width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
+    for _ in range(times):
+        shell(f"input swipe {width // 2} {int(height * .8)} {width // 2} {int(height * .3)} 60")
+        time.sleep(.4)
+    time.sleep(3)
+
+
 def scroll(times=1):
     width, height = map(int, re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1])
     for _ in range(times):
@@ -88,9 +101,11 @@ def scroll(times=1):
 
 
 def open_media():
+    # Otherwise it comes back in the folder it was left in.
+    shell("am force-stop --user current com.android.car.media")
     shell("am start --user current -a android.car.intent.action.MEDIA_TEMPLATE "
           f"-e android.car.intent.extra.MEDIA_COMPONENT {SERVICE}")
-    time.sleep(8)
+    time.sleep(6)
 
 
 def main():
@@ -102,6 +117,12 @@ def main():
         for action in actions:
             if action == "scroll":
                 scroll()
+            elif action == "end":
+                fling(30)
+            elif action.startswith("type "):
+                shell(f"input text {action[5:]}")
+                shell("input keyevent KEYCODE_ENTER")
+                time.sleep(12)
             elif action == "back":
                 shell("input keyevent KEYCODE_BACK")
                 time.sleep(2)
@@ -123,12 +144,16 @@ STEPS = [
     ("03-library", "Library"),
     ("04-playlists", "Playlists"),
     ("05-long-playlist", "Two Hundred Sixty Songs"),
-    ("06-recent", "reopen", "Recent"),
-    ("07-podcasts", "Podcasts"),
-    ("08-downloads", "Library", "Downloads"),
-    ("09-playing", "Midnight Drive"),
-    ("10-albums", "reopen", "Library", "Albums"),
+    ("06-long-playlist-end", "end"),
+    ("07-long-playlist-rest", "More"),
+    ("08-recent", "reopen", "Recent"),
+    ("09-podcasts", "Podcasts"),
+    ("10-albums", "Library", "Albums"),
     ("11-artists", "reopen", "Library", "Artists"),
+    ("12-downloads", "reopen", "Library", "Downloads"),
+    ("13-playing", "Midnight Drive"),
+    ("14-lyrics", "Lyrics off"),
+    ("15-search", "reopen", "Search", "type night"),
 ]
 
 if __name__ == "__main__":

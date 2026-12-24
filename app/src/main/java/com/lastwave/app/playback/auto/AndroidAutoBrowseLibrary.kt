@@ -230,7 +230,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
             items.folder(id, title, subtitle, icon = icon, style = Style.ICON_GRID)
         return listOfNotNull(
             liked?.let {
-                shelf("$PLAYLIST${it.id}", "Liked songs", R.drawable.ic_wave_widget_favorite_filled, AutoBrowseContract.songCount(it.tracks.size))
+                shelf("$PLAYLIST${it.id}", it.title, R.drawable.ic_wave_widget_favorite_filled, AutoBrowseContract.songCount(it.tracks.size))
             },
             shelf(PLAYLISTS_ID, "Playlists", R.drawable.ic_auto_playlist),
             shelf(DOWNLOADS_ID, "Downloads", R.drawable.ic_auto_download),

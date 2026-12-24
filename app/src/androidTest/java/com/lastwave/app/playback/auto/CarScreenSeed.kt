@@ -60,6 +60,10 @@ class CarScreenSeed {
         Song("Undertow", "Kelp Forest", "Undertow"),
     )
 
+    /** A new line every three seconds, whatever moment the picture is taken. */
+    private val lyrics = List(59) { "[%02d:%02d.00]Lights of the harbour, line %d".format(it * 3 / 60, it * 3 % 60, it + 1) }
+        .joinToString("\n")
+
     @Test
     fun seed() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("seedCarScreens") == "true")
@@ -80,6 +84,8 @@ class CarScreenSeed {
                             durationMs = 180_000,
                             isLossless = true,
                             formatBadge = "FLAC",
+                            hasLyrics = index == 0,
+                            syncedLyrics = if (index == 0) lyrics else null,
                             fileSizeBytes = file.length(),
                             downloadedAtMillis = now - index,
                         ),
