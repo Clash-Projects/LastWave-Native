@@ -138,7 +138,7 @@
                         android:id="@+id/wave_play"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:layout_weight="1"
+                        android:layout_weight="1.4"
                         android:contentDescription="@string/wave_widget_play">
                         <ImageView
                             android:id="@+id/wave_play_background"

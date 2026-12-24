@@ -22,7 +22,7 @@ internal data class WaveLyricLine(
 ) {
     /** Letters with their accents and joined signs, which must never get two colours. */
     val clusters: IntArray by lazy {
-        val iterator = BreakIterator.getCharacterInstance().apply { setText(text) }
+        val iterator = BreakIterator.getCharacterInstance().also { it.setText(text) }
         generateSequence(iterator.first()) { iterator.next() }.takeWhile { it != BreakIterator.DONE }.toList().toIntArray()
     }
 

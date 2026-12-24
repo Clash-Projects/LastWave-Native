@@ -300,7 +300,11 @@ object WaveWidgetViews {
         context: Context, views: RemoteViews, widgetId: Int, state: WaveWidgetState,
         art: WaveWidgetArt.Result, accent: Int, size: SizeF,
     ) {
-        val cover = if (art.art == null) 0f else minOf(size.height, size.width * 0.42f)
+        val cover = when {
+            art.art == null -> 0f
+            size.height <= size.width * 0.49f -> size.height
+            else -> size.width * 0.42f
+        }
         views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.lyricSurface(
             art.art, WaveColorMath.stripBackground(accent), size.width, size.height, cornerDp(context, size), cover))
         // The text starts where the cover has nearly faded out.
@@ -329,7 +333,7 @@ object WaveWidgetViews {
         views.setViewVisibility(R.id.wave_artist, titles)
         textSize(context, views, R.id.wave_title, 15f, height * 0.2f)
         textSize(context, views, R.id.wave_artist, 12f, height * 0.15f)
-        views.setViewVisibility(R.id.wave_like, if (width / 4 >= 34f) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.wave_like, if (width >= 150f) View.VISIBLE else View.GONE)
 
         if (sheet != null && showLyrics) {
             val position = WaveLyrics.positionMs()

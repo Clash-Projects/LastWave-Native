@@ -58,6 +58,8 @@ class WaveWidgetRenderTest {
 
     @After
     fun stopSinging() {
+        // Its state outlives a test, and widget 7 may still show its buttons.
+        if (!WaveLyrics.lyricsShown(7, playing)) WaveLyrics.toggleControls(7)
         WaveLyrics.song.value = null
     }
 
@@ -218,10 +220,12 @@ class WaveWidgetRenderTest {
     fun karaoke_oneUpdateStaysFarBelowWhatAndroidCanDeliver() {
         val parcel = Parcel.obtain()
         try {
-            WaveWidgetViews.buildSize(context, 7, WaveWidgetKind.LYRICS, playing, emptyArt, SizeF(300f, 130f)).writeToParcel(parcel, 0)
+            val line = WaveLyrics.sheetFor(playing)!!.let { it.lines[it.indexAt(75_000)] }
+            // The pictures travel outside of this limit.
+            WaveLyricViews.line(context, line, 75_000, 1f, 170f, 60f, 24f).writeToParcel(parcel, 0)
             println("karaoke update: ${parcel.dataSize()} bytes")
             // The limit is 1 MB, shared by every size the launcher asks for.
-            assertThat(parcel.dataSize()).isLessThan(150_000)
+            assertThat(parcel.dataSize()).isLessThan(60_000)
         } finally {
             parcel.recycle()
         }

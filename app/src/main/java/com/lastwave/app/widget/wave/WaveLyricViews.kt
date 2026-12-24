@@ -48,7 +48,7 @@ internal object WaveLyricViews {
     fun fit(context: Context, text: String, widthDp: Float, heightDp: Float, mostDp: Float): Fit {
         val density = context.resources.displayMetrics.density
         val typeface = Typeface.create(ResourcesCompat.getFont(context, R.font.google_sans_flex), Typeface.BOLD)
-        val words = BreakIterator.getLineInstance().apply { setText(text) }
+        val words = BreakIterator.getLineInstance().also { it.setText(text) }
         // A hair narrower than the real box, so a rounding difference never wraps a line we counted as fitting.
         val width = (widthDp * density * 0.98f).toInt().coerceAtLeast(1)
         val height = heightDp * density

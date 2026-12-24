@@ -103,7 +103,8 @@ internal object WaveWidgetGraphics {
                 val visible = Path().apply { addRect(cover, Path.Direction.CW); op(shape, Path.Op.INTERSECT) }
                 val layer = saveLayer(cover, null)
                 drawArt(art, cover, visible)
-                fun fade(toX: Float, toY: Float) = drawRect(cover, paint(Color.BLACK).apply {
+                // Over the whole layer: a rectangle would leave a hairline of cover at its own soft edge.
+                fun fade(toX: Float, toY: Float) = drawPaint(paint(Color.BLACK).apply {
                     xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
                     shader = LinearGradient(0f, 0f, toX, toY,
                         intArrayOf(Color.BLACK, Color.BLACK, 0x70000000, 0x10000000, 0),
