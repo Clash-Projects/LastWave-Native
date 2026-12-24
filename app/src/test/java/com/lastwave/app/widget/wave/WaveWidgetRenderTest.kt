@@ -219,14 +219,14 @@ class WaveWidgetRenderTest {
     @Test
     fun karaoke_longLineWithoutWordTimesTurnsItsPages() {
         val text = (1..60).joinToString(" ") { "word$it" }
-        sing(LyricLine(74_000, 6_000, text), at = 74_000)
+        sing(LyricLine(74_000, 3_000, text), at = 74_000)
 
         val pages = flipper().let { flipper -> (0 until flipper.childCount).map { (flipper.getChildAt(it) as TextView).text.toString() } }
 
-        assertThat(pages.size).isGreaterThan(1)
         assertThat(pages.first()).startsWith("word1 ")
-        assertThat(pages.last()).endsWith("word60")
-        assertThat(pages.last()).doesNotContain("word1 ")
+        // Two frames before the line ends, 200 ms each.
+        assertThat(pages[13]).endsWith("word60")
+        assertThat(pages[13]).doesNotContain("word1 ")
     }
 
     @Test

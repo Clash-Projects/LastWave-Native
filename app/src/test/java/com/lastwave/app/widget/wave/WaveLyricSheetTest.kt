@@ -81,6 +81,16 @@ class WaveLyricSheetTest {
     }
 
     @Test
+    fun pagesFollowTheSongAndAllFitTheLine() {
+        val line = sheet(LyricLine(1_000, 14_000, "Long")).lines.single()
+
+        assertThat(line.pageAt(7_900, 2)).isEqualTo(0)
+        assertThat(line.pageAt(8_000, 2)).isEqualTo(1)
+        assertThat(line.pageAt(20_000, 2)).isEqualTo(1)
+        assertThat(sheet(LyricLine(1_000, 800, "Long")).lines.single().pageAt(1_790, 8)).isEqualTo(7)
+    }
+
+    @Test
     fun nextUpdateComesWithTheNextLineAtAnySpeed() {
         val sheet = sheet(LyricLine(1_000, 0, "One"), LyricLine(1_600, 0, "Two"))
 

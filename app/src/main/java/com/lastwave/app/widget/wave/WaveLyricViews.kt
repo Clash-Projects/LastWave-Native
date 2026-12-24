@@ -33,6 +33,11 @@ internal object WaveLyricViews {
     private const val FLIP_COST_MS = 2L
     private const val STILL_MS = 3_600_000
 
+    private const val PAGE_STEP_MS = 200L
+
+    /** Enough to reach the next redraw, which comes within 6 seconds. */
+    private const val PAGE_FRAMES = 35
+
     /** An update this soon after a line starts is the one that brings it in. */
     private const val ENTER_MS = 300L
     private const val WAITING = 0x80FFFFFF.toInt()
@@ -84,23 +89,12 @@ internal object WaveLyricViews {
         widthDp: Float, heightDp: Float, mostDp: Float,
     ): RemoteViews {
         val fit = fit(context, line.text, widthDp, heightDp, mostDp)
-        // With no words to follow, a line too long to show at once turns its pages while it lasts.
-        val pageMs = if (line.units.isEmpty() && fit.pages > 1) line.pageMs(fit.pages) else 0L
-        val frames = if (pageMs > 0L) {
-            val page = ((positionMs - line.startMs) / pageMs).toInt().coerceIn(0, fit.pages - 1)
-            (page until fit.pages).map { coloured(line, fit.pageStart(it), line.levelsAt(positionMs)) }
-        } else {
-            frames(line, positionMs, speed, fit)
-        }
+        val frames = frames(line, positionMs, speed, fit)
         val entering = positionMs - line.startMs in 0..ENTER_MS
         val views = RemoteViews(context.packageName,
             if (entering) R.layout.widget_wave_lyric_line_enter else R.layout.widget_wave_lyric_line)
         views.setInt(R.id.wave_lyric_flipper, "setFlipInterval",
-            when {
-                frames.size == 1 -> STILL_MS
-                pageMs > 0L -> (pageMs / speed.coerceAtLeast(0.1f)).toInt()
-                else -> (FRAME_MS - FLIP_COST_MS).toInt()
-            })
+            if (frames.size > 1) (stepMs(line, fit) - FLIP_COST_MS).toInt() else STILL_MS)
         frames.forEach { text ->
             views.addView(R.id.wave_lyric_flipper, RemoteViews(context.packageName, R.layout.widget_wave_lyric_frame).apply {
                 setTextViewText(R.id.wave_lyric_frame, text)
@@ -111,11 +105,22 @@ internal object WaveLyricViews {
         return views
     }
 
+    /** With no words to follow, a line too long to show at once turns its pages while it lasts. */
+    private fun isPaged(line: WaveLyricLine, fit: Fit) = line.units.isEmpty() && fit.pages > 1
+
+    private fun stepMs(line: WaveLyricLine, fit: Fit) = if (isPaged(line, fit)) PAGE_STEP_MS else FRAME_MS
+
     private fun frames(line: WaveLyricLine, positionMs: Long, speed: Float, fit: Fit): List<CharSequence> {
-        val count = if (line.isMoving(positionMs)) (WaveLyricSheet.CHUNK_MS / FRAME_MS).toInt() + SPARE_FRAMES else 1
+        val paged = isPaged(line, fit)
+        val count = when {
+            paged -> PAGE_FRAMES
+            line.isMoving(positionMs) -> (WaveLyricSheet.CHUNK_MS / FRAME_MS).toInt() + SPARE_FRAMES
+            else -> 1
+        }
         val moments = List(count) { index ->
-            val at = positionMs + (index * FRAME_MS * speed).toLong()
-            fit.startFor(line.charAt(at)) to line.levelsAt(at)
+            val at = positionMs + (index * stepMs(line, fit) * speed).toLong()
+            val from = if (paged) fit.pageStart(line.pageAt(at, fit.pages)) else fit.startFor(line.charAt(at))
+            from to line.levelsAt(at)
         }
         // Nothing changes in a pause between two words, so there is nothing to play.
         val still = moments.all { it.first == moments[0].first && it.second.contentEquals(moments[0].second) }
