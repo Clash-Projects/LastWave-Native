@@ -241,7 +241,7 @@ data class MiscSettings(
     val downloadQuality: Int = 27,
     /** Optional studio-clarity curve. On by default; Bit-Perfect disables it. */
     val isStudioMasterClarityEnabled: Boolean = true,
-    /** Android TV only: music circles around the listener. */
+    /** Music opens up around the listener. Never on together with Bit-Perfect. */
     val spatialisation: Boolean = false,
     /** Clarity output preset index (0 Reference, 1 Speaker, 2 Headphone, 3 DAC). */
     val clarityPreset: Int = 0,
@@ -1156,7 +1156,10 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setSpatialisation(enabled: Boolean) {
-        dataStore.edit { it[Keys.SPATIALISATION] = enabled }
+        dataStore.edit {
+            it[Keys.SPATIALISATION] = enabled
+            if (enabled) it[Keys.BIT_PERFECT_ENABLED] = false
+        }
     }
 
     suspend fun setSystemEffectsMode(enabled: Boolean) {
@@ -1204,7 +1207,10 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setBitPerfectEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.BIT_PERFECT_ENABLED] = enabled }
+        dataStore.edit {
+            it[Keys.BIT_PERFECT_ENABLED] = enabled
+            if (enabled) it[Keys.SPATIALISATION] = false
+        }
     }
 
     suspend fun setDsdOutputMode(mode: DsdOutputMode) {

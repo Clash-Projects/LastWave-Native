@@ -94,7 +94,7 @@ class AndroidAutoPlaybackTest {
     }
 
     @Test
-    fun customActionsStayWithinCarLimitAndReflectPhoneState() {
+    fun customActionsReflectPhoneState() {
         val mapped = AndroidAutoPlayback.playbackState(
             loaded.copy(shuffleEnabled = true, repeatMode = Player.REPEAT_MODE_ONE), true,
         )
@@ -103,11 +103,11 @@ class AndroidAutoPlaybackTest {
             NotificationRepeatAction.ACTION_TOGGLE_REPEAT,
             AndroidAutoPlayback.ACTION_SHUFFLE,
             ACTION_LYRICS,
+            AndroidAutoPlayback.ACTION_SPATIALISATION,
         ).inOrder()
         assertThat(mapped.customActions.map { it.name.toString() })
-            .containsExactly("Unlike song", "Repeat one", "Shuffle on", "Lyrics off").inOrder()
+            .containsExactly("Unlike song", "Repeat one", "Shuffle on", "Lyrics off", "Spatialisation off").inOrder()
         assertThat(mapped.customActions.all { it.icon != 0 }).isTrue()
-        assertThat(mapped.customActions.size).isAtMost(4)
         assertThat(AndroidAutoPlayback.playbackState(MusicPlayerState(), false).customActions).isEmpty()
     }
 

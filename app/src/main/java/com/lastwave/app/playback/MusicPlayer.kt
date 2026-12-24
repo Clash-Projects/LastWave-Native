@@ -2008,6 +2008,7 @@ class MusicPlayer @Inject constructor(
                     // playing. applyDacRoutingFor lets only the live deck claim it.
                     internalDirect = internalDirectOutput,
                     loudness = LoudnessStage(loudnessPrefs.settings, loudnessAlbumKey),
+                    spatialisation = { spatialisationPref },
                 ).also { createdSink ->
                     createdSink.setUsbVolumeMode(
                         forceSoftware = exclusiveUsbOutput.isForceSoftwareVolume(),

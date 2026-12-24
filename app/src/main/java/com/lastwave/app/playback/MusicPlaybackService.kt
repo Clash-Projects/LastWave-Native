@@ -245,6 +245,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Volatile internal var carLyricsOn = false
     @Volatile internal var carLyricsToggled = false
     @Volatile internal var carLyricsOffsetMs = 0L
+    @Volatile internal var spatialisationOn = false
     // Android Auto no longer switches the phone to car mode, so ask it directly.
     @Volatile internal var carConnected = false
     @Volatile internal var autoDisconnectPending = false
@@ -391,6 +392,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                             AndroidAutoPlayback.ACTION_REWIND -> skipInEpisode(-AndroidAutoPlayback.REWIND_MS)
                             AndroidAutoPlayback.ACTION_FORWARD -> skipInEpisode(AndroidAutoPlayback.FORWARD_MS)
                             AndroidAutoPlayback.ACTION_SPEED -> musicPlayer.cycleSpeed()
+                            AndroidAutoPlayback.ACTION_SPATIALISATION ->
+                                scope.launch { settingsPreferences.setSpatialisation(!spatialisationOn) }
                             ACTION_LYRICS -> {
                                 carLyricsToggled = true
                                 carLyricsOn = !carLyricsOn
@@ -448,7 +451,15 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             publishWaveWidget(musicPlayer.state.value, force = true)
         }
         scope.launch { scrobblerPreferences.settings.collect { settings = it } }
-        scope.launch { settingsPreferences.settings.collect { carLyricsOffsetMs = it.lyricsOffsetMs } }
+        scope.launch {
+            settingsPreferences.settings.collect {
+                carLyricsOffsetMs = it.lyricsOffsetMs
+                if (spatialisationOn != it.spatialisation) {
+                    spatialisationOn = it.spatialisation
+                    if (isAutoBrowsing) publishSystemState(musicPlayer.state.value)
+                }
+            }
+        }
         scope.launch {
             themeRepository.uiState.collectLatest { theme ->
                 val newPalette = NotificationPalette.from(theme.colorScheme)

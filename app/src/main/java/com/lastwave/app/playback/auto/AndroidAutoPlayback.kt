@@ -22,6 +22,7 @@ object AndroidAutoPlayback {
     const val ACTION_REWIND = "com.lastwave.app.auto.REWIND"
     const val ACTION_FORWARD = "com.lastwave.app.auto.FORWARD"
     const val ACTION_SPEED = "com.lastwave.app.auto.SPEED"
+    const val ACTION_SPATIALISATION = "com.lastwave.app.auto.SPATIALISATION"
     const val REWIND_MS = 15_000L
     const val FORWARD_MS = 30_000L
     const val AUTOMIX_PHASE = "com.lastwave.app.auto.AUTOMIX_PHASE"
@@ -68,6 +69,7 @@ object AndroidAutoPlayback {
         state: MusicPlayerState,
         isLiked: Boolean,
         lyricsOn: Boolean = false,
+        spatialOn: Boolean = false,
         itemId: String? = null,
     ): PlaybackStateCompat =
         PlaybackStateCompat.Builder()
@@ -98,6 +100,12 @@ object AndroidAutoPlayback {
                         ACTION_LYRICS,
                         if (lyricsOn) "Lyrics on" else "Lyrics off",
                         if (lyricsOn) R.drawable.ic_auto_lyrics else R.drawable.ic_auto_lyrics_off,
+                    )
+                    // Last, so a car with room for only four buttons drops this one.
+                    addCustomAction(
+                        ACTION_SPATIALISATION,
+                        if (spatialOn) "Spatialisation on" else "Spatialisation off",
+                        if (spatialOn) R.drawable.ic_auto_spatial else R.drawable.ic_auto_spatial_off,
                     )
                 }
                 error(state.error)?.let { setErrorMessage(it.code, it.message) }

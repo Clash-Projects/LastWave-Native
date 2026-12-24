@@ -138,6 +138,7 @@ jobs:
           --tests 'com.lastwave.app.playback.PlaybackPauseFadeTest'
           --tests 'com.lastwave.app.playback.PlaybackDiagnosticsTest'
           --tests 'com.lastwave.app.playback.DirectOpenRetryTest'
+          --tests 'com.lastwave.app.playback.SpatialisationProcessorTest'
           --tests 'com.lastwave.app.playback.NativeProcessingAudioSinkFallbackTest'
           --tests 'com.lastwave.app.playback.ZeroVolumePlaybackObserverTest'
           --tests 'com.lastwave.app.playback.haptics.*'

@@ -106,7 +106,7 @@ private fun MusicPlaybackService.launchAndroidAutoPlayback(play: suspend () -> B
 private fun MusicPlaybackService.publishAndroidAutoError(error: AndroidAutoPlayback.Error) {
     systemStateSignature = ""
     val state = musicPlayer.state.value
-    val playback = AndroidAutoPlayback.playbackState(state, state.current?.let { trackLikeController.isLiked(it) } == true, carLyricsOn)
+    val playback = AndroidAutoPlayback.playbackState(state, state.current?.let { trackLikeController.isLiked(it) } == true, carLyricsOn, spatialisationOn)
     mediaSession?.setPlaybackState(
         PlaybackStateCompat.Builder(playback)
             .setState(PlaybackStateCompat.STATE_ERROR, state.positionMs, 0f)
@@ -123,7 +123,7 @@ internal fun MusicPlaybackService.publishAndroidAutoSystemState(snapshot: MusicP
     if (carLyricsOn) state.current?.takeIf { it.mediaType == MediaType.SONG }?.let { loadCarLyrics(it) }
     val subtitle = state.current?.let { carSubtitle(it.artist, qualityBadgeLabel(state), carLyric(state)) }
     val itemId = carLibrary.get().playingItemId(state.current)
-    val signature = "auto|$subtitle|$carLyricsOn|$itemId|${state.current}|${state.currentIndex}|${state.queue.hashCode()}|${state.sourceLabel}|" +
+    val signature = "auto|$subtitle|$carLyricsOn|$spatialisationOn|$itemId|${state.current}|${state.currentIndex}|${state.queue.hashCode()}|${state.sourceLabel}|" +
         "${state.isPlaying}|${state.isBuffering}|${state.error}|${state.durationMs}|${state.speed}|" +
         "${state.shuffleEnabled}|${state.repeatMode}|$liked|$artworkUrl|" +
         "${state.deckBlendTelemetry.phase}|${state.isCrossfading}|${if (state.isPlaying) 0 else state.positionMs}"
@@ -137,7 +137,7 @@ internal fun MusicPlaybackService.publishAndroidAutoSystemState(snapshot: MusicP
                 putString(com.lastwave.app.playback.ColorOsLyrics.KEY, colorLyrics.payload(state.current, packageName))
             }
         }.build())
-        session.setPlaybackState(AndroidAutoPlayback.playbackState(state, liked, carLyricsOn, itemId))
+        session.setPlaybackState(AndroidAutoPlayback.playbackState(state, liked, carLyricsOn, spatialisationOn, itemId))
         val queueSignature = "auto|${state.queue.hashCode()}|${state.currentIndex}|${state.sourceLabel}"
         if (queueSignature != sessionQueueSignature) {
             session.setQueue(AndroidAutoPlayback.queue(this, state, artworkUrl))

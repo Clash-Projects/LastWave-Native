@@ -202,6 +202,9 @@
     <string name="settings_studio_clarity">Studio Master Clarity</string>
     <string name="settings_studio_clarity_on">Crystal-clear open sound • airy detail • deep clean separation</string>
     <string name="settings_studio_clarity_off">Original unshaped output</string>
+    <string name="settings_spatialisation">Spatialisation</string>
+    <string name="settings_spatialisation_on">Music opens up around you • voices stay in front</string>
+    <string name="settings_spatialisation_off">Plain stereo • turning this on turns Bit-Perfect off</string>
     <string name="settings_canvas_enabled">Animated Album Canvas</string>
     <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music and community</string>
     <string name="settings_canvas_full_bleed">Full Screen Artwork</string>

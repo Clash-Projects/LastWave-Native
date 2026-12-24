@@ -1348,7 +1348,7 @@ fun SettingsScreen(
                         LoudnessMode.ALBUM -> textContext.getString(R.string.set_loud_row_album)
                         else -> textContext.getString(R.string.set_loud_row_off)
                     }
-                    SettingsGroup(rowCount = if (showUsbBuffer) 10 else 9) { index, position ->
+                    SettingsGroup(rowCount = if (showUsbBuffer) 11 else 10) { index, position ->
                         val row = if (!showUsbBuffer && index > 1) index + 1 else index
                         when (row) {
                             0 -> SettingsToggleCard(
@@ -1508,7 +1508,22 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.studio_clarity"),
                             )
-                            9 -> SettingsActionCard(
+                            9 -> SettingsToggleCard(
+                                icon = Icons.Rounded.SurroundSound,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_spatialisation),
+                                subtitle = if (misc.spatialisation) {
+                                    stringResource(R.string.settings_spatialisation_on)
+                                } else {
+                                    stringResource(R.string.settings_spatialisation_off)
+                                },
+                                checked = misc.spatialisation,
+                                onCheckedChange = viewModel::setSpatialisation,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.spatialisation"),
+                            )
+                            10 -> SettingsActionCard(
                                 icon = Icons.Rounded.Tune,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
