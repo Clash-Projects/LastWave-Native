@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave 播放器</string>
     <string name="widget_description">適用於各媒體應用程式的專輯封面、曲目資訊與播放控制</string>
-    <string name="widget_obsidian_name">LastWave 黑曜石玻璃</string>
-    <string name="widget_obsidian_description">具有半透明景深與晶透邊框的霧面黑曜石玻璃播放器</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave 橫條 · 3×1–4×1</string>
     <string name="wave_widget_strip_description">全封面播放器，含喜歡、上一首、播放、下一首與隨機播放；可調整為 3×1 至 4×1 大小</string>
