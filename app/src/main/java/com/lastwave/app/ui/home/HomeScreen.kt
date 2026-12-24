@@ -124,6 +124,8 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import coil.compose.SubcomposeAsyncImage
@@ -192,7 +194,7 @@ fun HomeScreen(
                 title = stringResource(R.string.nav_stats),
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    IconButton(onClick = onOpenSettings) {
+                    SettingsHeaderButton(onClick = onOpenSettings) {
                         ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
                     }
                 },
@@ -499,3 +501,17 @@ internal suspend fun snapshotFlowNearEnd(listState: LazyListState, onNearEnd: ()
 class ArtistAlbumNavBridgeHome @javax.inject.Inject constructor(
     val navigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator
 ) : androidx.lifecycle.ViewModel()
+
+/**
+ * Header entry point to Settings. The content is an avatar with no label, so TalkBack
+ * announced nothing; the label goes on the merged button so it reads as one control.
+ */
+@Composable
+internal fun SettingsHeaderButton(onClick: () -> Unit, content: @Composable () -> Unit) {
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = "Settings" },
+    ) {
+        content()
+    }
+}
