@@ -261,9 +261,12 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
         // hot-swap just pauses the fade
         if (hotSwapActive) return false
         // Podcast episodes are long-form speech: a crossfade would cut the
-        // tail of an episode into the next one.
+        // tail of an episode into the next one. An end-of-track sleep timer
+        // blocks starting a fade; one already blending is allowed to finish
+        // (it is already on the next track).
         val crossfadeBlocked = !crossfadeEnabled || bitPerfectEnabled ||
             autoMixCoordinator.get().isEnabled ||
+            (_state.value.sleepTimerMode == SleepTimerMode.END_OF_TRACK && outgoingPlayer == null) ||
             _state.value.current?.mediaType == MediaType.PODCAST_EPISODE
         if (crossfadeBlocked) {
             // finish a fade that was already running, otherwise isCrossfading

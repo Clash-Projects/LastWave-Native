@@ -47,21 +47,26 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.R
+import com.lastwave.app.playback.SleepTimerMode
 import kotlin.math.roundToInt
 
 @Composable
 fun DraggableSleepTimerOverlay(
     sleepTimerRemainingMs: Long?,
+    sleepTimerMode: SleepTimerMode = SleepTimerMode.OFF,
     onCycleTimer: () -> Unit,
     onCloseTimer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val endOfTrack = sleepTimerMode == SleepTimerMode.END_OF_TRACK
     AnimatedVisibility(
-        visible = sleepTimerRemainingMs != null,
+        visible = endOfTrack || sleepTimerRemainingMs != null,
         enter = fadeIn(tween(250)) + scaleIn(tween(250)),
         exit = fadeOut(tween(250)) + scaleOut(tween(250)),
         modifier = modifier.fillMaxSize(),
@@ -74,10 +79,10 @@ fun DraggableSleepTimerOverlay(
             val hours = (remainingMs / 3600000).toInt()
             val minutes = ((remainingMs % 3600000) / 60000).toInt()
             val seconds = ((remainingMs % 60000) / 1000).toInt()
-            val timeText = if (hours > 0) {
-                String.format("%d:%02d:%02d", hours, minutes, seconds)
-            } else {
-                String.format("%02d:%02d", minutes, seconds)
+            val timeText = when {
+                endOfTrack -> stringResource(R.string.menu_timer_end_of_track_short)
+                hours > 0 -> String.format("%d:%02d:%02d", hours, minutes, seconds)
+                else -> String.format("%02d:%02d", minutes, seconds)
             }
 
             // Circle dynamically scales with content length:
@@ -125,7 +130,11 @@ fun DraggableSleepTimerOverlay(
                     maxDurationMs = remainingMs
                 }
             }
-            val progressFraction = (remainingMs.toFloat() / maxDurationMs.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+            val progressFraction = if (endOfTrack) {
+                1f
+            } else {
+                (remainingMs.toFloat() / maxDurationMs.toFloat().coerceAtLeast(1f)).coerceIn(0f, 1f)
+            }
             val animatedProgress by animateFloatAsState(
                 targetValue = progressFraction,
                 animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing),
