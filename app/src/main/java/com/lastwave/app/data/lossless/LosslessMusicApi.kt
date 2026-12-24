@@ -84,6 +84,7 @@ private data class TidalCandidateItem(
     val audioQuality: String = "",
     val bitDepth: Int? = null,
     val directStreamUrl: String? = null,
+    val isExplicit: Boolean? = null,
 ) {
     fun isHiResFlagged(): Boolean =
         (bitDepth ?: 0) > 16 ||
@@ -505,6 +506,11 @@ class LosslessMusicApi @Inject constructor(
         private val ATMOS_VERSION_MARKER = Regex(
             """(?i)[\[(]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial|360(?:\s*reality\s*audio)?|sony\s+360|mpeg-?\s*h)\s*[\])]|\s*[-–—]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial)\s*$""",
         )
+        private val EXPLICIT_VERSION_MARKER = Regex("""(?i)\bexplicit(?:\s+version)?\b""")
+        private val CLEAN_VERSION_MARKER = Regex("""(?i)[\[(]\s*clean(?:\s+version)?\s*[\])]|\s*[-–—]\s*clean(?:\s+version)?\s*$""")
+        // Exceeds MATCH_SCORE_MARGIN so orderCandidates() won't float a clean hi-res
+        // edition ahead of the explicit master.
+        private const val EXPLICIT_MATCH_BONUS = 150
 
         fun extractCoreTitle(title: String): String {
             return title
@@ -1125,6 +1131,7 @@ class LosslessMusicApi @Inject constructor(
                     audioQuality = track.audioQuality,
                     bitDepth = track.bitDepth,
                     directStreamUrl = track.directStreamUrl,
+                    isExplicit = track.explicitFlag,
                 )
             }
             .mapNotNull { item ->
@@ -1672,7 +1679,26 @@ class LosslessMusicApi @Inject constructor(
         }
         durationDifference?.let { score += (maxDurationDifference - it) * 5 }
         if (softVersionOnly) score -= SOFT_VERSION_PENALTY
+
+        // Prefer explicit editions by default (and clean only when explicitly requested)
+        // without rejecting the other edition when it is the only one available.
+        val targetExplicit = explicitPreference(title, expectedAlbum.orEmpty(), flag = null)
+        val candidateExplicit = explicitPreference(item.title, item.albumTitle, item.isExplicit)
+        val wantClean = targetExplicit == false
+        if (candidateExplicit != null) {
+            score += if ((candidateExplicit == false) == wantClean) EXPLICIT_MATCH_BONUS else -EXPLICIT_MATCH_BONUS
+        }
         return score
+    }
+
+    private fun explicitPreference(title: String, album: String, flag: Boolean?): Boolean? {
+        if (flag != null) return flag
+        val text = "$title $album"
+        return when {
+            EXPLICIT_VERSION_MARKER.containsMatchIn(text) -> true
+            CLEAN_VERSION_MARKER.containsMatchIn(title) || CLEAN_VERSION_MARKER.containsMatchIn(album) -> false
+            else -> null
+        }
     }
 
     private fun extractLanguages(raw: String): Set<String> {
