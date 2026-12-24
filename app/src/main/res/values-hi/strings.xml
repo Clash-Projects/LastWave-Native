@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave प्लेयर</string>
     <string name="widget_description">सभी मीडिया ऐप्स के लिए कवर, गाने की जानकारी और प्लेबैक नियंत्रण</string>
-    <string name="widget_obsidian_name">LastWave ओब्सीडियन ग्लास</string>
-    <string name="widget_obsidian_description">पारभासी गहराई और क्रिस्टल रिम के साथ फ्रॉस्टेड ओब्सीडियन ग्लास प्लेयर</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave स्ट्रिप · 3×1–4×1</string>
     <string name="wave_widget_strip_description">लाइक, पिछला, प्ले, अगला और शफ़ल के साथ फ़ुल-कवर प्लेयर; 3×1 और 4×1 के बीच आकार बदलें</string>
@@ -121,6 +119,7 @@
     <string name="settings_dynamic_color_sub">वॉलपेपर के रंग इस्तेमाल करें</string>
     <string name="settings_dynamic_now_playing">डायनामिक नाउ प्लेइंग</string>
     <string name="settings_dynamic_now_playing_sub">प्लेयर आर्टवर्क से मिलाएँ</string>
+    <string name="settings_app_font">ऐप फ़ॉन्ट इस्तेमाल करें</string>
     <string name="settings_app_font_sub">पूरे ऐप में कस्टम लुक</string>
     <string name="settings_bold_font">बोल्ड फ़ॉन्ट का उपयोग करें</string>
     <string name="settings_bold_font_sub">बोल सहित सभी टेक्स्ट को मोटा बनाता है</string>
@@ -191,6 +190,7 @@
     <string name="settings_studio_clarity_on">क्रिस्टल-स्पष्ट खुली ध्वनि • हवादार विवरण • गहरा साफ़ पृथक्करण</string>
     <string name="settings_studio_clarity_off">मूल असंसाधित आउटपुट</string>
     <string name="settings_canvas_enabled">एनिमेटेड एल्बम कैनवास</string>
+    <string name="settings_canvas_enabled_sub">एप्पल म्यूजिक, टाइडल और नेटवर्क से मोशन आर्ट लूप स्ट्रीम करें</string>
     <string name="settings_canvas_full_bleed">पूर्ण स्क्रीन कलाकृति</string>
     <string name="settings_canvas_full_bleed_sub">स्थिर और एनिमेटेड ट्रैक के लिए पूर्ण स्क्रीन किनारे से किनारे तक कलाकृति</string>
     <string name="settings_canvas_gradient_blur">कैनवास पर ग्रेडिएंट ब्लर</string>
