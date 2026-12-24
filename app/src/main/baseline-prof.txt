@@ -21786,7 +21786,6 @@ Lcom/lastwave/app/util/ArtistHelper;
 Lcom/lastwave/app/util/FileExportHelper$Companion;
 Lcom/lastwave/app/util/FileExportHelper;
 Lcom/lastwave/app/widget/NowPlayingWidgetReceiver;
-Lcom/lastwave/app/widget/ObsidianGlassWidgetReceiver;
 Lcom/lastwave/app/widget/WidgetUpdater;
 Lcom/lastwave/app/widget/wave/WaveWidgetActionReceiver_GeneratedInjector;
 Lcom/lastwave/app/widget/wave/WaveWidgetHistoryEntryPoint;

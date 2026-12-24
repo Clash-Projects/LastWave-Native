@@ -134,11 +134,11 @@ object WidgetUpdater {
     }
 
     /**
-     * Pushes the single widget to every placed id. Optional overrides let a
-     * caller render a specific frame/progress without touching disk. Returns
+     * Pushes the single widget to every placed id. [eqFrame] lets a caller
+     * render a specific frame without touching disk. Returns
      * false when nothing is placed.
      */
-    private fun pushAll(context: Context, eqFrame: Int? = null, progressOverride: Float? = null): Boolean =
+    private fun pushAll(context: Context, eqFrame: Int? = null): Boolean =
         runCatching {
             val manager = AppWidgetManager.getInstance(context)
             val ids = manager.getAppWidgetIds(ComponentName(context, NowPlayingWidgetReceiver::class.java))
@@ -146,12 +146,7 @@ object WidgetUpdater {
                 val views = WidgetViews.build(context, appWidgetId, eqFrame, memoryArtBitmap)
                 runCatching { manager.updateAppWidget(appWidgetId, views) }
             }
-            val obsidianIds = manager.getAppWidgetIds(ComponentName(context, ObsidianGlassWidgetReceiver::class.java))
-            for (appWidgetId in obsidianIds) {
-                val views = ObsidianWidgetViews.build(context, appWidgetId, eqFrame, progressOverride, memoryArtBitmap)
-                runCatching { manager.updateAppWidget(appWidgetId, views) }
-            }
-            ids.isNotEmpty() || obsidianIds.isNotEmpty()
+            ids.isNotEmpty()
         }.onFailure { Log.w(TAG, "widget push failed", it) }.getOrDefault(false)
 
     /** Live position 0..1 off the MediaController, extrapolated while playing. */

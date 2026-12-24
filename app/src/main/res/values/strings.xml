@@ -3,18 +3,20 @@
     <string name="app_name" translatable="false">LastWave</string>
     <string name="widget_name">LastWave Player</string>
     <string name="widget_description">Artwork, track details and playback controls for every media app</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
-    <string name="widget_obsidian_description">Frosted obsidian glass player with translucent depth and crystal rim</string>
 
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover player with like, previous, play, next and shuffle; resize between 3×1 and 4×1</string>
     <string name="wave_widget_glass_name">LastWave Glass · 2×2</string>
-    <string name="wave_widget_glass_description">A fixed square glass player with cover colors, progress and playback controls</string>
+    <string name="wave_widget_glass_description">A glass player with cover colors, progress and playback controls</string>
     <string name="wave_widget_circular_name">LastWave Wave Circular · 2×2</string>
-    <string name="wave_widget_circular_description">A fixed circular cover with a wave ring and previous, play and next controls</string>
+    <string name="wave_widget_circular_description">A circular cover with a wave ring and previous, play and next controls</string>
     <string name="wave_widget_library_name">LastWave Library Grid</string>
     <string name="wave_widget_library_description">Now playing, four recent tracks and quick access; resize between 3×2 and 4×2</string>
+    <string name="wave_widget_lyrics_name">LastWave Karaoke</string>
+    <string name="wave_widget_lyrics_description">Lyrics that light up word by word beside the cover; tap them for the playback controls</string>
+    <string name="wave_widget_lyrics_preview_now">Every light is <font color="#80FFFFFF">singing now</font></string>
+    <string name="wave_widget_lyrics_preview_next">And the city hums along</string>
     <string name="wave_widget_recently_played">Recently played</string>
     <string name="wave_widget_coming_next">Coming next</string>
     <string name="wave_widget_no_up_next">Queue is empty</string>

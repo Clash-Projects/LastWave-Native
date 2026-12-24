@@ -52,7 +52,6 @@ import com.lastwave.app.playback.resolve.MetadataLog
 
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import com.lastwave.app.widget.WidgetUpdater
-import com.lastwave.app.widget.wave.WavePlaylistShortcut
 import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
@@ -199,7 +198,10 @@ internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack)
      * providers pick the version of the song by it, and without it some
      * return another cut (one with only half the song, for example).
      */
-internal suspend fun MusicPlaybackService.fetchSyncedLines(track: PlayableTrack): List<com.lastwave.app.data.lyrics.LyricLine>? {
+internal suspend fun MusicPlaybackService.fetchSyncedLines(
+    track: PlayableTrack,
+    wordByWord: Boolean = false,
+): List<com.lastwave.app.data.lyrics.LyricLine>? {
         val durationMs = withTimeoutOrNull(ORIGIN_OS_DURATION_WAIT_MS) {
             musicPlayer.state.first { state ->
                 state.current?.let(OriginOsMusicCard::trackKeyOf) == OriginOsMusicCard.trackKeyOf(track) &&
@@ -212,7 +214,7 @@ internal suspend fun MusicPlaybackService.fetchSyncedLines(track: PlayableTrack)
                 artist = track.artist,
                 album = track.album,
                 durationSeconds = durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() },
-                wordByWord = false,
+                wordByWord = wordByWord,
                 videoId = track.videoId,
                 localLrcPath = com.lastwave.app.data.generate.LocalAudioFormats
                     .importedPathOrNull(track.playbackUrl)
