@@ -3,6 +3,7 @@ package com.lastwave.app.widget.wave
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.text.Layout
 import android.text.SpannableString
 import android.text.Spanned
@@ -32,6 +33,11 @@ internal object WaveLyricViews {
     private const val FLIP_COST_MS = 2L
     private const val STILL_MS = 3_600_000
 
+    private const val PAGE_STEP_MS = 200L
+
+    /** Enough to reach the next redraw, which comes within 6 seconds. */
+    private const val PAGE_FRAMES = 35
+
     /** An update this soon after a line starts is the one that brings it in. */
     private const val ENTER_MS = 300L
     private const val WAITING = 0x80FFFFFF.toInt()
@@ -39,6 +45,12 @@ internal object WaveLyricViews {
 
     /** The biggest text size at which a line fits, or the smallest one and the rows that fit then. */
     class Fit(val sizeDp: Float, private val layout: StaticLayout, val rows: Int) {
+        /** How many screens of [rows] the whole line needs. */
+        val pages: Int = (layout.lineCount + rows - 1) / rows
+
+        fun pageStart(page: Int): Int =
+            layout.getLineStart((page * rows).coerceAtMost((layout.lineCount - rows).coerceAtLeast(0)))
+
         /** Where the visible part starts, so that the row with [char] shows. */
         fun startFor(char: Int): Int = layout.getLineStart(
             layout.getLineForOffset(char).coerceAtMost((layout.lineCount - rows).coerceAtLeast(0)),
@@ -59,7 +71,9 @@ internal object WaveLyricViews {
                 textSize = size * density
             }
             val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
-                .setIncludePad(false).setUseLineSpacingFromFallbacks(true).build()
+                .setIncludePad(false)
+                .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
+                .build()
             val wholeWords = (0 until layout.lineCount - 1).all { words.isBoundary(layout.getLineEnd(it)) }
             if (layout.height <= height && wholeWords) return Fit(size, layout, layout.lineCount)
             if (size <= LEAST_DP) {
@@ -80,7 +94,7 @@ internal object WaveLyricViews {
         val views = RemoteViews(context.packageName,
             if (entering) R.layout.widget_wave_lyric_line_enter else R.layout.widget_wave_lyric_line)
         views.setInt(R.id.wave_lyric_flipper, "setFlipInterval",
-            if (frames.size > 1) (FRAME_MS - FLIP_COST_MS).toInt() else STILL_MS)
+            if (frames.size > 1) (stepMs(line, fit) - FLIP_COST_MS).toInt() else STILL_MS)
         frames.forEach { text ->
             views.addView(R.id.wave_lyric_flipper, RemoteViews(context.packageName, R.layout.widget_wave_lyric_frame).apply {
                 setTextViewText(R.id.wave_lyric_frame, text)
@@ -91,11 +105,22 @@ internal object WaveLyricViews {
         return views
     }
 
+    /** With no words to follow, a line too long to show at once turns its pages while it lasts. */
+    private fun isPaged(line: WaveLyricLine, fit: Fit) = line.units.isEmpty() && fit.pages > 1
+
+    private fun stepMs(line: WaveLyricLine, fit: Fit) = if (isPaged(line, fit)) PAGE_STEP_MS else FRAME_MS
+
     private fun frames(line: WaveLyricLine, positionMs: Long, speed: Float, fit: Fit): List<CharSequence> {
-        val count = if (line.isMoving(positionMs)) (WaveLyricSheet.CHUNK_MS / FRAME_MS).toInt() + SPARE_FRAMES else 1
+        val paged = isPaged(line, fit)
+        val count = when {
+            paged -> PAGE_FRAMES
+            line.isMoving(positionMs) -> (WaveLyricSheet.CHUNK_MS / FRAME_MS).toInt() + SPARE_FRAMES
+            else -> 1
+        }
         val moments = List(count) { index ->
-            val at = positionMs + (index * FRAME_MS * speed).toLong()
-            fit.startFor(line.charAt(at)) to line.levelsAt(at)
+            val at = positionMs + (index * stepMs(line, fit) * speed).toLong()
+            val from = if (paged) fit.pageStart(line.pageAt(at, fit.pages)) else fit.startFor(line.charAt(at))
+            from to line.levelsAt(at)
         }
         // Nothing changes in a pause between two words, so there is nothing to play.
         val still = moments.all { it.first == moments[0].first && it.second.contentEquals(moments[0].second) }

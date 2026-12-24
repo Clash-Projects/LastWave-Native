@@ -43,5 +43,5 @@ internal fun colorOsPlayerLyrics(
     track: PlayableTrack,
     lyrics: Flow<OriginOsMusicCard.PlayerLyrics?> = OriginOsMusicCard.playerLyrics,
 ): Flow<String?> = lyrics
-    .filter { it?.trackKey == OriginOsMusicCard.trackKeyOf(track) }
+    .filter { it?.trackKey == OriginOsMusicCard.trackKeyOf(track) && it.lines.isNotEmpty() }
     .map { ColorOsLyrics.lrcOf(requireNotNull(it).lines) }

@@ -56,8 +56,11 @@ private suspend fun MusicPlaybackService.loadKaraoke(track: PlayableTrack, wordB
     if (WaveLyrics.song.value?.trackId != trackId) WaveLyrics.song.value = null
     var fromPlayer = false
     suspend fun show(lines: List<LyricLine>) {
-        val sheet = withContext(Dispatchers.Default) { WaveLyricSheet.of(lines) } ?: return
-        WaveLyrics.song.value = WaveLyrics.Song(trackId, sheet)
+        val sheet = withContext(Dispatchers.Default) { WaveLyricSheet.of(lines) }
+        val wasShowing = WaveLyrics.song.value != null
+        WaveLyrics.song.value = sheet?.let { WaveLyrics.Song(trackId, it) }
+        // Nothing else redraws the widget soon, so the launcher would go on playing the old line.
+        if (sheet == null && wasShowing) WaveWidgetUpdater.requestRefresh(applicationContext)
     }
     launch {
         if (OriginOsMusicCard.playerLyrics.value?.trackKey == key) return@launch

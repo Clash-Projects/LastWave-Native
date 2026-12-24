@@ -217,6 +217,35 @@ class WaveWidgetRenderTest {
     }
 
     @Test
+    fun karaoke_longLineWithoutWordTimesTurnsItsPages() {
+        val text = (1..60).joinToString(" ") { "word$it" }
+        sing(LyricLine(74_000, 3_000, text), at = 74_000)
+
+        val pages = flipper().let { flipper -> (0 until flipper.childCount).map { (flipper.getChildAt(it) as TextView).text.toString() } }
+
+        assertThat(pages.first()).startsWith("word1 ")
+        // Two frames before the line ends, 200 ms each.
+        assertThat(pages[13]).endsWith("word60")
+        assertThat(pages[13]).doesNotContain("word1 ")
+    }
+
+    @Test
+    fun karaoke_keepsTheTextOffTheCoverOnRightToLeftPhones() {
+        val size = SizeF(300f, 130f)
+        val view = WaveWidgetViews.buildSize(context, 7, WaveWidgetKind.LYRICS, playing, art(Color.RED, Color.BLUE), size)
+            .apply(context, FrameLayout(context))
+        view.layoutDirection = View.LAYOUT_DIRECTION_RTL
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec((size.width * density).toInt(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec((size.height * density).toInt(), View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+
+        assertThat(view.findViewById<View>(R.id.wave_lyric_cover).left).isEqualTo(0)
+        assertThat(view.findViewById<View>(R.id.wave_lyric_side).left).isGreaterThan((100 * density).toInt())
+    }
+
+    @Test
     fun karaoke_oneUpdateStaysFarBelowWhatAndroidCanDeliver() {
         val parcel = Parcel.obtain()
         try {
