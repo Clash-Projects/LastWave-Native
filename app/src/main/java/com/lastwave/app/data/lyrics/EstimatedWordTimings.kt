@@ -49,11 +49,13 @@ object EstimatedWordTimings {
         return line.timeMs + 4_500L
     }
 
+    private val WHITESPACE = Regex("""[\s\u00A0\u3000]+""")
+
     private fun tokenize(text: String): List<String> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return emptyList()
-        if (trimmed.contains(' ') || trimmed.contains('\u00A0') || trimmed.contains('\u3000')) {
-            return trimmed.split(Regex("""[\s\u00A0\u3000]+""")).filter { it.isNotEmpty() }
+        if (WHITESPACE.containsMatchIn(trimmed)) {
+            return trimmed.split(WHITESPACE).filter { it.isNotEmpty() }
         }
         // Spaceless scripts (CJK/Thai/Lao/Khmer/Myanmar): one token per code point.
         if (trimmed.any(::isSpaceless)) {

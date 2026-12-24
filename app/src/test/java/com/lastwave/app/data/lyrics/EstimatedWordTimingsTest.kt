@@ -118,6 +118,15 @@ class EstimatedWordTimingsTest {
     }
 
     @Test
+    fun tabSeparatedWordsAreSplit() {
+        val lines = listOf(line(0L, 2_000L, "Hello\tworld"))
+        val estimated = EstimatedWordTimings.estimateWordTimings(lines)
+
+        assertThat(estimated[0].syllables.map { it.text }).containsExactly("Hello", "world").inOrder()
+        assertThat(estimated[0].syllables.last().timeMs + estimated[0].syllables.last().durationMs).isEqualTo(2_000L)
+    }
+
+    @Test
     fun estimateIsIdempotent() {
         val lines = listOf(line(0L, 2_000L, "Alpha beta gamma"))
         val once = EstimatedWordTimings.estimateWordTimings(lines)

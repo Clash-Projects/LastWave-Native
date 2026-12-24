@@ -461,6 +461,13 @@ class PlayerViewModel @Inject constructor(
     private var lyricsPrefetchJob: Job? = null
     private var spotLyricsOverride: Pair<com.lastwave.app.data.local.LyricsProvider?, Set<com.lastwave.app.data.local.LyricsProvider>> = Pair(null, emptySet())
 
+    // Last provider result, kept so a display-only toggle (estimated word-by-word)
+    // can re-render the lyrics without running the provider lookup again: line-synced
+    // results are not cached by LyricsRepository while wordByWord is on.
+    private var lastLyricsResult: LyricsResult.Success? = null
+    private var lastLyricsResultTrackKey: String? = null
+    private var lastLyricsResultWordByWord: Boolean? = null
+
     private val _canvasState = MutableStateFlow<com.lastwave.app.data.canvas.CanvasArtwork?>(null)
     val canvasState = _canvasState.asStateFlow()
     private var currentCanvasTrackKey: String? = null
@@ -504,17 +511,34 @@ class PlayerViewModel @Inject constructor(
                 }
                 val key = songKey?.let { "$it|$mode" }
                 if (key != currentTrackLyricsKey) {
-                    // The mode suffix ensures toggling re-publishes from cache without Loading flash.
                     val songChanged = songKey != currentTrackLyricsKey?.substringBeforeLast('|')
                     currentTrackLyricsKey = key
-                    spotLyricsOverride = Pair(null, emptySet())
-                    probeLyricsJob?.cancel()
-                    _lyricsProviderStatuses.value = emptyMap()
+                    if (songChanged) {
+                        spotLyricsOverride = Pair(null, emptySet())
+                        probeLyricsJob?.cancel()
+                        _lyricsProviderStatuses.value = emptyMap()
+                        lastLyricsResult = null
+                        lastLyricsResultTrackKey = null
+                        lastLyricsResultWordByWord = null
+                    }
                     if (track != null) {
-                        // The fetch waits for audio plus a settle delay (up to ~11 s); the old
-                        // song's lines must not stay up meanwhile, where a tap seeks the new song.
-                        if (songChanged) _lyricsState.value = LyricsUiState.Loading
-                        loadLyrics(track, forceRefresh = false, wordByWord = wordByWord, estimatedWordByWord = estimatedWordByWord)
+                        val cachedResult = lastLyricsResult
+                        if (cachedResult != null && !songChanged &&
+                            lastLyricsResultTrackKey == songKey &&
+                            lastLyricsResultWordByWord == wordByWord &&
+                            lyricsJob?.isActive != true
+                        ) {
+                            // Only the estimated-word-by-word display mode changed: re-render the
+                            // result already in memory instead of running the provider lookup again.
+                            lyricsJob = viewModelScope.launch {
+                                publishLyrics(cachedResult, wanted = track, estimateWordByWord = wordByWord && estimatedWordByWord)
+                            }
+                        } else {
+                            // The fetch waits for audio plus a settle delay (up to ~11 s); the old
+                            // song's lines must not stay up meanwhile, where a tap seeks the new song.
+                            if (songChanged) _lyricsState.value = LyricsUiState.Loading
+                            loadLyrics(track, forceRefresh = false, wordByWord = wordByWord, estimatedWordByWord = estimatedWordByWord)
+                        }
                     } else {
                         lyricsJob?.cancel()
                         _lyricsState.value = LyricsUiState.Idle
@@ -743,6 +767,11 @@ class PlayerViewModel @Inject constructor(
                     LyricsResult.Error(error.message ?: "Couldn't load lyrics")
                 }
                 coroutineContext.ensureActive()
+                if (result is LyricsResult.Success) {
+                    lastLyricsResult = result
+                    lastLyricsResultTrackKey = lyricsTrackKey(track)
+                    lastLyricsResultWordByWord = effectiveWordByWord
+                }
                 if (result is LyricsResult.Success || _lyricsState.value !is LyricsUiState.Success) {
                     publishLyrics(result, wanted = track, estimateWordByWord = estimateWordByWord)
                 }
