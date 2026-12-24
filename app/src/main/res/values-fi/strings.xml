@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Soitin</string>
     <string name="widget_description">Artwork, kappaleiden yksityiskohdat ja toistoasetukset jokaiselle mediasovellukselle</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Lasi</string>
-    <string name="widget_obsidian_description">Frosted obsidian lasinsoitin läpikuultava syvyys ja kristalli vanteen</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave-kaistan · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Täysikansikokoinen soitin, jolla on samankaltainen kuin edellinen, pelaa, seuraava ja sekoitus; koon koon koon muuttaminen 3×1 ja 4×1 välillä</string>
