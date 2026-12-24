@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Spiller</string>
     <string name="widget_description">Artwork, spore detaljer og avspillingskontroller for alle medieapper</string>
-    <string name="widget_obsidian_name">LastWave Obsidian glass</string>
-    <string name="widget_obsidian_description">Frostet obsidiansk glasspiller med gjennomskinnelig dybde og krystall rim</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-dekkspiller med lik, skueavspilling, neste og skift; endre størrelse mellom 3×1 og 4×1</string>

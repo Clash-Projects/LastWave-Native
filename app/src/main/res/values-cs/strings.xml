@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Přehrávač s trvalou vlnou</string>
     <string name="widget_description">Umělecká práce, detaily trasy a ovládací prvky přehrávání pro každou aplikaci pro média</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
-    <string name="widget_obsidian_description">Ostrovaný obsidiánský skleněný přehrávač s průsvitnou hloubkou a krystalovým ráfkem</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Celoobalový přehrávač s podobnými předchozími, hrát, dál a náhodnými; změnit velikost mezi 3×1 a 4×1</string>

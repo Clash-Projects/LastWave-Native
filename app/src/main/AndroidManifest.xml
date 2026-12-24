@@ -343,7 +343,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Four widget designs; strip and library resize horizontally. -->
+        <!-- The Wave widget designs; each info file holds its resize rules. -->
         <receiver
             android:name=".widget.wave.WaveStripWidgetProvider"
             android:exported="false"
@@ -391,6 +391,31 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/wave_library_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".widget.wave.WaveLyricsWidgetProvider"
+            android:exported="false"
+            android:label="@string/wave_widget_lyrics_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/wave_lyrics_widget_info" />
+        </receiver>
+
+        <!-- Exported because some launchers start a widget's settings screen directly. -->
+        <activity
+            android:name=".widget.wave.WaveLibraryShortcutActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/wave_widget_playlist_shortcut"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
 
         <receiver
             android:name=".widget.wave.WaveWidgetActionReceiver"

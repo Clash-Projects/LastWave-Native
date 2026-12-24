@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave प्लेयर</string>
     <string name="widget_description">सभी मीडिया ऐप्स के लिए कवर, गाने की जानकारी और प्लेबैक नियंत्रण</string>
-    <string name="widget_obsidian_name">LastWave ओब्सीडियन ग्लास</string>
-    <string name="widget_obsidian_description">पारभासी गहराई और क्रिस्टल रिम के साथ फ्रॉस्टेड ओब्सीडियन ग्लास प्लेयर</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave स्ट्रिप · 3×1–4×1</string>
     <string name="wave_widget_strip_description">लाइक, पिछला, प्ले, अगला और शफ़ल के साथ फ़ुल-कवर प्लेयर; 3×1 और 4×1 के बीच आकार बदलें</string>
