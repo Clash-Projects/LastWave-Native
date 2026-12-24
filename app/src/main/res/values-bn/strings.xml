@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">লাস্টওয়েভ প্লেয়ার</string>
     <string name="widget_description">আর্টওয়ার্ক, ট্র্যাক বিবরণ এবং প্রতিটি মিডিয়া অ্যাপের জন্য প্লেব্যাক নিয়ন্ত্রণ</string>
-    <string name="widget_obsidian_name">লাস্টওয়েভ অবসিডিয়ান গ্লাস</string>
-    <string name="widget_obsidian_description">স্বচ্ছ গভীরতা এবং ক্রিস্টাল রিম সহ ফ্রস্টেড অবসিডিয়ান গ্লাস প্লেয়ার</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">লাস্টওয়েভ স্ট্রিপ · 3×1–4×1</string>
     <string name="wave_widget_strip_description">লাইক, আগের, প্লে, নেক্সট এবং শাফেল সহ ফুল-কভার প্লেয়ার; 3×1 এবং 4×1 এর মধ্যে আকার পরিবর্তন করুন</string>
@@ -124,6 +122,7 @@
     <string name="settings_dynamic_color_sub">আপনার ওয়ালপেপারের রং ব্যবহার করুন</string>
     <string name="settings_dynamic_now_playing">ডাইনামিক এখন চলছে</string>
     <string name="settings_dynamic_now_playing_sub">ম্যাচ প্লেয়ার আর্টওয়ার্ক</string>
+    <string name="settings_app_font">অ্যাপ্লিকেশন ফন্ট ব্যবহার করুন</string>
     <string name="settings_app_font_sub">পুরো অ্যাপ জুড়ে একটি কাস্টম চেহারা</string>
     <string name="settings_bold_font">বোল্ড ফন্ট ব্যবহার করুন</string>
     <string name="settings_bold_font_sub">সমস্ত পাঠ্যকে আরও ঘন করে তোলে, গানের কথা অন্তর্ভুক্ত</string>
@@ -195,6 +194,7 @@
     <string name="settings_studio_clarity_on">স্ফটিক-স্বচ্ছ খোলা শব্দ • বায়বীয় বিবরণ • গভীর পরিষ্কার বিচ্ছেদ</string>
     <string name="settings_studio_clarity_off">আসল আকৃতিবিহীন আউটপুট</string>
     <string name="settings_canvas_enabled">অ্যানিমেটেড অ্যালবাম ক্যানভাস</string>
+    <string name="settings_canvas_enabled_sub">অ্যাপল মিউজিক, টাইডাল এবং সম্প্রদায় থেকে স্ট্রিম মোশন আর্টওয়ার্ক লুপ</string>
     <string name="settings_canvas_full_bleed">ফুল স্ক্রীন আর্টওয়ার্ক</string>
     <string name="settings_canvas_full_bleed_sub">স্ট্যাটিক এবং অ্যানিমেটেড ট্র্যাকের জন্য পূর্ণ স্ক্রীন এজ-টু-এজ আর্টওয়ার্ক</string>
     <string name="settings_canvas_gradient_blur">ক্যানভাসে গ্রেডিয়েন্ট ব্লার</string>
