@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Плеер</string>
     <string name="widget_description">Обложка, информация о треке и управление воспроизведением для всех медиаприложений</string>
-    <string name="widget_obsidian_name">LastWave Обсидиановое стекло</string>
-    <string name="widget_obsidian_description">Плеер из матового обсидианового стекла с полупрозрачной глубиной и хрустальной оправой.</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Последняя волна · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Полноценный проигрыватель со схожим, предыдущим, играющим, следующим, перемешиванием; размер от 3×1 до 4×1</string>
