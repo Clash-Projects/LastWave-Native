@@ -700,6 +700,8 @@
     <string name="menu_custom_timer">Custom Timer</string>
     <string name="menu_timer_off">Off</string>
     <string name="menu_timer_minutes">%1$d minutes</string>
+    <string name="menu_timer_end_of_track">End of track</string>
+    <string name="menu_timer_end_of_track_short">End</string>
     <string name="menu_add_queue">Add to queue</string>
     <string name="menu_open_lastfm">Open in Last.fm</string>
     <string name="menu_copy_link">Copy link</string>

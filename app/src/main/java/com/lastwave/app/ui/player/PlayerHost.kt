@@ -271,6 +271,7 @@ import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.hasActiveSleepTimer
 import com.lastwave.app.playback.PlaybackChromeState
 import com.lastwave.app.playback.formatSampleRateKHz
 import com.lastwave.app.playback.withoutProgress
@@ -700,9 +701,10 @@ fun PlayerHost(
             }
 
             // Sleep Timer Overlay Button (shown whenever timer is active, regardless of mini-player or button mode)
-            if (!expanded && playbackState.sleepTimerRemainingMs != null) {
+            if (!expanded && playbackState.hasActiveSleepTimer) {
                 DraggableSleepTimerOverlay(
                     sleepTimerRemainingMs = playbackState.sleepTimerRemainingMs,
+                    sleepTimerMode = playbackState.sleepTimerMode,
                     onCycleTimer = { viewModel.player.cycleSleepTimer() },
                     onCloseTimer = { viewModel.player.setSleepTimerMinutes(0) },
                 )
