@@ -119,6 +119,7 @@ import androidx.lifecycle.viewModelScope
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.SleepTimer
 import com.lastwave.app.ui.navigation.ArtistAlbumNavigator
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.LocalAddToPlaylist
@@ -412,7 +413,7 @@ fun TrackContextMenuSheet(
             )
         }
 
-        val timerOptions = listOf(0, 15, 30, 60)
+        val timerOptions = SleepTimer.MINUTES.toList() + SleepTimer.END_OF_TRACK
         ExpressiveModalSheet(
             title = stringResource(R.string.menu_sleep_timer),
             icon = Icons.Rounded.Timer,
@@ -437,14 +438,19 @@ fun TrackContextMenuSheet(
                     ExpressiveSegmentedOptionRow(
                         selected = false,
                         position = groupPositionFor(index, timerOptions.size),
-                        title = if (minutes == 0) {
-                            stringResource(R.string.menu_timer_off)
-                        } else {
-                            stringResource(R.string.menu_timer_minutes, minutes)
+                        title = when (minutes) {
+                            SleepTimer.END_OF_TRACK ->
+                                stringResource(R.string.menu_timer_end_of_track)
+                            0 -> stringResource(R.string.menu_timer_off)
+                            else -> stringResource(R.string.menu_timer_minutes, minutes)
                         },
                         showSelectionIndicator = false,
                         onClick = {
-                            musicPlayer.setSleepTimerMinutes(minutes)
+                            if (minutes == SleepTimer.END_OF_TRACK) {
+                                musicPlayer.setSleepTimerEndOfTrack()
+                            } else {
+                                musicPlayer.setSleepTimerMinutes(minutes)
+                            }
                             showTimerDialog = false
                             onDismiss()
                         },

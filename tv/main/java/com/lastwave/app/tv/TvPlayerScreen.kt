@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.SleepTimerMode
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.PlayerViewModel
@@ -130,11 +131,25 @@ private fun TvPlayerMore(
         if (preferences.musicVideoEnabled) item { TvButton("Music video", { open(TvPlayerPanelDialog.VIDEO) }, wide, Icons.Rounded.MusicVideo) }
         item { TvButton("Automix", { onDismiss(); onNavigate("tv_automix") }, wide, Icons.Rounded.GraphicEq) }
         item { TvButton("Audio settings", { onDismiss(); onNavigate("tv_audio_settings") }, wide, Icons.Rounded.Tune) }
-        item { TvButton(state.sleepTimerRemainingMs?.let { "Sleep in ${tvTime(it)}" } ?: "Sleep timer: Off", {
-            pick = "Sleep timer" to listOf(0, 15, 30, 45, 60, 90).map { minutes ->
-                TvOption(if (minutes == 0) "Off" else "$minutes minutes", minutes == 0 && state.sleepTimerRemainingMs == null) { player.setSleepTimerMinutes(minutes) }
-            }
-        }, wide, Icons.Rounded.Bedtime) }
+        item { TvButton(
+            when {
+                state.sleepTimerMode == SleepTimerMode.END_OF_TRACK -> "Sleep at end of track"
+                state.sleepTimerRemainingMs != null -> "Sleep in ${tvTime(state.sleepTimerRemainingMs ?: 0L)}"
+                else -> "Sleep timer: Off"
+            },
+            {
+                pick = "Sleep timer" to listOf(0, 15, 30, 45, 60, 90).map { minutes ->
+                    TvOption(
+                        if (minutes == 0) "Off" else "$minutes minutes",
+                        minutes == 0 && state.sleepTimerMode == SleepTimerMode.OFF && state.sleepTimerRemainingMs == null,
+                    ) { player.setSleepTimerMinutes(minutes) }
+                } + TvOption("End of track", state.sleepTimerMode == SleepTimerMode.END_OF_TRACK) {
+                    player.setSleepTimerEndOfTrack()
+                }
+            },
+            wide,
+            Icons.Rounded.Bedtime,
+        ) }
         item { TvSliderRow("Volume", state.appVolume, 0f..1f, 0.05f, "${(state.appVolume * 100).roundToInt()}%", onChange = player::setAppVolume) }
         item { TvButton("Speed: ${state.speed}×", {
             pick = "Speed" to listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { TvOption("$it×", it == state.speed) { player.setSpeed(it) } }
