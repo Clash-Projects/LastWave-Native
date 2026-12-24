@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Odtwarzacz LastWave</string>
     <string name="widget_description">Praca, szczegóły śladu i kontrola odtwarzania dla każdej aplikacji multimedialnej</string>
-    <string name="widget_obsidian_name">Szkło Obsydianu LastWave</string>
-    <string name="widget_obsidian_description">Zamarznięty obsydianowy gracz ze szkła o przezroczystej głębokości i kryształowej obręczy</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Pasek LastWave · 3×1-4×1</string>
     <string name="wave_widget_strip_description">Pełna okładka odtwarzacza z podobnymi, poprzednimi, odtwarzanymi, następnymi i przetasowanymi; rozmiar między 3 × 1 a 4 × 1</string>
