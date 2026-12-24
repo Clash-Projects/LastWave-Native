@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Oynatıcı</string>
     <string name="widget_description">Tüm medya uygulamaları için kapak, parça bilgisi ve oynatma kontrolleri</string>
-    <string name="widget_obsidian_name">LastWave Obsidiyen Cam</string>
-    <string name="widget_obsidian_description">Yarı saydam derinlikli ve kristal çerçeveli buzlu obsidyen cam oynatıcı</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Şerit · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Beğen, önceki, oynat, sonraki ve karıştır düğmeli tam kapaklı oynatıcı; 3×1 ile 4×1 arasında boyutlandırın</string>
