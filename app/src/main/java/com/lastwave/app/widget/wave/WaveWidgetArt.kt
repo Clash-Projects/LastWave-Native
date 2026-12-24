@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.drawable.BitmapDrawable
+import android.os.SystemClock
 import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
 import coil.imageLoader
@@ -46,6 +47,11 @@ object WaveWidgetArt {
         }
     }
 
+    private const val RETRY_MS = 30_000L
+
+    @Volatile
+    private var lastFailure: Pair<String, Long>? = null
+
     suspend fun resolve(
         context: Context,
         trackId: String,
@@ -60,8 +66,15 @@ object WaveWidgetArt {
             }
         }
         synchronized(cache) { cache[key] }?.let { return@withContext it }
-        val source = loadSource(context, artworkUri, artworkPath, bitmap, ART_SIZE)
-            ?: return@withContext Result(null, null, null)
+        // Karaoke asks every second; without the pause a missing cover would be fetched each time.
+        val failure = lastFailure
+        if (failure != null && failure.first == key && SystemClock.elapsedRealtime() - failure.second < RETRY_MS) {
+            return@withContext Result(null, null, null)
+        }
+        val source = loadSource(context, artworkUri, artworkPath, bitmap, ART_SIZE) ?: run {
+            lastFailure = key to SystemClock.elapsedRealtime()
+            return@withContext Result(null, null, null)
+        }
         val square = squareSource(source, ART_SIZE)
             ?: return@withContext Result(null, null, null)
         val paletteBitmap = Bitmap.createScaledBitmap(square, PALETTE_SIZE, PALETTE_SIZE, true)

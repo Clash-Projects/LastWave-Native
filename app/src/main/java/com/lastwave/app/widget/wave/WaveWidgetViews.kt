@@ -349,7 +349,7 @@ object WaveWidgetViews {
                 listOf(state.title, state.artist).filter(String::isNotBlank).joinToString(" · "))
             views.setTextViewText(R.id.wave_lyric_next, next?.text.orEmpty())
             val songSize = minOf(11f * context.resources.configuration.fontScale, 15f)
-            val nextSize = minOf(13f * context.resources.configuration.fontScale, 18f)
+            val nextSize = minOf(13f * context.resources.configuration.fontScale, 18f, height * 0.2f)
             views.setTextViewTextSize(R.id.wave_lyric_song, TypedValue.COMPLEX_UNIT_DIP, songSize)
             views.setTextViewTextSize(R.id.wave_lyric_next, TypedValue.COMPLEX_UNIT_DIP, nextSize)
             // A line of text is about 1.3 times its size, plus the 4dp gap in the layout.
