@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Програвач LastWave</string>
     <string name="widget_description">Деталі обкладинки, відстежування та керування відтворенням для кожної програми мультимедіа</string>
-    <string name="widget_obsidian_name">Плодове скло</string>
-    <string name="widget_obsidian_description">Гравець замороженого обсидіану склом з картонною глибиною і кришталевою дискою</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Останнім хвилевим ударним розривом · 3×1 - 4×1</string>
     <string name="wave_widget_strip_description">Повнокрилий гравець з подібним чином, відтворення, наступний і змішаний; зміна розміру між 3×1 і 4×1</string>

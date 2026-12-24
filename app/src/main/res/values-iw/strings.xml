@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">נגן LastWave</string>
     <string name="widget_description">עטיפת אלבום, פרטי רצועה ופקדי ניגון עבור כל אפליקציית מדיה</string>
-    <string name="widget_obsidian_name">LastWave זכוכית אובסידיאן</string>
-    <string name="widget_obsidian_description">נגן זכוכית אובסידיאן חלבית עם עומק שקוף למחצה ומסגרת קריסטלית</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave רצועה · 3×1–4×1</string>
     <string name="wave_widget_strip_description">נגן עם עטיפה מלאה וכפתורי לייק, הקודם, ניגון, הבא וערבוב; ניתן לשנות גודל בין 3×1 ל-4×1</string>

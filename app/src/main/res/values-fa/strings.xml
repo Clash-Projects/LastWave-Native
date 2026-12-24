@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">پخش‌کننده LastWave</string>
     <string name="widget_description">تصویر جلد، جزئیات قطعه و کنترل‌های پخش برای هر برنامه رسانه</string>
-    <string name="widget_obsidian_name">شیشه ابسیدین LastWave</string>
-    <string name="widget_obsidian_description">پخش‌کننده شیشه‌ای ابسیدین مات با عمق نیمه‌شفاف و حاشیه کریستالی</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">نوار LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">پخش‌کننده تمام‌جلد با دکمه‌های پسندیدن، قبلی، پخش، بعدی و پخش تصادفی؛ تغییر اندازه بین 3×1 و 4×1</string>

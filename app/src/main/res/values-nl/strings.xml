@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Speler</string>
     <string name="widget_description">Artwork, track details en afspeel besturingselementen voor elke media app</string>
-    <string name="widget_obsidian_name">LastWave Obsidiaan Glas</string>
-    <string name="widget_obsidian_description">Bevroren obsidiaan glazen speler met doorschijnende diepte en kristallen rim</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Volgdekspeler met zoals vroeger, afspelen, volgende en shuffle; verklein grootte tussen 3x1 en 4×1</string>

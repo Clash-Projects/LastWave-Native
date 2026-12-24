@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Lecteur LastWave</string>
     <string name="widget_description">Pochette, détails du morceau et contrôles de lecture pour toutes les apps média</string>
-    <string name="widget_obsidian_name">LastWave Verre d\'obsidienne</string>
-    <string name="widget_obsidian_description">Lecteur en verre d\'obsidienne givré avec profondeur translucide et bord en cristal</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Bande de LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Redimensionnement entre 3×1 et 4×1</string>
