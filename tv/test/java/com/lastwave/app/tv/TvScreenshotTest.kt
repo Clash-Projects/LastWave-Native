@@ -427,6 +427,16 @@ class TvScreenshotTest {
         }
     }
 
+    @Test fun addonsFromPhone() {
+        var shown by androidx.compose.runtime.mutableStateOf(false)
+        page(null) {
+            TvButton("Page", { shown = true })
+            if (shown) TvPhoneAddonsDialog({ shown = false }, collect = { null }) {}
+        }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        save("47-addons-from-phone")
+    }
+
     @Test fun loading() {
         page("26-loading-home") { TvLoading("Loading music", TvLoadingShape.SHELVES) }
         page("27-loading-album") { TvLoading("Loading album", TvLoadingShape.DETAIL) }

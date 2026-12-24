@@ -325,6 +325,7 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
     // The addon whose address is being typed; blank for a new one.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     var url by rememberSaveable { mutableStateOf("") }
+    var phone by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var ask by remember { mutableStateOf<TvAsk?>(null) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.install(uri) }
@@ -335,6 +336,7 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
         item("title") { TvHeading("Addons") }
         item("about") { Text("Addons give LastWave more places to find songs.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item("busy") { if (busy) TvWorkLine("Working…") }
+        item("phone") { TvPreferenceRow(tvLink("Add from your phone", hint = "Scan a QR code and paste all your addons at once.") { if (!busy) phone = true }) }
         item("add") { TvPreferenceRow(tvLink("Add an addon by its address") { if (!busy) { url = ""; editing = "" } }) }
         item("install") {
             TvPreferenceRow(tvLink("Install an addon from a file") {
@@ -385,6 +387,7 @@ internal fun TvModulesScreen(@Suppress("UNUSED_PARAMETER") onNavigate: (String) 
             item { Text("Version ${manifest.version} · ${manifest.author}\n\n${manifest.description}", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodyMedium) }
         }
     }
+    if (phone) TvPhoneAddonsDialog({ phone = false }) { phone = false; viewModel.saveAddons(it) }
     editing?.let { id ->
         val save = {
             if (url.isNotBlank() && !busy) {
