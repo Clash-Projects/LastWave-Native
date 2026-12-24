@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import com.lastwave.app.data.addon.AddonClient
@@ -132,9 +134,11 @@ class ModulesViewModel @Inject constructor(
                 // The list exists nowhere else by now, so leaving the page must not drop it.
                 withContext(NonCancellable) {
                     losslessMusicApi.invalidateCredentialsCache()
+                    // Every addon gets its own HTTP client, too much at once for a small TV.
+                    val gate = Semaphore(4)
                     val contacted = urls.map { url ->
                         async {
-                            url to runCatching { contactAddon(url) }
+                            url to runCatching { gate.withPermit { contactAddon(url) } }
                                 .getOrElse { "HTTP Addon" to AddonHealth.Unreachable(it.message ?: "No answer") }
                         }
                     }.awaitAll()

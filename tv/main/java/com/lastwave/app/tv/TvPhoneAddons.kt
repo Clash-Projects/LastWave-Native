@@ -35,8 +35,11 @@ import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 private const val SITE = "https://tvaddons.clashgram.org"
 private const val IV_BYTES = 12
@@ -58,20 +61,28 @@ internal class TvPhoneLink(private val id: String = secret(16), private val key:
         cipher.doFinal(sealed, IV_BYTES, sealed.size - IV_BYTES).decodeToString().lines().filter(String::isNotBlank)
     }.getOrNull()
 
-    /** What the phone has sent, or null while there is nothing yet. */
+    /** What the phone has sent, or null while there is nothing yet. It stays on the server until [finish]. */
     fun collect(): List<String>? {
-        val request = Request.Builder().url("$SITE/api/$id")
-        val sealed = http.newCall(request.build()).execute().use { response ->
+        val sealed = http.newCall(request().build()).execute().use { response ->
             when (response.code) {
                 200 -> response.body?.bytes()
                 204 -> null
                 else -> throw IOException("HTTP ${response.code}")
             }
         } ?: return null
-        // The page on the phone waits for this to tell that the TV has the list.
-        http.newCall(request.delete().build()).execute().close()
-        return open(sealed)
+        // A list this code cannot open would block the next one.
+        return open(sealed) ?: run { finish(); null }
     }
+
+    /** Deletes the list from the server, which tells the page on the phone that the TV has it. Outlives the panel. */
+    fun finish() = http.newCall(request().delete().build()).enqueue(object : Callback {
+        override fun onResponse(call: Call, response: Response) = response.close()
+
+        // The server drops the list by itself after ten minutes.
+        override fun onFailure(call: Call, e: IOException) = Unit
+    })
+
+    private fun request() = Request.Builder().url("$SITE/api/$id")
 }
 
 @Composable
@@ -96,7 +107,12 @@ internal fun TvPhoneAddonsDialog(
                     offline = true
                     null
                 }
-                if (!addons.isNullOrEmpty()) return@repeatOnLifecycle received(addons)
+                if (!addons.isNullOrEmpty()) {
+                    // Only once the list is being saved: a TV sent to the background before this asks for it again.
+                    received(addons)
+                    link.finish()
+                    return@repeatOnLifecycle
+                }
                 delay(2_500)
             }
             expired = true
