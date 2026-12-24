@@ -998,6 +998,7 @@ class SettingsViewModel @Inject constructor(
         }
 
     fun setWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update word-by-word lyrics") { settingsPreferences.setWordByWordLyrics(enabled) }
+    fun setEstimatedWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update estimated word-by-word lyrics") { settingsPreferences.setEstimatedWordByWordLyrics(enabled) }
     fun setContributeLyrics(enabled: Boolean) = launchSettingsAction("update contribute lyrics") { settingsPreferences.setContributeLyrics(enabled) }
     fun setLyricsProvider(provider: com.lastwave.app.data.local.LyricsProvider) = launchSettingsAction("update lyrics provider") { settingsPreferences.setLyricsProvider(provider) }
     fun setLyricsOffsetMs(offsetMs: Long) = launchSettingsAction("update lyrics sync offset") {
