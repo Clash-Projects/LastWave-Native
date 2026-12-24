@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">مشغّل LastWave</string>
     <string name="widget_description">الغلاف وتفاصيل المقطوعة وعناصر التحكم بالتشغيل لجميع تطبيقات الوسائط</string>
-    <string name="widget_obsidian_name">LastWave زجاج السج</string>
-    <string name="widget_obsidian_description">مشغل زجاج سبج بلوري بعمق شفاف وحافة كريستالية</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">شريط لاست ويڤ · 3×1–4×1</string>
     <string name="wave_widget_strip_description">مشغل بغلاف كامل مع الإعجاب والسابق والتشغيل والتالي والتشغيل العشوائي; يمكن تغيير حجمه بين 3×1 و 4×1</string>
