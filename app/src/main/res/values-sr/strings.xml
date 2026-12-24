@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave плејер</string>
     <string name="widget_description">Омот албума, детаљи нумере и контроле репродукције за сваку медијску апликацију</string>
-    <string name="widget_obsidian_name">LastWave опсидијанско стакло</string>
-    <string name="widget_obsidian_description">Плејер од матираног опсидијанског стакла са прозирном дубином и кристалном ивицом</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave трака · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Плејер преко целог омота са дугмадима за свиђање, претходну, репродукцију, следећу и насумично; промена величине између 3×1 и 4×1</string>
