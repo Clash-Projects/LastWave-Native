@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Παίκτης LastWave</string>
     <string name="widget_description">Γραφικό, παρακολούθηση λεπτομερειών και έλεγχος αναπαραγωγής για κάθε εφαρμογή πολυμέσων</string>
-    <string name="widget_obsidian_name">LastWave Οψιδιανό Γυαλί</string>
-    <string name="widget_obsidian_description">Παγωμένος οψιανός γυάλινος παίκτης με ημιδιαφανές βάθος και κρύσταλλο χείλος</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Πλήρες εξώφυλλο με όμοιο, προηγούμενο, παιχνίδι, επόμενο και ανακάτεμα; αλλαγή μεγέθους μεταξύ 3×1 και 4×1</string>
