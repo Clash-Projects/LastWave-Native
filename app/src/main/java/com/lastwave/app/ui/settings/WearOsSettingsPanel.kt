@@ -25,7 +25,7 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            "Install LastWave on your paired Wear OS watch. Music plays on your phone; the watch controls playback.",
+            "Install LastWave on your paired Wear OS watch. Use the watch to control the music on your phone, or play it on the watch itself.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

@@ -84,7 +84,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // main thread. CanvasCache.init is idempotent and synchronized, and translation only
         // reads cacheDir later from a suspend call, so late assignment is safe.
         applicationScope.launch(Dispatchers.IO) {
-            runCatching { com.lastwave.app.data.canvas.CanvasCache.init(this@LastWaveApplication) }
+            if (!BuildConfig.ANDROID_TV) runCatching { com.lastwave.app.data.canvas.CanvasCache.init(this@LastWaveApplication) }
             // On-demand lyric translation/romanization keeps its bounded result
             // cache under the app cache directory so Android may reclaim it.
             runCatching { com.lastwave.app.data.lyrics.LyricsTranslation.cacheDir = cacheDir }
@@ -150,7 +150,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { ytMusicHistorySyncManager.get().start() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "YT history sync startup disabled", it) }
         }
-        applicationScope.launch(Dispatchers.IO) {
+        if (!BuildConfig.ANDROID_TV) applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             runCatching { com.lastwave.app.data.newreleases.NewReleaseNotifications.schedule(this@LastWaveApplication) }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "New release notifications unavailable", it) }
@@ -173,7 +173,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // app is installed and signed in). Observes playback state only; it can
         // never affect audio delivery, and every failure stays contained here so
         // a missing Discord install cannot reach startup.
-        applicationScope.launch {
+        if (!BuildConfig.ANDROID_TV) applicationScope.launch {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             runCatching { discordPresenceManager.get().start() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Discord presence startup disabled", it) }
@@ -183,7 +183,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // only consumes primary/onPrimary (every other role is fixed), so
         // dedupe on those — otherwise ANY DataStore settings change (pins,
         // toggles, font) rebuilt every placed widget.
-        applicationScope.launch(Dispatchers.IO) {
+        if (!BuildConfig.ANDROID_TV) applicationScope.launch(Dispatchers.IO) {
             delay(OPTIONAL_STARTUP_DELAY_MS)
             try {
                 themeRepository.get().uiState

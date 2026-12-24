@@ -193,15 +193,13 @@ jobs:
           if-no-files-found: ignore
 
   full-unit-tests:
-    name: Full Unit Test Sweep (report only)
+    name: Full Unit Test Sweep
     needs: pr-covered
     if: ${{ !cancelled() && needs.pr-covered.outputs.covered != 'true' && !inputs.build_only }}
-    # 186 of the 272 unit test classes are outside the --tests filters of
-    # regression-tests, so a regression in any of them is invisible until a
-    # release build or a user hits it. This job runs all of them and reports
-    # what breaks without gating a PR on a long tail nobody has triaged yet.
-    # Drop continue-on-error once the list is clean.
-    continue-on-error: true
+    # regression-tests only runs a fixed --tests list, so a regression in any
+    # other unit test class stays invisible until a release build or a user
+    # hits it. This job runs every unit test in :app, :core and :wear and
+    # blocks the PR on any failure.
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout code

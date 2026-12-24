@@ -51,7 +51,7 @@ class CanvasRepository @Inject constructor(
     suspend fun canvasFor(track: PlayableTrack, cellularAllowed: Boolean = true): CanvasArtwork? {
         val cleanTitle = stripNoise(track.title)
         val cleanArtist = stripNoise(track.artist)
-        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+        if (com.lastwave.app.BuildConfig.ANDROID_TV || cleanTitle.isBlank() || cleanArtist.isBlank()) return null
 
         val albumTitle = track.album?.takeIf { it.isNotBlank() }
         val resolvedId = track.videoId?.takeIf { it.isNotBlank() } ?: "$cleanArtist-$cleanTitle"
@@ -76,7 +76,7 @@ class CanvasRepository @Inject constructor(
     ): CanvasArtwork? {
         val cleanTitle = stripNoise(title)
         val cleanArtist = stripNoise(artist)
-        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+        if (com.lastwave.app.BuildConfig.ANDROID_TV || cleanTitle.isBlank() || cleanArtist.isBlank()) return null
 
         val cacheKey = "song|${trackId ?: "$cleanArtist-$cleanTitle"}"
         val spotifyFirst = spotifyPreferences.isPreferSpotifyCanvas()
@@ -135,7 +135,7 @@ class CanvasRepository @Inject constructor(
     ): CanvasArtwork? {
         val cleanAlbum = stripNoise(album)
         val cleanArtist = stripNoise(artist)
-        if (cleanAlbum.isBlank() || cleanArtist.isBlank()) return null
+        if (com.lastwave.app.BuildConfig.ANDROID_TV || cleanAlbum.isBlank() || cleanArtist.isBlank()) return null
 
         val cacheKey = "album|$cleanAlbum|$cleanArtist"
         synchronized(cacheGuard) { lruCache[cacheKey] }?.takeIf { it.satisfies(true) }?.let { return it.artwork }
@@ -156,7 +156,7 @@ class CanvasRepository @Inject constructor(
         cellularAllowed: Boolean = true,
     ): CanvasArtwork? {
         val cleanArtist = stripNoise(artist)
-        if (cleanArtist.isBlank()) return null
+        if (com.lastwave.app.BuildConfig.ANDROID_TV || cleanArtist.isBlank()) return null
 
         val cacheKey = "artist|$cleanArtist"
         synchronized(cacheGuard) { lruCache[cacheKey] }?.takeIf { it.satisfies(false) }?.let { return it.artwork }

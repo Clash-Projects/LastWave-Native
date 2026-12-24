@@ -748,6 +748,10 @@ class SettingsViewModel @Inject constructor(
      *  flattens in-app DSP on mixer routes and publishes the audio session
      *  for external equalizer / OEM Dolby processing. Bypass routes suspend
      *  it automatically in the player; no native call needed here. */
+    fun setSpatialisation(enabled: Boolean) = launchSettingsAction("update spatialisation") {
+        settingsPreferences.setSpatialisation(enabled)
+    }
+
     fun setSystemEffectsMode(enabled: Boolean) = launchSettingsAction("update system effects mode") {
         settingsPreferences.setSystemEffectsMode(enabled)
     }

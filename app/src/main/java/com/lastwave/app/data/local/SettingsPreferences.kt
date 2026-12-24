@@ -241,6 +241,8 @@ data class MiscSettings(
     val downloadQuality: Int = 27,
     /** Optional studio-clarity curve. On by default; Bit-Perfect disables it. */
     val isStudioMasterClarityEnabled: Boolean = true,
+    /** Android TV only: music circles around the listener. */
+    val spatialisation: Boolean = false,
     /** Clarity output preset index (0 Reference, 1 Speaker, 2 Headphone, 3 DAC). */
     val clarityPreset: Int = 0,
     /** When true, the clarity chain bypasses on multichannel/spatial sources. */
@@ -558,6 +560,7 @@ class SettingsPreferences @Inject constructor(
         val CELLULAR_STREAMING_QUALITY = intPreferencesKey("lw_cellular_streaming_quality")
         val DOWNLOAD_QUALITY = intPreferencesKey("lw_download_quality")
         val MUSIC_ENHANCER = booleanPreferencesKey("lw_music_enhancer")
+        val SPATIALISATION = booleanPreferencesKey("lw_spatialisation")
         val CLARITY_PRESET = intPreferencesKey("lw_clarity_preset")
         val CLARITY_ATMOS_BYPASS = booleanPreferencesKey("lw_clarity_atmos_bypass")
         val BIT_PERFECT_ENABLED = booleanPreferencesKey("lw_bit_perfect_enabled")
@@ -708,6 +711,7 @@ class SettingsPreferences @Inject constructor(
                 nowPlayingDesign = NowPlayingDesign.fromId(p.readSafely(Keys.NOW_PLAYING_DESIGN)),
                 showAutoEqInVolumePanel = p.readSafely(Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL) ?: true,
                 isStudioMasterClarityEnabled = p.readSafely(Keys.MUSIC_ENHANCER) ?: true,
+                spatialisation = p.readSafely(Keys.SPATIALISATION) ?: false,
                 // Clarity is a single on/off again: always the Reference curve, never bypassed on spatial.
                 clarityPreset = 0,
                 clarityAtmosBypass = false,
@@ -1142,6 +1146,10 @@ class SettingsPreferences @Inject constructor(
             it[Keys.AUTO_SAVE_LIKED_QUALITY] =
                 quality.takeIf { q -> q in AUTO_SAVE_QUALITIES } ?: DOWNLOAD_QUALITY_MATCH_PLAYING
         }
+    }
+
+    suspend fun setSpatialisation(enabled: Boolean) {
+        dataStore.edit { it[Keys.SPATIALISATION] = enabled }
     }
 
     suspend fun setSystemEffectsMode(enabled: Boolean) {

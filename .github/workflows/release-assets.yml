@@ -143,7 +143,7 @@ jobs:
             arguments: '-PandroidTv=true'
             output: app/build/outputs/apk/release/app-release.apk
             package: com.lastwave.app
-            min_sdk: '29'
+            min_sdk: '28'
           - variant: vivo-origin
             task: :app:assembleRelease
             arguments: '-PvivoOrigin=true'

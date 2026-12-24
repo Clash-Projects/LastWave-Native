@@ -55,8 +55,14 @@ class NowPlayingTileService : TileService() {
             val newClick = action != null && prefs.getString("last_click", null) != clickedId
             if (newClick) prefs.edit().putString("last_click", clickedId).apply()
             withTimeoutOrNull(5_000L) {
-                if (newClick) app.syncClient.sendCommand(PlaybackCommand(action = requireNotNull(action)))
-                app.syncClient.requestFullState()
+                val watch = app.playbackController.takeIf { app.repository.isOutputOnWatch.value }
+                if (newClick) when {
+                    watch == null -> app.syncClient.sendCommand(PlaybackCommand(action = requireNotNull(action)))
+                    action == PlaybackCommand.Action.SKIP_PREVIOUS -> watch.skipPrevious().join()
+                    action == PlaybackCommand.Action.SKIP_NEXT -> watch.skipNext().join()
+                    else -> watch.togglePlayPause().join()
+                }
+                if (watch == null) app.syncClient.requestFullState()
             }
             future.set(buildTile())
         }

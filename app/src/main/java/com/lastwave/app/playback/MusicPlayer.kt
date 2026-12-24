@@ -1,6 +1,7 @@
 package com.lastwave.app.playback
 
 import android.content.Context
+import android.app.ActivityManager
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.content.Intent
@@ -764,6 +765,7 @@ class MusicPlayer @Inject constructor(
     val isInternalDirectPrefEnabled: Boolean get() = bitPerfectEnabled && internalDirectPrefEnabled
     /** System audio-effects mode pref (Settings -> Experimental, default OFF). */
     @Volatile internal var systemEffectsModePref = false
+    @Volatile private var spatialisationPref = false
     /** Effective mode: pref ON and on a mixer route (bypass routes suspend). */
     @Volatile internal var systemEffectsEffective = false
     internal val systemEffectsBridge by lazy { SystemEffectsBridge(appContext) }
@@ -1958,11 +1960,13 @@ class MusicPlayer @Inject constructor(
             ): androidx.media3.exoplayer.audio.AudioSink? {
                 if (isTvAudioOnly) {
                     effects.setFallbackRequired(true)
-                    return super.buildAudioSink(
-                        context,
-                        enableFloatOutput,
-                        enableAudioTrackPlaybackParams,
-                    )?.let { FocusAudioSink(it) { focusGain } }
+                    // The library's own sink plus one stage. Undecoded Dolby skips it.
+                    val sink = DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(enableFloatOutput)
+                        .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                        .setAudioProcessors(arrayOf(SpatialisationProcessor { spatialisationPref }))
+                        .build()
+                    return FocusAudioSink(sink) { focusGain }
                 }
                 val bufferSizing = OutputBufferSizing { userPlaybackSpeed }
                 fun pcmSink(floatOutput: Boolean) = DefaultAudioSink.Builder(context)
@@ -2837,6 +2841,7 @@ class MusicPlayer @Inject constructor(
                 if (settings.isBitPerfectEnabled != previousPlaybackSettings.isBitPerfectEnabled) bitPerfectOutputFailed = false
                 bitPerfectEnabled = !isTvAudioOnly && settings.isBitPerfectEnabled && !bitPerfectOutputFailed
                 systemEffectsModePref = settings.systemEffectsMode
+                spatialisationPref = settings.spatialisation
                 onMain { updateBitPerfectState() }
                 recomputeUsbExclusivePref()
                 if (!isTvAudioOnly && settings.isBitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
@@ -3939,8 +3944,32 @@ class MusicPlayer @Inject constructor(
         // The user paused by hand during the interruption: respect it.
         if (_state.value.isPlaying) return
         if (playerDelegate.isInitialized() && player.playWhenReady) return
+        if (!canResumePlaybackAfterFocusGain()) {
+            // The foreground service was stopped while idle (e.g. an OEM idle
+            // FGS stop) and the process is cached now. Android denies
+            // background FGS starts, so resuming here would play audio with no
+            // notification, media session or Dynamic Island card. Drop focus
+            // and stay paused; the user resumes manually from the app.
+            abandonMediaAudioFocus()
+            return
+        }
         android.util.Log.i("MusicPlayer", "Audio focus regained â€” resuming interrupted playback")
         resume()
+    }
+
+    /**
+     * An automatic focus-gain resume must be able to promote the playback
+     * foreground service. Background foreground-service starts are denied on
+     * Android 12+, so only allow the resume while the app is visible or still
+     * runs a foreground service.
+     */
+    private fun canResumePlaybackAfterFocusGain(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val activityManager =
+            appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return true
+        val processInfo = ActivityManager.RunningAppProcessInfo()
+        ActivityManager.getMyMemoryState(processInfo)
+        return AudioFocusPolicy.mayAutoRestore(processInfo.importance)
     }
 
     fun setAppVolume(volume: Float) = onMain {

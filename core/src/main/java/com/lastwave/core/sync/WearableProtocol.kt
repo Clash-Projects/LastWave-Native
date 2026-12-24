@@ -22,6 +22,8 @@ object WearableProtocol {
     const val PATH_PLAYLIST_TRACKS_RESPONSE = "/lastwave/resp/playlist_tracks"
     const val PATH_LYRICS_REQUEST = "/lastwave/req/lyrics"
     const val PATH_LYRICS_RESPONSE = "/lastwave/resp/lyrics"
+    const val PATH_LIKE_REQUEST = "/lastwave/req/like"
+    const val PATH_LIKE_RESPONSE = "/lastwave/resp/like"
     const val PATH_VISIBILITY = "/lastwave/sys/visibility"
     const val PATH_PING = "/lastwave/sys/ping"
     const val PATH_PING_ACK = "/lastwave/sys/ping_ack"
@@ -42,7 +44,6 @@ data class PlaybackCommand(
     val action: Action,
     val positionMs: Long? = null,
     val volumeDelta: Float? = null,
-    val volumeFraction: Float? = null,
     val songId: String? = null,
     val title: String? = null,
     val artist: String? = null,
@@ -60,12 +61,13 @@ data class PlaybackCommand(
         SEEK,
         TOGGLE_LIKE,
         ADJUST_VOLUME,
-        SET_VOLUME,
         PLAY_TRACK,
         PLAY_PLAYLIST,
         PLAY_QUEUE_INDEX,
         TOGGLE_SHUFFLE,
         CYCLE_REPEAT,
+        /** The watch stops and the phone goes on with the same song at the same place. */
+        CONTINUE_ON_PHONE,
     }
 }
 
@@ -81,8 +83,6 @@ data class WearPlaybackState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val playbackSpeed: Float = 1f,
-    val qualityBadge: String = "",
-    val isLossless: Boolean = false,
     val isLiked: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = 0,
@@ -107,8 +107,8 @@ data class WearTrackItem(
     val album: String = "",
     val artworkUrl: String? = null,
     val durationMs: Long = 0L,
-    val isLossless: Boolean = false,
-    val qualityBadge: String = "",
+    /** Set by the watch: where the full-size cover is once [artworkUrl] points at the small copy it received. */
+    val remoteArtworkUrl: String? = null,
 )
 
 @Serializable
@@ -186,6 +186,13 @@ data class WearLyricsPayload(
     val source: String? = null,
 )
 
+/** Asks whether a song is liked, for songs the phone is not playing itself. [toggle] changes it first. */
+@Serializable
+data class WearLikeRequest(val songId: String, val title: String, val artist: String, val toggle: Boolean = false)
+
+@Serializable
+data class WearLikeState(val songId: String, val isLiked: Boolean)
+
 @Serializable
 data class WearVisibility(val isVisible: Boolean)
 
@@ -217,7 +224,7 @@ fun WearPlaylistsPayload.forWearTransport(): WearPlaylistsPayload {
 
 fun WearQueuePayload.forWearTransport(): WearQueuePayload {
     val bounded = copy(sourceLabel = sourceLabel.take(160), tracks = tracks.map {
-        it.copy(title = it.title.take(80), artist = it.artist.take(80), album = it.album.take(40), qualityBadge = it.qualityBadge.take(20))
+        it.copy(title = it.title.take(80), artist = it.artist.take(80), album = it.album.take(40))
     })
     if (Json.encodeToString(bounded).toByteArray(Charsets.UTF_8).size <= 90_000) return bounded
     return bounded.copy(tracks = bounded.tracks.map { it.copy(artworkUrl = null) })
