@@ -92,6 +92,13 @@ internal object WaveColorMath {
         )
     }
 
+    /** Lightens a dark cover color just enough to stand out on [background]. */
+    fun readableOn(color: Int, background: Int): Int {
+        var readable = color
+        while (contrastRatio(readable, background) < 4.5) readable = mix(readable, 0xFFFFFFFF.toInt(), 0.12f)
+        return readable
+    }
+
     fun ensureSaturation(color: Int, minimumSpread: Int): Int {
         val r = red(color)
         val g = green(color)

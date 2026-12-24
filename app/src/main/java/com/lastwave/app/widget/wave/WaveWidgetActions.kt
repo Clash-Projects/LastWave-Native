@@ -26,6 +26,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -148,16 +149,6 @@ internal object WaveActionDebouncer {
     internal fun clear() = acceptedAt.clear()
 }
 
-internal object WaveLikeOptimism {
-    fun optimistic(state: WaveWidgetState): WaveWidgetState = state.copy(isLiked = !state.isLiked)
-
-    fun settle(original: WaveWidgetState, optimistic: WaveWidgetState, confirmed: Boolean?): WaveWidgetState =
-        when (confirmed) {
-            null -> original
-            else -> optimistic.copy(isLiked = confirmed)
-        }
-}
-
 @AndroidEntryPoint
 class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
     @Inject lateinit var musicPlayer: MusicPlayer
@@ -171,9 +162,11 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
         val target = intent.getStringExtra(WaveWidgetActions.EXTRA_TARGET)
         if (!WaveActionDebouncer.shouldAccept(action, target)) return
         val pendingResult = goAsync()
+        // A like may wait for the network; play and skip must not queue behind it.
+        val mutex = if (action == WaveWidgetActions.ACTION_LIKE) LIKE_MUTEX else ACTION_MUTEX
         ACTION_SCOPE.launch {
             try {
-                ACTION_MUTEX.withLock {
+                mutex.withLock {
                     execute(context.applicationContext, WaveActionRequest(action, target))
                 }
             } catch (cancellation: CancellationException) {
@@ -194,10 +187,14 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
             }
 
             override suspend fun toggle() {
-                if (dispatchController(context, request.action, null)) return
-                if (dispatchMediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)) return
-                ensurePlaybackService(context)
-                musicPlayer.togglePlayPause()
+                val player = musicPlayer.state.value
+                if (!dispatchController(context, request.action, null) &&
+                    !dispatchMediaButton(context, KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                ) {
+                    ensurePlaybackService(context)
+                    musicPlayer.togglePlayPause()
+                }
+                showPlaying(context, !player.isPlaying && !player.isBuffering)
             }
 
             override suspend fun next() {
@@ -245,7 +242,7 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
                 val track = musicPlayer.state.value.queue.firstOrNull { it.waveTrackId() == trackId }
                     ?: remembered.toPlayableTrack()
                 ensurePlaybackService(context)
-                musicPlayer.play(track, sourceLabel = "Recent", startRadio = false)
+                musicPlayer.play(track, sourceLabel = "Recent")
             }
         }
         WaveActionExecutor(target).execute(request)
@@ -254,11 +251,25 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
 
     private suspend fun toggleLike(context: Context) {
         val track = musicPlayer.state.value.current ?: return
-        val original = WaveWidgetState.read(context)
-        val optimistic = WaveLikeOptimism.optimistic(original)
-        WaveWidgetUpdater.updateState(context, optimistic)
-        val confirmed = runCatching { likeController.toggle(track) }.getOrNull()
-        WaveWidgetUpdater.updateState(context, WaveLikeOptimism.settle(original, optimistic, confirmed))
+        val trackId = track.waveTrackId()
+        val wasLiked = likeController.isLiked(track)
+        WaveWidgetUpdater.update(context) { it.withLike(trackId, !wasLiked) }
+        val confirmed = runCatching { likeController.toggle(track) }.getOrDefault(wasLiked)
+        WaveWidgetUpdater.update(context) { it.withLike(trackId, confirmed) }
+    }
+
+    /** Flips the glyph at once, then checks it: a refused play changes no state, so nothing else would undo it. */
+    private suspend fun showPlaying(context: Context, playing: Boolean) {
+        // A cold start has no session yet; the service publishes once it is up.
+        if (!WaveWidgetUpdater.playbackServiceActive) return
+        WaveWidgetUpdater.update(context) { it.withPlaying(playing) }
+        ACTION_SCOPE.launch {
+            delay(PLAYING_CHECK_MS)
+            WaveWidgetUpdater.update(context) {
+                val player = musicPlayer.state.value
+                if (player.isBuffering) it else it.withPlaying(player.isPlaying)
+            }
+        }
     }
 
     private suspend fun playPlaylist(id: String) {
@@ -329,6 +340,8 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
         const val EXTRA_WAVE_WIDGET = "from_wave_widget"
         private val ACTION_SCOPE = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val ACTION_MUTEX = Mutex()
+        private val LIKE_MUTEX = Mutex()
+        private const val PLAYING_CHECK_MS = 2_000L
     }
 }
 

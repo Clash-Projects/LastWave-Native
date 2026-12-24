@@ -25,146 +25,178 @@
             android:scaleType="fitCenter"
             android:src="@drawable/wave_widget_strip_art"
             android:contentDescription="@null" />
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/wave_strip_content"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:clipChildren="true"
-            android:clipToPadding="true"
-            android:orientation="vertical">
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="0.36">
-                <TextView
-                    android:id="@+id/wave_title"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:paddingStart="14dp"
-                    android:paddingEnd="20dp"
-                    android:gravity="center_vertical"
-                    android:fontFamily="@font/google_sans_flex"
-                    android:includeFontPadding="false"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:text="@string/wave_widget_preview_title"
-                    android:textColor="#FFFFFFFF"
-                    android:textStyle="bold"
-                    android:textSize="12sp" />
-                <ImageView
-                    android:id="@+id/wave_logo"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_gravity="center_vertical|end"
-                    android:layout_marginEnd="9dp"
-                    android:alpha="0.9"
-                    android:src="@drawable/ic_widget_logo_mark"
-                    android:tint="#FFFFFFFF"
-                    android:contentDescription="@string/app_name" />
-            </FrameLayout>
+            android:layout_weight="1">
             <LinearLayout
-                android:id="@+id/wave_controls"
                 android:layout_width="match_parent"
-                android:layout_height="0dp"
-                android:layout_weight="0.64"
-                android:clipChildren="true"
-                android:clipToPadding="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_height="match_parent"
+                android:orientation="vertical">
                 <FrameLayout
-                    android:id="@+id/wave_like"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/wave_widget_like">
-                    <ImageView
-                        android:id="@+id/wave_like_icon"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="0.42">
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:padding="10dp"
-                        android:scaleType="fitCenter"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_wave_widget_favorite"
-                        android:tint="#FFFFFFFF"
+                        android:gravity="center_vertical"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingEnd="32dp">
+                        <TextView
+                            android:id="@+id/wave_title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/google_sans_flex"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:text="@string/wave_widget_preview_title"
+                            android:textColor="#FFFFFFFF"
+                            android:textStyle="bold"
+                            android:textSize="13sp" />
+                        <TextView
+                            android:id="@+id/wave_artist"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/google_sans_flex"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:text="@string/wave_widget_preview_artist"
+                            android:textColor="#E0FFFFFF"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                    <ImageView
+                        android:id="@+id/wave_logo"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center_vertical|end"
+                        android:layout_marginEnd="12dp"
+                        android:src="@drawable/ic_widget_logo_mark"
+                        android:tint="#E0FFFFFF"
                         android:contentDescription="@null" />
                 </FrameLayout>
-                <FrameLayout
-                    android:id="@+id/wave_previous"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/desc_previous">
-                    <ImageView
-                        android:id="@+id/wave_previous_icon"
-                        android:layout_width="match_parent"
+                <LinearLayout
+                    android:id="@+id/wave_controls"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="0.58"
+                    android:clipChildren="true"
+                    android:clipToPadding="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <FrameLayout
+                        android:id="@+id/wave_like"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:padding="7dp"
-                        android:scaleType="fitCenter"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_wave_strip_previous"
-                        android:tint="#FFFFFFFF"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-                <FrameLayout
-                    android:id="@+id/wave_play"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/wave_widget_play">
-                    <ImageView
-                        android:id="@+id/wave_play_background"
-                        android:layout_width="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/wave_widget_like">
+                        <ImageView
+                            android:id="@+id/wave_like_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="10dp"
+                            android:scaleType="fitCenter"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_wave_widget_favorite"
+                            android:tint="#FFFFFFFF"
+                            android:contentDescription="@null" />
+                    </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/wave_previous"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/wave_widget_control_accent"
-                        android:contentDescription="@null" />
-                    <ImageView
-                        android:id="@+id/wave_play_icon"
-                        android:layout_width="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/desc_previous">
+                        <ImageView
+                            android:id="@+id/wave_previous_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="7dp"
+                            android:scaleType="fitCenter"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_wave_strip_previous"
+                            android:tint="#FFFFFFFF"
+                            android:contentDescription="@null" />
+                    </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/wave_play"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:padding="7dp"
-                        android:scaleType="fitCenter"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_wave_strip_play"
-                        android:tint="#FFFFFFFF"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-                <FrameLayout
-                    android:id="@+id/wave_next"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/desc_next">
-                    <ImageView
-                        android:id="@+id/wave_next_icon"
-                        android:layout_width="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/wave_widget_play">
+                        <ImageView
+                            android:id="@+id/wave_play_background"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/wave_widget_control_accent"
+                            android:contentDescription="@null" />
+                        <ImageView
+                            android:id="@+id/wave_play_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="7dp"
+                            android:scaleType="fitCenter"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_wave_strip_play"
+                            android:tint="#FFFFFFFF"
+                            android:contentDescription="@null" />
+                    </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/wave_next"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:padding="7dp"
-                        android:scaleType="fitCenter"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_wave_strip_next"
-                        android:tint="#FFFFFFFF"
-                        android:contentDescription="@null" />
-                </FrameLayout>
-                <FrameLayout
-                    android:id="@+id/wave_shuffle"
-                    android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_weight="1"
-                    android:contentDescription="@string/wave_widget_shuffle">
-                    <ImageView
-                        android:id="@+id/wave_shuffle_icon"
-                        android:layout_width="match_parent"
+                        android:layout_weight="1"
+                        android:contentDescription="@string/desc_next">
+                        <ImageView
+                            android:id="@+id/wave_next_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="7dp"
+                            android:scaleType="fitCenter"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_wave_strip_next"
+                            android:tint="#FFFFFFFF"
+                            android:contentDescription="@null" />
+                    </FrameLayout>
+                    <FrameLayout
+                        android:id="@+id/wave_shuffle"
+                        android:layout_width="0dp"
                         android:layout_height="match_parent"
-                        android:padding="10dp"
-                        android:scaleType="fitCenter"
-                        android:layout_gravity="center"
-                        android:src="@drawable/ic_widget_shuffle"
-                        android:tint="#FFFFFFFF"
-                        android:contentDescription="@null" />
-                </FrameLayout>
+                        android:layout_weight="1"
+                        android:contentDescription="@string/wave_widget_shuffle">
+                        <ImageView
+                            android:id="@+id/wave_shuffle_icon"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:padding="10dp"
+                            android:scaleType="fitCenter"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_widget_shuffle"
+                            android:tint="#FFFFFFFF"
+                            android:contentDescription="@null" />
+                    </FrameLayout>
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
+            <ProgressBar
+                android:id="@+id/wave_progress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="3dp"
+                android:layout_gravity="bottom"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="14dp"
+                android:layout_marginBottom="4dp"
+                android:importantForAccessibility="no"
+                android:max="1000"
+                android:maxHeight="3dp"
+                android:minHeight="3dp"
+                android:progress="340"
+                android:progressDrawable="@drawable/wave_widget_progress" />
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

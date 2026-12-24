@@ -66,4 +66,9 @@ abstract class WaveWidgetProvider : AppWidgetProvider() {
 class WaveStripWidgetProvider : WaveWidgetProvider()
 class WaveGlassWidgetProvider : WaveWidgetProvider()
 class WaveCircularWidgetProvider : WaveWidgetProvider()
-class WaveLibraryWidgetProvider : WaveWidgetProvider()
+class WaveLibraryWidgetProvider : WaveWidgetProvider() {
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach { WaveWidgetState.saveShortcut(context, it, null) }
+    }
+}

@@ -53,7 +53,6 @@ import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
 import com.lastwave.app.data.local.ScrobblerSettings
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
-import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.TrackLikeController
 import com.lastwave.app.data.repository.ScrobbleRepository
@@ -62,7 +61,6 @@ import com.lastwave.app.playback.resolve.MetadataLog
 
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import com.lastwave.app.widget.WidgetUpdater
-import com.lastwave.app.widget.wave.WavePlaylistShortcut
 import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
@@ -96,7 +94,6 @@ internal const val CONTENT_STYLE_PLAYABLE_HINT = "android.media.browse.CONTENT_S
 internal const val CONTENT_STYLE_LIST = 1
 internal const val MAX_CAR_QUEUE_ITEMS = 100
 internal const val MAX_CAR_QUEUE_BEFORE_CURRENT = 50
-internal const val MAX_WAVE_USER_PLAYLISTS = 5
 internal const val WAVE_SEEK_DISCONTINUITY_MS = 1_500L
 internal const val CHANNEL_ID = "lastwave_playback_v3"
 internal const val LEGACY_CHANNEL_ID = "lastwave_playback_v2"
@@ -164,7 +161,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Inject lateinit var lyricsRepository: com.lastwave.app.data.lyrics.LyricsRepository
     @Inject lateinit var trackLikeController: TrackLikeController
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
-    @Inject lateinit var playlistRepository: PlaylistRepository
     @Inject lateinit var jamPlaybackSync: com.lastwave.app.playback.jam.JamPlaybackSync
     @Inject lateinit var discordPresenceManager: com.lastwave.app.presence.DiscordPresenceManager
 
@@ -272,7 +268,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal val notificationOwnerId = nextNotificationOwnerId()
     internal var artworkRequestKey = ""
     internal var notificationPalette = NotificationPalette.default()
-    internal var wavePlaylistShortcuts: List<WavePlaylistShortcut> = emptyList()
     internal var lastWaveObservedState: MusicPlayerState? = null
     internal var lastWaveObservedAtMs = 0L
     internal var castVolumeProvider: VolumeProviderCompat? = null
@@ -446,10 +441,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             ActiveMediaSessionHolder.ownToken = null
         }
         notificationPalette = NotificationPalette.from(themeRepository.uiState.value.colorScheme)
-        scope.launch {
-            wavePlaylistShortcuts = loadWavePlaylistShortcuts()
-            publishWaveWidget(musicPlayer.state.value, force = true)
-        }
+        scope.launch { publishWaveWidget(musicPlayer.state.value, force = true) }
         scope.launch { scrobblerPreferences.settings.collect { settings = it } }
         scope.launch {
             settingsPreferences.settings.collect {
@@ -532,8 +524,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     ).forEach(::notifyChildrenChangedSafely)
                 }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_FAVORITE)
-                wavePlaylistShortcuts = loadWavePlaylistShortcuts()
-                publishWaveWidget(musicPlayer.state.value, force = true)
             }
         }
         scope.launch {
@@ -1064,7 +1054,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         const val CONTENT_STYLE_LIST = 1
         const val MAX_CAR_QUEUE_ITEMS = 100
         const val MAX_CAR_QUEUE_BEFORE_CURRENT = 50
-        const val MAX_WAVE_USER_PLAYLISTS = 5
         const val WAVE_SEEK_DISCONTINUITY_MS = 1_500L
         const val CHANNEL_ID = "lastwave_playback_v3"
         const val LEGACY_CHANNEL_ID = "lastwave_playback_v2"

@@ -15,7 +15,7 @@
         android:id="@+id/wave_circle_labels"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:paddingStart="60dp"
+        android:paddingStart="70dp"
         android:paddingEnd="24dp"
         android:paddingBottom="32dp"
         android:orientation="vertical"
@@ -44,21 +44,19 @@
             android:text="@string/wave_widget_preview_artist"
             android:textColor="#D8D4E6"
             android:textSize="11sp" />
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp" />
     </LinearLayout>
     <FrameLayout
         android:id="@+id/wave_play"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="bottom|start"
         android:layout_marginStart="16dp"
         android:layout_marginBottom="16dp"
-        android:background="@drawable/wave_widget_circle_play"
         android:contentDescription="@string/wave_widget_play">
         <ImageView
             android:id="@+id/wave_play_background"
+            android:src="@drawable/wave_widget_circle_play"
+            android:tint="#FF655097"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
@@ -74,8 +72,8 @@
     </FrameLayout>
     <LinearLayout
         android:id="@+id/wave_circle_navigation"
-        android:layout_width="64dp"
-        android:layout_height="36dp"
+        android:layout_width="84dp"
+        android:layout_height="40dp"
         android:layout_gravity="top|end"
         android:layout_marginTop="16dp"
         android:layout_marginEnd="4dp"
@@ -84,7 +82,7 @@
         <FrameLayout
             android:id="@+id/wave_previous"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:contentDescription="@string/desc_previous">
             <ImageView
@@ -99,7 +97,7 @@
         <FrameLayout
             android:id="@+id/wave_next"
             android:layout_width="0dp"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
             android:layout_weight="1"
             android:contentDescription="@string/desc_next">
             <ImageView

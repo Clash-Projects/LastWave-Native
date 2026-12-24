@@ -1,124 +1,142 @@
 package com.lastwave.app.widget.wave
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
-import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
-import java.util.LinkedHashMap
+import android.util.LruCache
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
 internal object WaveWidgetGraphics {
-    private val cache = object : LinkedHashMap<String, Bitmap>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 16
+    private const val RING_BACKGROUND = 0xFF101023.toInt()
+    private const val CACHE_BYTES = 16 * 1024 * 1024
+
+    // Bounded by bytes: a large widget's surface weighs as much as dozens of thumbnails.
+    private val cache = object : LruCache<String, Bitmap>(CACHE_BYTES) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
     }
     private fun cached(key: String, create: () -> Bitmap): Bitmap = synchronized(cache) {
-        cache[key]?.takeIf { !it.isRecycled } ?: create().also { cache[key] = it }
+        cache.get(key)?.takeIf { !it.isRecycled } ?: create().also { cache.put(key, it) }
     }
     private fun key(art: Bitmap?) = art?.let { "${System.identityHashCode(it)}:${it.generationId}" } ?: "empty"
     private fun paint(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { this.color = color }
+    private fun roundRect(bounds: RectF, radius: Float) =
+        Path().apply { addRoundRect(bounds, radius, radius, Path.Direction.CW) }
 
-    fun strip(
-        art: Bitmap?, color: Int, widthDp: Float, heightDp: Float, sideDp: Float,
-        leftCornersOnly: Boolean = false,
+    /** Paints through a shader because Canvas.clipPath leaves jagged edges on a software bitmap. */
+    private fun Canvas.drawArt(art: Bitmap, target: RectF, shape: Path) = drawPath(shape, paint(Color.WHITE).apply {
+        shader = BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
+            setLocalMatrix(Matrix().apply {
+                setRectToRect(RectF(0f, 0f, art.width.toFloat(), art.height.toFloat()), target, Matrix.ScaleToFit.FILL)
+            })
+        }
+    })
+
+    private fun surface(
+        key: String, widthDp: Float, heightDp: Float, draw: Canvas.(bounds: RectF, scale: Float) -> Unit,
     ): Bitmap {
-        val scale = minOf(3f, 1024f / widthDp.coerceAtLeast(1f), 384f / heightDp.coerceAtLeast(1f))
-        val width = (widthDp * scale).toInt().coerceIn(1, 1024)
-        val height = (heightDp * scale).toInt().coerceIn(1, 384)
-        val side = minOf(height.toFloat(), sideDp * scale)
-        return cached("strip:${key(art)}:$color:$width:$height:$side:$leftCornersOnly") {
-            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+        val scale = minOf(3f, 900f / widthDp.coerceAtLeast(1f), 600f / heightDp.coerceAtLeast(1f))
+        val width = (widthDp * scale).toInt().coerceAtLeast(1)
+        val height = (heightDp * scale).toInt().coerceAtLeast(1)
+        return cached("$key:$width:$height") {
+            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also {
+                Canvas(it).draw(RectF(0f, 0f, width.toFloat(), height.toFloat()), scale)
+            }
+        }
+    }
+
+    /**
+     * Background painted from the cover itself: the art is shrunk to a few pixels and
+     * stretched across the widget (a soft blur of its colours), then veiled with the cover's
+     * own dark tone. The veil is made only as strong as needed so that white text and icons
+     * keep at least 4.5:1 contrast over the brightest blurred pixel. Solid tone without a cover.
+     */
+    fun coverSurface(art: Bitmap?, tone: Int, widthDp: Float, heightDp: Float, radiusDp: Float): Bitmap =
+        surface("cover:${key(art)}:$tone:$radiusDp", widthDp, heightDp) { bounds, scale ->
+            val shape = roundRect(bounds, radiusDp * scale)
+            drawPath(shape, paint(tone))
+            if (art != null && !art.isRecycled) {
+                // Two-step downscale gives a smooth blur once bilinear-stretched back up.
+                val mid = Bitmap.createScaledBitmap(art, 48, 48, true)
+                val tiny = Bitmap.createScaledBitmap(mid, 8, 4, true)
+                val veil = veilStrength(tiny, tone)
+                drawArt(tiny, bounds, shape)
+                // Lighter cover tone on the left, a touch deeper on the right: a gentle gradient
+                // that only ever darkens, so contrast is never lower than the computed minimum.
+                val deep = WaveColorMath.mix(tone, Color.BLACK, 0.28f)
+                drawPath(shape, paint(Color.WHITE).apply {
+                    shader = LinearGradient(0f, 0f, bounds.right, bounds.bottom,
+                        withAlpha(tone, veil), withAlpha(deep, (veil + 0.08f).coerceAtMost(1f)),
+                        Shader.TileMode.CLAMP)
+                })
+                tiny.recycle()
+                if (mid !== art) mid.recycle()
+            }
+        }
+
+    /** Frosted cover drawn at the widget's own shape, so its corners stay round on any grid. */
+    fun glassSurface(frosted: Bitmap, accent: Int, widthDp: Float, heightDp: Float, radiusDp: Float): Bitmap =
+        surface("glass:${key(frosted)}:$accent:$radiusDp", widthDp, heightDp) { bounds, scale ->
+            val shape = roundRect(bounds, radiusDp * scale)
+            // An opaque base keeps transparent covers from exposing the launcher wallpaper.
+            drawPath(shape, paint(0xFF252636.toInt()))
+            val side = maxOf(bounds.width(), bounds.height())
+            val left = (bounds.width() - side) / 2f
+            val top = (bounds.height() - side) / 2f
+            drawArt(frosted, RectF(left, top, left + side, top + side), shape)
+            // A faint bright glaze leaves the cover's upper colors visible.
+            drawPath(shape, paint(Color.WHITE).apply {
+                shader = LinearGradient(0f, 0f, bounds.right, bounds.bottom,
+                    intArrayOf(0x28FFFFFF, 0x0CFFFFFF, withAlpha(accent, 0.05f)), floatArrayOf(0f, 0.45f, 1f),
+                    Shader.TileMode.CLAMP)
+            })
+            // The reading area has a stronger scrim without flattening the top.
+            drawPath(shape, paint(Color.WHITE).apply {
+                shader = LinearGradient(0f, 0f, 0f, bounds.bottom,
+                    intArrayOf(0x00070D14, 0x18070D14, 0x82070D14.toInt(), 0xC2070D14.toInt()),
+                    floatArrayOf(0f, 0.4f, 0.72f, 1f), Shader.TileMode.CLAMP)
+            })
+            val rim = RectF(bounds).apply { inset(scale / 2f, scale / 2f) }
+            drawPath(roundRect(rim, radiusDp * scale), paint(Color.WHITE).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = scale
+                shader = LinearGradient(0f, 0f, 0f, bounds.bottom, 0x55FFFFFF, 0x14FFFFFF, Shader.TileMode.CLAMP)
+            })
+        }
+
+    /** Square cover for the strip: rounded on the left, a clean hard cut on the right edge. */
+    fun stripArtwork(art: Bitmap?, tone: Int, radiusFraction: Float): Bitmap =
+        cached("stripArt:${key(art)}:$tone:$radiusFraction") {
+            val size = 384f
+            Bitmap.createBitmap(size.toInt(), size.toInt(), Bitmap.Config.ARGB_8888).also { bitmap ->
                 val canvas = Canvas(bitmap)
-                val bounds = RectF(0f, 0f, width.toFloat(), height.toFloat())
-                val radius = height * 0.14f
-                val clip = Path().apply {
-                    addRoundRect(bounds, if (leftCornersOnly)
-                        floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius)
-                    else FloatArray(8) { radius }, Path.Direction.CW)
+                val bounds = RectF(0f, 0f, size, size)
+                val radius = size * radiusFraction
+                val shape = Path().apply {
+                    addRoundRect(bounds, floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius),
+                        Path.Direction.CW)
                 }
-                canvas.clipPath(clip)
-                canvas.drawColor(color)
                 if (art != null && !art.isRecycled) {
-                    // Crop directly into the flush left square; the outer clip rounds only its left corners.
-                    val target = RectF(0f, 0f, side, height.toFloat())
-                    canvas.drawBitmap(art, centerCrop(art, target.width() / target.height()),
-                        target, paint(Color.WHITE))
-                } else if (side > 0f) {
-                    canvas.drawRect(0f, 0f, side, height.toFloat(), paint(WaveColorMath.mix(color, Color.WHITE, 0.12f)))
-                    val line = paint(Color.WHITE).apply { strokeWidth = side / 12; strokeCap = Paint.Cap.ROUND }
+                    canvas.drawArt(art, bounds, shape)
+                } else {
+                    canvas.drawPath(shape, paint(WaveColorMath.mix(tone, Color.WHITE, 0.12f)))
+                    val line = paint(Color.WHITE).apply { strokeWidth = size / 12; strokeCap = Paint.Cap.ROUND }
                     for (index in 0..3) {
-                        val x = side * (0.27f + index * 0.15f)
-                        val extent = side * floatArrayOf(0.16f, 0.29f, 0.23f, 0.17f)[index]
-                        canvas.drawLine(x, height / 2f - extent, x, height / 2f + extent, line)
+                        val x = size * (0.27f + index * 0.15f)
+                        val extent = size * floatArrayOf(0.16f, 0.29f, 0.23f, 0.17f)[index]
+                        canvas.drawLine(x, size / 2f - extent, x, size / 2f + extent, line)
                     }
                 }
             }
         }
-    }
-
-    fun stripArtwork(art: Bitmap?, color: Int): Bitmap =
-        strip(art, color, 384f, 384f, 384f, leftCornersOnly = true)
-
-    /**
-     * Strip background painted from the cover itself: the art is shrunk to a few pixels and
-     * stretched across the widget (a soft blur of its colours), then veiled with the cover's
-     * own dark tone. The veil is made only as strong as needed so that white text and icons
-     * keep at least 4.5:1 contrast over the brightest blurred pixel. Falls back to the solid
-     * strip when there is no cover.
-     */
-    fun stripGradientSurface(art: Bitmap?, tone: Int, widthDp: Float, heightDp: Float): Bitmap {
-        if (art == null || art.isRecycled) return strip(null, tone, widthDp, heightDp, 0f)
-        val scale = minOf(3f, 1024f / widthDp.coerceAtLeast(1f), 384f / heightDp.coerceAtLeast(1f))
-        val width = (widthDp * scale).toInt().coerceIn(1, 1024)
-        val height = (heightDp * scale).toInt().coerceIn(1, 384)
-        return cached("stripGradient:${key(art)}:$tone:$width:$height") {
-            // Two-step downscale gives a smooth blur once bilinear-stretched back up.
-            val mid = Bitmap.createScaledBitmap(art, 48, 48, true)
-            val tiny = Bitmap.createScaledBitmap(mid, 8, 4, true)
-            val veil = veilStrength(tiny, tone)
-            Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
-                val canvas = Canvas(bitmap)
-                val bounds = RectF(0f, 0f, width.toFloat(), height.toFloat())
-                val radius = height * 0.14f
-                canvas.clipPath(Path().apply { addRoundRect(bounds, radius, radius, Path.Direction.CW) })
-                canvas.drawBitmap(tiny, null, bounds, paint(Color.WHITE))
-                // Lighter cover tone on the left, a touch deeper on the right: a gentle gradient
-                // that only ever darkens, so contrast is never lower than the computed minimum.
-                val deep = WaveColorMath.mix(tone, Color.BLACK, 0.28f)
-                canvas.drawRect(bounds, paint(Color.WHITE).apply {
-                    shader = LinearGradient(0f, 0f, width.toFloat(), height.toFloat(),
-                        withAlpha(tone, veil), withAlpha(deep, (veil + 0.08f).coerceAtMost(1f)),
-                        Shader.TileMode.CLAMP)
-                })
-                if (tiny !== art) tiny.recycle()
-                if (mid !== art) mid.recycle()
-            }
-        }
-    }
-
-    /** Square cover for the strip: rounded on the left, a clean hard cut on the right edge. */
-    fun stripArtworkFaded(art: Bitmap?, tone: Int): Bitmap {
-        if (art == null || art.isRecycled) return stripArtwork(null, tone)
-        return cached("stripArtCut:${key(art)}:$tone") {
-            val size = 384
-            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bitmap ->
-                val canvas = Canvas(bitmap)
-                val bounds = RectF(0f, 0f, size.toFloat(), size.toFloat())
-                val radius = size * 0.14f
-                canvas.clipPath(Path().apply {
-                    addRoundRect(bounds, floatArrayOf(radius, radius, 0f, 0f, 0f, 0f, radius, radius),
-                        Path.Direction.CW)
-                })
-                canvas.drawBitmap(art, centerCrop(art, 1f), bounds, paint(Color.WHITE))
-            }
-        }
-    }
 
     private fun veilStrength(blurred: Bitmap, tone: Int): Float {
         val white = Color.WHITE
@@ -141,54 +159,36 @@ internal object WaveWidgetGraphics {
     fun rounded(art: Bitmap): Bitmap = masked(art, circular = false)
     fun circle(art: Bitmap): Bitmap = masked(art, circular = true)
 
-    private fun centerCrop(art: Bitmap, aspect: Float): Rect {
-        val width = minOf(art.width, (art.height * aspect).toInt().coerceAtLeast(1))
-        val height = minOf(art.height, (art.width / aspect).toInt().coerceAtLeast(1))
-        val left = (art.width - width) / 2
-        val top = (art.height - height) / 2
-        return Rect(left, top, left + width, top + height)
-    }
-
     private fun masked(art: Bitmap, circular: Boolean): Bitmap = cached("mask:${key(art)}:$circular") {
-        val size = minOf(art.width, art.height)
-        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { output ->
-            val bounds = RectF(0f, 0f, size.toFloat(), size.toFloat())
-            val clip = Path().apply {
-                if (circular) addOval(bounds, Path.Direction.CW)
-                else addRoundRect(bounds, size * 0.08f, size * 0.08f, Path.Direction.CW)
-            }
-            val canvas = Canvas(output)
-            canvas.clipPath(clip)
-            canvas.drawBitmap(art, centerCrop(art, 1f), bounds, paint(Color.WHITE))
+        Bitmap.createBitmap(art.width, art.height, Bitmap.Config.ARGB_8888).also { output ->
+            val bounds = RectF(0f, 0f, art.width.toFloat(), art.height.toFloat())
+            val shape = if (circular) Path().apply { addOval(bounds, Path.Direction.CW) }
+                else roundRect(bounds, art.width * 0.1f)
+            Canvas(output).drawArt(art, bounds, shape)
         }
     }
 
-    fun circular(art: Bitmap?, accent: Int, progress: Float): Bitmap {
+    fun circular(art: Bitmap?, accent: Int, progress: Float, sizePx: Int): Bitmap {
         // The ring is a static decorative wave, with only the played arc changing at ticker cadence.
-        val bucket = (progress.coerceIn(0f, 1f) * 120).toInt()
-        return cached("circular:${key(art)}:$accent:$bucket") {
-            val size = 384
-            Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { output ->
+        val bucket = (progress.coerceIn(0f, 1f) * 240).toInt()
+        return cached("circular:${key(art)}:$accent:$bucket:$sizePx") {
+            Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).also { output ->
                 val canvas = Canvas(output)
-                val center = size / 2f
-                canvas.drawCircle(center, center, 191f, paint(0xFF101023.toInt()))
-                canvas.drawCircle(center, center, 190f, paint(0xFF343147.toInt()).apply {
-                    style = Paint.Style.STROKE; strokeWidth = 1.5f
-                })
-                val clip = Path().apply { addCircle(center, center, 163f, Path.Direction.CW) }
-                canvas.save()
-                canvas.clipPath(clip)
-                if (art != null && !art.isRecycled) {
-                    canvas.drawBitmap(art, centerCrop(art, 1f), RectF(29f, 29f, 355f, 355f), paint(Color.WHITE))
-                } else canvas.drawColor(WaveColorMath.mix(accent, 0xFF121125.toInt(), 0.7f))
-                canvas.drawRect(29f, 29f, 355f, 355f, paint(Color.WHITE).apply {
+                // Everything below is laid out on a 384 grid.
+                canvas.scale(sizePx / 384f, sizePx / 384f)
+                val center = 192f
+                canvas.drawCircle(center, center, 191f, paint(RING_BACKGROUND))
+                val cover = RectF(29f, 29f, 355f, 355f)
+                val disc = Path().apply { addOval(cover, Path.Direction.CW) }
+                if (art != null && !art.isRecycled) canvas.drawArt(art, cover, disc)
+                else canvas.drawPath(disc, paint(WaveColorMath.mix(accent, 0xFF121125.toInt(), 0.7f)))
+                canvas.drawPath(disc, paint(Color.WHITE).apply {
                     shader = LinearGradient(0f, 178f, 0f, 355f,
                         intArrayOf(0x00000000, 0xDB000000.toInt()), null, Shader.TileMode.CLAMP)
                 })
-                canvas.restore()
                 val wave = Path()
                 val playedWave = Path()
-                val playedSteps = bucket * 4
+                val playedSteps = bucket * 2
                 for (index in 0..480) {
                     val angle = index / 480.0 * PI * 2 - PI / 2
                     val radius = 171f + (sin(angle * 8) * 4.5).toFloat()
@@ -199,39 +199,26 @@ internal object WaveWidgetGraphics {
                     else if (index <= playedSteps) playedWave.lineTo(x, y)
                 }
                 wave.close()
-                canvas.drawPath(wave, paint(0xFF2D2A44.toInt()).apply {
-                    style = Paint.Style.STROKE; strokeWidth = 9f
+                val played = WaveColorMath.readableOn(accent, RING_BACKGROUND)
+                canvas.drawPath(wave, paint(WaveColorMath.mix(played, RING_BACKGROUND, 0.68f)).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 4f
                 })
-                canvas.drawPath(wave, paint(0xFF9991C3.toInt()).apply {
-                    style = Paint.Style.STROKE; strokeWidth = 2.4f
+                if (playedSteps > 0) canvas.drawPath(playedWave, paint(played).apply {
+                    style = Paint.Style.STROKE; strokeWidth = 6f
+                    strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
                 })
-                if (playedSteps > 0) canvas.drawPath(playedWave,
-                    paint(WaveColorMath.mix(accent, 0xFFE0D9FF.toInt(), 0.75f)).apply {
-                        style = Paint.Style.STROKE; strokeWidth = 2.8f; strokeCap = Paint.Cap.ROUND
-                    })
             }
         }
     }
 
-    fun playButton(): Bitmap = cached("play") {
-        Bitmap.createBitmap(72, 72, Bitmap.Config.ARGB_8888).also {
-            Canvas(it).drawCircle(36f, 36f, 35f, paint(0xFFF0E9FF.toInt()).apply {
-                shader = LinearGradient(0f, 0f, 72f, 72f,
-                    0xFFF9F6FF.toInt(), 0xFFD3CCEB.toInt(), Shader.TileMode.CLAMP)
+    /** A pale tint of the cover, light enough for the dark play glyph on top. */
+    fun playButton(accent: Int): Bitmap = cached("play:$accent") {
+        Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888).also {
+            Canvas(it).drawCircle(72f, 72f, 71f, paint(Color.WHITE).apply {
+                shader = LinearGradient(0f, 0f, 144f, 144f,
+                    WaveColorMath.mix(accent, Color.WHITE, 0.92f), WaveColorMath.mix(accent, Color.WHITE, 0.74f),
+                    Shader.TileMode.CLAMP)
             })
-        }
-    }
-
-    fun progress(fraction: Float): Bitmap {
-        val bucket = (fraction.coerceIn(0f, 1f) * 280).toInt()
-        return cached("progress:$bucket") {
-            Bitmap.createBitmap(288, 16, Bitmap.Config.ARGB_8888).also {
-                val canvas = Canvas(it)
-                canvas.drawLine(5f, 8f, 283f, 8f, paint(0x70FFFFFF).apply { strokeWidth = 4f; strokeCap = Paint.Cap.ROUND })
-                val x = 5f + 278f * bucket / 280f
-                canvas.drawLine(5f, 8f, x, 8f, paint(0xFFF6F4FF.toInt()).apply { strokeWidth = 4f; strokeCap = Paint.Cap.ROUND })
-                canvas.drawCircle(x, 8f, 5.5f, paint(0xFFF6F4FF.toInt()))
-            }
         }
     }
 }

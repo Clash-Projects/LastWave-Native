@@ -3,13 +3,9 @@ package com.lastwave.app.widget.wave
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.BitmapShader
 import android.graphics.Canvas
-import android.graphics.LinearGradient
-import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import androidx.core.graphics.drawable.toBitmap
 import androidx.palette.graphics.Palette
@@ -33,7 +29,7 @@ object WaveWidgetArt {
     private const val ART_SIZE = 384
     private const val PALETTE_SIZE = 48
     private const val BLUR_SIZE = 192
-    private const val THUMBNAIL_SIZE = 96
+    private const val THUMBNAIL_SIZE = 144
     private const val CACHE_SIZE = 8
     private const val THUMBNAIL_CACHE_SIZE = 16
     private val cache = object : LinkedHashMap<String, Result>(CACHE_SIZE, 0.75f, true) {
@@ -66,7 +62,7 @@ object WaveWidgetArt {
         synchronized(cache) { cache[key] }?.let { return@withContext it }
         val source = loadSource(context, artworkUri, artworkPath, bitmap, ART_SIZE)
             ?: return@withContext Result(null, null, null)
-        val square = cropSource(source, ART_SIZE)
+        val square = squareSource(source, ART_SIZE)
             ?: return@withContext Result(null, null, null)
         val paletteBitmap = Bitmap.createScaledBitmap(square, PALETTE_SIZE, PALETTE_SIZE, true)
         val palette = try {
@@ -77,11 +73,10 @@ object WaveWidgetArt {
         val swatch = palette?.vibrantSwatch?.rgb
             ?: palette?.dominantSwatch?.rgb
             ?: palette?.mutedSwatch?.rgb
-        val backdrop = makeBackdrop(square, swatch)
         val result = Result(
-            // Each layout applies its own strip, circle or rounded mask.
+            // Each layout applies its own surface, circle or rounded mask.
             art = square,
-            backdrop = backdrop,
+            backdrop = Bitmap.createScaledBitmap(square, BLUR_SIZE, BLUR_SIZE, true).also(::blur),
             // Dynamic layouts use a deliberately dark artwork scrim so their
             // typography remains readable across bright and mixed covers.
             colors = swatch?.let { WaveWidgetColors.derive(it, dark = true) },
@@ -103,7 +98,7 @@ object WaveWidgetArt {
                     continue
                 }
                 val source = loadSource(context, uri, null, null, THUMBNAIL_SIZE) ?: continue
-                val thumbnail = cropSource(source, THUMBNAIL_SIZE) ?: continue
+                val thumbnail = squareSource(source, THUMBNAIL_SIZE) ?: continue
                 synchronized(thumbnailCache) { thumbnailCache[key] = thumbnail }
                 result[track.trackId] = thumbnail
             }
@@ -133,7 +128,6 @@ object WaveWidgetArt {
             )
         }.getOrNull() as? SuccessResult
         val drawable = result?.drawable ?: return null
-        // Keep the decoded aspect ratio so the crop never stretches a cover.
         val decoded = drawable.toBitmap(config = Bitmap.Config.ARGB_8888)
         val sharedBitmap = (drawable as? BitmapDrawable)?.bitmap
         return Source(decoded, owned = decoded !== sharedBitmap)
@@ -156,86 +150,29 @@ object WaveWidgetArt {
         )
     }
 
-    private fun centerCrop(source: Bitmap, size: Int): Bitmap {
-        val scale = size.toFloat() / minOf(source.width, source.height).coerceAtLeast(1)
-        val width = source.width * scale
-        val height = source.height * scale
-        val left = (size - width) / 2f
-        val top = (size - height) / 2f
-        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { output ->
+    /** Squeezes a non-square cover into the tile: cropping cuts the titles off video thumbnails. */
+    private fun squeeze(source: Bitmap, size: Int): Bitmap =
+        Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { output ->
             Canvas(output).drawBitmap(
                 source,
                 null,
-                RectF(left, top, left + width, top + height),
+                RectF(0f, 0f, size.toFloat(), size.toFloat()),
                 Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG),
             )
         }
-    }
 
-    private fun cropSource(source: Source, size: Int): Bitmap? {
+    private fun squareSource(source: Source, size: Int): Bitmap? {
         val software = if (source.bitmap.config == Bitmap.Config.HARDWARE) {
             source.bitmap.copy(Bitmap.Config.ARGB_8888, false)
         } else {
             source.bitmap
         }
         return try {
-            software?.let { centerCrop(it, size) }
+            software?.let { squeeze(it, size) }
         } finally {
             if (software != null && software !== source.bitmap) software.recycle()
             source.release()
         }
-    }
-
-    private fun makeBackdrop(source: Bitmap, swatch: Int?): Bitmap {
-        val tiny = Bitmap.createScaledBitmap(source, BLUR_SIZE, BLUR_SIZE, true)
-        blur(tiny)
-        val output = Bitmap.createBitmap(ART_SIZE, ART_SIZE, Bitmap.Config.ARGB_8888)
-        val bounds = RectF(0f, 0f, ART_SIZE.toFloat(), ART_SIZE.toFloat())
-        val corner = ART_SIZE * 0.10f
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-        try {
-            Canvas(output).apply {
-                // An opaque base keeps transparent covers from exposing the launcher wallpaper.
-                paint.color = 0xFF252636.toInt()
-                drawRoundRect(bounds, corner, corner, paint)
-                paint.color = 0xFFFFFFFF.toInt()
-                paint.shader = BitmapShader(tiny, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP).apply {
-                    setLocalMatrix(Matrix().apply { setScale(ART_SIZE.toFloat() / BLUR_SIZE, ART_SIZE.toFloat() / BLUR_SIZE) })
-                }
-                drawRoundRect(bounds, corner, corner, paint)
-                // A faint bright glaze leaves the cover's upper colors visible.
-                paint.shader = LinearGradient(
-                    0f, 0f, ART_SIZE.toFloat(), ART_SIZE.toFloat(),
-                    intArrayOf(0x28FFFFFF, 0x0CFFFFFF, (swatch ?: 0xFF17383C.toInt()).withAlpha(0x0C)),
-                    floatArrayOf(0f, 0.45f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-                drawRoundRect(bounds, corner, corner, paint)
-                // The reading area has a stronger scrim without flattening the top.
-                paint.shader = LinearGradient(
-                    0f, 0f, 0f, ART_SIZE.toFloat(),
-                    intArrayOf(0x00070D14, 0x18070D14, 0x82070D14.toInt(), 0xC2070D14.toInt()),
-                    floatArrayOf(0f, 0.4f, 0.72f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-                drawRoundRect(bounds, corner, corner, paint)
-                val rimWidth = ART_SIZE * 0.004f
-                val rimBounds = RectF(bounds).apply { inset(rimWidth / 2f, rimWidth / 2f) }
-                paint.apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = rimWidth
-                    shader = LinearGradient(
-                        0f, 0f, 0f, ART_SIZE.toFloat(),
-                        0x55FFFFFF, 0x14FFFFFF,
-                        Shader.TileMode.CLAMP,
-                    )
-                }
-                drawRoundRect(rimBounds, corner, corner, paint)
-            }
-        } finally {
-            tiny.recycle()
-        }
-        return output
     }
 
     /** A light frost softens the cover without losing its faces, lettering or detail. */
@@ -289,6 +226,4 @@ object WaveWidgetArt {
             }
         }
     }
-
-    private fun Int.withAlpha(alpha: Int): Int = (this and 0x00FFFFFF) or (alpha.coerceIn(0, 255) shl 24)
 }

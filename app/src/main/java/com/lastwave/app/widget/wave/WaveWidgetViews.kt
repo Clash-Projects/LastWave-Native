@@ -1,8 +1,16 @@
 package com.lastwave.app.widget.wave
 
+import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Build
+import android.os.SystemClock
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.format.DateUtils
+import android.text.style.ForegroundColorSpan
 import android.util.SizeF
 import android.util.TypedValue
 import android.view.View
@@ -11,6 +19,13 @@ import com.lastwave.app.R
 
 /** Render each launcher orientation using its actual available dimensions. */
 object WaveWidgetViews {
+    private const val FOREGROUND = Color.WHITE
+    private const val SECONDARY = 0xE0FFFFFF.toInt()
+    private const val PROGRESS_STEPS = 1_000
+
+    /** Narrower than this, a button is dropped so the rest stay easy to hit. */
+    private const val MIN_BUTTON_DP = 26f
+
     fun build(
         context: Context,
         appWidgetId: Int,
@@ -48,7 +63,7 @@ object WaveWidgetViews {
         )
     }
 
-    private fun buildSize(
+    internal fun buildSize(
         context: Context,
         widgetId: Int,
         kind: WaveWidgetKind,
@@ -56,72 +71,36 @@ object WaveWidgetViews {
         art: WaveWidgetArt.Result,
         size: SizeF,
     ): RemoteViews {
-        val layout = if (kind == WaveWidgetKind.LIBRARY) {
-            if (size.width >= 240f)
-                R.layout.widget_wave_library else R.layout.widget_wave_library_compact
-        } else if (kind == WaveWidgetKind.CIRCULAR && minOf(size.width, size.height) < 145f) {
+        val layout = if (kind == WaveWidgetKind.CIRCULAR && minOf(size.width, size.height) < 145f) {
             R.layout.widget_wave_circular_compact
         } else {
             kind.layoutRes
         }
         val views = RemoteViews(context.packageName, layout)
-        val colors = art.colors ?: WaveWidgetColors.derive(0xFF555466.toInt(), dark = true)
-        val stripBackground = WaveColorMath.stripBackground(colors.accent)
-        val foreground = if (kind == WaveWidgetKind.STRIP) 0xFFFFFFFF.toInt() else 0xFFF6F4FF.toInt()
-        val secondary = if (kind == WaveWidgetKind.STRIP) colors.muted else 0xFFD8D4E6.toInt()
+        val accent = (art.colors ?: WaveWidgetColors.derive(0xFF555466.toInt(), dark = true)).accent
         views.setOnClickPendingIntent(R.id.wave_widget_root, WaveWidgetActions.openPending(context, widgetId))
         views.setTextViewText(R.id.wave_title, state.title.takeIf { state.hasTrack }
             ?: context.getString(R.string.wave_widget_nothing_playing))
-        views.setTextColor(R.id.wave_title, foreground)
-        if (kind != WaveWidgetKind.STRIP) {
-            views.setTextViewText(R.id.wave_artist, state.artist.takeIf { state.hasTrack && it.isNotBlank() }
-                ?: context.getString(R.string.wave_widget_tap_to_open))
-            views.setTextColor(R.id.wave_artist, secondary)
-        }
-        bindControls(context, views, widgetId, kind, state, foreground, colors.accent)
+        views.setTextColor(R.id.wave_title, FOREGROUND)
+        views.setTextViewText(R.id.wave_artist, if (state.hasTrack) state.artist
+            else context.getString(R.string.wave_widget_tap_to_open))
+        views.setTextColor(R.id.wave_artist, SECONDARY)
+        bindControls(context, views, widgetId, kind, state)
 
         when (kind) {
-            WaveWidgetKind.STRIP -> {
-                val side = minOf(size.height, size.width)
-                // Cover-art gradient surface; the cover fades into it so there is no hard seam.
-                views.setImageViewBitmap(R.id.wave_surface_image,
-                    WaveWidgetGraphics.stripGradientSurface(art.art, stripBackground, size.width, size.height))
-                // The launcher measures a real square cover beside the controls; a stretched
-                // background bitmap can no longer move the art boundary underneath them.
-                views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.stripArtworkFaded(art.art, stripBackground))
-                val slotWidth = (size.width - side) / 5f
-                val controlHeight = size.height * 0.64f
-                // Material icons carry built-in padding inside their 24dp box, so they are
-                // given a larger box than the old edge-to-edge glyphs to read at the same weight.
-                val mainIconSide = minOf(size.height * 0.46f, slotWidth * 0.92f)
-                val edgeIconSide = minOf(size.height * 0.38f, slotWidth * 0.84f)
-                fun fitIcon(id: Int, iconSide: Float) {
-                    val horizontal = dp(context, (slotWidth - iconSide).coerceAtLeast(0f) / 2f)
-                    val vertical = dp(context, (controlHeight - iconSide).coerceAtLeast(0f) / 2f)
-                    views.setViewPadding(id, horizontal, vertical, horizontal, vertical)
-                }
-                intArrayOf(R.id.wave_previous_icon, R.id.wave_play_icon, R.id.wave_next_icon)
-                    .forEach { fitIcon(it, mainIconSide) }
-                intArrayOf(R.id.wave_like_icon, R.id.wave_shuffle_icon)
-                    .forEach { fitIcon(it, edgeIconSide) }
-                views.setImageViewResource(R.id.wave_play_icon,
-                    if (state.isPlaying) R.drawable.ic_wave_strip_pause else R.drawable.ic_wave_strip_play)
-                views.setTextViewTextSize(R.id.wave_title, TypedValue.COMPLEX_UNIT_SP,
-                    (size.height * 0.205f).coerceIn(10f, 20f))
-                // End padding clears the 18dp logo (+9dp margin) now sitting in the title row.
-                views.setViewPadding(R.id.wave_title, dp(context, side * 0.20f),
-                    0, dp(context, 32f), 0)
-                views.setInt(R.id.wave_logo, "setColorFilter", foreground)
-                views.setViewVisibility(R.id.wave_play_background, View.GONE)
-            }
+            WaveWidgetKind.STRIP -> bindStrip(context, views, state, art, accent, size)
             WaveWidgetKind.GLASS -> {
-                art.backdrop?.let { views.setImageViewBitmap(R.id.wave_surface_image, it) }
-                views.setImageViewBitmap(R.id.wave_progress, WaveWidgetGraphics.progress(state.progressAt()))
-                views.setTextViewTextSize(R.id.wave_title, TypedValue.COMPLEX_UNIT_SP,
-                    if (size.height < 145) 14f else 18f)
-                views.setTextViewTextSize(R.id.wave_artist, TypedValue.COMPLEX_UNIT_SP,
-                    if (size.height < 145) 11f else 13f)
-                views.setInt(R.id.wave_logo, "setColorFilter", foreground)
+                // The launcher reuses the inflated view, so the plain surface has to be set too:
+                // skipping it left the previous song's cover behind a track without one.
+                art.backdrop?.let {
+                    views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.glassSurface(
+                        it, accent, size.width, size.height, cornerDp(context, size)))
+                } ?: views.setImageViewResource(R.id.wave_surface_image, R.drawable.wave_widget_glass_surface)
+                setProgress(views, state)
+                fitExtras(views, size.width - 16f, playWeight = 1.5f)
+                textSize(context, views, R.id.wave_title, if (size.height < 145) 14f else 18f, size.height * 0.16f)
+                textSize(context, views, R.id.wave_artist, if (size.height < 145) 11f else 13f, size.height * 0.12f)
+                bindPlayButton(views, accent)
             }
             WaveWidgetKind.CIRCULAR -> {
                 val side = minOf(size.width, size.height)
@@ -129,22 +108,22 @@ object WaveWidgetViews {
                 views.setViewPadding(R.id.wave_widget_root,
                     dp(context, (size.width - side) / 2), dp(context, (size.height - side) / 2),
                     dp(context, (size.width - side) / 2), dp(context, (size.height - side) / 2))
-                views.setImageViewBitmap(R.id.wave_surface_image,
-                    WaveWidgetGraphics.circular(art.art, colors.accent, state.progressAt()))
-                views.setTextViewTextSize(R.id.wave_title, TypedValue.COMPLEX_UNIT_SP,
-                    if (side < 145) 12f else 15f)
-                views.setTextViewTextSize(R.id.wave_artist, TypedValue.COMPLEX_UNIT_SP,
-                    if (side < 145) 10f else 11f)
-                views.setViewVisibility(R.id.wave_play_background, View.GONE)
+                views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.circular(
+                    art.art, accent, state.progressAt(), dp(context, side).coerceIn(256, 640)))
+                textSize(context, views, R.id.wave_title, if (side < 145) 12f else 15f, side * 0.12f)
+                textSize(context, views, R.id.wave_artist, if (side < 145) 10f else 12f, side * 0.1f)
+                views.setInt(R.id.wave_play_background, "setColorFilter", WaveColorMath.stripBackground(accent))
             }
-            WaveWidgetKind.LIBRARY -> bindLibrary(context, views, widgetId, state, art, size, layout)
+            WaveWidgetKind.LIBRARY -> {
+                bindPlayButton(views, accent)
+                bindLibrary(context, views, widgetId, state, art, accent, size)
+            }
         }
         return views
     }
 
     private fun bindControls(
-        context: Context, views: RemoteViews, widgetId: Int, kind: WaveWidgetKind,
-        state: WaveWidgetState, foreground: Int, accent: Int,
+        context: Context, views: RemoteViews, widgetId: Int, kind: WaveWidgetKind, state: WaveWidgetState,
     ) {
         val bindings = listOf(
             Triple(R.id.wave_previous, R.id.wave_previous_icon, WaveWidgetActions.ACTION_PREVIOUS),
@@ -153,7 +132,7 @@ object WaveWidgetViews {
         )
         bindings.forEach { (view, icon, action) ->
             views.setOnClickPendingIntent(view, WaveWidgetActions.pending(context, widgetId, action))
-            views.setInt(icon, "setColorFilter", foreground)
+            views.setInt(icon, "setColorFilter", FOREGROUND)
         }
         views.setImageViewResource(R.id.wave_play_icon,
             if (state.isPlaying) R.drawable.ic_widget_pause else R.drawable.ic_widget_play)
@@ -162,96 +141,181 @@ object WaveWidgetViews {
         if (kind != WaveWidgetKind.CIRCULAR) {
             views.setImageViewResource(R.id.wave_like_icon,
                 if (state.isLiked) R.drawable.ic_wave_widget_favorite_filled else R.drawable.ic_wave_widget_favorite)
-            views.setInt(R.id.wave_like_icon, "setColorFilter",
-                if (kind != WaveWidgetKind.STRIP && state.isLiked) 0xFFE2D9FF.toInt() else foreground)
+            views.setInt(R.id.wave_like_icon, "setColorFilter", FOREGROUND)
             views.setCharSequence(R.id.wave_like, "setContentDescription",
                 context.getString(if (state.isLiked) R.string.wave_widget_unlike else R.string.wave_widget_like))
             views.setOnClickPendingIntent(R.id.wave_like,
                 WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_LIKE))
         }
         if (kind == WaveWidgetKind.STRIP || kind == WaveWidgetKind.GLASS) {
-            views.setInt(R.id.wave_shuffle_icon, "setColorFilter",
-                if (kind != WaveWidgetKind.STRIP && state.shuffleEnabled)
-                    WaveColorMath.mix(accent, foreground, 0.7f) else foreground)
+            // The shuffle glyph has no filled twin, so "on" is a highlight behind it.
+            views.setInt(R.id.wave_shuffle, "setBackgroundResource",
+                if (state.shuffleEnabled) R.drawable.wave_widget_control_on else 0)
+            views.setInt(R.id.wave_shuffle_icon, "setColorFilter", FOREGROUND)
             views.setCharSequence(R.id.wave_shuffle, "setContentDescription",
                 context.getString(if (state.shuffleEnabled) R.string.wave_widget_shuffle_on
                     else R.string.wave_widget_shuffle))
             views.setOnClickPendingIntent(R.id.wave_shuffle,
                 WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_SHUFFLE))
         }
-        if (kind == WaveWidgetKind.GLASS || kind == WaveWidgetKind.LIBRARY) {
-            views.setImageViewBitmap(R.id.wave_play_background, WaveWidgetGraphics.playButton())
-            views.setInt(R.id.wave_play_icon, "setColorFilter", 0xFF171629.toInt())
+    }
+
+    private fun bindPlayButton(views: RemoteViews, accent: Int) {
+        views.setImageViewBitmap(R.id.wave_play_background, WaveWidgetGraphics.playButton(accent))
+        views.setInt(R.id.wave_play_icon, "setColorFilter", 0xFF171629.toInt())
+    }
+
+    private fun bindStrip(
+        context: Context, views: RemoteViews, state: WaveWidgetState,
+        art: WaveWidgetArt.Result, accent: Int, size: SizeF,
+    ) {
+        val tone = WaveColorMath.stripBackground(accent)
+        val corner = cornerDp(context, size)
+        // Cover-art gradient surface; the launcher measures a real square cover beside the controls.
+        views.setImageViewBitmap(R.id.wave_surface_image,
+            WaveWidgetGraphics.coverSurface(art.art, tone, size.width, size.height, corner))
+        views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.stripArtwork(art.art, tone, corner / size.height))
+        val content = (size.width - size.height).coerceAtLeast(0f)
+        val slotWidth = content / (3 + fitExtras(views, content, playWeight = 1f))
+        // Matches the 0.42 / 0.58 split in the layout.
+        val textHeight = size.height * 0.42f
+        val controlHeight = size.height * 0.58f
+        // Material icons carry built-in padding inside their 24dp box, so they are
+        // given a larger box than the old edge-to-edge glyphs to read at the same weight.
+        val mainIconSide = minOf(size.height * 0.44f, slotWidth * 0.92f)
+        val edgeIconSide = minOf(size.height * 0.34f, slotWidth * 0.84f)
+        fun fitIcon(id: Int, iconSide: Float) {
+            val horizontal = dp(context, (slotWidth - iconSide).coerceAtLeast(0f) / 2f)
+            val vertical = dp(context, (controlHeight - iconSide).coerceAtLeast(0f) / 2f)
+            views.setViewPadding(id, horizontal, vertical, horizontal, vertical)
         }
+        intArrayOf(R.id.wave_previous_icon, R.id.wave_play_icon, R.id.wave_next_icon)
+            .forEach { fitIcon(it, mainIconSide) }
+        intArrayOf(R.id.wave_like_icon, R.id.wave_shuffle_icon)
+            .forEach { fitIcon(it, edgeIconSide) }
+        views.setImageViewResource(R.id.wave_play_icon,
+            if (state.isPlaying) R.drawable.ic_wave_strip_pause else R.drawable.ic_wave_strip_play)
+        // Two lines need the height; a short strip puts the artist after the title instead.
+        val twoLines = size.height >= 76f
+        views.setViewVisibility(R.id.wave_artist, if (twoLines) View.VISIBLE else View.GONE)
+        if (twoLines) {
+            textSize(context, views, R.id.wave_title, size.height * 0.17f, textHeight * 0.45f)
+            textSize(context, views, R.id.wave_artist, 12f, textHeight * 0.33f)
+        } else {
+            textSize(context, views, R.id.wave_title, maxOf(10f, size.height * 0.2f), textHeight * 0.7f)
+            if (state.hasTrack && state.artist.isNotBlank()) {
+                views.setTextViewText(R.id.wave_title, SpannableStringBuilder(state.title).append(
+                    "  ${state.artist}", ForegroundColorSpan(SECONDARY), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE))
+            }
+        }
+        setProgress(views, state)
+        views.setViewVisibility(R.id.wave_progress, if (state.hasTrack) View.VISIBLE else View.INVISIBLE)
     }
 
     private fun bindLibrary(
         context: Context, views: RemoteViews, widgetId: Int, state: WaveWidgetState,
-        art: WaveWidgetArt.Result, size: SizeF, layout: Int,
+        art: WaveWidgetArt.Result, accent: Int, size: SizeF,
     ) {
-        art.art?.let { views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.rounded(it)) }
-            ?: views.setImageViewResource(R.id.wave_art, R.drawable.wave_widget_preview_art)
-        val position = (state.progressAt().toDouble() * state.durationMs).toLong()
-        views.setTextViewText(R.id.wave_time, if (state.hasTrack)
-            "${formatTime(position)} / ${formatTime(state.durationMs)}" else "— / —")
-        views.setTextViewTextSize(R.id.wave_title, TypedValue.COMPLEX_UNIT_SP,
-            if (layout == R.layout.widget_wave_library_compact) 11f
-            else if (size.height < 128f) 12f else 13f)
-        views.setOnClickPendingIntent(R.id.wave_search, WaveWidgetActions.searchPending(context, widgetId))
-        val shortcut = state.playlists.firstOrNull()
-        views.setTextViewText(R.id.wave_playlist_label, shortcut?.let {
-            when (it.id) {
-                WaveWidgetActions.PLAYLIST_LIKED -> context.getString(R.string.wave_widget_playlist_liked)
-                WaveWidgetActions.PLAYLIST_RECENT -> context.getString(R.string.wave_widget_playlist_recent)
-                WaveWidgetActions.PLAYLIST_MOST_PLAYED -> context.getString(R.string.wave_widget_playlist_most_played)
-                else -> it.title
-            }
-        } ?: context.getString(R.string.wave_widget_playlist_shortcut))
-        views.setOnClickPendingIntent(R.id.wave_playlist_shortcut,
-            WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_PLAYLIST,
-                shortcut?.id ?: WaveWidgetActions.PLAYLIST_LIKED))
-        val containers = intArrayOf(R.id.wave_recent_1, R.id.wave_recent_2, R.id.wave_recent_3, R.id.wave_recent_4)
-        val images = intArrayOf(R.id.wave_recent_art_1, R.id.wave_recent_art_2, R.id.wave_recent_art_3, R.id.wave_recent_art_4)
-        val titles = intArrayOf(R.id.wave_recent_title_1, R.id.wave_recent_title_2, R.id.wave_recent_title_3, R.id.wave_recent_title_4)
-        val recent = state.recentTracks.take(4)
-        views.setViewVisibility(R.id.wave_recent_empty, if (recent.isEmpty()) View.VISIBLE else View.GONE)
-        containers.forEachIndexed { index, viewId ->
-            val track = recent.getOrNull(index)
-            // Keep history thumbnails in equal columns, even with fewer than four tracks.
-            views.setViewVisibility(viewId, if (track == null) View.INVISIBLE else View.VISIBLE)
-            if (track != null) {
-                views.setTextViewText(titles[index], track.title)
-                art.recentArt[track.trackId]?.let {
-                    views.setImageViewBitmap(images[index], WaveWidgetGraphics.circle(it))
-                } ?: views.setImageViewResource(images[index], R.drawable.wave_widget_recent_placeholder)
-                views.setCharSequence(viewId, "setContentDescription", "${track.title} · ${track.artist}")
-                views.setOnClickPendingIntent(viewId,
-                    WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_RECENT, track.trackId))
-            }
+        art.art?.let {
+            views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.rounded(it))
+            views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.coverSurface(
+                it, WaveColorMath.stripBackground(accent), size.width, size.height, cornerDp(context, size)))
+        } ?: run {
+            views.setImageViewResource(R.id.wave_art, R.drawable.wave_widget_art_placeholder)
+            views.setImageViewResource(R.id.wave_surface_image, R.drawable.wave_widget_library_surface)
         }
-        if (layout != R.layout.widget_wave_library) return
-        val nextContainers = intArrayOf(R.id.wave_next_1, R.id.wave_next_2, R.id.wave_next_3, R.id.wave_next_4)
-        val nextImages = intArrayOf(R.id.wave_next_art_1, R.id.wave_next_art_2, R.id.wave_next_art_3, R.id.wave_next_art_4)
-        val next = state.nextTracks.take(4)
-        views.setViewVisibility(R.id.wave_next_empty, if (next.isEmpty()) View.VISIBLE else View.GONE)
-        nextContainers.forEachIndexed { index, viewId ->
-            val track = next.getOrNull(index)
-            views.setViewVisibility(viewId, if (track == null) View.INVISIBLE else View.VISIBLE)
-            if (track != null) {
-                art.nextArt[track.trackId]?.let {
-                    views.setImageViewBitmap(nextImages[index], WaveWidgetGraphics.circle(it))
-                } ?: views.setImageViewResource(nextImages[index], R.drawable.wave_widget_recent_placeholder)
-                views.setCharSequence(viewId, "setContentDescription", "${track.title} · ${track.artist}")
-                views.setOnClickPendingIntent(viewId,
-                    WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_JUMP,
-                        track.queueIndex.toString()))
+        textSize(context, views, R.id.wave_title, 13f, 17f)
+        textSize(context, views, R.id.wave_artist, 11f, 14f)
+        views.setViewVisibility(R.id.wave_artist, if (size.height >= 130f) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.wave_time, if (size.height >= 150f) View.VISIBLE else View.GONE)
+        bindClock(views, state)
+
+        views.setOnClickPendingIntent(R.id.wave_search, WaveWidgetActions.searchPending(context, widgetId))
+        val shortcut = WaveWidgetState.shortcut(context, widgetId)
+        views.setTextViewText(R.id.wave_playlist_label, shortcut.label(context))
+        views.setOnClickPendingIntent(R.id.wave_playlist_shortcut,
+            WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_PLAYLIST, shortcut.id))
+
+        // The right column takes 0.55 of what the 8dp gaps leave; covers under 34dp are too small to hit.
+        val columns = (((size.width - 24f) * 0.55f - 12f) / 34f).toInt().coerceIn(2, 4)
+        bindCovers(context, views, state.recentTracks, art.recentArt, columns, R.id.wave_recent_empty,
+            intArrayOf(R.id.wave_recent_1, R.id.wave_recent_2, R.id.wave_recent_3, R.id.wave_recent_4)) {
+            WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_RECENT, it.trackId)
+        }
+        // One row of large covers beats two rows of tiny ones.
+        val showNext = if (size.height >= 172f) View.VISIBLE else View.GONE
+        views.setViewVisibility(R.id.wave_next_header, showNext)
+        views.setViewVisibility(R.id.wave_next_row, showNext)
+        if (showNext == View.VISIBLE) {
+            bindCovers(context, views, state.nextTracks, art.nextArt, columns, R.id.wave_next_empty,
+                intArrayOf(R.id.wave_next_1, R.id.wave_next_2, R.id.wave_next_3, R.id.wave_next_4)) {
+                WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_JUMP, it.queueIndex.toString())
             }
         }
     }
 
-    private fun dp(context: Context, value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
-    private fun formatTime(milliseconds: Long): String {
-        val seconds = milliseconds.coerceAtLeast(0) / 1000
-        return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
+    private fun bindCovers(
+        context: Context, views: RemoteViews, tracks: List<WaveQueueTrack>, covers: Map<String, Bitmap>,
+        columns: Int, emptyId: Int, imageIds: IntArray, action: (WaveQueueTrack) -> PendingIntent,
+    ) {
+        views.setViewVisibility(emptyId, if (tracks.isEmpty()) View.VISIBLE else View.GONE)
+        imageIds.forEachIndexed { index, viewId ->
+            val track = tracks.getOrNull(index)
+            // Missing tracks keep their column so the covers stay the same size.
+            views.setViewVisibility(viewId, when {
+                index >= columns -> View.GONE
+                track == null -> View.INVISIBLE
+                else -> View.VISIBLE
+            })
+            if (index < columns && track != null) {
+                covers[track.trackId]?.let { views.setImageViewBitmap(viewId, WaveWidgetGraphics.circle(it)) }
+                    ?: views.setImageViewResource(viewId, R.drawable.wave_widget_recent_placeholder)
+                views.setCharSequence(viewId, "setContentDescription", "${track.title} · ${track.artist}")
+                views.setOnClickPendingIntent(viewId, action(track))
+            }
+        }
     }
+
+    /**
+     * The launcher ticks this clock by itself, so the time moves every second without a push.
+     * shortcut: it keeps counting if Android kills the player mid-song, until the next refresh.
+     */
+    private fun bindClock(views: RemoteViews, state: WaveWidgetState) {
+        val position = state.positionAt()
+        val total = if (state.durationMs > 0) " / ${DateUtils.formatElapsedTime(state.durationMs / 1000)}" else ""
+        val running = state.hasTrack && state.isPlaying
+        views.setChronometer(R.id.wave_time, SystemClock.elapsedRealtime() - position, "%s$total", running)
+        // A stopped Chronometer still shows "now minus base", so a paused time is plain text.
+        if (!running) views.setTextViewText(R.id.wave_time,
+            if (state.hasTrack) DateUtils.formatElapsedTime(position / 1000) + total else "— / —")
+    }
+
+    private fun setProgress(views: RemoteViews, state: WaveWidgetState) =
+        views.setProgressBar(R.id.wave_progress, PROGRESS_STEPS, (state.progressAt() * PROGRESS_STEPS).toInt(), false)
+
+    /** Hides shuffle, then like, when the row is too narrow for them. Returns how many stay. */
+    private fun fitExtras(views: RemoteViews, width: Float, playWeight: Float): Int {
+        val extras = (2 downTo 1).firstOrNull { width / (2 + playWeight + it) >= MIN_BUTTON_DP } ?: 0
+        views.setViewVisibility(R.id.wave_like, if (extras >= 1) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.wave_shuffle, if (extras >= 2) View.VISIBLE else View.GONE)
+        return extras
+    }
+
+    /** The launcher's own widget corner on Android 12+, so its clip and our painted edge line up. */
+    private fun cornerDp(context: Context, size: SizeF): Float {
+        val corner = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.resources.getDimension(android.R.dimen.system_app_widget_background_radius) /
+                context.resources.displayMetrics.density
+        } else {
+            20f
+        }
+        return minOf(corner, minOf(size.width, size.height) * 0.3f)
+    }
+
+    /** Follows the user's font size up to [maxDp], where the text would be cut off. */
+    private fun textSize(context: Context, views: RemoteViews, id: Int, sp: Float, maxDp: Float) =
+        views.setTextViewTextSize(id, TypedValue.COMPLEX_UNIT_DIP,
+            minOf(sp * context.resources.configuration.fontScale, maxDp))
+
+    private fun dp(context: Context, value: Float): Int = (value * context.resources.displayMetrics.density).toInt()
 }
