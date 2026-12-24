@@ -312,8 +312,9 @@ object WaveWidgetViews {
         val total = if (state.durationMs > 0) " / ${DateUtils.formatElapsedTime(state.durationMs / 1000)}" else ""
         val running = state.hasTrack && state.isPlaying
         views.setChronometer(R.id.wave_time, SystemClock.elapsedRealtime() - position, "%s$total", running)
-        // A stopped Chronometer still shows "now minus base", so a paused time is plain text.
-        if (!running) views.setTextViewText(R.id.wave_time,
+        // A stopped Chronometer shows "now minus base" and a running one keeps the old total until
+        // its next tick, so the text is always set too.
+        views.setTextViewText(R.id.wave_time,
             if (state.hasTrack) DateUtils.formatElapsedTime(position / 1000) + total else "— / —")
     }
 

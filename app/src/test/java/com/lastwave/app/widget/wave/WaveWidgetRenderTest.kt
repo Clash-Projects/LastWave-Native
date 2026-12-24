@@ -11,6 +11,7 @@ import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.util.SizeF
 import android.view.View
+import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
@@ -170,6 +171,15 @@ class WaveWidgetRenderTest {
         val shuffle = render(WaveWidgetKind.STRIP, playing, art, size).findViewById<View>(R.id.wave_shuffle)
 
         assertThat(shuffle.paddingTop).isEqualTo(0)
+    }
+
+    @Test
+    fun library_showsTheTotalTimeWhilePlaying() {
+        val time = render(WaveWidgetKind.LIBRARY, playing, emptyArt, SizeF(300f, 184f))
+            .findViewById<Chronometer>(R.id.wave_time)
+
+        assertThat(time.text.toString()).endsWith(" / 03:42")
+        assertThat(time.format).isEqualTo("%s / 03:42")
     }
 
     @Test
