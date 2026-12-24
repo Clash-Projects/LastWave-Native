@@ -127,13 +127,16 @@ object WaveWidgetUpdater {
         }
     }
 
-    private suspend fun tickProgress(context: Context) = tick(context) { target, state ->
-        when (target.kind) {
-            // The library clock runs in the launcher, but only at normal speed.
-            WaveWidgetKind.LIBRARY -> state.speed != 1f
-            // While lyrics show, the karaoke updates move the progress too.
-            WaveWidgetKind.LYRICS -> !WaveLyrics.lyricsShown(target.appWidgetId, state)
-            else -> true
+    private suspend fun tickProgress(context: Context) {
+        val retryArt = WaveWidgetArt.takeRetry()
+        tick(context) { target, state ->
+            when (target.kind) {
+                // The library clock runs in the launcher, but only at normal speed.
+                WaveWidgetKind.LIBRARY -> state.speed != 1f || retryArt
+                // While lyrics show, the karaoke updates move the progress too.
+                WaveWidgetKind.LYRICS -> !WaveLyrics.lyricsShown(target.appWidgetId, state)
+                else -> true
+            }
         }
     }
 

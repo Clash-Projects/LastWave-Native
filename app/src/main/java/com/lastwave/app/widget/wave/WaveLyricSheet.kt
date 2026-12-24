@@ -28,6 +28,9 @@ internal data class WaveLyricLine(
 
     fun isMoving(positionMs: Long): Boolean = units.isNotEmpty() && positionMs < units.last().endMs
 
+    fun pageMs(pages: Int): Long =
+        if (endMs == Long.MAX_VALUE) UNKNOWN_PAGE_MS else ((endMs - startMs) / pages).coerceAtLeast(MIN_PAGE_MS)
+
     /** The character being sung, for keeping a long line's active row in view. */
     fun charAt(positionMs: Long): Int = units.lastOrNull { it.startMs <= positionMs }?.from ?: 0
 
@@ -50,6 +53,10 @@ internal data class WaveLyricLine(
 
     companion object {
         const val LEVELS = 10
+
+        /** For a last line whose end the source doesn't give. */
+        private const val UNKNOWN_PAGE_MS = 3_000L
+        private const val MIN_PAGE_MS = 500L
 
         /** Characters the light needs to pass over one letter. */
         private const val SOFT_EDGE = 2.2f

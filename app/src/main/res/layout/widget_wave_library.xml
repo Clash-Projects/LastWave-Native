@@ -323,7 +323,7 @@
                 android:orientation="horizontal">
                 <FrameLayout
                     android:id="@+id/wave_search"
-                    android:layout_width="40dp"
+                    android:layout_width="48dp"
                     android:layout_height="match_parent"
                     android:layout_marginEnd="6dp"
                     android:background="@drawable/wave_widget_library_panel"

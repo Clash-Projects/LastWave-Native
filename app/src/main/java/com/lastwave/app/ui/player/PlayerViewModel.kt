@@ -884,18 +884,22 @@ class PlayerViewModel @Inject constructor(
                         }
                         _lyricsProviderStatuses.update { it + (prov to status) }
                     }
-                    if (result.isSynced && !result.isInstrumental) {
-                        // The OriginOS music card shows the same lyrics as this screen.
-                        resolvedTrack?.let {
-                            com.lastwave.app.playback.OriginOsMusicCard.publishPlayerLyrics(it, preparedLines)
-                        }
+                    // The OriginOS music card and the karaoke widget show the same lyrics as this screen.
+                    resolvedTrack?.let {
+                        com.lastwave.app.playback.OriginOsMusicCard.publishPlayerLyrics(
+                            it, if (result.isSynced && !result.isInstrumental) preparedLines else emptyList())
                     }
                     _lyricsState.value = uiState
                 }
             }
             is LyricsResult.Empty -> {
                 withContext(Dispatchers.Main.immediate) {
-                    if (isWantedLyricsTrack(wanted)) _lyricsState.value = LyricsUiState.Empty
+                    if (isWantedLyricsTrack(wanted)) {
+                        resolvedTrack?.let {
+                            com.lastwave.app.playback.OriginOsMusicCard.publishPlayerLyrics(it, emptyList())
+                        }
+                        _lyricsState.value = LyricsUiState.Empty
+                    }
                 }
             }
             is LyricsResult.Error -> {

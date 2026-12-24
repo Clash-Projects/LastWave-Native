@@ -6,8 +6,8 @@
     <ImageView
         android:layout_width="80dp"
         android:layout_height="80dp"
-        android:layout_gravity="center_vertical|start"
-        android:layout_marginStart="14dp"
+        android:layout_gravity="center_vertical|left"
+        android:layout_marginLeft="14dp"
         android:contentDescription="@null"
         android:src="@drawable/wave_widget_preview_art" />
 </FrameLayout>

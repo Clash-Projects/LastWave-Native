@@ -3,6 +3,7 @@ package com.lastwave.app.widget.wave
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
+import android.os.Build
 import android.text.Layout
 import android.text.SpannableString
 import android.text.Spanned
@@ -39,6 +40,12 @@ internal object WaveLyricViews {
 
     /** The biggest text size at which a line fits, or the smallest one and the rows that fit then. */
     class Fit(val sizeDp: Float, private val layout: StaticLayout, val rows: Int) {
+        /** How many screens of [rows] the whole line needs. */
+        val pages: Int = (layout.lineCount + rows - 1) / rows
+
+        fun pageStart(page: Int): Int =
+            layout.getLineStart((page * rows).coerceAtMost((layout.lineCount - rows).coerceAtLeast(0)))
+
         /** Where the visible part starts, so that the row with [char] shows. */
         fun startFor(char: Int): Int = layout.getLineStart(
             layout.getLineForOffset(char).coerceAtMost((layout.lineCount - rows).coerceAtLeast(0)),
@@ -59,7 +66,9 @@ internal object WaveLyricViews {
                 textSize = size * density
             }
             val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, width)
-                .setIncludePad(false).setUseLineSpacingFromFallbacks(true).build()
+                .setIncludePad(false)
+                .apply { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) setUseLineSpacingFromFallbacks(true) }
+                .build()
             val wholeWords = (0 until layout.lineCount - 1).all { words.isBoundary(layout.getLineEnd(it)) }
             if (layout.height <= height && wholeWords) return Fit(size, layout, layout.lineCount)
             if (size <= LEAST_DP) {
@@ -75,12 +84,23 @@ internal object WaveLyricViews {
         widthDp: Float, heightDp: Float, mostDp: Float,
     ): RemoteViews {
         val fit = fit(context, line.text, widthDp, heightDp, mostDp)
-        val frames = frames(line, positionMs, speed, fit)
+        // With no words to follow, a line too long to show at once turns its pages while it lasts.
+        val pageMs = if (line.units.isEmpty() && fit.pages > 1) line.pageMs(fit.pages) else 0L
+        val frames = if (pageMs > 0L) {
+            val page = ((positionMs - line.startMs) / pageMs).toInt().coerceIn(0, fit.pages - 1)
+            (page until fit.pages).map { coloured(line, fit.pageStart(it), line.levelsAt(positionMs)) }
+        } else {
+            frames(line, positionMs, speed, fit)
+        }
         val entering = positionMs - line.startMs in 0..ENTER_MS
         val views = RemoteViews(context.packageName,
             if (entering) R.layout.widget_wave_lyric_line_enter else R.layout.widget_wave_lyric_line)
         views.setInt(R.id.wave_lyric_flipper, "setFlipInterval",
-            if (frames.size > 1) (FRAME_MS - FLIP_COST_MS).toInt() else STILL_MS)
+            when {
+                frames.size == 1 -> STILL_MS
+                pageMs > 0L -> (pageMs / speed.coerceAtLeast(0.1f)).toInt()
+                else -> (FRAME_MS - FLIP_COST_MS).toInt()
+            })
         frames.forEach { text ->
             views.addView(R.id.wave_lyric_flipper, RemoteViews(context.packageName, R.layout.widget_wave_lyric_frame).apply {
                 setTextViewText(R.id.wave_lyric_frame, text)

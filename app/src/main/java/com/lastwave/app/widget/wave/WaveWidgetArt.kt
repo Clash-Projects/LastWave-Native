@@ -52,6 +52,16 @@ object WaveWidgetArt {
     @Volatile
     private var lastFailure: Pair<String, Long>? = null
 
+    @Volatile
+    private var retryAt = 0L
+
+    /** True once when a cover that failed to load is worth another try. */
+    fun takeRetry(): Boolean {
+        if (retryAt == 0L || SystemClock.elapsedRealtime() < retryAt) return false
+        retryAt = 0L
+        return true
+    }
+
     suspend fun resolve(
         context: Context,
         trackId: String,
@@ -72,7 +82,9 @@ object WaveWidgetArt {
             return@withContext Result(null, null, null)
         }
         val source = loadSource(context, artworkUri, artworkPath, bitmap, ART_SIZE) ?: run {
-            lastFailure = key to SystemClock.elapsedRealtime()
+            val now = SystemClock.elapsedRealtime()
+            lastFailure = key to now
+            retryAt = now + RETRY_MS
             return@withContext Result(null, null, null)
         }
         val square = squareSource(source, ART_SIZE)
@@ -110,7 +122,11 @@ object WaveWidgetArt {
                     result[track.trackId] = cached
                     continue
                 }
-                val source = loadSource(context, uri, null, null, THUMBNAIL_SIZE) ?: continue
+                val source = loadSource(context, uri, null, null, THUMBNAIL_SIZE)
+                if (source == null) {
+                    retryAt = SystemClock.elapsedRealtime() + RETRY_MS
+                    continue
+                }
                 val thumbnail = squareSource(source, THUMBNAIL_SIZE) ?: continue
                 synchronized(thumbnailCache) { thumbnailCache[key] = thumbnail }
                 result[track.trackId] = thumbnail

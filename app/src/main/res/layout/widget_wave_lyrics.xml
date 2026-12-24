@@ -10,10 +10,12 @@
         android:contentDescription="@null"
         android:scaleType="fitXY"
         android:src="@drawable/wave_widget_strip_surface" />
+    <!-- The cover is painted on the left, so this stays left to right; each text still picks its own side. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:baselineAligned="false"
+        android:layoutDirection="ltr"
         android:orientation="horizontal">
         <!-- Its padding is the cover's width: older launchers can't be told a width directly. -->
         <FrameLayout
