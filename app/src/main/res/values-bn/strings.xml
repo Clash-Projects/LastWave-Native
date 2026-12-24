@@ -11,13 +11,17 @@
     <string name="wave_widget_circular_description">একটি তরঙ্গ রিং এবং পূর্ববর্তী, খেলা এবং পরবর্তী নিয়ন্ত্রণ সহ একটি নির্দিষ্ট বৃত্তাকার কভার</string>
     <string name="wave_widget_library_name">লাস্টওয়েভ লাইব্রেরি গ্রিড</string>
     <string name="wave_widget_library_description">এখন চলছে, চারটি সাম্প্রতিক ট্র্যাক এবং দ্রুত অ্যাক্সেস; 3×2 এবং 4×2 এর মধ্যে আকার পরিবর্তন করুন</string>
+    <string name="wave_widget_lyrics_name">লাস্টওয়েভ কারাওকে</string>
+    <string name="wave_widget_lyrics_description">কভারের পাশে শব্দ ধরে জ্বলে ওঠা লিরিক্স; প্লেব্যাক কন্ট্রোলের জন্য ট্যাপ করুন</string>
+    <string name="wave_widget_lyrics_preview_now">সব আলো এখন <font color="#80FFFFFF">সুর তুলছে</font></string>
+    <string name="wave_widget_lyrics_preview_next">আর শহরও সুর মেলায়</string>
     <string name="wave_widget_recently_played">সম্প্রতি খেলা হয়েছে</string>
     <string name="wave_widget_coming_next">পরবর্তী আসছে</string>
     <string name="wave_widget_no_up_next">সারি খালি</string>
     <string name="wave_widget_quick_access">দ্রুত অ্যাক্সেস</string>
     <string name="wave_widget_search">অনুসন্ধান করুন</string>
     <string name="wave_widget_playlist_shortcut">প্লেলিস্ট শর্টকাট</string>
-    <string name="wave_widget_no_recent">আপনার বাজানো সঙ্গীত এখানে উপস্থিত হয়৷</string>
+    <string name="wave_widget_no_recent">আপনার বাজানো সঙ্গীত এখানে উপস্থিত হয়</string>
     <string name="wave_widget_preview_time">1:15 / 3:42</string>
     <string name="wave_widget_unlike">মত সরান</string>
     <string name="wave_widget_shuffle_on">শাফেল বন্ধ করুন</string>
@@ -35,9 +39,9 @@
     <string name="wave_widget_playlist_most_played">সর্বাধিক খেলা</string>
     <string name="wave_widget_preview_title">মিডনাইট কারেন্ট</string>
     <string name="wave_widget_preview_artist">লাস্টওয়েভ রেডিও</string>
-    <string name="wave_widget_preview_next_one">আফটারগ্লো · লুমেন</string>
-    <string name="wave_widget_preview_next_two">নিম্ন জোয়ার · নিশাচর</string>
-    <string name="wave_widget_preview_next_three">সিগন্যাল ব্লুম · আর্ক</string>
+    <string name="wave_widget_preview_next_one">আফটারগ্লো &#183;· লুমেন</string>
+    <string name="wave_widget_preview_next_two">নিম্ন জোয়ার &#183;· নিশাচর</string>
+    <string name="wave_widget_preview_next_three">সিগন্যাল ব্লুম &#183;· আর্ক</string>
     <string name="wave_widget_preview_playlist_four">ফোকাস মিশ্রণ</string>
     <string name="wave_widget_preview_playlist_five">নাইট ড্রাইভ</string>
     <!-- Bottom navigation -->
@@ -47,7 +51,7 @@
     <string name="update_available">আপডেট উপলব্ধ</string>
     <string name="update">আপডেট</string>
     <string name="dismiss_update">আপডেট খারিজ করুন</string>
-    <string name="update_ready_to_install">LastWave v%1$s ইনস্টল করার জন্য প্রস্তুত</string>
+    <string name="update_ready_to_install">লাস্টওয়েভ v%1$s ইনস্টল করার জন্য প্রস্তুত</string>
     <!-- Settings -->
     <string name="settings">সেটিংস</string>
     <string name="settings_section_language">ভাষা</string>
@@ -57,11 +61,11 @@
     <string name="settings_language_system">ডিভাইসের ভাষা</string>
     <string name="settings_language_system_sub">ডিভাইসের ভাষা অনুসরণ করুন</string>
     <string name="settings_language_applied">ভাষা প্রয়োগ করা হয়েছে</string>
-    <string name="settings_section_youtube">YouTube সঙ্গীত</string>
-    <string name="playback_vpn_youtube_login_required">VPN প্লেব্যাকের জন্য একটি সংযুক্ত YouTube সঙ্গীত অ্যাকাউন্ট প্রয়োজন৷ সেটিংসের অধীনে সাইন ইন করুন, তারপর আবার চেষ্টা করুন৷</string>
-    <string name="settings_connect_yt">YouTube Music কানেক্ট করুন</string>
-    <string name="settings_connect_yt_sub">প্রতিটি প্লেলিস্ট দেখতে এবং সিঙ্ক করতে সাইন ইন করুন৷</string>
-    <string name="settings_cookie_login">YouTube সঙ্গীত কুকি লগইন</string>
+    <string name="settings_section_youtube">ইউটিউব মিউজিক</string>
+    <string name="playback_vpn_youtube_login_required">ভিপিএন প্লেব্যাকের জন্য একটি কানেক্টেড ইউটিউব মিউজিক অ্যাকাউন্ট লাগবে। সেটিংস থেকে সাইন ইন করে আবার চেষ্টা করুন।</string>
+    <string name="settings_connect_yt">ইউটিউব মিউজিক কানেক্ট করুন</string>
+    <string name="settings_connect_yt_sub">সব প্লেলিস্ট দেখতে ও সিঙ্ক করতে সাইন ইন করুন</string>
+    <string name="settings_cookie_login">ইউটিউব মিউজিক কুকি লগইন</string>
     <string name="settings_cookie_login_sub">এক্সপোর্ট করা সেশন কুকিজ দিয়ে সাইন ইন করুন</string>
     <string name="cookie_login_instructions">music.youtube.com থেকে আপনার সেশন কুকিজ পেস্ট করুন (কাঁচা কুকি হেডার, নেটস্কেপ cookies.txt, বা JSON অ্যারে)। SAPISID বা __Secure-3PAPISID থাকতে হবে।</string>
     <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...
@@ -156,6 +160,8 @@
     <string name="settings_liquid_glass_sub">iOS-শৈলীর স্বচ্ছ উপকরণ</string>
     <string name="settings_md3_nav_bar">উপাদান 3 নেভিগেশন বার</string>
     <string name="settings_md3_nav_bar_sub">ক্লাসিক নীচের ট্যাবের পরিবর্তে আধুনিক ভাসমান ডক নেভিগেশন সক্ষম করুন</string>
+    <string name="settings_liquid_tabs_nav_bar">লিকুইড ট্যাবস নেভিগেশন বার</string>
+    <string name="settings_liquid_tabs_nav_bar_sub">ড্র্যাগ করা যায় এমন লেন্সসহ ভাসমান রিফ্র্যাক্টিভ লিকুইড গ্লাস ট্যাব বার</string>
     <string name="settings_hide_nav_tabs">নেভিগেশন ট্যাব লুকান</string>
     <string name="settings_hide_nav_tabs_sub">সম্পূর্ণরূপে নেভিগেশন ট্যাব লুকান এবং শুধুমাত্র সোয়াইপ অঙ্গভঙ্গি ব্যবহার করে স্ক্রীনের মধ্যে স্যুইচ করুন</string>
     <string name="settings_ui_haptics">হ্যাপটিক প্রতিক্রিয়া</string>
@@ -193,6 +199,9 @@
     <string name="settings_studio_clarity">স্টুডিও মাস্টার ক্ল্যারিটি</string>
     <string name="settings_studio_clarity_on">স্ফটিক-স্বচ্ছ খোলা শব্দ • বায়বীয় বিবরণ • গভীর পরিষ্কার বিচ্ছেদ</string>
     <string name="settings_studio_clarity_off">আসল আকৃতিবিহীন আউটপুট</string>
+    <string name="settings_spatialisation">স্প্যাশিয়াল অডিও</string>
+    <string name="settings_spatialisation_on">গান চারপাশে ছড়িয়ে পড়ে • ভয়েস সামনেই থাকে</string>
+    <string name="settings_spatialisation_off">সাধারণ স্টেরিও • এটি চালু করলে বিট-পারফেক্ট বন্ধ হয়ে যাবে</string>
     <string name="settings_canvas_enabled">অ্যানিমেটেড অ্যালবাম ক্যানভাস</string>
     <string name="settings_canvas_enabled_sub">অ্যাপল মিউজিক, টাইডাল এবং সম্প্রদায় থেকে স্ট্রিম মোশন আর্টওয়ার্ক লুপ</string>
     <string name="settings_canvas_full_bleed">ফুল স্ক্রীন আর্টওয়ার্ক</string>
@@ -467,6 +476,7 @@
     <string name="signal_detail_route_unverified">DAC রাউটিং অনুরোধ করা হয়েছে; প্রকৃত আউটপুট রুট যাচাই করা হয় না</string>
     <string name="signal_detail_exclusive_failed">এক্সক্লুসিভ ব্যর্থ হয়েছে: %1$s — শেয়ার্ড মিক্সার ব্যবহার করে৷</string>
     <string name="settings_bit_perfect_on_detail">DSP বাইপাস; USB DACs একচেটিয়া usbdevf ব্যবহার করে (শুধুমাত্র DAC ঘড়ির সাথে মিলে গেলে সোনার ব্যাজ)</string>
+    <string name="settings_bit_perfect_on_usb_exclusive">ডিএসপি বাইপাসড; ইউএসবি ড্যাক প্রথমে এক্সক্লুসিভ ইউএসবিডেভএফএস চেষ্টা করবে, তারপর অ্যান্ড্রয়েড ফলব্যাক</string>
     <string name="settings_bit_perfect_off_detail">DSP বাইপাস করুন এবং একটি USB DAC সহ, ডিভাইসে একচেটিয়া usbdevf স্ট্রিম করুন</string>
     <string name="signal_detail_mixer_src">পুনরায় নমুনা %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">মিক্সার রেট অপঠনযোগ্য</string>
@@ -479,6 +489,7 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">পুনরায় সাজানোর জন্য ⋮⋮ দীর্ঘক্ষণ প্রেস করুন</string>
     <string name="queue_drag_hint">পুনরায় সাজাতে টেনে আনুন</string>
+    <string name="queue_save_title">কিউ প্লেলিস্ট হিসেবে সেভ করুন</string>
     <string name="queue_clear_title">কিউ মুছে ফেলবেন?</string>
     <string name="queue_clear_message">বর্তমানে চলা গানটি ছাড়া বাকি সব গান সরিয়ে ফেলবেন?</string>
     <string name="desc_shuffle">এলোমেলো</string>
@@ -508,6 +519,7 @@
     <string name="local_forget_folder">এই ফোল্ডারটি ভুলে যান</string>
     <string name="local_choose_folder">একটি ফোল্ডার চয়ন করুন</string>
     <string name="local_rescan">রিস্ক্যান</string>
+    <string name="local_fast_scroll_cd">লোকাল গানে দ্রুত স্ক্রল করুন</string>
     <string name="local_scanning">অনুসন্ধান করা হচ্ছে... %1$d ফাইল পাওয়া গেছে</string>
     <string name="local_copying">ইন্ডেক্সিং %1$d/%2$d — %3$s</string>
     <string name="local_report_space">পর্যাপ্ত খালি জায়গা নেই৷</string>
@@ -678,6 +690,8 @@
     <string name="menu_custom_timer">কাস্টম টাইমার</string>
     <string name="menu_timer_off">বন্ধ</string>
     <string name="menu_timer_minutes">%1$d মিনিট</string>
+    <string name="menu_timer_end_of_track">গানের শেষে</string>
+    <string name="menu_timer_end_of_track_short">শেষ</string>
     <string name="menu_add_queue">সারিতে যোগ করুন</string>
     <string name="menu_open_lastfm">Last.fm এ খুলুন</string>
     <string name="menu_copy_link">লিঙ্ক কপি করুন</string>
@@ -775,6 +789,7 @@
     <string name="pl_unpin">আনপিন করুন</string>
     <string name="pl_format_csv_desc">স্প্রেডশীট-সামঞ্জস্যপূর্ণ</string>
     <string name="pl_format_m3u_desc">মিডিয়া-প্লেয়ার প্লেলিস্ট ফাইল</string>
+    <string name="pl_format_m3u8_desc">শুধু লোকাল ফাইল, আপনার পছন্দমতো জায়গায় সেভ হবে</string>
     <!-- Playlist detail -->
     <string name="pd_search_hint">প্লেলিস্টে অনুসন্ধান করুন</string>
     <string name="pd_search_cd">প্লেলিস্টে অনুসন্ধান করুন</string>
@@ -995,6 +1010,7 @@
     <string name="set_lfm_remove">সরান</string>
     <string name="set_lfm_key_label">API কী</string>
     <string name="set_lfm_key_saved">আপনার কী সংরক্ষিত হয়েছে</string>
+    <string name="set_lfm_key_rejected">লাস্ট.এফএম এই কী বাতিল করেছে — last.fm/api/account/create থেকে নতুন একটা বানান</string>
     <string name="set_lfm_key_hint">প্রয়োজনীয় — আপনার নিজস্ব API কী এবং গোপন যোগ করুন</string>
     <string name="set_lfm_get">last.fm/api → এ API শংসাপত্র পান</string>
     <string name="set_lfm_how">কিভাবে API ক্রেডেনশিয়াল পেতে হয় →</string>
@@ -1044,6 +1060,9 @@
     <string name="set_sys_fx_on">বাহ্যিক প্রভাব সক্রিয় • অ্যাপ-মধ্যস্থ EQ বাইপাস</string>
     <string name="set_sys_fx_off">ডলবি/ইকুয়ালাইজার অ্যাপগুলিকে প্লেব্যাক প্রক্রিয়া করতে দিন</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
+    <string name="set_usb_driver_title">বিট-পারফেক্ট ইউএসবি ড্রাইভার</string>
+    <string name="usb_driver_dialog_hint">বিট-পারফেক্ট মোডে ইউএসবি ড্যাক কীভাবে স্ট্রিম করবে তা বেছে নিন</string>
+    <string name="toast_usb_android_mixer_old">অ্যান্ড্রয়েড বিট-পারফেক্ট মিক্সারের জন্য অ্যান্ড্রয়েড ১৪ বা তার নতুন ভার্সন লাগবে</string>
     <string name="set_usb_old">এর জন্য Android 10 বা তার পরবর্তী সংস্করণ প্রয়োজন</string>
     <string name="set_yt_hist_on">চালু • LastWave-এ আপনি যে গানগুলি শোনেন, তার মধ্যে ক্ষতিহীন এবং ডাউনলোড সহ, আপনার YouTube সঙ্গীত ইতিহাসে প্রদর্শিত হবে</string>
     <string name="set_yt_hist_off">বন্ধ • LastWave-এ শোনা আপনার YouTube Music ইতিহাসের বাইরে থাকে</string>
@@ -1133,6 +1152,7 @@
     <string name="set_cat_about">সম্পর্কে এবং সিস্টেম</string>
     <string name="set_cat_about_sub">অ্যাপের ভাষা, আপডেট, কমিউনিটি, ডায়াগনস্টিকস, সোর্স কোড</string>
     <string name="set_dlq_suffix">লসলেস এবং YouTube</string>
+    <string name="battery_restricted_warning">ব্যাকগ্রাউন্ডে গান বন্ধ হয়ে যাবে। অ্যাপ তথ্য → ব্যাটারি-তে গিয়ে Unrestricted সেট করুন।</string>
     <string name="set_battery_restricted">সীমাবদ্ধ • স্যামসাং ডিভাইস কেয়ার / স্লিপিং অ্যাপ থেকে ছাড় পেতে ট্যাপ করুন</string>
     <string name="set_clarity_bypass">স্বচ্ছতা স্থানিক বাইপাস</string>
     <string name="set_lyrics_offset_title">লিরিক্স সিঙ্ক অফসেট</string>
@@ -1161,6 +1181,8 @@
     <string name="set_excl_count">%1$dটি গান বাদ দেওয়া হয়েছে</string>
     <string name="set_lyrics_wbw">শব্দ-দ্বারা গানের কথা</string>
     <string name="set_lyrics_wbw_sub">LRCLIB লাইন-বাই-লাইন লিরিক্স ব্যবহার করতে বন্ধ করুন</string>
+    <string name="set_lyrics_estimated_wbw">শব্দ ধরে আনুমানিক সময়</string>
+    <string name="set_lyrics_estimated_wbw_sub">লাইন-সিঙ্কড লিরিক্সের শব্দের সময় অনুমান করুন</string>
     <string name="set_lyrics_off">বন্ধ</string>
     <string name="set_offset_off">বন্ধ • হাইলাইট ঠিক অডিও অনুসরণ করে</string>
     <string name="set_offset_value">%1$s%2$d ms • + গানের কথা প্রথম দেখায়, − বিলম্বিত করে</string>
@@ -1267,6 +1289,15 @@
     <string name="alb_empty">এই অ্যালবামের জন্য এই মুহূর্তে তালিকাভুক্ত কোনো ট্র্যাক নেই — পরে আবার চেষ্টা করুন।</string>
     <string name="alb_load_fail">অ্যালবামের বিবরণ লোড করতে ব্যর্থ হয়েছে৷</string>
     <string name="alb_save_fail">অ্যালবাম সংরক্ষণ করা যায়নি৷ আবার চেষ্টা করুন</string>
+    <string name="alb_download">অ্যালবাম ডাউনলোড করুন</string>
+    <string name="alb_downloaded">অ্যালবাম ডাউনলোড হয়ে গেছে</string>
+    <string name="alb_downloading_cd">অ্যালবাম ডাউনলোড হচ্ছে</string>
+    <string name="alb_cancel_downloads">অ্যালবাম ডাউনলোড বাতিল করুন</string>
+    <string name="alb_downloading_progress">%2$dটি গানের মধ্যে %1$dটি ডাউনলোড হচ্ছে</string>
+    <string name="alb_download_all_saved">সব গান আগেই ডাউনলোড করা আছে</string>
+    <string name="alb_download_already_running">অ্যালবাম ডাউনলোড ইতিমধ্যেই চলছে</string>
+    <string name="alb_download_cancelled">%1$dটি ডাউনলোড বাতিল করা হয়েছে</string>
+    <string name="alb_download_none_active">কোনো অ্যালবাম ডাউনলোড চালু নেই</string>
     <!-- New releases -->
     <string name="nr_title">নতুন রিলিজ</string>
     <string name="nr_sub">তাজা ফোঁটা খুঁজুন</string>
