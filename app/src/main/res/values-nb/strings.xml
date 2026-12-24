@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Spiller</string>
     <string name="widget_description">Artwork, spore detaljer og avspillingskontroller for alle medieapper</string>
-    <string name="widget_obsidian_name">LastWave Obsidian glass</string>
-    <string name="widget_obsidian_description">Frostet obsidiansk glasspiller med gjennomskinnelig dybde og krystall rim</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-dekkspiller med lik, skueavspilling, neste og skift; endre størrelse mellom 3×1 og 4×1</string>
@@ -121,6 +119,7 @@
     <string name="settings_dynamic_color_sub">Bruk bakgrunnsfargen din</string>
     <string name="settings_dynamic_now_playing">Dynamisk nå spilling</string>
     <string name="settings_dynamic_now_playing_sub">Treff spillers kunstverk</string>
+    <string name="settings_app_font">Bruk programstil</string>
     <string name="settings_app_font_sub">Et tilpasset utseende i hele appen</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Gjør all teksttrigler, sangtekst inkludert</string>
@@ -191,6 +190,7 @@
     <string name="settings_studio_clarity_on">Krystall klar åpen lyd • luftig detalj • ren ren separasjon</string>
     <string name="settings_studio_clarity_off">Opprinnelig uformet utgang</string>
     <string name="settings_canvas_enabled">Animert Album Kanyler</string>
+    <string name="settings_canvas_enabled_sub">Stream motion arts-løkker fra Apple Music, tidevann og andre samfunn</string>
     <string name="settings_canvas_full_bleed">Full skjerm kunstverk</string>
     <string name="settings_canvas_full_bleed_sub">Komplett skjerm-til-kant-grafikk for statiske og animerte spor</string>
     <string name="settings_canvas_gradient_blur">Gradient uskarphet på lerret</string>
