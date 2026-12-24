@@ -112,8 +112,16 @@ class WaveWidgetRenderTest {
     }
 
     private fun assertTextFits(root: View, where: String) {
-        listOf(R.id.wave_title, R.id.wave_artist, R.id.wave_time, R.id.wave_playlist_label).forEach { id ->
-            val text = root.findViewById<TextView>(id)?.takeIf { it.visibility == View.VISIBLE } ?: return@forEach
+        root.findViewById<View>(R.id.wave_controls)?.let {
+            val parent = it.parent as View
+            assertWithMessage("$where: the buttons are cut off").that(it.bottom)
+                .isAtMost(parent.height - parent.paddingBottom)
+        }
+        listOf(R.id.wave_title, R.id.wave_artist, R.id.wave_time, R.id.wave_playlist_label,
+            R.id.wave_recent_empty, R.id.wave_next_empty).forEach { id ->
+            // Text inside a hidden row is never laid out.
+            val text = root.findViewById<TextView>(id)
+                ?.takeIf { it.visibility == View.VISIBLE && it.layout != null } ?: return@forEach
             val name = context.resources.getResourceEntryName(id)
             assertWithMessage("$where: $name is cut off").that(text.height).isAtLeast(text.layout.height)
             val parent = text.parent as View

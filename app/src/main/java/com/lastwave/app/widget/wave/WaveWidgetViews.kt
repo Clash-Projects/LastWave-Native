@@ -100,8 +100,12 @@ object WaveWidgetViews {
                 } ?: views.setImageViewResource(R.id.wave_surface_image, R.drawable.wave_widget_glass_surface)
                 setProgress(views, state)
                 fitExtras(views, size.width - 16f, playWeight = 1.5f)
-                textSize(context, views, R.id.wave_title, if (size.height < 145) 14f else 18f, size.height * 0.16f)
-                textSize(context, views, R.id.wave_artist, if (size.height < 145) 11f else 13f, size.height * 0.12f)
+                // Everything but the two text lines takes 76dp; a line is about 1.3 times its text size.
+                val textRoom = (size.height - 76f) / 1.3f
+                textSize(context, views, R.id.wave_title, if (size.height < 145) 14f else 18f,
+                    minOf(size.height * 0.16f, textRoom * 0.56f))
+                textSize(context, views, R.id.wave_artist, if (size.height < 145) 11f else 13f,
+                    minOf(size.height * 0.12f, textRoom * 0.44f))
                 // The title reaches the logo's corner on a short widget.
                 views.setViewVisibility(R.id.wave_logo, if (size.height < 145) View.GONE else View.VISIBLE)
                 bindPlayButton(views, accent)
@@ -236,6 +240,12 @@ object WaveWidgetViews {
         textSize(context, views, R.id.wave_artist, 11f, 14f)
         views.setViewVisibility(R.id.wave_artist, if (size.height >= 130f) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.wave_time, if (size.height >= 150f) View.VISIBLE else View.GONE)
+        // Large system fonts stop growing where the label would lose its end.
+        val headerMost = if (size.height < 130f) 13f else 17f
+        textSize(context, views, R.id.wave_recent_header, 11f, headerMost)
+        textSize(context, views, R.id.wave_next_header, 11f, headerMost)
+        textSize(context, views, R.id.wave_time, 11f, size.width * 0.07f)
+        textSize(context, views, R.id.wave_playlist_label, 12f, size.width * 0.06f)
         bindClock(views, state)
         // The left column takes 0.45 of what the 8dp gaps leave, split 1 : 1.4 : 1 between the buttons.
         val slot = (size.width - 24f) * 0.45f / 3.4f
