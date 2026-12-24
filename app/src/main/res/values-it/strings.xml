@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Lettore LastWave</string>
     <string name="widget_description">Copertina, dettagli del brano e controlli di riproduzione per ogni app multimediale</string>
-    <string name="widget_obsidian_name">LastWave Vetro ossidiana</string>
-    <string name="widget_obsidian_description">Lettore in vetro ossidiana smerigliato, con profondità traslucida e bordo cristallino</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Striscia LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Lettore a tutta copertina con mi piace, precedente, riproduci, successivo e casuale; ridimensionabile tra 3×1 e 4×1</string>
