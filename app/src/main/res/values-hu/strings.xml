@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave Lejátszó</string>
     <string name="widget_description">Borítókép, számadatok és lejátszásvezérlők minden médiaalkalmazáshoz</string>
-    <string name="widget_obsidian_name">LastWave Obszidián üveg</string>
-    <string name="widget_obsidian_description">Matt obszidián üveg lejátszó áttetsző mélységgel és kristály szegéllyel</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Sáv · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Teljes borítós lejátszó kedvelés, előző, lejátszás, következő és keverés gombokkal; 3×1 és 4×1 között átméretezhető</string>
