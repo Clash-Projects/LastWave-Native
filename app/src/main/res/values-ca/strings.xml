@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Reproductor LastWave</string>
     <string name="widget_description">Caràtula, detalls de la pista i controls de reproducció per a cada aplicació multimèdia</string>
-    <string name="widget_obsidian_name">LastWave Vidre Obsidiana</string>
-    <string name="widget_obsidian_description">Reproductor de vidre obsidiana esmerilat amb profunditat translúcida i vora de cristall</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Franja LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Reproductor a caràtula completa amb M\'agrada, anterior, reprodueix, següent i aleatori; redimensiona entre 3×1 i 4×1</string>
