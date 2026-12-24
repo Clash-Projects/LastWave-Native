@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Reproductor LastWave</string>
     <string name="widget_description">Portada, detalles de la canción y controles de reproducción para todas las apps de música</string>
-    <string name="widget_obsidian_name">LastWave Cristal obsidiana</string>
-    <string name="widget_obsidian_description">Reproductor de cristal de obsidiana esmerilado con profundidad translúcida y borde de cristal.</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Franja · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Reproductor con portada completa y botones de me gusta, anterior, reproducir, siguiente y aleatorio; ajustable entre 3×1 y 4×1</string>
