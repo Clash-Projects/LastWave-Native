@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave プレーヤー</string>
     <string name="widget_description">すべてのメディアアプリのジャケット、曲情報、再生コントロール</string>
-    <string name="widget_obsidian_name">LastWave 黒曜石ガラス</string>
-    <string name="widget_obsidian_description">半透明の深みとクリスタルの縁を備えた曇り黒曜石ガラスプレーヤー</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1-4×1</string>
     <string name="wave_widget_strip_description">フルカバープレーヤーのような, 前, 再生, 次とシャッフル; 3×1と4×1 の間のサイズを変更</string>
