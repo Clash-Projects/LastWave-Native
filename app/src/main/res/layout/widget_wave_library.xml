@@ -42,12 +42,12 @@
                     android:contentDescription="@string/wave_widget_like">
                     <ImageView
                         android:id="@+id/wave_like_icon"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:layout_gravity="top|center_horizontal"
                         android:background="@drawable/wave_widget_circle_navigation"
                         android:contentDescription="@null"
-                        android:padding="7dp"
+                        android:padding="6dp"
                         android:src="@drawable/ic_wave_widget_favorite"
                         android:tint="#FFFFFFFF" />
                 </FrameLayout>
@@ -110,7 +110,7 @@
                     android:id="@+id/wave_play"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
-                    android:layout_weight="1"
+                    android:layout_weight="1.4"
                     android:contentDescription="@string/wave_widget_play">
                     <ImageView
                         android:id="@+id/wave_play_background"
@@ -227,8 +227,11 @@
                         android:includeFontPadding="false"
                         android:maxLines="2"
                         android:text="@string/wave_widget_no_recent"
-                        android:textColor="#E0FFFFFF"
+                        android:autoSizeMaxTextSize="13sp"
+                        android:autoSizeMinTextSize="7sp"
+                        android:autoSizeTextType="uniform"
                         android:textSize="11sp"
+                        android:textColor="#E0FFFFFF"
                         android:visibility="gone" />
                 </FrameLayout>
                 <TextView
@@ -302,8 +305,11 @@
                         android:includeFontPadding="false"
                         android:maxLines="2"
                         android:text="@string/wave_widget_no_up_next"
-                        android:textColor="#E0FFFFFF"
+                        android:autoSizeMaxTextSize="13sp"
+                        android:autoSizeMinTextSize="7sp"
+                        android:autoSizeTextType="uniform"
                         android:textSize="11sp"
+                        android:textColor="#E0FFFFFF"
                         android:visibility="gone" />
                 </FrameLayout>
             </LinearLayout>

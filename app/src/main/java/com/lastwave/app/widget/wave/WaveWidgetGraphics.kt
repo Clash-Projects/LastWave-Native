@@ -83,8 +83,10 @@ internal object WaveWidgetGraphics {
         }
 
     /** Frosted cover drawn at the widget's own shape, so its corners stay round on any grid. */
-    fun glassSurface(frosted: Bitmap, accent: Int, widthDp: Float, heightDp: Float, radiusDp: Float): Bitmap =
-        surface("glass:${key(frosted)}:$accent:$radiusDp", widthDp, heightDp) { bounds, scale ->
+    fun glassSurface(
+        frosted: Bitmap, accent: Int, widthDp: Float, heightDp: Float, radiusDp: Float, textTop: Float,
+    ): Bitmap =
+        surface("glass:${key(frosted)}:$accent:$radiusDp:$textTop", widthDp, heightDp) { bounds, scale ->
             val shape = roundRect(bounds, radiusDp * scale)
             // An opaque base keeps transparent covers from exposing the launcher wallpaper.
             drawPath(shape, paint(0xFF252636.toInt()))
@@ -98,12 +100,7 @@ internal object WaveWidgetGraphics {
                     intArrayOf(0x28FFFFFF, 0x0CFFFFFF, withAlpha(accent, 0.05f)), floatArrayOf(0f, 0.45f, 1f),
                     Shader.TileMode.CLAMP)
             })
-            // The reading area has a stronger scrim without flattening the top.
-            drawPath(shape, paint(Color.WHITE).apply {
-                shader = LinearGradient(0f, 0f, 0f, bounds.bottom,
-                    intArrayOf(0x00070D14, 0x18070D14, 0x82070D14.toInt(), 0xC2070D14.toInt()),
-                    floatArrayOf(0f, 0.4f, 0.72f, 1f), Shader.TileMode.CLAMP)
-            })
+            drawPath(shape, readingScrim(bounds.bottom, textTop))
             val rim = RectF(bounds).apply { inset(scale / 2f, scale / 2f) }
             drawPath(roundRect(rim, radiusDp * scale), paint(Color.WHITE).apply {
                 style = Paint.Style.STROKE
@@ -111,6 +108,16 @@ internal object WaveWidgetGraphics {
                 shader = LinearGradient(0f, 0f, 0f, bounds.bottom, 0x55FFFFFF, 0x14FFFFFF, Shader.TileMode.CLAMP)
             })
         }
+
+    /** Leaves the top of the cover clear and keeps white text readable over a white cover from [textTop] down. */
+    private fun readingScrim(height: Float, textTop: Float): Paint {
+        val top = textTop.coerceIn(0f, 1f)
+        return paint(Color.WHITE).apply {
+            shader = LinearGradient(0f, 0f, 0f, height,
+                intArrayOf(0x00070D14, 0x00070D14, 0x9E070D14.toInt(), 0xCC070D14.toInt()),
+                floatArrayOf(0f, (top - 0.25f).coerceAtLeast(0f), top, 1f), Shader.TileMode.CLAMP)
+        }
+    }
 
     /** Square cover for the strip: rounded on the left, a clean hard cut on the right edge. */
     fun stripArtwork(art: Bitmap?, tone: Int, radiusFraction: Float): Bitmap =
@@ -168,10 +175,10 @@ internal object WaveWidgetGraphics {
         }
     }
 
-    fun circular(art: Bitmap?, accent: Int, progress: Float, sizePx: Int): Bitmap {
+    fun circular(art: Bitmap?, accent: Int, progress: Float, sizePx: Int, textTop: Float): Bitmap {
         // The ring is a static decorative wave, with only the played arc changing at ticker cadence.
         val bucket = (progress.coerceIn(0f, 1f) * 240).toInt()
-        return cached("circular:${key(art)}:$accent:$bucket:$sizePx") {
+        return cached("circular:${key(art)}:$accent:$bucket:$sizePx:$textTop") {
             Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888).also { output ->
                 val canvas = Canvas(output)
                 // Everything below is laid out on a 384 grid.
@@ -182,10 +189,7 @@ internal object WaveWidgetGraphics {
                 val disc = Path().apply { addOval(cover, Path.Direction.CW) }
                 if (art != null && !art.isRecycled) canvas.drawArt(art, cover, disc)
                 else canvas.drawPath(disc, paint(WaveColorMath.mix(accent, 0xFF121125.toInt(), 0.7f)))
-                canvas.drawPath(disc, paint(Color.WHITE).apply {
-                    shader = LinearGradient(0f, 178f, 0f, 355f,
-                        intArrayOf(0x00000000, 0xDB000000.toInt()), null, Shader.TileMode.CLAMP)
-                })
+                canvas.drawPath(disc, readingScrim(384f, textTop))
                 val wave = Path()
                 val playedWave = Path()
                 val playedSteps = bucket * 2

@@ -156,6 +156,15 @@ class WaveWidgetRenderTest {
     }
 
     @Test
+    fun strip_shuffleHighlightLeavesTheIconSizeAlone() {
+        val art = art(Color.RED, Color.BLUE)
+        val size = SizeF(300f, 72f)
+        val shuffle = render(WaveWidgetKind.STRIP, playing, art, size).findViewById<View>(R.id.wave_shuffle)
+
+        assertThat(shuffle.paddingTop).isEqualTo(0)
+    }
+
+    @Test
     fun library_showsThePlaylistChosenForThatWidgetOnly() {
         val size = SizeF(300f, 184f)
         fun label() = render(WaveWidgetKind.LIBRARY, playing, emptyArt, size)

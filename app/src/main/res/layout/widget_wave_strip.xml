@@ -81,6 +81,7 @@
                 </FrameLayout>
                 <LinearLayout
                     android:id="@+id/wave_controls"
+                    android:paddingBottom="7dp"
                     android:layout_width="match_parent"
                     android:layout_height="0dp"
                     android:layout_weight="0.58"
@@ -128,13 +129,6 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:contentDescription="@string/wave_widget_play">
-                        <ImageView
-                            android:id="@+id/wave_play_background"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/wave_widget_control_accent"
-                            android:contentDescription="@null" />
                         <ImageView
                             android:id="@+id/wave_play_icon"
                             android:layout_width="match_parent"

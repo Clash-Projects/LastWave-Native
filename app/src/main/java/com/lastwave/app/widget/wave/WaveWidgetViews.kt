@@ -94,12 +94,16 @@ object WaveWidgetViews {
                 // skipping it left the previous song's cover behind a track without one.
                 art.backdrop?.let {
                     views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.glassSurface(
-                        it, accent, size.width, size.height, cornerDp(context, size)))
+                        it, accent, size.width, size.height, cornerDp(context, size),
+                        // Text, progress and buttons fill the lowest 108dp.
+                        textTop = 1f - 108f / size.height))
                 } ?: views.setImageViewResource(R.id.wave_surface_image, R.drawable.wave_widget_glass_surface)
                 setProgress(views, state)
                 fitExtras(views, size.width - 16f, playWeight = 1.5f)
                 textSize(context, views, R.id.wave_title, if (size.height < 145) 14f else 18f, size.height * 0.16f)
                 textSize(context, views, R.id.wave_artist, if (size.height < 145) 11f else 13f, size.height * 0.12f)
+                // The title reaches the logo's corner on a short widget.
+                views.setViewVisibility(R.id.wave_logo, if (size.height < 145) View.GONE else View.VISIBLE)
                 bindPlayButton(views, accent)
             }
             WaveWidgetKind.CIRCULAR -> {
@@ -108,10 +112,14 @@ object WaveWidgetViews {
                 views.setViewPadding(R.id.wave_widget_root,
                     dp(context, (size.width - side) / 2), dp(context, (size.height - side) / 2),
                     dp(context, (size.width - side) / 2), dp(context, (size.height - side) / 2))
+                val compact = layout == R.layout.widget_wave_circular_compact
                 views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.circular(
-                    art.art, accent, state.progressAt(), dp(context, side).coerceIn(256, 640)))
-                textSize(context, views, R.id.wave_title, if (side < 145) 12f else 15f, side * 0.12f)
-                textSize(context, views, R.id.wave_artist, if (side < 145) 10f else 12f, side * 0.1f)
+                    art.art, accent, state.progressAt(), dp(context, side).coerceIn(256, 640),
+                    // Where the title starts above the buttons in each layout.
+                    textTop = 1f - (if (compact) 72f else 106f) / side))
+                textSize(context, views, R.id.wave_title, if (compact) 12f else 15f, side * 0.12f)
+                textSize(context, views, R.id.wave_artist, 12f, side * 0.1f)
+                views.setViewVisibility(R.id.wave_artist, if (compact) View.GONE else View.VISIBLE)
                 views.setInt(R.id.wave_play_background, "setColorFilter", WaveColorMath.stripBackground(accent))
             }
             WaveWidgetKind.LIBRARY -> {
@@ -177,13 +185,13 @@ object WaveWidgetViews {
         views.setImageViewBitmap(R.id.wave_art, WaveWidgetGraphics.stripArtwork(art.art, tone, corner / size.height))
         val content = (size.width - size.height).coerceAtLeast(0f)
         val slotWidth = content / (3 + fitExtras(views, content, playWeight = 1f))
-        // Matches the 0.42 / 0.58 split in the layout.
+        // Matches the 0.42 / 0.58 split in the layout, less the 7dp kept for the progress line.
         val textHeight = size.height * 0.42f
-        val controlHeight = size.height * 0.58f
+        val controlHeight = size.height * 0.58f - 7f
         // Material icons carry built-in padding inside their 24dp box, so they are
         // given a larger box than the old edge-to-edge glyphs to read at the same weight.
-        val mainIconSide = minOf(size.height * 0.44f, slotWidth * 0.92f)
-        val edgeIconSide = minOf(size.height * 0.34f, slotWidth * 0.84f)
+        val mainIconSide = minOf(size.height * 0.44f, controlHeight, slotWidth * 0.92f)
+        val edgeIconSide = minOf(size.height * 0.34f, controlHeight * 0.8f, slotWidth * 0.8f)
         fun fitIcon(id: Int, iconSide: Float) {
             val horizontal = dp(context, (slotWidth - iconSide).coerceAtLeast(0f) / 2f)
             val vertical = dp(context, (controlHeight - iconSide).coerceAtLeast(0f) / 2f)
@@ -224,11 +232,20 @@ object WaveWidgetViews {
             views.setImageViewResource(R.id.wave_art, R.drawable.wave_widget_art_placeholder)
             views.setImageViewResource(R.id.wave_surface_image, R.drawable.wave_widget_library_surface)
         }
-        textSize(context, views, R.id.wave_title, 13f, 17f)
+        textSize(context, views, R.id.wave_title, 13f, if (size.height < 130f) 14f else 17f)
         textSize(context, views, R.id.wave_artist, 11f, 14f)
         views.setViewVisibility(R.id.wave_artist, if (size.height >= 130f) View.VISIBLE else View.GONE)
         views.setViewVisibility(R.id.wave_time, if (size.height >= 150f) View.VISIBLE else View.GONE)
         bindClock(views, state)
+        // The left column takes 0.45 of what the 8dp gaps leave, split 1 : 1.4 : 1 between the buttons.
+        val slot = (size.width - 24f) * 0.45f / 3.4f
+        fun padIcon(id: Int, width: Float, most: Float) {
+            val side = dp(context, ((width - 26f) / 2f).coerceIn(0f, most))
+            views.setViewPadding(id, side, dp(context, most), side, dp(context, most))
+        }
+        padIcon(R.id.wave_previous_icon, slot, 7f)
+        padIcon(R.id.wave_play_icon, slot * 1.4f - 8f, 9f)
+        padIcon(R.id.wave_next_icon, slot, 7f)
 
         views.setOnClickPendingIntent(R.id.wave_search, WaveWidgetActions.searchPending(context, widgetId))
         val shortcut = WaveWidgetState.shortcut(context, widgetId)
