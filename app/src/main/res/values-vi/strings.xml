@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Trình phát LastWave</string>
     <string name="widget_description">Ảnh bìa, thông tin bài hát và nút điều khiển phát cho mọi ứng dụng nhạc</string>
-    <string name="widget_obsidian_name">LastWave Kính Obsidian</string>
-    <string name="widget_obsidian_description">Trình phát kính obsidian mờ với độ sâu trong suốt và viền pha lê</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Thanh LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Trình phát ảnh bìa toàn khung với nút thích, trước, phát, tiếp theo và ngẫu nhiên; đổi kích thước từ 3×1 đến 4×1</string>
