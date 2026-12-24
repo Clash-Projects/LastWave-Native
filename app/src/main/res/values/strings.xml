@@ -1197,6 +1197,8 @@
     <string name="set_excl_count">%1$d songs excluded</string>
     <string name="set_lyrics_wbw">Word-by-word lyrics</string>
     <string name="set_lyrics_wbw_sub">Turn off to use LRCLIB line-by-line lyrics</string>
+    <string name="set_lyrics_estimated_wbw">Estimated word-by-word</string>
+    <string name="set_lyrics_estimated_wbw_sub">Estimate word timing for line-synced lyrics</string>
     <string name="set_lyrics_off">Off</string>
     <string name="set_offset_off">Off • highlight follows the audio exactly</string>
     <string name="set_offset_value">%1$s%2$d ms • + shows lyrics early, − delays them</string>

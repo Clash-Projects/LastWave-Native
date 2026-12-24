@@ -493,12 +493,17 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
-                settingsPreferences.settings.map { it.wordByWordLyrics }.distinctUntilChanged(),
-            ) { track, wordByWord -> track to wordByWord }.collect { (track, wordByWord) ->
+                settingsPreferences.settings.map { it.wordByWordLyrics to it.estimatedWordByWordLyrics }.distinctUntilChanged(),
+            ) { track, (wordByWord, estimatedWordByWord) -> track to (wordByWord, estimatedWordByWord) }.collect { (track, (wordByWord, estimatedWordByWord)) ->
                 val songKey = track?.let(::lyricsTrackKey)
-                val key = songKey?.let { "$it|$wordByWord" }
+                val mode = when {
+                    !wordByWord -> "line"
+                    estimatedWordByWord -> "estimated"
+                    else -> "word"
+                }
+                val key = songKey?.let { "$it|$mode" }
                 if (key != currentTrackLyricsKey) {
-                    // Only the last field (word-by-word) differs on a same-song refresh.
+                    // The mode suffix ensures toggling re-publishes from cache without Loading flash.
                     val songChanged = songKey != currentTrackLyricsKey?.substringBeforeLast('|')
                     currentTrackLyricsKey = key
                     spotLyricsOverride = Pair(null, emptySet())
@@ -508,7 +513,7 @@ class PlayerViewModel @Inject constructor(
                         // The fetch waits for audio plus a settle delay (up to ~11 s); the old
                         // song's lines must not stay up meanwhile, where a tap seeks the new song.
                         if (songChanged) _lyricsState.value = LyricsUiState.Loading
-                        loadLyrics(track, forceRefresh = false)
+                        loadLyrics(track, forceRefresh = false, wordByWord = wordByWord, estimatedWordByWord = estimatedWordByWord)
                     } else {
                         lyricsJob?.cancel()
                         _lyricsState.value = LyricsUiState.Idle
@@ -662,6 +667,8 @@ class PlayerViewModel @Inject constructor(
         forceRefresh: Boolean = false,
         overrideProvider: com.lastwave.app.data.local.LyricsProvider? = spotLyricsOverride.first,
         excludedProviders: Set<com.lastwave.app.data.local.LyricsProvider> = spotLyricsOverride.second,
+        wordByWord: Boolean? = null,
+        estimatedWordByWord: Boolean? = null,
     ) {
         val knownStatuses = lyricsRepository.getKnownProviderStatuses(track.title, track.artist, track.videoId)
         if (knownStatuses.isNotEmpty()) {
@@ -698,7 +705,12 @@ class PlayerViewModel @Inject constructor(
                 // lyrics cache (keyed by duration) hits when one of them starts playing.
                 val durationSeconds = track.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
                     ?: player.state.value.durationMs.takeIf { it > 0 }?.let { (it / 1000).toInt() }
-                val wordByWord = settingsPreferences.settings.first().wordByWordLyrics
+                val settings = settingsPreferences.settings.first()
+                val effectiveWordByWord = wordByWord ?: settings.wordByWordLyrics
+                // Estimated timing is a UI-only fallback for line-synced results; it never
+                // feeds back into the repository, uploads or downloads.
+                val estimateWordByWord = effectiveWordByWord &&
+                    (estimatedWordByWord ?: settings.estimatedWordByWordLyrics)
 
                 val result = try {
                     val resolvedLrc = withContext(Dispatchers.IO) {
@@ -713,7 +725,7 @@ class PlayerViewModel @Inject constructor(
                         album = track.album,
                         durationSeconds = durationSeconds,
                         forceRefresh = forceRefresh,
-                        wordByWord = wordByWord,
+                        wordByWord = effectiveWordByWord,
                         videoId = track.videoId,
                         localLrcPath = resolvedLrc,
                         localAudioUrl = track.playbackUrl.takeIf { track.isLocalTrack() },
@@ -721,7 +733,7 @@ class PlayerViewModel @Inject constructor(
                         excludedProviders = excludedProviders,
                         onPartialResult = { partial ->
                             coroutineContext.ensureActive()
-                            publishLyrics(partial, wanted = track)
+                            publishLyrics(partial, wanted = track, estimateWordByWord = estimateWordByWord)
                         },
                     )
                 } catch (error: CancellationException) {
@@ -731,9 +743,9 @@ class PlayerViewModel @Inject constructor(
                 }
                 coroutineContext.ensureActive()
                 if (result is LyricsResult.Success || _lyricsState.value !is LyricsUiState.Success) {
-                    publishLyrics(result, wanted = track)
+                    publishLyrics(result, wanted = track, estimateWordByWord = estimateWordByWord)
                 }
-                if (!forceRefresh) prefetchUpcomingLyrics(wordByWord)
+                if (!forceRefresh) prefetchUpcomingLyrics(effectiveWordByWord)
             } finally {
                 loadingIndicator.cancel()
             }
@@ -785,7 +797,11 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private suspend fun publishLyrics(result: LyricsResult, wanted: PlayableTrack? = null) {
+    private suspend fun publishLyrics(
+        result: LyricsResult,
+        wanted: PlayableTrack? = null,
+        estimateWordByWord: Boolean = true,
+    ) {
         // A superseded fetch (user skipped while it was in flight) must
         // never paint the previous song's lyrics over the new one. The job
         // cancel covers most of it; this covers the already-posted tail.
@@ -799,11 +815,18 @@ class PlayerViewModel @Inject constructor(
             is LyricsResult.Success -> {
                 val (uiState, preparedLines) = withContext(Dispatchers.Default) {
                     val lines = if (result.isSynced && result.lines.isNotEmpty() && !result.isInstrumental) {
-                        com.lastwave.app.ui.player.normalizeWordSpacing(
+                        val normalized = com.lastwave.app.ui.player.normalizeWordSpacing(
                             com.lastwave.app.data.lyrics.LyricsRepository.normalizeLyricTiming(
                                 com.lastwave.app.data.lyrics.LyricsSanitizer.sanitize(result.lines),
                             ),
                         )
+                        // Only line-synced lines get synthetic timings; lines that already carry
+                        // real syllables are returned untouched by estimateWordTimings.
+                        if (estimateWordByWord) {
+                            com.lastwave.app.data.lyrics.EstimatedWordTimings.estimateWordTimings(normalized)
+                        } else {
+                            normalized
+                        }
                     } else result.lines.filterNot {
                         com.lastwave.app.data.lyrics.LyricsSanitizer.shouldSuppress(it.text)
                     }
