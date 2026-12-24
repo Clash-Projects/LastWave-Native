@@ -47,9 +47,9 @@ class AndroidAutoArtworkProvider : ContentProvider() {
                                         .build(),
                                 ) as? SuccessResult ?: return@withTimeout null
                                 val drawable = result.drawable
-                                val (width, height) = artworkSize(drawable.intrinsicWidth, drawable.intrinsicHeight)
+                                val side = artworkSide(drawable.intrinsicWidth, drawable.intrinsicHeight)
                                 ByteArrayOutputStream().use { buffer ->
-                                    drawable.toBitmap(width, height, Bitmap.Config.ARGB_8888)
+                                    drawable.toBitmap(side, side, Bitmap.Config.ARGB_8888)
                                         .compress(Bitmap.CompressFormat.JPEG, 88, buffer)
                                     buffer.toByteArray().also { encoded.put(source, it) }
                                 }
@@ -91,14 +91,14 @@ class AndroidAutoArtworkProvider : ContentProvider() {
     companion object {
         private const val MAX_SIZE = 512
         private val sources = object : LinkedHashMap<String, String>(32, 0.75f, true) {
-            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 512
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, String>?): Boolean = size > 4096
         }
-        private val encoded = object : LruCache<String, ByteArray>(4 * 1024 * 1024) {
+        private val encoded = object : LruCache<String, ByteArray>(8 * 1024 * 1024) {
             override fun sizeOf(key: String, value: ByteArray): Int = value.size
         }
         // Threads are created only on an actual host read and expire while idle.
         private val workers by lazy {
-            ThreadPoolExecutor(2, 2, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(16)) { task ->
+            ThreadPoolExecutor(4, 4, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(256)) { task ->
                 Thread(task, "AutoArtwork").apply { isDaemon = true }
             }.apply { allowCoreThreadTimeOut(true) }
         }
@@ -116,11 +116,8 @@ class AndroidAutoArtworkProvider : ContentProvider() {
             return Uri.Builder().scheme("content").authority(authority(context)).appendPath(token).build()
         }
 
-        internal fun artworkSize(width: Int, height: Int): Pair<Int, Int> {
-            val safeWidth = width.takeIf { it > 0 } ?: MAX_SIZE
-            val safeHeight = height.takeIf { it > 0 } ?: MAX_SIZE
-            val scale = minOf(1f, MAX_SIZE.toFloat() / maxOf(safeWidth, safeHeight))
-            return (safeWidth * scale).toInt().coerceAtLeast(1) to (safeHeight * scale).toInt().coerceAtLeast(1)
-        }
+        /** Always a square, as on the phone: a car crops what is not, so wide covers would lose their edges. */
+        internal fun artworkSide(width: Int, height: Int): Int =
+            maxOf(width, height).takeIf { it > 0 }?.coerceAtMost(MAX_SIZE) ?: MAX_SIZE
     }
 }

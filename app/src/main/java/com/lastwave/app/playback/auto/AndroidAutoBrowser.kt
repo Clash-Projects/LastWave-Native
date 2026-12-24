@@ -3,6 +3,7 @@ package com.lastwave.app.playback.auto
 import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat
 import androidx.media.MediaBrowserServiceCompat
+import androidx.media.utils.MediaConstants
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -71,7 +72,8 @@ internal class AndroidAutoBrowser(
     companion object {
         const val CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
         private const val MAX_REQUESTS = 16
-        private const val REQUEST_TIMEOUT_MS = 5_000L
+        /** A long online list on a weak car connection needs more than a few seconds. */
+        private const val REQUEST_TIMEOUT_MS = 15_000L
 
         fun isCarRoot(packageName: String, hints: Bundle?): Boolean =
             packageName in setOf(
@@ -79,7 +81,17 @@ internal class AndroidAutoBrowser(
                 "com.google.android.carprojection",
                 "com.google.android.apps.auto.repl",
                 "com.google.android.googlequicksearchbox",
-            ) || hints?.getBoolean(CONTENT_STYLE_SUPPORTED, false) == true || recent(hints)
+                "com.android.car.media",
+                "com.android.car.carlauncher",
+            ) || hints?.containsKey(MediaConstants.BROWSER_ROOT_HINTS_KEY_ROOT_CHILDREN_LIMIT) == true ||
+                hints?.getBoolean(CONTENT_STYLE_SUPPORTED, false) == true || recent(hints)
+
+        fun rootLimit(hints: Bundle?): Int =
+            hints?.getInt(MediaConstants.BROWSER_ROOT_HINTS_KEY_ROOT_CHILDREN_LIMIT, AutoBrowseContract.ROOT_LIMIT)
+                ?.takeIf { it > 0 } ?: AutoBrowseContract.ROOT_LIMIT
+
+        fun rowActionLimit(hints: Bundle?): Int =
+            hints?.getInt(MediaConstants.BROWSER_ROOT_HINTS_KEY_CUSTOM_BROWSER_ACTION_LIMIT, 0)?.coerceAtLeast(0) ?: 0
 
         fun recent(hints: Bundle?): Boolean =
             hints?.getBoolean(MediaBrowserServiceCompat.BrowserRoot.EXTRA_RECENT, false) == true ||

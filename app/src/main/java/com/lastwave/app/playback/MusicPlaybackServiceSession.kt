@@ -337,13 +337,13 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         publishSessionQueue(session, state)
         val isLiked = track != null && trackLikeController.isLiked(track)
         val inCar = isCarMode()
-        if (inCar && carLyricsOn && track != null) loadCarLyrics(track, state.durationMs)
+        if (inCar && carLyricsOn && track != null) loadCarLyrics(track)
         // Car only, so phone media controls and Bluetooth keep the plain artist.
         val carSubtitle = if (inCar && track != null) {
             carSubtitle(
                 artist = track.artist,
                 badge = qualityBadgeLabel(state),
-                lyric = if (carLyricsOn) lyricLineAt(carLyricsLines, state.positionMs) else null,
+                lyric = carLyric(state),
             )
         } else null
         val signature = buildString {

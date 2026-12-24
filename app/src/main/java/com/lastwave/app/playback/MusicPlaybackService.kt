@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
 import androidx.media.MediaBrowserServiceCompat
+import androidx.media.utils.MediaConstants
 import androidx.media.VolumeProviderCompat
 import coil.imageLoader
 import coil.request.ImageRequest
@@ -41,10 +42,13 @@ import coil.request.SuccessResult
 import com.lastwave.app.MainShellActivity
 import com.lastwave.app.playback.auto.AndroidAutoBrowseLibrary
 import com.lastwave.app.playback.auto.AndroidAutoBrowser
+import com.lastwave.app.playback.auto.AndroidAutoPlayback
 import com.lastwave.app.playback.auto.loadAndroidAutoChildren
 import com.lastwave.app.playback.auto.playAndroidAutoMediaId
 import com.lastwave.app.playback.auto.playAndroidAutoSearch
 import com.lastwave.app.playback.auto.publishAndroidAutoSystemState
+import com.lastwave.app.playback.auto.runAndroidAutoRowAction
+import com.lastwave.app.playback.auto.skipInEpisode
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
 import com.lastwave.app.data.local.ScrobblerSettings
@@ -109,6 +113,8 @@ internal const val ACTION_STOP = "com.lastwave.app.playback.STOP"
 internal const val ACTION_LYRICS = "com.lastwave.app.playback.LYRICS"
 internal const val KEY_CAR_LYRICS = "car_lyrics"
 internal const val CAR_TICK_MS = 500L
+/** Lyric lines need a finer clock: at 500 ms a line could show half a second late. */
+internal const val CAR_LYRIC_TICK_MS = 150L
 
 internal data class CleanTrackMetadata(val title: String, val artist: String)
 
@@ -157,6 +163,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var autoPlaybackJob: Job? = null
     @Inject lateinit var lyricsRepository: com.lastwave.app.data.lyrics.LyricsRepository
     @Inject lateinit var trackLikeController: TrackLikeController
+    @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
     @Inject lateinit var playlistRepository: PlaylistRepository
     @Inject lateinit var jamPlaybackSync: com.lastwave.app.playback.jam.JamPlaybackSync
     @Inject lateinit var discordPresenceManager: com.lastwave.app.presence.DiscordPresenceManager
@@ -237,6 +244,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal val carPrefs by lazy { getSharedPreferences("android_auto", MODE_PRIVATE) }
     @Volatile internal var carLyricsOn = false
     @Volatile internal var carLyricsToggled = false
+    @Volatile internal var carLyricsOffsetMs = 0L
     // Android Auto no longer switches the phone to car mode, so ask it directly.
     @Volatile internal var carConnected = false
     @Volatile internal var autoDisconnectPending = false
@@ -380,6 +388,9 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                             ACTION_LIKE -> toggleNotificationLike()
                             ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> musicPlayer.cycleRepeatMode()
                             ACTION_SHUFFLE -> musicPlayer.toggleShuffle()
+                            AndroidAutoPlayback.ACTION_REWIND -> skipInEpisode(-AndroidAutoPlayback.REWIND_MS)
+                            AndroidAutoPlayback.ACTION_FORWARD -> skipInEpisode(AndroidAutoPlayback.FORWARD_MS)
+                            AndroidAutoPlayback.ACTION_SPEED -> musicPlayer.cycleSpeed()
                             ACTION_LYRICS -> {
                                 carLyricsToggled = true
                                 carLyricsOn = !carLyricsOn
@@ -437,6 +448,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             publishWaveWidget(musicPlayer.state.value, force = true)
         }
         scope.launch { scrobblerPreferences.settings.collect { settings = it } }
+        scope.launch { settingsPreferences.settings.collect { carLyricsOffsetMs = it.lyricsOffsetMs } }
         scope.launch {
             themeRepository.uiState.collectLatest { theme ->
                 val newPalette = NotificationPalette.from(theme.colorScheme)
@@ -500,13 +512,12 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 if (isAutoBrowsing) {
                     carLibrary.get().invalidate()
                     listOf(
-                        AndroidAutoBrowseLibrary.ROOT_ID,
+                        AndroidAutoBrowseLibrary.HOME_ID,
                         AndroidAutoBrowseLibrary.LIBRARY_ID,
                         AndroidAutoBrowseLibrary.SONGS_ID,
                         AndroidAutoBrowseLibrary.PLAYLISTS_ID,
                         AndroidAutoBrowseLibrary.ALBUMS_ID,
                         AndroidAutoBrowseLibrary.ARTISTS_ID,
-                        AndroidAutoBrowseLibrary.SPEED_DIAL_ID,
                     ).forEach(::notifyChildrenChangedSafely)
                 }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_FAVORITE)
@@ -520,13 +531,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 if (isAutoBrowsing) {
                     carLibrary.get().invalidate()
                     listOf(
-                        AndroidAutoBrowseLibrary.ROOT_ID,
-                        AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.HOME_ID,
                         AndroidAutoBrowseLibrary.SONGS_ID,
                         AndroidAutoBrowseLibrary.DOWNLOADS_ID,
                         AndroidAutoBrowseLibrary.ALBUMS_ID,
                         AndroidAutoBrowseLibrary.ARTISTS_ID,
-                        AndroidAutoBrowseLibrary.RECENT_ID,
                     ).forEach(::notifyChildrenChangedSafely)
                 }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_LOCAL)
@@ -538,7 +547,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 publishSystemState(musicPlayer.state.value)
                 if (isAutoBrowsing) {
                     carLibrary.get().invalidate()
-                    notifyChildrenChangedSafely(AndroidAutoBrowseLibrary.SPEED_DIAL_ID)
+                    notifyChildrenChangedSafely(AndroidAutoBrowseLibrary.LIBRARY_ID)
                 }
                 publishNotification(musicPlayer.state.value, force = true)
                 publishWaveWidget(musicPlayer.state.value, force = true)
@@ -556,9 +565,9 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             // The state filter above drops position and quality ticks; the car's lyric line and badge need them.
             while (true) {
-                delay(CAR_TICK_MS)
+                delay(if (carLyricsOn && carLyricsLines.isNotEmpty()) CAR_LYRIC_TICK_MS else CAR_TICK_MS)
                 val state = musicPlayer.state.value
-                if (state.isPlaying && isCarMode()) publishSystemState(state)
+                if (state.isPlaying && (isAutoBrowsing || isCarMode())) publishSystemState(state)
             }
         }
         carConnection.type.observeForever(carConnectionObserver)
@@ -590,6 +599,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     putInt(CONTENT_STYLE_BROWSABLE_HINT, 2)
                     putInt(CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_LIST)
                     putBoolean("android.media.browse.SEARCH_SUPPORTED", true)
+                    putParcelableArrayList(
+                        MediaConstants.BROWSER_SERVICE_EXTRAS_KEY_CUSTOM_BROWSER_ACTION_ROOT_LIST,
+                        carLibrary.get().rowActions(AndroidAutoBrowser.rowActionLimit(rootHints)),
+                    )
                 },
             )
         }
@@ -909,6 +922,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
 
+
+    /** Buttons on a song's row in the car ("Play next", "Add to queue", "Start mix"). */
+    override fun onCustomAction(action: String, extras: Bundle?, result: Result<Bundle>) {
+        runAndroidAutoRowAction(action, extras, result)
+    }
 
     override fun onUnbind(intent: Intent?): Boolean {
         if (!carConnected) {
