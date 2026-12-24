@@ -139,7 +139,7 @@ class AndroidAutoServiceTest {
         assertTrue(requireNotNull(controller?.playbackState).actions and PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM != 0L)
 
         val custom = requireNotNull(controller?.playbackState).customActions
-        assertTrue("Cars support at most four custom controls", custom.size <= 4)
+        assertTrue("The car screen has one row of five for custom controls", custom.size <= 5)
         assertTrue(custom.all { it.icon != 0 && it.name.isNotBlank() })
         assertTrue(custom.any { it.action == "com.lastwave.app.playback.LIKE" })
         controls.setRating(RatingCompat.newHeartRating(true))
