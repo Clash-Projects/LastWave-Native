@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave 플레이어</string>
     <string name="widget_description">모든 미디어 앱의 앨범아트, 곡 정보 및 재생 컨트롤</string>
-    <string name="widget_obsidian_name">LastWave 흑요석 유리</string>
-    <string name="widget_obsidian_description">반투명한 깊이와 크리스탈 테두리를 갖춘 반투명 흑요석 유리 플레이어</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave 스트립 · 3×1–4×1</string>
     <string name="wave_widget_strip_description">좋아요, 이전, 재생, 다음, 셔플 버튼이 있는 전체 커버 플레이어 (3×1~4×1 크기 조절 가능)</string>
