@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave 播放器</string>
     <string name="widget_description">所有媒体应用的封面、曲目信息和播放控制</string>
-    <string name="widget_obsidian_name">LastWave 黑曜石玻璃</string>
-    <string name="widget_obsidian_description">磨砂黑曜石玻璃播放器，具有半透明深度和水晶边缘</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave 条形 · 3×1–4×1</string>
     <string name="wave_widget_strip_description">全封面播放器，带喜欢、上一首、播放、下一首和随机播放；支持 3×1 至 4×1 缩放</string>
