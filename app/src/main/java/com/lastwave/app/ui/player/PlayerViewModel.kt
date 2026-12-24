@@ -494,7 +494,8 @@ class PlayerViewModel @Inject constructor(
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
                 settingsPreferences.settings.map { it.wordByWordLyrics to it.estimatedWordByWordLyrics }.distinctUntilChanged(),
-            ) { track, (wordByWord, estimatedWordByWord) -> track to (wordByWord, estimatedWordByWord) }.collect { (track, (wordByWord, estimatedWordByWord)) ->
+            ) { track, lyricsFlags -> track to lyricsFlags }.collect { (track, lyricsFlags) ->
+                val (wordByWord, estimatedWordByWord) = lyricsFlags
                 val songKey = track?.let(::lyricsTrackKey)
                 val mode = when {
                     !wordByWord -> "line"

@@ -19,7 +19,7 @@ object EstimatedWordTimings {
     /** A line with no tokens at all, or only background-only syllables, is left untouched. */
     fun estimateWordTimings(lines: List<LyricLine>): List<LyricLine> {
         if (lines.isEmpty()) return lines
-        return lines.mapIndexed { index, line -> estimateLine(line, lines[index + 1]) }
+        return lines.mapIndexed { index, line -> estimateLine(line, lines.getOrNull(index + 1)) }
     }
 
     private fun estimateLine(line: LyricLine, nextLine: LyricLine?): LyricLine {
@@ -52,11 +52,31 @@ object EstimatedWordTimings {
     private fun tokenize(text: String): List<String> {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return emptyList()
-        if (trimmed.contains(' ') || trimmed.contains('\u00A0')) {
-            return trimmed.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        if (trimmed.contains(' ') || trimmed.contains('\u00A0') || trimmed.contains('\u3000')) {
+            return trimmed.split(Regex("""[\s\u00A0\u3000]+""")).filter { it.isNotEmpty() }
         }
         // Spaceless scripts (CJK/Thai/Lao/Khmer/Myanmar): one token per code point.
-        return trimmed.map { it.toString() }
+        if (trimmed.any(::isSpaceless)) {
+            return trimmed.map { it.toString() }
+        }
+        // Latin or other whitespace-separated scripts without a space: one token.
+        return listOf(trimmed)
+    }
+
+    private fun isSpaceless(c: Char): Boolean {
+        val block = Character.UnicodeBlock.of(c) ?: return false
+        return block == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS ||
+            block == Character.UnicodeBlock.CJK_UNIFIED_IDEOGRAPHS_EXTENSION_A ||
+            block == Character.UnicodeBlock.CJK_COMPATIBILITY_IDEOGRAPHS ||
+            block == Character.UnicodeBlock.CJK_SYMBOLS_AND_PUNCTUATION ||
+            block == Character.UnicodeBlock.HIRAGANA ||
+            block == Character.UnicodeBlock.KATAKANA ||
+            block == Character.UnicodeBlock.KATAKANA_PHONETIC_EXTENSIONS ||
+            block == Character.UnicodeBlock.HALFWIDTH_AND_FULLWIDTH_FORMS ||
+            block == Character.UnicodeBlock.THAI ||
+            block == Character.UnicodeBlock.LAO ||
+            block == Character.UnicodeBlock.KHMER ||
+            block == Character.UnicodeBlock.MYANMAR
     }
 
     private fun buildSyllables(tokens: List<String>, startMs: Long, endMs: Long): List<LyricSyllable> {
