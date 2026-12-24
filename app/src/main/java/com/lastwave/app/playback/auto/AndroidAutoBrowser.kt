@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.utils.MediaConstants
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -20,7 +19,13 @@ internal class AndroidAutoBrowser(
 ) {
     var active = false
         private set
-    private val requests = linkedMapOf<String, Job>()
+    private val requests = linkedMapOf<String, Request>()
+
+    /** Everyone waiting for one list, and the work that fills it. */
+    private class Request(
+        val waiting: List<MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>>>,
+        val job: Job,
+    )
 
     fun activate() {
         if (active) return
@@ -35,34 +40,41 @@ internal class AndroidAutoBrowser(
     ) {
         activate()
         result.detach()
-        requests.remove(key)?.cancel()
-        if (requests.size >= MAX_REQUESTS) requests.remove(requests.keys.first())?.cancel()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            var items = emptyList<MediaBrowserCompat.MediaItem>()
-            try {
-                items = withTimeoutOrNull(REQUEST_TIMEOUT_MS) { block() }.orEmpty()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                currentCoroutineContext().ensureActive()
-                android.util.Log.w("AndroidAuto", "Browser request failed", error)
-            } finally {
-                val job = currentCoroutineContext()[Job]
-                // A superseded request completes empty rather than publishing stale results.
-                runCatching { result.sendResult(items) }
-                if (requests[key] === job) requests.remove(key)
+        // Asked again while still loading: the newer request answers both. An empty answer to the
+        // older one would show the driver an empty folder.
+        val older = requests.remove(key)
+        older?.job?.cancel()
+        val waiting = older?.waiting.orEmpty() + result
+        if (requests.size >= MAX_REQUESTS) {
+            requests.remove(requests.keys.first())?.let { oldest ->
+                oldest.job.cancel()
+                oldest.waiting.forEach { runCatching { it.sendResult(emptyList()) } }
             }
         }
-        requests[key] = job
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val items: List<MediaBrowserCompat.MediaItem> = try {
+                withTimeoutOrNull(REQUEST_TIMEOUT_MS) { block() }.orEmpty()
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                android.util.Log.w("AndroidAuto", "Browse request failed", error)
+                emptyList()
+            }
+            // Cancelled meanwhile: whoever cancelled it has taken over the answer.
+            currentCoroutineContext().ensureActive()
+            requests.remove(key)
+            waiting.forEach { runCatching { it.sendResult(items) } }
+        }
+        requests[key] = Request(waiting, job)
         job.start()
     }
 
+    /** The car closed the list. It gets no answer: opened again at once, it would show that answer. */
     fun unsubscribe(prefix: String) {
-        requests.keys.filter { it.startsWith(prefix) }.forEach { requests.remove(it)?.cancel() }
+        requests.keys.filter { it.startsWith(prefix) }.forEach { requests.remove(it)?.job?.cancel() }
     }
 
     fun disconnect() {
-        requests.values.toList().forEach { it.cancel() }
+        requests.values.toList().forEach { it.job.cancel() }
         requests.clear()
         if (!active) return
         active = false

@@ -14,7 +14,7 @@ adb shell pm install-existing --user "$USER_ID" com.lastwave.app
 adb shell pm install-existing --user "$USER_ID" com.lastwave.app.test
 if [ "${1:-}" = "service-test" ]; then
   # Several times from a fresh install: what goes wrong there depends on timing.
-  for round in 1 2 3 4 5 6 7 8; do
+  for round in $(seq 20); do
     adb logcat -c
     echo "== round $round" | tee -a car-screens/service-test.txt >> car-screens/service-log.txt
     adb shell am instrument --user "$USER_ID" -w \
@@ -31,7 +31,7 @@ adb shell am instrument --user "$USER_ID" -w -r -e seedCarScreens true \
 grep -Eq '^OK \([1-9][0-9]* tests?\)' car-screens/seed.txt || exit 1
 adb logcat -c
 python3 .github/scripts/car-screens.py || exit 1
-if [ "${1:-}" = "service-test" ] && [ "$(grep -c "^OK (" car-screens/service-test.txt)" != 8 ]; then
+if [ "${1:-}" = "service-test" ] && [ "$(grep -c "^OK (" car-screens/service-test.txt)" != 20 ]; then
   echo "The service test failed, see service-test.txt"
   exit 1
 fi
