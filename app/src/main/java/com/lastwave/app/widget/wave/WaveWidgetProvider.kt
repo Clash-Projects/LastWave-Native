@@ -66,6 +66,7 @@ abstract class WaveWidgetProvider : AppWidgetProvider() {
 class WaveStripWidgetProvider : WaveWidgetProvider()
 class WaveGlassWidgetProvider : WaveWidgetProvider()
 class WaveCircularWidgetProvider : WaveWidgetProvider()
+class WaveLyricsWidgetProvider : WaveWidgetProvider()
 class WaveLibraryWidgetProvider : WaveWidgetProvider() {
     /** A restored widget gets a new id; without this its playlist fell back to Liked songs. */
     override fun onRestored(context: Context, oldWidgetIds: IntArray, newWidgetIds: IntArray) {

@@ -8,6 +8,8 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.LruCache
@@ -41,9 +43,10 @@ internal object WaveWidgetGraphics {
     })
 
     private fun surface(
-        key: String, widthDp: Float, heightDp: Float, draw: Canvas.(bounds: RectF, scale: Float) -> Unit,
+        key: String, widthDp: Float, heightDp: Float, mostWidth: Float = 900f,
+        draw: Canvas.(bounds: RectF, scale: Float) -> Unit,
     ): Bitmap {
-        val scale = minOf(3f, 900f / widthDp.coerceAtLeast(1f), 600f / heightDp.coerceAtLeast(1f))
+        val scale = minOf(3f, mostWidth / widthDp.coerceAtLeast(1f), 600f / heightDp.coerceAtLeast(1f))
         val width = (widthDp * scale).toInt().coerceAtLeast(1)
         val height = (heightDp * scale).toInt().coerceAtLeast(1)
         return cached("$key:$width:$height") {
@@ -61,24 +64,54 @@ internal object WaveWidgetGraphics {
      */
     fun coverSurface(art: Bitmap?, tone: Int, widthDp: Float, heightDp: Float, radiusDp: Float): Bitmap =
         surface("cover:${key(art)}:$tone:$radiusDp", widthDp, heightDp) { bounds, scale ->
+            drawCoverTone(art, tone, bounds, roundRect(bounds, radiusDp * scale))
+        }
+
+    private fun Canvas.drawCoverTone(art: Bitmap?, tone: Int, bounds: RectF, shape: Path) {
+        drawPath(shape, paint(tone))
+        if (art != null && !art.isRecycled) {
+            // Two-step downscale gives a smooth blur once bilinear-stretched back up.
+            val mid = Bitmap.createScaledBitmap(art, 48, 48, true)
+            val tiny = Bitmap.createScaledBitmap(mid, 8, 4, true)
+            val veil = veilStrength(tiny, tone)
+            drawArt(tiny, bounds, shape)
+            // Lighter cover tone on the left, a touch deeper on the right: a gentle gradient
+            // that only ever darkens, so contrast is never lower than the computed minimum.
+            val deep = WaveColorMath.mix(tone, Color.BLACK, 0.28f)
+            drawPath(shape, paint(Color.WHITE).apply {
+                shader = LinearGradient(0f, 0f, bounds.right, bounds.bottom,
+                    withAlpha(tone, veil), withAlpha(deep, (veil + 0.08f).coerceAtMost(1f)),
+                    Shader.TileMode.CLAMP)
+            })
+            tiny.recycle()
+            if (mid !== art) mid.recycle()
+        }
+    }
+
+    /**
+     * The whole square cover on the left, melting into its own colours before the lyrics begin.
+     * Kept small, because the karaoke widget is sent again every second.
+     */
+    fun lyricSurface(
+        art: Bitmap?, tone: Int, widthDp: Float, heightDp: Float, radiusDp: Float, coverDp: Float,
+    ): Bitmap =
+        surface("lyric:${key(art)}:$tone:$radiusDp:$coverDp", widthDp, heightDp, mostWidth = 640f) { bounds, scale ->
             val shape = roundRect(bounds, radiusDp * scale)
-            drawPath(shape, paint(tone))
+            drawCoverTone(art, tone, bounds, shape)
             if (art != null && !art.isRecycled) {
-                // Two-step downscale gives a smooth blur once bilinear-stretched back up.
-                val mid = Bitmap.createScaledBitmap(art, 48, 48, true)
-                val tiny = Bitmap.createScaledBitmap(mid, 8, 4, true)
-                val veil = veilStrength(tiny, tone)
-                drawArt(tiny, bounds, shape)
-                // Lighter cover tone on the left, a touch deeper on the right: a gentle gradient
-                // that only ever darkens, so contrast is never lower than the computed minimum.
-                val deep = WaveColorMath.mix(tone, Color.BLACK, 0.28f)
-                drawPath(shape, paint(Color.WHITE).apply {
-                    shader = LinearGradient(0f, 0f, bounds.right, bounds.bottom,
-                        withAlpha(tone, veil), withAlpha(deep, (veil + 0.08f).coerceAtMost(1f)),
-                        Shader.TileMode.CLAMP)
+                val cover = RectF(0f, 0f, coverDp * scale, coverDp * scale)
+                val visible = Path().apply { addRect(cover, Path.Direction.CW); op(shape, Path.Op.INTERSECT) }
+                val layer = saveLayer(cover, null)
+                drawArt(art, cover, visible)
+                fun fade(toX: Float, toY: Float) = drawRect(cover, paint(Color.BLACK).apply {
+                    xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
+                    shader = LinearGradient(0f, 0f, toX, toY,
+                        intArrayOf(Color.BLACK, Color.BLACK, 0x70000000, 0x10000000, 0),
+                        floatArrayOf(0f, 0.38f, 0.7f, 0.9f, 1f), Shader.TileMode.CLAMP)
                 })
-                tiny.recycle()
-                if (mid !== art) mid.recycle()
+                fade(cover.right, 0f)
+                if (coverDp < heightDp - 1f) fade(0f, cover.bottom)
+                restoreToCount(layer)
             }
         }
 

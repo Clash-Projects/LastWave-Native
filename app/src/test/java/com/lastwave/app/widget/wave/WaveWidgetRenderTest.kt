@@ -9,22 +9,31 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
+import android.os.Parcel
 import android.util.SizeF
 import android.view.View
 import android.widget.Chronometer
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.ViewFlipper
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.lastwave.app.R
+import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
+import com.lastwave.app.data.lyrics.VocalRole
 import java.io.File
+import java.time.Duration
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.util.ReflectionHelpers
 
 /** Draws every Wave widget at real launcher sizes into build/wave-widgets. */
@@ -40,7 +49,28 @@ class WaveWidgetRenderTest {
         WaveWidgetKind.GLASS to listOf(SizeF(110f, 110f), SizeF(160f, 160f), SizeF(180f, 220f), SizeF(300f, 180f)),
         WaveWidgetKind.CIRCULAR to listOf(SizeF(110f, 110f), SizeF(160f, 160f), SizeF(180f, 220f), SizeF(260f, 260f)),
         WaveWidgetKind.LIBRARY to listOf(SizeF(180f, 180f), SizeF(250f, 110f), SizeF(300f, 184f), SizeF(380f, 230f)),
+        WaveWidgetKind.LYRICS to listOf(SizeF(180f, 56f), SizeF(250f, 72f), SizeF(300f, 130f), SizeF(380f, 184f), SizeF(220f, 260f)),
     )
+
+    @Before
+    fun startSinging() = sing(words("And every light is singing now", 74_000, 2_400),
+        words("The city hums along", 77_000, 2_000))
+
+    @After
+    fun stopSinging() {
+        WaveLyrics.song.value = null
+    }
+
+    private fun words(text: String, start: Long, length: Long, role: VocalRole = VocalRole.LEAD_LEFT): LyricLine {
+        val tokens = text.split(' ')
+        val each = length / tokens.size
+        return LyricLine(start, length, text, tokens.mapIndexed { i, word -> LyricSyllable(start + i * each, each, word) }, role = role)
+    }
+
+    private fun sing(vararg lines: LyricLine, at: Long = 75_000) {
+        WaveLyrics.song.value = WaveLyrics.Song("video:1", WaveLyricSheet.of(lines.toList())!!)
+        WaveLyrics.setClock(at, 1f)
+    }
 
     private val playing = WaveWidgetState(
         trackId = "video:1", title = "Midnight Current", artist = "LastWave Radio", isPlaying = true, isLiked = true,
@@ -120,7 +150,7 @@ class WaveWidgetRenderTest {
                 .isAtMost(parent.height - parent.paddingBottom)
         }
         listOf(R.id.wave_title, R.id.wave_artist, R.id.wave_time, R.id.wave_playlist_label,
-            R.id.wave_recent_empty, R.id.wave_next_empty).forEach { id ->
+            R.id.wave_recent_empty, R.id.wave_next_empty, R.id.wave_lyric_song, R.id.wave_lyric_next).forEach { id ->
             // Text inside a hidden row is never laid out.
             val text = root.findViewById<TextView>(id)
                 ?.takeIf { it.visibility == View.VISIBLE && it.layout != null } ?: return@forEach
@@ -130,6 +160,91 @@ class WaveWidgetRenderTest {
             assertWithMessage("$where: $name leaves its box").that(text.bottom).isAtMost(parent.height)
             assertWithMessage("$where: $name leaves its box").that(text.top).isAtLeast(0)
         }
+        root.findViewById<TextView>(R.id.wave_lyric_frame)?.takeIf { it.layout != null }?.let {
+            val rows = minOf(it.layout.lineCount, it.maxLines)
+            assertWithMessage("$where: the lyric is cut off").that(it.layout.getLineTop(rows)).isAtMost(it.height)
+        }
+    }
+
+    @Test
+    fun karaoke_filmStrip() {
+        val size = SizeF(300f, 130f)
+        val art = art(0xFFE0567A.toInt(), 0xFF2B2F77.toInt())
+        val long = "This is a really long line that somebody sings very quickly without ever stopping to take a single breath " +
+            "because the songwriter had far too many words left over"
+        val songs = listOf(
+            words("And every light is singing now", 10_000, 2_400),
+            words("Second voice answers from the right", 10_000, 2_400, VocalRole.DUET_RIGHT),
+            words("كل الأضواء تغني الآن معنا", 10_000, 2_400),
+            words("夜 の 光 が 歌 っ て い る", 10_000, 2_400),
+            words(long, 10_000, 2_400),
+        )
+        val moments = listOf(3_000L, 10_400L, 11_200L, 12_300L)
+        val gap = (10 * density).toInt()
+        val sheet = Bitmap.createBitmap(((300 * density).toInt() + gap) * moments.size, ((130 * density).toInt() + gap) * songs.size,
+            Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet).apply { drawColor(0xFF6C8FA8.toInt()) }
+        songs.forEachIndexed { row, line ->
+            moments.forEachIndexed { column, at ->
+                sing(line, words("The city hums along", 14_000, 2_000), at = at)
+                val view = render(WaveWidgetKind.LYRICS, playing, art, size)
+                assertTextFits(view, "karaoke row $row at $at")
+                canvas.save()
+                canvas.translate(column * (view.width + gap).toFloat(), row * (view.height + gap).toFloat())
+                view.draw(canvas)
+                canvas.restore()
+            }
+        }
+        File("build/wave-widgets/karaoke-film.png").apply { parentFile!!.mkdirs() }.outputStream()
+            .use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private fun flipper() = render(WaveWidgetKind.LYRICS, playing, emptyArt, SizeF(300f, 130f))
+        .findViewById<ViewFlipper>(R.id.wave_lyric_flipper)
+
+    @Test
+    fun karaoke_playsOnlyWhileWordsAreSung() {
+        assertThat(flipper().childCount).isGreaterThan(25)
+
+        sing(words("All done", 74_000, 500), at = 75_000)
+        assertThat(flipper().childCount).isEqualTo(1)
+
+        // No word timings: the whole line lights up at once.
+        sing(LyricLine(74_000, 4_000, "Whole line"), at = 75_000)
+        assertThat(flipper().childCount).isEqualTo(1)
+    }
+
+    @Test
+    fun karaoke_oneUpdateStaysFarBelowWhatAndroidCanDeliver() {
+        val parcel = Parcel.obtain()
+        try {
+            WaveWidgetViews.buildSize(context, 7, WaveWidgetKind.LYRICS, playing, emptyArt, SizeF(300f, 130f)).writeToParcel(parcel, 0)
+            println("karaoke update: ${parcel.dataSize()} bytes")
+            // The limit is 1 MB, shared by every size the launcher asks for.
+            assertThat(parcel.dataSize()).isLessThan(150_000)
+        } finally {
+            parcel.recycle()
+        }
+    }
+
+    @Test
+    fun karaoke_tapShowsTheButtonsForAWhile() {
+        fun shown(id: Int) = render(WaveWidgetKind.LYRICS, playing, emptyArt, SizeF(300f, 130f)).findViewById<View>(id).visibility == View.VISIBLE
+        assertThat(shown(R.id.wave_lyric_panel)).isTrue()
+        assertThat(shown(R.id.wave_controls)).isFalse()
+
+        WaveLyrics.toggleControls(7)
+        assertThat(shown(R.id.wave_controls)).isTrue()
+        assertThat(WaveLyrics.lyricsShown(8, playing)).isTrue()
+
+        ShadowSystemClock.advanceBy(Duration.ofMillis(WaveLyrics.CONTROLS_MS + 1))
+        assertThat(shown(R.id.wave_lyric_panel)).isTrue()
+    }
+
+    @Test
+    fun karaoke_showsTheButtonsWhenThereIsNothingToFollow() {
+        assertThat(WaveLyrics.lyricsShown(7, playing.copy(isPlaying = false))).isFalse()
+        assertThat(WaveLyrics.lyricsShown(7, playing.copy(trackId = "video:2"))).isFalse()
     }
 
     @Test

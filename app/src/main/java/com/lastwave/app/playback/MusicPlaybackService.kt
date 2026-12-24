@@ -571,6 +571,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 if (state.isPlaying && (isAutoBrowsing || isCarMode())) publishSystemState(state)
             }
         }
+        followKaraokeWidgets()
         carConnection.type.observeForever(carConnectionObserver)
         startDetector()
     }
@@ -1000,6 +1001,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         detectorJob?.cancel()
         artworkJob?.cancel()
         WaveWidgetUpdater.setPlaybackServiceActive(false)
+        // Without this a widget kept its pause button, and its lyric or clock running.
+        WaveWidgetUpdater.requestRefresh(applicationContext)
         if (isPlaybackForeground) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(STOP_FOREGROUND_REMOVE)
             else @Suppress("DEPRECATION") stopForeground(true)

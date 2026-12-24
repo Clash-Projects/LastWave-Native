@@ -120,15 +120,30 @@ object WaveWidgetUpdater {
         }
     }
 
-    /** Moves the progress only: no history lookup and no state write. */
-    private suspend fun tick(context: Context) {
+    /** Sends the karaoke widgets the next stretch of the song; the launcher plays it by itself. */
+    internal suspend fun tickKaraoke(context: Context) = withContext(Dispatchers.Default) {
+        tick(context.applicationContext) { target, state ->
+            target.kind == WaveWidgetKind.LYRICS && WaveLyrics.lyricsShown(target.appWidgetId, state)
+        }
+    }
+
+    private suspend fun tickProgress(context: Context) = tick(context) { target, state ->
+        when (target.kind) {
+            // The library clock runs in the launcher, but only at normal speed.
+            WaveWidgetKind.LIBRARY -> state.speed != 1f
+            // While lyrics show, the karaoke updates move the progress too.
+            WaveWidgetKind.LYRICS -> !WaveLyrics.lyricsShown(target.appWidgetId, state)
+            else -> true
+        }
+    }
+
+    /** Redraws the [wanted] widgets only: no history lookup and no state write. */
+    private suspend fun tick(context: Context, wanted: (Target, WaveWidgetState) -> Boolean) {
         try {
             updateMutex.withLock {
                 val state = WaveWidgetState.read(context)
                 if (!state.isPlaying) return@withLock
-                // The library clock runs in the launcher, but only at normal speed.
-                val targets = existingTargets(context)
-                    .filter { it.kind != WaveWidgetKind.LIBRARY || state.speed != 1f }
+                val targets = existingTargets(context).filter { wanted(it, state) }
                 if (targets.isNotEmpty()) {
                     updateTargets(context, targets, state, resolveArt(context, state, null, targets))
                 }
@@ -209,7 +224,10 @@ object WaveWidgetUpdater {
 
     fun setPlaybackServiceActive(active: Boolean) {
         playbackServiceActive = active
-        if (!active) stopTicker()
+        if (!active) {
+            stopTicker()
+            WaveLyrics.song.value = null
+        }
     }
 
     fun stopTicker() {
@@ -366,6 +384,7 @@ object WaveWidgetUpdater {
                 manager.getAppWidgetIds(component).map { appWidgetId -> Target(appWidgetId, kind) }
             }
             .distinctBy(Target::appWidgetId)
+            .also { targets -> WaveLyrics.placed.value = targets.any { it.kind == WaveWidgetKind.LYRICS } }
     }.onFailure { error ->
         Log.w(TAG, "Wave widget discovery failed", error)
     }.getOrDefault(emptyList())
@@ -382,7 +401,7 @@ object WaveWidgetUpdater {
             val job = scope.launch {
                 while (isActive) {
                     delay(PROGRESS_TICK_MS)
-                    if (power.isInteractive) tick(appContext)
+                    if (power.isInteractive) tickProgress(appContext)
                 }
             }
             tickerJob = job

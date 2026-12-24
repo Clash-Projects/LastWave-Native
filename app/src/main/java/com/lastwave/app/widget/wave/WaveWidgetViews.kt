@@ -38,6 +38,7 @@ object WaveWidgetViews {
             WaveWidgetKind.STRIP -> SizeF(300f, 72f)
             WaveWidgetKind.GLASS, WaveWidgetKind.CIRCULAR -> SizeF(160f, 160f)
             WaveWidgetKind.LIBRARY -> SizeF(288f, 144f)
+            WaveWidgetKind.LYRICS -> SizeF(300f, 130f)
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
@@ -129,6 +130,10 @@ object WaveWidgetViews {
             WaveWidgetKind.LIBRARY -> {
                 bindPlayButton(views, accent)
                 bindLibrary(context, views, widgetId, state, art, accent, size)
+            }
+            WaveWidgetKind.LYRICS -> {
+                bindPlayButton(views, accent)
+                bindLyrics(context, views, widgetId, state, art, accent, size)
             }
         }
         return views
@@ -288,6 +293,67 @@ object WaveWidgetViews {
                 intArrayOf(R.id.wave_next_1, R.id.wave_next_2, R.id.wave_next_3, R.id.wave_next_4)) {
                 WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_JUMP, it.queueIndex.toString())
             }
+        }
+    }
+
+    private fun bindLyrics(
+        context: Context, views: RemoteViews, widgetId: Int, state: WaveWidgetState,
+        art: WaveWidgetArt.Result, accent: Int, size: SizeF,
+    ) {
+        val cover = if (art.art == null) 0f else minOf(size.height, size.width * 0.42f)
+        views.setImageViewBitmap(R.id.wave_surface_image, WaveWidgetGraphics.lyricSurface(
+            art.art, WaveColorMath.stripBackground(accent), size.width, size.height, cornerDp(context, size), cover))
+        // The text starts where the cover has nearly faded out.
+        val start = maxOf(14f, cover * 0.92f)
+        val edge = if (size.height < 76f) 6f else 10f
+        views.setViewPadding(R.id.wave_lyric_cover, dp(context, start), 0, 0, 0)
+        views.setViewPadding(R.id.wave_lyric_side, 0, dp(context, edge), dp(context, 14f), dp(context, edge))
+        val width = size.width - start - 14f
+        val showProgress = size.height >= 84f && state.hasTrack
+        views.setViewVisibility(R.id.wave_progress, if (showProgress) View.VISIBLE else View.GONE)
+        setProgress(views, state)
+        val height = size.height - 2 * edge - if (showProgress) 9f else 0f
+
+        val sheet = WaveLyrics.sheetFor(state)
+        val showLyrics = WaveLyrics.lyricsShown(widgetId, state)
+        views.setViewVisibility(R.id.wave_lyric_panel, if (showLyrics) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.wave_controls, if (showLyrics) View.GONE else View.VISIBLE)
+        views.setOnClickPendingIntent(R.id.wave_lyric_tap, if (sheet == null) {
+            WaveWidgetActions.openPending(context, widgetId)
+        } else {
+            WaveWidgetActions.pending(context, widgetId, WaveWidgetActions.ACTION_CONTROLS)
+        })
+
+        val titles = if (height >= 84f) View.VISIBLE else View.GONE
+        views.setViewVisibility(R.id.wave_title, titles)
+        views.setViewVisibility(R.id.wave_artist, titles)
+        textSize(context, views, R.id.wave_title, 15f, height * 0.2f)
+        textSize(context, views, R.id.wave_artist, 12f, height * 0.15f)
+        views.setViewVisibility(R.id.wave_like, if (width / 4 >= 34f) View.VISIBLE else View.GONE)
+
+        if (sheet != null && showLyrics) {
+            val position = WaveLyrics.positionMs()
+            // Before the first line it waits there unlit.
+            val index = sheet.indexAt(position).coerceAtLeast(0)
+            val line = sheet.lines[index]
+            val next = sheet.lines.drop(index + 1).firstOrNull { !it.isBreak }
+            val showSong = height >= 84f
+            val showNext = height >= 60f && next != null
+            views.setViewVisibility(R.id.wave_lyric_song, if (showSong) View.VISIBLE else View.GONE)
+            views.setViewVisibility(R.id.wave_lyric_next, if (showNext) View.VISIBLE else View.GONE)
+            views.setTextViewText(R.id.wave_lyric_song,
+                listOf(state.title, state.artist).filter(String::isNotBlank).joinToString(" · "))
+            views.setTextViewText(R.id.wave_lyric_next, next?.text.orEmpty())
+            val songSize = minOf(11f * context.resources.configuration.fontScale, 15f)
+            val nextSize = minOf(13f * context.resources.configuration.fontScale, 18f)
+            views.setTextViewTextSize(R.id.wave_lyric_song, TypedValue.COMPLEX_UNIT_DIP, songSize)
+            views.setTextViewTextSize(R.id.wave_lyric_next, TypedValue.COMPLEX_UNIT_DIP, nextSize)
+            // A line of text is about 1.3 times its size, plus the 4dp gap in the layout.
+            val room = height - (if (showSong) songSize * 1.3f + 4f else 0f) - (if (showNext) nextSize * 1.3f + 4f else 0f)
+            views.removeAllViews(R.id.wave_lyric_now)
+            views.addView(R.id.wave_lyric_now, WaveLyricViews.line(context, line, position, WaveLyrics.speed, width, room,
+                minOf(24f * context.resources.configuration.fontScale, room * 0.6f, 34f)))
+            views.setContentDescription(R.id.wave_lyric_now, if (line.isBreak) state.title else line.text)
         }
     }
 

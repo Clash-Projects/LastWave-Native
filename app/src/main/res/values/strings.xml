@@ -13,6 +13,10 @@
     <string name="wave_widget_circular_description">A circular cover with a wave ring and previous, play and next controls</string>
     <string name="wave_widget_library_name">LastWave Library Grid</string>
     <string name="wave_widget_library_description">Now playing, four recent tracks and quick access; resize between 3×2 and 4×2</string>
+    <string name="wave_widget_lyrics_name">LastWave Karaoke</string>
+    <string name="wave_widget_lyrics_description">Lyrics that light up word by word beside the cover; tap them for the playback controls</string>
+    <string name="wave_widget_lyrics_preview_now">Every light is <font color="#80FFFFFF">singing now</font></string>
+    <string name="wave_widget_lyrics_preview_next">And the city hums along</string>
     <string name="wave_widget_recently_played">Recently played</string>
     <string name="wave_widget_coming_next">Coming next</string>
     <string name="wave_widget_no_up_next">Queue is empty</string>

@@ -41,6 +41,7 @@ object WaveWidgetActions {
     const val ACTION_JUMP = "com.lastwave.app.wave.action.JUMP"
     const val ACTION_RECENT = "com.lastwave.app.wave.action.RECENT"
     const val ACTION_PLAYLIST = "com.lastwave.app.wave.action.PLAYLIST"
+    const val ACTION_CONTROLS = "com.lastwave.app.wave.action.CONTROLS"
 
     const val PLAYLIST_LIKED = "liked"
     const val PLAYLIST_RECENT = "recent"
@@ -160,6 +161,14 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val action = intent.action ?: return
         val target = intent.getStringExtra(WaveWidgetActions.EXTRA_TARGET)
+        val widgetId = intent.data?.pathSegments?.firstOrNull()?.toIntOrNull()
+        if (widgetId != null) {
+            if (action == WaveWidgetActions.ACTION_CONTROLS) {
+                switchControls(context.applicationContext, widgetId)
+                return
+            }
+            if (WaveLyrics.keepControls(widgetId)) hideControlsLater(context.applicationContext, widgetId)
+        }
         if (!WaveActionDebouncer.shouldAccept(action, target)) return
         val pendingResult = goAsync()
         // A like may wait for the network; play and skip must not queue behind it.
@@ -176,6 +185,28 @@ class WaveWidgetActionReceiver : android.content.BroadcastReceiver() {
             } finally {
                 pendingResult.finish()
             }
+        }
+    }
+
+    /** Swaps a karaoke widget between its lyrics and its buttons. */
+    private fun switchControls(context: Context, widgetId: Int) {
+        WaveLyrics.toggleControls(widgetId)
+        val pendingResult = goAsync()
+        ACTION_SCOPE.launch {
+            try {
+                WaveWidgetUpdater.refresh(context, intArrayOf(widgetId))
+            } finally {
+                pendingResult.finish()
+            }
+        }
+        hideControlsLater(context, widgetId)
+    }
+
+    /** Harmless when a later tap keeps them open: the refresh then draws the buttons again. */
+    private fun hideControlsLater(context: Context, widgetId: Int) {
+        ACTION_SCOPE.launch {
+            delay(WaveLyrics.CONTROLS_MS + 50)
+            WaveWidgetUpdater.refresh(context, intArrayOf(widgetId))
         }
     }
 
