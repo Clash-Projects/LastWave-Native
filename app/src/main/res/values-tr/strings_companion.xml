@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Masaüstünüzde gösterilen eşleştirme kodunun tamamını girin.</string>
     <string name="companion_expired_code">Bu kod geçersiz veya süresi dolmuş. Masaüstünüzde yeni bir tane oluşturun.</string>
     <string name="companion_pairing_revoked">Masaüstü bu eşleştirmeyi iptal etti. Yeniden bağlanmak için yeni bir eşleştirme kodu oluşturun.</string>
-    <string name="companion_desktop_unreachable">LastWave Masaüstüne ulaşılamadı. Açık olduğundan ve her iki cihazın da aynı ağda olduğundan emin olun.</string>
     <string name="companion_certificate_changed">Masaüstü kimliği eşleştirmeyle eşleşmiyor. Adresi kontrol edin ve kendi masaüstünüzden tekrar eşleştirin.</string>
     <string name="companion_selection_changed">Bu seçim masaüstünde değişti. Güncellenen kuyruktan veya aramadan tekrar deneyin.</string>
     <string name="companion_up_next">Sıradaki</string>
