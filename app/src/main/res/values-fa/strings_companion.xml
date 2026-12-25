@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">کل کد جفت شدن نشان داده شده در دسکتاپ را وارد کنید.</string>
     <string name="companion_expired_code">این کد نامعتبر است یا منقضی شده است. یک مورد جدید روی دسکتاپ خود ایجاد کنید.</string>
     <string name="companion_pairing_revoked">دسکتاپ این جفت شدن را لغو کرد. یک کد جفت سازی جدید برای اتصال مجدد ایجاد کنید.</string>
-    <string name="companion_desktop_unreachable">دسترسی به دسکتاپ LastWave ممکن نیست. مطمئن شوید که باز است و هر دو دستگاه در یک شبکه هستند.</string>
     <string name="companion_certificate_changed">هویت دسکتاپ با جفت شدن مطابقت ندارد. آدرس را بررسی کرده و دوباره از دسکتاپ خود جفت کنید.</string>
     <string name="companion_selection_changed">این انتخاب در دسکتاپ تغییر کرد. دوباره از صف به روز شده یا جستجو امتحان کنید.</string>
     <string name="companion_up_next">بعدی</string>
