@@ -108,6 +108,7 @@ class ArtistRepository @Inject constructor(
                             album = track.album,
                             artworkUrl = track.artworkUrl ?: artwork,
                             videoId = track.videoId,
+                            isExplicit = track.isExplicit,
                         )
                     }
                 topSongs = (topSongs + additionalTracks).distinctBy { it.videoId ?: it.title }
@@ -236,6 +237,7 @@ class ArtistRepository @Inject constructor(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             )
         }
 

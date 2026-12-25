@@ -285,7 +285,7 @@ class YtLikedSongsSync @Inject constructor(
             }
             val remote = result.tracks.map { song ->
                 GeneratedTrack(song.title, song.artist, song.artworkUrl,
-                    "https://music.youtube.com/watch?v=${song.videoId}", album = song.album)
+                    "https://music.youtube.com/watch?v=${song.videoId}", album = song.album, isExplicit = song.isExplicit)
             }
             mutationMutex.withLock apply@ {
                 if (auth.connection.value != connection) return@apply

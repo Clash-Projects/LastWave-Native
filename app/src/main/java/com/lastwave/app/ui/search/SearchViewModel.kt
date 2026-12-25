@@ -223,6 +223,7 @@ class SearchViewModel @Inject constructor(
                             artworkUrl = track.artworkUrl ?: item.artworkUrl,
                             videoId = track.videoId,
                             durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                            isExplicit = track.isExplicit,
                         )
                     }, sourceLabel = "Search")
                 }
@@ -295,6 +296,7 @@ internal fun SearchResultItem.toPlayableTrack(podcast: Boolean = false): Playabl
         playbackMimeType = if (isLocal) LocalAudioFormats.mimeFor(url) else null,
         durationMs = durationMs,
         trackNumber = trackNumber,
+        isExplicit = isExplicit,
         mediaType = if (podcast) MediaType.PODCAST_EPISODE else MediaType.SONG,
         showId = if (podcast) showId else null,
     )

@@ -188,6 +188,7 @@ internal fun trackTray(track: YouTubeMusicTrack, shelfTitle: String, onPlayTrack
         album = track.album,
         artworkUrl = track.artworkUrl,
         videoId = track.videoId.takeIf(String::isNotBlank),
+        isExplicit = track.isExplicit,
         sourceLabel = "Home",
         onPlay = { onPlayTrack(track, shelfTitle) },
     )

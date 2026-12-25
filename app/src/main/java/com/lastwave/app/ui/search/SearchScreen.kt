@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -717,6 +718,7 @@ fun SearchScreen(
                 artworkUrl = item.artworkUrl,
                 videoId = item.videoId,
                 durationMs = item.durationMs,
+                isExplicit = item.isExplicit,
                 sourceLabel = "Search",
                 onPlay = { viewModel.playResult(item) },
             ),
@@ -832,13 +834,15 @@ private fun TopResultCard(
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
-                Text(
-                    item.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                ExplicitTitle(item.isExplicit) {
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
                 val subtitle = when (tab) {
                     SearchTab.TRACKS -> item.artist.orEmpty()
                     SearchTab.LOCAL -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" • ")
@@ -1102,14 +1106,16 @@ private fun SearchResultRow(
             }
         }
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(
-                item.name,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
-                color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            ExplicitTitle(item.isExplicit) {
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                    color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val subtitle = when (tab) {
                 SearchTab.TRACKS -> listOfNotNull(item.artist, item.subtitle).joinToString(" \u2022 ")
                 SearchTab.LOCAL -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" \u2022 ")

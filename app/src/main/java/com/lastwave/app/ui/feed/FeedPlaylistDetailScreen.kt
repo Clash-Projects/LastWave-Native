@@ -403,6 +403,7 @@ private fun PlaylistContent(
         ) { index, track ->
             ExpressiveGroupTrackRow(
                 title = track.title,
+                isExplicit = track.isExplicit,
                 subtitle = track.artistAndAlbum(),
                 position = groupPositionFor(index, displayedTracks.size),
                 onClick = { onPlay(displayedTracks, index) },
@@ -459,6 +460,7 @@ private fun PlaylistContent(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             ),
             playbackSourceLabel = playlist.title.ifBlank { "Mix" },
             onDismiss = { menuTrack = null },
@@ -474,6 +476,7 @@ private fun PlaylistContent(
                     album = track.album,
                     artworkUrl = track.artworkUrl,
                     videoId = track.videoId.takeIf(String::isNotBlank),
+                    isExplicit = track.isExplicit,
                     sourceLabel = playlist.title.ifBlank { "Mix" },
                     onPlay = { onPlay(displayedTracks, trayIndex) },
                 ),

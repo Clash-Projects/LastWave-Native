@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -660,15 +662,17 @@ internal fun MiniPlayer(
                         val miniArtistColor = if (LocalIsDarkTheme.current) Color.White.copy(alpha = 0.7f)
                             else Color.Black.copy(alpha = 0.7f)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                            Text(
-                                track.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = miniTitleColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
-                            )
+                            ExplicitTitle(track.isExplicit, tagColor = miniArtistColor) {
+                                Text(
+                                    track.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = miniTitleColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.explicitTitleWidth(track.isExplicit).playingMarquee(state.isPlaying && windowActive),
+                                )
+                            }
                             Text(
                                 track.artist,
                                 style = MaterialTheme.typography.bodyMedium,
@@ -781,16 +785,18 @@ internal fun MiniPlayer(
                             .padding(horizontal = 12.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(
-                            text = track.title,
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = (-0.2).sp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
-                        )
+                        ExplicitTitle(track.isExplicit, tagColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                            Text(
+                                text = track.title,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = (-0.2).sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.explicitTitleWidth(track.isExplicit).playingMarquee(state.isPlaying && windowActive),
+                            )
+                        }
                         Spacer(Modifier.height(1.dp))
                         Text(
                             text = track.artist,

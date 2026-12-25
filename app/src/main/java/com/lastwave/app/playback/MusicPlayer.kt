@@ -10477,6 +10477,7 @@ internal fun PlayableTrack.toMediaItem(resolved: MusicPlayer.ResolvedStream? = n
                         resolved?.sourceName?.takeIf { it.isNotBlank() }?.let { putString("sourceName", it) }
                         putString("mediaType", mediaType.name)
                         showId?.takeIf { it.isNotBlank() }?.let { putString("showId", it) }
+                        if (isExplicit) putBoolean("isExplicit", true)
                     }
                 )
                 .build(),
@@ -10569,6 +10570,7 @@ internal fun MediaItem.toPlayableTrack(): PlayableTrack {
         mediaType = mediaType,
         showId = mediaMetadata.extras?.getString("showId"),
         trackNumber = mediaMetadata.trackNumber ?: mediaMetadata.extras?.getInt("trackNumber")?.takeIf { it > 0 },
+        isExplicit = mediaMetadata.extras?.getBoolean("isExplicit") == true,
     )
 }
 
@@ -10593,6 +10595,7 @@ fun GeneratedTrack.toPlayableTrack(): PlayableTrack {
         album = album,
         artworkUrl = artworkUrl ?: videoId?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" },
         videoId = videoId,
+        isExplicit = isExplicit,
     )
 }
 
@@ -10604,6 +10607,7 @@ fun YouTubeMusicTrack.toPlayableTrack(): PlayableTrack =
         artworkUrl = artworkUrl,
         videoId = videoId.takeIf(String::isNotBlank),
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 
 internal fun PlayableTrack.queueKey(): String =

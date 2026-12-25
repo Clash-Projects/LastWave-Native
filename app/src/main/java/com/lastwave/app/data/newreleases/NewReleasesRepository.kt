@@ -179,6 +179,6 @@ class NewReleasesRepository @Inject constructor(
     private fun PlayableTrack.toYouTubeMusicTrack(): YouTubeMusicTrack? {
         val id = videoId?.takeIf(String::isNotBlank) ?: return null
         return YouTubeMusicTrack(videoId = id, title = title, artist = artist,
-            album = album, artworkUrl = artworkUrl, durationSeconds = null)
+            album = album, artworkUrl = artworkUrl, durationSeconds = null, isExplicit = isExplicit)
     }
 }

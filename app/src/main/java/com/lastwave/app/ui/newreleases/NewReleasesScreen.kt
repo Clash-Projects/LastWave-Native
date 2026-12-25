@@ -269,6 +269,7 @@ fun NewReleasesScreen(
 
                                     ExpressiveGroupTrackRow(
                                         title = track.title,
+                                        isExplicit = track.isExplicit,
                                         subtitle = subtitle,
                                         position = groupPositionFor(index, state.tracks.size),
                                         isPlaying = isPlayingThis,
@@ -384,6 +385,7 @@ fun NewReleasesScreen(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             ),
             playbackSourceLabel = "New Releases",
             onPlayInLastWave = {

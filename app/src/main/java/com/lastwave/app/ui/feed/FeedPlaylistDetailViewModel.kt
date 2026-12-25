@@ -296,6 +296,7 @@ class FeedPlaylistDetailViewModel @Inject constructor(
         artist = artist,
         album = album,
         artworkUrl = artworkUrl,
+        isExplicit = isExplicit,
     )
 
     private fun YouTubeMusicTrack.toPlayableTrack() = PlayableTrack(
@@ -305,6 +306,7 @@ class FeedPlaylistDetailViewModel @Inject constructor(
         artworkUrl = artworkUrl,
         videoId = videoId,
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 
     private companion object {

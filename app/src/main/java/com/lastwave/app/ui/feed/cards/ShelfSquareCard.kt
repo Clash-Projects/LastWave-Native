@@ -31,6 +31,7 @@ fun ShelfSquareCard(
     onPlayClick: (() -> Unit)? = null,
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
     cardWidth: Dp = rememberSquareCardWidth(),
+    isExplicit: Boolean = false,
 ) {
     val coverHeight = cardWidth
     val art = rememberArtworkCardWidth(artworkUrl, coverHeight, cardWidth)
@@ -54,6 +55,6 @@ fun ShelfSquareCard(
             )
         }
         Spacer(Modifier.height(CardTokens.coverToTextGap))
-        CardTextArea(title = title, infoLine = infoLine)
+        CardTextArea(title = title, infoLine = infoLine, isExplicit = isExplicit)
     }
 }

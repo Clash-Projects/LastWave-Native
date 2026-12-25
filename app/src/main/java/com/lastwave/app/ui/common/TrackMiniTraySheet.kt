@@ -78,6 +78,7 @@ data class TrackMiniTrayData(
     val sourceLabel: String = "LastWave",
     val onPlay: (() -> Unit)? = null,
     val durationMs: Long? = null,
+    val isExplicit: Boolean = false,
 ) {
     fun toPlayable(): PlayableTrack = PlayableTrack(
         title = title,
@@ -86,6 +87,7 @@ data class TrackMiniTrayData(
         artworkUrl = artworkUrl,
         videoId = videoId?.takeIf(String::isNotBlank),
         durationMs = durationMs,
+        isExplicit = isExplicit,
     )
 }
 

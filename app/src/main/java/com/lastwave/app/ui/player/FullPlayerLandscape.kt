@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
 import com.lastwave.app.R
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -420,19 +422,23 @@ internal fun FullPlayerLandscape(
         }
 
         // Right Column: Controls & Metadata
+        BoxWithConstraints(Modifier.weight(1.15f).fillMaxHeight()) {
+        // Landscape phones are shorter than the controls, which pushed the bottom buttons off
+        // screen. Only the gaps give way, so every button keeps its touch size.
+        val short = maxHeight < if (nowPlayingMiniLyricsEnabled) 400.dp else 352.dp
+        val edge = if (short) 2.dp else 12.dp
         Column(
             modifier = Modifier
-                .weight(1.15f)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 32.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 32.dp, top = edge, bottom = edge),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val resolvedProgressState = progressState ?: player.progressState
 
             Column(
-                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                modifier = Modifier.fillMaxWidth().offset(y = if (short) 0.dp else (-8).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             NowPlayingMiniLyrics(
@@ -459,19 +465,21 @@ internal fun FullPlayerLandscape(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        track.title,
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            letterSpacing = (-0.35).sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        ),
-                        color = playerForeground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .playingMarquee(state.isPlaying && windowActive),
-                    )
+                    ExplicitTitle(track.isExplicit, tagColor = playerForeground) {
+                        Text(
+                            track.title,
+                            style = MaterialTheme.typography.headlineMedium.copy(
+                                letterSpacing = (-0.35).sp,
+                                fontWeight = FontWeight.ExtraBold,
+                            ),
+                            color = playerForeground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .explicitTitleWidth(track.isExplicit)
+                                .playingMarquee(state.isPlaying && windowActive),
+                        )
+                    }
                     Spacer(Modifier.height(4.dp))
                     val splitArtists = remember(track.artist) {
                         com.lastwave.app.util.ArtistHelper.splitArtists(track.artist)
@@ -558,7 +566,7 @@ internal fun FullPlayerLandscape(
                 }
             }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
 
             SeekBar(
                 progressState = resolvedProgressState,
@@ -586,12 +594,12 @@ internal fun FullPlayerLandscape(
                 onClick = onOpenSignalPath,
                 modifier = Modifier.offset(y = (-2).dp),
             )
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
+            Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = overlayControls, design = nowPlayingDesign)
             }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 0.dp else if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
 
             PlayerUtilityControls(
                 state = state,
@@ -600,6 +608,7 @@ internal fun FullPlayerLandscape(
                 onOpenAudioControls = onOpenAudioControls,
                 modifier = Modifier.padding(top = 4.dp),
             )
+        }
         }
     }
 }

@@ -1457,6 +1457,7 @@ private fun NativeTrackRow(
 ) {
     ExpressiveGroupTrackRow(
         title = track.name,
+        isExplicit = track.isExplicit,
         subtitle = listOfNotNull(track.artist.takeIf(String::isNotBlank), track.album?.takeIf(String::isNotBlank))
             .joinToString(" \u2022 ")
             .ifBlank { track.artist },

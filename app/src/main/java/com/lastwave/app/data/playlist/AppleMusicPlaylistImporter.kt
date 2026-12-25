@@ -121,6 +121,7 @@ class AppleMusicPlaylistImporter @Inject constructor(
                                     album = row.album ?: match.album,
                                     artworkUrl = match.artworkUrl,
                                     url = "https://music.youtube.com/watch?v=${match.videoId}",
+                                    isExplicit = match.isExplicit,
                                 )
                             }
                         } catch (cancellation: CancellationException) {
