@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">輸入桌面上顯示的完整配對代碼。</string>
     <string name="companion_expired_code">該代碼無效或已過期。在桌面上建立一個新的。</string>
     <string name="companion_pairing_revoked">桌面撤銷了此配對。建立新的配對代碼以重新連線。</string>
-    <string name="companion_desktop_unreachable">無法存取 LastWave 桌面。確保它已開啟並且兩個裝置位於同一網路上。</string>
     <string name="companion_certificate_changed">桌面識別與配對不符。檢查地址並從您自己的桌面再次配對。</string>
     <string name="companion_selection_changed">此選擇在桌面上發生了變化。從更新的隊列或搜尋中重試。</string>
     <string name="companion_up_next">接下來</string>
