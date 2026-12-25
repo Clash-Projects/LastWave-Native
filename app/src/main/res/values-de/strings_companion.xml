@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Geben Sie den gesamten Paarungscode ein, der auf Ihrem Desktop angezeigt wird.</string>
     <string name="companion_expired_code">Dieser Code ist ungültig oder abgelaufen. Erstellen Sie einen neuen auf Ihrer Arbeitsfläche.</string>
     <string name="companion_pairing_revoked">Der Desktop hat dieses Paar aufgehoben. Erstellen Sie einen neuen Paarungscode zum erneuten Verbinden.</string>
-    <string name="companion_desktop_unreachable">LastWave Desktop konnte nicht erreicht werden. Stellen Sie sicher, dass es geöffnet ist und beide Geräte im selben Netzwerk sind.</string>
     <string name="companion_certificate_changed">Die Desktop-Identität stimmt nicht mit dem Paar überein. Überprüfen Sie die Adresse und das Paar von Ihrem eigenen Desktop.</string>
     <string name="companion_selection_changed">Diese Auswahl hat sich auf dem Desktop geändert. Versuchen Sie es erneut aus der aktualisierten Warteschlange oder der Suche.</string>
     <string name="companion_up_next">Weiter oben</string>
