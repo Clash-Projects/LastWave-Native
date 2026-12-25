@@ -38,6 +38,7 @@ import androidx.media.VolumeProviderCompat
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.lastwave.app.BuildConfig
 import com.lastwave.app.MainShellActivity
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
