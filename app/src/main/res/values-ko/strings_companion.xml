@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">바탕 화면에 표시된 전체 페어링 코드를 입력하세요.</string>
     <string name="companion_expired_code">이 코드는 유효하지 않거나 만료되었습니다. 바탕 화면에 새 항목을 만듭니다.</string>
     <string name="companion_pairing_revoked">데스크탑이 이 페어링을 취소했습니다. 다시 연결하려면 새 페어링 코드를 만드세요.</string>
-    <string name="companion_desktop_unreachable">LastWave 데스크톱에 연결할 수 없습니다. 열려 있고 두 장치가 모두 동일한 네트워크에 있는지 확인하십시오.</string>
     <string name="companion_certificate_changed">데스크톱 ID가 페어링과 일치하지 않습니다. 주소를 확인하고 자신의 데스크톱에서 다시 페어링하세요.</string>
     <string name="companion_selection_changed">이 선택은 데스크탑에서 변경되었습니다. 업데이트된 대기열에서 다시 시도하거나 검색하세요.</string>
     <string name="companion_up_next">다음</string>
