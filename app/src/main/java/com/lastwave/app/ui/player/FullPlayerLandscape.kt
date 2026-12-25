@@ -98,6 +98,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -410,10 +412,13 @@ internal fun FullPlayerLandscape(
         }
 
         // Right Column: Controls & Metadata
+        FitShortHeight(
+            neededHeight = if (nowPlayingMiniLyricsEnabled) 400.dp else 352.dp,
+            modifier = Modifier.weight(1.15f).fillMaxHeight(),
+        ) {
         Column(
             modifier = Modifier
-                .weight(1.15f)
-                .fillMaxHeight()
+                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 32.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.Center,
@@ -593,6 +598,20 @@ internal fun FullPlayerLandscape(
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
+        }
+    }
+}
+
+/** Landscape phones are shorter than the controls, which pushed the bottom buttons off screen. */
+@Composable
+private fun FitShortHeight(neededHeight: Dp, modifier: Modifier, content: @Composable () -> Unit) {
+    BoxWithConstraints(modifier) {
+        val density = LocalDensity.current
+        val scale = (maxHeight / neededHeight).coerceIn(0.8f, 1f)
+        CompositionLocalProvider(
+            LocalDensity provides Density(density.density * scale, density.fontScale),
+            content = content,
+        )
     }
 }
 
