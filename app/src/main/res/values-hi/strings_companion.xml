@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">अपने डेस्कटॉप पर दिखाया गया संपूर्ण पेयरिंग कोड दर्ज करें।</string>
     <string name="companion_expired_code">यह कोड अमान्य है या समाप्त हो चुका है. अपने डेस्कटॉप पर एक नया बनाएं.</string>
     <string name="companion_pairing_revoked">डेस्कटॉप ने इस युग्मन को निरस्त कर दिया. पुन: कनेक्ट करने के लिए एक नया युग्मन कोड बनाएं।</string>
-    <string name="companion_desktop_unreachable">LastWave डेस्कटॉप तक नहीं पहुंच सका. सुनिश्चित करें कि यह खुला है और दोनों डिवाइस एक ही नेटवर्क पर हैं।</string>
     <string name="companion_certificate_changed">डेस्कटॉप पहचान युग्मन से मेल नहीं खाती. पता जांचें और अपने डेस्कटॉप से ​​दोबारा जोड़ें।</string>
     <string name="companion_selection_changed">यह चयन डेस्कटॉप पर बदल गया. अद्यतन कतार से पुनः प्रयास करें या खोजें।</string>
     <string name="companion_up_next">आगे</string>
