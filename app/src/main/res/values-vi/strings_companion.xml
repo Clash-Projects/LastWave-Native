@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Nhập toàn bộ mã ghép nối hiển thị trên màn hình của bạn.</string>
     <string name="companion_expired_code">Mã này không hợp lệ hoặc đã hết hạn. Tạo một cái mới trên máy tính để bàn của bạn.</string>
     <string name="companion_pairing_revoked">Máy tính để bàn đã thu hồi việc ghép nối này. Tạo mã ghép nối mới để kết nối lại.</string>
-    <string name="companion_desktop_unreachable">Không thể truy cập Máy tính để bàn LastWave. Đảm bảo nó đang mở và cả hai thiết bị đều nằm trên cùng một mạng.</string>
     <string name="companion_certificate_changed">Nhận dạng máy tính để bàn không khớp với việc ghép nối. Kiểm tra địa chỉ và ghép nối lại từ máy tính để bàn của bạn.</string>
     <string name="companion_selection_changed">Lựa chọn này đã thay đổi trên màn hình nền. Hãy thử lại từ hàng đợi hoặc tìm kiếm đã cập nhật.</string>
     <string name="companion_up_next">Tiếp theo</string>
