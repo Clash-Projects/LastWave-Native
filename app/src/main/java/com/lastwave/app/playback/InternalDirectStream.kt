@@ -26,8 +26,8 @@ import java.nio.ByteBuffer
  * Thin JNI wrapper around the native exclusive (MMAP) AAudio stream in
  * DirectOutputStream.cpp. One instance owns one native stream.
  *
- * Every call holds this object's lock: turning direct output off in Settings closes the stream
- * from another thread, which could free it while the playback thread was inside pause() or write().
+ * Every call holds this object's lock: the crossfade player shares this output and closes it from
+ * its own playback thread, which could free it while the other player was inside pause() or write().
  */
 class InternalDirectStream : AutoCloseable {
 
