@@ -25,6 +25,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.common.PredictiveBackStyle
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -775,11 +776,17 @@ fun PlayerHost(
                                 translationY = androidx.compose.ui.util.lerp(settlePx, 0f, contentAlpha)
                             },
                     ) {
+                        // Inline Player Lyrics uses plain BackHandler (no predictive gesture).
+                        BackHandler(enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics) {
+                            playerLyrics = false
+                        }
                         PredictiveBackScreen(
-                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING,
+                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics,
                             backgroundColor = Color.Transparent,
+                            cardBackgroundColor = MaterialTheme.colorScheme.surface,
                             resetKey = playerOpen to playerLyrics,
                             animateCommitExit = false,
+                            style = PredictiveBackStyle.VerticalSlide,
                             onProgress = { playerPredictiveProgress = it },
                             // The player's only back handler: leave Player Lyrics first, then slide down into miniplayer.
                             onBack = { if (playerLyrics) playerLyrics = false else expanded = false },

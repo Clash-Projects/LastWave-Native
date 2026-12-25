@@ -51,23 +51,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInParent
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
 import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.player.CompactPillSize
+import com.lastwave.app.ui.player.CompactRowBottomMargin
+import com.lastwave.app.ui.player.CompactRowStartMargin
+import com.lastwave.app.ui.player.LocalChromeCollapse
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
+import com.lastwave.app.ui.player.computeFlatNavCollapseGeometry
+import com.lastwave.app.ui.player.computeNavCollapseFrame
+import com.lastwave.app.ui.player.computeNavCollapseGeometry
+import kotlin.math.roundToInt
 import androidx.compose.foundation.shape.CornerBasedShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalLiquidTabsNavBar
@@ -111,8 +124,6 @@ object FloatingNavDefaults {
 
 private val DockShape: CornerBasedShape = RoundedCornerShape(32.dp)
 
-private val PillShape: Shape = CircleShape
-
 private fun <T> navSpring() = ExpressiveMotion.spatialSpring<T>()
 
 @Composable
@@ -122,75 +133,124 @@ internal fun FloatingNavBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    collapseProgress: () -> Float = { 0f },
 ) {
     val liquidGlass = LocalLiquidGlass.current
     val md3NavBar = LocalMd3NavBar.current
-    val glassHoverIndex = remember(liquidGlass) { mutableStateOf<Int?>(null) }
-    val glassNavBounds = remember { mutableStateMapOf<Int, Rect>() }
+    val density = LocalDensity.current
+    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val chromeCollapse = LocalChromeCollapse.current
+    val pillSizePx = with(density) { CompactPillSize.toPx() }
+    val targetStartMarginPx = with(density) { CompactRowStartMargin.toPx() }
+    val targetBottomMarginPx = with(density) { CompactRowBottomMargin.toPx() }
     val dockInteraction = remember { MutableInteractionSource() }
-    
+    val glassNavBounds = remember { mutableStateMapOf<Int, Rect>() }
+
     if (!md3NavBar) {
-        if (!liquidGlass) {
-            NavigationBar(
-                modifier = modifier.fillMaxWidth(),
-                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-            ) {
-                tabs.forEachIndexed { index, tab ->
-                    val selected = selectedIndex == index
-                    NavigationBarItem(
-                        selected = selected,
-                        onClick = { onSelect(index) },
-                        icon = { Icon(tab.icon(selected), contentDescription = null) },
-                        label = {
-                            Text(
-                                text = stringResource(tab.labelRes),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                    )
-                }
-            }
-            return
-        }
+        val barHeightDp = if (liquidGlass) 66.dp else 80.dp
+        val barHeightPx = with(density) { barHeightDp.toPx() }
+        val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
         val navContainerColor = liquidGlassContainerColor(
             MaterialTheme.colorScheme.surfaceContainer,
             enabled = liquidGlass,
             backdrop = backdrop,
         )
-        Surface(
+        val sizeHolder = remember { floatArrayOf(0f, 0f) } // [barW, barH] updated synchronously by matchParentSize layout
+        val rootOriginHolder = remember { floatArrayOf(0f, 0f) } // [rootX, rootY]
+        val anchorIconRootHolder = remember { floatArrayOf(Float.NaN, Float.NaN) } // [rootX, rootY]
+        val computeBarGeometry = { barW: Float, barH: Float ->
+            val frame = computeNavCollapseFrame(collapseProgress())
+            val w = barW.takeIf { it > 0f } ?: pillSizePx
+            val h = barH.takeIf { it > 0f } ?: barHeightPx
+            val bottomInsetPx = bottomInset.getBottom(density).toFloat()
+            val restIconX = if (anchorIconRootHolder[0].isFinite()) {
+                anchorIconRootHolder[0] - rootOriginHolder[0]
+            } else {
+                w / (tabs.size.coerceAtLeast(1) * 2f)
+            }
+            val restIconY = if (anchorIconRootHolder[1].isFinite()) {
+                anchorIconRootHolder[1] - rootOriginHolder[1]
+            } else {
+                (h - bottomInsetPx) * 0.5f
+            }
+            computeFlatNavCollapseGeometry(
+                frame = frame,
+                barWidthPx = w,
+                barHeightPx = h,
+                bottomInsetPx = bottomInsetPx,
+                pillSizePx = pillSizePx,
+                targetStartMarginPx = targetStartMarginPx,
+                targetBottomMarginPx = targetBottomMarginPx,
+                restIconCenterX = restIconX,
+                restIconCenterY = restIconY,
+                isLtr = isLtr,
+            )
+        }
+        val activeCapsuleShape = remember(collapseProgress) {
+            androidx.compose.foundation.shape.GenericShape { size, _ ->
+                val t = computeNavCollapseFrame(collapseProgress()).shrinkFraction
+                val r = (minOf(size.width, size.height) * 0.5f) * t
+                addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        rect = Rect(0f, 0f, size.width, size.height),
+                        cornerRadius = CornerRadius(r, r),
+                    ),
+                )
+            }
+        }
+        Box(
             modifier = modifier
                 .fillMaxWidth()
-                // Let the vertical glass rails extend into the screen above the dock.
-                .graphicsLayer { clip = false }
-                .then(
-                    if (liquidGlass) {
-                        // Zero-radius CornerBasedShape, NOT RectangleShape: the
-                        // glass lens SDF only accepts corner-based shapes and
-                        // crashes the render pass for a plain rectangle.
-                        Modifier.liquidGlassChrome(
-                            RoundedCornerShape(0.dp),
-                            liquidGlass,
-                            LiquidGlassPreset.BottomNavigation,
-                            backdrop,
-                            interactionSource = dockInteraction,
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
-                .then(
-                    if (liquidGlass) {
-                        Modifier.hideGlassEdgeRim(GlassEdge.Bottom, navContainerColor)
-                    } else {
-                        Modifier
-                    }
-                ),
-            shape = RoundedCornerShape(0.dp),
-            color = navContainerColor,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            tonalElevation = if (liquidGlass) 0.dp else 3.dp,
+                .onGloballyPositioned { coords ->
+                    val pos = coords.positionInRoot()
+                    rootOriginHolder[0] = pos.x
+                    rootOriginHolder[1] = pos.y
+                }
+                .graphicsLayer { clip = false },
         ) {
+            Surface(
+                modifier = Modifier
+                    .matchParentSize()
+                    .layout { measurable, constraints ->
+                        val barW = constraints.maxWidth.toFloat()
+                        val barH = constraints.maxHeight.toFloat()
+                        sizeHolder[0] = barW
+                        sizeHolder[1] = barH
+                        val geom = computeBarGeometry(barW, barH)
+                        val w = geom.capsuleWidthPx.roundToInt().coerceAtLeast(1)
+                        val h = geom.capsuleHeightPx.roundToInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(w, h))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(geom.capsuleLeftPx.roundToInt(), geom.capsuleTopPx.roundToInt())
+                        }
+                    }
+                    .then(
+                        if (liquidGlass) {
+                            Modifier.liquidGlassChrome(
+                                RoundedCornerShape(0.dp),
+                                liquidGlass,
+                                LiquidGlassPreset.BottomNavigation,
+                                backdrop,
+                                interactionSource = dockInteraction,
+                            )
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .then(
+                        if (liquidGlass) {
+                            Modifier.hideGlassEdgeRim(GlassEdge.Bottom, navContainerColor)
+                        } else {
+                            Modifier
+                        },
+                    ),
+                shape = activeCapsuleShape,
+                color = navContainerColor,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                tonalElevation = if (liquidGlass) 0.dp else 3.dp,
+            ) {
+                Box(Modifier)
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -202,7 +262,7 @@ internal fun FloatingNavBar(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(66.dp)
+                        .height(barHeightDp)
                         .selectableGroup(),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically,
@@ -237,6 +297,11 @@ internal fun FloatingNavBar(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
+                                .graphicsLayer {
+                                    if (index != selectedIndex) {
+                                        alpha = computeNavCollapseFrame(collapseProgress()).otherTabsAlpha
+                                    }
+                                }
                                 .clickable(
                                     interactionSource = remember(index) { MutableInteractionSource() },
                                     indication = androidx.compose.material3.ripple(bounded = false, radius = 32.dp),
@@ -249,15 +314,37 @@ internal fun FloatingNavBar(
                                 modifier = Modifier
                                     .height(32.dp)
                                     .width(indicatorWidth)
-                                    .clip(CircleShape)
-                                    .background(indicatorColor),
+                                    .drawBehind {
+                                        val indAlpha = computeNavCollapseFrame(collapseProgress()).indicatorAlpha
+                                        if (indicatorColor.alpha > 0f && indAlpha > 0f) {
+                                            drawRoundRect(
+                                                color = indicatorColor.copy(alpha = indicatorColor.alpha * indAlpha),
+                                                cornerRadius = CornerRadius(size.height * 0.5f, size.height * 0.5f),
+                                            )
+                                        }
+                                    },
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
                                     imageVector = tab.icon(),
                                     contentDescription = null,
                                     tint = iconTint,
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .onGloballyPositioned { coords ->
+                                            if (index == selectedIndex && collapseProgress() <= 0.001f) {
+                                                val pos = coords.positionInRoot()
+                                                anchorIconRootHolder[0] = pos.x + coords.size.width * 0.5f
+                                                anchorIconRootHolder[1] = pos.y + coords.size.height * 0.5f
+                                            }
+                                        }
+                                        .graphicsLayer {
+                                            if (index == selectedIndex) {
+                                                val geom = computeBarGeometry(sizeHolder[0], sizeHolder[1])
+                                                translationX = geom.iconTranslationX
+                                                translationY = geom.iconTranslationY
+                                            }
+                                        },
                                 )
                             }
                             Spacer(Modifier.height(4.dp))
@@ -268,6 +355,11 @@ internal fun FloatingNavBar(
                                 color = labelColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.graphicsLayer {
+                                    if (index == selectedIndex) {
+                                        alpha = computeNavCollapseFrame(collapseProgress()).labelAlpha
+                                    }
+                                },
                             )
                         }
                     }
@@ -275,6 +367,39 @@ internal fun FloatingNavBar(
             }
         }
         return
+    }
+
+    val dockSizeHolder = remember { floatArrayOf(0f, 0f) } // [dockW, dockH] updated synchronously by matchParentSize layout
+    val dockOriginHolder = remember { floatArrayOf(0f, 0f) } // [rootX, rootY]
+    val dockAnchorIconRootHolder = remember { floatArrayOf(Float.NaN, Float.NaN) } // [rootX, rootY]
+    val barBottomMarginPx = with(density) { 12.dp.toPx() }
+    val computeDockGeometry = { barW: Float, barH: Float ->
+        val frame = computeNavCollapseFrame(collapseProgress())
+        val dockW = barW.takeIf { it > 0f } ?: pillSizePx
+        val dockH = barH.takeIf { it > 0f } ?: with(density) { 60.dp.toPx() }
+        val restIconX = if (dockAnchorIconRootHolder[0].isFinite()) {
+            dockAnchorIconRootHolder[0] - dockOriginHolder[0]
+        } else {
+            with(density) { 38.dp.toPx() }
+        }
+        val restIconY = if (dockAnchorIconRootHolder[1].isFinite()) {
+            dockAnchorIconRootHolder[1] - dockOriginHolder[1]
+        } else {
+            dockH * 0.5f
+        }
+        computeNavCollapseGeometry(
+            frame = frame,
+            barWidthPx = dockW,
+            barHeightPx = dockH,
+            safeWidthPx = chromeCollapse?.safeWidthPx ?: 0f,
+            pillSizePx = pillSizePx,
+            barBottomMarginPx = barBottomMarginPx,
+            targetStartMarginPx = targetStartMarginPx,
+            targetBottomMarginPx = targetBottomMarginPx,
+            restIconCenterX = restIconX,
+            restIconCenterY = restIconY,
+            isLtr = isLtr,
+        )
     }
 
     Box(
@@ -288,9 +413,12 @@ internal fun FloatingNavBar(
         // mid-transition, clipping the dock to a narrow rectangle.
         contentAlignment = Alignment.Center,
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center,
+        Box(
+            modifier = Modifier.onGloballyPositioned { coords ->
+                val pos = coords.positionInRoot()
+                dockOriginHolder[0] = pos.x
+                dockOriginHolder[1] = pos.y
+            },
         ) {
             Surface(
                 shape = DockShape,
@@ -301,84 +429,85 @@ internal fun FloatingNavBar(
                 ),
                 tonalElevation = if (liquidGlass) 0.dp else 6.dp,
                 shadowElevation = if (liquidGlass) 0.dp else 12.dp,
-                modifier = Modifier.liquidGlassChrome(DockShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop, interactionSource = dockInteraction),
+                modifier = Modifier
+                    .matchParentSize()
+                    .layout { measurable, constraints ->
+                        val barW = constraints.maxWidth.toFloat()
+                        val barH = constraints.maxHeight.toFloat()
+                        dockSizeHolder[0] = barW
+                        dockSizeHolder[1] = barH
+                        val geom = computeDockGeometry(barW, barH)
+                        val w = geom.capsuleWidthPx.roundToInt().coerceAtLeast(1)
+                        val h = geom.capsuleHeightPx.roundToInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(w, h))
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.place(geom.capsuleLeftPx.roundToInt(), geom.capsuleTopPx.roundToInt())
+                        }
+                    }
+                    .liquidGlassChrome(DockShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop, interactionSource = dockInteraction),
             ) {
-                Row(
-                    modifier = Modifier
-                        .pointerInput(tabs, selectedIndex) {
-                            val bridge = 8.dp.toPx()
-                            val hitIndex: (Offset) -> Int? = { pos ->
-                                glassNavBounds.entries
-                                    .firstOrNull { it.value.inflate(bridge).contains(pos) }
-                                    ?.key
+                Box(Modifier)
+            }
+            Row(
+                modifier = Modifier
+                    .pointerInput(tabs, selectedIndex) {
+                        val bridge = 8.dp.toPx()
+                        val hitIndex: (Offset) -> Int? = { pos ->
+                            glassNavBounds.entries
+                                .firstOrNull { it.value.inflate(bridge).contains(pos) }
+                                ?.key
+                        }
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            val initialHit = hitIndex(down.position)
+                            if (initialHit != null && initialHit != selectedIndex) {
+                                onSelect(initialHit)
                             }
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val initialHit = hitIndex(down.position)
-                                if (initialHit != null && initialHit != selectedIndex) {
-                                    onSelect(initialHit)
-                                }
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id }
-                                    if (change == null || !change.pressed) break
-                                    val currentHit = hitIndex(change.position)
-                                    if (currentHit != null && currentHit != selectedIndex) {
-                                        onSelect(currentHit)
-                                    }
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                if (change == null || !change.pressed) break
+                                val currentHit = hitIndex(change.position)
+                                if (currentHit != null && currentHit != selectedIndex) {
+                                    onSelect(currentHit)
                                 }
                             }
                         }
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    tabs.forEachIndexed { index, tab ->
-                        val onClick = { onSelect(index) }
-                        FloatingNavItem(
-                            label = stringResource(tab.labelRes),
-                            icon = tab.icon(),
-                            selected = selectedIndex == index,
-                            onClick = onClick,
-                            modifier = Modifier.onGloballyPositioned { coords ->
-                                glassNavBounds[index] = coords.boundsInParent()
-                            },
-                        )
                     }
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    val onClick = { onSelect(index) }
+                    val isAnchor = index == selectedIndex
+                    FloatingNavItem(
+                        label = stringResource(tab.labelRes),
+                        icon = tab.icon(),
+                        selected = isAnchor,
+                        onClick = onClick,
+                        collapseProgress = collapseProgress,
+                        isCollapseAnchor = isAnchor,
+                        onAnchorIconPositioned = { centerRoot ->
+                            if (isAnchor && collapseProgress() <= 0.001f) {
+                                dockAnchorIconRootHolder[0] = centerRoot.x
+                                dockAnchorIconRootHolder[1] = centerRoot.y
+                            }
+                        },
+                        anchorIconTranslation = {
+                            if (isAnchor) {
+                                val geom = computeDockGeometry(dockSizeHolder[0], dockSizeHolder[1])
+                                Offset(geom.iconTranslationX, geom.iconTranslationY)
+                            } else {
+                                Offset.Zero
+                            }
+                        },
+                        modifier = Modifier.onGloballyPositioned { coords ->
+                            glassNavBounds[index] = coords.boundsInParent()
+                        },
+                    )
                 }
             }
-        }
-    }
-}
-
-/** The collapsed dock: one glass circle holding only the active tab's icon. */
-@Composable
-internal fun FloatingNavPill(
-    backdrop: LayerBackdrop?,
-    tab: MainTab,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val liquidGlass = LocalLiquidGlass.current
-    Surface(
-        onClick = onClick,
-        shape = PillShape,
-        color = liquidGlassContainerColor(
-            MaterialTheme.colorScheme.surfaceContainerHigh,
-            enabled = liquidGlass,
-            backdrop = backdrop,
-        ),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        tonalElevation = if (liquidGlass) 0.dp else 6.dp,
-        shadowElevation = if (liquidGlass) 0.dp else 12.dp,
-        modifier = modifier.liquidGlassChrome(CircleShape, liquidGlass, LiquidGlassPreset.BottomNavigation, backdrop),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = tab.icon(),
-                contentDescription = stringResource(tab.labelRes),
-                modifier = Modifier.size(24.dp),
-            )
         }
     }
 }
@@ -390,6 +519,10 @@ private fun FloatingNavItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    collapseProgress: () -> Float = { 0f },
+    isCollapseAnchor: Boolean = selected,
+    onAnchorIconPositioned: (Offset) -> Unit = {},
+    anchorIconTranslation: () -> Offset = { Offset.Zero },
 ) {
     val backgroundColor by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(
@@ -414,11 +547,28 @@ private fun FloatingNavItem(
         label = "navItemPadding",
     )
 
-    Surface(
-        onClick = onClick,
-        shape = PillShape,
-        color = backgroundColor,
-        modifier = modifier.height(48.dp),
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .graphicsLayer {
+                if (!isCollapseAnchor) {
+                    alpha = computeNavCollapseFrame(collapseProgress()).otherTabsAlpha
+                }
+            }
+            .drawBehind {
+                val indAlpha = computeNavCollapseFrame(collapseProgress()).indicatorAlpha
+                if (backgroundColor.alpha > 0f && indAlpha > 0f) {
+                    drawRoundRect(
+                        color = backgroundColor.copy(alpha = backgroundColor.alpha * indAlpha),
+                        cornerRadius = CornerRadius(size.height * 0.5f, size.height * 0.5f),
+                    )
+                }
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -427,11 +577,26 @@ private fun FloatingNavItem(
                 .padding(horizontal = horizontalPadding)
                 .height(48.dp),
         ) {
+            val iconTint = contentColor
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                tint = contentColor,
-                modifier = Modifier.size(24.dp),
+                tint = iconTint,
+                modifier = Modifier
+                    .size(24.dp)
+                    .onGloballyPositioned { coords ->
+                        val pos = coords.positionInRoot()
+                        onAnchorIconPositioned(
+                            Offset(pos.x + coords.size.width * 0.5f, pos.y + coords.size.height * 0.5f),
+                        )
+                    }
+                    .graphicsLayer {
+                        if (isCollapseAnchor) {
+                            val offset = anchorIconTranslation()
+                            translationX = offset.x
+                            translationY = offset.y
+                        }
+                    },
             )
             AnimatedVisibility(
                 visible = selected,
@@ -448,7 +613,13 @@ private fun FloatingNavItem(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier
+                        .padding(start = 8.dp)
+                        .graphicsLayer {
+                            if (isCollapseAnchor) {
+                                alpha = computeNavCollapseFrame(collapseProgress()).labelAlpha
+                            }
+                        },
                 ) {
                     Text(
                         text = label,

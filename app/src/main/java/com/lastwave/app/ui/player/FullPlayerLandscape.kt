@@ -24,6 +24,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.lastwave.app.ui.common.LocalPredictiveBackActive
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -632,25 +633,47 @@ internal fun LandscapeArtworkPane(
     var lastLikeTapTimestamp by remember { mutableLongStateOf(0L) }
     var seekResetJob by remember { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberCoroutineScope()
+    val predictiveBackActive = LocalPredictiveBackActive.current
+    val latestPredictiveBackActive by rememberUpdatedState(predictiveBackActive)
+    val artworkView = LocalView.current
+    val artworkRootLeftPx = remember { FloatArray(1) }
+    val edgeBackExclusionPx = with(LocalDensity.current) { 36.dp.toPx() }
+    LaunchedEffect(predictiveBackActive) {
+        if (predictiveBackActive) {
+            isArtworkDragging = false
+            artworkDragX = 0f
+        }
+    }
 
     Box(modifier.fillMaxHeight().clipToBounds().playerLikeArtwork()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                    .onGloballyPositioned { coordinates ->
+                        artworkRootLeftPx[0] = coordinates.positionInRoot().x
+                    }
                     .pointerInput(track.videoId, track.title, isVideoActive) {
                         if (isVideoActive) return@pointerInput
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = false)
+                            val downRootX = artworkRootLeftPx[0] + down.position.x
+                            val windowWidth = artworkView.width.toFloat()
+                            val nearSystemEdge = windowWidth > 0f &&
+                                (downRootX < edgeBackExclusionPx || downRootX > windowWidth - edgeBackExclusionPx)
+                            if (nearSystemEdge || latestPredictiveBackActive) return@awaitEachGesture
                             var isDrag = false
+                            var releasedNormally = false
                             val touchSlop = viewConfiguration.touchSlop
                             val initialX = down.position.x
                             val initialY = down.position.y
 
+                            try {
                             while (true) {
                                 val event = awaitPointerEvent()
                                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
 
                                 if (!change.pressed) {
+                                    releasedNormally = true
                                     if (isDrag) {
                                         isArtworkDragging = false
                                         when {
@@ -708,7 +731,7 @@ internal fun LandscapeArtworkPane(
                                     break
                                 }
 
-                                if (change.isConsumed) {
+                                if (change.isConsumed || latestPredictiveBackActive) {
                                     isArtworkDragging = false
                                     artworkDragX = 0f
                                     lastLikeTapTimestamp = 0L
@@ -731,6 +754,12 @@ internal fun LandscapeArtworkPane(
                                 } else {
                                     change.consume()
                                     artworkDragX = dx
+                                }
+                            }
+                            } finally {
+                                if (!releasedNormally) {
+                                    isArtworkDragging = false
+                                    artworkDragX = 0f
                                 }
                             }
                         }
