@@ -62,6 +62,7 @@ internal class DesktopPlayback(
         val state: MusicPlayerState,
         val originalQueue: List<PlayableTrack>?,
         val oneTimeShuffle: Boolean,
+        val continuation: MusicPlayer.QueueContinuation,
     )
 
     private var client: CompanionClient? = null
@@ -81,7 +82,6 @@ internal class DesktopPlayback(
     private val screenOn = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = act {}
     }
-    private var loadPositionMs: Long? = null
     private var volumeTarget: Float? = null
     private var positionMs = 0L
     private var positionAtMs = 0L
@@ -124,11 +124,11 @@ internal class DesktopPlayback(
         if (active || owner.isCasting || owner.state.value.isJamActive) return false
         val originalQueue = owner.originalUnshuffledQueue
         val oneTimeShuffle = owner.oneTimeShuffleActive
-        phone = PhoneSession(owner.prepareForCast(), originalQueue, oneTimeShuffle)
+        val continuation = owner.queueContinuation()
+        phone = PhoneSession(owner.prepareForCast(), originalQueue, oneTimeShuffle, continuation)
         this.client = client
         queued = 0
         failures = 0
-        loadPositionMs = null
         volumeTarget = null
         actions = Channel(Channel.UNLIMITED)
         stale = true
@@ -154,6 +154,7 @@ internal class DesktopPlayback(
         phone = null
         owner.originalUnshuffledQueue = session.originalQueue
         owner.oneTimeShuffleActive = session.oneTimeShuffle
+        owner.restoreQueueContinuation(session.continuation)
         owner._state.update {
             session.state.withSubsystemStateFrom(it).copy(
                 isDesktopSync = false,
@@ -208,8 +209,15 @@ internal class DesktopPlayback(
     private fun command(action: String, fields: JsonObjectBuilder.() -> Unit = {}) =
         act { it.command(buildJsonObject { put("action", action); fields() }) }
 
+    /** A command whose result depends on the queue: edits made before the tap reach the desktop first. */
+    private fun queueCommand(action: String, fields: JsonObjectBuilder.() -> Unit = {}) {
+        val tapped = owner.state.value
+        act { if (!stale) sendQueue(it, tapped) }
+        command(action, fields)
+    }
+
     private suspend fun refresh(client: CompanionClient) {
-        if (!stale) sendQueue(client)
+        if (!stale) sendQueue(client, owner.state.value)
         val previous = seen.takeUnless { stale }
         val next = withContext(Dispatchers.Default) { client.snapshot(previous) }
         // The phone moved on while this was on its way, so it would undo a tap.
@@ -217,12 +225,9 @@ internal class DesktopPlayback(
         apply(next)
     }
 
-    private suspend fun sendQueue(client: CompanionClient) {
-        val state = owner.state.value
-        val position = loadPositionMs
+    /** With [position], the desktop also starts playing the current song of [state] there. */
+    private suspend fun sendQueue(client: CompanionClient, state: MusicPlayerState, position: Long? = null) {
         if (position == null && state.queue === applied) return
-        // Cleared before sending: a song tapped while this is on its way sets it again.
-        loadPositionMs = null
         val known = applied
         val base = seen
         val endless = owner.radioQueueActive || owner.discoverQueueActive
@@ -302,17 +307,17 @@ internal class DesktopPlayback(
                 )
             }
         }
-        loadPositionMs = snapshot.positionMs.coerceAtLeast(0)
         owner.castBuffering(true)
-        act(::sendQueue)
+        val tapped = owner.state.value
+        act { sendQueue(it, tapped, snapshot.positionMs.coerceAtLeast(0)) }
         if (owner.persistentShufflePref && snapshot.shuffleEnabled) setShuffle(true)
     }
 
-    override fun play(reloadPositionMs: Long) = command("play")
+    override fun play(reloadPositionMs: Long) = queueCommand("play")
     override fun pause() = command("pause")
-    fun next() = command("next")
-    fun previous() = command("previous")
-    fun setShuffle(enabled: Boolean) = command("shuffle") { put("enabled", enabled) }
+    fun next() = queueCommand("next")
+    fun previous() = queueCommand("previous")
+    fun setShuffle(enabled: Boolean) = queueCommand("shuffle") { put("enabled", enabled) }
     fun setRepeat(mode: Int) = command("repeat") {
         put("mode", when (mode) {
             Player.REPEAT_MODE_ALL -> "all"
@@ -325,7 +330,7 @@ internal class DesktopPlayback(
         this.positionMs = positionMs
         positionAtMs = SystemClock.elapsedRealtime()
         owner._state.update { it.copy(positionMs = positionMs) }
-        command("seek") { put("positionMs", positionMs) }
+        queueCommand("seek") { put("positionMs", positionMs) }
     }
 
     override fun setVolume(volume: Float) {

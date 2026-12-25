@@ -2497,6 +2497,13 @@ class MusicPlayer @Inject constructor(
                             clearSleepTimerFields()
                             pause()
                         }
+                        // The desktop moves to the next song by itself, so stop within the last second of this one.
+                        if (desktop.active && _state.value.run {
+                                isPlaying && durationMs > 0 && desktop.livePositionMs() >= durationMs - 1_000L
+                            }
+                        ) {
+                            stopForSleepTimerAtTrackEnd()
+                        }
                         _state.update {
                             it.copy(
                                 sleepTimerMode = currentSleepTimerMode(),
@@ -5605,6 +5612,8 @@ class MusicPlayer @Inject constructor(
     private fun appendMissingDiscoverTracks(tracks: List<PlayableTrack>) {
         if (tracks.isEmpty()) return
         onMain {
+            // The phone's own player is empty while another device plays; songs left in it would play afterwards.
+            if (isCasting) return@onMain
             val known = (0 until player.mediaItemCount).map {
                 player.getMediaItemAt(it).toPlayableTrack().queueKey()
             }.toSet()
@@ -5635,6 +5644,40 @@ class MusicPlayer @Inject constructor(
         radioUsedSeeds.clear()
         currentRadioContinuationToken = null
         currentRadioAutomixPlaylistId = null
+    }
+
+    /** How the current queue keeps growing, and its order before shuffle. */
+    internal class QueueContinuation(
+        val discoverActive: Boolean,
+        val radioActive: Boolean,
+        val explicitMix: Boolean,
+        val radioSeeds: Set<String>,
+        val radioToken: String?,
+        val radioPlaylistId: String?,
+        val unshuffledOrder: List<String>?,
+    )
+
+    internal fun queueContinuation() = QueueContinuation(
+        discoverActive = discoverQueueActive,
+        radioActive = radioQueueActive,
+        explicitMix = explicitMixActive,
+        radioSeeds = radioUsedSeeds.toSet(),
+        radioToken = currentRadioContinuationToken,
+        radioPlaylistId = currentRadioAutomixPlaylistId,
+        unshuffledOrder = unshuffledQueueOrder,
+    )
+
+    /** Also cancels whatever was still loading for the queue being replaced. */
+    internal fun restoreQueueContinuation(saved: QueueContinuation) {
+        disableDiscoverQueue()
+        disableRadioQueue()
+        discoverQueueActive = saved.discoverActive
+        radioQueueActive = saved.radioActive
+        explicitMixActive = saved.explicitMix
+        radioUsedSeeds.addAll(saved.radioSeeds)
+        currentRadioContinuationToken = saved.radioToken
+        currentRadioAutomixPlaylistId = saved.radioPlaylistId
+        unshuffledQueueOrder = saved.unshuffledOrder
     }
 
     private suspend fun <T> retryRadioRequest(

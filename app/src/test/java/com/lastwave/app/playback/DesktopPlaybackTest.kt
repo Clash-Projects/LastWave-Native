@@ -35,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
@@ -142,10 +143,12 @@ class DesktopPlaybackTest {
         val playing = MusicPlayerState(isPlaying = true)
         val synced = playing.copy(isCasting = true, isDesktopSync = true)
         val timed = synced.copy(sleepTimerRemainingMs = 60_000)
+        val endOfTrack = synced.copy(sleepTimerMode = SleepTimerMode.END_OF_TRACK)
 
         assertThat(needsPlaybackWakeLock(playing)).isTrue()
         assertThat(needsPlaybackWakeLock(synced)).isFalse()
         assertThat(needsPlaybackWakeLock(timed)).isTrue()
+        assertThat(needsPlaybackWakeLock(endOfTrack)).isTrue()
         // The service only looks again when this says something changed.
         assertThat(sameServiceState(synced, timed)).isFalse()
     }
@@ -192,6 +195,63 @@ class DesktopPlaybackTest {
         withContext(main) { restarted.setEnabled(false) }
         assertThat(restarted.active).isFalse()
         assertThat(DesktopPlayback(owner, scope).enabled.value).isFalse()
+    }
+
+    @Test
+    fun `commands reach the desktop in the order they were tapped, after earlier queue edits`() = runBlocking {
+        val pollStarted = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val sent = CopyOnWriteArrayList<String>()
+        val client = client { path ->
+            when (path) {
+                "/v1/state" -> {
+                    pollStarted.countDown()
+                    release.await(5, TimeUnit.SECONDS)
+                    status(1.0)
+                }
+                "/v1/queue" -> """{"queueVersion":1}""".also { sent += path }
+                else -> "".also { sent += path }
+            }
+        }
+        val added = PlayableTrack(title = "Added", artist = "Artist")
+        val picked = PlayableTrack(title = "Picked", artist = "Artist")
+        withContext(main) { desktop.start(client, snapshot(1.0)) }
+        assertThat(pollStarted.await(5, TimeUnit.SECONDS)).isTrue()
+
+        withContext(main) {
+            state.update { it.copy(queue = listOf(added)) }
+            desktop.next()
+            state.update { it.copy(queue = listOf(picked), current = picked, currentIndex = 0) }
+            desktop.load(state.value)
+        }
+        release.countDown()
+        waitUntil { sent.size >= 3 }
+
+        // The edit, then Next, then the newly picked song, which Next must not skip.
+        assertThat(sent.take(3)).containsExactly("/v1/queue", "/v1/command", "/v1/queue").inOrder()
+    }
+
+    @Test
+    fun `the phone's queue keeps its own way of growing after sync`() = runBlocking {
+        every { owner.queueContinuation() } answers { callOriginal() }
+        every { owner.restoreQueueContinuation(any()) } answers { callOriginal() }
+        val seeds = ConcurrentHashMap.newKeySet<String>().apply { add("phone") }
+        setField("radioUsedSeeds", seeds)
+        setField("radioQueueActive", true)
+        setField("currentRadioContinuationToken", "phone token")
+
+        withContext(main) {
+            desktop.start(client { status(1.0) }, snapshot(1.0))
+            // Discover was started while synced.
+            setField("discoverQueueActive", true)
+            setField("radioQueueActive", false)
+            setField("currentRadioContinuationToken", "desktop token")
+            desktop.stop()
+        }
+
+        assertThat(field("discoverQueueActive").get(owner)).isEqualTo(false)
+        assertThat(field("radioQueueActive").get(owner)).isEqualTo(true)
+        assertThat(field("currentRadioContinuationToken").get(owner)).isEqualTo("phone token")
     }
 
     private fun waitUntil(condition: () -> Boolean) {

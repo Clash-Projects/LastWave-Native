@@ -149,10 +149,11 @@ internal fun CompanionScreen(
                             }
                         }
                         val syncSupported = snapshot == null || snapshot.repeatMode != null
+                        val canToggleSync = playbackSyncEnabled || (ui.online && snapshot != null && syncSupported)
                         Row(
                             Modifier.toggleable(
-                                value = syncingPlayback,
-                                enabled = syncingPlayback || (ui.online && snapshot != null && syncSupported),
+                                value = playbackSyncEnabled,
+                                enabled = canToggleSync,
                                 role = Role.Switch,
                                 onValueChange = viewModel::setPlaybackSync,
                             ),
@@ -174,9 +175,9 @@ internal fun CompanionScreen(
                                 )
                             }
                             Switch(
-                                checked = syncingPlayback,
+                                checked = playbackSyncEnabled,
                                 onCheckedChange = null,
-                                enabled = syncingPlayback || (ui.online && snapshot != null && syncSupported),
+                                enabled = canToggleSync,
                             )
                         }
                         if (snapshot?.librarySyncEnabled == true) {

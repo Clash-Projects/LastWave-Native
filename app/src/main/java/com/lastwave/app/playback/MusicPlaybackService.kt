@@ -120,7 +120,7 @@ internal data class CleanTrackMetadata(val title: String, val artist: String)
  * keep it awake, or it would never pause the desktop.
  */
 internal fun needsPlaybackWakeLock(state: MusicPlayerState): Boolean =
-    if (state.isDesktopSync) state.isPlaying && state.sleepTimerRemainingMs != null
+    if (state.isDesktopSync) state.isPlaying && state.hasActiveSleepTimer
     else state.isPlaying || state.isBuffering
 
 internal fun sameServiceState(previous: MusicPlayerState, current: MusicPlayerState): Boolean =
