@@ -31,6 +31,8 @@ object CrashHandler {
                 Log.e(TAG, "Could not record the crash", failure)
             }
 
+            runCatching { com.lastwave.app.playback.RejectedNotificationLayout.recordIfRejected(context, error) }
+
             Log.e(TAG, "Fatal exception on ${thread.name}", error)
 
             try {
