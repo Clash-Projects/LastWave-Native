@@ -449,7 +449,8 @@ class AppUpdateManager @Inject constructor(
             val tvAssets = assets.filter { isTvAsset(it) && it.name.endsWith(".apk", true) && it.downloadUrl.isNotBlank() }
             // A TV update must never replace the remote UI with a phone APK (or vice versa).
             if (isTv) return tvAssets.firstOrNull()
-            val apkAssets = assets.filter { !isTvAsset(it) &&
+            // The watch app is another file in the same release and does not run on phones.
+            val apkAssets = assets.filter { !isTvAsset(it) && !it.name.contains("wear", ignoreCase = true) &&
                 it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank() &&
                     (classifyAsset(it.name) == ApkVariant.VIVO_ORIGIN) == isVivoOrigin
             }

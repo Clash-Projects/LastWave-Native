@@ -168,9 +168,10 @@ object WidgetUpdater {
         val file = File(context.filesDir, ART_FILE_NAME)
         val pending = File(context.filesDir, "$ART_FILE_NAME.pending")
         val largest = maxOf(bitmap.width, bitmap.height)
-        val cached = if (largest <= 384 && bitmap.config != Bitmap.Config.HARDWARE) bitmap else {
+        val isHardware = android.os.Build.VERSION.SDK_INT >= 26 && bitmap.config == Bitmap.Config.HARDWARE
+        val cached = if (largest <= 384 && !isHardware) bitmap else {
             val scale = 384f / largest
-            val soft = if (bitmap.config == Bitmap.Config.HARDWARE) {
+            val soft = if (isHardware) {
                 bitmap.copy(Bitmap.Config.ARGB_8888, false)
             } else bitmap
             Bitmap.createScaledBitmap(

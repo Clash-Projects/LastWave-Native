@@ -56,7 +56,7 @@ object ArtworkResolver {
                     if (result is SuccessResult) {
                         (result.drawable as? BitmapDrawable)?.bitmap?.let { original ->
                             // Ensure it's a software bitmap
-                            if (original.config == Bitmap.Config.HARDWARE) {
+                            if (android.os.Build.VERSION.SDK_INT >= 26 && original.config == Bitmap.Config.HARDWARE) {
                                 original.copy(Bitmap.Config.ARGB_8888, false)
                             } else {
                                 original
