@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">הזן את כל קוד ההתאמה המוצג על שולחן העבודה שלך.</string>
     <string name="companion_expired_code">קוד זה אינו חוקי או שפג תוקפו. צור אחד חדש על שולחן העבודה שלך.</string>
     <string name="companion_pairing_revoked">שולחן העבודה ביטל את ההתאמה הזו. צור קוד התאמה חדש כדי להתחבר מחדש.</string>
-    <string name="companion_desktop_unreachable">לא ניתן להגיע ל-LastWave Desktop. ודא שהוא פתוח וששני המכשירים נמצאים באותה רשת.</string>
     <string name="companion_certificate_changed">זהות שולחן העבודה אינה תואמת את ההתאמה. בדוק את הכתובת והתאם שוב משולחן העבודה שלך.</string>
     <string name="companion_selection_changed">בחירה זו השתנתה בשולחן העבודה. נסה שוב מהתור המעודכן או החיפוש.</string>
     <string name="companion_up_next">למעלה הבא</string>
