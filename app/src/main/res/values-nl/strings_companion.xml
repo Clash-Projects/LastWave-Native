@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Voer de hele koppelingscode in die op uw bureaublad wordt weergegeven.</string>
     <string name="companion_expired_code">Deze code is ongeldig of verlopen. Maak een nieuwe aan op uw bureaublad.</string>
     <string name="companion_pairing_revoked">Het bureaublad heeft deze koppeling ingetrokken. Maak een nieuwe koppelingscode aan om opnieuw te verbinden.</string>
-    <string name="companion_desktop_unreachable">Kan LastWave Desktop niet bereiken. Zorg ervoor dat deze open is en dat beide apparaten op hetzelfde netwerk zitten.</string>
     <string name="companion_certificate_changed">De desktopidentiteit komt niet overeen met de koppeling. Controleer het adres en koppel opnieuw vanaf uw eigen bureaublad.</string>
     <string name="companion_selection_changed">Deze selectie is op de desktop veranderd. Probeer het opnieuw van de bijgewerkte wachtrij of zoekopdracht.</string>
     <string name="companion_up_next">Volgende</string>
