@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Voer die hele saambindkode in wat op jou lessenaar gewys word.</string>
     <string name="companion_expired_code">Hierdie kode is ongeldig of het verval. Skep \'n nuwe een op jou lessenaar.</string>
     <string name="companion_pairing_revoked">Die rekenaar het hierdie paring herroep. Skep \'n nuwe saambindkode om weer te koppel.</string>
-    <string name="companion_desktop_unreachable">Kon nie LastWave Desktop bereik nie. Maak seker dit is oop en albei toestelle is op dieselfde netwerk.</string>
     <string name="companion_certificate_changed">Die rekenaar-identiteit stem nie ooreen met die saambinding nie. Gaan die adres na en koppel weer vanaf jou eie lessenaar.</string>
     <string name="companion_selection_changed">Hierdie keuse het op die lessenaar verander. Probeer weer vanaf die opgedateerde tou of soek.</string>
     <string name="companion_up_next">Volgende</string>
