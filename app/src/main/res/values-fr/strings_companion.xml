@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Entrez tout le code d\'appairage affiché sur votre bureau.</string>
     <string name="companion_expired_code">Ce code est invalide ou expiré. Créez un nouveau sur votre bureau.</string>
     <string name="companion_pairing_revoked">Le bureau a révoqué cette association. Créez un nouveau code d\'appairage pour vous reconnecter.</string>
-    <string name="companion_desktop_unreachable">Impossible d\'atteindre LastWave Desktop. Assurez-vous qu\'il est ouvert et que les deux appareils sont sur le même réseau.</string>
     <string name="companion_certificate_changed">L\'identité du bureau ne correspond pas à l\'appairage. Vérifiez l\'adresse et associez à nouveau depuis votre bureau.</string>
     <string name="companion_selection_changed">Cette sélection a changé sur le bureau. Réessayez à partir de la file d\'attente mise à jour ou de la recherche.</string>
     <string name="companion_up_next">Suivant</string>
