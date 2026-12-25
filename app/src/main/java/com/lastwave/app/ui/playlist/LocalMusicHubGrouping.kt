@@ -33,6 +33,7 @@ internal fun sortLocalTracks(
     tracks: List<GeneratedTrack>,
     mode: LocalSortMode,
     ascending: Boolean,
+    addedOrder: Map<String, Long>,
 ): List<GeneratedTrack> {
     val comparator: Comparator<LocalSortKey> = when (mode) {
         LocalSortMode.TITLE -> compareBy<LocalSortKey>({ it.name }, { it.artist })
@@ -49,7 +50,7 @@ internal fun sortLocalTracks(
             { it.name },
         )
         LocalSortMode.DURATION -> compareBy<LocalSortKey>({ it.track.durationMs ?: 0L }, { it.name })
-        LocalSortMode.ADDED -> compareBy<LocalSortKey> { it.addedOrder }
+        LocalSortMode.ADDED -> compareBy<LocalSortKey> { addedOrder[it.track.url] ?: 0L }
         LocalSortMode.FORMAT -> compareBy<LocalSortKey>({ it.format }, { it.name })
     }
     val base = tracks.map(::LocalSortKey).sortedWith(comparator).map { it.track }
@@ -63,11 +64,11 @@ private class LocalSortKey(val track: GeneratedTrack) {
     val artist by lazy(LazyThreadSafetyMode.NONE) { track.artist.lowercase() }
     val album by lazy(LazyThreadSafetyMode.NONE) { track.album?.lowercase().orEmpty() }
     val format by lazy(LazyThreadSafetyMode.NONE) { formatBadgeForTrack(track).orEmpty() }
-    val addedOrder by lazy(LazyThreadSafetyMode.NONE) {
-        track.url.substringAfterLast('/').toLongOrNull()
-            ?: runCatching { java.io.File(track.url).takeIf { it.exists() }?.lastModified() }.getOrNull()
-            ?: 0L
-    }
+}
+
+/** When each track was added, by url. Asks the disk about every file, so never on the main thread. */
+internal fun localAddedOrder(tracks: List<GeneratedTrack>): Map<String, Long> = tracks.associate { track ->
+    track.url to (track.url.substringAfterLast('/').toLongOrNull() ?: File(track.url).lastModified())
 }
 
 private fun albumKeyOf(track: GeneratedTrack): String {
