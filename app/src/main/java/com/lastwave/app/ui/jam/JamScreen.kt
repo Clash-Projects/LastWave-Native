@@ -123,6 +123,8 @@ private fun formatMs(ms: Long): String {
 fun JamScreen(
     viewModel: LastWaveJamViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onBack: () -> Unit,
+    predictiveBackBackgroundColor: Color = MaterialTheme.colorScheme.background,
+    predictiveBackCardBackgroundColor: Color = Color.Unspecified,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
@@ -163,7 +165,11 @@ fun JamScreen(
         }
     }
 
-    PredictiveBackScreen(onBack = onBack) {
+    PredictiveBackScreen(
+        onBack = onBack,
+        backgroundColor = predictiveBackBackgroundColor,
+        cardBackgroundColor = predictiveBackCardBackgroundColor,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()

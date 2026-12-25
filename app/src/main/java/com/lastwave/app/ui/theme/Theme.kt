@@ -140,6 +140,7 @@ fun LastWaveTheme(
                 LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
+                com.lastwave.app.ui.common.LocalPredictiveBackEnabled provides themeState.predictiveBackGestures,
             ) {
                 content()
             }

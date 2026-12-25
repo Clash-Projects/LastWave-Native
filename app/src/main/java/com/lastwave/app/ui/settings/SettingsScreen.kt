@@ -1721,7 +1721,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_navigation_menus))
-                    SettingsGroup(rowCount = 2) { index, position ->
+                    SettingsGroup(rowCount = 3) { index, position ->
                         when (index) {
                             0 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VerticalAlignBottom,
@@ -1735,6 +1735,17 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.collapsing_nav_bar"),
                             )
                             1 -> SettingsToggleCard(
+                                icon = androidx.compose.material.icons.Icons.Rounded.ArrowBack,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.settings_predictive_back),
+                                subtitle = stringResource(R.string.settings_predictive_back_sub),
+                                checked = theme?.predictiveBackGestures ?: true,
+                                onCheckedChange = viewModel::setPredictiveBackGestures,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.predictive_back"),
+                            )
+                            else -> SettingsToggleCard(
                                 icon = Icons.Rounded.MoreVert,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -3054,10 +3065,21 @@ fun SettingsScreen(
                             (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
                             (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
                             ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
+                        fun tabDepth(tab: SettingsTab?, scrobbler: ScrobblerSettingsPage?): Float = when {
+                            tab == null -> 0f
+                            tab == SettingsTab.LYRICS || tab == SettingsTab.NOW_PLAYING || tab == SettingsTab.ACCENT -> 2f
+                            tab in connectorSettingsTabs -> 2f
+                            tab == SettingsTab.SCROBBLERS && scrobbler != null -> 3f
+                            else -> 1f
+                        }
                         if (isForward) {
-                            ExpressiveMotion.forwardEnter().togetherWith(ExpressiveMotion.forwardExit())
+                            ExpressiveMotion.forwardEnter().togetherWith(ExpressiveMotion.forwardExit()).apply {
+                                targetContentZIndex = tabDepth(targetTab, targetScrobbler)
+                            }
                         } else if (isBack) {
-                            ExpressiveMotion.backEnter().togetherWith(ExpressiveMotion.backExit())
+                            ExpressiveMotion.backEnter().togetherWith(ExpressiveMotion.backExit()).apply {
+                                targetContentZIndex = tabDepth(targetTab, targetScrobbler)
+                            }
                         } else {
                             fadeIn(ExpressiveMotion.effectsFast()).togetherWith(fadeOut(ExpressiveMotion.effectsFast()))
                         }
@@ -3081,12 +3103,17 @@ fun SettingsScreen(
         Box(Modifier.fillMaxSize()) {
             if (innerBackEnabled || innerPredictiveProgress > 0f) {
                 Box(
-                    Modifier.fillMaxSize().layout { measurable, constraints ->
-                        val placeable = measurable.measure(constraints)
-                        layout(placeable.width, placeable.height) {
-                            if (innerPredictiveProgress > 0f) placeable.place(0, 0)
+                    Modifier.fillMaxSize()
+                        .graphicsLayer {
+                            val p = innerPredictiveProgress.coerceIn(0f, 1f)
+                            translationX = if (p > 0f) -size.width * 0.25f * (1f - p) else 0f
                         }
-                    },
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (innerPredictiveProgress > 0f) placeable.place(0, 0)
+                            }
+                        },
                 ) {
                     SettingsPageBody(
                         pageTab = bgParent.first,
