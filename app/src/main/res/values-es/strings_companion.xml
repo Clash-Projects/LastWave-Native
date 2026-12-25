@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Introduzca el código completo de emparejamiento que se muestra en su ordenador.</string>
     <string name="companion_expired_code">Este código no es válido o ha caducado. Crea uno nuevo en tu ordenador.</string>
     <string name="companion_pairing_revoked">El escritorio revocó este emparejamiento. Crea un nuevo código de emparejamiento para volver a conectar.</string>
-    <string name="companion_desktop_unreachable">No se pudo acceder al escritorio de LastWave. Asegúrese de que está abierto y ambos dispositivos están en la misma red.</string>
     <string name="companion_certificate_changed">La identidad del escritorio no coincide con el emparejamiento. Compruebe la dirección y emparejar de nuevo desde su propio ordenador.</string>
     <string name="companion_selection_changed">Esta selección ha cambiado en el ordenador. Inténtalo de nuevo desde la cola de actualización o búsqueda.</string>
     <string name="companion_up_next">Más adelante</string>
