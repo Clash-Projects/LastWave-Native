@@ -748,6 +748,7 @@ class FeedViewModel @Inject constructor(
         album = album,
         artworkUrl = artworkUrl,
         videoId = youtubeVideoIdOrNull(),
+        isExplicit = isExplicit,
     )
 
     fun enqueueTracks(tracks: List<YouTubeMusicTrack>, @Suppress("UNUSED_PARAMETER") sourceLabel: String = "Feed") {
@@ -993,6 +994,7 @@ class FeedViewModel @Inject constructor(
         artworkUrl = artworkUrl,
         videoId = videoId.takeIf(String::isNotBlank),
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 
     private companion object {

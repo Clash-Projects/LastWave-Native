@@ -2,6 +2,7 @@ package com.lastwave.app.data.music
 
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Before
@@ -21,6 +22,19 @@ class YtRadioParserTest {
             settingsPreferences = mockk(relaxed = true),
             appContext = mockk(relaxed = true),
         )
+    }
+
+    @Test
+    fun explicitBadgeIsReadFromRowsAndCards() {
+        fun song(badges: String) = json.parseToJsonElement(
+            """{ "videoId": "vid123", "title": { "runs": [{ "text": "Song",
+                "navigationEndpoint": { "watchEndpoint": { "videoId": "vid123" } } }] } $badges }""",
+        ) as JsonObject
+        val badge = """[{ "musicInlineBadgeRenderer": { "icon": { "iconType": "MUSIC_EXPLICIT_BADGE" } } }]"""
+
+        assertEquals(true, api.parsePlaylistPanelSong(song(""", "badges": $badge"""))?.isExplicit)
+        assertEquals(true, api.parseTwoRowSong(song(""", "subtitleBadges": $badge"""))?.isExplicit)
+        assertEquals(false, api.parsePlaylistPanelSong(song(""))?.isExplicit)
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.rememberAmbientFloat
 import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
@@ -228,8 +229,10 @@ private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp
             Modifier.size(44.dp).clip(RoundedCornerShape(CardTokens.coverCornerRadius)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(song.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ExplicitTitle(song.isExplicit) {
+                Text(song.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             Text(listOfNotNull(song.artist.takeIf(String::isNotBlank), plays).joinToString(" • "),
                 fontSize = 13.sp, lineHeight = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)

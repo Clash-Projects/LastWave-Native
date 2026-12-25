@@ -288,7 +288,7 @@ class FeedRepository @Inject constructor(
 
         val localLibrary = localLibraryDef.await()
         val localQuickPicks = localLibrary.map {
-            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl)
+            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl, isExplicit = it.isExplicit)
         }
 
         // Connected: personal mixes + taste signals + related artists lead.
@@ -353,7 +353,7 @@ class FeedRepository @Inject constructor(
         }
 
         val regularPicks = tasteProfile?.topTracksRaw.orEmpty().map {
-            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl)
+            YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl, isExplicit = it.isExplicit)
         }
 
         val discoverySeeds = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks)
@@ -570,7 +570,7 @@ class FeedRepository @Inject constructor(
                 .forEachIndexed { i, it ->
                     val generated = GeneratedTrack(
                         it.title, it.artist, it.artworkUrl,
-                        url = "https://www.youtube.com/watch?v=${it.videoId}", album = it.album,
+                        url = "https://www.youtube.com/watch?v=${it.videoId}", album = it.album, isExplicit = it.isExplicit,
                     )
                     add(
                         generated to (12.0 / (1 + i / 6.0) + (affinity[ArtistHelper.primaryArtist(it.artist).trim().lowercase()] ?: 0.0) * 30 + rotationJitter(generated)),

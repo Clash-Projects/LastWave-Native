@@ -1953,6 +1953,7 @@ class InnerTubeMusicApi @Inject constructor(
                                 artworkUrl = track.artworkUrl ?: artworkUrl,
                                 videoId = track.videoId,
                                 durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                isExplicit = track.isExplicit,
                             )
                         }
 
@@ -1987,6 +1988,7 @@ class InnerTubeMusicApi @Inject constructor(
                                         artworkUrl = track.artworkUrl ?: artworkUrl,
                                         videoId = track.videoId,
                                         durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                        isExplicit = track.isExplicit,
                                     )
                                 }
                             }.getOrNull()
@@ -2053,6 +2055,7 @@ class InnerTubeMusicApi @Inject constructor(
                     artworkUrl = track.artworkUrl ?: artworkUrl,
                     videoId = track.videoId,
                     durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                    isExplicit = track.isExplicit,
                 )
             }
         }
@@ -2186,6 +2189,7 @@ class InnerTubeMusicApi @Inject constructor(
                 artworkUrl = track.artworkUrl ?: artworkUrl,
                 videoId = track.videoId,
                 durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                isExplicit = track.isExplicit,
             )
         }
 
@@ -2576,6 +2580,7 @@ class InnerTubeMusicApi @Inject constructor(
                     artworkUrl = artworkUrl ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
                     durationSeconds = durationSec,
                     albumBrowseId = watchTrack?.albumBrowseId,
+                    isExplicit = watchTrack?.isExplicit == true,
                 )
             }
         } catch (_: Exception) {}

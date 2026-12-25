@@ -170,6 +170,7 @@ data class PlayableTrack(
     /** Podcast show id (MPSPPLâ€¦) when this entry is a podcast episode. */
     val showId: String? = null,
     val trackNumber: Int? = null,
+    val isExplicit: Boolean = false,
 )
 
 @Serializable

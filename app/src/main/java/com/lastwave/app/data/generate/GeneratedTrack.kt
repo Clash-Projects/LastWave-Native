@@ -28,6 +28,7 @@ data class GeneratedTrack(
     val albumArtist: String? = null,
     val durationMs: Long? = null,
     val lrcUri: String? = null,
+    val isExplicit: Boolean = false,
 ) {
     /**
      * Normalized identity: trimmed, inner whitespace collapsed, lowercased.
@@ -226,6 +227,7 @@ data class StoredTrack(
     val albumArtist: String? = null,
     val durationMs: Long? = null,
     val lrcUri: String? = null,
+    val isExplicit: Boolean = false,
 )
 
 fun GeneratedTrack.toStored() = StoredTrack(
@@ -239,6 +241,7 @@ fun GeneratedTrack.toStored() = StoredTrack(
     albumArtist = albumArtist,
     durationMs = durationMs,
     lrcUri = lrcUri,
+    isExplicit = isExplicit,
 )
 
 fun StoredTrack.toGenerated() = GeneratedTrack(
@@ -252,6 +255,7 @@ fun StoredTrack.toGenerated() = GeneratedTrack(
     albumArtist = albumArtist,
     durationMs = durationMs,
     lrcUri = lrcUri,
+    isExplicit = isExplicit,
 )
 
 // Like sync asks this of every liked track several times per pass; re-parsing (Uri + ICU regex)

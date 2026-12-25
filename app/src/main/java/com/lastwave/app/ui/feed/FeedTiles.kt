@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -824,17 +825,19 @@ internal fun QuickPicksRows(
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    track.title,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    // One line keeps every row the same height; a long
-                                    // title wrapping to two made its row taller than the rest.
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(start = 2.dp),
-                                )
+                                ExplicitTitle(track.isExplicit) {
+                                    Text(
+                                        track.title,
+                                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                        fontWeight = FontWeight.SemiBold,
+                                        // One line keeps every row the same height; a long
+                                        // title wrapping to two made its row taller than the rest.
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(start = 2.dp),
+                                    )
+                                }
                                 Text(
                                     ArtistHelper.primaryArtist(track.artist),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),

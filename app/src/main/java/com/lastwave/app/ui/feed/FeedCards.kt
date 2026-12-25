@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -191,6 +192,7 @@ internal fun SquareItemCard(
             val track = shelfItem.track
             com.lastwave.app.ui.feed.cards.ShelfSquareCard(
                 title = track.title,
+                isExplicit = track.isExplicit,
                 infoLine = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = track.artworkUrl,
                 fallbackIcon = Icons.Rounded.MusicNote,
@@ -634,14 +636,16 @@ internal fun ChartTrackCard(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                ExplicitTitle(track.isExplicit) {
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 Text(
                     text = ArtistHelper.primaryArtist(track.artist),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),

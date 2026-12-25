@@ -885,6 +885,7 @@ fun FeedScreen(
                             ) { index, track ->
                                 ExpressiveGroupTrackRow(
                                     title = track.title,
+                                    isExplicit = track.isExplicit,
                                     subtitle = track.artist,
                                     position = groupPositionFor(index, musicRecommendations.size),
                                     onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
@@ -1174,6 +1175,7 @@ fun FeedScreen(
                                                         album = track.album,
                                                         artworkUrl = track.artworkUrl,
                                                         videoId = track.videoId.takeIf(String::isNotBlank),
+                                                        isExplicit = track.isExplicit,
                                                         sourceLabel = "Home",
                                                         onPlay = { viewModel.playTrack(track, "Quick Picks") },
                                                     )
@@ -1210,6 +1212,7 @@ fun FeedScreen(
                                                                         album = track.album,
                                                                         artworkUrl = track.artworkUrl,
                                                                         videoId = track.videoId.takeIf(String::isNotBlank),
+                                                                        isExplicit = track.isExplicit,
                                                                         sourceLabel = "Home",
                                                                         onPlay = { viewModel.playTrack(track, section.title) },
                                                                     )
@@ -1250,6 +1253,7 @@ fun FeedScreen(
                                                                     album = track.album,
                                                                     artworkUrl = track.artworkUrl,
                                                                     videoId = track.videoId.takeIf(String::isNotBlank),
+                                                                    isExplicit = track.isExplicit,
                                                                     sourceLabel = "Home",
                                                                     onPlay = { viewModel.playTrack(track, "Fresh Finds") },
                                                                 )
@@ -1485,6 +1489,7 @@ fun FeedScreen(
                                                                 album = track.album,
                                                                 artworkUrl = track.artworkUrl,
                                                                 videoId = track.videoId.takeIf(String::isNotBlank),
+                                                                isExplicit = track.isExplicit,
                                                                 sourceLabel = "Home",
                                                                 onPlay = { viewModel.playTrack(track, "Top Charts") },
                                                             )
@@ -1742,6 +1747,7 @@ fun FeedScreen(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             ),
             playbackSourceLabel = "Home",
             onDismiss = { menuTrack = null },

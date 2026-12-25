@@ -813,4 +813,5 @@ internal fun YouTubeMusicTrack.toGeneratedTrack() = GeneratedTrack(
     album = album,
     artworkUrl = artworkUrl,
     url = "https://music.youtube.com/watch?v=$videoId",
+    isExplicit = isExplicit,
 )
