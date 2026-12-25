@@ -503,7 +503,10 @@ class TrackDownloadManager internal constructor(
 
         // Clean up partial media entry/file
         activeUris.remove(key)?.let { uri ->
-            runCatching { context.contentResolver.delete(uri, null, null) }
+            // MediaStore can take seconds, and Cancel all repeats this on the main thread.
+            applicationScope.launch(Dispatchers.IO) {
+                runCatching { context.contentResolver.delete(uri, null, null) }
+            }
         }
         activeFiles.remove(key)?.let { file ->
             runCatching { if (file.exists()) file.delete() }
