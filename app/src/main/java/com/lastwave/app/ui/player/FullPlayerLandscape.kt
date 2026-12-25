@@ -98,8 +98,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -412,22 +410,23 @@ internal fun FullPlayerLandscape(
         }
 
         // Right Column: Controls & Metadata
-        FitShortHeight(
-            neededHeight = if (nowPlayingMiniLyricsEnabled) 400.dp else 352.dp,
-            modifier = Modifier.weight(1.15f).fillMaxHeight(),
-        ) {
+        BoxWithConstraints(Modifier.weight(1.15f).fillMaxHeight()) {
+        // Landscape phones are shorter than the controls, which pushed the bottom buttons off
+        // screen. Only the gaps give way, so every button keeps its touch size.
+        val short = maxHeight < if (nowPlayingMiniLyricsEnabled) 400.dp else 352.dp
+        val edge = if (short) 2.dp else 12.dp
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(start = 12.dp, end = 32.dp, top = 12.dp, bottom = 12.dp),
+                .padding(start = 12.dp, end = 32.dp, top = edge, bottom = edge),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val resolvedProgressState = progressState ?: player.progressState
 
             Column(
-                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                modifier = Modifier.fillMaxWidth().offset(y = if (short) 0.dp else (-8).dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
             NowPlayingMiniLyrics(
@@ -555,7 +554,7 @@ internal fun FullPlayerLandscape(
                 }
             }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
 
             SeekBar(
                 progressState = resolvedProgressState,
@@ -583,12 +582,12 @@ internal fun FullPlayerLandscape(
                 onClick = onOpenSignalPath,
                 modifier = Modifier.offset(y = (-2).dp),
             )
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
+            Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = overlayControls, design = nowPlayingDesign)
             }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
+            Spacer(Modifier.height(if (short) 0.dp else if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
 
             PlayerUtilityControls(
                 state = state,
@@ -599,19 +598,6 @@ internal fun FullPlayerLandscape(
             )
         }
         }
-    }
-}
-
-/** Landscape phones are shorter than the controls, which pushed the bottom buttons off screen. */
-@Composable
-private fun FitShortHeight(neededHeight: Dp, modifier: Modifier, content: @Composable () -> Unit) {
-    BoxWithConstraints(modifier) {
-        val density = LocalDensity.current
-        val scale = (maxHeight / neededHeight).coerceIn(0.8f, 1f)
-        CompositionLocalProvider(
-            LocalDensity provides Density(density.density * scale, density.fontScale),
-            content = content,
-        )
     }
 }
 

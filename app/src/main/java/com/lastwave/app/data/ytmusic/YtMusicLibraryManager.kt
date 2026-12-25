@@ -546,7 +546,7 @@ class YtMusicLibraryManager @Inject constructor(
     private suspend fun findSameSongVideoId(track: GeneratedTrack): String? {
         if (track.isLocalFile()) return null
         return innerTube.findBestMatchOrNull(track.name, track.artist, prefetchStreams = false)
-            ?.toGeneratedTrack()?.takeIf { it.key == track.key }?.youtubeVideoIdOrNull()
+            ?.takeIf { it.toGeneratedTrack().key == track.key }?.videoId
     }
 
     /**

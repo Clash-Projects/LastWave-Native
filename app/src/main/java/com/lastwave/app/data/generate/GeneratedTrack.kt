@@ -163,6 +163,7 @@ suspend fun List<GeneratedTrack>.pinnedWithVideoIds(
                             album = track.album ?: match.album,
                             artworkUrl = track.artworkUrl ?: match.artworkUrl,
                             url = "https://music.youtube.com/watch?v=${match.videoId}",
+                            isExplicit = match.isExplicit,
                         )
                     }
                 } catch (cancellation: CancellationException) {
@@ -200,6 +201,7 @@ suspend fun List<GeneratedTrack>.pinnedWithVideoIdsPreserving(
                             album = track.album ?: match.album,
                             artworkUrl = track.artworkUrl ?: match.artworkUrl,
                             url = "https://music.youtube.com/watch?v=${match.videoId}",
+                            isExplicit = match.isExplicit,
                         )
                     } ?: track
                 } catch (cancellation: CancellationException) {

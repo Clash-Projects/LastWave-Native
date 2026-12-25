@@ -271,7 +271,6 @@ import coil.request.SuccessResult
 import androidx.media3.common.Player
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.sameSongAs
-import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.lyrics.LyricsRepository
 import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.lyrics.LyricsSyncType
@@ -969,8 +968,7 @@ class PlayerViewModel @Inject constructor(
             localIds.any { id -> playlistRepository.getById(id)?.tracks?.any { it.sameSongAs(track) } == true }
         return when {
             alreadyThere -> "Already in playlist"
-            remoteIds.isNotEmpty() && track.youtubeVideoIdOrNull() == null -> "Couldn't find this song on YouTube Music"
-            remoteIds.isNotEmpty() -> "YouTube Music refused the song. You can only add to playlists you own."
+            remoteIds.isNotEmpty() -> "YouTube Music didn't add the song. Try again, or check that the playlist is yours."
             else -> "Couldn't add to playlist"
         }
     }
