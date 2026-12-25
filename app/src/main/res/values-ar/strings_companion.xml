@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">أدخل رمز الاقتران بأكمله المعروض على سطح المكتب الخاص بك.</string>
     <string name="companion_expired_code">هذا الرمز غير صالح أو انتهت صلاحيته. قم بإنشاء واحد جديد على سطح المكتب الخاص بك.</string>
     <string name="companion_pairing_revoked">ألغى سطح المكتب هذا الاقتران. أنشئ رمز اقتران جديد لإعادة الاتصال.</string>
-    <string name="companion_desktop_unreachable">تعذر الوصول إلى سطح مكتب LastWave. تأكد من أنه مفتوح وكلا الجهازين على نفس الشبكة.</string>
     <string name="companion_certificate_changed">هوية سطح المكتب لا تتطابق مع الإقران. تحقق من العنوان والإقران مرة أخرى من سطح المكتب الخاص بك.</string>
     <string name="companion_selection_changed">تغير هذا التحديد على سطح المكتب. حاول مرة أخرى من قائمة الانتظار المحدثة أو البحث.</string>
     <string name="companion_up_next">أعلى من التالي</string>
