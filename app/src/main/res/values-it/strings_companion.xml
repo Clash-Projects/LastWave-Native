@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Inserisci l\'intero codice di accoppiamento mostrato sul desktop.</string>
     <string name="companion_expired_code">Questo codice non è valido o scaduto. Creane uno nuovo sul tuo desktop.</string>
     <string name="companion_pairing_revoked">Il desktop ha revocato questa accoppiamento. Crea un nuovo codice di accoppiamento per riconnetterti.</string>
-    <string name="companion_desktop_unreachable">Impossibile raggiungere LastWave Desktop. Assicurarsi che sia aperto e che entrambi i dispositivi siano sulla stessa rete.</string>
     <string name="companion_certificate_changed">L\'identità del desktop non corrisponde all\'accoppiamento. Controllare l\'indirizzo e accoppiare nuovamente dal proprio desktop.</string>
     <string name="companion_selection_changed">Questa selezione è cambiata sul desktop. Riprova dalla coda aggiornata o dalla ricerca.</string>
     <string name="companion_up_next">In alto successivo</string>
