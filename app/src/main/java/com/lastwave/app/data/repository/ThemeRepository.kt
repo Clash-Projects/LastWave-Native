@@ -63,6 +63,8 @@ data class ThemeUiState(
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures (Settings toggle). */
     val uiHaptics: Boolean = true,
+    /** Interactive predictive back swipe previews vs classic slide transitions. */
+    val predictiveBackGestures: Boolean = true,
     /** True when the "Dynamic Now Playing" artwork override is currently
      *  driving the schemes. LastWaveTheme uses this so S+ system dynamic
      *  (wallpaper) only takes over when no now-playing color is active:
@@ -312,6 +314,7 @@ class ThemeRepository @Inject constructor(
             liquidTabsNavBar = prefs.liquidTabsNavBar,
             hideNavTabs = prefs.hideNavTabs,
             uiHaptics = prefs.uiHaptics,
+            predictiveBackGestures = prefs.predictiveBackGestures,
             isNowPlayingThemed = nowPlayingActive,
             isLastWaveTheme = isLastWave,
             useLegacyColors = useLegacy,
@@ -391,6 +394,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setLiquidTabsNavBar(enabled: Boolean) = themePreferences.setLiquidTabsNavBar(enabled)
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
+    suspend fun setPredictiveBackGestures(enabled: Boolean) = themePreferences.setPredictiveBackGestures(enabled)
 
     suspend fun setDynamicNowPlaying(enabled: Boolean) = settingsPreferences.setDynamicNowPlaying(enabled)
 

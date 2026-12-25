@@ -2,12 +2,14 @@ package com.lastwave.app.ui.common
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.unit.IntOffset
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -64,16 +66,37 @@ object ExpressiveMotion {
     // Legacy alias
     fun <T> smoothSpring() = effectsDefault<T>()
 
+    // Smooth ColorOS/iOS-style horizontal page slide (340ms decelerate, zero overshoot).
+    // Shared across RootNavHost, KeptShell parallax, Settings tabs, and PredictiveBack cancel.
+    private val PageSlideEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
+    const val PageSlideDurationMs = 390
+    const val PageCommitDurationMs = 310
+
+    fun pageSlideFloatSpec() = tween<Float>(
+        durationMillis = PageSlideDurationMs,
+        easing = PageSlideEasing,
+    )
+
+    fun pageSlideCommitSpec() = tween<Float>(
+        durationMillis = PageCommitDurationMs,
+        easing = FastOutSlowInEasing,
+    )
+
+    private fun pageSlideOffsetSpec() = tween<IntOffset>(
+        durationMillis = PageSlideDurationMs,
+        easing = PageSlideEasing,
+    )
+
     // Pages slide over each other, no fade or scale: an animated alpha on a
     // full-screen page made HWUI copy it offscreen on every frame of the push.
     // No bounce, or the overshoot uncovers the page underneath at the edge.
-    fun forwardEnter(): EnterTransition = slideInHorizontally(effectsDefault()) { it }
+    fun forwardEnter(): EnterTransition = slideInHorizontally(pageSlideOffsetSpec()) { it }
 
-    fun forwardExit(): ExitTransition = slideOutHorizontally(effectsDefault()) { -it / 4 }
+    fun forwardExit(): ExitTransition = slideOutHorizontally(pageSlideOffsetSpec()) { -it / 4 }
 
-    fun backEnter(): EnterTransition = slideInHorizontally(effectsDefault()) { -it / 4 }
+    fun backEnter(): EnterTransition = slideInHorizontally(pageSlideOffsetSpec()) { -it / 4 }
 
-    fun backExit(): ExitTransition = slideOutHorizontally(effectsDefault()) { it }
+    fun backExit(): ExitTransition = slideOutHorizontally(pageSlideOffsetSpec()) { it }
 }
 
 /**

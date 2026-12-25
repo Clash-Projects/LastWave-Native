@@ -35,4 +35,8 @@ class ThemeViewModel @Inject constructor(
     fun setLastWaveTheme(enabled: Boolean) = viewModelScope.launch {
         themeRepository.setLastWaveTheme(enabled)
     }
+
+    fun setPredictiveBackGestures(enabled: Boolean) = viewModelScope.launch {
+        themeRepository.setPredictiveBackGestures(enabled)
+    }
 }

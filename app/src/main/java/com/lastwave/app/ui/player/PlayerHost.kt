@@ -815,6 +815,11 @@ fun PlayerHost(
             }
 
             com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showBottomNav }) {
+                val bottomNavReveal by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (hasBottomNavigation && showBottomNav) 1f else 0f,
+                    animationSpec = ExpressiveMotion.effectsFast(),
+                    label = "bottomNavReveal",
+                )
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -829,9 +834,9 @@ fun PlayerHost(
                         .graphicsLayer {
                             val p = if (state.current == null) 1f else (1f - playerExpansion.value * 1.6f).coerceIn(0f, 1f)
                             val e = if (state.current == null) 0f else playerExpansion.value.coerceIn(0f, 1f)
-                            alpha = p
-                            // Nav bar sinks off the bottom as the player card grows.
-                            translationY = e * 96.dp.toPx()
+                            alpha = p * bottomNavReveal
+                            // Nav bar sinks off the bottom as the player card grows, and rises gently when returning to Home.
+                            translationY = e * 96.dp.toPx() + (1f - bottomNavReveal) * 12.dp.toPx()
                         },
                 ) {
                     CompositionLocalProvider(LocalMd3NavBar provides material3NavigationEnabled) {
