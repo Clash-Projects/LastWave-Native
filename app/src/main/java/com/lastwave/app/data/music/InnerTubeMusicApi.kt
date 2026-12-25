@@ -2974,7 +2974,8 @@ class InnerTubeMusicApi @Inject constructor(
         }
 
     private fun Exception.isTransientRequestFailure(): Boolean = when (this) {
-        is InnerTubeHttpException -> responseCode == 400 || responseCode == 403 || responseCode == 408 || responseCode == 429 || responseCode in 500..599
+        // 409: a playlist edit overlapped another one (the background sync, usually).
+        is InnerTubeHttpException -> responseCode == 400 || responseCode == 403 || responseCode == 408 || responseCode == 409 || responseCode == 429 || responseCode in 500..599
         is java.net.SocketTimeoutException, is java.net.ConnectException -> true
         is IOException -> true
         else -> false

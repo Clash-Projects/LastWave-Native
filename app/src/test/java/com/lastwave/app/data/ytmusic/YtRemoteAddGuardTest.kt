@@ -63,7 +63,7 @@ class YtRemoteAddGuardTest {
         every { preferences.connection } returns flowOf(YtConnection.DISCONNECTED)
         innerTube = mockk()
         coEvery { innerTube.findBestMatchOrNull(any(), any(), any()) } returns
-            YouTubeMusicTrack(videoId = "GUESS1234567", title = "Guessed Song", artist = "Someone")
+            YouTubeMusicTrack(videoId = "GUESS123456", title = "Guessed Song", artist = "Someone")
         coEvery { innerTube.addVideosToRemotePlaylist(any(), any()) } returns true
 
         manager = spyk(
@@ -86,7 +86,7 @@ class YtRemoteAddGuardTest {
     }
 
     /** Disk-cache seam: seeds the manager's remote-id lookup without network. */
-    private suspend fun seedRemoteDetail() {
+    private suspend fun seedRemoteDetail(remoteId: String = this.remoteId) {
         withTimeout(10_000) { manager.libraryReady.first { it } }
         val dir = File(tmp.root, "yt_remote_playlists").apply { mkdirs() }
         File(dir, "$localId.json").writeText(
@@ -102,7 +102,26 @@ class YtRemoteAddGuardTest {
 
         assertFalse(manager.addTrack(localId, track))
 
-        coVerify(exactly = 0) { innerTube.findBestMatchOrNull(any(), any(), any()) }
+        coVerify(exactly = 0) { innerTube.addVideosToRemotePlaylist(any(), any()) }
+    }
+
+    @Test
+    fun urlLessTrackIsAddedWhenYouTubeHasTheSameTitleAndArtist() = runTest {
+        seedRemoteDetail()
+
+        assertTrue(manager.addTrack(localId, GeneratedTrack(name = "guessed  song", artist = "Someone", url = "")))
+
+        coVerify(exactly = 1) { innerTube.addVideosToRemotePlaylist(remoteId, listOf("GUESS123456")) }
+    }
+
+    @Test
+    fun likedMusicIsLikedInsteadOfEdited() = runTest {
+        coEvery { innerTube.likeVideo(any()) } returns true
+        seedRemoteDetail(remoteId = "LM")
+
+        assertTrue(manager.addTrack(localId, GeneratedTrack(name = "Known Song", artist = "Known Artist", url = "dQw4w9WgXcQ")))
+
+        coVerify(exactly = 1) { innerTube.likeVideo("dQw4w9WgXcQ") }
         coVerify(exactly = 0) { innerTube.addVideosToRemotePlaylist(any(), any()) }
     }
 

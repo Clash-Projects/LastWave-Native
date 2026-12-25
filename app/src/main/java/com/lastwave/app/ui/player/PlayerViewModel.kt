@@ -271,6 +271,7 @@ import coil.request.SuccessResult
 import androidx.media3.common.Player
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.sameSongAs
+import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.lyrics.LyricsRepository
 import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.lyrics.LyricsSyncType
@@ -952,11 +953,25 @@ class PlayerViewModel @Inject constructor(
                     ytMusicLibraryManager.refresh()
                     refreshCustomPlaylists()
                 }
-                _toastMessage.emit(if (addedIds.isNotEmpty()) "Added to playlist" else "Couldn't add to playlist")
+                _toastMessage.emit(
+                    if (addedIds.isNotEmpty()) "Added to playlist" else addFailureMessage(playlistIds, generatedTrack),
+                )
             } catch (e: Exception) {
                 android.util.Log.e("PlayerViewModel", "Error adding track to playlists", e)
                 _toastMessage.emit("Couldn't add to playlist")
             }
+        }
+    }
+
+    private suspend fun addFailureMessage(playlistIds: Set<Long>, track: GeneratedTrack): String {
+        val (remoteIds, localIds) = playlistIds.partition { it < 0L }
+        val alreadyThere = ytMusicLibraryManager.findCachedDuplicatePlaylistIds(remoteIds.toSet(), track).isNotEmpty() ||
+            localIds.any { id -> playlistRepository.getById(id)?.tracks?.any { it.sameSongAs(track) } == true }
+        return when {
+            alreadyThere -> "Already in playlist"
+            remoteIds.isNotEmpty() && track.youtubeVideoIdOrNull() == null -> "Couldn't find this song on YouTube Music"
+            remoteIds.isNotEmpty() -> "YouTube Music refused the song. You can only add to playlists you own."
+            else -> "Couldn't add to playlist"
         }
     }
 
