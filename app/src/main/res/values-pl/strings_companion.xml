@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Wprowadź cały kod parowania wyświetlany na komputerze.</string>
     <string name="companion_expired_code">Ten kod jest nieprawidłowy lub wygasł. Utwórz nowy na swoim komputerze.</string>
     <string name="companion_pairing_revoked">Pulpit odwołał tę parę. Utwórz nowy kod parowania, aby ponownie połączyć.</string>
-    <string name="companion_desktop_unreachable">Nie można połączyć się z pulpitem LastWave. Upewnij się, że jest ono otwarte i oba urządzenia są w tej samej sieci.</string>
     <string name="companion_certificate_changed">Tożsamość pulpitu nie pasuje do pary. Sprawdź adres i ponownie sparowuj z własnego pulpitu.</string>
     <string name="companion_selection_changed">Ten wybór został zmieniony na pulpicie. Spróbuj ponownie ze zaktualizowanej kolejki lub wyszukiwania.</string>
     <string name="companion_up_next">Następne</string>
