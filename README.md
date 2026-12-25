@@ -69,7 +69,7 @@
 </table>
 
 <p align="center">
-  This project is tested with <a href="https://www.browserstack.com/">BrowserStack</a>
+  This project is tested with BrowserStack
 </p>
 
 ---
