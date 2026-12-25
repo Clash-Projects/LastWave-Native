@@ -44,7 +44,7 @@ class PlaybackResumePositionTest {
     @Before
     fun setUp() {
         val context: Context = RuntimeEnvironment.getApplication()
-        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).apply { cancel() }
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
         val settingsPreferences = mockk<SettingsPreferences>(relaxed = true) {
             every { settings } returns MutableStateFlow(mockk(relaxed = true))
@@ -159,6 +159,31 @@ class PlaybackResumePositionTest {
     }
 
     @Test
+    fun `resume resolves a restored placeholder at the saved position`() {
+        val placeholder = restoredTrack.toMediaItem()
+        installDeck(fakeDeck(placeholder, state = Player.STATE_IDLE, positionMs = 0L))
+        musicPlayer._state.value = restoredState(positionMs = 90_000L)
+
+        musicPlayer.resume()
+
+        assertThat(musicPlayer._state.value.positionMs).isEqualTo(90_000L)
+        assertThat(musicPlayer.playheadPosMs).isEqualTo(90_000L)
+    }
+
+    @Test
+    fun `resume with a paused unresolved track resolves at the saved position`() {
+        val placeholder = restoredTrack.toMediaItem()
+        installDeck(fakeDeck(placeholder, state = Player.STATE_IDLE, positionMs = 0L))
+        musicPlayer._state.value = restoredState(positionMs = 90_000L)
+        setPausedResolutionMediaId(restoredTrack.mediaIdKey())
+
+        musicPlayer.resume()
+
+        assertThat(musicPlayer._state.value.positionMs).isEqualTo(90_000L)
+        assertThat(musicPlayer.playheadPosMs).isEqualTo(90_000L)
+    }
+
+    @Test
     fun `resolving a queue item seeks the deck to the held position`() {
         val resolvedItem = MediaItem.Builder()
             .setMediaId(restoredTrack.mediaIdKey())
@@ -182,6 +207,12 @@ class PlaybackResumePositionTest {
         durationMs = 180_000L,
         isPlaying = false,
     )
+
+    private fun setPausedResolutionMediaId(mediaId: String?) {
+        val field = MusicPlayer::class.java.getDeclaredField("pausedResolutionMediaId")
+        field.isAccessible = true
+        field.set(musicPlayer, mediaId)
+    }
 
     private fun installDeck(deck: ExoPlayer) {
         val field = ResettableLazy::class.java.getDeclaredField("instance")
