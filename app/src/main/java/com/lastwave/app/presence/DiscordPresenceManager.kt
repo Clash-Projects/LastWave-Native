@@ -144,9 +144,9 @@ class DiscordPresenceManager @Inject constructor(
     }
 
     /**
-     * Synchronous best-effort clear + disconnect for process/service teardown
-     * (`onTaskRemoved` / `onDestroy`), where launching a coroutine may race
-     * with process death.
+     * Best-effort clear + disconnect for process/service teardown (`onTaskRemoved` /
+     * `onDestroy`). Off the main thread: a stuck Discord kept these calls, and the
+     * app, blocked for over ten seconds. If the process dies first, so does the connection.
      */
     fun clearOnRemoval() {
         lastKey = ""
@@ -158,7 +158,7 @@ class DiscordPresenceManager @Inject constructor(
         deferredArtwork.cancel()
         val active = transport
         transport = null
-        if (active != null) {
+        if (active != null) applicationScope.launch(Dispatchers.IO) {
             runCatching { active.clearActivity() }
                 .onFailure { Log.d(TAG, "Discord presence clear ignored on removal", it) }
             runCatching { active.close() }
