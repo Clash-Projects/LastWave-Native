@@ -170,8 +170,9 @@ class FeedRepository @Inject constructor(
     }
 
     /** The Home shelf whose "more" button opens [playlistId]. */
-    fun shelfFor(playlistId: String): HomeShelf? = pagedShelves[playlistId]
-        ?: cached?.second?.nativeShelves?.firstOrNull { it.moreBrowseId?.removePrefix("VL") == playlistId }
+    fun shelfFor(playlistId: String): HomeShelf? =
+        cached?.second?.nativeShelves?.firstOrNull { it.moreBrowseId?.removePrefix("VL") == playlistId }
+            ?: pagedShelves[playlistId]
 
     /**
      * The in-memory feed, else the last one saved to disk. Without the disk copy every cold

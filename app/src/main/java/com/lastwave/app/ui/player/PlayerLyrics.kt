@@ -233,7 +233,8 @@ internal class PlayerLyricsUiState(
         val key = trackKey
         when (target) {
             LyricsDisplayMode.Translated -> {
-                val on = !displayMode.showsTranslation
+                // The saved switch, not what is shown: on a song that cannot be translated it could never be turned off.
+                val on = !LyricsTranslateMemory.state(context).value
                 if (on) showTranslation(quiet = false) else hideTranslation()
                 LyricsTranslateMemory.set(context, on)
             }

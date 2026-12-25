@@ -381,34 +381,17 @@ fun ModernLyricsPanel(
         romanizationLoading = false
     }
 
+    val translateOn by LyricsTranslateMemory.state(translationContext)
     val onToggleTranslation: () -> Unit = {
         val lines = translatableLines
-        when {
-            lines == null -> Unit
-            displayMode.showsTranslation -> {
-                cancelTranslationLoad()
-                displayMode = LyricsDisplayMode.of(
-                    romanization = displayMode.showsRomanization,
-                    translation = false,
-                )
-                LyricsTranslateMemory.set(translationContext, false)
-            }
-            translationReady != null -> {
-                LyricsTranslateMemory.set(translationContext, true)
-                displayMode = LyricsDisplayMode.of(
-                    romanization = displayMode.showsRomanization,
-                    translation = true,
-                )
-            }
-            !translationLoading -> {
-                loadTranslation(lines, quiet = false)
-                LyricsTranslateMemory.set(translationContext, true)
-            }
+        if (lines != null) {
+            // Only a tap explains why a song cannot be translated; the effect below stays quiet.
+            if (!translateOn && translationReady == null) loadTranslation(lines, quiet = false)
+            LyricsTranslateMemory.set(translationContext, !translateOn)
         }
     }
 
     // Follows the saved switch, also when Player Lyrics changed it.
-    val translateOn by LyricsTranslateMemory.state(translationContext)
     LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics, translateOn) {
         val lines = translatableLines ?: return@LaunchedEffect
         if (translateOn) {
