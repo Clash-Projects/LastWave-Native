@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Ish stolida ko\'rsatilgan butun ulanish kodini kiriting.</string>
     <string name="companion_expired_code">Bu kod yaroqsiz yoki muddati tugagan. Ish stolida yangisini yarating.</string>
     <string name="companion_pairing_revoked">Ish stoli bu ulanishni bekor qildi. Qayta ulanish uchun yangi ulanish kodini yarating.</string>
-    <string name="companion_desktop_unreachable">LastWave ish stoliga ulanib bo‘lmadi. U ochiq va ikkala qurilma ham bitta tarmoqda ekanligiga ishonch hosil qiling.</string>
     <string name="companion_certificate_changed">Ish stoli identifikatori ulanishga mos kelmaydi. Manzilni tekshiring va o\'zingizning ish stolingizdan qayta ulang.</string>
     <string name="companion_selection_changed">Ushbu tanlov ish stolida o\'zgartirildi. Yangilangan navbat yoki qidiruvdan qayta urinib ko\'ring.</string>
     <string name="companion_up_next">Keyingi</string>
