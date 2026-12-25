@@ -3735,7 +3735,7 @@ class MusicPlayer @Inject constructor(
 
     fun resume() = resumeFrom(null)
 
-    private fun resumeFrom(heldPositionMs: Long?) = onMain {
+    private fun resumeFrom(heldPositionMs: Long?): Unit = onMain {
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         cancelPauseFade()
         endOfTrackSleepPaused = false
