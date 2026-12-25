@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Indtast hele parringskoden som vises på dit skrivebord.</string>
     <string name="companion_expired_code">Denne kode er ugyldig eller udløbet. Opret en ny på skrivebordet.</string>
     <string name="companion_pairing_revoked">desktoppen tilbagekaldte dette par. Opret en ny parringskode for at genoprette forbindelsen.</string>
-    <string name="companion_desktop_unreachable">Kunne ikke nå LastWave Desktop. Sørg for at den er åben og begge enheder er på det samme netværk.</string>
     <string name="companion_certificate_changed">Skrivebordsidentiteten matcher ikke parret. Tjek adressen og parret igen fra dit eget skrivebord.</string>
     <string name="companion_selection_changed">Dette valg er ændret på skrivebordet. Prøv igen fra den opdaterede kø eller søgning.</string>
     <string name="companion_up_next">Op næste</string>
