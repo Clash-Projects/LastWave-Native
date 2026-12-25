@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">আপনার ডেস্কটপে দেখানো সম্পূর্ণ পেয়ারিং কোডটি লিখুন।</string>
     <string name="companion_expired_code">এই কোডটি অবৈধ বা মেয়াদোত্তীর্ণ। আপনার ডেস্কটপে একটি নতুন কোড তৈরি করুন।</string>
     <string name="companion_pairing_revoked">ডেস্কটপ থেকে এই পেয়ারিংটি বাতিল করা হয়েছে। পুনরায় সংযোগ করতে একটি নতুন পেয়ারিং কোড তৈরি করুন।</string>
-    <string name="companion_desktop_unreachable">LastWave Desktop-এ সংযোগ করা যায়নি। অ্যাপটি খোলা আছে এবং উভয় ডিভাইস একই নেটওয়ার্কে সংযুক্ত আছে কি না তা নিশ্চিত করুন।</string>
     <string name="companion_certificate_changed">ডেস্কটপের পরিচয় এই পেয়ারিংয়ের সাথে মিলছে না। ঠিকানাটি যাচাই করুন এবং আপনার নিজের ডেস্কটপ থেকে পুনরায় পেয়ার করুন।</string>
     <string name="companion_selection_changed">ডেস্কটপে এই নির্বাচনটি পরিবর্তিত হয়েছে। আপডেট করা কিউ বা সার্চ থেকে আবার চেষ্টা করুন।</string>
     <string name="companion_up_next">পরবর্তী</string>
