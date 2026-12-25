@@ -1,5 +1,6 @@
 package com.lastwave.app.tv
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -424,6 +425,9 @@ internal fun rememberTvCover(track: PlayableTrack?): String? {
     return found?.takeIf(String::isNotBlank) ?: own
 }
 
+/** The "E" after explicit songs, readable from the sofa. */
+internal val TvTagSize = 11.sp
+
 @Composable
 fun TvCard(
     title: String,
@@ -433,6 +437,7 @@ fun TvCard(
     modifier: Modifier = Modifier,
     round: Boolean = false,
     onHold: (() -> Unit)? = null,
+    isExplicit: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val shape = if (round) CircleShape else RoundedCornerShape(12.dp)
@@ -450,10 +455,12 @@ fun TvCard(
                 shape,
             )
             Spacer(Modifier.height(4.dp))
-            Text(
-                title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, color = if (focused) colors.onSurface else colors.onSurface.copy(alpha = 0.85f),
-            )
+            ExplicitTitle(isExplicit, tagSize = TvTagSize) {
+                Text(
+                    title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                    overflow = TextOverflow.Ellipsis, color = if (focused) colors.onSurface else colors.onSurface.copy(alpha = 0.85f),
+                )
+            }
             if (!subtitle.isNullOrBlank()) Text(
                 subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
@@ -483,6 +490,7 @@ fun TvTrackRow(
     track: PlayableTrack? = null,
     onHold: (() -> Unit)? = null,
     playing: Boolean = false,
+    isExplicit: Boolean = track?.isExplicit == true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -499,10 +507,12 @@ fun TvTrackRow(
             Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 TvArtwork(artworkUrl, Modifier.size(48.dp), RoundedCornerShape(8.dp), sizePx = 128)
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
-                    )
+                    ExplicitTitle(isExplicit, tagSize = TvTagSize) {
+                        Text(
+                            title, Modifier.tvMarquee(focused), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, color = if (marked) colors.primary else colors.onSurface,
+                        )
+                    }
                     if (!subtitle.isNullOrBlank()) Text(
                         subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,

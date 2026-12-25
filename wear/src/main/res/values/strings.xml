@@ -4,4 +4,5 @@
     <string name="tile_now_playing">LastWave Now Playing</string>
     <string name="tile_now_playing_desc">View and control currently playing track on LastWave</string>
     <string name="complication_now_playing">LastWave Music</string>
+    <string name="watch_only">This is the LastWave app for watches. Install the phone version of LastWave on this device.</string>
 </resources>

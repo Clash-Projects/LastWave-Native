@@ -104,6 +104,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -161,6 +162,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -294,7 +296,13 @@ fun LocalMusicHub(
         }
     }
 
+    val sortsByAdded = sortMode == LocalSortMode.ADDED
+    val addedOrder by produceState(emptyMap<String, Long>(), playlist.tracks, sortsByAdded) {
+        if (sortsByAdded) value = withContext(Dispatchers.IO) { localAddedOrder(playlist.tracks) }
+    }
+
     val displayedSongs = remember(
+        addedOrder,
         playlist.tracks,
         currentDetailTracks,
         detailRoute,
@@ -330,7 +338,7 @@ fun LocalMusicHub(
                 ),
             )
         } else {
-            sortLocalTracks(filtered, sortMode, sortAscending)
+            sortLocalTracks(filtered, sortMode, sortAscending, addedOrder)
         }
     }
 

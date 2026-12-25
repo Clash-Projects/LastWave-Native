@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
 import com.lastwave.app.R
 
 import com.lastwave.app.data.local.NowPlayingDesign
@@ -2304,6 +2306,20 @@ internal fun FullPlayer(
                                         ),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
+                                    if (!playerLyricsActive && !isVideoActive) {
+                                        BestPartButton(
+                                            track = track,
+                                            lyricsState = lyricsState,
+                                            progressState = progressState,
+                                            lyricsOffsetMs = lyricsOffsetMs,
+                                            onSeek = player::seekTo,
+                                            // Floats over the artwork's lower edge, so nothing moves when it comes and goes.
+                                            modifier = Modifier.layout { measurable, constraints ->
+                                                val pill = measurable.measure(constraints.copy(minHeight = 0))
+                                                layout(pill.width, 0) { pill.placeRelative(0, -pill.height) }
+                                            },
+                                        )
+                                    }
                                     NowPlayingMiniLyrics(
                                         enabled = showMiniLyricsSlot,
                                         trackKey = lyricsTrackKey(track),
@@ -2325,19 +2341,21 @@ internal fun FullPlayer(
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
                                         Column(Modifier.weight(1f)) {
-                                            Text(
-                                                track.title,
-                                                style = MaterialTheme.typography.headlineSmall.copy(
-                                                    letterSpacing = (-0.35).sp,
-                                                    fontWeight = FontWeight.ExtraBold,
-                                                ),
-                                                color = playerForeground,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .playingMarquee(state.isPlaying && windowActive),
-                                            )
+                                            ExplicitTitle(track.isExplicit, tagColor = playerForeground) {
+                                                Text(
+                                                    track.title,
+                                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                                        letterSpacing = (-0.35).sp,
+                                                        fontWeight = FontWeight.ExtraBold,
+                                                    ),
+                                                    color = playerForeground,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier
+                                                        .explicitTitleWidth(track.isExplicit)
+                                                        .playingMarquee(state.isPlaying && windowActive),
+                                                )
+                                            }
                                             Spacer(Modifier.height(4.dp))
                                             val splitArtists = remember(track.artist) {
                                                 com.lastwave.app.util.ArtistHelper.splitArtists(track.artist)

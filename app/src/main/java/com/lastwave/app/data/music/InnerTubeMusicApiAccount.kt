@@ -632,9 +632,14 @@ internal suspend fun InnerTubeMusicApi.editRemotePlaylist(playlistId: String, ac
                     clientVersion = config.clientVersion,
                     userAgent = WEB_USER_AGENT,
                     authenticated = true,
+                    maxAttempts = 3,
                 )
                 val status = root.string("status").orEmpty()
-                status.isBlank() || status.contains("SUCCEEDED", ignoreCase = true) || root["actions"] != null
-            }.getOrElse { false }
+                val accepted = status.isBlank() || status.contains("SUCCEEDED", ignoreCase = true) || root["actions"] != null
+                if (!accepted) android.util.Log.w(PLAYLIST_LOG_TAG, "edit_playlist refused for $cleanId: $status")
+                accepted
+            }.onFailure {
+                android.util.Log.w(PLAYLIST_LOG_TAG, "edit_playlist failed for $cleanId", it)
+            }.getOrDefault(false)
         }
 

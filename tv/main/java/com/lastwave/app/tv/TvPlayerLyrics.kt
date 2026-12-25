@@ -330,7 +330,7 @@ internal fun TvLyricsOptions(viewModel: PlayerViewModel, ui: PlayerLyricsUiState
         }
         item { TvButton("Reset timing", { viewModel.setLyricsOffsetMs(0L) }, Modifier.fillMaxWidth()) }
         item { TvSettingRow("Romanize", enabled(ui.displayMode.showsRomanization), { ui.toggle(LyricsDisplayMode.Romanized) }) }
-        item { TvSettingRow("Translate", enabled(ui.displayMode.showsTranslation), { ui.toggle(LyricsDisplayMode.Translated) }) }
+        item { TvSettingRow("Translate", enabled(com.lastwave.app.ui.player.LyricsTranslateMemory.state(androidx.compose.ui.platform.LocalContext.current).value), { ui.toggle(LyricsDisplayMode.Translated) }) }
         item { TvSettingRow("Provider", provider?.title ?: "Choose", { sources = true; viewModel.probeLyricsProviders() }) }
         item { TvButton("Try another source", { viewModel.tryAnotherLyricsSource(); onDismiss() }, Modifier.fillMaxWidth()) }
     }

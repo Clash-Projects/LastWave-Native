@@ -4,6 +4,8 @@
  */
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.explicitTitleWidth
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -121,6 +123,7 @@ internal fun CardTextArea(
     title: String,
     infoLine: String? = "",
     modifier: Modifier = Modifier,
+    isExplicit: Boolean = false,
 ) {
     Column(
         modifier = modifier
@@ -129,18 +132,20 @@ internal fun CardTextArea(
             .padding(horizontal = 2.dp),
         verticalArrangement = Arrangement.Top,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontSize = CardTokens.titleFontSize,
-                fontWeight = FontWeight.Medium,
-                lineHeight = CardTokens.titleLineHeight,
-            ),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth(),
-        )
+        ExplicitTitle(isExplicit) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = CardTokens.titleFontSize,
+                    fontWeight = FontWeight.Medium,
+                    lineHeight = CardTokens.titleLineHeight,
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.explicitTitleWidth(isExplicit),
+            )
+        }
         if (!infoLine.isNullOrBlank()) {
             Spacer(Modifier.height(CardTokens.titleToInfoGap))
             Text(

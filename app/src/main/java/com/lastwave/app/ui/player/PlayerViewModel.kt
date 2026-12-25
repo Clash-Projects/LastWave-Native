@@ -952,11 +952,24 @@ class PlayerViewModel @Inject constructor(
                     ytMusicLibraryManager.refresh()
                     refreshCustomPlaylists()
                 }
-                _toastMessage.emit(if (addedIds.isNotEmpty()) "Added to playlist" else "Couldn't add to playlist")
+                _toastMessage.emit(
+                    if (addedIds.isNotEmpty()) "Added to playlist" else addFailureMessage(playlistIds, generatedTrack),
+                )
             } catch (e: Exception) {
                 android.util.Log.e("PlayerViewModel", "Error adding track to playlists", e)
                 _toastMessage.emit("Couldn't add to playlist")
             }
+        }
+    }
+
+    private suspend fun addFailureMessage(playlistIds: Set<Long>, track: GeneratedTrack): String {
+        val (remoteIds, localIds) = playlistIds.partition { it < 0L }
+        val alreadyThere = ytMusicLibraryManager.findCachedDuplicatePlaylistIds(remoteIds.toSet(), track).isNotEmpty() ||
+            localIds.any { id -> playlistRepository.getById(id)?.tracks?.any { it.sameSongAs(track) } == true }
+        return when {
+            alreadyThere -> "Already in playlist"
+            remoteIds.isNotEmpty() -> "YouTube Music didn't add the song. Try again, or check that the playlist is yours."
+            else -> "Couldn't add to playlist"
         }
     }
 

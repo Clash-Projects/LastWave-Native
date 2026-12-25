@@ -25,6 +25,9 @@ import java.nio.ByteBuffer
 /**
  * Thin JNI wrapper around the native exclusive (MMAP) AAudio stream in
  * DirectOutputStream.cpp. One instance owns one native stream.
+ *
+ * Every call holds this object's lock: turning direct output off in Settings closes the stream
+ * from another thread, which could free it while the playback thread was inside pause() or write().
  */
 class InternalDirectStream : AutoCloseable {
 
@@ -57,18 +60,23 @@ class InternalDirectStream : AutoCloseable {
     val isAvailable: Boolean get() = handle != 0L
 
     /** Returns [OPEN_OK] or one of the OPEN_* failure codes. */
+    @Synchronized
     fun open(sampleRateHz: Int, channelCount: Int, encoding: Int): Int =
         if (handle == 0L) OPEN_BAD_ARGS
         else runCatching { nativeOpen(handle, sampleRateHz, channelCount, encoding) }.getOrDefault(OPEN_FAILED)
 
+    @Synchronized
     fun closeStream() {
         if (handle != 0L) runCatching { nativeClose(handle) }
     }
 
+    @Synchronized
     fun start(): Boolean = handle != 0L && runCatching { nativeStart(handle) }.getOrDefault(false)
 
+    @Synchronized
     fun pause(): Boolean = handle != 0L && runCatching { nativePause(handle) }.getOrDefault(false)
 
+    @Synchronized
     fun flush() {
         if (handle != 0L) runCatching { nativeFlush(handle) }
     }
@@ -77,6 +85,7 @@ class InternalDirectStream : AutoCloseable {
      * Queues whole frames from [buffer] (position..limit, direct buffer only)
      * and advances its position by what was accepted. Returns frames accepted.
      */
+    @Synchronized
     fun write(buffer: ByteBuffer, inputEncoding: Int, inputChannels: Int): Int {
         if (handle == 0L || !buffer.isDirect) return 0
         val bytesPerFrame = bytesPerSample(inputEncoding) * inputChannels
@@ -91,10 +100,12 @@ class InternalDirectStream : AutoCloseable {
     }
 
     /** consumed frames, buffered frames, underruns, alive (0/1), started (0/1). */
+    @Synchronized
     fun counters(): LongArray =
         if (handle == 0L) LongArray(5)
         else runCatching { nativeCounters(handle) }.getOrDefault(LongArray(5))
 
+    @Synchronized
     fun info(): Info? {
         if (handle == 0L) return null
         val v = runCatching { nativeInfo(handle) }.getOrNull() ?: return null
@@ -102,6 +113,7 @@ class InternalDirectStream : AutoCloseable {
         return Info(v[0], v[1], v[2], v[3], v[4], v[5] == 1)
     }
 
+    @Synchronized
     override fun close() {
         val h = handle
         handle = 0L

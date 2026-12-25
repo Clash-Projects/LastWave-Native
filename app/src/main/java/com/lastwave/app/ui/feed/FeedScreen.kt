@@ -146,6 +146,7 @@ import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
+import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
 import com.lastwave.app.ui.settings.shouldRequestNextHomePage
 import com.lastwave.app.data.model.RecentTrack
@@ -885,6 +886,7 @@ fun FeedScreen(
                             ) { index, track ->
                                 ExpressiveGroupTrackRow(
                                     title = track.title,
+                                    isExplicit = track.isExplicit,
                                     subtitle = track.artist,
                                     position = groupPositionFor(index, musicRecommendations.size),
                                     onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
@@ -1174,6 +1176,7 @@ fun FeedScreen(
                                                         album = track.album,
                                                         artworkUrl = track.artworkUrl,
                                                         videoId = track.videoId.takeIf(String::isNotBlank),
+                                                        isExplicit = track.isExplicit,
                                                         sourceLabel = "Home",
                                                         onPlay = { viewModel.playTrack(track, "Quick Picks") },
                                                     )
@@ -1210,6 +1213,7 @@ fun FeedScreen(
                                                                         album = track.album,
                                                                         artworkUrl = track.artworkUrl,
                                                                         videoId = track.videoId.takeIf(String::isNotBlank),
+                                                                        isExplicit = track.isExplicit,
                                                                         sourceLabel = "Home",
                                                                         onPlay = { viewModel.playTrack(track, section.title) },
                                                                     )
@@ -1250,6 +1254,7 @@ fun FeedScreen(
                                                                     album = track.album,
                                                                     artworkUrl = track.artworkUrl,
                                                                     videoId = track.videoId.takeIf(String::isNotBlank),
+                                                                    isExplicit = track.isExplicit,
                                                                     sourceLabel = "Home",
                                                                     onPlay = { viewModel.playTrack(track, "Fresh Finds") },
                                                                 )
@@ -1485,6 +1490,7 @@ fun FeedScreen(
                                                                 album = track.album,
                                                                 artworkUrl = track.artworkUrl,
                                                                 videoId = track.videoId.takeIf(String::isNotBlank),
+                                                                isExplicit = track.isExplicit,
                                                                 sourceLabel = "Home",
                                                                 onPlay = { viewModel.playTrack(track, "Top Charts") },
                                                             )
@@ -1704,7 +1710,8 @@ fun FeedScreen(
                     }
                 },
             )
-            if (state.homeChips.isNotEmpty()) {
+            // An active filter keeps its chips, or there would be no way back to the full Home.
+            if (state.homeChips.isNotEmpty() && (HOME_CHIPS_SECTION !in hiddenSections || state.isChipActive)) {
                 // Page-coloured strip so the feed scrolling under the glass
                 // never shows through around the chips (looks as before).
                 Box(
@@ -1742,6 +1749,7 @@ fun FeedScreen(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             ),
             playbackSourceLabel = "Home",
             onDismiss = { menuTrack = null },

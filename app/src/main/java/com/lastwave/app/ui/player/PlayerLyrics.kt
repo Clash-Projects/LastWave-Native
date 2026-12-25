@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -83,6 +84,22 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+/** The translate switch, kept for the next song, screen and app start. */
+internal object LyricsTranslateMemory {
+    private const val PREFS = "lyrics_translate"
+    private const val KEY_ON = "on"
+    private var state: MutableState<Boolean>? = null
+
+    fun state(context: Context): MutableState<Boolean> = state ?: mutableStateOf(
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_ON, false),
+    ).also { state = it }
+
+    fun set(context: Context, on: Boolean) {
+        state(context).value = on
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ON, on).apply()
+    }
+}
+
 /**
  * What Player Lyrics shows on top of the shared lyrics: the sub-line script
  * and the text size preview. It calls the same cached [LyricsTranslation]
@@ -95,6 +112,8 @@ internal class PlayerLyricsUiState(
     private val context: Context,
     private val romanizer: suspend (String, List<LyricLine>) -> LyricsTranslation.RomanizationResult =
         LyricsTranslation::romanize,
+    private val translator: suspend (String, List<LyricLine>, String) -> LyricsTranslation.Result =
+        LyricsTranslation::translate,
     private val showToast: (String) -> Unit = { message ->
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     },
@@ -153,6 +172,55 @@ internal class PlayerLyricsUiState(
         }
     }
 
+    /** Follows the saved switch, also when the lyrics tab changed it. */
+    fun syncTranslation(on: Boolean) {
+        if (lines.isNullOrEmpty()) return
+        if (on) {
+            if (!displayMode.showsTranslation && translationJob?.isActive != true) showTranslation(quiet = true)
+        } else {
+            hideTranslation()
+        }
+    }
+
+    private fun hideTranslation() {
+        translationJob?.cancel()
+        translationJob = null
+        displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, false)
+        publishLines()
+    }
+
+    /** [quiet]: nobody tapped, so a song that needs no translation says nothing. */
+    private fun showTranslation(quiet: Boolean) {
+        val lines = lines ?: return
+        val key = trackKey
+        val language = targetLanguage
+        if (translatedLines != null) {
+            displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
+            publishLines()
+            return
+        }
+        translationJob?.cancel()
+        translationJob = scope.launch {
+            when (val result = translator(key, lines, language)) {
+                is LyricsTranslation.Result.Translated -> {
+                    translatedLines = result.subLines
+                    displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
+                    publishLines()
+                }
+                is LyricsTranslation.Result.SameLanguage -> if (!quiet) {
+                    toast(
+                        context.getString(
+                            R.string.ly_toast_already_language,
+                            translationLanguageName(result.language, Locale.getDefault()),
+                        ),
+                    )
+                }
+                LyricsTranslation.Result.Unavailable ->
+                    if (!quiet) toast(context.getString(R.string.ly_toast_translation_unavailable))
+            }
+        }
+    }
+
     private fun publishLines() {
         // Keep romanization and translation in dedicated slots so toggling one
         // never swaps text into the other slot while it is already open.
@@ -163,39 +231,12 @@ internal class PlayerLyricsUiState(
     fun toggle(target: LyricsDisplayMode) {
         val lines = lines ?: return
         val key = trackKey
-        val language = targetLanguage
         when (target) {
             LyricsDisplayMode.Translated -> {
-                if (displayMode.showsTranslation) {
-                    translationJob?.cancel()
-                    translationJob = null
-                    displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, false)
-                    publishLines()
-                    return
-                }
-                if (translatedLines != null) {
-                    displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
-                    publishLines()
-                    return
-                }
-                translationJob?.cancel()
-                translationJob = scope.launch {
-                    val result = when (val r = LyricsTranslation.translate(key, lines, language)) {
-                        is LyricsTranslation.Result.Translated -> r.subLines
-                        is LyricsTranslation.Result.SameLanguage -> toast(
-                            context.getString(
-                                R.string.ly_toast_already_language,
-                                translationLanguageName(r.language, Locale.getDefault()),
-                            ),
-                        )
-                        LyricsTranslation.Result.Unavailable -> toast(context.getString(R.string.ly_toast_translation_unavailable))
-                    }
-                    if (result != null) {
-                        translatedLines = result
-                        displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
-                        publishLines()
-                    }
-                }
+                // The saved switch, not what is shown: on a song that cannot be translated it could never be turned off.
+                val on = !LyricsTranslateMemory.state(context).value
+                if (on) showTranslation(quiet = false) else hideTranslation()
+                LyricsTranslateMemory.set(context, on)
             }
             LyricsDisplayMode.Romanized -> {
                 romanizationJob?.cancel()
@@ -251,6 +292,10 @@ internal fun rememberPlayerLyricsUiState(
         ?.lines
     LaunchedEffect(trackKey, lines, translationLanguage, alwaysRomanizeLyrics) {
         holder.bind(trackKey, lines, translationLanguage, alwaysRomanizeLyrics)
+    }
+    val translateOn by LyricsTranslateMemory.state(context)
+    LaunchedEffect(trackKey, lines, translationLanguage, alwaysRomanizeLyrics, translateOn) {
+        holder.syncTranslation(translateOn)
     }
     LaunchedEffect(lyricsFontScale) { holder.fontScale = lyricsFontScale }
     return holder

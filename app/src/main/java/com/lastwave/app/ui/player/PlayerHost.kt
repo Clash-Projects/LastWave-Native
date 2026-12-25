@@ -800,8 +800,10 @@ fun PlayerHost(
                                 onRetryLyrics = viewModel::retryLyrics,
                                 onCollapse = { expanded = false },
                                 onOpenArtist = { artist ->
-                                    expanded = false
-                                    viewModel.openArtist(artist)
+                                    if (!com.lastwave.app.util.ArtistHelper.isUnknownArtist(artist)) {
+                                        expanded = false
+                                        viewModel.openArtist(artist)
+                                    }
                                 },
                                 onDragStatusChange = { isPlayerDragging = it },
                                 onDismissDragStart = onDismissDragStart,

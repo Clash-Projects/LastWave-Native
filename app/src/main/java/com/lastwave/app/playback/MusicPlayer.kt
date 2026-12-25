@@ -3754,7 +3754,7 @@ class MusicPlayer @Inject constructor(
         return state.positionMs.coerceAtLeast(0L)
     }
 
-    private fun resumeFrom(heldPositionMs: Long?) = onMain {
+    private fun resumeFrom(heldPositionMs: Long?): Unit = onMain {
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         cancelPauseFade()
         endOfTrackSleepPaused = false
@@ -3763,6 +3763,18 @@ class MusicPlayer @Inject constructor(
         exclusiveUsbOutput.setPaused(false)
         if (isCasting) {
             castPlayback?.play(heldPositionMs ?: 0L)
+            return@onMain
+        }
+        val restoring = sessionRestoreJob?.takeIf { it.isActive && _state.value.current == null }
+        if (restoring != null) {
+            // Play on a media card left after the app was closed starts the process:
+            // the saved queue is still being read, and the tap was lost on an empty player.
+            ensureForegroundService()
+            val stamp = transportActionGeneration
+            applicationScope.launch(Dispatchers.Main.immediate) {
+                restoring.join()
+                if (transportActionGeneration == stamp && _state.value.current != null) resumeFrom(heldPositionMs)
+            }
             return@onMain
         }
         ensureForegroundService()
@@ -3925,6 +3937,7 @@ class MusicPlayer @Inject constructor(
                         completePause()
                     }
                     volumes.forEach { (deck, volume) -> runCatching { deck.volume = volume } }
+                    runCatching { settleVolume() }
                     autoMixCoordinator.get().setBaseVolume(appVolume)
                 },
             )
@@ -4910,9 +4923,9 @@ class MusicPlayer @Inject constructor(
             persistPlaybackSession()
         }
         if (clearSession) resumeAfterStopPositionMs = null
-        // Stopping before the service has called startForeground() crashes the app, so let it start first.
-        if (foregroundStartPending) stopServiceOnceStarted = true
-        else appContext.stopService(Intent(appContext, MusicPlaybackService::class.java))
+        // Stopping while any startForegroundService() is still waiting crashes the app, and a headset
+        // press queues two (key down, key up). The service refuses to stop then; it stops once started.
+        stopServiceOnceStarted = stopServiceUnlessStarting?.invoke() != true
     }
     fun removeQueueItem(index: Int) = onMain {
         if (isCasting) {
@@ -8900,14 +8913,19 @@ class MusicPlayer @Inject constructor(
                     stagePendingQuality(updatedMediaItem.mediaId, swapCandidate)
                     stagePendingQuality(track.mediaIdKey(), swapCandidate)
                     track.videoId?.let { stagePendingQuality(it, swapCandidate) }
-                    val prevVolume = runCatching { player.volume }.getOrDefault(1f)
                     // The output reopens for the new stream; a ramp makes that a dip, not a click.
-                    for (i in HOT_SWAP_INPLACE_FADE_STEPS - 1 downTo 0) {
-                        player.volume = prevVolume * i / HOT_SWAP_INPLACE_FADE_STEPS
-                        delay(HOT_SWAP_INPLACE_FADE_STEP_MS)
+                    try {
+                        for (i in HOT_SWAP_INPLACE_FADE_STEPS - 1 downTo 0) {
+                            if (generation != playRequestGeneration.get()) break
+                            player.volume = appVolume * i / HOT_SWAP_INPLACE_FADE_STEPS
+                            delay(HOT_SWAP_INPLACE_FADE_STEP_MS)
+                        }
+                    } catch (cancelled: CancellationException) {
+                        settleVolume()
+                        throw cancelled
                     }
                     if (generation != playRequestGeneration.get() || player.currentMediaItemIndex != currentIndex) {
-                        player.volume = prevVolume
+                        settleVolume()
                         switchOutcome = "aborted"
                         return@withContext
                     }
@@ -8928,12 +8946,11 @@ class MusicPlayer @Inject constructor(
                         delay(30L)
                         for (i in 1..HOT_SWAP_INPLACE_FADE_STEPS) {
                             if (generation != playRequestGeneration.get()) break
-                            runCatching { player.volume = prevVolume * i / HOT_SWAP_INPLACE_FADE_STEPS }
+                            runCatching { player.volume = appVolume * i / HOT_SWAP_INPLACE_FADE_STEPS }
                             delay(HOT_SWAP_INPLACE_FADE_STEP_MS)
                         }
-                        if (generation == playRequestGeneration.get()) {
-                            runCatching { player.volume = prevVolume }
-                        }
+                        // Also when a pause or skip cut the ramp short: the deck stayed silent.
+                        runCatching { settleVolume() }
                     }
 
                     // Update quality pill and signal path quality teller immediately
@@ -9999,6 +10016,9 @@ class MusicPlayer @Inject constructor(
         private set
     @Volatile private var stopServiceOnceStarted = false
 
+    /** Set by the running service. Returns false when a newer start is still on its way to it. */
+    @Volatile internal var stopServiceUnlessStarting: (() -> Boolean)? = null
+
     /** Called by the service once promoted. Returns true when playback was stopped while it was starting. */
     internal fun onForegroundServiceStarted(): Boolean {
         foregroundStartPending = false
@@ -10477,6 +10497,7 @@ internal fun PlayableTrack.toMediaItem(resolved: MusicPlayer.ResolvedStream? = n
                         resolved?.sourceName?.takeIf { it.isNotBlank() }?.let { putString("sourceName", it) }
                         putString("mediaType", mediaType.name)
                         showId?.takeIf { it.isNotBlank() }?.let { putString("showId", it) }
+                        if (isExplicit) putBoolean("isExplicit", true)
                     }
                 )
                 .build(),
@@ -10569,6 +10590,7 @@ internal fun MediaItem.toPlayableTrack(): PlayableTrack {
         mediaType = mediaType,
         showId = mediaMetadata.extras?.getString("showId"),
         trackNumber = mediaMetadata.trackNumber ?: mediaMetadata.extras?.getInt("trackNumber")?.takeIf { it > 0 },
+        isExplicit = mediaMetadata.extras?.getBoolean("isExplicit") == true,
     )
 }
 
@@ -10593,6 +10615,7 @@ fun GeneratedTrack.toPlayableTrack(): PlayableTrack {
         album = album,
         artworkUrl = artworkUrl ?: videoId?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" },
         videoId = videoId,
+        isExplicit = isExplicit,
     )
 }
 
@@ -10604,6 +10627,7 @@ fun YouTubeMusicTrack.toPlayableTrack(): PlayableTrack =
         artworkUrl = artworkUrl,
         videoId = videoId.takeIf(String::isNotBlank),
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 
 internal fun PlayableTrack.queueKey(): String =

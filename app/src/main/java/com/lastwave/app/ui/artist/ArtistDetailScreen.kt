@@ -680,6 +680,7 @@ fun ArtistDetailScreen(
                                     val position = groupPositionFor(index, visibleSongs.size)
                                     ExpressiveGroupTrackRow(
                                         title = track.title,
+                                        isExplicit = track.isExplicit,
                                         subtitle = track.album ?: com.lastwave.app.util.ArtistHelper.primaryArtist(track.artist).ifBlank { com.lastwave.app.util.ArtistHelper.primaryArtist(data.name) },
                                         position = position,
                                         isPlaying = isPlayingThis,

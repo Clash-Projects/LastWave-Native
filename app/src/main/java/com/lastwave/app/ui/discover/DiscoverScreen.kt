@@ -306,6 +306,7 @@ private fun DiscoverCard(
 ) {
     com.lastwave.app.ui.common.ExpressiveGroupTrackRow(
         title = track.name,
+        isExplicit = track.isExplicit,
         subtitle = track.artist,
         position = position,
         isPlaying = isPlaying,
