@@ -16,6 +16,12 @@ class SentryReportingFilterTest {
     }
 
     @Test
+    fun watchdogDoesNotCountTimeTheProcessWasFrozen() {
+        assertThat(AnrWatchdog.countedWait(52L)).isEqualTo(52L)
+        assertThat(AnrWatchdog.countedWait(80_000L)).isLessThan(MainThreadStallReport.MIN_ACTIONABLE_STALL_MS)
+    }
+
+    @Test
     fun stallFingerprintGroupsBySubsystemAndIgnoresWatchdog() {
         val playbackStack = arrayOf(
             StackTraceElement("com.lastwave.app.diagnostics.AnrWatchdog", "watch", "AnrWatchdog.kt", 80),
