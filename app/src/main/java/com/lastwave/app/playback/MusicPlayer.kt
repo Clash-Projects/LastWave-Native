@@ -3735,6 +3735,25 @@ class MusicPlayer @Inject constructor(
 
     fun resume() = resumeFrom(null)
 
+    /**
+     * Position to continue from when resuming. Restored sessions keep the saved
+     * position in state while their remote stream is still an unresolved
+     * placeholder, so passing null down to [resolveAndPlayQueueItem] restarted
+     * the song at 0:00. Use the live player position when it is for the
+     * current track, and the restored/state position otherwise.
+     */
+    internal fun resumePositionFor(heldPositionMs: Long?): Long {
+        if (heldPositionMs != null) return heldPositionMs.coerceAtLeast(0L)
+        val state = _state.value
+        val current = state.current ?: return 0L
+        if (playerDelegate.isInitialized() && isCurrentMediaMatch(player, current)) {
+            if (player.playbackState == Player.STATE_ENDED) return 0L
+            val livePosition = currentPositionMs().coerceAtLeast(0L)
+            if (livePosition > 0L || player.playbackState != Player.STATE_IDLE) return livePosition
+        }
+        return state.positionMs.coerceAtLeast(0L)
+    }
+
     private fun resumeFrom(heldPositionMs: Long?) = onMain {
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         cancelPauseFade()
@@ -3748,6 +3767,7 @@ class MusicPlayer @Inject constructor(
         }
         ensureForegroundService()
         if (retryInterruptedPlayback(heldPositionMs)) return@onMain
+        val resumePosition = resumePositionFor(heldPositionMs)
         val pendingCurrent = _state.value.current
         val pausedMediaId = pausedResolutionMediaId
         if (pausedMediaId != null) {
@@ -3762,7 +3782,7 @@ class MusicPlayer @Inject constructor(
             pausedResolutionMediaId = null
 
             if (pausedIndex != null) {
-                resolveAndPlayQueueItem(pausedIndex, heldPositionMs)
+                resolveAndPlayQueueItem(pausedIndex, resumePosition)
                 return@onMain
             }
         }
@@ -3796,7 +3816,7 @@ class MusicPlayer @Inject constructor(
         val needsResolution = !hasNonPlaceholderUri || isDead || hasError
         if (needsResolution && player.currentMediaItemIndex in 0 until player.mediaItemCount) {
             _state.update { it.copy(error = null) }
-            resolveAndPlayQueueItem(player.currentMediaItemIndex, heldPositionMs)
+            resolveAndPlayQueueItem(player.currentMediaItemIndex, resumePosition)
             return@onMain
         }
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
