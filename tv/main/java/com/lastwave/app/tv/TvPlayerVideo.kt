@@ -1,5 +1,6 @@
 package com.lastwave.app.tv
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
@@ -110,7 +111,9 @@ internal fun TvPlayerVideoDialog(
                     .padding(start = 48.dp, end = 48.dp, top = 64.dp, bottom = 27.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(shown.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ExplicitTitle(shown.isExplicit, tagColor = Color.White, tagSize = TvTagSize) {
+                    Text(shown.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 Text(shown.artist, style = MaterialTheme.typography.bodyLarge, color = Color.White.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     TvIconButton(if (chrome.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (chrome.isPlaying) "Pause" else "Play", player::togglePlayPause, Modifier.focusRequester(play), filled = true)

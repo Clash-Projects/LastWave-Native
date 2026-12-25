@@ -161,6 +161,7 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
             val playable = PlayableTrack(
                 title = track.title, artist = track.artist, album = track.album, artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank), durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                isExplicit = track.isExplicit,
             )
             TvTrackRow(track.title, track.artist, track.artworkUrl, {
                 viewModel.playTrack(index)
