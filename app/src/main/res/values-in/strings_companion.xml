@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Masukkan seluruh kode penyandingan yang ditampilkan di desktop Anda.</string>
     <string name="companion_expired_code">Kode ini tidak valid atau kedaluwarsa. Buat yang baru di desktop Anda.</string>
     <string name="companion_pairing_revoked">Desktop mencabut pemasangan ini. Buat kode penyandingan baru untuk menyambung kembali.</string>
-    <string name="companion_desktop_unreachable">Tidak dapat menjangkau Desktop LastWave. Pastikan terbuka dan kedua perangkat berada di jaringan yang sama.</string>
     <string name="companion_certificate_changed">Identitas desktop tidak cocok dengan pasangannya. Periksa alamatnya dan pasangkan lagi dari desktop Anda sendiri.</string>
     <string name="companion_selection_changed">Pilihan ini berubah di desktop. Coba lagi dari antrean atau penelusuran yang diperbarui.</string>
     <string name="companion_up_next">Selanjutnya</string>
