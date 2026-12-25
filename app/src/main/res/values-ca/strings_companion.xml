@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Introduïu tot el codi de vinculació que es mostra a l\'escriptori.</string>
     <string name="companion_expired_code">Aquest codi no és vàlid o ha caducat. Creeu-ne un de nou al vostre escriptori.</string>
     <string name="companion_pairing_revoked">L\'escriptori ha revocat aquesta vinculació. Creeu un codi de vinculació nou per tornar a connectar-vos.</string>
-    <string name="companion_desktop_unreachable">No s\'ha pogut arribar a l\'escriptori LastWave. Assegureu-vos que estigui obert i que els dos dispositius estiguin a la mateixa xarxa.</string>
     <string name="companion_certificate_changed">La identitat de l\'escriptori no coincideix amb l\'aparellament. Comproveu l\'adreça i torneu a emparellar-vos des del vostre propi escriptori.</string>
     <string name="companion_selection_changed">Aquesta selecció ha canviat a l\'escriptori. Torna-ho a provar des de la cua actualitzada o cerca.</string>
     <string name="companion_up_next">A continuació</string>
