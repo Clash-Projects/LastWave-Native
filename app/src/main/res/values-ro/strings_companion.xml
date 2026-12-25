@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Introdu tot codul de împerechere afișat pe desktop.</string>
     <string name="companion_expired_code">Acest cod nu este valid sau a expirat. Creați unul nou pe desktop.</string>
     <string name="companion_pairing_revoked">desktop-ul a revocat această împerechere. Creează un nou cod de asociere pentru reconectare.</string>
-    <string name="companion_desktop_unreachable">Nu s-a putut ajunge la LastWave Desktop. Asigurați-vă că este deschis și că ambele dispozitive sunt în aceeași rețea.</string>
     <string name="companion_certificate_changed">Identitatea desktop-ului nu se potrivește cu perechea. Verifică adresa și asociază din nou de pe propriul desktop.</string>
     <string name="companion_selection_changed">Această selecție a fost schimbată pe desktop. Încercați din nou din lista de așteptare sau căutare.</string>
     <string name="companion_up_next">Următor sus</string>
