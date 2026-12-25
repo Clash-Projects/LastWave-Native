@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Zadejte celý párovací kód zobrazený na vaší ploše.</string>
     <string name="companion_expired_code">Tento kód je neplatný nebo vypršel. Vytvořte nový kód na vaší ploše.</string>
     <string name="companion_pairing_revoked">Plošina odvolala toto párování. Pro opětovné připojení vytvořte nový párovací kód.</string>
-    <string name="companion_desktop_unreachable">Nelze dosáhnout plochy LastWave. Ujistěte se, že je otevřená a obě zařízení jsou na stejné síti.</string>
     <string name="companion_certificate_changed">Identita plochy se neshoduje se spárováním. Zkontrolujte adresu a znovu spárujte z vlastní plochy.</string>
     <string name="companion_selection_changed">Tento výběr byl změněn na ploše. Zkuste to znovu z aktualizované fronty nebo hledání.</string>
     <string name="companion_up_next">Další</string>
