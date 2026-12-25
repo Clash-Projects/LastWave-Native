@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Εισάγετε ολόκληρο τον κωδικό σύζευξης που εμφανίζεται στην επιφάνεια εργασίας σας.</string>
     <string name="companion_expired_code">Αυτός ο κωδικός δεν είναι έγκυρος ή έχει λήξει. Δημιουργήστε ένα νέο στην επιφάνεια εργασίας σας.</string>
     <string name="companion_pairing_revoked">Η επιφάνεια εργασίας ανακάλεσε αυτήν την αντιστοίχιση. Δημιουργήστε ένα νέο κώδικα σύζευξης για επανασύνδεση.</string>
-    <string name="companion_desktop_unreachable">Αδυναμία πρόσβασης στο LastWave Desktop. Βεβαιωθείτε ότι είναι ανοικτό και ότι και οι δύο συσκευές βρίσκονται στο ίδιο δίκτυο.</string>
     <string name="companion_certificate_changed">Η ταυτότητα της επιφάνειας εργασίας δεν ταιριάζει με την αντιστοίχιση. Ελέγξτε τη διεύθυνση και κάντε ξανά ζευγάρι από τη δική σας επιφάνεια εργασίας.</string>
     <string name="companion_selection_changed">Αυτή η επιλογή άλλαξε στην επιφάνεια εργασίας. Δοκιμάστε ξανά από την ενημερωμένη ουρά ή αναζήτηση.</string>
     <string name="companion_up_next">Επάνω επόμενο</string>
