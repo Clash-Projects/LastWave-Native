@@ -108,7 +108,7 @@ class TvScreenshotTest {
         "Saffron Sky" to "Tara Devi", "Long Way Home" to "North Pier", "Echo Chamber Love" to "Vera Knox",
     )
     private val tracks = names.mapIndexed { index, (title, artist) ->
-        PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L)
+        PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L, isExplicit = index % 3 == 0)
     }
     private var controller: ActivityController<ComponentActivity>? = null
     private val activity: ComponentActivity get() = checkNotNull(controller).get()

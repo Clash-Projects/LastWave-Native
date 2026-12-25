@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
@@ -26,6 +27,7 @@ import com.lastwave.app.R
 internal fun ExplicitTitle(
     isExplicit: Boolean,
     tagColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    tagSize: TextUnit = 9.sp,
     title: @Composable () -> Unit,
 ) {
     if (!isExplicit) {
@@ -39,7 +41,7 @@ internal fun ExplicitTitle(
             val description = stringResource(R.string.explicit_song)
             Text(
                 "E",
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp, lineHeight = 13.sp),
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = tagSize, lineHeight = tagSize * 1.45f),
                 fontWeight = FontWeight.Bold,
                 color = tagColor,
                 modifier = Modifier
