@@ -1189,6 +1189,9 @@
     <string name="set_translation_language_app">App language</string>
     <string name="set_translation_language_follows">Follows the app language</string>
     <string name="set_translation_language_desc">The language the translate button on the Lyrics screen turns songs into.</string>
+    <string name="set_always_romanize_title">Always romanize lyrics</string>
+    <string name="set_always_romanize_on">Automatically show romanized lyrics when available</string>
+    <string name="set_always_romanize_off">Turn on romanization manually for each song</string>
     <string name="ly_translate_cd">Translate lyrics</string>
     <string name="ly_romanize_cd">Romanize lyrics</string>
     <string name="ly_show_original_cd">Show original lyrics</string>

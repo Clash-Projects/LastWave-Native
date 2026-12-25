@@ -1096,6 +1096,9 @@ class SettingsViewModel @Inject constructor(
     fun setTranslationLanguage(language: String) = launchSettingsAction("update translation language") {
         settingsPreferences.setTranslationLanguage(language)
     }
+    fun setAlwaysRomanizeLyrics(enabled: Boolean) = launchSettingsAction("update always romanize lyrics") {
+        settingsPreferences.setAlwaysRomanizeLyrics(enabled)
+    }
     fun setCanvasEnabled(enabled: Boolean) = launchSettingsAction("update canvas enabled setting") {
         settingsPreferences.setCanvasEnabled(enabled)
     }
