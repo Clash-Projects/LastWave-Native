@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">デスクトップに表示されているペアリングコードを入力します。</string>
     <string name="companion_expired_code">このコードは無効または期限切れです。デスクトップに新しいコードを作成してください。</string>
     <string name="companion_pairing_revoked">デスクトップはこのペアリングを取り消しました。再接続する新しいペアリングコードを作成します。</string>
-    <string name="companion_desktop_unreachable">LastWave Desktopにアクセスできませんでした。両方のデバイスが同じネットワーク上にあることを確認してください。</string>
     <string name="companion_certificate_changed">デスクトップのIDがペアリングと一致しません。アドレスを確認し、自分のデスクトップからもう一度ペアリングしてください。</string>
     <string name="companion_selection_changed">この選択はデスクトップで変更されました。更新されたキューからもう一度試すか、検索してください。</string>
     <string name="companion_up_next">次へ</string>
