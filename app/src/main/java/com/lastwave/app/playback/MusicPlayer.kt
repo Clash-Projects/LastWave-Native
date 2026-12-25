@@ -4890,9 +4890,9 @@ class MusicPlayer @Inject constructor(
             persistPlaybackSession()
         }
         if (clearSession) resumeAfterStopPositionMs = null
-        // Stopping before the service has called startForeground() crashes the app, so let it start first.
-        if (foregroundStartPending) stopServiceOnceStarted = true
-        else appContext.stopService(Intent(appContext, MusicPlaybackService::class.java))
+        // Stopping while any startForegroundService() is still waiting crashes the app, and a headset
+        // press queues two (key down, key up). The service refuses to stop then; it stops once started.
+        stopServiceOnceStarted = stopServiceUnlessStarting?.invoke() != true
     }
     fun removeQueueItem(index: Int) = onMain {
         if (isCasting) {
@@ -9978,6 +9978,9 @@ class MusicPlayer @Inject constructor(
     @Volatile internal var foregroundStartPending = false
         private set
     @Volatile private var stopServiceOnceStarted = false
+
+    /** Set by the running service. Returns false when a newer start is still on its way to it. */
+    @Volatile internal var stopServiceUnlessStarting: (() -> Boolean)? = null
 
     /** Called by the service once promoted. Returns true when playback was stopped while it was starting. */
     internal fun onForegroundServiceStarted(): Boolean {
