@@ -7,7 +7,10 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.RatingCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.media.utils.MediaConstants
 import com.lastwave.app.R
+import com.lastwave.app.playback.ACTION_LYRICS
+import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.NotificationRepeatAction
 import java.net.SocketTimeoutException
@@ -16,6 +19,12 @@ import java.net.UnknownHostException
 /** Session presentation used only while a car browser is subscribed. */
 object AndroidAutoPlayback {
     const val ACTION_SHUFFLE = "com.lastwave.app.playback.SHUFFLE"
+    const val ACTION_REWIND = "com.lastwave.app.auto.REWIND"
+    const val ACTION_FORWARD = "com.lastwave.app.auto.FORWARD"
+    const val ACTION_SPEED = "com.lastwave.app.auto.SPEED"
+    const val ACTION_SPATIALISATION = "com.lastwave.app.auto.SPATIALISATION"
+    const val REWIND_MS = 15_000L
+    const val FORWARD_MS = 30_000L
     const val AUTOMIX_PHASE = "com.lastwave.app.auto.AUTOMIX_PHASE"
     const val CROSSFADE_ACTIVE = "com.lastwave.app.auto.CROSSFADE_ACTIVE"
 
@@ -55,7 +64,14 @@ object AndroidAutoPlayback {
         else -> PlaybackStateCompat.STATE_NONE
     }
 
-    fun playbackState(state: MusicPlayerState, isLiked: Boolean): PlaybackStateCompat =
+    /** [itemId] is the browse row the song was started from, so the car can mark it as playing. */
+    fun playbackState(
+        state: MusicPlayerState,
+        isLiked: Boolean,
+        lyricsOn: Boolean = false,
+        spatialOn: Boolean = false,
+        itemId: String? = null,
+    ): PlaybackStateCompat =
         PlaybackStateCompat.Builder()
             .setActions(
                 PlaybackStateCompat.ACTION_PLAY or PlaybackStateCompat.ACTION_PAUSE or
@@ -67,14 +83,29 @@ object AndroidAutoPlayback {
                     PlaybackStateCompat.ACTION_SET_RATING,
             )
             .apply {
-                if (state.current != null) {
+                if (state.current?.mediaType == MediaType.PODCAST_EPISODE) {
+                    addCustomAction(ACTION_REWIND, "Back 15 seconds", R.drawable.ic_auto_rewind)
+                    addCustomAction(ACTION_FORWARD, "Forward 30 seconds", R.drawable.ic_auto_forward)
+                    addCustomAction(ACTION_SPEED, "Speed ${state.speed}x", R.drawable.ic_auto_speed)
+                } else if (state.current != null) {
                     NotificationRepeatAction.buildCustomLayout(isLiked, state.repeatMode).forEach {
                         addCustomAction(it.action, it.name, it.iconRes)
                     }
                     addCustomAction(
                         ACTION_SHUFFLE,
                         if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-                        R.drawable.ic_widget_shuffle,
+                        if (state.shuffleEnabled) R.drawable.ic_widget_shuffle else R.drawable.ic_auto_shuffle_off,
+                    )
+                    addCustomAction(
+                        ACTION_LYRICS,
+                        if (lyricsOn) "Lyrics on" else "Lyrics off",
+                        if (lyricsOn) R.drawable.ic_auto_lyrics else R.drawable.ic_auto_lyrics_off,
+                    )
+                    // Last, so a car with room for only four buttons drops this one.
+                    addCustomAction(
+                        ACTION_SPATIALISATION,
+                        if (spatialOn) "Spatialisation on" else "Spatialisation off",
+                        if (spatialOn) R.drawable.ic_auto_spatial else R.drawable.ic_auto_spatial_off,
                     )
                 }
                 error(state.error)?.let { setErrorMessage(it.code, it.message) }
@@ -82,6 +113,7 @@ object AndroidAutoPlayback {
             .setExtras(Bundle().apply {
                 putString(AUTOMIX_PHASE, state.deckBlendTelemetry.phase.name)
                 putBoolean(CROSSFADE_ACTIVE, state.isCrossfading)
+                itemId?.let { putString(MediaConstants.PLAYBACK_STATE_EXTRAS_KEY_MEDIA_ID, it) }
             })
             .setActiveQueueItemId(
                 state.currentIndex.toLong().takeIf { state.currentIndex in state.queue.indices }
@@ -95,7 +127,15 @@ object AndroidAutoPlayback {
             )
             .build()
 
-    fun metadata(context: Context, state: MusicPlayerState, artworkUrl: String?, isLiked: Boolean): MediaMetadataCompat {
+    /** [subtitle] is the line under the title: artist and quality, or the lyric being sung. */
+    fun metadata(
+        context: Context,
+        state: MusicPlayerState,
+        artworkUrl: String?,
+        isLiked: Boolean,
+        subtitle: String? = null,
+        itemId: String? = null,
+    ): MediaMetadataCompat {
         val track = state.current
         val artwork = AndroidAutoArtworkProvider.uriFor(context, artworkUrl ?: track?.artworkUrl)?.toString()
         return MediaMetadataCompat.Builder()
@@ -107,7 +147,15 @@ object AndroidAutoPlayback {
             .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track?.album.orEmpty())
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs.coerceAtLeast(0))
             .putRating(MediaMetadataCompat.METADATA_KEY_RATING, RatingCompat.newHeartRating(isLiked))
+            // The car fills its own like button from this one.
+            .putRating(MediaMetadataCompat.METADATA_KEY_USER_RATING, RatingCompat.newHeartRating(isLiked))
             .apply {
+                if (track != null && subtitle != null) {
+                    putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, track.title)
+                    putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, subtitle)
+                    putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION, track.album.orEmpty())
+                }
+                itemId?.let { putString(MediaConstants.METADATA_KEY_CONTENT_ID, it) }
                 if (artwork != null) {
                     putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, artwork)
                     putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, artwork)

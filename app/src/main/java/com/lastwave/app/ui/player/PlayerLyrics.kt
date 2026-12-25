@@ -90,7 +90,15 @@ import kotlinx.coroutines.launch
  * state is never written from here.
  */
 @Stable
-internal class PlayerLyricsUiState(private val scope: CoroutineScope, private val context: Context) {
+internal class PlayerLyricsUiState(
+    private val scope: CoroutineScope,
+    private val context: Context,
+    private val romanizer: suspend (String, List<LyricLine>) -> LyricsTranslation.RomanizationResult =
+        LyricsTranslation::romanize,
+    private val showToast: (String) -> Unit = { message ->
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    },
+) {
     var displayMode by mutableStateOf(LyricsDisplayMode.Original)
         private set
     var subLines by mutableStateOf<List<String?>?>(null)
@@ -107,12 +115,19 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
     private var translatedLines: List<String?>? = null
     private var translationJob: Job? = null
     private var romanizationJob: Job? = null
+    private var romanizationGeneration = 0L
 
-    fun bind(trackKey: String, lines: List<LyricLine>?, translationLanguage: String) {
+    fun bind(
+        trackKey: String,
+        lines: List<LyricLine>?,
+        translationLanguage: String,
+        alwaysRomanize: Boolean = false,
+    ) {
         translationJob?.cancel()
         romanizationJob?.cancel()
         translationJob = null
         romanizationJob = null
+        val romGen = ++romanizationGeneration
         this.trackKey = trackKey
         this.lines = lines
         targetLanguage = translationWireTarget(translationLanguage)
@@ -121,6 +136,21 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
         displayMode = LyricsDisplayMode.Original
         subLines = null
         secondarySubLines = null
+        if (!alwaysRomanize || lines.isNullOrEmpty()) return
+        if (romanizedLines != null) {
+            displayMode = LyricsDisplayMode.Romanized
+            publishLines()
+            return
+        }
+        val key = trackKey
+        romanizationJob = scope.launch {
+            val result = romanizer(key, lines)
+            if (romGen == romanizationGeneration && result is LyricsTranslation.RomanizationResult.Romanized) {
+                romanizedLines = result.subLines
+                displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+                publishLines()
+            }
+        }
     }
 
     private fun publishLines() {
@@ -168,9 +198,10 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
                 }
             }
             LyricsDisplayMode.Romanized -> {
+                romanizationJob?.cancel()
+                romanizationJob = null
+                val romGen = ++romanizationGeneration
                 if (displayMode.showsRomanization) {
-                    romanizationJob?.cancel()
-                    romanizationJob = null
                     displayMode = LyricsDisplayMode.of(false, displayMode.showsTranslation)
                     publishLines()
                     return
@@ -180,14 +211,13 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
                     publishLines()
                     return
                 }
-                romanizationJob?.cancel()
                 romanizationJob = scope.launch {
-                    val result = when (val r = LyricsTranslation.romanize(key, lines)) {
+                    val result = when (val r = romanizer(key, lines)) {
                         is LyricsTranslation.RomanizationResult.Romanized -> r.subLines
                         LyricsTranslation.RomanizationResult.AlreadyRomanized -> toast(context.getString(R.string.ly_toast_already_romanized))
                         LyricsTranslation.RomanizationResult.Unavailable -> toast(context.getString(R.string.ly_toast_romanization_unavailable))
                     }
-                    if (result != null) {
+                    if (romGen == romanizationGeneration && result != null) {
                         romanizedLines = result
                         displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
                         publishLines()
@@ -199,7 +229,7 @@ internal class PlayerLyricsUiState(private val scope: CoroutineScope, private va
     }
 
     private fun toast(message: String): List<String?>? {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        showToast(message)
         return null
     }
 }
@@ -210,6 +240,7 @@ internal fun rememberPlayerLyricsUiState(
     lyricsState: LyricsUiState,
     translationLanguage: String,
     lyricsFontScale: Float,
+    alwaysRomanizeLyrics: Boolean = false,
 ): PlayerLyricsUiState {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -218,7 +249,9 @@ internal fun rememberPlayerLyricsUiState(
     val lines = (lyricsState as? LyricsUiState.Success)
         ?.takeIf { it.isSynced && it.lines.isNotEmpty() && !it.isInstrumental }
         ?.lines
-    LaunchedEffect(trackKey, lines, translationLanguage) { holder.bind(trackKey, lines, translationLanguage) }
+    LaunchedEffect(trackKey, lines, translationLanguage, alwaysRomanizeLyrics) {
+        holder.bind(trackKey, lines, translationLanguage, alwaysRomanizeLyrics)
+    }
     LaunchedEffect(lyricsFontScale) { holder.fontScale = lyricsFontScale }
     return holder
 }

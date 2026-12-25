@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Lastwave musiekspeler</string>
     <string name="widget_description">Kunswerk, snit besonderhede en terugspeel en kontroles vir elke media toepassing</string>
-    <string name="widget_obsidian_name">Lastwave Obsidiaan Glas</string>
-    <string name="widget_obsidian_description">Matglas obsidiaan glas musiekspeler met deurskynende diepte and kristal rim</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Lastwave Strip • 3×1–4×1</string>
     <string name="wave_widget_strip_description">Volledige musiekspeler met laaik, vorige, speel, volgende en skuifel, verander grootte tussen 3×1 en 4×1</string>

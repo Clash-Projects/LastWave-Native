@@ -13,7 +13,9 @@ import android.graphics.Paint
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.os.Looper
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -34,8 +36,11 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
@@ -292,6 +297,82 @@ class TvScreenshotTest {
         assertThat(gain).isEqualTo(1f)
     }
 
+    @Test fun `a finger moves a slider and it is written once the finger lifts`() {
+        var gain by androidx.compose.runtime.mutableStateOf(0f)
+        val written = mutableListOf<Float>()
+        var row = androidx.compose.ui.geometry.Rect.Zero
+        page(null) {
+            TvSliderRow(
+                "60 Hz", gain, -12f..12f, 0.5f, "", Modifier.onGloballyPositioned { row = it.boundsInWindow() }, { written += gain },
+            ) { gain = it }
+        }
+        // The bar ends before the row's edge, the number and the gap between them: 20, 72 and 20 dp.
+        val density = activity.resources.displayMetrics.density
+        val end = row.right - 112 * density
+        val middle = end - (row.width - 152 * density) * 0.55f / 2
+        touch(end - 1f to row.center.y)
+        assertThat(gain).isEqualTo(12f)
+        assertThat(written).containsExactly(12f)
+        touch(end - 1f to row.center.y, (end + middle) / 2 to row.center.y, middle to row.center.y)
+        assertThat(gain).isEqualTo(0f)
+        assertThat(written).containsExactly(12f, 0f).inOrder()
+        // A finger that scrolls the page up over the slider leaves it alone.
+        touch(end - 1f to row.center.y, end - 1f to row.center.y - 150f, end - 1f to row.center.y - 300f)
+        assertThat(gain).isEqualTo(0f)
+    }
+
+    @Test fun `a finger seeks and a touch on hidden controls only shows them`() {
+        val pressed = mutableListOf<TvControl>()
+        val places = mutableListOf<Long>()
+        val state = MusicPlayerState(current = tracks[0], queue = tracks, currentIndex = 0, isPlaying = true)
+        show(light = false) {
+            CompositionLocalProvider(LocalTvTouch provides true) {
+                TvPlayerLayout(
+                    state, MutableStateFlow(PlaybackProgressState(73_000L, 200_000L)), liked = false, panel = null, notice = null,
+                    onSeek = { places += it }, onControl = { pressed += it },
+                ) {}
+            }
+        }
+        save("47-player-touch")
+        val density = activity.resources.displayMetrics.density
+        val centre = activity.window.decorView.width / 2f
+        val bottom = activity.window.decorView.height.toFloat()
+        // Up from the edge: 24 dp, the 18 dp hint, a 6 dp gap, the 68 dp button, a gap, the 36 dp seek bar.
+        val play = centre to bottom - 82 * density
+        ambient("48-ambient-touch")
+        touch(play)
+        assertThat(pressed).isEmpty()
+        touch(play)
+        assertThat(pressed).containsExactly(TvControl.PLAY)
+        val bar = bottom - 140 * density
+        touch(centre - 300f to bar, centre - 100f to bar, centre to bar)
+        // The two times beside the bar are about as wide as each other, so its middle is near the screen's.
+        assertThat(places).hasSize(1)
+        assertThat(places.single()).isIn(com.google.common.collect.Range.closed(95_000L, 105_000L))
+    }
+
+    @Test fun `a finger gets a back button on every page but Home`() {
+        var back = 0
+        fun open(route: String, menuPage: Boolean) {
+            show(light = false) {
+                CompositionLocalProvider(LocalTvTouch provides true) {
+                    androidx.activity.compose.BackHandler { back++ }
+                    TvShell(route, tracks[2], true, menuPage, { opened += it }) { TvFocusScope { TvMessage("Nothing here") {} } }
+                }
+            }
+            val density = activity.resources.displayMetrics.density
+            touch(50 * density to 49 * density)
+        }
+        open(Screen.MainShell.route, menuPage = true)
+        assertThat(back to opened).isEqualTo(0 to emptyList<String>())
+        // From a page of the menu it goes Home, from a page opened on top of one it goes back.
+        open(Screen.Settings.route, menuPage = true)
+        assertThat(back to opened).isEqualTo(0 to listOf(Screen.MainShell.route))
+        save("49-settings-touch")
+        open(Screen.MainShell.route, menuPage = false)
+        assertThat(back to opened).isEqualTo(1 to listOf(Screen.MainShell.route))
+    }
+
     @Test fun `long title on a focused card`() = page("31-card-long-title") {
         TvCard("A very long song title that cannot fit on one card", "Nova Reyes", "https://art.test/1", {})
     }
@@ -344,6 +425,16 @@ class TvScreenshotTest {
         page("45-account-error", route = Screen.Settings.route) {
             TvYouTubeAccountLayout("Sign in to see your playlists.", false, false, "That sign-in has expired.", "", {}, {}, {}, {}, {})
         }
+    }
+
+    @Test fun addonsFromPhone() {
+        var shown by androidx.compose.runtime.mutableStateOf(false)
+        page(null) {
+            TvButton("Page", { shown = true })
+            if (shown) TvPhoneAddonsDialog({ shown = false }, collect = { null }) {}
+        }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        save("47-addons-from-phone")
     }
 
     @Test fun loading() {
@@ -458,6 +549,22 @@ class TvScreenshotTest {
 
     private fun press(vararg codes: Int) {
         codes.forEach { key(KeyEvent.ACTION_DOWN, it); key(KeyEvent.ACTION_UP, it) }
+        idle(1_000)
+    }
+
+    /** A finger goes down at the first place, along the others, and lifts at the last. */
+    private fun touch(vararg places: Pair<Float, Float>) {
+        val start = android.os.SystemClock.uptimeMillis()
+        fun send(action: Int, place: Pair<Float, Float>) {
+            val event = MotionEvent.obtain(start, android.os.SystemClock.uptimeMillis(), action, place.first, place.second, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            topView().dispatchTouchEvent(event)
+            event.recycle()
+            idle(50)
+        }
+        send(MotionEvent.ACTION_DOWN, places.first())
+        places.drop(1).forEach { send(MotionEvent.ACTION_MOVE, it) }
+        send(MotionEvent.ACTION_UP, places.last())
         idle(1_000)
     }
 

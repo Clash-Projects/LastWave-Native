@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">LastWave pleyeri</string>
     <string name="widget_description">Har bir media ilovasi uchun muqova, trek tafsilotlari va ijro boshqaruvlari</string>
-    <string name="widget_obsidian_name">LastWave Obsidian shishasi</string>
-    <string name="widget_obsidian_description">Yarim shaffof chuqurlik va billur hoshiyali xira obsidian shisha pleyer</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Tasma · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Yoqtirish, oldingi, ijro, keyingi va aralashtirish tugmalariga ega to‘liq muqovali pleyer; o‘lchamini 3×1 dan 4×1 gacha o‘zgartirish mumkin</string>

@@ -1,5 +1,6 @@
 package com.lastwave.app.tv
 
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.ui.layout.layout
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -8,6 +9,7 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -39,6 +41,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.lastwave.app.R
@@ -73,7 +76,11 @@ internal fun TvShell(
     content: @Composable () -> Unit,
 ) {
     val menu = remember { TvMenuState() }
-    SideEffect { menu.onMenuPage = onMenuPage && showMenu }
+    val atHome = onMenuPage && selected == Screen.MainShell.route
+    SideEffect {
+        menu.onMenuPage = onMenuPage && showMenu
+        menu.home = if (atHome) null else { { onNavigate(Screen.MainShell.route) } }
+    }
     val colors = MaterialTheme.colorScheme
     // Read only while placing and drawing, so opening the menu does not rebuild anything on every frame.
     val open = animateFloatAsState(if (menu.inUse) 1f else 0f, tween(200, easing = LinearOutSlowInEasing), label = "tvMenu")
@@ -110,7 +117,8 @@ internal fun TvShell(
         ) {
             Row(Modifier.height(44.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
-                    Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, tint = colors.primary, modifier = Modifier.size(32.dp))
+                    if (LocalTvTouch.current && !atHome) TvBackButton(44.dp)
+                    else Icon(painterResource(R.drawable.ic_lastwave_logo_mono), contentDescription = null, tint = colors.primary, modifier = Modifier.size(32.dp))
                 }
                 Text("LastWave", Modifier.tvMenuLabel(open), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 1)
             }
@@ -133,6 +141,13 @@ internal fun TvShell(
             }
         } }
     }
+}
+
+/** The remote's Back key, for a finger. */
+@Composable
+internal fun TvBackButton(size: Dp, modifier: Modifier = Modifier) {
+    val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
+    TvIconButton(Icons.AutoMirrored.Rounded.ArrowBack, "Back", { back?.onBackPressed() }, modifier, size)
 }
 
 /** Names are always laid out, so opening the menu measures no text: they only fade and slide in. */

@@ -68,6 +68,10 @@
   </tr>
 </table>
 
+<p align="center">
+  This project is tested with BrowserStack
+</p>
+
 ---
 
 ## Overview

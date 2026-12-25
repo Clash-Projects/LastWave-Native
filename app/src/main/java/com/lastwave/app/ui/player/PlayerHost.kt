@@ -25,6 +25,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.common.PredictiveBackStyle
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -271,6 +272,7 @@ import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.hasActiveSleepTimer
 import com.lastwave.app.playback.PlaybackChromeState
 import com.lastwave.app.playback.formatSampleRateKHz
 import com.lastwave.app.playback.withoutProgress
@@ -700,9 +702,10 @@ fun PlayerHost(
             }
 
             // Sleep Timer Overlay Button (shown whenever timer is active, regardless of mini-player or button mode)
-            if (!expanded && playbackState.sleepTimerRemainingMs != null) {
+            if (!expanded && playbackState.hasActiveSleepTimer) {
                 DraggableSleepTimerOverlay(
                     sleepTimerRemainingMs = playbackState.sleepTimerRemainingMs,
+                    sleepTimerMode = playbackState.sleepTimerMode,
                     onCycleTimer = { viewModel.player.cycleSleepTimer() },
                     onCloseTimer = { viewModel.player.setSleepTimerMinutes(0) },
                 )
@@ -773,11 +776,17 @@ fun PlayerHost(
                                 translationY = androidx.compose.ui.util.lerp(settlePx, 0f, contentAlpha)
                             },
                     ) {
+                        // Inline Player Lyrics uses plain BackHandler (no predictive gesture).
+                        BackHandler(enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics) {
+                            playerLyrics = false
+                        }
                         PredictiveBackScreen(
-                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING,
+                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics,
                             backgroundColor = Color.Transparent,
+                            cardBackgroundColor = MaterialTheme.colorScheme.surface,
                             resetKey = playerOpen to playerLyrics,
                             animateCommitExit = false,
+                            style = PredictiveBackStyle.VerticalSlide,
                             onProgress = { playerPredictiveProgress = it },
                             // The player's only back handler: leave Player Lyrics first, then slide down into miniplayer.
                             onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
@@ -920,6 +929,7 @@ internal fun ExpandedPlayer(
         onSetLyricsCentered = viewModel::setLyricsCentered,
         lyricsButtonsAutoHideSeconds = settings.lyricsButtonsAutoHideSeconds,
         translationLanguage = settings.translationLanguage,
+        alwaysRomanizeLyrics = settings.alwaysRomanizeLyrics,
         nowPlayingMiniLyricsEnabled = settings.nowPlayingMiniLyricsEnabled,
         canvas = canvas,
         canvasEnabled = settings.canvasEnabled,

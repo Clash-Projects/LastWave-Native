@@ -190,6 +190,13 @@ internal data class PersistedPlaybackSession(
     val shuffleOrder: List<Int> = emptyList(),
 )
 
+/** Which sleep timer is armed: a minute countdown, or the end of the playing track. */
+enum class SleepTimerMode {
+    OFF,
+    TIMED,
+    END_OF_TRACK,
+}
+
 @androidx.compose.runtime.Immutable
 data class MusicPlayerState(
     val connected: Boolean = true,
@@ -217,6 +224,7 @@ data class MusicPlayerState(
     /** True while [MusicPlayer.scheduleQualityUpgrade] has an active upgrade resolution job. */
     val isQualityUpgradePending: Boolean = false,
     val sleepTimerRemainingMs: Long? = null,
+    val sleepTimerMode: SleepTimerMode = SleepTimerMode.OFF,
     val error: String? = null,
     val isJamActive: Boolean = false,
     val deckBlendTelemetry: com.lastwave.app.playback.automix.api.DeckBlendTelemetry = com.lastwave.app.playback.automix.api.DeckBlendTelemetry.IDLE,
@@ -263,6 +271,9 @@ data class ListPlaybackState(
     val isPlaying: Boolean = false,
     val shuffleEnabled: Boolean = false,
 )
+
+internal val MusicPlayerState.hasActiveSleepTimer: Boolean
+    get() = sleepTimerMode != SleepTimerMode.OFF || sleepTimerRemainingMs != null
 
 /**
  * Copy without the fields the progress ticker rewrites every ~60ms. The

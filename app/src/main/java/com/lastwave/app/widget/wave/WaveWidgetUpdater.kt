@@ -3,6 +3,7 @@ package com.lastwave.app.widget.wave
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.os.PowerManager
 import android.util.Log
 import com.lastwave.app.data.repository.SongPlayStatsRepository
 import dagger.hilt.EntryPoint
@@ -37,7 +38,7 @@ object WaveWidgetUpdater {
     private const val ART_FILE_SUFFIX = ".jpg"
     private const val MAX_RAW_ART_SIDE = 384
     private const val RAW_ART_QUALITY = 90
-    private const val PROGRESS_TICK_MS = 12_000L
+    private const val PROGRESS_TICK_MS = 6_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val updateMutex = Mutex()
@@ -47,7 +48,8 @@ object WaveWidgetUpdater {
     private var tickerJob: Job? = null
 
     @Volatile
-    private var playbackServiceActive = false
+    internal var playbackServiceActive = false
+        private set
 
     /** Persist [state], optionally cache its raw art, and update placed Wave widgets. */
     suspend fun updateState(
@@ -88,6 +90,71 @@ object WaveWidgetUpdater {
             } catch (error: Exception) {
                 Log.w(TAG, "Wave widget state update failed", error)
             }
+        }
+    }
+
+    /**
+     * Applies [change] to the newest snapshot. Writing back one read before a slow call
+     * brought the previous song back when the track changed meanwhile.
+     */
+    internal suspend fun update(context: Context, change: (WaveWidgetState) -> WaveWidgetState) {
+        val appContext = context.applicationContext
+        withContext(Dispatchers.IO) {
+            try {
+                updateMutex.withLock {
+                    val previous = WaveWidgetState.read(appContext)
+                    val state = change(previous)
+                    if (state == previous) return@withLock
+                    WaveWidgetState.write(appContext, state)
+                    val targets = existingTargets(appContext)
+                    if (targets.isNotEmpty()) {
+                        updateTargets(appContext, targets, state, resolveArt(appContext, state, null, targets))
+                    }
+                    syncTicker(appContext, state, targets.isNotEmpty())
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                Log.w(TAG, "Wave widget change failed", error)
+            }
+        }
+    }
+
+    /** Sends the karaoke widgets the next stretch of the song; the launcher plays it by itself. */
+    internal suspend fun tickKaraoke(context: Context) = withContext(Dispatchers.Default) {
+        tick(context.applicationContext) { target, state ->
+            target.kind == WaveWidgetKind.LYRICS && WaveLyrics.lyricsShown(target.appWidgetId, state)
+        }
+    }
+
+    private suspend fun tickProgress(context: Context) {
+        val retryArt = WaveWidgetArt.takeRetry()
+        tick(context) { target, state ->
+            when (target.kind) {
+                // The library clock runs in the launcher, but only at normal speed.
+                WaveWidgetKind.LIBRARY -> state.speed != 1f || retryArt
+                // While lyrics show, the karaoke updates move the progress too.
+                WaveWidgetKind.LYRICS -> !WaveLyrics.lyricsShown(target.appWidgetId, state)
+                else -> true
+            }
+        }
+    }
+
+    /** Redraws the [wanted] widgets only: no history lookup and no state write. */
+    private suspend fun tick(context: Context, wanted: (Target, WaveWidgetState) -> Boolean) {
+        try {
+            updateMutex.withLock {
+                val state = WaveWidgetState.read(context)
+                if (!state.isPlaying) return@withLock
+                val targets = existingTargets(context).filter { wanted(it, state) }
+                if (targets.isNotEmpty()) {
+                    updateTargets(context, targets, state, resolveArt(context, state, null, targets))
+                }
+            }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            Log.w(TAG, "Wave widget progress failed", error)
         }
     }
 
@@ -160,7 +227,10 @@ object WaveWidgetUpdater {
 
     fun setPlaybackServiceActive(active: Boolean) {
         playbackServiceActive = active
-        if (!active) stopTicker()
+        if (!active) {
+            stopTicker()
+            WaveLyrics.song.value = null
+        }
     }
 
     fun stopTicker() {
@@ -176,7 +246,6 @@ object WaveWidgetUpdater {
         isLiked: Boolean,
         artworkUri: String? = playerState.current?.artworkUrl,
         bitmap: Bitmap? = null,
-        playlists: List<WavePlaylistShortcut> = WaveWidgetState.defaultShortcuts(),
     ) {
         // The caller runs on the main thread; building the state also triggers WaveWidgetState's
         // static initialiser (a Json instance), which stalled low-end phones for seconds.
@@ -185,7 +254,6 @@ object WaveWidgetUpdater {
                 playerState = playerState,
                 isLiked = isLiked,
                 artworkUri = artworkUri,
-                playlists = playlists,
             )
         }
         updateState(context = context, state = widgetState, bitmap = bitmap)
@@ -201,7 +269,6 @@ object WaveWidgetUpdater {
         val withHistory = incoming.withRecentHistory(previous)
         if (!incoming.hasTrack) {
             return WaveWidgetState(
-                playlists = incoming.playlists,
                 recentTracks = withHistory.recentTracks,
                 updatedAtEpochMs = incoming.updatedAtEpochMs.takeIf { it > 0L }
                     ?: System.currentTimeMillis(),
@@ -320,6 +387,7 @@ object WaveWidgetUpdater {
                 manager.getAppWidgetIds(component).map { appWidgetId -> Target(appWidgetId, kind) }
             }
             .distinctBy(Target::appWidgetId)
+            .also { targets -> WaveLyrics.placed.value = targets.any { it.kind == WaveWidgetKind.LYRICS } }
     }.onFailure { error ->
         Log.w(TAG, "Wave widget discovery failed", error)
     }.getOrDefault(emptyList())
@@ -332,10 +400,11 @@ object WaveWidgetUpdater {
         synchronized(tickerLock) {
             if (tickerJob?.isActive == true) return
             val appContext = context.applicationContext
+            val power = appContext.getSystemService(PowerManager::class.java)
             val job = scope.launch {
                 while (isActive) {
                     delay(PROGRESS_TICK_MS)
-                    refresh(appContext)
+                    if (power.isInteractive) tickProgress(appContext)
                 }
             }
             tickerJob = job

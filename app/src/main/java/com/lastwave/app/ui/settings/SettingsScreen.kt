@@ -1348,7 +1348,7 @@ fun SettingsScreen(
                         LoudnessMode.ALBUM -> textContext.getString(R.string.set_loud_row_album)
                         else -> textContext.getString(R.string.set_loud_row_off)
                     }
-                    SettingsGroup(rowCount = if (showUsbBuffer) 10 else 9) { index, position ->
+                    SettingsGroup(rowCount = if (showUsbBuffer) 11 else 10) { index, position ->
                         val row = if (!showUsbBuffer && index > 1) index + 1 else index
                         when (row) {
                             0 -> SettingsToggleCard(
@@ -1508,7 +1508,22 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.studio_clarity"),
                             )
-                            9 -> SettingsActionCard(
+                            9 -> SettingsToggleCard(
+                                icon = Icons.Rounded.SurroundSound,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_spatialisation),
+                                subtitle = if (misc.spatialisation) {
+                                    stringResource(R.string.settings_spatialisation_on)
+                                } else {
+                                    stringResource(R.string.settings_spatialisation_off)
+                                },
+                                checked = misc.spatialisation,
+                                onCheckedChange = viewModel::setSpatialisation,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.spatialisation"),
+                            )
+                            10 -> SettingsActionCard(
                                 icon = Icons.Rounded.Tune,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1755,7 +1770,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_lyrics_and_sync))
-                    SettingsGroup(rowCount = 8) { index, position ->
+                    SettingsGroup(rowCount = 9) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Lyrics,
@@ -1793,6 +1808,18 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.word_by_word_lyrics"),
                             )
                             3 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Tune,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = textContext.getString(R.string.set_lyrics_estimated_wbw),
+                                subtitle = textContext.getString(R.string.set_lyrics_estimated_wbw_sub),
+                                checked = misc.estimatedWordByWordLyrics,
+                                enabled = misc.wordByWordLyrics,
+                                onCheckedChange = viewModel::setEstimatedWordByWordLyrics,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.estimated_word_by_word_lyrics"),
+                            )
+                            4 -> SettingsToggleCard(
                                 icon = Icons.Rounded.FormatListBulleted,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1802,7 +1829,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLyricsCentered,
                                 position = position,
                             )
-                            4 -> SettingsToggleCard(
+                            5 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Lyrics,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1813,7 +1840,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.now_playing_mini_lyrics"),
                             )
-                            5 -> SettingsActionCard(
+                            6 -> SettingsActionCard(
                                 icon = Icons.Rounded.Timer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1831,7 +1858,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_offset"),
                             )
-                            6 -> SettingsActionCard(
+                            7 -> SettingsActionCard(
                                 icon = Icons.Rounded.Translate,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1844,6 +1871,21 @@ fun SettingsScreen(
                                 onClick = { showTranslationLanguageDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.translation_language"),
+                            )
+                            7 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Language,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.set_always_romanize_title),
+                                subtitle = if (misc.alwaysRomanizeLyrics) {
+                                    stringResource(R.string.set_always_romanize_on)
+                                } else {
+                                    stringResource(R.string.set_always_romanize_off)
+                                },
+                                checked = misc.alwaysRomanizeLyrics,
+                                onCheckedChange = viewModel::setAlwaysRomanizeLyrics,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.always_romanize_lyrics"),
                             )
                             else -> SettingsToggleCard(
                                 icon = Icons.Rounded.CloudUpload,

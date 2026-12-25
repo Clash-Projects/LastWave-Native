@@ -54,6 +54,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Waves
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.SurroundSound
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
@@ -572,6 +573,20 @@ object SettingsSearchIndex {
                     icon = SettingsServiceGlyphs.StudioClarity,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Output & Loudness",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.spatialisation",
+                    title = "Spatialisation",
+                    subtitle = "Music opens up around you while voices stay in front",
+                    keywords = listOf("spatial", "surround", "3d audio", "8d audio", "wide", "stereo", "headphones", "immersive"),
+                    icon = Icons.Rounded.SurroundSound,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
                     section = "Output & Loudness",
                     type = EntryType.TOGGLE,
@@ -1133,6 +1148,23 @@ object SettingsSearchIndex {
                     parentTab = SettingsTab.LYRICS,
                     section = "Lyrics",
                     type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "appearance.always_romanize_lyrics",
+                    title = "Always Romanize Lyrics",
+                    subtitle = "Automatically show romanized lyrics when available",
+                    keywords = listOf(
+                        "always romanize", "permanent romanization", "romanize lyrics",
+                        "romanization", "romaji", "pinyin", "transliteration", "lyrics"
+                    ),
+                    icon = Icons.Rounded.Language,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
+                    type = EntryType.TOGGLE,
                 )
             )
             add(

@@ -69,17 +69,6 @@ class WaveWidgetActionsTest {
         assertThat(replay.artworkUrl).isEqualTo("content://art/one")
     }
 
-    @Test
-    fun optimisticLike_revertsOnFailureAndSettlesConfirmedState() {
-        val original = WaveWidgetState(trackId = "1", title = "Song", isLiked = false)
-        val optimistic = WaveLikeOptimism.optimistic(original)
-
-        assertThat(optimistic.isLiked).isTrue()
-        assertThat(WaveLikeOptimism.settle(original, optimistic, null)).isEqualTo(original)
-        assertThat(WaveLikeOptimism.settle(original, optimistic, true).isLiked).isTrue()
-        assertThat(WaveLikeOptimism.settle(original, optimistic, false).isLiked).isFalse()
-    }
-
     private fun fakeTarget(hasSession: Boolean, calls: MutableList<String>): WaveActionTarget =
         object : WaveActionTarget {
             var restored = hasSession

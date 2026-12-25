@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -26,7 +25,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -61,6 +59,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.player.CompactPillSize
+import com.lastwave.app.ui.player.CompactRowBottomMargin
+import com.lastwave.app.ui.player.CompactRowStartMargin
+import com.lastwave.app.ui.player.LocalChromeCollapse
+import com.lastwave.app.ui.player.computeNavCollapseFrame
+import com.lastwave.app.ui.player.computeNavCollapseGeometry
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.frostedNavigationGlass
 import com.lastwave.app.ui.theme.navigationRailTint
@@ -89,9 +93,10 @@ internal fun LiquidNavigationBar(
     onScrubSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     style: LiquidNavigationStyle = LiquidNavigationStyle.Tabs,
+    collapseProgress: () -> Float = { 0f },
 ) {
     key(style) {
-        LiquidNavigationBarContent(liquidState, items, selectedIndex, onSelect, onScrubSelect, modifier, style)
+        LiquidNavigationBarContent(liquidState, items, selectedIndex, onSelect, onScrubSelect, modifier, style, collapseProgress)
     }
 }
 
@@ -104,6 +109,7 @@ private fun LiquidNavigationBarContent(
     onScrubSelect: (Int) -> Unit,
     modifier: Modifier,
     style: LiquidNavigationStyle,
+    collapseProgress: () -> Float,
 ) {
     if (items.isEmpty()) return
     val compact = style == LiquidNavigationStyle.Material3
@@ -186,19 +192,60 @@ private fun LiquidNavigationBarContent(
         BoxWithConstraints(
             Modifier.widthIn(max = railMaxWidth)
                 .fillMaxWidth().height(railHeight)
-                .testTag("liquid_navigation_bar")
-                .railShadow(),
+                .testTag("liquid_navigation_bar"),
         ) {
             val tabWidth = (maxWidth - 8.dp) / count
             val lensWidth = tabWidth
             val tabPx = with(density) { tabWidth.toPx() }
             val lensPx = with(density) { lensWidth.toPx() }
+            val chromeCollapse = LocalChromeCollapse.current
+            val barWidthPx = with(density) { maxWidth.toPx() }
+            val barHeightPx = with(density) { railHeight.toPx() }
+            val padPx = with(density) { 4.dp.toPx() }
+            val pillSizePx = with(density) { CompactPillSize.toPx() }
+            val barBottomMarginPx = with(density) { (if (compact) 12.dp else 8.dp).toPx() }
+            val targetStartMarginPx = with(density) { CompactRowStartMargin.toPx() }
+            val targetBottomMarginPx = with(density) { CompactRowBottomMargin.toPx() }
+            val currentCollapseProgress by rememberUpdatedState(collapseProgress)
+            val anchorOffsetHolder = remember { floatArrayOf(0f, 0f) }
+            val computeGeometry = {
+                val frame = computeNavCollapseFrame(currentCollapseProgress())
+                val visualAnchor = liquidNavigationVisualIndex(selected, count, isRtl)
+                val restIconX = padPx + (visualAnchor + 0.5f) * tabPx + anchorOffsetHolder[0]
+                val restIconY = barHeightPx * 0.5f + anchorOffsetHolder[1]
+                computeNavCollapseGeometry(
+                    frame = frame,
+                    barWidthPx = barWidthPx,
+                    barHeightPx = barHeightPx,
+                    safeWidthPx = chromeCollapse?.safeWidthPx ?: 0f,
+                    pillSizePx = pillSizePx,
+                    barBottomMarginPx = barBottomMarginPx,
+                    targetStartMarginPx = targetStartMarginPx,
+                    targetBottomMarginPx = targetBottomMarginPx,
+                    restIconCenterX = restIconX,
+                    restIconCenterY = restIconY,
+                    isLtr = !isRtl,
+                )
+            }
+            val glyphCollapse = remember(tabPx, barWidthPx, barHeightPx, isRtl, count) {
+                LiquidGlyphCollapse(
+                    progress = { currentCollapseProgress() },
+                    anchorIndex = { selected },
+                    iconTranslationX = { computeGeometry().iconTranslationX },
+                    iconTranslationY = { computeGeometry().iconTranslationY },
+                    onAnchorRestOffset = { dx, dy ->
+                        anchorOffsetHolder[0] = dx
+                        anchorOffsetHolder[1] = dy
+                    },
+                )
+            }
 
             // A -> B -> C is acyclic: page A, clear navigation plane B,
             // sibling lens C. The visible opaque rail covers B's original draw.
             // B has its own lower frost, so C is clearer than the outer rail.
             Box(
                 Modifier.matchParentSize().clearAndSetSemantics { }
+                    .graphicsLayer { alpha = computeNavCollapseFrame(currentCollapseProgress()).indicatorAlpha }
                     .clip(CircleShape)
                     .captureHeadroom(20.dp)
                     .liquefiable(railState)
@@ -221,7 +268,21 @@ private fun LiquidNavigationBarContent(
             }
             // A has an opaque theme background. This covers the clearer source copy
             // completely, including the antialiased edges of text and icons.
-            Box(Modifier.matchParentSize().background(surfaceColor, CircleShape).frostedNavigationGlass(pageState, CircleShape, railTint))
+            Box(
+                Modifier
+                    .layout { measurable, _ ->
+                        val geom = computeGeometry()
+                        val w = geom.capsuleWidthPx.roundToInt().coerceAtLeast(1)
+                        val h = geom.capsuleHeightPx.roundToInt().coerceAtLeast(1)
+                        val placeable = measurable.measure(Constraints.fixed(w, h))
+                        layout(barWidthPx.roundToInt(), barHeightPx.roundToInt()) {
+                            placeable.place(geom.capsuleLeftPx.roundToInt(), geom.capsuleTopPx.roundToInt())
+                        }
+                    }
+                    .railShadow()
+                    .background(surfaceColor, CircleShape)
+                    .frostedNavigationGlass(pageState, CircleShape, railTint),
+            )
             Box(
                 Modifier.fillMaxSize().padding(4.dp).selectableGroup()
                     .pointerInput(count, isRtl, lensPx, tabPx) {
@@ -284,6 +345,7 @@ private fun LiquidNavigationBarContent(
                     items, selectedIndex, captionIndex, compact,
                     neutralInk, if (pressed) neutralInk else ink,
                     captured = false, onSelect = { select(it) }, modifier = Modifier.fillMaxSize(),
+                    collapse = glyphCollapse,
                 )
                 Box(
                     Modifier.align(AbsoluteAlignment.TopLeft).absoluteOffset {
@@ -291,6 +353,7 @@ private fun LiquidNavigationBarContent(
                     }.width(lensWidth).fillMaxHeight().graphicsLayer {
                         val amount = liftState.value.coerceIn(0f, 1f)
                         val flow = ((currentPosition() - trailingPosition.value) * 2f).coerceIn(-1f, 1f)
+                        alpha = computeNavCollapseFrame(currentCollapseProgress()).indicatorAlpha
                         // Keep the clearer selection window visible at rest,
                         // as in the first build; never blend doubled glyphs.
                         // Uniform scaling preserves semicircular ends. At rest
@@ -320,32 +383,6 @@ private fun LiquidNavigationBarContent(
                 )
             }
         }
-    }
-}
-
-/** The collapsed bar: the same glass rail as a circle holding only the active tab's icon. */
-@Composable
-internal fun LiquidNavigationPill(
-    liquidState: LiquidState,
-    item: LiquidNavigationItem,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val isDark = LocalIsDarkTheme.current
-    Box(
-        modifier.railShadow()
-            .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .frostedNavigationGlass(liquidState, CircleShape, navigationRailTint(isDark))
-            .clip(CircleShape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            item.icon,
-            contentDescription = item.label,
-            tint = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(24.dp),
-        )
     }
 }
 

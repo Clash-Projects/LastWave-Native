@@ -52,7 +52,6 @@ import com.lastwave.app.playback.resolve.MetadataLog
 
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import com.lastwave.app.widget.WidgetUpdater
-import com.lastwave.app.widget.wave.WavePlaylistShortcut
 import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
@@ -94,30 +93,24 @@ internal fun MusicPlaybackService.isCarMode(): Boolean = carConnected ||
     (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK) ==
         android.content.res.Configuration.UI_MODE_TYPE_CAR
 
+/** The line being sung when the driver asked for lyrics, moved by the same offset as on the phone. */
+internal fun MusicPlaybackService.carLyric(state: MusicPlayerState): String? =
+    if (carLyricsOn && state.current?.mediaType == MediaType.SONG) {
+        // Not state.positionMs: with the phone's screen off that moves only once a second.
+        val position = if (state.isPlaying) musicPlayer.currentPositionMs() else state.positionMs
+        lyricLineAt(carLyricsLines, position + carLyricsOffsetMs + CAR_LYRIC_LEAD_MS)
+    } else null
+
 /** Loads the synced lines of [track] once; the car tick then shows the line being sung. */
-internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs: Long) {
+internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack) {
     val key = track.videoId ?: "${track.title}|${track.artist}"
     if (key == carLyricsKey) return
     carLyricsKey = key
     carLyricsLines = emptyList()
     carLyricsJob?.cancel()
     carLyricsJob = scope.launch {
-        val result = runCatching {
-            lyricsRepository.getLyrics(
-                title = track.title,
-                artist = track.artist,
-                album = track.album,
-                durationSeconds = (durationMs.takeIf { it > 0 } ?: track.durationMs)?.let { (it / 1000).toInt() },
-                wordByWord = false,
-                videoId = track.videoId,
-                localLrcPath = com.lastwave.app.data.generate.LocalAudioFormats
-                    .importedPathOrNull(track.playbackUrl)
-                    ?.let(com.lastwave.app.data.generate.LocalAudioFormats::lrcPathFor),
-            )
-        }.getOrNull() as? com.lastwave.app.data.lyrics.LyricsResult.Success
-        if (carLyricsKey == key) {
-            carLyricsLines = result?.takeIf { it.isSynced && !it.isInstrumental }?.lines.orEmpty()
-        }
+        val lines = fetchSyncedLines(track).orEmpty()
+        if (carLyricsKey == key) carLyricsLines = lines
     }
 }
 
@@ -196,13 +189,19 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
         }
     }
 
+internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack): String? =
+        fetchSyncedLines(track)?.let(OriginOsMusicCard::lrcOf)
+
     /**
-     * The track's synced lyrics as LRC, prepared like the lyrics screen's.
+     * The track's synced lyrics, prepared like the lyrics screen's.
      * Waits for the duration of the track first, as the lyrics screen does:
      * providers pick the version of the song by it, and without it some
      * return another cut (one with only half the song, for example).
      */
-internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack): String? {
+internal suspend fun MusicPlaybackService.fetchSyncedLines(
+    track: PlayableTrack,
+    wordByWord: Boolean = false,
+): List<com.lastwave.app.data.lyrics.LyricLine>? {
         val durationMs = withTimeoutOrNull(ORIGIN_OS_DURATION_WAIT_MS) {
             musicPlayer.state.first { state ->
                 state.current?.let(OriginOsMusicCard::trackKeyOf) == OriginOsMusicCard.trackKeyOf(track) &&
@@ -215,7 +214,7 @@ internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack)
                 artist = track.artist,
                 album = track.album,
                 durationSeconds = durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() },
-                wordByWord = false,
+                wordByWord = wordByWord,
                 videoId = track.videoId,
                 localLrcPath = com.lastwave.app.data.generate.LocalAudioFormats
                     .importedPathOrNull(track.playbackUrl)
@@ -223,10 +222,8 @@ internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack)
             )
         }.getOrNull() as? com.lastwave.app.data.lyrics.LyricsResult.Success ?: return null
         if (!result.isSynced || result.isInstrumental) return null
-        return OriginOsMusicCard.lrcOf(
-            com.lastwave.app.data.lyrics.LyricsRepository.normalizeLyricTiming(
-                com.lastwave.app.data.lyrics.LyricsSanitizer.sanitize(result.lines),
-            ),
+        return com.lastwave.app.data.lyrics.LyricsRepository.normalizeLyricTiming(
+            com.lastwave.app.data.lyrics.LyricsSanitizer.sanitize(result.lines),
         )
     }
 
@@ -301,6 +298,7 @@ internal fun MusicPlaybackService.publishCarBrowseState(state: MusicPlayerState)
         }
         if (signature == carBrowseQueueSignature) return
         carBrowseQueueSignature = signature
+        if (isAutoBrowsing) notifyChildrenChangedSafely(com.lastwave.app.playback.auto.AndroidAutoBrowseLibrary.RECENT_ID)
         notifyCarLibraryChanged(AndroidAutoMediaLibrary.QUEUE_ID)
         notifyChildrenChangedSafely(OriginOsMusicCard.LIST_CURRENT)
     }

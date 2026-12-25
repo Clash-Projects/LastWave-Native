@@ -518,6 +518,13 @@ class MusicPlayer @Inject constructor(
     private var tailPinnedKey: String? = null
     private var tailPinnedSinceMs = 0L
     private var sleepTimerDeadlineMs: Long? = null
+    private var sleepTimerEndOfTrack = false
+    /**
+     * Set when the end-of-track timer stopped playback, so the STATE_ENDED /
+     * tail watchdogs do not auto-advance or start a radio right after it.
+     * Cleared as soon as playback starts again.
+     */
+    internal var endOfTrackSleepPaused = false
     private var sleepTimerStep = 0
     @Volatile
     internal var crossfadeEnabled = false
@@ -1276,7 +1283,11 @@ class MusicPlayer @Inject constructor(
             // when ExoPlayer already moved on.
             if (playbackState == Player.STATE_ENDED) {
                 checkpointPodcastProgress(completed = true)
-                if (live.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
+                if (sleepTimerEndOfTrack) {
+                    onMain { stopForSleepTimerAtTrackEnd() }
+                } else if (endOfTrackSleepPaused) {
+                    // The end-of-track sleep timer already stopped here; stay quiet.
+                } else if (live.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) {
                     onMain {
                         runCatching {
                             reclaimUsbBeforePlay()
@@ -1299,6 +1310,15 @@ class MusicPlayer @Inject constructor(
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
+            // Repeat-one loops the same item without a media item transition;
+            // wrap-around is the end of the track for an end-of-track timer.
+            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION &&
+                oldPosition.mediaItemIndex == newPosition.mediaItemIndex &&
+                newPosition.positionMs < oldPosition.positionMs &&
+                sleepTimerEndOfTrack
+            ) {
+                onMain { stopForSleepTimerAtTrackEnd() }
+            }
             if (reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
                 PlaybackDiagnostics.event(
                     "Player",
@@ -1317,6 +1337,7 @@ class MusicPlayer @Inject constructor(
             musicHapticsController.onIsPlayingChanged(isPlaying)
             outgoingPlayer?.playWhenReady = isPlaying
             if (isPlaying) {
+                endOfTrackSleepPaused = false
                 onMain { releaseDeferredPreload() }
                 unavailableSkipJob?.cancel()
                 unavailableSkipJob = null
@@ -1348,6 +1369,16 @@ class MusicPlayer @Inject constructor(
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (isCasting || suppressingQueueEvents) return
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            ) {
+                // A natural advance (or crossfade handoff, or repeat-mode wrap)
+                // just moved to the next item. An end-of-track sleep timer stops
+                // here, with the next track selected at 0:00 and paused; the
+                // normal bookkeeping below still runs so the UI shows the right
+                // item.
+                stopForSleepTimerAtTrackEnd()
+            }
             val targetPlayer = player
             // In-place quality swap replaces the playing item with the same
             // song at the same position from a better source. It reports as
@@ -2011,6 +2042,7 @@ class MusicPlayer @Inject constructor(
                     // playing. applyDacRoutingFor lets only the live deck claim it.
                     internalDirect = internalDirectOutput,
                     loudness = LoudnessStage(loudnessPrefs.settings, loudnessAlbumKey),
+                    spatialisation = { spatialisationPref },
                 ).also { createdSink ->
                     createdSink.setUsbVolumeMode(
                         forceSoftware = exclusiveUsbOutput.isForceSoftwareVolume(),
@@ -2462,13 +2494,13 @@ class MusicPlayer @Inject constructor(
                     } else if (isCasting) {
                         val remaining = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())
                         if (remaining != null && remaining <= 0) {
-                            sleepTimerDeadlineMs = null
-                            sleepTimerStep = 0
+                            clearSleepTimerFields()
                             pause()
                         }
                         _state.update {
                             it.copy(
-                                sleepTimerRemainingMs = remaining?.coerceAtLeast(0),
+                                sleepTimerMode = currentSleepTimerMode(),
+                                sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())?.coerceAtLeast(0),
                                 positionMs = if (it.isDesktopSync) desktop.livePositionMs() else it.positionMs,
                             )
                         }
@@ -2476,8 +2508,7 @@ class MusicPlayer @Inject constructor(
                     } else if (_state.value.current != null && playerDelegate.isInitialized()) {
                         val remaining = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())
                         if (remaining != null && remaining <= 0) {
-                            sleepTimerDeadlineMs = null
-                            sleepTimerStep = 0
+                            clearSleepTimerFields()
                             pause()
                         }
                         if (outgoingPlayer != null) {
@@ -2485,13 +2516,18 @@ class MusicPlayer @Inject constructor(
                             cadenceMs = 50L
                         }
                         if (!isCurrentMediaMatch(player, _state.value.current) && !player.isPlaying) {
-                            _state.update { it.copy(sleepTimerRemainingMs = remaining?.coerceAtLeast(0)) }
+                            _state.update {
+                                it.copy(
+                                    sleepTimerMode = currentSleepTimerMode(),
+                                    sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())?.coerceAtLeast(0),
+                                )
+                            }
                             cadenceMs = 60L
                         } else {
                             val dur = effectiveDuration(player.duration, player, _state.value.durationMs)
                             val pos = _state.value.positionMs
                             val buf = player.bufferedPosition.coerceAtLeast(0)
-                            val sleepRemaining = remaining?.coerceAtLeast(0)
+                            val sleepRemaining = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())?.coerceAtLeast(0)
                             maybeAdaptQualityForBuffer(player, pos, buf)
 
                             val upcomingIdx = player.nextMediaItemIndex
@@ -2511,6 +2547,7 @@ class MusicPlayer @Inject constructor(
                             val repeatOne = player.repeatMode == Player.REPEAT_MODE_ONE ||
                                 _state.value.repeatMode == Player.REPEAT_MODE_ONE
                             val transitionActive = !bitPerfectEnabled &&
+                                _state.value.sleepTimerMode != SleepTimerMode.END_OF_TRACK &&
                                 (crossfadeEnabled || autoMixCoordinator.get().isEnabled)
                             if (transitionActive && !repeatOne && upcomingIdx != C.INDEX_UNSET &&
                                 upcomingIdx != player.currentMediaItemIndex && nextItem != null
@@ -2546,19 +2583,23 @@ class MusicPlayer @Inject constructor(
                             // Only the decoded stream length may time a mix:
                             // catalog metadata can describe another edit of the
                             // song and opened the blend halfway through it.
-                            autoMixCoordinator.get().onTick(
-                                com.lastwave.app.playback.automix.engine.DualDeckTransportCoordinator.Tick(
-                                    primary = player,
-                                    // A quality hot-swap is playing this same song on the standby.
-                                    standby = currentStandby().takeUnless { hotSwapActive },
-                                    current = _state.value.current,
-                                    currentItem = player.currentMediaItem,
-                                    next = nextTrk,
-                                    nextItem = nextItem,
-                                    positionMs = runCatching { player.currentPosition }.getOrDefault(pos).coerceAtLeast(0L),
-                                    durationMs = player.duration.takeIf { it > 0L } ?: 0L,
-                                ),
-                            )
+                            // An end-of-track sleep timer must stop after this song: never start a
+                            // blend into the next one while it is armed.
+                            if (_state.value.sleepTimerMode != SleepTimerMode.END_OF_TRACK) {
+                                autoMixCoordinator.get().onTick(
+                                    com.lastwave.app.playback.automix.engine.DualDeckTransportCoordinator.Tick(
+                                        primary = player,
+                                        // A quality hot-swap is playing this same song on the standby.
+                                        standby = currentStandby().takeUnless { hotSwapActive },
+                                        current = _state.value.current,
+                                        currentItem = player.currentMediaItem,
+                                        next = nextTrk,
+                                        nextItem = nextItem,
+                                        positionMs = runCatching { player.currentPosition }.getOrDefault(pos).coerceAtLeast(0L),
+                                        durationMs = player.duration.takeIf { it > 0L } ?: 0L,
+                                    ),
+                                )
+                            }
                             if (updateCrossfade(pos)) {
                                 cadenceMs = 60L
                             } else {
@@ -2712,6 +2753,7 @@ class MusicPlayer @Inject constructor(
                                         positionMs = pos,
                                         bufferedPositionMs = buf,
                                         durationMs = dur,
+                                        sleepTimerMode = currentSleepTimerMode(),
                                         sleepTimerRemainingMs = sleepRemaining,
                                     )
                                 }
@@ -3702,6 +3744,7 @@ class MusicPlayer @Inject constructor(
     private fun resumeFrom(heldPositionMs: Long?) = onMain {
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         cancelPauseFade()
+        endOfTrackSleepPaused = false
         onTransportAction()
         focusPauseAwaitingRecovery = false
         exclusiveUsbOutput.setPaused(false)
@@ -4729,17 +4772,66 @@ class MusicPlayer @Inject constructor(
         setPlaybackParameters(1f, 1f)
     }
     fun cycleSleepTimer() = onMain {
-        setSleepTimerMinutes(SLEEP_TIMER_MINUTES[(sleepTimerStep + 1) % SLEEP_TIMER_MINUTES.size])
+        when {
+            sleepTimerEndOfTrack -> setSleepTimerMinutes(0)
+            sleepTimerDeadlineMs == null -> setSleepTimerMinutes(SleepTimer.MINUTES[1])
+            sleepTimerStep >= SleepTimer.MINUTES.lastIndex -> setSleepTimerEndOfTrack()
+            else -> setSleepTimerMinutes(SleepTimer.MINUTES[sleepTimerStep + 1])
+        }
     }
 
     fun setSleepTimerMinutes(minutes: Int) = onMain {
         if (minutes < 0) return@onMain
-        sleepTimerStep = SLEEP_TIMER_MINUTES.indexOf(minutes).coerceAtLeast(0)
+        sleepTimerStep = SleepTimer.MINUTES.indexOf(minutes).coerceAtLeast(0)
+        sleepTimerEndOfTrack = false
         sleepTimerDeadlineMs = minutes.takeIf { it > 0 }
             ?.let { SystemClock.elapsedRealtime() + it * 60_000L }
         _state.update {
-            it.copy(sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime()))
+            it.copy(
+                sleepTimerMode = currentSleepTimerMode(),
+                sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime()),
+            )
         }
+    }
+
+    /** Stops playback when the currently playing track finishes. */
+    fun setSleepTimerEndOfTrack() = onMain {
+        sleepTimerDeadlineMs = null
+        sleepTimerEndOfTrack = true
+        sleepTimerStep = SleepTimer.MINUTES.lastIndex
+        _state.update {
+            it.copy(sleepTimerMode = SleepTimerMode.END_OF_TRACK, sleepTimerRemainingMs = null)
+        }
+    }
+
+    private fun currentSleepTimerMode(): SleepTimerMode = when {
+        sleepTimerEndOfTrack -> SleepTimerMode.END_OF_TRACK
+        sleepTimerDeadlineMs != null -> SleepTimerMode.TIMED
+        else -> SleepTimerMode.OFF
+    }
+
+    private fun clearSleepTimerFields() {
+        sleepTimerDeadlineMs = null
+        sleepTimerEndOfTrack = false
+        sleepTimerStep = 0
+    }
+
+    /**
+     * One-shot stop for the end-of-track sleep timer: clears the timer and
+     * pauses at the track boundary. Returns false when the timer is not armed
+     * so callers can fall through to their normal advance.
+     */
+    @MainThread
+    internal fun stopForSleepTimerAtTrackEnd(): Boolean {
+        if (!sleepTimerEndOfTrack) return false
+        clearSleepTimerFields()
+        endOfTrackSleepPaused = true
+        _state.update {
+            it.copy(sleepTimerMode = SleepTimerMode.OFF, sleepTimerRemainingMs = null)
+        }
+        cancelCrossfade()
+        pauseTransport(animate = false)
+        return true
     }
     fun clearUpcoming() = onMain {
         clearManualQueueState()
@@ -4785,8 +4877,8 @@ class MusicPlayer @Inject constructor(
         disableRadioQueue()
         if (clearSession) clearManualQueueState() else { queuedNextIds.clear(); deferredNextAdds.clear() }
         unavailableSkipJob?.cancel()
-        sleepTimerDeadlineMs = null
-        sleepTimerStep = 0
+        clearSleepTimerFields()
+        endOfTrackSleepPaused = false
         // Save the podcast resume position before the queue is torn down.
         checkpointPodcastProgress()
         abandonMediaAudioFocus()
@@ -5963,6 +6055,8 @@ class MusicPlayer @Inject constructor(
     @MainThread
     private fun handleNaturalTrackEnd() {
         if (isCasting) return
+        if (endOfTrackSleepPaused) return
+        if (stopForSleepTimerAtTrackEnd()) return
         if (!playerDelegate.isInitialized()) return
         if (player.mediaItemCount == 0) return
         // An explicit user action or error-recovery path already owns the
@@ -10100,6 +10194,7 @@ class MusicPlayer @Inject constructor(
             playingQualityTier = previous.playingQualityTier.takeIf {
                 sameTrack && hasExplicitPrevious
             } ?: streamForCurrent?.let(::streamQualityTier) ?: previous.playingQualityTier.takeIf { sameTrack },
+            sleepTimerMode = currentSleepTimerMode(),
             sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())?.coerceAtLeast(0),
             error = if (isPlayingState) null else previous.error,
         )
@@ -10328,7 +10423,6 @@ class MusicPlayer @Inject constructor(
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED,
             PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
         )
-        val SLEEP_TIMER_MINUTES = intArrayOf(0, 15, 30, 60)
     }
 }
 

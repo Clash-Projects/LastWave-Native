@@ -4,7 +4,9 @@
     android:initialLayout="@layout/widget_wave_glass"
     android:minWidth="110dp"
     android:minHeight="110dp"
-    android:resizeMode="none"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:resizeMode="horizontal|vertical"
     android:previewImage="@drawable/wave_widget_preview_glass"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

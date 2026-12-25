@@ -197,6 +197,7 @@ internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
         abandonMediaAudioFocus()
         val snapshot = withDeferredNextAdded(_state.value)
         pendingRestoredSession = null
+        endOfTrackSleepPaused = false
         cancelPendingPlaybackResolution()
         queueEnrichmentJob?.cancel()
         discoverQueueLoadJob?.cancel()
@@ -280,6 +281,7 @@ internal fun MusicPlayer.onCastVolumeChanged(volume: Float) = onMain {
     }
 
 internal fun MusicPlayer.castTrackEnded() {
+        if (stopForSleepTimerAtTrackEnd()) return
         if (_state.value.repeatMode == Player.REPEAT_MODE_ONE) {
             castPlayback?.load(_state.value.copy(positionMs = 0))
         } else {

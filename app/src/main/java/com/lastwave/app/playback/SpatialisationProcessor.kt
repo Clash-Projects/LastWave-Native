@@ -24,115 +24,101 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tanh
 
 /**
- * Moves stereo music in a slow circle around the listener. What both
- * channels share reaches each ear with its own level, delay and dullness, plus a faint reflection from
- * the other side; their stereo difference turns with it. Bass stays put, so the beat keeps its weight.
+ * Opens stereo music up around the listener. Voices and bass stay in front at their own level; the
+ * instruments get wider, and a soft diffuse space slowly travels around them. Nothing swings from ear
+ * to ear and no single echo stands out, which is what tires the ears.
  *
- * Only 16-bit stereo is changed. Switched off, samples pass through untouched.
+ * Switched off, samples pass through untouched. Audio thread only.
  */
-internal class SpatialisationProcessor(private val enabled: () -> Boolean) : BaseAudioProcessor() {
-    /** What both channels share (voices, mostly), then how they differ. */
-    private val delays = Array(2) { FloatArray(RING) }
-    private val bass = FloatArray(2)
-    private val shadow = FloatArray(2)
-    private var write = 0
+internal class SpatialField {
+    var left = 0f
+        private set
+    var right = 0f
+        private set
+
+    private var rate = 0
     private var amount = 0f
+    private var fade = 0f
     private var turnSin = 0.0
     private var turnCos = 1.0
+    private var stepSin = 0.0
+    private var stepCos = 1.0
+    private var bassPole = 0f
+    private var airPole = 0f
+    private var bassLeft = 0f
+    private var bassRight = 0f
+    private var airMiddle = 0f
+    private var airSide = 0f
+    private var spaceLeft: Space? = null
+    private var spaceRight: Space? = null
 
-    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
-        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount == 2 &&
-            inputAudioFormat.sampleRate <= MAX_RATE
-        ) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
-
-    override fun queueInput(inputBuffer: ByteBuffer) {
-        val frames = inputBuffer.remaining() / 4
-        if (frames == 0) return
-        val output = replaceOutputBuffer(frames * 4)
-        val on = enabled()
-        if (!on && amount == 0f) {
-            output.put(inputBuffer).flip()
-            return
+    /** Call before every block of [next]; false means the block must stay as it is. */
+    fun begin(on: Boolean, sampleRate: Int): Boolean {
+        if (sampleRate !in 1..MAX_RATE || (!on && amount == 0f)) return false
+        if (sampleRate != rate) {
+            rate = sampleRate
+            stepSin = sin(2 * PI / (rate * TURN_SECONDS))
+            stepCos = cos(2 * PI / (rate * TURN_SECONDS))
+            bassPole = pole(BASS_HZ)
+            airPole = pole(AIR_HZ)
+            clear()
+            // Different times on each side, so the two never add up to one audible echo.
+            spaceLeft = Space(rate, 7.3f, 2.9f, 5.3f, 8.9f, 13.1f)
+            spaceRight = Space(rate, 8.9f, 3.7f, 6.1f, 7.7f, 14.9f)
         }
-        val rate = inputAudioFormat.sampleRate
-        val fade = (if (on) 1f else -1f) / (rate * FADE_SECONDS)
-        val stepSin = sin(2 * PI / (rate * TURN_SECONDS))
-        val stepCos = cos(2 * PI / (rate * TURN_SECONDS))
-        val bassPole = pole(BASS_HZ, rate)
-        val shadowPole = pole(SHADOW_HZ, rate)
-        val earDelay = EAR_SECONDS * rate
-        val echoDelay = (ECHO_SECONDS * rate).toInt()
-        repeat(frames) {
-            val left = inputBuffer.getShort() / 32768f
-            val right = inputBuffer.getShort() / 32768f
-            amount = (amount + fade).coerceIn(0f, 1f)
-            val nextSin = turnSin * stepCos + turnCos * stepSin
-            turnCos = turnCos * stepCos - turnSin * stepSin
-            turnSin = nextSin
-            bass[0] += bassPole * (left - bass[0])
-            bass[1] += bassPole * (right - bass[1])
-            val highLeft = left - bass[0]
-            val highRight = right - bass[1]
-            delays[0][write] = (highLeft + highRight) * 0.5f
-            delays[1][write] = (highLeft - highRight) * 0.5f
-
-            val side = turnSin.toFloat()
-            val front = turnCos.toFloat()
-            val behind = (1f - front) * 0.5f * BEHIND_DULLNESS
-            val echo = delays[0][(write - echoDelay) and MASK] * ECHO_GAIN
-            // The stereo difference narrows at the sides and swaps ears behind, as a real circling pair would.
-            val width = delays[1][(write - (earDelay * 0.5f).roundToInt()) and MASK] * front * STAY_GAIN
-            val outLeft = bass[0] * STAY_GAIN + ear(0, -side, behind, earDelay, shadowPole) + width + echo * (1f + side) * 0.5f
-            val outRight = bass[1] * STAY_GAIN + ear(1, side, behind, earDelay, shadowPole) - width + echo * (1f - side) * 0.5f
-            write = (write + 1) and MASK
-            output.putShort(pcm(left + (soften(outLeft) - left) * amount))
-            output.putShort(pcm(right + (soften(outRight) - right) * amount))
-        }
+        fade = (if (on) 1f else -1f) / (rate * FADE_SECONDS)
         // Rounding would slowly change the size of the circle.
         val radius = hypot(turnSin, turnCos)
         turnSin /= radius
         turnCos /= radius
-        if (amount == 0f) clear()
-        output.flip()
+        return true
     }
 
-    /** The circling sound at one ear; [towards] is 1 when it plays straight into that ear and -1 on the far side. */
-    private fun ear(index: Int, towards: Float, behind: Float, earDelay: Float, pole: Float): Float {
-        val line = delays[0]
-        val delay = earDelay * (1f - towards) * 0.5f
-        val whole = delay.toInt()
-        val part = delay - whole
-        val near = line[(write - whole) and MASK]
-        val heard = near + (line[(write - whole - 1) and MASK] - near) * part
-        shadow[index] += pole * (heard - shadow[index])
-        val dull = min(1f, max(0f, -towards) * FAR_DULLNESS + behind)
-        return (heard + (shadow[index] - heard) * dull) * sqrt((1f + EAR_LEVEL * towards) * 0.5f) * SOURCE_GAIN
+    /** Takes one pair of samples (full scale is 1) and leaves the result in [left] and [right]. */
+    fun next(inLeft: Float, inRight: Float) {
+        amount = (amount + fade).coerceIn(0f, 1f)
+        val nextSin = turnSin * stepCos + turnCos * stepSin
+        turnCos = turnCos * stepCos - turnSin * stepSin
+        turnSin = nextSin
+        val turn = turnSin.toFloat()
+
+        bassLeft += bassPole * (inLeft - bassLeft)
+        bassRight += bassPole * (inRight - bassRight)
+        val middle = (inLeft - bassLeft + inRight - bassRight) * 0.5f
+        val side = (inLeft - bassLeft - inRight + bassRight) * 0.5f
+        airMiddle += airPole * (middle * MIDDLE_TO_SPACE - airMiddle)
+        airSide += airPole * (side * SIDE_TO_SPACE - airSide)
+        val aroundLeft = spaceLeft!!.next(airMiddle + airSide) * sqrt(1f + TRAVEL * turn)
+        val aroundRight = spaceRight!!.next(airMiddle - airSide) * sqrt(1f - TRAVEL * turn)
+
+        // Only what differs between the channels moves; a voice in the middle must not.
+        val outLeft = (bassLeft + middle + side * WIDTH * (1f + SWAY * turn) + aroundLeft) * GAIN
+        val outRight = (bassRight + middle - side * WIDTH * (1f - SWAY * turn) + aroundRight) * GAIN
+        left = inLeft + (soften(outLeft) - inLeft) * amount
+        right = inRight + (soften(outRight) - inRight) * amount
     }
 
-    override fun onFlush() = clear()
-
-    override fun onReset() = clear()
-
-    private fun clear() {
-        delays.forEach { it.fill(0f) }
-        bass.fill(0f)
-        shadow.fill(0f)
+    fun clear() {
+        bassLeft = 0f
+        bassRight = 0f
+        airMiddle = 0f
+        airSide = 0f
+        spaceLeft?.clear()
+        spaceRight?.clear()
     }
 
-    private fun pole(hz: Float, rate: Int) = (1.0 - exp(-2.0 * PI * hz / rate)).toFloat()
+    private fun pole(hz: Float) = (1.0 - exp(-2.0 * PI * hz / rate)).toFloat()
 
     /** Rounds off peaks above [KNEE] instead of cutting them, which would crackle. */
     private fun soften(value: Float): Float {
@@ -142,24 +128,90 @@ internal class SpatialisationProcessor(private val enabled: () -> Boolean) : Bas
         return if (value < 0f) -rounded else rounded
     }
 
-    private fun pcm(value: Float): Short = (value * 32768f).toInt().coerceIn(-32768, 32767).toShort()
+    /** One wait, then all-pass stages: they smear a sound over time without changing its tone. */
+    private class Space(rate: Int, vararg millis: Float) {
+        private val lines = Array(millis.size) { FloatArray((millis[it] * rate / 1000f).toInt().coerceAtLeast(1)) }
+        private val at = IntArray(millis.size)
+
+        fun next(input: Float): Float {
+            var value = input
+            for (i in lines.indices) {
+                val line = lines[i]
+                val index = at[i]
+                val old = line[index]
+                val stored = if (i == 0) value else value + SMEAR * old
+                line[index] = stored
+                value = if (i == 0) old else old - SMEAR * stored
+                at[i] = if (index + 1 == line.size) 0 else index + 1
+            }
+            return value
+        }
+
+        fun clear() = lines.forEach { it.fill(0f) }
+    }
 
     private companion object {
-        const val RING = 8192
-        const val MASK = RING - 1
         const val MAX_RATE = 192_000
-        const val TURN_SECONDS = 12.0
+        const val TURN_SECONDS = 16.0
         const val FADE_SECONDS = 0.4f
-        const val EAR_SECONDS = 0.00065f
-        const val ECHO_SECONDS = 0.019f
-        const val BASS_HZ = 140f
-        const val SHADOW_HZ = 1_800f
-        const val EAR_LEVEL = 0.9f
-        const val FAR_DULLNESS = 0.7f
-        const val BEHIND_DULLNESS = 0.35f
-        const val ECHO_GAIN = 0.16f
-        const val SOURCE_GAIN = 1.1f
-        const val STAY_GAIN = 0.78f
+        const val BASS_HZ = 160f
+        const val AIR_HZ = 6_500f
+        const val MIDDLE_TO_SPACE = 0.15f
+        const val SIDE_TO_SPACE = 0.9f
+        const val SMEAR = 0.55f
+        const val WIDTH = 1.4f
+        const val TRAVEL = 0.8f
+        const val SWAY = 0.3f
+        const val GAIN = 0.92f
         const val KNEE = 0.8f
     }
+}
+
+/** [SpatialField] for Media3's own sink, which Android TV plays through. Only 16-bit stereo is changed. */
+internal class SpatialisationProcessor(private val enabled: () -> Boolean) : BaseAudioProcessor() {
+    private val field = SpatialField()
+
+    override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat =
+        if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount == 2) {
+            inputAudioFormat
+        } else {
+            AudioProcessor.AudioFormat.NOT_SET
+        }
+
+    override fun queueInput(inputBuffer: ByteBuffer) {
+        val frames = inputBuffer.remaining() / 4
+        if (frames == 0) return
+        val output = replaceOutputBuffer(frames * 4)
+        if (field.begin(enabled(), inputAudioFormat.sampleRate)) {
+            repeat(frames) {
+                field.next(inputBuffer.getShort() / 32768f, inputBuffer.getShort() / 32768f)
+                output.putShort(pcm(field.left)).putShort(pcm(field.right))
+            }
+        } else {
+            output.put(inputBuffer)
+        }
+        output.flip()
+    }
+
+    override fun onFlush() = field.clear()
+
+    override fun onReset() = field.clear()
+
+    private fun pcm(value: Float): Short = (value * 32768f).toInt().coerceIn(-32768, 32767).toShort()
+}
+
+/** [SpatialField] on the phone's own Float32 output, changed in place. Only stereo is changed. */
+internal class SpatialStage(private val enabled: () -> Boolean) {
+    private val field = SpatialField()
+
+    fun process(output: ByteBuffer, channelCount: Int, sampleRate: Int) {
+        if (channelCount != 2 || !field.begin(enabled(), sampleRate)) return
+        val samples = output.duplicate().order(ByteOrder.nativeOrder()).asFloatBuffer()
+        for (i in 0 until samples.remaining() - 1 step 2) {
+            field.next(samples.get(i), samples.get(i + 1))
+            samples.put(i, field.left).put(i + 1, field.right)
+        }
+    }
+
+    fun flush() = field.clear()
 }

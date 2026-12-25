@@ -23,11 +23,13 @@ import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.lastwave.app.ui.common.LocalPredictiveBackActive
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.ui.theme.SystemBarIconAppearance
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
@@ -394,6 +396,8 @@ internal fun FullPlayer(
     lyricsButtonsAutoHideSeconds: Int = 5,
     /** Language the lyric translate button targets; blank = app language. */
     translationLanguage: String = "",
+    /** When true, synced lyrics automatically show romanization when available. */
+    alwaysRomanizeLyrics: Boolean = false,
     nowPlayingMiniLyricsEnabled: Boolean = false,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
     canvasEnabled: Boolean = true,
@@ -545,6 +549,7 @@ internal fun FullPlayer(
         lyricsState = lyricsState,
         translationLanguage = translationLanguage,
         lyricsFontScale = lyricsFontScale,
+        alwaysRomanizeLyrics = alwaysRomanizeLyrics,
     )
     var lyricsFullscreen by remember(currentTab) { mutableStateOf(false) }
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
@@ -1004,7 +1009,12 @@ internal fun FullPlayer(
                 }
             },
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        var heroRootCoords by remember { mutableStateOf<androidx.compose.ui.layout.LayoutCoordinates?>(null) }
+        BoxWithConstraints(
+            Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { heroRootCoords = it },
+        ) {
             val bgWidth = constraints.maxWidth.toFloat()
             val bgHeight = constraints.maxHeight.toFloat()
             val bgMaxDimension = maxOf(bgWidth, bgHeight, 1f)
@@ -1667,26 +1677,21 @@ internal fun FullPlayer(
                     Box(Modifier.padding(bottom = if (tab == FullPlayerTab.QUEUE) 0.dp else tabBottomInset)) {
                     when (tab) {
                         FullPlayerTab.LYRICS -> {
-                            PredictiveBackScreen(
-                                enabled = isOpen && currentTab == FullPlayerTab.LYRICS,
-                                backgroundColor = Color.Transparent,
-                                resetKey = currentTab to lyricsFullscreen,
-                                onBack = {
-                                    if (lyricsFullscreen) {
-                                        lyricsFullscreen = false
-                                    } else {
-                                        onTabChange(FullPlayerTab.NOW_PLAYING)
-                                    }
-                                },
+                            BackHandler(enabled = isOpen && currentTab == FullPlayerTab.LYRICS) {
+                                if (lyricsFullscreen) {
+                                    lyricsFullscreen = false
+                                } else {
+                                    onTabChange(FullPlayerTab.NOW_PLAYING)
+                                }
+                            }
+                            // Landscape: lyrics beside the same art pane as Now Playing, fullscreen too.
+                            // Tablet fullscreen lyrics span a wide screen; side-staged rows
+                            // read as ragged, so they are always centred there.
+                            val tabletFullscreen = isTablet && lyricsFullscreen
+                            CompositionLocalProvider(
+                                LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
                             ) {
-                                // Landscape: lyrics beside the same art pane as Now Playing, fullscreen too.
-                                // Tablet fullscreen lyrics span a wide screen; side-staged rows
-                                // read as ragged, so they are always centred there.
-                                val tabletFullscreen = isTablet && lyricsFullscreen
-                                CompositionLocalProvider(
-                                    LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
-                                ) {
-                                Row(Modifier.fillMaxSize()) {
+                            Row(Modifier.fillMaxSize()) {
                                 if (isTabletLandscape) {
                                     LandscapeArtworkPane(
                                         track = track,
@@ -1725,6 +1730,7 @@ internal fun FullPlayer(
                                     controlsVisibleState = lyricsControlsVisible,
                                     onControlsVisibleChange = { lyricsControlsVisible = it },
                                     translationLanguage = translationLanguage,
+                                    alwaysRomanizeLyrics = alwaysRomanizeLyrics,
                                     onRetry = onRetryLyrics,
                                     onSelectLyricsProvider = onSelectLyricsProvider,
                                     onTryAnotherLyricsSource = onTryAnotherLyricsSource,
@@ -1755,7 +1761,6 @@ internal fun FullPlayer(
                                             .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
                                     },
                                 )
-                                }
                                 }
                             }
                         }
@@ -1884,6 +1889,18 @@ internal fun FullPlayer(
                                         label = "videoBias",
                                     )
 
+                                    val predictiveBackActive = LocalPredictiveBackActive.current
+                                    val latestPredictiveBackActive by rememberUpdatedState(predictiveBackActive)
+                                    val artworkView = LocalView.current
+                                    val artworkRootLeftPx = remember { FloatArray(1) }
+                                    val edgeBackExclusionPx = with(LocalDensity.current) { 36.dp.toPx() }
+                                    LaunchedEffect(predictiveBackActive) {
+                                        if (predictiveBackActive) {
+                                            isArtworkDragging = false
+                                            artworkDragX = 0f
+                                        }
+                                    }
+
                                     SupportPromptArtwork(
                                         modifier = Modifier.fillMaxWidth().weight(1f),
                                         accent = ambientColor,
@@ -1894,11 +1911,19 @@ internal fun FullPlayer(
                                             .playerLikeArtwork()
                                             .onGloballyPositioned { coordinates ->
                                                 val rootPos = coordinates.positionInRoot()
-                                                val bottom = rootPos.y + coordinates.size.height
-                                                if (bottom > 0f && bottom != heroBottomPx) {
-                                                    heroBottomPx = bottom
+                                                artworkRootLeftPx[0] = rootPos.x
+                                                // Measure in FullPlayer's own local coordinate space so parent
+                                                // predictive-back scale/translation never shifts or stretches hero artwork.
+                                                if (!latestPredictiveBackActive) {
+                                                    val localY = heroRootCoords?.takeIf { it.isAttached }
+                                                        ?.localPositionOf(coordinates, Offset.Zero)?.y
+                                                        ?: return@onGloballyPositioned
+                                                    val bottom = localY + coordinates.size.height
+                                                    if (bottom > 0f && bottom != heroBottomPx) {
+                                                        heroBottomPx = bottom
+                                                    }
+                                                    if (localY != heroTopPx) heroTopPx = localY
                                                 }
-                                                if (rootPos.y != heroTopPx) heroTopPx = rootPos.y
                                             }
                                             .pointerInput(track.videoId, track.title, isVideoActive, isFullBleedVideo, playerLyricsActive) {
                                                 // Lyric rows own taps in Player Lyrics: a double tap
@@ -1906,16 +1931,24 @@ internal fun FullPlayer(
                                                 if (isVideoActive || isFullBleedVideo || playerLyricsActive) return@pointerInput
                                                 awaitEachGesture {
                                                     val down = awaitFirstDown(requireUnconsumed = false)
+                                                    val downRootX = artworkRootLeftPx[0] + down.position.x
+                                                    val windowWidth = artworkView.width.toFloat()
+                                                    val nearSystemEdge = windowWidth > 0f &&
+                                                        (downRootX < edgeBackExclusionPx || downRootX > windowWidth - edgeBackExclusionPx)
+                                                    if (nearSystemEdge || latestPredictiveBackActive) return@awaitEachGesture
                                                     var isDrag = false
+                                                    var releasedNormally = false
                                                     val touchSlop = viewConfiguration.touchSlop
                                                     val initialX = down.position.x
                                                     val initialY = down.position.y
 
+                                                    try {
                                                     while (true) {
                                                         val event = awaitPointerEvent()
                                                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
 
                                                         if (!change.pressed) {
+                                                            releasedNormally = true
                                                             if (isDrag) {
                                                                 isArtworkDragging = false
                                                                 when {
@@ -1977,7 +2010,7 @@ internal fun FullPlayer(
                                                             break
                                                         }
 
-                                                        if (change.isConsumed) {
+                                                        if (change.isConsumed || latestPredictiveBackActive) {
                                                             isArtworkDragging = false
                                                             artworkDragX = 0f
                                                             lastLikeTapTimestamp = 0L
@@ -2000,6 +2033,12 @@ internal fun FullPlayer(
                                                         } else {
                                                             change.consume()
                                                             artworkDragX = dx
+                                                        }
+                                                    }
+                                                    } finally {
+                                                        if (!releasedNormally) {
+                                                            isArtworkDragging = false
+                                                            artworkDragX = 0f
                                                         }
                                                     }
                                                 }

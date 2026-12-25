@@ -9,6 +9,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -42,6 +44,7 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -166,7 +169,23 @@ internal fun TvTextField(
     }
 }
 
-/** A number changed in place with left and right. Up and down leave it. A range through zero fills from its zero. */
+/** A bar moved by a tap or a sideways drag. [onSlide] gets the finger's place, 0 at the start and 1 at the end; [onDone] its lifting. */
+@Composable
+internal fun Modifier.tvTouchSlide(onDone: () -> Unit, onSlide: (Float) -> Unit): Modifier {
+    val slide by rememberUpdatedState(onSlide)
+    val done by rememberUpdatedState(onDone)
+    return pointerInput(Unit) {
+        detectTapGestures { slide((it.x / size.width).coerceIn(0f, 1f)); done() }
+    }.pointerInput(Unit) {
+        detectHorizontalDragGestures(onDragEnd = { done() }, onDragCancel = { done() }) { change, _ ->
+            change.consume()
+            slide((change.position.x / size.width).coerceIn(0f, 1f))
+        }
+    }
+}
+
+/** A number changed in place with left and right, or by a finger, whose lifting calls [onDone].
+ *  Up and down leave it. A range through zero fills from its zero. */
 @Composable
 internal fun TvSliderRow(
     title: String,
@@ -175,6 +194,7 @@ internal fun TvSliderRow(
     step: Float,
     label: String,
     modifier: Modifier = Modifier,
+    onDone: () -> Unit = {},
     onChange: (Float) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
@@ -205,7 +225,10 @@ internal fun TvSliderRow(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Text(title, Modifier.weight(0.45f), style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Box(Modifier.weight(0.55f).height(6.dp).drawBehind {
+        Box(Modifier.weight(0.55f).tvTouchSlide(onDone) {
+            val next = tvSliderTouched(it, range, step)
+            if (next != value) onChange(next)
+        }.padding(vertical = 19.dp).height(6.dp).drawBehind {
             val round = CornerRadius(size.height / 2)
             drawRoundRect(colors.outlineVariant, cornerRadius = round)
             drawRoundRect(
@@ -225,6 +248,10 @@ internal fun tvSliderAt(value: Float, range: ClosedFloatingPointRange<Float>): F
 /** The next value on the slider's steps, inside its [range]. */
 internal fun tvSliderStep(value: Float, change: Float, range: ClosedFloatingPointRange<Float>): Float =
     (Math.round((value + change) / change) * change + 0f).coerceIn(range)
+
+/** The slider's step nearest to a finger [at] this part of it. */
+internal fun tvSliderTouched(at: Float, range: ClosedFloatingPointRange<Float>, step: Float): Float =
+    (Math.round((range.start + at * (range.endInclusive - range.start)) / step) * step).coerceIn(range)
 
 internal enum class TvLoadingShape { ROWS, SHELVES, CARDS, DETAIL, LINE }
 

@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">লাস্টওয়েভ প্লেয়ার</string>
     <string name="widget_description">আর্টওয়ার্ক, ট্র্যাক বিবরণ এবং প্রতিটি মিডিয়া অ্যাপের জন্য প্লেব্যাক নিয়ন্ত্রণ</string>
-    <string name="widget_obsidian_name">লাস্টওয়েভ অবসিডিয়ান গ্লাস</string>
-    <string name="widget_obsidian_description">স্বচ্ছ গভীরতা এবং ক্রিস্টাল রিম সহ ফ্রস্টেড অবসিডিয়ান গ্লাস প্লেয়ার</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">লাস্টওয়েভ স্ট্রিপ · 3×1–4×1</string>
     <string name="wave_widget_strip_description">লাইক, আগের, প্লে, নেক্সট এবং শাফেল সহ ফুল-কভার প্লেয়ার; 3×1 এবং 4×1 এর মধ্যে আকার পরিবর্তন করুন</string>

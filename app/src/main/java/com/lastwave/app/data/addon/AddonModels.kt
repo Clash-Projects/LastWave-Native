@@ -116,6 +116,9 @@ data class AddonTrack(
     @SerialName("quality") val quality: String = "",
     @SerialName("audio_quality") val audioQualitySnake: String = "",
     @SerialName("atmos") val atmos: Boolean = false,
+    @SerialName("explicit") val explicit: Boolean? = null,
+    @SerialName("isExplicit") val isExplicit: Boolean? = null,
+    @SerialName("contentRating") val contentRating: String? = null,
     @SerialName("audioMode") val audioMode: String? = null,
     @SerialName("audioModes") val audioModes: List<String> = emptyList(),
     @SerialName("artworkURL") val artworkURL: String? = null,
@@ -148,6 +151,14 @@ data class AddonTrack(
 ) {
     val directStreamUrl: String?
         get() = streamURL?.takeIf { it.isNotBlank() } ?: streamUrlCamel?.takeIf { it.isNotBlank() }
+
+    /** Explicit/clean rating when the addon provides it. */
+    val explicitFlag: Boolean?
+        get() = explicit ?: isExplicit ?: when (contentRating?.trim()?.lowercase()) {
+            "explicit" -> true
+            "clean" -> false
+            else -> null
+        }
 
     val bitDepth: Int?
         get() = extractBitDepthFromElement(rawMetadata)

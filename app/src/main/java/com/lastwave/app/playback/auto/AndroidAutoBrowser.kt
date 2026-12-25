@@ -3,7 +3,7 @@ package com.lastwave.app.playback.auto
 import android.os.Bundle
 import android.support.v4.media.MediaBrowserCompat
 import androidx.media.MediaBrowserServiceCompat
-import kotlinx.coroutines.CancellationException
+import androidx.media.utils.MediaConstants
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -19,7 +19,13 @@ internal class AndroidAutoBrowser(
 ) {
     var active = false
         private set
-    private val requests = linkedMapOf<String, Job>()
+    private val requests = linkedMapOf<String, Request>()
+
+    /** Everyone waiting for one list, and the work that fills it. */
+    private class Request(
+        val waiting: List<MediaBrowserServiceCompat.Result<List<MediaBrowserCompat.MediaItem>>>,
+        val job: Job,
+    )
 
     fun activate() {
         if (active) return
@@ -34,34 +40,41 @@ internal class AndroidAutoBrowser(
     ) {
         activate()
         result.detach()
-        requests.remove(key)?.cancel()
-        if (requests.size >= MAX_REQUESTS) requests.remove(requests.keys.first())?.cancel()
-        val job = scope.launch(start = CoroutineStart.LAZY) {
-            var items = emptyList<MediaBrowserCompat.MediaItem>()
-            try {
-                items = withTimeoutOrNull(REQUEST_TIMEOUT_MS) { block() }.orEmpty()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                currentCoroutineContext().ensureActive()
-                android.util.Log.w("AndroidAuto", "Browser request failed", error)
-            } finally {
-                val job = currentCoroutineContext()[Job]
-                // A superseded request completes empty rather than publishing stale results.
-                runCatching { result.sendResult(items) }
-                if (requests[key] === job) requests.remove(key)
+        // Asked again while still loading: the newer request answers both. An empty answer to the
+        // older one would show the driver an empty folder.
+        val older = requests.remove(key)
+        older?.job?.cancel()
+        val waiting = older?.waiting.orEmpty() + result
+        if (requests.size >= MAX_REQUESTS) {
+            requests.remove(requests.keys.first())?.let { oldest ->
+                oldest.job.cancel()
+                oldest.waiting.forEach { runCatching { it.sendResult(emptyList()) } }
             }
         }
-        requests[key] = job
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val items: List<MediaBrowserCompat.MediaItem> = try {
+                withTimeoutOrNull(REQUEST_TIMEOUT_MS) { block() }.orEmpty()
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                android.util.Log.w("AndroidAuto", "Browse request failed", error)
+                emptyList()
+            }
+            // Cancelled meanwhile: whoever cancelled it has taken over the answer.
+            currentCoroutineContext().ensureActive()
+            requests.remove(key)
+            waiting.forEach { runCatching { it.sendResult(items) } }
+        }
+        requests[key] = Request(waiting, job)
         job.start()
     }
 
+    /** The car closed the list. It gets no answer: opened again at once, it would show that answer. */
     fun unsubscribe(prefix: String) {
-        requests.keys.filter { it.startsWith(prefix) }.forEach { requests.remove(it)?.cancel() }
+        requests.keys.filter { it.startsWith(prefix) }.forEach { requests.remove(it)?.job?.cancel() }
     }
 
     fun disconnect() {
-        requests.values.toList().forEach { it.cancel() }
+        requests.values.toList().forEach { it.job.cancel() }
         requests.clear()
         if (!active) return
         active = false
@@ -71,7 +84,8 @@ internal class AndroidAutoBrowser(
     companion object {
         const val CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
         private const val MAX_REQUESTS = 16
-        private const val REQUEST_TIMEOUT_MS = 5_000L
+        /** A long online list on a weak car connection needs more than a few seconds. */
+        private const val REQUEST_TIMEOUT_MS = 15_000L
 
         fun isCarRoot(packageName: String, hints: Bundle?): Boolean =
             packageName in setOf(
@@ -79,7 +93,17 @@ internal class AndroidAutoBrowser(
                 "com.google.android.carprojection",
                 "com.google.android.apps.auto.repl",
                 "com.google.android.googlequicksearchbox",
-            ) || hints?.getBoolean(CONTENT_STYLE_SUPPORTED, false) == true || recent(hints)
+                "com.android.car.media",
+                "com.android.car.carlauncher",
+            ) || hints?.containsKey(MediaConstants.BROWSER_ROOT_HINTS_KEY_ROOT_CHILDREN_LIMIT) == true ||
+                hints?.getBoolean(CONTENT_STYLE_SUPPORTED, false) == true || recent(hints)
+
+        fun rootLimit(hints: Bundle?): Int =
+            hints?.getInt(MediaConstants.BROWSER_ROOT_HINTS_KEY_ROOT_CHILDREN_LIMIT, AutoBrowseContract.ROOT_LIMIT)
+                ?.takeIf { it > 0 } ?: AutoBrowseContract.ROOT_LIMIT
+
+        fun rowActionLimit(hints: Bundle?): Int =
+            hints?.getInt(MediaConstants.BROWSER_ROOT_HINTS_KEY_CUSTOM_BROWSER_ACTION_LIMIT, 0)?.coerceAtLeast(0) ?: 0
 
         fun recent(hints: Bundle?): Boolean =
             hints?.getBoolean(MediaBrowserServiceCompat.BrowserRoot.EXTRA_RECENT, false) == true ||

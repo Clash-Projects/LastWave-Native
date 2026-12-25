@@ -6,6 +6,7 @@ import androidx.activity.OnBackPressedDispatcherOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +45,14 @@ import kotlinx.coroutines.launch
  */
 val LocalPredictiveBackProgressSink = compositionLocalOf<((Float) -> Unit)?> { null }
 val LocalPredictiveBackCommitSink = compositionLocalOf<((Boolean) -> Unit)?> { null }
+val LocalPredictiveBackActive = compositionLocalOf { false }
+
+enum class PredictiveBackStyle {
+    /** Default Material 3 card scale + shift away from the swiped edge. */
+    CardShift,
+    /** Full-width sheet slides straight down with rounded top corners. */
+    VerticalSlide,
+}
 
 internal data class PredictiveBackTransform(
     val scale: Float,
@@ -51,6 +60,33 @@ internal data class PredictiveBackTransform(
     val translationY: Float,
     val cornerRadius: Dp,
 )
+
+/**
+ * Computes vertical slide-down predictive back parameters matching a modal player sheet:
+ * stays full-width (`scale = 1f`, `translationX = 0f`), rounds top corners smoothly to 28dp,
+ * and translates straight down to reveal the screen behind the top edge.
+ */
+internal fun computeVerticalSlidePredictiveBackTransform(
+    progress: Float,
+    heightPx: Float,
+): PredictiveBackTransform {
+    val p = progress.coerceIn(0f, 1f)
+    if (p <= 0f) {
+        return PredictiveBackTransform(
+            scale = 1f,
+            translationX = 0f,
+            translationY = 0f,
+            cornerRadius = 0.dp,
+        )
+    }
+    val cornerFraction = (p * 3f).coerceIn(0f, 1f)
+    return PredictiveBackTransform(
+        scale = 1f,
+        translationX = 0f,
+        translationY = 0.28f * heightPx.coerceAtLeast(1f) * p,
+        cornerRadius = lerp(0.dp, 28.dp, cornerFraction),
+    )
+}
 
 /**
  * Computes Predictive Back container transform parameters:
@@ -104,6 +140,7 @@ fun PredictiveBackScreen(
     cardBackgroundColor: Color = Color.Unspecified,
     resetKey: Any? = Unit,
     animateCommitExit: Boolean = true,
+    style: PredictiveBackStyle = PredictiveBackStyle.CardShift,
     onProgress: ((Float) -> Unit)? = null,
     onPredictiveCommit: (() -> Unit)? = null,
     content: @Composable () -> Unit,
@@ -113,6 +150,7 @@ fun PredictiveBackScreen(
     val gestureScope = rememberCoroutineScope()
     var resetJob by remember { mutableStateOf<Job?>(null) }
     var committing by remember { mutableStateOf(false) }
+    var predictiveBackActive by remember { mutableStateOf(false) }
 
     var edge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
     var touchYFraction by remember { mutableFloatStateOf(0.5f) }
@@ -135,12 +173,14 @@ fun PredictiveBackScreen(
         if (!committing && (!enabled || progress.value > 0f || commitExit.value > 0f)) {
             progress.snapTo(0f)
             commitExit.snapTo(0f)
+            predictiveBackActive = false
             notifyProgress(0f)
         }
     }
 
     DisposableEffect(Unit) {
         onDispose {
+            predictiveBackActive = false
             notifyProgress(0f)
         }
     }
@@ -149,12 +189,16 @@ fun PredictiveBackScreen(
         resetJob?.cancelAndJoin()
         resetJob = null
         committing = false
+        predictiveBackActive = false
         commitExit.snapTo(0f)
         var committed = false
         var hadDragProgress = false
         try {
             backEvents.collect { event ->
-                if (event.progress > 0f) hadDragProgress = true
+                if (event.progress > 0f) {
+                    hadDragProgress = true
+                    predictiveBackActive = true
+                }
                 edge = event.swipeEdge
                 touchYFraction = (event.touchY / containerHeightPx.coerceAtLeast(1f)).coerceIn(0f, 1f)
                 progress.snapTo(event.progress)
@@ -178,6 +222,28 @@ fun PredictiveBackScreen(
                     withFrameNanos { }
                     progress.snapTo(0f)
                     commitExit.snapTo(0f)
+                    predictiveBackActive = false
+                    notifyProgress(0f)
+                    committing = false
+                }
+            } else if (!animateCommitExit && hadDragProgress) {
+                // Relax the predictive card transform smoothly alongside the host's own
+                // collapse motion (e.g. PlayerHost's miniplayer morph) instead of snapping to 1.0x.
+                committing = true
+                latestOnBack()
+                resetJob = gestureScope.launch {
+                    progress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.94f,
+                            stiffness = 340f,
+                            visibilityThreshold = 0.002f,
+                        ),
+                    ) {
+                        notifyProgress(value)
+                    }
+                    commitExit.snapTo(0f)
+                    predictiveBackActive = false
                     notifyProgress(0f)
                     committing = false
                 }
@@ -185,6 +251,7 @@ fun PredictiveBackScreen(
                 latestOnBack()
                 progress.snapTo(0f)
                 commitExit.snapTo(0f)
+                predictiveBackActive = false
                 notifyProgress(0f)
                 committing = false
             }
@@ -194,8 +261,11 @@ fun PredictiveBackScreen(
                     progress.animateTo(0f, ExpressiveMotion.spatialSlow()) {
                         notifyProgress(value)
                     }
+                    predictiveBackActive = false
                     notifyProgress(0f)
                 }
+            } else if (!committed) {
+                predictiveBackActive = false
             }
         }
     }
@@ -214,7 +284,11 @@ fun PredictiveBackScreen(
                         val p = progress.value
                         val exit = commitExit.value
                         val ramp = (p * 4f).coerceIn(0f, 1f)
-                        alpha = if (p > 0f) ramp * 0.22f * (1f - p) * (1f - exit) else 0f
+                        alpha = when {
+                            p <= 0f -> 0f
+                            style == PredictiveBackStyle.VerticalSlide -> ramp * 0.14f * (1f - 0.5f * p) * (1f - exit)
+                            else -> ramp * 0.22f * (1f - p) * (1f - exit)
+                        }
                     }
                     .background(Color.Black),
             )
@@ -231,25 +305,47 @@ fun PredictiveBackScreen(
                     val p = progress.value
                     val exit = commitExit.value
                     if (p > 0f || exit > 0f) {
-                        val transform = computePredictiveBackTransform(
-                            progress = p,
-                            swipeEdge = edge,
-                            touchYFraction = touchYFraction,
-                            widthPx = size.width,
-                            heightPx = size.height,
-                            edgeMarginPx = 8.dp.toPx(),
-                        )
-                        val swipeDir = if (edge == BackEventCompat.EDGE_RIGHT) -1f else 1f
-                        val targetExitX = swipeDir * size.width * 1.05f
-                        scaleX = transform.scale
-                        scaleY = transform.scale
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                        translationX = transform.translationX + (targetExitX - transform.translationX) * exit
-                        translationY = transform.translationY * (1f - exit)
-                        alpha = 1f
-                        shape = RoundedCornerShape(transform.cornerRadius.coerceAtLeast(28.dp * exit))
-                        clip = true
-                        shadowElevation = 24f
+                        if (style == PredictiveBackStyle.VerticalSlide) {
+                            val transform = computeVerticalSlidePredictiveBackTransform(
+                                progress = p,
+                                heightPx = size.height,
+                            )
+                            val targetExitY = size.height * 1.05f
+                            scaleX = 1f
+                            scaleY = 1f
+                            translationX = 0f
+                            translationY = transform.translationY + (targetExitY - transform.translationY) * exit
+                            alpha = 1f
+                            val topRadius = transform.cornerRadius.coerceAtLeast(28.dp * exit)
+                            shape = RoundedCornerShape(
+                                topStart = topRadius,
+                                topEnd = topRadius,
+                                bottomStart = 0.dp,
+                                bottomEnd = 0.dp,
+                            )
+                            clip = true
+                            shadowElevation = 24f
+                        } else {
+                            val transform = computePredictiveBackTransform(
+                                progress = p,
+                                swipeEdge = edge,
+                                touchYFraction = touchYFraction,
+                                widthPx = size.width,
+                                heightPx = size.height,
+                                edgeMarginPx = 8.dp.toPx(),
+                            )
+                            val swipeDir = if (edge == BackEventCompat.EDGE_RIGHT) -1f else 1f
+                            val targetExitX = swipeDir * size.width * 1.05f
+                            scaleX = transform.scale
+                            scaleY = transform.scale
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                            translationX = transform.translationX + (targetExitX - transform.translationX) * exit
+                            translationY = transform.translationY * (1f - exit)
+                            alpha = 1f
+                            shape = RoundedCornerShape(transform.cornerRadius.coerceAtLeast(28.dp * exit))
+                            clip = true
+                            shadowElevation = 24f
+                        }
                     } else {
                         scaleX = 1f
                         scaleY = 1f
@@ -265,6 +361,7 @@ fun PredictiveBackScreen(
             CompositionLocalProvider(
                 LocalPredictiveBackProgressSink provides null,
                 LocalPredictiveBackCommitSink provides null,
+                LocalPredictiveBackActive provides predictiveBackActive,
             ) {
                 content()
             }

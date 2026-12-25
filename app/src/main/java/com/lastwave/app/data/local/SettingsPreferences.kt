@@ -241,7 +241,7 @@ data class MiscSettings(
     val downloadQuality: Int = 27,
     /** Optional studio-clarity curve. On by default; Bit-Perfect disables it. */
     val isStudioMasterClarityEnabled: Boolean = true,
-    /** Android TV only: music circles around the listener. */
+    /** Music opens up around the listener. Never on together with Bit-Perfect. */
     val spatialisation: Boolean = false,
     /** Clarity output preset index (0 Reference, 1 Speaker, 2 Headphone, 3 DAC). */
     val clarityPreset: Int = 0,
@@ -268,6 +268,11 @@ data class MiscSettings(
     /** When true (default), shows AutoEQ and Parametric EQ card in Now Playing audio controls sheet. */
     val showAutoEqInVolumePanel: Boolean = true,
     val wordByWordLyrics: Boolean = true,
+    /** When on, line-synced lyrics get estimated per-word timing so they still
+     *  render a karaoke wipe. Estimation happens only in the UI layer and is
+     *  never uploaded or saved as real word-synced data. Default on restores
+     *  the v5.4.0 behaviour for line-synced sources. */
+    val estimatedWordByWordLyrics: Boolean = true,
     /** Share found ISRCs and synced lyrics with the LastWave lyrics catalogue. */
     val contributeLyrics: Boolean = true,
     /** Preferred lyrics source (Settings -> Experimental -> Lyrics Provider).
@@ -321,6 +326,8 @@ data class MiscSettings(
      *  translation service expects ("fr", "ja", "zh-TW"…). Blank = follow the
      *  app language. */
     val translationLanguage: String = "",
+    /** When true, synced lyrics automatically show romanization when available. */
+    val alwaysRomanizeLyrics: Boolean = false,
     /** When true (default), downloads fetch and save synced lyrics (.lrc companion files and embedded tags). */
     val downloadLyrics: Boolean = true,
     /** When true, automatically downloads played songs that are in Liked Songs. */
@@ -566,6 +573,7 @@ class SettingsPreferences @Inject constructor(
         val BIT_PERFECT_ENABLED = booleanPreferencesKey("lw_bit_perfect_enabled")
         val DSD_OUTPUT_MODE = stringPreferencesKey("lw_dsd_output_mode")
         val WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_word_by_word_lyrics")
+        val ESTIMATED_WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_estimated_word_by_word_lyrics")
         val CONTRIBUTE_LYRICS = booleanPreferencesKey("lw_contribute_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
         val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
@@ -590,6 +598,7 @@ class SettingsPreferences @Inject constructor(
         val KEEP_LYRICS_SCREEN_AWAKE = booleanPreferencesKey("lw_keep_lyrics_screen_awake")
         val LYRICS_BUTTONS_AUTO_HIDE_SECONDS = intPreferencesKey("lw_lyrics_buttons_auto_hide_seconds")
         val TRANSLATION_LANGUAGE = stringPreferencesKey("lw_translation_language")
+        val ALWAYS_ROMANIZE_LYRICS = booleanPreferencesKey("lw_always_romanize_lyrics")
         val DOWNLOAD_LYRICS = booleanPreferencesKey("lw_download_lyrics")
         val AUTO_SAVE_LIKED_ON_PLAY = booleanPreferencesKey("lw_auto_save_liked_on_play")
         val AUTO_SAVE_LIKED_QUALITY = intPreferencesKey("lw_auto_save_liked_quality")
@@ -718,6 +727,7 @@ class SettingsPreferences @Inject constructor(
                 isBitPerfectEnabled = p.readSafely(Keys.BIT_PERFECT_ENABLED) ?: false,
                 dsdOutputMode = DsdOutputMode.fromId(p.readSafely(Keys.DSD_OUTPUT_MODE)),
                 wordByWordLyrics = p.readSafely(Keys.WORD_BY_WORD_LYRICS) ?: true,
+                estimatedWordByWordLyrics = p.readSafely(Keys.ESTIMATED_WORD_BY_WORD_LYRICS) ?: true,
                 contributeLyrics = p.readSafely(Keys.CONTRIBUTE_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
                 recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
@@ -750,6 +760,7 @@ class SettingsPreferences @Inject constructor(
                 lyricsButtonsAutoHideSeconds =
                     sanitizeLyricsButtonsAutoHideSeconds(p.readSafely(Keys.LYRICS_BUTTONS_AUTO_HIDE_SECONDS)),
                 translationLanguage = p.readSafely(Keys.TRANSLATION_LANGUAGE)?.trim().orEmpty(),
+                alwaysRomanizeLyrics = p.readSafely(Keys.ALWAYS_ROMANIZE_LYRICS) ?: false,
                 downloadLyrics = p.readSafely(Keys.DOWNLOAD_LYRICS) ?: true,
                 autoSaveLikedOnPlay = p.readSafely(Keys.AUTO_SAVE_LIKED_ON_PLAY) ?: false,
                 autoSaveLikedQuality = p.readSafely(Keys.AUTO_SAVE_LIKED_QUALITY)
@@ -1149,7 +1160,10 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setSpatialisation(enabled: Boolean) {
-        dataStore.edit { it[Keys.SPATIALISATION] = enabled }
+        dataStore.edit {
+            it[Keys.SPATIALISATION] = enabled
+            if (enabled) it[Keys.BIT_PERFECT_ENABLED] = false
+        }
     }
 
     suspend fun setSystemEffectsMode(enabled: Boolean) {
@@ -1197,7 +1211,10 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setBitPerfectEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.BIT_PERFECT_ENABLED] = enabled }
+        dataStore.edit {
+            it[Keys.BIT_PERFECT_ENABLED] = enabled
+            if (enabled) it[Keys.SPATIALISATION] = false
+        }
     }
 
     suspend fun setDsdOutputMode(mode: DsdOutputMode) {
@@ -1206,6 +1223,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setWordByWordLyrics(enabled: Boolean) {
         dataStore.edit { it[Keys.WORD_BY_WORD_LYRICS] = enabled }
+    }
+
+    suspend fun setEstimatedWordByWordLyrics(enabled: Boolean) {
+        dataStore.edit { it[Keys.ESTIMATED_WORD_BY_WORD_LYRICS] = enabled }
     }
 
     suspend fun setContributeLyrics(enabled: Boolean) {
@@ -1369,6 +1390,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setTranslationLanguage(language: String) {
         dataStore.edit { it[Keys.TRANSLATION_LANGUAGE] = language.trim() }
+    }
+
+    suspend fun setAlwaysRomanizeLyrics(enabled: Boolean) {
+        dataStore.edit { it[Keys.ALWAYS_ROMANIZE_LYRICS] = enabled }
     }
 
     suspend fun setDownloadLyrics(enabled: Boolean) {
