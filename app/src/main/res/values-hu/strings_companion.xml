@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Írja be az asztalon látható teljes párosítási kódot.</string>
     <string name="companion_expired_code">Ez a kód érvénytelen vagy lejárt. Hozzon létre egy újat az asztalon.</string>
     <string name="companion_pairing_revoked">Az asztal visszavonta ezt a párosítást. Hozzon létre egy új párosítási kódot az újracsatlakozáshoz.</string>
-    <string name="companion_desktop_unreachable">Nem sikerült elérni az LastWave Desktopot. Győződjön meg arról, hogy nyitva van, és mindkét eszköz ugyanazon a hálózaton van.</string>
     <string name="companion_certificate_changed">Az asztali identitás nem egyezik a párosítással. Ellenőrizze a címet, és párosítsa újra a saját asztaláról.</string>
     <string name="companion_selection_changed">Ez a kijelölés megváltozott az asztalon. Próbálja újra a frissített sorból vagy keressen.</string>
     <string name="companion_up_next">Legközelebb</string>
