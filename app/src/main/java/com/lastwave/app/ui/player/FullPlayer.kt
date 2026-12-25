@@ -2306,6 +2306,20 @@ internal fun FullPlayer(
                                         ),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
+                                    if (!playerLyricsActive && !isVideoActive) {
+                                        BestPartButton(
+                                            track = track,
+                                            lyricsState = lyricsState,
+                                            progressState = progressState,
+                                            lyricsOffsetMs = lyricsOffsetMs,
+                                            onSeek = player::seekTo,
+                                            // Floats over the artwork's lower edge, so nothing moves when it comes and goes.
+                                            modifier = Modifier.layout { measurable, constraints ->
+                                                val pill = measurable.measure(constraints.copy(minHeight = 0))
+                                                layout(pill.width, 0) { pill.placeRelative(0, -pill.height) }
+                                            },
+                                        )
+                                    }
                                     NowPlayingMiniLyrics(
                                         enabled = showMiniLyricsSlot,
                                         trackKey = lyricsTrackKey(track),

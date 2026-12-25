@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.distinctPlaylistSongs
 import com.lastwave.app.data.music.YouTubeMusicTrack
@@ -90,11 +91,12 @@ class FeedPlaylistDetailViewModel @Inject constructor(
             val isSpotifyLiked = playlistId == "sp_liked" || playlistId == "spotify:liked"
             val liked = playlistId == "yt_liked"
             val recent = playlistId == "yt_recent"
+            val shelf = feedRepository.shelfFor(playlistId)
             val title = when {
                 isSpotifyLiked -> "Liked Songs"
                 liked -> "Liked on YouTube"
                 recent -> "Recently played"
-                else -> "Playlist"
+                else -> shelf?.title?.ifBlank { null } ?: "Playlist"
             }
             val author = when {
                 isSpotify -> "Spotify"
@@ -217,6 +219,10 @@ class FeedPlaylistDetailViewModel @Inject constructor(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
+                // The songs Home already showed for this playlist beat an empty error page.
+                if (_uiState.value !is FeedPlaylistDetailUiState.Success) {
+                    showTracks(shelf?.items.orEmpty().mapNotNull { (it as? HomeShelfItem.Track)?.track })
+                }
                 val state = _uiState.value as? FeedPlaylistDetailUiState.Success
                 val message = error.message ?: "Couldn't finish loading. Tap Retry."
                 _uiState.value = state?.copy(isLoadingMore = false, loadError = message)
