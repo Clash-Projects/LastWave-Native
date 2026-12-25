@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Введіть весь код парування, показаний на вашому робочому столі.</string>
     <string name="companion_expired_code">Цей код недійсний або застарілий. Створіть новий на вашому робочому столі.</string>
     <string name="companion_pairing_revoked">Робочий стіл відкликав цей настільний комп\'ютер. Створіть новий код для підключення ще раз.</string>
-    <string name="companion_desktop_unreachable">Не вдалося підключитися до LastWave Desktop. Переконайтеся, що пристрій відкритий і обидва є в одній мережі.</string>
     <string name="companion_certificate_changed">Ідентичність робочого столу не збігається з паруванням. Перевірте адресу та пару знову зі свого власного робочого столу.</string>
     <string name="companion_selection_changed">Цей вибір змінено на комп\'ютері. Повторіть спробу з оновленої черги або пошуку.</string>
     <string name="companion_up_next">До наступного</string>
