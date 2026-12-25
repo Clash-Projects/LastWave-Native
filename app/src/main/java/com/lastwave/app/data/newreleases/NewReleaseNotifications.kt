@@ -183,7 +183,7 @@ class NewReleaseNotificationWorker(context: Context, parameters: WorkerParameter
             val preferences = applicationContext.getSharedPreferences(NewReleaseNotifications.PREFS, Context.MODE_PRIVATE)
             val audience = releaseNotificationAudience(connection, api.getEffectiveHlGl())
             val previousIds = if (preferences.getString("audience", null) == audience) {
-                preferences.getString("seen_ids", null)?.let { encoded ->
+                preferences.getString(SEEN_RELEASES, null)?.let { encoded ->
                     runCatching {
                         val ids = JSONArray(encoded)
                         List(ids.length()) { ids.getString(it) }
@@ -194,7 +194,8 @@ class NewReleaseNotificationWorker(context: Context, parameters: WorkerParameter
             NewReleaseNotifications.show(applicationContext, snapshot.unseen)
             val saved = preferences.edit()
                 .putString("audience", audience)
-                .putString("seen_ids", JSONArray(snapshot.seenIds).toString())
+                .remove("seen_ids")
+                .putString(SEEN_RELEASES, JSONArray(snapshot.seenIds).toString())
                 .commit()
             if (saved) Result.success() else retryOrWait()
         } catch (error: Exception) {
@@ -205,4 +206,9 @@ class NewReleaseNotificationWorker(context: Context, parameters: WorkerParameter
     }
 
     private fun retryOrWait(): Result = if (runAttemptCount < 3) Result.retry() else Result.success()
+
+    private companion object {
+        // Not the old "seen_ids": those lists held no albums, so every album on the shelf would be announced at once.
+        const val SEEN_RELEASES = "seen_release_ids"
+    }
 }

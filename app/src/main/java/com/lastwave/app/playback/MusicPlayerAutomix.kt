@@ -183,6 +183,13 @@ internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
         player.volume = appVolume
     }
 
+    /** Puts the playing deck back at the in-app volume, unless a running fade owns its level. */
+    @MainThread
+internal fun MusicPlayer.settleVolume() {
+        if (outgoingPlayer != null || hotSwapActive || pauseFade != null || autoMixCoordinator.get().isBlending) return
+        if (playerDelegate.isInitialized()) player.volume = appVolume
+    }
+
     /**
      * The standby player without creating one. Never forces the lazy primary:
      * when [player] IS the secondary the primary was necessarily built first.
@@ -292,8 +299,8 @@ internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
                 val inGain = (rawIn * trim).coerceIn(0f, 1f)
                 val outGain = (rawOut * trim).coerceIn(0f, 1f)
 
-                player.volume = inGain
-                outgoing.volume = outGain
+                player.volume = inGain * appVolume
+                outgoing.volume = outGain * appVolume
                 outgoing.playWhenReady = player.isPlaying
             }
             return false
@@ -453,7 +460,7 @@ internal fun MusicPlayer.handOffCrossfade(standby: ExoPlayer, overlapMs: Long) {
         standby.repeatMode = outgoing.repeatMode
         standby.playbackParameters = outgoing.playbackParameters
         overlapDurationMs = overlapMs
-        outgoing.volume = 1f
+        outgoing.volume = appVolume
         standby.volume = 0f
         outgoing.removeListener(listener)
         outgoing.setAudioAttributes(outgoing.audioAttributes, false)

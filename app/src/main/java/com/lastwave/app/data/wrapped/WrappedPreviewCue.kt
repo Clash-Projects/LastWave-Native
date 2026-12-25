@@ -54,7 +54,12 @@ private val chorusHeading = Regex(
 
 internal fun previewStartMs(durationMs: Long, lines: List<LyricLine>, signature: AcousticSignature?): Long {
     if (durationMs <= 1L) return 0L
-    val fallback = (durationMs * 0.35).toLong().coerceAtLeast(1L)
+    return bestPartMs(durationMs, lines, signature) ?: (durationMs * 0.35).toLong().coerceAtLeast(1L)
+}
+
+/** Where the chorus (or, without lyrics, the biggest energy rise) starts; null when nothing in the song says so. */
+internal fun bestPartMs(durationMs: Long, lines: List<LyricLine>, signature: AcousticSignature?): Long? {
+    if (durationMs <= 1L) return null
     val earliest = (durationMs / 12).coerceIn(1L, 8_000L)
     val latest = (durationMs - minOf(WrappedPreviewCue.SECTION_MS, durationMs / 3)).coerceAtMost(durationMs - 1)
     val valid = earliest..latest
@@ -81,5 +86,5 @@ internal fun previewStartMs(durationMs: Long, lines: List<LyricLine>, signature:
         .flatMap { it.phrases.asSequence() }
         .filter { it.ms in valid && it.shiftDb > 0f }
         .maxByOrNull { it.shiftDb }
-    return rise?.ms ?: fallback
+    return rise?.ms
 }

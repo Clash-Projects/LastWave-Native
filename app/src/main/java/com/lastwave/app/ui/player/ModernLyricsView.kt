@@ -255,6 +255,44 @@ fun ModernLyricsPanel(
     val secondarySubReveal = remember { Animatable(0f) }
     val targetLanguage = remember(translationLanguage) { translationWireTarget(translationLanguage) }
 
+    fun showLyricsToast(message: String) {
+        android.widget.Toast.makeText(translationContext, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    /** [quiet]: the switch was already on, so a song that needs no translation says nothing. */
+    fun loadTranslation(lines: List<LyricLine>, quiet: Boolean) {
+        translationLoading = true
+        translationJob = translationScope.launch {
+            try {
+                when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
+                    is LyricsTranslation.Result.Translated -> {
+                        translationReady = result.subLines
+                        displayMode = LyricsDisplayMode.of(
+                            romanization = displayMode.showsRomanization,
+                            translation = true,
+                        )
+                    }
+                    is LyricsTranslation.Result.SameLanguage -> if (!quiet) {
+                        showLyricsToast(
+                            translationContext.getString(
+                                R.string.ly_toast_already_language,
+                                translationLanguageName(result.language, Locale.getDefault()),
+                            ),
+                        )
+                    }
+                    LyricsTranslation.Result.Unavailable -> if (!quiet) {
+                        showLyricsToast(translationContext.getString(R.string.ly_toast_translation_unavailable))
+                    }
+                }
+            } finally {
+                if (translationJob === coroutineContext[Job]) {
+                    translationLoading = false
+                    translationJob = null
+                }
+            }
+        }
+    }
+
     // A new track, newly fetched lyrics, target language or romanization preference
     // all invalidate whatever was computed for the previous state.
     LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics) {
@@ -276,7 +314,7 @@ fun ModernLyricsPanel(
         romanizationReady = embedded
         if (alwaysRomanizeLyrics && translatableLines != null) {
             if (embedded != null) {
-                displayMode = LyricsDisplayMode.Romanized
+                displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
             } else {
                 romanizationLoading = true
                 romanizationJob = translationScope.launch {
@@ -331,10 +369,6 @@ fun ModernLyricsPanel(
         }
     }
 
-    fun showLyricsToast(message: String) {
-        android.widget.Toast.makeText(translationContext, message, android.widget.Toast.LENGTH_SHORT).show()
-    }
-
     fun cancelTranslationLoad() {
         translationJob?.cancel()
         translationJob = null
@@ -357,43 +391,34 @@ fun ModernLyricsPanel(
                     romanization = displayMode.showsRomanization,
                     translation = false,
                 )
+                LyricsTranslateMemory.set(translationContext, false)
             }
             translationReady != null -> {
+                LyricsTranslateMemory.set(translationContext, true)
                 displayMode = LyricsDisplayMode.of(
                     romanization = displayMode.showsRomanization,
                     translation = true,
                 )
             }
             !translationLoading -> {
-                translationLoading = true
-                translationJob = translationScope.launch {
-                    try {
-                        when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
-                            is LyricsTranslation.Result.Translated -> {
-                                translationReady = result.subLines
-                                displayMode = LyricsDisplayMode.of(
-                                    romanization = displayMode.showsRomanization,
-                                    translation = true,
-                                )
-                            }
-                            is LyricsTranslation.Result.SameLanguage -> showLyricsToast(
-                                translationContext.getString(
-                                    R.string.ly_toast_already_language,
-                                    translationLanguageName(result.language, Locale.getDefault()),
-                                ),
-                            )
-                            LyricsTranslation.Result.Unavailable -> showLyricsToast(
-                                translationContext.getString(R.string.ly_toast_translation_unavailable),
-                            )
-                        }
-                    } finally {
-                        if (translationJob === coroutineContext[Job]) {
-                            translationLoading = false
-                            translationJob = null
-                        }
-                    }
-                }
+                loadTranslation(lines, quiet = false)
+                LyricsTranslateMemory.set(translationContext, true)
             }
+        }
+    }
+
+    // Follows the saved switch, also when Player Lyrics changed it.
+    val translateOn by LyricsTranslateMemory.state(translationContext)
+    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics, translateOn) {
+        val lines = translatableLines ?: return@LaunchedEffect
+        if (translateOn) {
+            if (!displayMode.showsTranslation && !translationLoading) {
+                if (translationReady == null) loadTranslation(lines, quiet = true)
+                else displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
+            }
+        } else {
+            cancelTranslationLoad()
+            displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, false)
         }
     }
 
