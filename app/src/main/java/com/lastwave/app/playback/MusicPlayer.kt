@@ -3735,7 +3735,7 @@ class MusicPlayer @Inject constructor(
 
     fun resume() = resumeFrom(null)
 
-    private fun resumeFrom(heldPositionMs: Long?) = onMain {
+    private fun resumeFrom(heldPositionMs: Long?): Unit = onMain {
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         cancelPauseFade()
         endOfTrackSleepPaused = false
@@ -3744,6 +3744,18 @@ class MusicPlayer @Inject constructor(
         exclusiveUsbOutput.setPaused(false)
         if (isCasting) {
             castPlayback?.play(heldPositionMs ?: 0L)
+            return@onMain
+        }
+        val restoring = sessionRestoreJob?.takeIf { it.isActive && _state.value.current == null }
+        if (restoring != null) {
+            // Play on a media card left after the app was closed starts the process:
+            // the saved queue is still being read, and the tap was lost on an empty player.
+            ensureForegroundService()
+            val stamp = transportActionGeneration
+            applicationScope.launch(Dispatchers.Main.immediate) {
+                restoring.join()
+                if (transportActionGeneration == stamp && _state.value.current != null) resumeFrom(heldPositionMs)
+            }
             return@onMain
         }
         ensureForegroundService()
@@ -3905,6 +3917,7 @@ class MusicPlayer @Inject constructor(
                         completePause()
                     }
                     volumes.forEach { (deck, volume) -> runCatching { deck.volume = volume } }
+                    runCatching { settleVolume() }
                     autoMixCoordinator.get().setBaseVolume(appVolume)
                 },
             )
@@ -8880,14 +8893,19 @@ class MusicPlayer @Inject constructor(
                     stagePendingQuality(updatedMediaItem.mediaId, swapCandidate)
                     stagePendingQuality(track.mediaIdKey(), swapCandidate)
                     track.videoId?.let { stagePendingQuality(it, swapCandidate) }
-                    val prevVolume = runCatching { player.volume }.getOrDefault(1f)
                     // The output reopens for the new stream; a ramp makes that a dip, not a click.
-                    for (i in HOT_SWAP_INPLACE_FADE_STEPS - 1 downTo 0) {
-                        player.volume = prevVolume * i / HOT_SWAP_INPLACE_FADE_STEPS
-                        delay(HOT_SWAP_INPLACE_FADE_STEP_MS)
+                    try {
+                        for (i in HOT_SWAP_INPLACE_FADE_STEPS - 1 downTo 0) {
+                            if (generation != playRequestGeneration.get()) break
+                            player.volume = appVolume * i / HOT_SWAP_INPLACE_FADE_STEPS
+                            delay(HOT_SWAP_INPLACE_FADE_STEP_MS)
+                        }
+                    } catch (cancelled: CancellationException) {
+                        settleVolume()
+                        throw cancelled
                     }
                     if (generation != playRequestGeneration.get() || player.currentMediaItemIndex != currentIndex) {
-                        player.volume = prevVolume
+                        settleVolume()
                         switchOutcome = "aborted"
                         return@withContext
                     }
@@ -8908,12 +8926,11 @@ class MusicPlayer @Inject constructor(
                         delay(30L)
                         for (i in 1..HOT_SWAP_INPLACE_FADE_STEPS) {
                             if (generation != playRequestGeneration.get()) break
-                            runCatching { player.volume = prevVolume * i / HOT_SWAP_INPLACE_FADE_STEPS }
+                            runCatching { player.volume = appVolume * i / HOT_SWAP_INPLACE_FADE_STEPS }
                             delay(HOT_SWAP_INPLACE_FADE_STEP_MS)
                         }
-                        if (generation == playRequestGeneration.get()) {
-                            runCatching { player.volume = prevVolume }
-                        }
+                        // Also when a pause or skip cut the ramp short: the deck stayed silent.
+                        runCatching { settleVolume() }
                     }
 
                     // Update quality pill and signal path quality teller immediately

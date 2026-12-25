@@ -564,6 +564,7 @@ class FeedViewModel @Inject constructor(
                 if (requestGeneration != currentGen || _uiState.value.selectedChip != activeChip) return@launch
 
                 if (session != null) rememberMusicRecommendations(nextPage.shelves)
+                repository.rememberPagedShelves(nextPage.shelves)
                 _uiState.update { current ->
                     if (isChipActive) {
                         if (session != null) {

@@ -30,6 +30,17 @@ class HomeSectionsHideAllTest {
     }
 
     @Test
+    fun hiddenTitlesFromOlderVersionsDoNotLowerTheVisibleCount() {
+        val stale = (1..100).map { "yt:Old section $it" }.toSet()
+        assertThat(visibleHomeSectionCount(stale + "yt:Sleep")).isEqualTo(allIds.size - 1)
+    }
+
+    @Test
+    fun hideAllSavedBeforeTheChipToggleExistedStillCountsAsHideAll() {
+        assertThat(areAllHomeSectionsHidden(allIds - HOME_CHIPS_SECTION)).isTrue()
+    }
+
+    @Test
     fun emptyOrUnrelatedHiddenIdsDoNotCountAsHideAll() {
         assertThat(areAllHomeSectionsHidden(emptySet())).isFalse()
         assertThat(areAllHomeSectionsHidden(setOf("hero", "legacy_section"))).isFalse()

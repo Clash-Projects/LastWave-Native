@@ -30,12 +30,40 @@ class PlayerLyricsRomanizationTest {
             LyricsTranslation.RomanizationResult.Unavailable
         },
         toasts: MutableList<String> = mutableListOf(),
+        translator: suspend (String, List<LyricLine>, String) -> LyricsTranslation.Result = { _, _, _ ->
+            LyricsTranslation.Result.Unavailable
+        },
     ) = PlayerLyricsUiState(
         scope = scope,
         context = mockk<Context>(relaxed = true),
         romanizer = romanizer,
+        translator = translator,
         showToast = { toasts += it },
     )
+
+    @Test
+    fun savedTranslateSwitchTranslatesTheNextSongAndStaysQuietWhenItCannot() = runTest(StandardTestDispatcher()) {
+        val toasts = mutableListOf<String>()
+        val state = createState(
+            scope = this,
+            toasts = toasts,
+            translator = { track, _, _ ->
+                if (track == "t2") LyricsTranslation.Result.Unavailable
+                else LyricsTranslation.Result.Translated(listOf("hello", "world"), "ja", fromCache = false)
+            },
+        )
+        for (track in listOf("t1", "t2", "t3")) {
+            state.bind(track, sampleLines(), "en")
+            state.syncTranslation(true)
+            advanceUntilIdle()
+            assertThat(state.displayMode.showsTranslation).isEqualTo(track != "t2")
+        }
+        assertThat(state.secondarySubLines).containsExactly("hello", "world").inOrder()
+        assertThat(toasts).isEmpty()
+
+        state.syncTranslation(false)
+        assertThat(state.displayMode).isEqualTo(LyricsDisplayMode.Original)
+    }
 
     @Test
     fun bindWithoutAlwaysRomanizeLeavesDisplayModeOriginal() = runTest(StandardTestDispatcher()) {
@@ -210,7 +238,7 @@ class PlayerLyricsRomanizationTest {
     fun concurrentRomanizeCallsShareSingleInFlightRequest() = runTest(StandardTestDispatcher()) {
         val gate = CompletableDeferred<Unit>()
         var loaderCalls = 0
-        val coalescer = LyricsTranslation.RomanizeCoalescer(this)
+        val coalescer = LyricsTranslation.RequestCoalescer<LyricsTranslation.RomanizationResult>(this)
 
         val first = launch {
             coalescer.run("track-key") {

@@ -282,7 +282,8 @@ fun AlbumDetailScreen(
                                             Surface(
                                                 onClick = {
                                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                                    onOpenArtist(artName, if (splitArtists.size == 1) data.artistBrowseId else null)
+                                                    val artistId = data.artistBrowseId.takeIf { splitArtists.size == 1 }
+                                                    if (artistId != null || !com.lastwave.app.util.ArtistHelper.isUnknownArtist(artName)) onOpenArtist(artName, artistId)
                                                 },
                                                 shape = RoundedCornerShape(12.dp),
                                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),

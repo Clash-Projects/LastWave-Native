@@ -2636,10 +2636,8 @@ fun SettingsScreen(
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = stringResource(R.string.settings_home_sections),
                                             subtitle = run {
-                                                val total = com.lastwave.app.ui.settings.ALL_DEFAULT_UNIVERSAL_SECTIONS.size
-                                                val hiddenCount = (misc.hiddenHomeSections + misc.ytMusicHiddenSections.map { "yt:$it" }).size
-                                                val visible = (total - hiddenCount).coerceAtLeast(0)
-                                                stringResource(R.string.home_sections_visible, visible, total)
+                                                val hidden = misc.hiddenHomeSections + misc.ytMusicHiddenSections.map { "yt:$it" }
+                                                stringResource(R.string.home_sections_visible, visibleHomeSectionCount(hidden), ALL_DEFAULT_UNIVERSAL_SECTIONS.size)
                                             },
                                             onClick = onOpenHomeSections,
                                             position = position,

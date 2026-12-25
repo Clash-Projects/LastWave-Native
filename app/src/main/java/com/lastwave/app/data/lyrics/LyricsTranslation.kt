@@ -103,12 +103,15 @@ object LyricsTranslation {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedTranslation>): Boolean =
             size > 12
     }
-    private val romanizeCoalescer = RomanizeCoalescer(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val romanizeCoalescer = RequestCoalescer<RomanizationResult>(requestScope)
+    private val translateCoalescer = RequestCoalescer<Result>(requestScope)
 
-    internal class RomanizeCoalescer(private val scope: CoroutineScope) {
-        private val inFlight = ConcurrentHashMap<String, Deferred<RomanizationResult>>()
+    /** The lyrics tab and Player Lyrics ask for the same song at the same time. */
+    internal class RequestCoalescer<T>(private val scope: CoroutineScope) {
+        private val inFlight = ConcurrentHashMap<String, Deferred<T>>()
 
-        suspend fun run(key: String, loader: suspend () -> RomanizationResult): RomanizationResult {
+        suspend fun run(key: String, loader: suspend () -> T): T {
             inFlight[key]?.let { return it.await() }
             val started = scope.async(start = CoroutineStart.LAZY) { loader() }
             val existing = inFlight.putIfAbsent(key, started)
@@ -144,6 +147,15 @@ object LyricsTranslation {
         if (slots.isEmpty()) return Result.Unavailable
 
         val key = cacheKey(trackId, targetTag, slots)
+        return translateCoalescer.run(key) { translateSlots(key, lines, slots, targetTag) }
+    }
+
+    private suspend fun translateSlots(
+        key: String,
+        lines: List<LyricLine>,
+        slots: List<TextSlot>,
+        targetTag: String,
+    ): Result {
         val cached = loadFromCache(key)
         if (cached != null && cached.version == CACHE_FORMAT_VERSION && cached.texts.size == slots.size) {
             return if (languagesMatch(cached.sourceLanguage, targetTag)) {

@@ -156,7 +156,11 @@ data class UniversalSectionItem(
     val icon: ImageVector,
 )
 
+/** The chip row in the Home header. It is not a feed section, so hiding or showing it never empties Home. */
+const val HOME_CHIPS_SECTION = "home_chips"
+
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    UniversalSectionItem(HOME_CHIPS_SECTION, titleRes = R.string.home_section_chips_title, subtitleRes = R.string.home_section_chips_sub, isYouTube = false, icon = Icons.Rounded.Category),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
@@ -212,7 +216,11 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
  * least one toggleable section is enabled.
  */
 fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
-    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id in hiddenIds }
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id == HOME_CHIPS_SECTION || it.id in hiddenIds }
+
+/** Counts only sections that still exist: hidden titles saved by older versions are not in the list. */
+fun visibleHomeSectionCount(hiddenIds: Set<String>): Int =
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.count { it.id !in hiddenIds }
 
 /** Default-feed paging is skipped while every Home section is hidden; chip paging and music prefetch stay active. */
 fun shouldRequestNextHomePage(

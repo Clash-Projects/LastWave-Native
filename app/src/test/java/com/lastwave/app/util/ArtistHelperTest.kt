@@ -5,6 +5,14 @@ import org.junit.Test
 
 class ArtistHelperTest {
     @Test
+    fun `placeholder artists of local files are not names`() {
+        listOf("", "Unknown artist", " Unknown Artist ", "<unknown>").forEach {
+            assertThat(ArtistHelper.isUnknownArtist(it)).isTrue()
+        }
+        assertThat(ArtistHelper.isUnknownArtist("Unknown Mortal Orchestra")).isFalse()
+    }
+
+    @Test
     fun `french play counts are not artists`() {
         assertThat(ArtistHelper.isPlayCountOrStat("44 k lectures")).isTrue()
         assertThat(ArtistHelper.isPlayCountOrStat("1,2 M de vues")).isTrue()

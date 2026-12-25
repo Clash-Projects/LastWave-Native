@@ -388,6 +388,7 @@ internal fun FullPlayerLandscape(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SupportPromptArtwork(Modifier.weight(1f).fillMaxHeight(), accent = ambientColor) {
+        Box(Modifier.fillMaxSize()) {
         if (hideArtwork) {
             Spacer(Modifier.fillMaxSize())
         } else LandscapeArtworkPane(
@@ -405,6 +406,17 @@ internal fun FullPlayerLandscape(
             onEnterFullscreen = onEnterFullscreen,
             modifier = Modifier.fillMaxSize(),
         )
+        if (!isVideoActive) {
+            BestPartButton(
+                track = track,
+                lyricsState = lyricsState,
+                progressState = progressState ?: player.progressState,
+                lyricsOffsetMs = lyricsOffsetMs,
+                onSeek = player::seekTo,
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+            )
+        }
+        }
         }
 
         // Right Column: Controls & Metadata

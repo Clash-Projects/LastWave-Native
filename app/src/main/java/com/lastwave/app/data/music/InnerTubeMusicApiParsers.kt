@@ -881,7 +881,7 @@ internal suspend fun InnerTubeMusicApi.searchEntitiesFallback(
         parseEntityRenderers(root, kind).take(limit)
     }
 
-internal fun InnerTubeMusicApi.parsePlaylistRenderers(root: JsonElement): List<YouTubePlaylistSummary> {
+internal fun InnerTubeMusicApi.parsePlaylistRenderers(root: JsonElement, includeAlbums: Boolean = false): List<YouTubePlaylistSummary> {
         val renderers = mutableListOf<JsonObject>()
         collectObjects(root, "musicResponsiveListItemRenderer", renderers)
         collectObjects(root, "musicTwoRowItemRenderer", renderers)
@@ -898,7 +898,8 @@ internal fun InnerTubeMusicApi.parsePlaylistRenderers(root: JsonElement): List<Y
             // The playlist-filtered search response can still include artist,
             // album, and podcast rows. Only PL (user playlists) and RD (YouTube
             // Music mixes) browse IDs identify playlists here.
-            if (!playlistId.startsWith("PL") && !playlistId.startsWith("RD")) return@mapNotNull null
+            val isAlbum = includeAlbums && playlistId.startsWith("MPRE")
+            if (!isAlbum && !playlistId.startsWith("PL") && !playlistId.startsWith("RD")) return@mapNotNull null
 
             val title = renderer.array("flexColumns")?.getOrNull(0)?.asObject()
                 ?.obj("musicResponsiveListItemFlexColumnRenderer")?.obj("text")?.array("runs")
@@ -912,7 +913,7 @@ internal fun InnerTubeMusicApi.parsePlaylistRenderers(root: JsonElement): List<Y
                 ?: renderer.obj("subtitle")?.array("runs")
             val author = subtitleRuns?.firstOrNull {
                 it.obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")?.startsWith("UC") == true
-            }?.string("text") ?: subtitleRuns?.firstOrNull()?.string("text")
+            }?.string("text") ?: (if (isAlbum) subtitleRuns?.lastOrNull() else subtitleRuns?.firstOrNull())?.string("text")
                 ?.takeUnless { it.equals("Playlist", ignoreCase = true) }
 
             val trackCountText = subtitleRuns?.mapNotNull { it.asObject()?.string("text") }?.lastOrNull { "song" in it.lowercase() || "track" in it.lowercase() }

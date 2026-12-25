@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.navigation
 
+import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import javax.inject.Inject
@@ -24,7 +25,8 @@ class ArtistAlbumNavigator @Inject constructor() {
 
     fun openArtist(name: String, browseId: String? = null) {
         val trimmed = name.trim()
-        if (trimmed.isBlank()) return
+        // A placeholder, not a name: searching it opened a real artist called "Unknown Artist".
+        if (browseId.isNullOrBlank() && ArtistHelper.isUnknownArtist(trimmed)) return
         val target = ArtistAlbumNavTarget.Artist(trimmed, browseId?.takeIf(String::isNotBlank))
         val now = System.currentTimeMillis()
         if (target == lastNavTarget && now - lastNavTimestamp < 600L) {

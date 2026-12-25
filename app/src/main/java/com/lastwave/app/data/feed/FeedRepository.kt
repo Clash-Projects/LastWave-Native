@@ -162,6 +162,18 @@ class FeedRepository @Inject constructor(
 
     fun getCachedFeed(): FeedData? = cached?.second
 
+    /** Shelves from the pages loaded while scrolling Home, by the playlist they open; [cached] has only the first page. */
+    private val pagedShelves = ConcurrentHashMap<String, HomeShelf>()
+
+    fun rememberPagedShelves(shelves: List<HomeShelf>) {
+        shelves.forEach { shelf -> shelf.moreBrowseId?.let { pagedShelves[it.removePrefix("VL")] = shelf } }
+    }
+
+    /** The Home shelf whose "more" button opens [playlistId]. */
+    fun shelfFor(playlistId: String): HomeShelf? =
+        cached?.second?.nativeShelves?.firstOrNull { it.moreBrowseId?.removePrefix("VL") == playlistId }
+            ?: pagedShelves[playlistId]
+
     /**
      * The in-memory feed, else the last one saved to disk. Without the disk copy every cold
      * start showed skeletons until the whole Home load finished (20-35 s on a weak connection).
