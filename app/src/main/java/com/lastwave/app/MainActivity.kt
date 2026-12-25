@@ -209,8 +209,11 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 ) {
                     val navController = rememberNavController()
                     val backStackEntry by navController.currentBackStackEntryAsState()
+                    val visibleEntries by navController.visibleEntries.collectAsStateWithLifecycle()
                     val currentRoute = backStackEntry?.destination?.route
-                    val hasBottomNavigation = currentRoute == Screen.MainShell.route && !themeState.hideNavTabs
+                    val hasBottomNavigation = currentRoute == Screen.MainShell.route &&
+                        !themeState.hideNavTabs &&
+                        visibleEntries.none { it.destination.route != Screen.MainShell.route }
                     val isJamScreen = currentRoute == Screen.Jam.route || currentRoute?.startsWith("jam") == true
                     val isWrappedScreen = currentRoute == Screen.Wrapped.route
 
