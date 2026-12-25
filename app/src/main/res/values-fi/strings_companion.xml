@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Syötä työpöydälle näytettävä koko pariutumiskoodi.</string>
     <string name="companion_expired_code">Tämä koodi on virheellinen tai vanhentunut. Luo uusi koodi työpöydälle.</string>
     <string name="companion_pairing_revoked">Työpöytä kumosi tämän parin. Luo uusi pariutumiskoodi yhdistääksesi uudelleen.</string>
-    <string name="companion_desktop_unreachable">LastWave-työpöydälle ei päästy. Varmista, että se on auki ja molemmat laitteet ovat samassa verkossa.</string>
     <string name="companion_certificate_changed">Työpöydän identiteetti ei vastaa paria. Tarkista osoite ja pari uudelleen omasta työpöydästä.</string>
     <string name="companion_selection_changed">Tämä valinta on muutettu työpöydällä. Yritä uudelleen päivitetystä jonosta tai hausta.</string>
     <string name="companion_up_next">Ylös seuraava</string>
