@@ -23,7 +23,6 @@
     <string name="companion_invalid_code">Digite todo o código de pareamento mostrado na sua área de trabalho.</string>
     <string name="companion_expired_code">Este código é inválido ou expirou. Crie um novo em sua área de trabalho.</string>
     <string name="companion_pairing_revoked">A área de trabalho revogou este pareamento. Crie um novo código de emparelhamento para reconectar.</string>
-    <string name="companion_desktop_unreachable">Não foi possível acessar a LastWave Desktop. Certifique-se que está aberta e que ambos os dispositivos estão na mesma rede.</string>
     <string name="companion_certificate_changed">A identidade do computador não corresponde ao pareamento. Verifique o endereço e o pareamento novamente a partir de sua própria área de trabalho.</string>
     <string name="companion_selection_changed">Esta seleção foi alterada na área de trabalho. Tente novamente da fila ou pesquisa atualizada.</string>
     <string name="companion_up_next">A seguir</string>
