@@ -1,4 +1,9 @@
 <resources>
+    <string name="companion_playback_sync">Sync playback</string>
+    <string name="companion_playback_sync_description">Music you play on this phone plays on your PC instead. Your player, queue and notification control the desktop.</string>
+    <string name="companion_playback_sync_waiting">Turns back on by itself when your PC is reachable and nothing is playing on this phone.</string>
+    <string name="companion_playback_sync_unsupported">Update LastWave Desktop to sync playback.</string>
+    <string name="companion_playback_sync_busy">Stop casting and leave the Listen Together room first.</string>
     <string name="companion_library_description">Merge playlists, liked songs, and listening history with your PC. Tracks that exist on either device can be added back during a sync.</string>
     <string name="companion_library_sync">Sync library</string>
     <string name="companion_library_syncing">Syncing library…</string>
@@ -22,7 +27,7 @@
     <string name="companion_invalid_code">Enter the whole pairing code shown on your desktop.</string>
     <string name="companion_expired_code">This code is invalid or expired. Create a new one on your desktop.</string>
     <string name="companion_pairing_revoked">The desktop revoked this pairing. Create a new pairing code to reconnect.</string>
-    <string name="companion_desktop_unreachable">Could not reach LastWave Desktop. Make sure it is open and both devices are on the same network.</string>
+    <string name="companion_desktop_unreachable">Could not reach LastWave Desktop. Keep it open on your computer, connect both devices to the same network, and turn off any VPN. On Windows, also allow LastWave through the firewall.</string>
     <string name="companion_certificate_changed">The desktop identity does not match the pairing. Check the address and pair again from your own desktop.</string>
     <string name="companion_selection_changed">This selection changed on the desktop. Try again from the updated queue or search.</string>
     <string name="companion_up_next">Up next</string>

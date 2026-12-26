@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.automix
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.updateTransition
@@ -280,7 +281,7 @@ internal fun AutoMixPopupHost(
                             }
                             .pointerInput(Unit) { detectTapGestures { } }
                             .semantics { paneTitle = "AutoMix" },
-                        shape = RoundedCornerShape(24.dp),
+                        shape = SkinCornerShape(24.dp),
                         color = StudioSurface,
                     ) {
                         Column {

@@ -104,6 +104,7 @@ internal fun TvPlayerQueue(state: MusicPlayerState, player: MusicPlayer) {
                     modifier = Modifier.animateItem(tween(180), tween(180), tween(120))
                         .then(if (index == state.currentIndex) Modifier.focusRequester(playing).focusGroup() else Modifier),
                     playing = index == state.currentIndex,
+                    isExplicit = track.isExplicit,
                     onHold = if (locked) null else ({ actionKey = keys[index] }),
                 )
             }

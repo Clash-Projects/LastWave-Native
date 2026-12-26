@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -29,6 +31,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
@@ -161,7 +164,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Switch
@@ -535,7 +538,7 @@ internal fun QueuePanel(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
             contentPadding = PaddingValues(bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
@@ -674,13 +677,15 @@ internal fun QueuePanel(
                                     )
                                     PlayerArtwork(item, Modifier.size(50.dp), 13.dp)
                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                        Text(
-                                            item.title,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
-                                        )
+                                        ExplicitTitle(item.isExplicit, tagColor = LocalContentColor.current) {
+                                            Text(
+                                                item.title,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                                            )
+                                        }
                                         Text(
                                             item.artist,
                                             style = MaterialTheme.typography.bodySmall,
@@ -708,7 +713,7 @@ internal fun QueuePanel(
                                             modifier = Modifier
                                                 .padding(start = 8.dp)
                                                 .size(40.dp)
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(SkinCornerShape(14.dp))
                                                 .background(
                                                     if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                                     else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
@@ -789,7 +794,7 @@ internal fun QueuePanel(
         val shown = notice
         if (shown != null) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.95f),
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                 tonalElevation = 6.dp,

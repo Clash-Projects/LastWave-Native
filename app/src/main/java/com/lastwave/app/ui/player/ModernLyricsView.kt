@@ -184,6 +184,8 @@ fun ModernLyricsPanel(
     onControlsVisibleChange: ((Boolean) -> Unit)? = null,
     /** Language the translate button targets; blank = follow the app language. */
     translationLanguage: String = "",
+    /** When true, synced lyrics automatically display romanization when available. */
+    alwaysRomanizeLyrics: Boolean = false,
     primaryColor: Color = MaterialTheme.colorScheme.primary,
     secondaryColor: Color = MaterialTheme.colorScheme.secondary,
     tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
@@ -253,9 +255,47 @@ fun ModernLyricsPanel(
     val secondarySubReveal = remember { Animatable(0f) }
     val targetLanguage = remember(translationLanguage) { translationWireTarget(translationLanguage) }
 
-    // A new track, newly fetched lyrics or a different target language all
-    // invalidate whatever was computed for the old ones.
-    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines) {
+    fun showLyricsToast(message: String) {
+        android.widget.Toast.makeText(translationContext, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    /** [quiet]: the switch was already on, so a song that needs no translation says nothing. */
+    fun loadTranslation(lines: List<LyricLine>, quiet: Boolean) {
+        translationLoading = true
+        translationJob = translationScope.launch {
+            try {
+                when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
+                    is LyricsTranslation.Result.Translated -> {
+                        translationReady = result.subLines
+                        displayMode = LyricsDisplayMode.of(
+                            romanization = displayMode.showsRomanization,
+                            translation = true,
+                        )
+                    }
+                    is LyricsTranslation.Result.SameLanguage -> if (!quiet) {
+                        showLyricsToast(
+                            translationContext.getString(
+                                R.string.ly_toast_already_language,
+                                translationLanguageName(result.language, Locale.getDefault()),
+                            ),
+                        )
+                    }
+                    LyricsTranslation.Result.Unavailable -> if (!quiet) {
+                        showLyricsToast(translationContext.getString(R.string.ly_toast_translation_unavailable))
+                    }
+                }
+            } finally {
+                if (translationJob === coroutineContext[Job]) {
+                    translationLoading = false
+                    translationJob = null
+                }
+            }
+        }
+    }
+
+    // A new track, newly fetched lyrics, target language or romanization preference
+    // all invalidate whatever was computed for the previous state.
+    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics) {
         translationJob?.cancel()
         romanizationJob?.cancel()
         translationJob = null
@@ -272,6 +312,29 @@ fun ModernLyricsPanel(
             list.any { !it.transliteration.isNullOrBlank() }
         }?.map { it.transliteration }
         romanizationReady = embedded
+        if (alwaysRomanizeLyrics && translatableLines != null) {
+            if (embedded != null) {
+                displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+            } else {
+                romanizationLoading = true
+                romanizationJob = translationScope.launch {
+                    try {
+                        val result = LyricsTranslation.romanize(translationTrackKey, translatableLines)
+                        if (result is LyricsTranslation.RomanizationResult.Romanized &&
+                            romanizationJob === coroutineContext[Job]
+                        ) {
+                            romanizationReady = result.subLines
+                            displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+                        }
+                    } finally {
+                        if (romanizationJob === coroutineContext[Job]) {
+                            romanizationLoading = false
+                            romanizationJob = null
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Romanization always owns the top slot (subLines/subReveal) and translation
@@ -306,10 +369,6 @@ fun ModernLyricsPanel(
         }
     }
 
-    fun showLyricsToast(message: String) {
-        android.widget.Toast.makeText(translationContext, message, android.widget.Toast.LENGTH_SHORT).show()
-    }
-
     fun cancelTranslationLoad() {
         translationJob?.cancel()
         translationJob = null
@@ -322,53 +381,27 @@ fun ModernLyricsPanel(
         romanizationLoading = false
     }
 
+    val translateOn by LyricsTranslateMemory.state(translationContext)
     val onToggleTranslation: () -> Unit = {
         val lines = translatableLines
-        when {
-            lines == null -> Unit
-            displayMode.showsTranslation -> {
-                cancelTranslationLoad()
-                displayMode = LyricsDisplayMode.of(
-                    romanization = displayMode.showsRomanization,
-                    translation = false,
-                )
+        if (lines != null) {
+            // Only a tap explains why a song cannot be translated; the effect below stays quiet.
+            if (!translateOn && translationReady == null) loadTranslation(lines, quiet = false)
+            LyricsTranslateMemory.set(translationContext, !translateOn)
+        }
+    }
+
+    // Follows the saved switch, also when Player Lyrics changed it.
+    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics, translateOn) {
+        val lines = translatableLines ?: return@LaunchedEffect
+        if (translateOn) {
+            if (!displayMode.showsTranslation && !translationLoading) {
+                if (translationReady == null) loadTranslation(lines, quiet = true)
+                else displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
             }
-            translationReady != null -> {
-                displayMode = LyricsDisplayMode.of(
-                    romanization = displayMode.showsRomanization,
-                    translation = true,
-                )
-            }
-            !translationLoading -> {
-                translationLoading = true
-                translationJob = translationScope.launch {
-                    try {
-                        when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
-                            is LyricsTranslation.Result.Translated -> {
-                                translationReady = result.subLines
-                                displayMode = LyricsDisplayMode.of(
-                                    romanization = displayMode.showsRomanization,
-                                    translation = true,
-                                )
-                            }
-                            is LyricsTranslation.Result.SameLanguage -> showLyricsToast(
-                                translationContext.getString(
-                                    R.string.ly_toast_already_language,
-                                    translationLanguageName(result.language, Locale.getDefault()),
-                                ),
-                            )
-                            LyricsTranslation.Result.Unavailable -> showLyricsToast(
-                                translationContext.getString(R.string.ly_toast_translation_unavailable),
-                            )
-                        }
-                    } finally {
-                        if (translationJob === coroutineContext[Job]) {
-                            translationLoading = false
-                            translationJob = null
-                        }
-                    }
-                }
-            }
+        } else {
+            cancelTranslationLoad()
+            displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, false)
         }
     }
 

@@ -170,6 +170,7 @@ data class PlayableTrack(
     /** Podcast show id (MPSPPLâ€¦) when this entry is a podcast episode. */
     val showId: String? = null,
     val trackNumber: Int? = null,
+    val isExplicit: Boolean = false,
 )
 
 @Serializable
@@ -189,6 +190,13 @@ internal data class PersistedPlaybackSession(
     /** Exact shuffle play order (queue indices), so a restart never reshuffles. */
     val shuffleOrder: List<Int> = emptyList(),
 )
+
+/** Which sleep timer is armed: a minute countdown, or the end of the playing track. */
+enum class SleepTimerMode {
+    OFF,
+    TIMED,
+    END_OF_TRACK,
+}
 
 @androidx.compose.runtime.Immutable
 data class MusicPlayerState(
@@ -217,6 +225,7 @@ data class MusicPlayerState(
     /** True while [MusicPlayer.scheduleQualityUpgrade] has an active upgrade resolution job. */
     val isQualityUpgradePending: Boolean = false,
     val sleepTimerRemainingMs: Long? = null,
+    val sleepTimerMode: SleepTimerMode = SleepTimerMode.OFF,
     val error: String? = null,
     val isJamActive: Boolean = false,
     val deckBlendTelemetry: com.lastwave.app.playback.automix.api.DeckBlendTelemetry = com.lastwave.app.playback.automix.api.DeckBlendTelemetry.IDLE,
@@ -225,6 +234,8 @@ data class MusicPlayerState(
     val qualitySwitch: QualitySwitch? = null,
     val appVolume: Float = 1f,
     val isCasting: Boolean = false,
+    /** LastWave Desktop is playing and owns the queue; [isCasting] is set too. The desktop does the scrobbling. */
+    val isDesktopSync: Boolean = false,
 )
 
 
@@ -262,6 +273,9 @@ data class ListPlaybackState(
     val shuffleEnabled: Boolean = false,
 )
 
+internal val MusicPlayerState.hasActiveSleepTimer: Boolean
+    get() = sleepTimerMode != SleepTimerMode.OFF || sleepTimerRemainingMs != null
+
 /**
  * Copy without the fields the progress ticker rewrites every ~60ms. The
  * sleep-timer countdown rides on the same ticker; it is floored to whole
@@ -287,6 +301,7 @@ internal fun MusicPlayerState.withSubsystemStateFrom(live: MusicPlayerState): Mu
         isJamActive = live.isJamActive,
         appVolume = live.appVolume,
         isCasting = live.isCasting,
+        isDesktopSync = live.isDesktopSync,
         speed = live.speed,
         pitch = live.pitch,
     )

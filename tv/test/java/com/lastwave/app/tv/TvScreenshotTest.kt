@@ -108,7 +108,7 @@ class TvScreenshotTest {
         "Saffron Sky" to "Tara Devi", "Long Way Home" to "North Pier", "Echo Chamber Love" to "Vera Knox",
     )
     private val tracks = names.mapIndexed { index, (title, artist) ->
-        PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L)
+        PlayableTrack(title = title, artist = artist, album = "Coastlines", artworkUrl = "https://art.test/$index", durationMs = 214_000L, isExplicit = index % 3 == 0)
     }
     private var controller: ActivityController<ComponentActivity>? = null
     private val activity: ComponentActivity get() = checkNotNull(controller).get()
@@ -425,6 +425,16 @@ class TvScreenshotTest {
         page("45-account-error", route = Screen.Settings.route) {
             TvYouTubeAccountLayout("Sign in to see your playlists.", false, false, "That sign-in has expired.", "", {}, {}, {}, {}, {})
         }
+    }
+
+    @Test fun addonsFromPhone() {
+        var shown by androidx.compose.runtime.mutableStateOf(false)
+        page(null) {
+            TvButton("Page", { shown = true })
+            if (shown) TvPhoneAddonsDialog({ shown = false }, collect = { null }) {}
+        }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        save("47-addons-from-phone")
     }
 
     @Test fun loading() {

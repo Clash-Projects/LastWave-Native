@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
@@ -434,7 +435,7 @@ fun SyncedVideoPlayerDialog(
 
             Surface(
                 modifier = contentModifier,
-                shape = if (isFullscreen) RoundedCornerShape(0.dp) else RoundedCornerShape(28.dp),
+                shape = if (isFullscreen) SkinCornerShape(0.dp) else SkinCornerShape(28.dp),
                 color = if (isFullscreen) Color.Black else MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 6.dp,
             ) {
@@ -491,7 +492,7 @@ fun SyncedVideoPlayerDialog(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .clip(SkinCornerShape(50))
                                             .clickable { showQualityDialog = true }
                                             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
                                             .padding(horizontal = 7.dp, vertical = 2.dp),
@@ -560,7 +561,7 @@ fun SyncedVideoPlayerDialog(
                                 if (isFullscreen) Modifier.weight(1f)
                                 else Modifier
                                     .aspectRatio(16f / 9f)
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(SkinCornerShape(20.dp))
                             )
                             .background(Color.Black)
                             .videoTapGestures(
@@ -697,7 +698,7 @@ fun SyncedVideoPlayerDialog(
                         doubleTapFeedback?.let { feedback ->
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(50))
+                                    .clip(SkinCornerShape(50))
                                     .background(Color.Black.copy(alpha = 0.65f))
                                     .padding(horizontal = 16.dp, vertical = 8.dp),
                             ) {
@@ -762,7 +763,7 @@ fun SyncedVideoPlayerDialog(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .clip(SkinCornerShape(50))
                                             .background(Color(0xFF4CAF50).copy(alpha = 0.22f))
                                             .padding(horizontal = 9.dp, vertical = 3.dp),
                                     ) {
@@ -791,7 +792,7 @@ fun SyncedVideoPlayerDialog(
                                     Row(
                                         verticalAlignment = Alignment.CenterVertically,
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(50))
+                                            .clip(SkinCornerShape(50))
                                             .clickable { showQualityDialog = true }
                                             .background(Color.White.copy(alpha = 0.18f))
                                             .padding(horizontal = 9.dp, vertical = 4.dp),

@@ -53,7 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.lyrics.LyricsTranslation
+import com.lastwave.app.data.lyrics.RomanizedSyllables
 import com.lastwave.app.data.lyrics.VocalRole
 import kotlinx.coroutines.flow.collectLatest
 
@@ -233,11 +235,20 @@ internal fun ModernSyncedLyricsList(
                     browsing = isDraggedState,
                 )
                 is LyricLineGroup -> {
+                    val sourceLine = sourceLines.getOrNull(item.subLineIndex)
                     val subLine = subLines?.getOrNull(item.subLineIndex)
                         ?: if (displayMode.showsRomanization) {
-                            sourceLines.getOrNull(item.subLineIndex)?.transliteration
+                            sourceLine?.transliteration
                         } else null
                     val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
+                    val subLineUnits = remember(subLine, sourceLine, item.startMs, item.endMs, item.endKnown) {
+                        RomanizedSyllables.forLine(
+                            line = sourceLine,
+                            text = subLine,
+                            fallbackStartMs = item.startMs,
+                            fallbackEndMs = item.endMs.takeIf { item.endKnown },
+                        )
+                    }
                     val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
                         val wave = lyricsStyle == LyricsStyle.WAVE
                         listOf(item.lead?.takeIf { wave || !it.isWordSynced }
@@ -267,6 +278,7 @@ internal fun ModernSyncedLyricsList(
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
                         secondarySubLine = secondarySubLine,
+                        subLineUnits = subLineUnits,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
                         secondarySubReveal = secondarySubReveal,
@@ -358,6 +370,7 @@ internal fun LyricGroupRow(
     accompanimentStyle: TextStyle,
     subLine: String?,
     secondarySubLine: String? = null,
+    subLineUnits: List<LyricSyllable> = emptyList(),
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
     secondarySubReveal: () -> Float = subReveal,
@@ -530,6 +543,9 @@ internal fun LyricGroupRow(
                         textAlign = textAlign,
                         themeSpec = rowTheme,
                         parentStyle = normalStyle,
+                        units = subLineUnits,
+                        endMs = group.endMs.takeIf { group.endKnown },
+                        currentPositionMs = currentPositionMs,
                     )
                 }
                 if (!secondarySubLine.isNullOrBlank()) {
@@ -778,6 +794,9 @@ internal fun LyricSubLine(
     parentStyle: TextStyle? = null,
     activation: () -> Float = { if (isActive) 1f else 0f },
     compactProgress: () -> Float = { 0f },
+    units: List<LyricSyllable> = emptyList(),
+    endMs: Long? = null,
+    currentPositionMs: () -> Long = { 0L },
 ) {
     val playerForeground = LocalPlayerForeground.current
     val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
@@ -818,23 +837,52 @@ internal fun LyricSubLine(
             }
             else -> baseStyle
         }
-        Text(
-            text = text,
-            style = resolvedStyle,
-            color = playerForeground,
-            textAlign = textAlign,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .graphicsLayer {
-                    val open = reveal()
-                    val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
-                    scaleX = scale
-                    scaleY = scale
-                    transformOrigin = TransformOrigin(pivotX, 0f)
-                    alpha = open * open * (inactiveAlpha + (activeAlpha - inactiveAlpha) * activation())
-                    translationY = -size.height * scale * (1f - open) * 0.5f
-                },
-        )
+        val sweep = remember(text, units, endMs) {
+            if (units.isEmpty()) null else LyricWordSweep(text, units, endMs)
+        }
+        if (sweep != null && sweep.hasTiming) {
+            LyricWordSweepText(
+                text = text,
+                sweep = sweep,
+                style = resolvedStyle,
+                color = playerForeground,
+                inactiveAlpha = inactiveAlpha,
+                activeAlpha = activeAlpha,
+                activation = activation,
+                currentPositionMs = currentPositionMs,
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .graphicsLayer {
+                        val open = reveal()
+                        val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                        alpha = open * open
+                        translationY = -size.height * scale * (1f - open) * 0.5f
+                    },
+            )
+        } else {
+            Text(
+                text = text,
+                style = resolvedStyle,
+                color = playerForeground,
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .graphicsLayer {
+                        val open = reveal()
+                        val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                        alpha = open * open * (inactiveAlpha + (activeAlpha - inactiveAlpha) * activation())
+                        translationY = -size.height * scale * (1f - open) * 0.5f
+                    },
+            )
+        }
     }
 }

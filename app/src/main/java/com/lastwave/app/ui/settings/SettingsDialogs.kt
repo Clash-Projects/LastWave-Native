@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.BasicAlertDialog
@@ -609,8 +610,8 @@ private fun SeekbarStyleLiveCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .border(borderWidth, borderColor, RoundedCornerShape(20.dp))
+            .clip(SkinCornerShape(20.dp))
+            .border(borderWidth, borderColor, SkinCornerShape(20.dp))
             .background(containerColor)
             .clickable(onClick = onSelect)
             .padding(horizontal = 10.dp, vertical = 12.dp)
@@ -913,7 +914,7 @@ internal fun NowPlayingMonetDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = SkinCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {

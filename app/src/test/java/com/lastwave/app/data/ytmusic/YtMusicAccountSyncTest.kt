@@ -298,7 +298,7 @@ class YtMusicAccountSyncTest {
     }
 
     @Test
-    fun verifyAndConnectDoesNotPersistPlaceholderWhenVerificationFails() = runTest {
+    fun verifyAndConnectRefusesOnlyASessionYouTubeRejects() = runTest {
         val auth = mockk<YtMusicAuthManager>(relaxed = true)
         val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
         val session = mockk<SessionPreferences>(relaxed = true)
@@ -310,7 +310,7 @@ class YtMusicAccountSyncTest {
         coEvery { innerTube.fetchAccountInfoResult(any(), checkAccountMatch = false) } returns
             YtFetchResult.Failure(YtSyncFailureKind.AUTH_EXPIRED, "Session expired", 401)
 
-        val outcome = verifyAndConnectYouTubeAccount(
+        suspend fun signIn() = verifyAndConnectYouTubeAccount(
             rawCookieHeader = "SAPISID=dummy_sap; SID=dummy_sid",
             ytAuthManager = auth,
             innerTube = innerTube,
@@ -322,9 +322,17 @@ class YtMusicAccountSyncTest {
             applicationScope = backgroundScope,
             retryDelaysMs = longArrayOf(0L),
         )
-        assertThat(outcome).isInstanceOf(YtConnectOutcome.Failed::class.java)
+        assertThat(signIn()).isInstanceOf(YtConnectOutcome.Failed::class.java)
         coVerify(exactly = 0) { auth.connect(any(), any(), any(), any()) }
         coVerify(exactly = 0) { session.exitGuestMode() }
+
+        // Valid cookies whose profile can't be loaded or read still sign in.
+        for (kind in listOf(YtSyncFailureKind.NETWORK, YtSyncFailureKind.PARSE_ERROR, YtSyncFailureKind.HTTP_ERROR)) {
+            coEvery { innerTube.fetchAccountInfoResult(any(), checkAccountMatch = false) } returns
+                YtFetchResult.Failure(kind, "No profile")
+            assertThat(signIn()).isInstanceOf(YtConnectOutcome.Connected::class.java)
+        }
+        coVerify(exactly = 3) { auth.connect(any(), YtMusicAuthManager.PLACEHOLDER_ACCOUNT_NAME, null, null) }
     }
 
     @Test

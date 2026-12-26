@@ -64,7 +64,7 @@ internal object OriginOsMusicCard {
      */
     const val PLAYER_LYRICS_SETTLE_MS = 2_000L
 
-    /** Lines the lyrics screen settled on, for the track with [trackKey]. */
+    /** Lines the lyrics screen settled on, for the track with [trackKey]. Empty when it has none that are synced. */
     data class PlayerLyrics(val trackKey: String, val lines: List<com.lastwave.app.data.lyrics.LyricLine>)
 
     private val _playerLyrics = kotlinx.coroutines.flow.MutableStateFlow<PlayerLyrics?>(null)

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.feed.FeedRepository
-import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YtFetchResult
 import com.lastwave.app.data.music.YtSyncFailureKind
@@ -101,7 +101,7 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                         loadJob?.cancel()
                         _uiState.value = if (!connected) {
                             FeedPlaylistDetailUiState.Empty(
-                                title = if (id == "yt_liked") "Liked on YouTube" else "YouTube Music History",
+                                title = if (id == "yt_liked") "Liked on YouTube" else "Recently played",
                                 message = "Sign in to YouTube Music to view your account data.",
                                 isAuthExpired = true,
                             )
@@ -136,11 +136,12 @@ class FeedPlaylistDetailViewModel @Inject constructor(
             val isSpotifyLiked = playlistId == "sp_liked" || playlistId == "spotify:liked"
             val liked = playlistId == "yt_liked"
             val recent = playlistId == "yt_recent"
+            val shelf = feedRepository.shelfFor(playlistId)
             val title = when {
                 isSpotifyLiked -> "Liked Songs"
                 liked -> "Liked on YouTube"
-                recent -> "YouTube Music History"
-                else -> "Playlist"
+                recent -> "Recently played"
+                else -> shelf?.title?.ifBlank { null } ?: "Playlist"
             }
             val author = when {
                 isSpotify -> "Spotify"
@@ -168,6 +169,15 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                         tracks = tracks.distinctPlaylistSongs()),
                     isLoadingMore = true,
                 )
+            }
+            fun showFailure(message: String, authExpired: Boolean = false) {
+                // The songs Home already showed for this playlist beat an empty error page.
+                if (_uiState.value !is FeedPlaylistDetailUiState.Success) {
+                    showTracks(shelf?.items.orEmpty().mapNotNull { (it as? HomeShelfItem.Track)?.track })
+                }
+                val state = _uiState.value as? FeedPlaylistDetailUiState.Success
+                _uiState.value = state?.copy(isLoadingMore = false, loadError = message, isAuthExpired = authExpired)
+                    ?: FeedPlaylistDetailUiState.Error(message, authExpired)
             }
             // Only show account-scoped YouTube caches; never substitute local likes or history.
             if (liked) {
@@ -257,7 +267,6 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                 }
                 coroutineContext.ensureActive()
                 if (isYtAccountList && ytAuth.connection.value.accountScopeKey() != scopeKey) return@launch
-                val current = _uiState.value as? FeedPlaylistDetailUiState.Success
                 when (fetchResult) {
                     is YtFetchResult.Success -> {
                         val distinctTracks = fetchResult.data.tracks.distinctPlaylistSongs()
@@ -287,25 +296,14 @@ class FeedPlaylistDetailViewModel @Inject constructor(
                         )
                     }
                     is YtFetchResult.Failure -> {
-                        val authExpired = fetchResult.kind == YtSyncFailureKind.AUTH_EXPIRED
-                        _uiState.value = current?.copy(
-                            isLoadingMore = false,
-                            loadError = fetchResult.message,
-                            isAuthExpired = authExpired,
-                        ) ?: FeedPlaylistDetailUiState.Error(
-                            message = fetchResult.message,
-                            isAuthExpired = authExpired,
-                        )
+                        showFailure(fetchResult.message, fetchResult.kind == YtSyncFailureKind.AUTH_EXPIRED)
                     }
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: Exception) {
+            } catch (error: Exception) {
                 if (isYtAccountList && ytAuth.connection.value.accountScopeKey() != scopeKey) return@launch
-                val state = _uiState.value as? FeedPlaylistDetailUiState.Success
-                val message = "Couldn't finish loading. Tap Retry."
-                _uiState.value = state?.copy(isLoadingMore = false, loadError = message)
-                    ?: FeedPlaylistDetailUiState.Error(message)
+                showFailure(error.message ?: "Couldn't finish loading. Tap Retry.")
             }
         }
     }
@@ -376,6 +374,7 @@ class FeedPlaylistDetailViewModel @Inject constructor(
         artworkUrl = artworkUrl,
         videoId = videoId,
         durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+        isExplicit = isExplicit,
     )
 
     private companion object {

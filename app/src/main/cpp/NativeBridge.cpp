@@ -29,15 +29,24 @@
 #include <cstdint>
 #include <exception>
 #include <limits>
-#include <new>
+#include <memory>
+#include <vector>
 
 namespace {
 
 using lastwave::audio::AudioEngine;
 using lastwave::audio::PcmFormat;
 
+// The handle owns one reference; a late Oboe error callback can own another.
+using Holder = std::shared_ptr<AudioEngine>;
+
+Holder* holderFrom(jlong handle) noexcept {
+    return reinterpret_cast<Holder*>(static_cast<std::uintptr_t>(handle));
+}
+
 AudioEngine* fromHandle(jlong handle) noexcept {
-    return reinterpret_cast<AudioEngine*>(static_cast<std::uintptr_t>(handle));
+    const auto* holder = holderFrom(handle);
+    return holder != nullptr ? holder->get() : nullptr;
 }
 
 bool parseFormat(jint value, PcmFormat& format) noexcept {
@@ -56,8 +65,12 @@ extern "C" JNIEXPORT jlong JNICALL
 Java_com_lastwave_app_playback_NativeAudioEngine_nativeCreate(
     JNIEnv*,
     jobject) {
-    const auto pointer = reinterpret_cast<std::uintptr_t>(new (std::nothrow) AudioEngine());
-    return static_cast<jlong>(pointer);
+    try {
+        auto* holder = new Holder(std::make_shared<AudioEngine>());
+        return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(holder));
+    } catch (...) {
+        return 0;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -65,7 +78,11 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeDestroy(
     JNIEnv*,
     jobject,
     jlong handle) {
-    delete fromHandle(handle);
+    auto* holder = holderFrom(handle);
+    if (holder == nullptr) return;
+    // The open stream holds a reference back to its owner, so close it explicitly.
+    (*holder)->stop();
+    delete holder;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
@@ -188,6 +205,85 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetClarityAtmosBypass(
     jboolean enabled) {
     if (fromHandle(handle) == nullptr) return;
     lastwave::audio::DspProcessor::broadcastClarityAtmosBypass(enabled == JNI_TRUE);
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetReverb(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jint type,
+    jfloat amount) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        engine->setReverb(type, amount);
+    }
+}
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetSoundModule(
+    JNIEnv* env,
+    jobject,
+    jlong handle,
+    jfloatArray program) {
+    auto* engine = fromHandle(handle);
+    if (engine == nullptr) return nullptr;
+    lastwave::audio::SoundProgram decoded;
+    if (program != nullptr) {
+        std::vector<float> data(static_cast<std::size_t>(env->GetArrayLength(program)));
+        env->GetFloatArrayRegion(program, 0, static_cast<jsize>(data.size()), data.data());
+        if (env->ExceptionCheck()) return nullptr;
+        const char* problem = lastwave::audio::SoundProgram::decode(data.data(), data.size(), decoded);
+        if (problem != nullptr) return env->NewStringUTF(problem);
+    }
+    engine->setSoundModule(decoded);
+    return nullptr;
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetSoundBlend(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jfloat leaving,
+    jfloat arriving) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        engine->setSoundBlend(leaving, arriving);
+    }
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSetSoundSpeaker(
+    JNIEnv*,
+    jobject,
+    jlong handle,
+    jboolean speaker) {
+    if (auto* engine = fromHandle(handle); engine != nullptr) {
+        engine->setSoundSpeaker(speaker == JNI_TRUE);
+    }
+}
+
+// Whether the engine would play it, without playing it.
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeSoundProblem(
+    JNIEnv* env,
+    jobject,
+    jfloatArray program) {
+    if (program == nullptr) return nullptr;
+    std::vector<float> data(static_cast<std::size_t>(env->GetArrayLength(program)));
+    env->GetFloatArrayRegion(program, 0, static_cast<jsize>(data.size()), data.data());
+    if (env->ExceptionCheck()) return nullptr;
+    lastwave::audio::SoundProgram decoded;
+    const char* problem = lastwave::audio::SoundProgram::decode(data.data(), data.size(), decoded);
+    return problem == nullptr ? nullptr : env->NewStringUTF(problem);
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_com_lastwave_app_playback_NativeAudioEngine_nativeIsSoundModuleOverloaded(
+    JNIEnv*,
+    jobject,
+    jlong handle) {
+    const auto* engine = fromHandle(handle);
+    return (engine != nullptr && engine->isSoundModuleOverloaded()) ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT void JNICALL

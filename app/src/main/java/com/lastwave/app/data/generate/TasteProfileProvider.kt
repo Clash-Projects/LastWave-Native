@@ -36,6 +36,7 @@ class TasteProfileProvider @Inject constructor(
         artworkUrl = artworkUrl,
         url = "https://music.youtube.com/watch?v=$videoId",
         album = album,
+        isExplicit = isExplicit,
     )
 
     /** Drops the cached profile, e.g. after Clear all data removed the history it was built from. */

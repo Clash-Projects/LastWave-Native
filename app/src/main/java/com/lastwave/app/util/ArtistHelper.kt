@@ -5,6 +5,10 @@ package com.lastwave.app.util
  * Handles separators such as commas, ampersands, slashes, "feat.", "ft.", "with", and "x".
  */
 object ArtistHelper {
+    /** The placeholders local files and imports get when they carry no artist. */
+    fun isUnknownArtist(name: String): Boolean =
+        name.isBlank() || name.trim().lowercase(java.util.Locale.ROOT) in setOf("unknown artist", "<unknown>")
+
     private val SEPARATOR_REGEX = Regex(
         "(?:\\s*,\\s*|\\s*&\\s*|\\s*;\\s*|\\s*\\/\\s*|\\s*\\+\\s*|\\s+(?:ft\\.?|feat\\.?|featuring|with|and|x|X)\\s+)",
         RegexOption.IGNORE_CASE

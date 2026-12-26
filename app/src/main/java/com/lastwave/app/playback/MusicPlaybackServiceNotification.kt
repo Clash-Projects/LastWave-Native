@@ -38,6 +38,7 @@ import androidx.media.VolumeProviderCompat
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.lastwave.app.BuildConfig
 import com.lastwave.app.MainShellActivity
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
@@ -52,7 +53,6 @@ import com.lastwave.app.playback.resolve.MetadataLog
 
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import com.lastwave.app.widget.WidgetUpdater
-import com.lastwave.app.widget.wave.WavePlaylistShortcut
 import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
@@ -152,6 +152,13 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         if (isServiceDestroyed) return
         val track = state.current
         if (track == null) {
+            // A synced desktop is briefly empty while it restarts, and Android would not let this
+            // service return to the foreground from the background once the song is back.
+            if (state.isDesktopSync && isPlaybackForeground) {
+                promoteForPlayback(forceForeground = true)
+                notificationSignature = ""
+                return
+            }
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)
@@ -355,7 +362,28 @@ internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent {
 }
 
 internal fun MusicPlaybackService.useSystemMediaStyle(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isChineseOemSkin()
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isChineseOemSkin() ||
+            RejectedNotificationLayout.isRejected(this)
+
+/**
+ * After an in-app update, SystemUI on Android 10 and 11 can keep the old version's resources, fail
+ * to draw our layout and crash the app each time playback starts (LASTWAVE-ANDROID-57R). Once that
+ * has happened, this version sticks to the system's own media notification.
+ */
+internal object RejectedNotificationLayout {
+    private const val KEY = "rejected_in_version"
+    private fun prefs(context: Context) = context.getSharedPreferences("notification_layout", Context.MODE_PRIVATE)
+
+    fun isRejected(context: Context): Boolean = prefs(context).getInt(KEY, 0) == BuildConfig.VERSION_CODE
+
+    /** Called while the process is dying, so it must reach the disk before returning. */
+    @android.annotation.SuppressLint("ApplySharedPref")
+    fun recordIfRejected(context: Context, error: Throwable) {
+        if (error.message?.contains("Couldn't inflate contentViews") == true) {
+            prefs(context).edit().putInt(KEY, BuildConfig.VERSION_CODE).commit()
+        }
+    }
+}
 
     /** Heavily-skinned ROMs whose lockscreen/panel only honor standard MediaStyle. */
 internal fun MusicPlaybackService.isChineseOemSkin(): Boolean {

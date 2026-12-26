@@ -2,8 +2,6 @@
 <resources>
     <string name="widget_name">Lastwave-Spieler</string>
     <string name="widget_description">Cover, Trackdetails und Wiedergabesteuerung für alle Medien-Apps</string>
-    <string name="widget_obsidian_name">LastWave Obsidianglas</string>
-    <string name="widget_obsidian_description">Spieler aus mattiertem Obsidianglas mit durchscheinender Tiefe und Kristallrand</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-Cover Player mit gleichen, vorher, spielen, als nächstes und gemischt; Größe zwischen 3×1 und 4×1</string>

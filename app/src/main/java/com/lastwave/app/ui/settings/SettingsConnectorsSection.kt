@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,7 @@ internal fun SettingsConnectorBlock(
         onClick = onClick,
         color = containerColor,
         contentColor = contentColor,
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         modifier = modifier.fillMaxWidth().heightIn(min = 148.dp),
     ) {
         Column(

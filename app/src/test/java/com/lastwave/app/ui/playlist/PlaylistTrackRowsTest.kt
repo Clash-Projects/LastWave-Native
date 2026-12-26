@@ -34,6 +34,14 @@ class PlaylistTrackRowsTest {
     }
 
     @Test
+    fun rowKeysAreUniqueAndFollowTheSongWhenItMoves() {
+        val keys = playlistTrackKeys(listOf(first, other, second, first.copy()))
+        assertThat(keys).containsNoDuplicates()
+        assertThat(playlistTrackKeys(listOf(other, first, second, first.copy()))).containsExactlyElementsIn(keys)
+        assertThat(playlistTrackKeys(listOf(other, first))[1]).isEqualTo(keys[0])
+    }
+
+    @Test
     fun missingSelectedTrackDoesNotDeleteSameTitleAlternative() {
         assertThat(selectedPlaylistTrackIndex(listOf(first), 0, second)).isNull()
     }

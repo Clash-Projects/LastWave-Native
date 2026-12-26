@@ -109,6 +109,7 @@ class AlbumRepository @Inject constructor(
                                     artworkUrl = track.artworkUrl ?: artwork,
                                     videoId = track.videoId,
                                     durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                    isExplicit = track.isExplicit,
                                 )
                             }
                         }
@@ -142,6 +143,7 @@ class AlbumRepository @Inject constructor(
                                 artworkUrl = track.artworkUrl ?: artwork,
                                 videoId = track.videoId,
                                 durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                isExplicit = track.isExplicit,
                             )
                         }
                     }

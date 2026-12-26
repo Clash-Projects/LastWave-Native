@@ -49,7 +49,7 @@ class YouTubeLoginViewModel @Inject constructor(
 
     /**
      * Verifies captured cookies against YouTube Music before persisting auth state.
-     * Never reports "Connected" with a placeholder name when verification fails.
+     * Only a session YouTube rejects is refused; a missing profile name is not.
      */
     fun attemptConnect(rawCookieHeader: String?, fromWebView: Boolean = true) {
         if (_uiState.value.verifying) return

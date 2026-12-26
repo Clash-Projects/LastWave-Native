@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -151,7 +153,7 @@ import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -273,7 +275,7 @@ internal fun YouTubeAccountRow(
     val textContext = LocalContext.current
 
     val shape = groupShape(position)
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
@@ -339,7 +341,7 @@ internal fun SpotifyAccountRow(
     val textContext = LocalContext.current
 
     val shape = groupShape(position)
-    Card(
+    SkinCard(
         onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
@@ -438,7 +440,7 @@ internal fun LastFmIntegrationCard(
     var keyInput by remember { mutableStateOf("") }
     var secretInput by remember { mutableStateOf("") }
 
-    Card(
+    SkinCard(
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh
@@ -576,7 +578,7 @@ internal fun LastFmIntegrationCard(
                         onValueChange = { keyInput = it.trim() },
                         label = { Text(stringResource(R.string.set_lfm_apikey)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     androidx.compose.material3.OutlinedTextField(
@@ -584,7 +586,7 @@ internal fun LastFmIntegrationCard(
                         onValueChange = { secretInput = it.trim() },
                         label = { Text(stringResource(R.string.set_lfm_secret)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {

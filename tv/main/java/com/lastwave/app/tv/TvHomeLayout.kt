@@ -2,6 +2,8 @@
 
 package com.lastwave.app.tv
 
+import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -44,9 +46,9 @@ internal data class TvHomeRow(
 )
 
 /** What the banner shows. Without the card's action, a reloaded but unchanged card does not fade to itself. */
-private data class TvBanner(val title: String, val subtitle: String?, val artwork: String?)
+private data class TvBanner(val title: String, val subtitle: String?, val artwork: String?, val isExplicit: Boolean = false)
 
-private fun TvBrowseCard.toBanner() = TvBanner(title, subtitle, artwork)
+private fun TvBrowseCard.toBanner() = TvBanner(title, subtitle, artwork, playable?.isExplicit == true)
 
 /** The space under the banner in which passing shelves fade out. */
 private val TvShelfFade = 16.dp
@@ -142,7 +144,9 @@ private fun TvHomeBanner(shown: State<TvBanner?>, opening: TvBanner?) {
         val artwork = banner?.artwork
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(32.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(banner?.title ?: "Good to see you", style = type.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ExplicitTitle(banner?.isExplicit == true, tagSize = 14.sp) {
+                    Text(banner?.title ?: "Good to see you", style = type.headlineLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (!subtitle.isNullOrBlank()) Text(subtitle, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (artwork != null) TvArtwork(artwork, Modifier.size(96.dp), RoundedCornerShape(12.dp), sizePx = 256)

@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -340,7 +342,7 @@ internal fun DownloadedArtistsList(
                 key = { _, item -> item.name },
                 contentType = { _, _ -> "artist" },
             ) { index, artist ->
-                Card(
+                SkinCard(
                     shape = groupShape(groupPositionFor(index, artists.size)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     modifier = Modifier
@@ -492,7 +494,7 @@ internal fun DownloadedAlbumsList(
                 key = { _, item -> "${item.title}_${item.artist}" },
                 contentType = { _, _ -> "album" },
             ) { index, album ->
-                Card(
+                SkinCard(
                     shape = groupShape(groupPositionFor(index, albums.size)),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     modifier = Modifier
@@ -513,7 +515,7 @@ internal fun DownloadedAlbumsList(
                                 fallbackIcon = Icons.Rounded.Album,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(RoundedCornerShape(12.dp)),
+                                    .clip(SkinCornerShape(12.dp)),
                             )
                         }
 
@@ -620,8 +622,8 @@ internal fun ArtistDetailView(
     ) {
         // Artist Hero Card
         item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
+            SkinCard(
+                shape = SkinCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -713,8 +715,8 @@ internal fun ArtistDetailView(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     itemsIndexed(albums, key = { index, album -> "${album.artist}_${album.title}_$index" }, contentType = { _, _ -> "album" }) { _, album ->
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
+                        SkinCard(
+                            shape = SkinCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                             modifier = Modifier
                                 .width(130.dp)
@@ -724,7 +726,7 @@ internal fun ArtistDetailView(
                                 Box(
                                     modifier = Modifier
                                         .size(114.dp)
-                                        .clip(RoundedCornerShape(12.dp)),
+                                        .clip(SkinCornerShape(12.dp)),
                                 ) {
                                     ArtworkImage(
                                         name = album.title,
@@ -826,8 +828,8 @@ internal fun AlbumDetailView(
     ) {
         // Album Hero Card
         item {
-            Card(
-                shape = RoundedCornerShape(24.dp),
+            SkinCard(
+                shape = SkinCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -845,8 +847,8 @@ internal fun AlbumDetailView(
                             fallbackIcon = Icons.Rounded.Album,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(18.dp))
-                                .shadow(10.dp, RoundedCornerShape(18.dp)),
+                                .clip(SkinCornerShape(18.dp))
+                                .shadow(10.dp, SkinCornerShape(18.dp)),
                         )
                     }
 

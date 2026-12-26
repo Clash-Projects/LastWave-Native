@@ -163,6 +163,9 @@ fun TvTrackActions(
         listOf(0, 15, 30, 60).forEach { minutes -> item {
             TvButton(if (minutes == 0) "Cancel timer" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
         } }
+        item {
+            TvButton("End of track", { viewModel.player.setSleepTimerEndOfTrack(); timer = false }, Modifier.fillMaxWidth())
+        }
         item { TvTextField(customMinutes, { customMinutes = it }, "Custom minutes", number = true) }
         val minutes = customMinutes.toIntOrNull()?.takeIf { it > 0 }
         if (minutes != null) item { TvButton("Set $minutes minute timer", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth()) }

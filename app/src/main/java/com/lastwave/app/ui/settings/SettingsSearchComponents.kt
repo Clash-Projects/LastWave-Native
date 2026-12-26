@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -271,7 +273,11 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
     if (settingId == null) return 0
     val entry = SettingsSearchIndex.allEntries.firstOrNull { it.id == settingId } ?: return 0
     return when (entry.parentTab) {
-        SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
+        SettingsTab.ROOT -> when (entry.section) {
+            "Services & Add-ons" -> 1
+            "Themes" -> 2
+            else -> 0
+        }
         SettingsTab.INTEGRATIONS -> if (entry.id.startsWith("wear.")) 1 else 0
         SettingsTab.AUDIO -> if (entry.section == "Output & Loudness") 1 else 0
         SettingsTab.APPEARANCE -> when (entry.section) {
@@ -308,8 +314,9 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal fun Modifier.settingHighlightGlow(
     isHighlighted: Boolean,
-    shape: Shape = CardOuterShape,
+    shape: Shape? = null,
 ): Modifier = composed {
+    val shape = shape ?: CardOuterShape
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -406,7 +413,7 @@ internal fun SettingsSearchBar(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.focusRequester(focusRequester),
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -510,7 +517,7 @@ internal fun SearchResultCard(
         buildHighlightedText(result.entry.subtitle, result.subtitleMatchedRanges, highlightColor)
     }
 
-    Card(
+    SkinCard(
         onClick = onClick,
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -530,7 +537,7 @@ internal fun SearchResultCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = SkinCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(

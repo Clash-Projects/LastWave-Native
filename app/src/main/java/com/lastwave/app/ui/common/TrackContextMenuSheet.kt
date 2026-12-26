@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Add
@@ -70,7 +71,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import com.lastwave.app.ui.common.ExpressiveModalSheet
 import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
 import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
@@ -78,14 +79,14 @@ import com.lastwave.app.ui.common.groupPositionFor
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -119,6 +120,7 @@ import androidx.lifecycle.viewModelScope
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.SleepTimer
 import com.lastwave.app.ui.navigation.ArtistAlbumNavigator
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.LocalAddToPlaylist
@@ -256,6 +258,8 @@ fun TrackContextMenuSheet(
     onRemoveFromQueue: (() -> Unit)? = null,
     canWatchVideo: Boolean = true,
     onWatchVideo: (() -> Unit)? = null,
+    /** A skin's own rows, put over the app's; given the sheet's dismiss. */
+    skinRows: (@Composable (dismiss: () -> Unit) -> Unit)? = null,
     genreResolverViewModel: GenreRowViewModel = hiltViewModel(),
     startMixViewModel: StartMixMenuViewModel = hiltViewModel(),
     exploreGenreViewModel: ExploreGenreMenuViewModel = hiltViewModel(),
@@ -412,7 +416,7 @@ fun TrackContextMenuSheet(
             )
         }
 
-        val timerOptions = listOf(0, 15, 30, 60)
+        val timerOptions = SleepTimer.MINUTES.toList() + SleepTimer.END_OF_TRACK
         ExpressiveModalSheet(
             title = stringResource(R.string.menu_sleep_timer),
             icon = Icons.Rounded.Timer,
@@ -437,14 +441,19 @@ fun TrackContextMenuSheet(
                     ExpressiveSegmentedOptionRow(
                         selected = false,
                         position = groupPositionFor(index, timerOptions.size),
-                        title = if (minutes == 0) {
-                            stringResource(R.string.menu_timer_off)
-                        } else {
-                            stringResource(R.string.menu_timer_minutes, minutes)
+                        title = when (minutes) {
+                            SleepTimer.END_OF_TRACK ->
+                                stringResource(R.string.menu_timer_end_of_track)
+                            0 -> stringResource(R.string.menu_timer_off)
+                            else -> stringResource(R.string.menu_timer_minutes, minutes)
                         },
                         showSelectionIndicator = false,
                         onClick = {
-                            musicPlayer.setSleepTimerMinutes(minutes)
+                            if (minutes == SleepTimer.END_OF_TRACK) {
+                                musicPlayer.setSleepTimerEndOfTrack()
+                            } else {
+                                musicPlayer.setSleepTimerMinutes(minutes)
+                            }
                             showTimerDialog = false
                             onDismiss()
                         },
@@ -454,7 +463,7 @@ fun TrackContextMenuSheet(
         }
     }
 
-    val sheetShape = if (useLegacyTrackMenu) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val sheetShape = if (useLegacyTrackMenu) SkinCornerShape(topStart = 28.dp, topEnd = 28.dp) else SkinCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -465,7 +474,7 @@ fun TrackContextMenuSheet(
         dragHandle = {
             if (useLegacyTrackMenu) {
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                     modifier = Modifier
                         .padding(top = 12.dp, bottom = 8.dp)
@@ -477,6 +486,7 @@ fun TrackContextMenuSheet(
         },
     ) {
         EdgeToEdgeDialogWindow(blurBehind = true)
+        skinRows?.invoke { dismissMenu() }
         if (useLegacyTrackMenu) {
             ClassicTrackMenuContent(
                 target = target,

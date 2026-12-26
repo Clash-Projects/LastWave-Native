@@ -87,7 +87,9 @@ class NativeProcessingAudioSink(
     private val internalDirect: InternalDirectOutput? = null,
     /** Loudness normalization; only touches the processed (non-bit-perfect) output. */
     private val loudness: LoudnessStage? = null,
+    spatialisation: () -> Boolean = { false },
 ) : AudioSink {
+    private val spatial = SpatialStage(spatialisation)
     private var activeDelegate: DefaultAudioSink = fallbackDelegate
     // Read on the main thread for the signal-path verdict, written on the
     // renderer thread — volatile so bypass/stale reads never go stale.
@@ -1369,6 +1371,7 @@ class NativeProcessingAudioSink(
         autoMixTaps.kicks.process(output, outputChannelCount, processor.nativeOutputSampleRate, mediaUs)
         autoMixTaps.eq.process(output, outputChannelCount, processor.nativeOutputSampleRate, mediaUs)
         autoMixTaps.level.process(output, outputChannelCount, processor.nativeOutputSampleRate)
+        spatial.process(output, outputChannelCount, processor.nativeOutputSampleRate)
     }
 
     override fun playToEndOfStream() {
@@ -2302,6 +2305,7 @@ class NativeProcessingAudioSink(
         runCatching { rhythmAnalyzer.flush() }
         autoMixTaps.eq.resetFilter()
         autoMixTaps.kicks.reset()
+        spatial.flush()
         clearPending()
         clearEndOfStream()
         exclusiveEnded = false

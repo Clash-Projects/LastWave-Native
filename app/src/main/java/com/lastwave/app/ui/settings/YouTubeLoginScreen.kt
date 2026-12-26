@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -223,8 +225,8 @@ fun YouTubeLoginScreen(
             )
 
             if (webViewError != null) {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
+                SkinCard(
+                    shape = SkinCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 ) {
@@ -243,8 +245,8 @@ fun YouTubeLoginScreen(
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             ) {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
+                SkinCard(
+                    shape = SkinCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 ) {

@@ -264,6 +264,13 @@
     <string name="set_account_sub" formatted="false">"Sign in to enable official Spotify Canvas video loops &amp; library sync"</string>
     <string name="set_crossfade_time">"Smooth transition between tracks • %1$s sec"</string>
     <string name="set_spatial_audio_sub" formatted="false">"Spatial Immersive Audio • Master Audio"</string>
+    <string name="player_reverb">Reverb</string>
+    <string name="player_reverb_sub">Adds the echo of a space around the music</string>
+    <string name="player_reverb_bypassed">Not heard while Bit-Perfect, exclusive USB or system audio effects are on</string>
+    <string name="player_reverb_room">Room</string>
+    <string name="player_reverb_hall">Hall</string>
+    <string name="player_reverb_plate">Plate</string>
+    <string name="player_reverb_amount">Amount</string>
     <string name="player_speed_and_pitch" formatted="false">"Speed &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify Account"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Looping background videos)"</string>
@@ -403,4 +410,5 @@
     <string name="moods_empty">Nothing here right now. Try again later.</string>
     <string name="moods_retry">Retry</string>
     <string name="moods_loading">Loading moods and genres</string>
+    <string name="explicit_song">Explicit</string>
 </resources>

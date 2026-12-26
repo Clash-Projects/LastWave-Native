@@ -1,5 +1,7 @@
 package com.lastwave.app.tv
 
+import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.common.ExplicitTitle
 import android.text.format.DateFormat
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.animation.Crossfade
@@ -353,12 +355,15 @@ private fun TvPlayerTitles(
         format.isNotEmpty() -> format
         else -> state.sourceLabel
     }
-    Crossfade(Triple(track.title, track.artist, track.album), modifier, tween(300), label = "tvTitles") { (title, artist, album) ->
+    Crossfade(Triple(track.title to track.isExplicit, track.artist, track.album), modifier, tween(300), label = "tvTitles") { (name, artist, album) ->
+        val (title, isExplicit) = name
         Column(verticalArrangement = Arrangement.spacedBy(if (large) 8.dp else 2.dp)) {
-            Text(
-                title, style = if (large) type.displaySmall else type.titleLarge, fontWeight = FontWeight.Bold,
-                maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface,
-            )
+            ExplicitTitle(isExplicit, tagSize = if (large) 16.sp else TvTagSize) {
+                Text(
+                    title, style = if (large) type.displaySmall else type.titleLarge, fontWeight = FontWeight.Bold,
+                    maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis, color = colors.onSurface,
+                )
+            }
             Text(artist, style = if (large) type.titleLarge else type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (large && !album.isNullOrBlank()) Text(album, style = type.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (status != null) Text(

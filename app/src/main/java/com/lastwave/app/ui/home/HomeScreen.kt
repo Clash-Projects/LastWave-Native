@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.home
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
@@ -54,7 +56,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -65,6 +66,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.HeaderActionButton
 import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
@@ -139,13 +141,13 @@ import kotlinx.coroutines.flow.map
 // row on every recomposition. Rows are the hottest path while scrolling, so
 // they must not allocate.
 
-internal val ListContainerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-internal val TrackRowShape = RoundedCornerShape(18.dp)
-internal val NowPlayingCardShape = RoundedCornerShape(22.dp)
-internal val ArtworkShape = RoundedCornerShape(14.dp)
-internal val BadgePillShape = RoundedCornerShape(50)
-internal val StatPillShape = RoundedCornerShape(20.dp)
-internal val HeroInnerShape = RoundedCornerShape(24.dp)
+internal val ListContainerShape @Composable @ReadOnlyComposable get() = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)
+internal val TrackRowShape @Composable @ReadOnlyComposable get() = SkinCornerShape(18.dp)
+internal val NowPlayingCardShape @Composable @ReadOnlyComposable get() = SkinCornerShape(22.dp)
+internal val ArtworkShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
+internal val BadgePillShape @Composable @ReadOnlyComposable get() = SkinCornerShape(50)
+internal val StatPillShape @Composable @ReadOnlyComposable get() = SkinCornerShape(20.dp)
+internal val HeroInnerShape @Composable @ReadOnlyComposable get() = SkinCornerShape(24.dp)
 
 /**
  * Faithful port of home.html/home.js's layout, top to bottom:
@@ -192,7 +194,10 @@ fun HomeScreen(
                 title = stringResource(R.string.nav_stats),
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    IconButton(onClick = onOpenSettings) {
+                    HeaderActionButton(
+                        label = stringResource(R.string.settings),
+                        onClick = onOpenSettings,
+                    ) {
                         ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
                     }
                 },

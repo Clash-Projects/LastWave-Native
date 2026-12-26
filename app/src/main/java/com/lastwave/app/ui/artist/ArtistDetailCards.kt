@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.artist
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -44,9 +46,9 @@ internal fun ArtistAlbumCard(
     onClick: () -> Unit,
     artist: String = "",
 ) {
-    Card(
+    SkinCard(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.width(150.dp),
@@ -55,7 +57,7 @@ internal fun ArtistAlbumCard(
             Box(
                 modifier = Modifier
                     .size(130.dp)
-                    .clip(RoundedCornerShape(16.dp)),
+                    .clip(SkinCornerShape(16.dp)),
             ) {
                 ArtworkImage(
                     name = item.title,
@@ -66,7 +68,7 @@ internal fun ArtistAlbumCard(
                 )
                 if (!item.year.isNullOrBlank()) {
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = SkinCornerShape(8.dp),
                         color = Color.Black.copy(alpha = 0.65f),
                         modifier = Modifier
                             .align(Alignment.BottomStart)
@@ -111,9 +113,9 @@ internal fun SimilarArtistCard(
     artist: ArtistSummaryItem,
     onClick: () -> Unit,
 ) {
-    Card(
+    SkinCard(
         onClick = onClick,
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.width(130.dp),

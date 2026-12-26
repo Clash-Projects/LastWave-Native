@@ -18,9 +18,11 @@ sealed interface YtConnectOutcome {
 }
 
 /**
- * Verifies cookies against YouTube Music BEFORE mutating persisted auth state.
- * Keeps any existing session untouched if verification fails, and triggers
- * library/sync refresh on [applicationScope] so leaving the login screen
+ * Checks cookies against YouTube Music BEFORE mutating persisted auth state.
+ * Only a session YouTube rejects is refused, and then any existing session stays
+ * untouched. A slow or unreadable profile must never reject valid cookies: the
+ * account connects under a placeholder and Home fetches the real name later.
+ * Library/sync refresh runs on [applicationScope] so leaving the login screen
  * cannot cancel it.
  */
 suspend fun verifyAndConnectYouTubeAccount(
@@ -57,10 +59,24 @@ suspend fun verifyAndConnectYouTubeAccount(
         )
     }
 
-    var lastFailure = YtFetchResult.Failure(
-        YtSyncFailureKind.AUTH_EXPIRED,
-        "Couldn't verify your YouTube Music session. Please sign in again.",
-    )
+    suspend fun connect(info: YtAccountInfo): YtConnectOutcome {
+        feedRepository.clearAccountCache()
+        tasteProfileProvider.invalidate()
+        ytAuthManager.connect(
+            rawCookieHeader = activeCookieHeader,
+            accountName = info.accountName,
+            channelHandle = info.channelHandle,
+            photoUrl = info.photoUrl,
+        )
+        runCatching { sessionPreferences.exitGuestMode() }
+        applicationScope.launch {
+            runCatching { libraryManager.refresh() }
+            runCatching { syncManager.syncNow("connected") }
+        }
+        return YtConnectOutcome.Connected(info)
+    }
+
+    var rejection: YtFetchResult.Failure? = null
     for ((attempt, waitMs) in retryDelaysMs.withIndex()) {
         if (waitMs > 0L) delay(waitMs)
         if (attempt > 0 && readFreshCookies != null) {
@@ -89,35 +105,16 @@ suspend fun verifyAndConnectYouTubeAccount(
             )
         }
         when (result) {
-            is YtFetchResult.Success -> {
-                feedRepository.clearAccountCache()
-                tasteProfileProvider.invalidate()
-                ytAuthManager.connect(
-                    rawCookieHeader = activeCookieHeader,
-                    accountName = result.data.accountName,
-                    channelHandle = result.data.channelHandle,
-                    photoUrl = result.data.photoUrl,
-                )
-                runCatching { sessionPreferences.exitGuestMode() }
-                applicationScope.launch {
-                    runCatching { libraryManager.refresh() }
-                    runCatching { syncManager.syncNow("connected") }
-                }
-                return YtConnectOutcome.Connected(result.data)
-            }
-            is YtFetchResult.Empty -> {
-                lastFailure = YtFetchResult.Failure(
-                    YtSyncFailureKind.PARSE_ERROR,
-                    "YouTube Music returned an empty profile response.",
-                )
-            }
+            is YtFetchResult.Success -> return connect(result.data)
+            is YtFetchResult.Empty -> break
             is YtFetchResult.Failure -> {
-                lastFailure = result
+                if (result.kind == YtSyncFailureKind.AUTH_EXPIRED) rejection = result
                 val shouldRetry = result.kind == YtSyncFailureKind.NETWORK ||
                     (readFreshCookies != null && result.kind == YtSyncFailureKind.AUTH_EXPIRED)
                 if (!shouldRetry) break
             }
         }
     }
-    return YtConnectOutcome.Failed(lastFailure)
+    return rejection?.let { YtConnectOutcome.Failed(it) }
+        ?: connect(YtAccountInfo(YtMusicAuthManager.PLACEHOLDER_ACCOUNT_NAME, null, null))
 }

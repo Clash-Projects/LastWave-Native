@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateContentSize
@@ -42,7 +44,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import com.lastwave.app.playback.formatDetailedQualityBadge
 import com.lastwave.app.playback.formatSampleRateKHz
 import com.lastwave.app.playback.isFlacLikeCodec
@@ -726,12 +728,12 @@ fun TrackDetailsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -762,14 +764,14 @@ fun TrackDetailsSheet(
                 Box(
                     modifier = Modifier
                         .size(88.dp)
-                        .shadow(10.dp, RoundedCornerShape(18.dp), spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+                        .shadow(10.dp, SkinCornerShape(18.dp), spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
                 ) {
                     ArtworkImage(
                         name = title,
                         artist = artist,
                         embeddedUrl = artworkUrl,
                         fallbackIcon = Icons.Rounded.MusicNote,
-                        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)),
+                        modifier = Modifier.fillMaxSize().clip(SkinCornerShape(18.dp)),
                     )
                 }
 
@@ -801,7 +803,7 @@ fun TrackDetailsSheet(
                     }
                     Spacer(Modifier.height(6.dp))
                     Surface(
-                        shape = RoundedCornerShape(8.dp),
+                        shape = SkinCornerShape(8.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
                     ) {
                         Text(
@@ -924,8 +926,8 @@ fun TrackDetailsSheet(
                     currentSpecs.trackNumber?.toString(),
                 ).isNotEmpty()
             ) {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
+                SkinCard(
+                    shape = SkinCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -968,7 +970,7 @@ fun TrackDetailsSheet(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Surface(
-                                    shape = RoundedCornerShape(6.dp),
+                                    shape = SkinCornerShape(6.dp),
                                     color = if (it == "Explicit") MaterialTheme.colorScheme.errorContainer
                                     else MaterialTheme.colorScheme.secondaryContainer,
                                 ) {
@@ -989,8 +991,8 @@ fun TrackDetailsSheet(
 
             // 5. About / Wiki Summary
             if (!currentSpecs.wikiSummary.isNullOrBlank()) {
-                Card(
-                    shape = RoundedCornerShape(20.dp),
+                SkinCard(
+                    shape = SkinCornerShape(20.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -1027,8 +1029,8 @@ fun TrackDetailsSheet(
             }
 
             // 6. Audio & Stream Specifications Card
-            Card(
-                shape = RoundedCornerShape(20.dp),
+            SkinCard(
+                shape = SkinCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -1056,8 +1058,8 @@ fun TrackDetailsSheet(
             }
 
             // 7. Offline Storage Card
-            Card(
-                shape = RoundedCornerShape(20.dp),
+            SkinCard(
+                shape = SkinCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -1095,7 +1097,7 @@ private fun StatCard(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = SkinCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier,
     ) {

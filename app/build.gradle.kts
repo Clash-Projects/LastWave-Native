@@ -409,6 +409,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
         prefab = true
     }
     externalNativeBuild {
@@ -600,6 +601,8 @@ configurations.all {
 }
 
 tasks.withType<Test> {
+    // SoundMarketTest reads them, so a cached result only holds for the same ones.
+    inputs.property("soundModules", System.getenv("SOUND_MODULES_REVISION").orEmpty())
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     maxHeapSize = "2048m"
     if (System.getenv("CI") != null) {

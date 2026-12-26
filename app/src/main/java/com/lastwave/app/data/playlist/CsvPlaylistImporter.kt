@@ -284,6 +284,7 @@ class CsvPlaylistImporter @Inject constructor(
         artworkUrl = target.artworkUrl
             ?: target.videoId.takeIf { VIDEO_ID.matches(it) }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" },
         url = "https://music.youtube.com/watch?v=${target.videoId}",
+        isExplicit = target.isExplicit,
     )
 
     internal fun isExactMatch(source: CsvRawTrack, target: YouTubeMusicTrack): Boolean {

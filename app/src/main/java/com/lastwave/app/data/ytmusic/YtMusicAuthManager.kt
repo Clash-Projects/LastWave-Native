@@ -93,13 +93,16 @@ class YtMusicAuthManager @Inject constructor(
         // "YouTube rejected the session" for a perfectly good session.
         // Matches what saveConnection persists (fresh login resets channel
         // selection), so the collector converges to the same value.
+        // The sign-in time is part of the account key, so both must carry the same one.
+        val connectedAt = System.currentTimeMillis()
         _connection.value = YtConnection(
             cookies = cookies,
             accountName = name,
             channelHandle = channelHandle,
             photoUrl = photoUrl,
+            connectedAtMillis = connectedAt,
         )
-        preferences.saveConnection(cookies, name, channelHandle, photoUrl)
+        preferences.saveConnection(cookies, name, channelHandle, photoUrl, connectedAtMillis = connectedAt)
     }
 
     suspend fun updateAccountIdentity(accountName: String, channelHandle: String?, photoUrl: String?) {

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -156,7 +158,11 @@ data class UniversalSectionItem(
     val icon: ImageVector,
 )
 
+/** The chip row in the Home header. It is not a feed section, so hiding or showing it never empties Home. */
+const val HOME_CHIPS_SECTION = "home_chips"
+
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    UniversalSectionItem(HOME_CHIPS_SECTION, titleRes = R.string.home_section_chips_title, subtitleRes = R.string.home_section_chips_sub, isYouTube = false, icon = Icons.Rounded.Category),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
@@ -189,7 +195,6 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Featured playlist for you", rawTitle = "Featured playlist for you", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.QueueMusic),
     UniversalSectionItem("yt:Live performances", rawTitle = "Live performances", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
     UniversalSectionItem("podcast_shelf", rawTitle = "Podcasts", rawSubtitle = "Popular podcast shows", isYouTube = false, icon = Icons.Rounded.Mic),
-    UniversalSectionItem("moods_and_genres", titleRes = R.string.moods_title, rawSubtitle = "Browse by mood and genre", isYouTube = false, icon = Icons.Rounded.Category),
     // Extra default YTM sections
     UniversalSectionItem("yt:Similar to", rawTitle = "Similar to", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Subscriptions),
     UniversalSectionItem("yt:Music video for you", rawTitle = "Music video for you", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.SmartDisplay),
@@ -212,7 +217,11 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
  * least one toggleable section is enabled.
  */
 fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
-    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id in hiddenIds }
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id == HOME_CHIPS_SECTION || it.id in hiddenIds }
+
+/** Counts only sections that still exist: hidden titles saved by older versions are not in the list. */
+fun visibleHomeSectionCount(hiddenIds: Set<String>): Int =
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.count { it.id !in hiddenIds }
 
 /** Default-feed paging is skipped while every Home section is hidden; chip paging and music prefetch stay active. */
 fun shouldRequestNextHomePage(
@@ -454,8 +463,8 @@ fun HomeSectionsScreen(
                     val isItemPinned = item.id in uiState.pinnedSections
                     val isDragging = draggingIndex == index
 
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
+                    SkinCard(
+                        shape = SkinCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isItemPinned) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -487,7 +496,7 @@ fun HomeSectionsScreen(
                                 modifier = Modifier
                                     .padding(end = 8.dp)
                                     .size(36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(SkinCornerShape(12.dp))
                                     .background(
                                         if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                         else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
@@ -576,7 +585,7 @@ fun HomeSectionsScreen(
                                     if (item.isYouTube) {
                                         Spacer(Modifier.width(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = SkinCornerShape(6.dp),
                                             color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f),
                                             modifier = Modifier.padding(vertical = 1.dp),
                                         ) {

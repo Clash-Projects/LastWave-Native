@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.auth
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -116,7 +117,7 @@ fun LoginScreen(
                 verticalArrangement = Arrangement.Center,
             ) {
                 Box(Modifier.padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Surface(shape = SkinCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                         Icon(
                             imageVector = Icons.Rounded.MusicNote,
                             contentDescription = null,

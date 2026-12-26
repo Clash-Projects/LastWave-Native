@@ -496,7 +496,8 @@ class InnerTubeMusicApi @Inject constructor(
         if (songs.isEmpty()) {
             android.util.Log.w(PLAYLIST_LOG_TAG, "playlist-no-tracks browseId=$browseId")
             val reportedCount = trackCountFromHeader(header)
-            return@withContext if (header != null && (reportedCount ?: 0) == 0) {
+            // An unknown count is not an empty playlist: saying so would erase the saved songs.
+            return@withContext if (reportedCount == 0) {
                 YtFetchResult.Success(
                     YouTubePlaylistResult(
                         id = rawId,
@@ -658,16 +659,19 @@ class InnerTubeMusicApi @Inject constructor(
             return null
         }
 
+        val isMix = browseId.removePrefix("VL").startsWith("RD")
+        // A mix page can come back as a header without songs; "next" below still has them.
+        fun usable(root: JsonElement) = if (isMix) parseSongRenderers(root).isNotEmpty() else hasPlaylistContent(root)
         if (account.isConnected) {
             runCatching { browseRoot(browseId, authenticated = true, account = account) }.getOrNull()?.let {
-                if (hasPlaylistContent(it)) return it to true
+                if (usable(it)) return it to true
             }
         }
         runCatching { browseRoot(browseId, authenticated = false) }.getOrNull()?.let {
-            if (hasPlaylistContent(it)) return it to false
+            if (usable(it)) return it to false
         }
-        // RD-prefixed IDs (radio/mix) fall back to the "next" endpoint
-        if (browseId.removePrefix("VL").startsWith("RD")) {
+        // Mixes fall back to the "next" endpoint
+        if (isMix) {
             val playlistId = browseId.removePrefix("VL")
             val auth = account.isConnected
             runCatching {
@@ -1056,9 +1060,23 @@ class InnerTubeMusicApi @Inject constructor(
 
     suspend fun fetchNewReleases(): List<YouTubePlaylistSummary> = withContext(Dispatchers.IO) {
         runCatching {
-            val root = browseRoot(YT_NEW_RELEASES_BROWSE_ID, authenticated = ytAuth.connection.value.isConnected)
-            parsePlaylistRenderers(root)
+            parsePlaylistRenderers(browseNewReleases(YT_NEW_RELEASES_BROWSE_ID), includeAlbums = true)
         }.getOrDefault(emptyList())
+    }
+
+    /** These pages are the same for everyone, so a signed-in request YouTube rejects is asked again as a guest. */
+    private suspend fun browseNewReleases(browseId: String, continuationToken: String? = null): JsonObject {
+        suspend fun browse(authenticated: Boolean) = if (continuationToken.isNullOrBlank()) {
+            browseRoot(browseId, authenticated)
+        } else {
+            browseContinuation(continuationToken, authenticated)
+        }
+        if (!ytAuth.connection.value.isConnected) return browse(authenticated = false)
+        return try {
+            browse(authenticated = true)
+        } catch (_: IOException) {
+            browse(authenticated = false)
+        }
     }
 
     data class NewReleasesBrowseBatch(
@@ -1068,27 +1086,17 @@ class InnerTubeMusicApi @Inject constructor(
     )
 
     suspend fun fetchNewReleasesPage(continuationToken: String? = null): NewReleasesBrowseBatch = withContext(Dispatchers.IO) {
-        val isAuth = ytAuth.connection.value.isConnected
-        val root = if (!continuationToken.isNullOrBlank()) {
-            browseContinuation(continuationToken, authenticated = isAuth)
-        } else {
-            browseRoot(YT_NEW_RELEASES_BROWSE_ID, authenticated = isAuth)
-        }
+        val root = browseNewReleases(YT_NEW_RELEASES_BROWSE_ID, continuationToken)
         val directTracks = (parseSongRenderers(root) + parseHomeFeedSongs(root)).distinctBy { it.videoId }
-        val albums = parsePlaylistRenderers(root)
+        val albums = parsePlaylistRenderers(root, includeAlbums = true)
         val nextToken = genericContinuationToken(root)
         NewReleasesBrowseBatch(directTracks, albums, nextToken)
     }
 
 
     suspend fun fetchNewReleasesAlbumsGrid(continuationToken: String? = null): Pair<List<YouTubePlaylistSummary>, String?> = withContext(Dispatchers.IO) {
-        val isAuth = ytAuth.connection.value.isConnected
-        val root = if (!continuationToken.isNullOrBlank()) {
-            browseContinuation(continuationToken, authenticated = isAuth)
-        } else {
-            browseRoot("FEmusic_new_releases_albums", authenticated = isAuth)
-        }
-        val albums = parsePlaylistRenderers(root)
+        val root = browseNewReleases("FEmusic_new_releases_albums", continuationToken)
+        val albums = parsePlaylistRenderers(root, includeAlbums = true)
         val nextToken = genericContinuationToken(root)
         albums to nextToken
     }
@@ -1334,7 +1342,7 @@ class InnerTubeMusicApi @Inject constructor(
         }.also { it.start() }.await()
     }
 
-    /** Authenticated or anonymous browse root request. Never mutates shared webConfig. */
+    /** Authenticated or anonymous browse root request. */
     internal suspend fun browseRoot(
         browseId: String,
         authenticated: Boolean,
@@ -1342,7 +1350,7 @@ class InnerTubeMusicApi @Inject constructor(
         account: YtConnection? = null,
         checkAccountMatch: Boolean = true,
     ): JsonObject {
-        val config = getWebConfig()
+        var config = getWebConfig()
         val activeAccount = if (authenticated) (account ?: ytAuth.connection.value) else null
         suspend fun executeBrowse(cfg: WebConfig): JsonObject {
             val ctx = if (activeAccount != null) {
@@ -1365,13 +1373,27 @@ class InnerTubeMusicApi @Inject constructor(
                 checkAccountMatch = checkAccountMatch,
             )
         }
-        val root = executeBrowse(config)
+        var root = try {
+            executeBrowse(config)
+        } catch (e: InnerTubeHttpException) {
+            if (e.responseCode == 400 || e.responseCode == 403) {
+                webConfig = null
+                val fresh = fetchFreshVisitorData()
+                if (!fresh.isNullOrBlank()) {
+                    config = WebConfig(FALLBACK_WEB_KEY, FALLBACK_WEB_VERSION, fresh)
+                    webConfig = config
+                    executeBrowse(config)
+                } else throw e
+            } else throw e
+        }
         val contents = root.obj("contents")
-        if (!authenticated && (contents == null || contents.isEmpty())) {
+        if (contents == null || contents.isEmpty()) {
+            webConfig = null
             val fresh = fetchFreshVisitorData()
             if (!fresh.isNullOrBlank()) {
-                val localCfg = config.copy(visitorData = fresh)
-                return runCatching { executeBrowse(localCfg) }.getOrDefault(root)
+                config = WebConfig(FALLBACK_WEB_KEY, FALLBACK_WEB_VERSION, fresh)
+                webConfig = config
+                root = runCatching { executeBrowse(config) }.getOrDefault(root)
             }
         }
         return root
@@ -2037,7 +2059,7 @@ class InnerTubeMusicApi @Inject constructor(
             .replace('ı', 'i').replace('İ', 'i')
             .replace('ü', 'u').replace('ö', 'o').replace('ç', 'c')
             .replace('ş', 's').replace('ğ', 'g')
-            .replace('ä', 'a').replace('é', 'e').replace('è', 'e')
+            .replace('ä', 'a').replace('á', 'a').replace('é', 'e').replace('è', 'e')
             .replace('ñ', 'n').replace('å', 'a').replace('ø', 'o')
 
         // Singles / EPs first — "single" also appears in some album headings.
@@ -2049,6 +2071,10 @@ class InnerTubeMusicApi @Inject constructor(
             "sinxelo", "sencillo",  // pt, es
             "singiel",              // pl
             "singel",               // sv/no/da
+            "сингл",                // ru, uk
+            "シングル", "싱글",       // ja, ko
+            "单曲", "單曲",          // zh: the heading also says "mini album"
+            "ईपी",                  // hi: the rest of the heading reads "songs"
             "a-side", "b-side",
         )
         if (singleMarkers.any { h.contains(it) } || EP_MARKER.containsMatchIn(h)) {
@@ -2149,14 +2175,14 @@ class InnerTubeMusicApi @Inject constructor(
                 .replace('ç', 'c').replace('ş', 's').replace('ğ', 'g')
 
             when {
-                normalizedHeading.contains("song") || normalizedHeading.contains("track") ||
+                classifyArtistShelf(heading) == ArtistShelf.OTHER && (normalizedHeading.contains("song") || normalizedHeading.contains("track") ||
                     normalizedHeading.contains("sarki") || normalizedHeading.contains("parca") ||
                     normalizedHeading.contains("musique") || normalizedHeading.contains("cancion") ||
                     normalizedHeading.contains("canzone") || normalizedHeading.contains("cancoes") ||
                     normalizedHeading.contains("titel") || normalizedHeading.contains("lieder") ||
                     normalizedHeading.contains("песн") || normalizedHeading.contains("曲") ||
                     normalizedHeading.contains("노래") || normalizedHeading.contains("歌曲") ||
-                    normalizedHeading.contains("أغني") || normalizedHeading.contains("गाने") -> {
+                    normalizedHeading.contains("أغني") || normalizedHeading.contains("गाने")) -> {
                     if (topSongs.isEmpty()) {
                         val parsed = parseSongRenderers(shelf)
                         val previewTracks = parsed.map { track ->
@@ -2167,6 +2193,7 @@ class InnerTubeMusicApi @Inject constructor(
                                 artworkUrl = track.artworkUrl ?: artworkUrl,
                                 videoId = track.videoId,
                                 durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                isExplicit = track.isExplicit,
                             )
                         }
 
@@ -2201,6 +2228,7 @@ class InnerTubeMusicApi @Inject constructor(
                                         artworkUrl = track.artworkUrl ?: artworkUrl,
                                         videoId = track.videoId,
                                         durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                                        isExplicit = track.isExplicit,
                                     )
                                 }
                             }.getOrNull()
@@ -2243,14 +2271,11 @@ class InnerTubeMusicApi @Inject constructor(
                     if (items.isEmpty()) {
                         similarArtists.addAll(parseArtistTwoRowItems(shelf))
                     } else {
-                        for (item in items) {
-                            if (item.browseId.isBlank() || item.browseId.startsWith("UC")) continue
-                            when (item.type?.lowercase()) {
-                                "album" -> albums.add(item)
-                                "single", "ep" -> singles.add(item)
-                                else -> albums.add(item)
-                            }
-                        }
+                        val (singleItems, albumItems) = items.partition { it.type == "Single" }
+                        singles.addAll(singleItems)
+                        albums.addAll(albumItems)
+                        val more = artistShelfMoreEndpoint(shelf)?.takeIf { it.string("browseId")?.startsWith("MPAD") == true }
+                        if (albumItems.isEmpty()) singlesMore = singlesMore ?: more else albumsMore = albumsMore ?: more
                     }
                 }
             }
@@ -2267,6 +2292,7 @@ class InnerTubeMusicApi @Inject constructor(
                     artworkUrl = track.artworkUrl ?: artworkUrl,
                     videoId = track.videoId,
                     durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                    isExplicit = track.isExplicit,
                 )
             }
         }
@@ -2400,6 +2426,7 @@ class InnerTubeMusicApi @Inject constructor(
                 artworkUrl = track.artworkUrl ?: artworkUrl,
                 videoId = track.videoId,
                 durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                isExplicit = track.isExplicit,
             )
         }
 
@@ -2520,7 +2547,10 @@ class InnerTubeMusicApi @Inject constructor(
                     r == "single" || r == "ep" || r.startsWith("tekl") || r == "sencillo" -> "Single"
                     else -> "Album"
                 }
-            } ?: defaultType
+            } ?: defaultType.ifEmpty {
+                // Artist pages label singles and EPs ("Đĩa đơn • 2024") but show only the year for albums.
+                if (subtitleRuns.size > 1) "Single" else "Album"
+            }
             val thumbs = item.obj("thumbnailRenderer")?.obj("musicThumbnailRenderer")?.obj("thumbnail")?.array("thumbnails")
                 ?: item.obj("thumbnail")?.array("thumbnails")
             val artworkUrl = thumbs?.lastOrNull()?.asObject()?.string("url")?.highResolutionArtwork()
@@ -2790,6 +2820,7 @@ class InnerTubeMusicApi @Inject constructor(
                     artworkUrl = artworkUrl ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
                     durationSeconds = durationSec,
                     albumBrowseId = watchTrack?.albumBrowseId,
+                    isExplicit = watchTrack?.isExplicit == true,
                 )
             }
         } catch (_: Exception) {}
@@ -3198,7 +3229,8 @@ class InnerTubeMusicApi @Inject constructor(
         }
 
     private fun Exception.isTransientRequestFailure(): Boolean = when (this) {
-        is InnerTubeHttpException -> responseCode == 408 || responseCode == 429 || responseCode in 500..599
+        // 409: a playlist edit overlapped another one (the background sync, usually).
+        is InnerTubeHttpException -> responseCode == 400 || responseCode == 403 || responseCode == 408 || responseCode == 409 || responseCode == 429 || responseCode in 500..599
         is java.net.SocketTimeoutException, is java.net.ConnectException -> true
         is IOException -> true
         else -> false

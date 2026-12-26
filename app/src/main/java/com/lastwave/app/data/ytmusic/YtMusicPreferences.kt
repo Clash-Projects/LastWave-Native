@@ -280,13 +280,14 @@ class YtMusicPreferences @Inject constructor(
         onBehalfOfUser: String? = null,
         authUserIndex: Int? = null,
         pageId: String = "",
+        connectedAtMillis: Long = System.currentTimeMillis(),
     ) {
         dataStore.edit { prefs ->
             prefs[COOKIES_KEY] = json.encodeToString(cookies)
             prefs[ACCOUNT_NAME_KEY] = accountName
             if (channelHandle != null) prefs[CHANNEL_HANDLE_KEY] = channelHandle else prefs.remove(CHANNEL_HANDLE_KEY)
             if (photoUrl != null) prefs[PHOTO_URL_KEY] = photoUrl else prefs.remove(PHOTO_URL_KEY)
-            prefs[CONNECTED_AT_KEY] = System.currentTimeMillis()
+            prefs[CONNECTED_AT_KEY] = connectedAtMillis
             // A newly connected account is live by default; no separate auto-sync setup step.
             prefs[SYNC_ENABLED_KEY] = true
             // A fresh login starts on YouTube's default channel; an explicit

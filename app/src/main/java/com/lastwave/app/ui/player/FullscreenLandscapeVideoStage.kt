@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
@@ -401,7 +402,7 @@ fun FullscreenLandscapeVideoStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 70.dp, bottomEnd = 70.dp))
+                    .clip(SkinCornerShape(topStart = 0.dp, bottomStart = 0.dp, topEnd = 70.dp, bottomEnd = 70.dp))
                     .background(Color.Black.copy(alpha = 0.65f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -425,7 +426,7 @@ fun FullscreenLandscapeVideoStage(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topEnd = 0.dp, bottomEnd = 0.dp, topStart = 70.dp, bottomStart = 70.dp))
+                    .clip(SkinCornerShape(topEnd = 0.dp, bottomEnd = 0.dp, topStart = 70.dp, bottomStart = 70.dp))
                     .background(Color.Black.copy(alpha = 0.65f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -498,7 +499,7 @@ fun FullscreenLandscapeVideoStage(
 
                 // Live Sync Tag
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
                 ) {
@@ -544,7 +545,7 @@ fun FullscreenLandscapeVideoStage(
                 if (uiState is SyncedVideoUiState.Ready) {
                     Surface(
                         onClick = { showQualityDialog = true },
-                        shape = RoundedCornerShape(50),
+                        shape = SkinCornerShape(50),
                         color = Color.Black.copy(alpha = 0.55f),
                         border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
                     ) {

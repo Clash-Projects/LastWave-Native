@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.stats
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -202,7 +203,7 @@ fun DonutConcentrationChart(
 @Composable
 fun HourlyRhythmChart(bars: List<HourlyRhythmBar>) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -233,7 +234,7 @@ fun HourlyRhythmChart(bars: List<HourlyRhythmBar>) {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight(bar.fraction)
-                            .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
+                            .clip(SkinCornerShape(topStart = 3.dp, topEnd = 3.dp))
                             .background(barColor),
                     )
                 }
@@ -261,7 +262,7 @@ fun HourlyRhythmChart(bars: List<HourlyRhythmBar>) {
 @Composable
 fun ActivityHeatmapGrid(days: List<HeatmapDay>) {
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -299,7 +300,7 @@ fun ActivityHeatmapGrid(days: List<HeatmapDay>) {
                             Box(
                                 modifier = Modifier
                                     .size(14.dp)
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(SkinCornerShape(4.dp))
                                     .background(dotColor),
                             )
                         }
@@ -330,7 +331,7 @@ fun ActivityHeatmapGrid(days: List<HeatmapDay>) {
                         modifier = Modifier
                             .padding(horizontal = 2.dp)
                             .size(10.dp)
-                            .clip(RoundedCornerShape(2.dp))
+                            .clip(SkinCornerShape(2.dp))
                             .background(color),
                     )
                 }

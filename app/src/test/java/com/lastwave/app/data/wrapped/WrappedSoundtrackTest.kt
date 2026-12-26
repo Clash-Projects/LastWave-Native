@@ -81,6 +81,12 @@ class WrappedSoundtrackTest {
     }
 
     @Test
+    fun bestPartIsUnknownWithoutAChorusOrARise() {
+        assertThat(bestPartMs(200_000L, listOf(LyricLine(30_000L, text = "Only once")), null)).isNull()
+        assertThat(bestPartMs(200_000L, listOf(LyricLine(60_000L, text = "[Chorus]")), null)).isEqualTo(60_000L)
+    }
+
+    @Test
     fun fallbackStartsAtThirtyFivePercentEvenForShortTracksAndIgnoresAnOutroMarker() {
         assertThat(previewStartMs(200_000L, listOf(LyricLine(199_000L, text = "[Hook]")), null)).isEqualTo(70_000L)
         assertThat(previewStartMs(8_000L, emptyList(), null)).isEqualTo(2_800L)

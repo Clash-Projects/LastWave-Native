@@ -8,6 +8,9 @@ import com.lastwave.app.data.plugin.InstalledProviderModule
 import com.lastwave.app.data.plugin.ModuleInstallResult
 import com.lastwave.app.data.plugin.ModuleManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +20,12 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
+import com.lastwave.app.data.addon.AddonClient
+import com.lastwave.app.data.addon.AddonHealth
 import com.lastwave.app.data.lossless.LosslessMusicApi
 import com.lastwave.app.data.lossless.NativeSecrets
 import javax.inject.Inject
@@ -100,32 +108,8 @@ class ModulesViewModel @Inject constructor(
             _busy.value = true
             try {
                 losslessMusicApi.invalidateCredentialsCache()
-                val client = com.lastwave.app.data.addon.AddonClient(trimmed, nativeSecrets = nativeSecrets)
-                val health = client.health()
-                val manifestRes = client.manifest()
-                val manifestName = manifestRes.getOrNull()?.displayName ?: "HTTP Addon"
-
-                val current = httpAddons.value
-                val targetId = if (id.isNullOrBlank()) {
-                    // Adding never replaces another addon; re-adding the same
-                    // URL refreshes that entry instead of duplicating it.
-                    val existing = current.firstOrNull {
-                        com.lastwave.app.data.addon.AddonClient.normalizeBase(it.url) == trimmed
-                    }
-                    if (existing != null) {
-                        settingsPreferences.updateHttpAddon(existing.id, trimmed, manifestName)
-                        existing.id
-                    } else {
-                        val added = settingsPreferences.addHttpAddon(trimmed, manifestName)
-                        added.id
-                    }
-                } else {
-                    settingsPreferences.updateHttpAddon(id, trimmed, manifestName)
-                    id
-                }
-
-                _addonHealth.value = health
-                _addonHealthMap.value = _addonHealthMap.value + (targetId to health)
+                val (manifestName, health) = contactAddon(trimmed)
+                storeAddon(id, trimmed, manifestName, health)
 
                 when (health) {
                     is com.lastwave.app.data.addon.AddonHealth.Ok -> _notice.value = "Connected: $manifestName"
@@ -138,6 +122,58 @@ class ModulesViewModel @Inject constructor(
                 _busy.value = false
             }
         }
+    }
+
+    /** Adds a whole list, as sent from a phone to the TV. */
+    fun saveAddons(rawUrls: List<String>) {
+        val urls = rawUrls.map(AddonClient::normalizeBase).filter(String::isNotBlank).distinct()
+        if (urls.isEmpty()) return
+        viewModelScope.launch {
+            _busy.value = true
+            try {
+                // The list exists nowhere else by now, so leaving the page must not drop it.
+                withContext(NonCancellable) {
+                    losslessMusicApi.invalidateCredentialsCache()
+                    // Every addon gets its own HTTP client, too much at once for a small TV.
+                    val gate = Semaphore(4)
+                    val contacted = urls.map { url ->
+                        async {
+                            url to runCatching { gate.withPermit { contactAddon(url) } }
+                                .getOrElse { "HTTP Addon" to AddonHealth.Unreachable(it.message ?: "No answer") }
+                        }
+                    }.awaitAll()
+                    contacted.forEach { (url, addon) -> storeAddon(null, url, addon.first, addon.second) }
+                    val failed = contacted.filter { (_, addon) -> addon.second !is AddonHealth.Ok }.map { it.first }
+                    val saved = if (urls.size == 1) "1 addon saved." else "${urls.size} addons saved."
+                    _notice.value = if (failed.isEmpty()) saved else "$saved These did not connect:\n${failed.joinToString("\n")}"
+                }
+            } catch (e: Exception) {
+                _notice.value = "Could not save the addons: ${e.message}"
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
+    private suspend fun contactAddon(url: String): Pair<String, AddonHealth> {
+        val client = AddonClient(url, nativeSecrets = nativeSecrets)
+        val health = client.health()
+        return (client.manifest().getOrNull()?.displayName ?: "HTTP Addon") to health
+    }
+
+    private suspend fun storeAddon(id: String?, url: String, name: String, health: AddonHealth) {
+        // Adding never replaces another addon; re-adding the same
+        // URL refreshes that entry instead of duplicating it.
+        val targetId = id?.takeIf(String::isNotBlank)
+            ?: httpAddons.value.firstOrNull { AddonClient.normalizeBase(it.url) == url }?.id
+        val savedId = if (targetId != null) {
+            settingsPreferences.updateHttpAddon(targetId, url, name)
+            targetId
+        } else {
+            settingsPreferences.addHttpAddon(url, name).id
+        }
+        _addonHealth.value = health
+        _addonHealthMap.value = _addonHealthMap.value + (savedId to health)
     }
 
     val addonRace: StateFlow<Boolean> = settingsPreferences.addonRace

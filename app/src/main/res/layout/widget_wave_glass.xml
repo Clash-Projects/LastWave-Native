@@ -14,7 +14,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="7dp"
+        android:padding="8dp"
         android:orientation="vertical">
         <FrameLayout
             android:layout_width="match_parent"
@@ -24,6 +24,8 @@
             android:id="@+id/wave_title"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:fontFamily="@font/google_sans_flex"
             android:includeFontPadding="false"
             android:maxLines="1"
@@ -36,6 +38,8 @@
             android:id="@+id/wave_artist"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:paddingStart="4dp"
+            android:paddingEnd="4dp"
             android:fontFamily="@font/google_sans_flex"
             android:includeFontPadding="false"
             android:layout_marginTop="3dp"
@@ -44,25 +48,29 @@
             android:text="@string/wave_widget_preview_artist"
             android:textColor="#D8D4E6"
             android:textSize="12sp" />
-        <ImageView
+        <ProgressBar
             android:id="@+id/wave_progress"
+            style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="8dp"
-            android:layout_marginTop="7dp"
-            android:layout_marginBottom="5dp"
-            android:src="@drawable/wave_widget_preview_progress"
-            android:scaleType="fitXY"
-            android:contentDescription="@null" />
+            android:layout_height="3dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
+            android:importantForAccessibility="no"
+            android:max="1000"
+            android:maxHeight="3dp"
+            android:minHeight="3dp"
+            android:progress="340"
+            android:progressDrawable="@drawable/wave_widget_progress" />
         <LinearLayout
             android:id="@+id/wave_controls"
             android:layout_width="match_parent"
-            android:layout_height="36dp"
+            android:layout_height="40dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
             <FrameLayout
                 android:id="@+id/wave_like"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/wave_widget_like">
                 <ImageView
@@ -77,7 +85,7 @@
             <FrameLayout
                 android:id="@+id/wave_previous"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/desc_previous">
                 <ImageView
@@ -92,7 +100,7 @@
             <FrameLayout
                 android:id="@+id/wave_play"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="40dp"
                 android:layout_weight="1.5"
                 android:contentDescription="@string/wave_widget_play">
                 <ImageView
@@ -114,7 +122,7 @@
             <FrameLayout
                 android:id="@+id/wave_next"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/desc_next">
                 <ImageView
@@ -129,7 +137,7 @@
             <FrameLayout
                 android:id="@+id/wave_shuffle"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="40dp"
                 android:layout_weight="1"
                 android:contentDescription="@string/wave_widget_shuffle">
                 <ImageView
@@ -148,8 +156,8 @@
         android:layout_width="18dp"
         android:layout_height="18dp"
         android:layout_gravity="top|end"
-        android:layout_margin="8dp"
+        android:layout_margin="12dp"
         android:src="@drawable/ic_widget_logo_mark"
         android:tint="#F6F4FF"
-        android:contentDescription="@string/app_name" />
+        android:contentDescription="@null" />
 </FrameLayout>

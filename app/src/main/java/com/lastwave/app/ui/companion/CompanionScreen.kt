@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.companion
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -30,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
@@ -70,6 +74,9 @@ internal fun CompanionScreen(
     viewModel: CompanionViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val syncingPlayback by viewModel.syncingPlayback.collectAsStateWithLifecycle()
+    val playbackSyncEnabled by viewModel.playbackSyncEnabled.collectAsStateWithLifecycle()
+    val syncedVolume by viewModel.syncedVolume.collectAsStateWithLifecycle(null)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(lifecycle, viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.monitor() }
@@ -142,6 +149,38 @@ internal fun CompanionScreen(
                                 Text(stringResource(R.string.companion_forget))
                             }
                         }
+                        val syncSupported = snapshot == null || snapshot.repeatMode != null
+                        val canToggleSync = playbackSyncEnabled || (ui.online && snapshot != null && syncSupported)
+                        Row(
+                            Modifier.toggleable(
+                                value = playbackSyncEnabled,
+                                enabled = canToggleSync,
+                                role = Role.Switch,
+                                onValueChange = viewModel::setPlaybackSync,
+                            ),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(stringResource(R.string.companion_playback_sync), style = MaterialTheme.typography.titleMedium)
+                                Text(
+                                    stringResource(
+                                        when {
+                                            !syncSupported -> R.string.companion_playback_sync_unsupported
+                                            playbackSyncEnabled && !syncingPlayback -> R.string.companion_playback_sync_waiting
+                                            else -> R.string.companion_playback_sync_description
+                                        },
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Switch(
+                                checked = playbackSyncEnabled,
+                                onCheckedChange = null,
+                                enabled = canToggleSync,
+                            )
+                        }
                         if (snapshot?.librarySyncEnabled == true) {
                             Text(stringResource(R.string.companion_library_description))
                             Button(enabled = ui.online && !ui.syncingLibrary, onClick = viewModel::syncLibrary) {
@@ -197,7 +236,11 @@ internal fun CompanionScreen(
                         onPlayPause = { viewModel.command(if (snapshot.isPlaying) "pause" else "play") },
                         onNext = { viewModel.command("next") },
                         onSeek = { position -> viewModel.command("seek") { put("positionMs", position) } },
-                        onVolume = { volume -> viewModel.command("volume") { put("volume", volume) } },
+                        syncedVolume = syncedVolume,
+                        onVolume = { volume ->
+                            if (syncedVolume != null) viewModel.setSyncedVolume(volume)
+                            else viewModel.command("volume") { put("volume", volume) }
+                        },
                     )
                 }
                 item {
@@ -282,6 +325,7 @@ private fun NowPlaying(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
+    syncedVolume: Float?,
     onVolume: (Double) -> Unit,
 ) {
     var seek by remember(snapshot.session, snapshot.currentIndex, snapshot.current) { mutableStateOf<Float?>(null) }
@@ -296,7 +340,7 @@ private fun NowPlaying(
                     model = current.artworkUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier.size(60.dp).clip(SkinCornerShape(8.dp)),
                 )
             }
             Column(Modifier.weight(1f)) {
@@ -346,9 +390,13 @@ private fun NowPlaying(
         }
         Text(volumeLabel, style = MaterialTheme.typography.labelLarge)
         Slider(
-            value = (volume ?: snapshot.volume.toFloat()).coerceIn(0f, 1f),
+            value = (volume ?: syncedVolume ?: snapshot.volume.toFloat()).coerceIn(0f, 1f),
             enabled = enabled,
-            onValueChange = { volume = it },
+            onValueChange = {
+                volume = it
+                // The synced player sends only the latest value, so the desktop can follow the drag.
+                if (syncedVolume != null) onVolume(it.toDouble())
+            },
             onValueChangeFinished = { volume?.let { onVolume(it.toDouble()) }; volume = null },
             modifier = Modifier.semantics { contentDescription = volumeLabel },
         )
