@@ -593,6 +593,36 @@ object SettingsSearchIndex {
                 )
             )
 
+            add(
+                SettingsEntry(
+                    id = "themes.skins",
+                    title = "Skins",
+                    subtitle = "Restyle the app, the player or the lyrics, and keep skins up to date",
+                    keywords = listOf("themes", "custom theme", "skin", "update themes", "update all", "theme version", "restyle"),
+                    icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Themes",
+                    type = EntryType.ACTION,
+                )
+            )
+
+            add(
+                SettingsEntry(
+                    id = "sound.modules",
+                    title = "Sound modules",
+                    subtitle = "8D, 3D, lo-fi and more, or add your own",
+                    keywords = listOf("8d audio", "3d audio", "spatial", "softcore", "lofi", "karaoke", "audio effects", "sound plugin", "dj"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Sound",
+                    type = EntryType.ACTION,
+                )
+            )
+
             // ==========================================
             // TAB: APPEARANCE & VISUALS
             // ==========================================

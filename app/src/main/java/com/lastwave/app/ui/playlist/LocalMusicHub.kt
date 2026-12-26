@@ -5,6 +5,7 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -80,9 +81,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -562,7 +563,7 @@ fun LocalMusicHub(
                             }
                         },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -680,7 +681,7 @@ fun LocalMusicHub(
                             DropdownMenu(
                                 expanded = showSortMenu,
                                 onDismissRequest = { showSortMenu = false },
-                                shape = RoundedCornerShape(20.dp),
+                                shape = SkinCornerShape(20.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             ) {
                                 val availableSorts = if (detailRoute == null && activeTab != LocalHubTab.SONGS) {
@@ -928,7 +929,7 @@ fun LocalMusicHub(
                                         artist = album.artist,
                                         embeddedUrl = album.artworkUrl,
                                         fallbackIcon = Icons.Rounded.Album,
-                                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                                        modifier = Modifier.size(52.dp).clip(SkinCornerShape(12.dp)),
                                     )
                                 },
                                 trailing = {
@@ -1075,7 +1076,7 @@ fun LocalMusicHub(
                                         artist = folder.subtitle,
                                         embeddedUrl = folder.artworkUrl,
                                         fallbackIcon = Icons.Rounded.FolderOpen,
-                                        modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+                                        modifier = Modifier.size(48.dp).clip(SkinCornerShape(12.dp)),
                                     )
                                 },
                                 trailing = {
@@ -1109,7 +1110,7 @@ fun LocalMusicHub(
                     item(key = "offline_likes_card") {
                         Surface(
                             onClick = { detailRoute = LocalDetailRoute.OfflineLikes },
-                            shape = RoundedCornerShape(22.dp),
+                            shape = SkinCornerShape(22.dp),
                             color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
                             modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                         ) {
@@ -1118,7 +1119,7 @@ fun LocalMusicHub(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.primary,
                                     contentColor = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(52.dp),
@@ -1213,7 +1214,7 @@ fun LocalMusicHub(
                                         artist = firstTrack?.artist ?: "",
                                         embeddedUrl = firstTrack?.artworkUrl,
                                         fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                                        modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
+                                        modifier = Modifier.size(52.dp).clip(SkinCornerShape(12.dp)),
                                     )
                                 },
                                 trailing = {
@@ -1366,7 +1367,7 @@ fun LocalMusicHub(
                 .padding(bottom = FloatingNavDefaults.contentBottomPadding() + 8.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = SkinCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 tonalElevation = 6.dp,
                 shadowElevation = 10.dp,

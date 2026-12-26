@@ -83,6 +83,12 @@ public:
     // bitPerfectRequested from bitPerfectActuallyActive.
     [[nodiscard]] bool isBitPerfect() const noexcept;
     void setEqualizer(bool enabled, const float* gainsDb, std::size_t gainCount) noexcept;
+    void setReverb(int type, float amount) noexcept;
+    /** An empty program is off. */
+    bool setSoundModule(const SoundProgram& program);
+    void setSoundBlend(float leaving, float arriving);
+    void setSoundSpeaker(bool speaker);
+    [[nodiscard]] bool isSoundModuleOverloaded() const noexcept;
 
     [[nodiscard]] bool configureMediaProcessor(
         std::int32_t inputSampleRate,

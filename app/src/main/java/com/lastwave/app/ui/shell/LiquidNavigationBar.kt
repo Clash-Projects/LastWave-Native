@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring

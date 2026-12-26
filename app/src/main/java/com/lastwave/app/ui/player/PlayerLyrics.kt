@@ -228,8 +228,10 @@ internal class PlayerLyricsUiState(
         secondarySubLines = if (displayMode.showsTranslation) translatedLines else null
     }
 
-    fun toggle(target: LyricsDisplayMode) {
+    /** [quiet] says nothing when there is no second script to show. */
+    fun toggle(target: LyricsDisplayMode, quiet: Boolean = false) {
         val lines = lines ?: return
+        fun toast(message: String): List<String?>? = if (quiet) null else this.toast(message)
         val key = trackKey
         when (target) {
             LyricsDisplayMode.Translated -> {

@@ -16,6 +16,7 @@ import coil.request.SuccessResult
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.repository.ThemeRepository
+import com.lastwave.app.skincode.isIsolatedUid
 import com.lastwave.app.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -45,11 +46,17 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.lastwave.app.util.AppLocaleManager>
     @Inject lateinit var settingsPreferences: SettingsPreferences
+    @Inject lateinit var skinLookSync: dagger.Lazy<com.lastwave.app.data.skin.SkinLookSync>
 
     @Volatile private var cacheTrackingImageLoader: ImageLoader? = null
     private val artworkCacheRefreshAt = AtomicLong(0L)
 
+    // The sandbox for skin code starts this class too, but owns no files, keys or network:
+    // nothing below may run there, dependency injection included.
+    private val inSandbox = isIsolatedUid(android.os.Process.myUid())
+
     override fun attachBaseContext(base: Context) {
+        if (inSandbox) return super.attachBaseContext(base)
         // Pin the selected locale before any component (providers, services,
         // widgets) can load resources with the wrong configuration.
         super.attachBaseContext(com.lastwave.app.util.AppLocaleManager.wrap(base))
@@ -69,6 +76,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
 
     @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
     override fun onCreate() {
+        // Before super: that is where Hilt builds and injects the app's objects.
+        if (inSandbox) return
         super.onCreate()
         StartupTrail.mark("app.onCreate.start")
         // Material crashed the app when a sheet or swipe row was drawn a frame before it knew its
@@ -105,6 +114,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         applicationScope.launch(Dispatchers.IO) {
             runCatching { themeRepository.get().reconcileAppIcon() }
         }
+        // Its own coroutine: it collects for as long as the app lives.
+        applicationScope.launch(Dispatchers.IO) { runCatching { skinLookSync.get() }.getOrNull()?.run() }
         applicationScope.launch(Dispatchers.IO) {
             // Hydrate saved heart keys immediately so Liked Songs show pink on first open.
             runCatching { likedSongsManager.get().hydrate() }
@@ -227,6 +238,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (inSandbox) return
         if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_BACKGROUND) {
             applicationScope.launch {
                 runCatching { com.lastwave.app.data.music.potoken.BotGuardTokenGenerator.releaseForMemoryPressure() }

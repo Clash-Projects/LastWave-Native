@@ -259,8 +259,8 @@ android {
         buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: if (androidTv) 28 else 29
         targetSdk = 35
-        versionCode = 43
-        versionName = "5.5.0"
+        versionCode = 44
+        versionName = "5.5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -409,6 +409,7 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        aidl = true
         prefab = true
     }
     externalNativeBuild {
@@ -600,6 +601,8 @@ configurations.all {
 }
 
 tasks.withType<Test> {
+    // SoundMarketTest reads them, so a cached result only holds for the same ones.
+    inputs.property("soundModules", System.getenv("SOUND_MODULES_REVISION").orEmpty())
     systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     maxHeapSize = "2048m"
     if (System.getenv("CI") != null) {

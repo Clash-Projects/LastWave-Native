@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.LocalSkinCorners
+import com.lastwave.app.ui.skin.SkinScreen
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.OnBackPressedDispatcherOwner
@@ -135,6 +137,8 @@ fun PredictiveBackScreen(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     backgroundColor: Color = MaterialTheme.colorScheme.background,
+    /** The main tab shown, for a skin's app background; pushed screens go by their route. */
+    tab: String? = null,
     cardBackgroundColor: Color = Color.Unspecified,
     resetKey: Any? = Unit,
     animateCommitExit: Boolean = true,
@@ -304,6 +308,7 @@ fun PredictiveBackScreen(
                     .background(Color.Black),
             )
         }
+        val corners = LocalSkinCorners.current
         val resolvedCardBg = when {
             cardBackgroundColor != Color.Unspecified -> cardBackgroundColor
             backgroundColor != Color.Transparent -> backgroundColor
@@ -352,7 +357,7 @@ fun PredictiveBackScreen(
                             translationX = transform.translationX + (targetExitX - transform.translationX) * exit
                             translationY = transform.translationY * (1f - exit)
                             alpha = 1f
-                            shape = RoundedCornerShape(transform.cornerRadius.coerceAtLeast(28.dp * exit))
+                            shape = corners.single(transform.cornerRadius.coerceAtLeast(28.dp * exit))
                             clip = true
                             shadowElevation = 24f * (p * 4f).coerceIn(0f, 1f).coerceAtLeast(exit)
                         }
@@ -373,7 +378,8 @@ fun PredictiveBackScreen(
                 LocalPredictiveBackCommitSink provides null,
                 LocalPredictiveBackActive provides predictiveBackActive,
             ) {
-                content()
+                // Inside the card, whose own fill would otherwise cover a skin's background.
+                SkinScreen(tab, content)
             }
         }
     }

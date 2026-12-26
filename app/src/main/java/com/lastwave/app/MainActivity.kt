@@ -193,8 +193,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         setContent {
             val themeViewModel: ThemeViewModel = hiltViewModel()
             val themeState by themeViewModel.uiState.collectAsStateWithLifecycle()
+            val skins by themeViewModel.skins.collectAsStateWithLifecycle()
 
-            LastWaveTheme(themeState = themeState) {
+            LastWaveTheme(themeState = themeState, skins = skins) {
                 val currentConfig = androidx.compose.ui.platform.LocalViewConfiguration.current
                 val customViewConfig = androidx.compose.runtime.remember(currentConfig) {
                     object : androidx.compose.ui.platform.ViewConfiguration by currentConfig {
@@ -212,7 +213,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     val visibleEntries by navController.visibleEntries.collectAsStateWithLifecycle()
                     val currentRoute = backStackEntry?.destination?.route
                     val hasBottomNavigation = currentRoute == Screen.MainShell.route &&
-                        !themeState.hideNavTabs &&
+                        !com.lastwave.app.ui.theme.LocalHideNavTabs.current &&
                         visibleEntries.none { it.destination.route != Screen.MainShell.route }
                     val isJamScreen = currentRoute == Screen.Jam.route || currentRoute?.startsWith("jam") == true
                     val isWrappedScreen = currentRoute == Screen.Wrapped.route
@@ -245,6 +246,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             if (!launchBrandVisible()) {
                                 com.lastwave.app.ui.update.AppUpdateDialogHost()
                             }
+                            com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = !launchBrandVisible())
                         }
                     }
                 }

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -72,10 +73,10 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -134,7 +135,7 @@ import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.groupPositionFor
-import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
+import com.lastwave.app.ui.skin.skinDetailFrame
 import com.lastwave.app.ui.common.OverflowMenuButton
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -409,13 +410,13 @@ fun PlaylistDetailScreen(
         }
     }
 
-    Box(
+    com.lastwave.app.ui.skin.SkinDetailBox(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
         // 1. Full-Bleed Cover Art Background at Top with smooth parallax physics
-        Box(
+        if (com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT) Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(440.dp)
@@ -469,8 +470,9 @@ fun PlaylistDetailScreen(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 150.dp)
-                        .padding(horizontal = 4.dp),
+                        .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + com.lastwave.app.ui.skin.skinDetailHeroGap())
+                        .padding(horizontal = 4.dp)
+                        .skinDetailFrame(),
                 ) {
                     // Big Bold Playlist Title (overlaid in hero)
                     Text(
@@ -620,7 +622,7 @@ fun PlaylistDetailScreen(
                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                     sortMenuOpen = true
                                 },
-                                shape = RoundedCornerShape(50),
+                                shape = SkinCornerShape(50),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 tonalElevation = 2.dp,
@@ -646,7 +648,7 @@ fun PlaylistDetailScreen(
                             DropdownMenu(
                                 expanded = sortMenuOpen,
                                 onDismissRequest = { sortMenuOpen = false },
-                                shape = RoundedCornerShape(20.dp),
+                                shape = SkinCornerShape(20.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 tonalElevation = 6.dp,
                                 shadowElevation = 10.dp,
@@ -748,7 +750,7 @@ fun PlaylistDetailScreen(
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = SkinCornerShape(12.dp),
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -889,7 +891,7 @@ fun PlaylistDetailScreen(
                                         modifier = Modifier
                                             .padding(start = 4.dp)
                                             .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(SkinCornerShape(14.dp))
                                             .background(
                                                 if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                                 else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
@@ -1047,7 +1049,7 @@ fun PlaylistDetailScreen(
 
                 // Translucent Actions Pill (Search / More Menu)
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = if (showScrolledHeader) Color.Transparent else Color.Black.copy(alpha = 0.38f),
                 ) {
                     Row {
@@ -1083,7 +1085,7 @@ fun PlaylistDetailScreen(
                         DropdownMenu(
                             expanded = overflowMenuOpen,
                             onDismissRequest = { overflowMenuOpen = false },
-                            shape = RoundedCornerShape(24.dp),
+                            shape = SkinCornerShape(24.dp),
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             tonalElevation = 6.dp,
                             shadowElevation = 12.dp,
@@ -1386,7 +1388,7 @@ fun PlaylistDetailScreen(
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.pl_name_label)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                 )
             },
             confirmButton = {
@@ -1455,7 +1457,7 @@ private fun NativeTrackRow(
     selected: Boolean? = null,
     modifier: Modifier = Modifier,
 ) {
-    ExpressiveGroupTrackRow(
+    com.lastwave.app.ui.skin.SkinDetailTrackRow(
         title = track.name,
         isExplicit = track.isExplicit,
         subtitle = listOfNotNull(track.artist.takeIf(String::isNotBlank), track.album?.takeIf(String::isNotBlank))
@@ -1475,7 +1477,7 @@ private fun NativeTrackRow(
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
                     fallbackIcon = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxSize().clip(SkinCornerShape(12.dp)),
                 )
                 if (isPlaying) {
                     com.lastwave.app.ui.player.PlayingWaveBars(

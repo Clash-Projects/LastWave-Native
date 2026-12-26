@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.newreleases
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -281,7 +283,7 @@ fun NewReleasesScreen(
                                             Box(
                                                 modifier = Modifier
                                                     .size(52.dp)
-                                                    .clip(RoundedCornerShape(12.dp)),
+                                                    .clip(SkinCornerShape(12.dp)),
                                             ) {
                                                 ArtworkImage(
                                                     name = track.title,
@@ -402,7 +404,7 @@ private fun NewReleasesSkeletonRow(
     position: GroupPosition,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    SkinCard(
         shape = groupShape(position),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -417,7 +419,7 @@ private fun NewReleasesSkeletonRow(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(SkinCornerShape(12.dp))
                     .drawBehind { drawRect(brush()) },
             )
             Spacer(Modifier.width(12.dp))
@@ -426,7 +428,7 @@ private fun NewReleasesSkeletonRow(
                     modifier = Modifier
                         .fillMaxWidth(0.65f)
                         .height(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(SkinCornerShape(4.dp))
                         .drawBehind { drawRect(brush()) },
                 )
                 Spacer(Modifier.height(6.dp))
@@ -434,7 +436,7 @@ private fun NewReleasesSkeletonRow(
                     modifier = Modifier
                         .fillMaxWidth(0.42f)
                         .height(11.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(SkinCornerShape(4.dp))
                         .drawBehind { drawRect(brush()) },
                 )
             }

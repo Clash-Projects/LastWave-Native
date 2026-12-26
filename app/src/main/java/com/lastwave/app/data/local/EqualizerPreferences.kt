@@ -4,8 +4,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -134,6 +136,16 @@ fun nextEqPresetName(settings: EqualizerSettings): String =
         .map { "Custom $it" }
         .first { candidate -> !settings.isUserPreset(candidate) }
 
+/** Order matches Reverb.h. */
+enum class ReverbType { ROOM, HALL, PLATE }
+
+data class ReverbSettings(
+    val enabled: Boolean = false,
+    val type: ReverbType = ReverbType.HALL,
+    /** 0..1 */
+    val amount: Float = 0.35f,
+)
+
 @Singleton
 class EqualizerPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
@@ -144,6 +156,9 @@ class EqualizerPreferences @Inject constructor(
         val GAINS_DB = stringPreferencesKey("lw_eq_gains")
         /** "name\tg1,g2,...\n" per user preset, in the order they were created. */
         val USER_PRESETS = stringPreferencesKey("lw_eq_user_presets")
+        val REVERB_ENABLED = booleanPreferencesKey("lw_reverb_enabled")
+        val REVERB_TYPE = stringPreferencesKey("lw_reverb_type")
+        val REVERB_AMOUNT = floatPreferencesKey("lw_reverb_amount")
     }
 
     val settings: Flow<EqualizerSettings> = dataStore.data
@@ -173,6 +188,26 @@ class EqualizerPreferences @Inject constructor(
                 userPresets = userPresets,
             )
         }
+
+    val reverb: Flow<ReverbSettings> = dataStore.data
+        .recoverPreferences("EqualizerPreferences")
+        .map { p ->
+            val default = ReverbSettings()
+            ReverbSettings(
+                enabled = p.readSafely(Keys.REVERB_ENABLED) ?: default.enabled,
+                type = ReverbType.entries.firstOrNull { it.name == p.readSafely(Keys.REVERB_TYPE) } ?: default.type,
+                amount = p.readSafely(Keys.REVERB_AMOUNT)?.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: default.amount,
+            )
+        }
+        .distinctUntilChanged()
+
+    suspend fun setReverb(reverb: ReverbSettings) {
+        dataStore.edit {
+            it[Keys.REVERB_ENABLED] = reverb.enabled
+            it[Keys.REVERB_TYPE] = reverb.type.name
+            it[Keys.REVERB_AMOUNT] = reverb.amount
+        }
+    }
 
     suspend fun setEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.ENABLED] = enabled }

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,8 +43,8 @@ fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(
-            shape = RoundedCornerShape(12.dp),
-            pressedShape = RoundedCornerShape(8.dp),
+            shape = SkinCornerShape(12.dp),
+            pressedShape = SkinCornerShape(8.dp),
         ),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = darkThemeTone,

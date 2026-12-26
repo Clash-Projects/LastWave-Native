@@ -1,6 +1,9 @@
 package com.lastwave.app.ui.search
 
 import com.lastwave.app.ui.common.ExplicitTitle
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -143,7 +146,7 @@ import androidx.compose.ui.graphics.SolidColor
 
 
 
-private val SearchHeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+private val SearchHeaderShape @Composable @ReadOnlyComposable get() = SkinCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
 
 private val EXPLORE_GENRES = listOf(
     "Pop", "Rock", "Hip-Hop", "Lo-Fi", "Electronic", "Indie",
@@ -569,7 +572,7 @@ fun SearchScreen(
                                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                                                 labelColor = MaterialTheme.colorScheme.onSurface,
                                             ),
-                                            shape = RoundedCornerShape(12.dp),
+                                            shape = SkinCornerShape(12.dp),
                                             border = null,
                                         )
                                     }
@@ -747,7 +750,7 @@ private fun TopResultCard(
     }
     val cardContentColor = MaterialTheme.colorScheme.onSurface
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = containerColor,
@@ -797,7 +800,7 @@ private fun TopResultCard(
             Box(
                 modifier = Modifier
                     .size(if (tab == SearchTab.TRACKS) 72.dp else 68.dp)
-                    .clip(if (tab == SearchTab.ARTISTS) CircleShape else RoundedCornerShape(6.dp)),
+                    .clip(if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(6.dp)),
             ) {
                 ArtworkImage(
                     name = item.name,
@@ -815,7 +818,7 @@ private fun TopResultCard(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Surface(
-                    shape = RoundedCornerShape(6.dp),
+                    shape = SkinCornerShape(6.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                     modifier = Modifier.padding(bottom = 4.dp),
                 ) {
@@ -909,7 +912,7 @@ private fun SuggestionRow(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(SkinCornerShape(6.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center,
             ) {
@@ -1097,7 +1100,7 @@ private fun SearchResultRow(
                 artist = item.artist.orEmpty(),
                 embeddedUrl = item.artworkUrl,
                 fallbackIcon = fallback,
-                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.ARTISTS) CircleShape else RoundedCornerShape(4.dp)),
+                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(4.dp)),
             )
             if (isPlaying) {
                 com.lastwave.app.ui.player.PlayingWaveBars(

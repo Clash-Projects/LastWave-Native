@@ -216,6 +216,8 @@ void DspProcessor::configure(double sampleRate) noexcept {
     limiterGain_ = 1.0F;
     clarityChainActive_ = currentWet_ > 0.0F;
     parametricEq_.configure(sampleRate_, 2);
+    reverb_.configure(sampleRate_);
+    module_.configure(sampleRate_);
     reset();
 }
 
@@ -231,6 +233,8 @@ void DspProcessor::reset() noexcept {
     crossfeed_.clear();
     for (auto& band : equalizerBands_) band.clear();
     parametricEq_.reset();
+    reverb_.clear();
+    module_.clear();
     limiterGain_ = 1.0F;
     microFadePosition_ = 0;
     dcXPrev_.fill(0.0);
@@ -412,9 +416,15 @@ void DspProcessor::process(
             }
         }
     }
+    const bool reverbActive = reverb_.beginBlock();
+    const bool moduleActive = module_.beginBlock();
     const bool enhancementTargeted = target > 0.0F ||
-        targetEqualizerHasGain;
+        targetEqualizerHasGain ||
+        reverb_.isOn() ||
+        module_.isOn();
     const bool enhancementStateActive = currentWet_ > 0.0F ||
+        reverbActive ||
+        moduleActive ||
         activeEqualizerBands_ != 0U ||
         std::abs(currentPreampGain_ - 1.0F) >= 0.00001F ||
         std::abs(limiterGain_ - 1.0F) >= 0.00001F;
@@ -425,6 +435,8 @@ void DspProcessor::process(
         (enhancementTargeted || enhancementStateActive);
     const bool controlsBypassed = !enhancementTargeted && !protectionRequired;
     const bool stateBypassed = currentWet_ == 0.0F &&
+        !reverbActive &&
+        !moduleActive &&
         activeEqualizerBands_ == 0U &&
         std::abs(currentPreampGain_ - 1.0F) < 0.00001F &&
         std::abs(limiterGain_ - 1.0F) < 0.00001F;
@@ -434,6 +446,8 @@ void DspProcessor::process(
         clampParametricOutput();
         return;
     }
+
+    if (moduleActive) module_.process(samples, frameCount, channelCount);
 
     // Once per block: an acquire load per frame is a barrier on ARM.
     const float targetClarityMix = targetClarityWet_.load(std::memory_order_acquire);
@@ -642,6 +656,8 @@ void DspProcessor::process(
             outputLeft += (wetLeft - dryLeft) * clarityMix;
             outputRight += (wetRight - dryRight) * clarityMix;
         }
+
+        if (reverbActive) reverb_.process(outputLeft, outputRight);
 
         // Analog soft-knee saturation: provides clean headroom without squashing the track
         auto softSaturate = [](float x) noexcept -> float {

@@ -214,6 +214,16 @@ object LyricsTranslation {
         }
     }
 
+    /** The sub-lines of a translation made before, from memory or disk; never asks the network. */
+    suspend fun cached(trackId: String, lines: List<LyricLine>, targetLanguageTag: String): List<String?>? {
+        val target = targetLanguageTag.trim()
+        val slots = flatten(lines)
+        if (target.isEmpty() || slots.isEmpty()) return null
+        val hit = loadFromCache(cacheKey(trackId, target, slots)) ?: return null
+        if (hit.texts.size != slots.size || languagesMatch(hit.sourceLanguage, target)) return null
+        return rebuild(lines, slots, hit.texts)
+    }
+
     suspend fun romanize(trackId: String, lines: List<LyricLine>): RomanizationResult {
         if (lines.isEmpty()) return RomanizationResult.Unavailable
 

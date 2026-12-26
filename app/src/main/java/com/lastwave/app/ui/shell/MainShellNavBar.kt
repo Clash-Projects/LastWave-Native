@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -109,8 +111,10 @@ object FloatingNavDefaults {
     @Composable
     fun contentBottomPadding(): Dp {
         val hideNav = com.lastwave.app.ui.theme.LocalHideNavTabs.current
+        val skinNav = com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar
         val basePadding = when {
             hideNav -> 16.dp
+            skinNav != null -> skinNav.clearance.dp
             LocalLiquidTabsNavBar.current -> 84.dp
             LocalMd3NavBar.current -> ContentBottomPadding
             !LocalLiquidGlass.current -> 94.dp
@@ -122,7 +126,7 @@ object FloatingNavDefaults {
     }
 }
 
-private val DockShape: CornerBasedShape = RoundedCornerShape(32.dp)
+private val DockShape: CornerBasedShape @Composable @ReadOnlyComposable get() = SkinCornerShape(32.dp)
 
 private fun <T> navSpring() = ExpressiveMotion.spatialSpring<T>()
 

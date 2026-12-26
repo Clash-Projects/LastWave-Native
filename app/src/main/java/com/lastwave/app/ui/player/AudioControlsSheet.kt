@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.selection.selectable
@@ -10,7 +11,7 @@ import androidx.compose.material.icons.rounded.Audiotrack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -192,7 +193,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -371,12 +372,12 @@ internal fun AudioControlsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -445,7 +446,7 @@ internal fun AudioControlsSheet(
 
             // 2. In-App Volume Card: Independent playback volume
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -478,7 +479,7 @@ internal fun AudioControlsSheet(
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = SkinCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Text(
@@ -501,7 +502,7 @@ internal fun AudioControlsSheet(
 
             // 3. Slowed & Pitch Section Card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -559,7 +560,7 @@ internal fun AudioControlsSheet(
                                     )
                                 },
                                 border = null,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = SkinCornerShape(16.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -606,7 +607,7 @@ internal fun AudioControlsSheet(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SkinCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                             ) {
                                 Text(
@@ -653,7 +654,7 @@ internal fun AudioControlsSheet(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SkinCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
                             ) {
                                 Text(
@@ -687,6 +688,8 @@ internal fun AudioControlsSheet(
                     }
                 }
             }
+
+            if (player.isReverbAvailable) ReverbCard(player)
 
             com.lastwave.app.ui.common.ConnectedButtonGroup(
                 items = listOf(
@@ -779,7 +782,7 @@ internal fun AudioControlsSheet(
                     if (hapticsConfig.enabled) {
                         if (isUsbActive) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.fillMaxWidth(),
@@ -906,6 +909,7 @@ internal fun AudioControlsSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(MaterialTheme.shapes.large)
+                                    .then(com.lastwave.app.ui.skin.skinDropdownBorder()?.let { Modifier.border(it, MaterialTheme.shapes.large) } ?: Modifier)
                                     .clickable { engineMenuExpanded = true }
                                     .heightIn(min = 48.dp)
                                     .padding(vertical = 8.dp),
@@ -936,7 +940,7 @@ internal fun AudioControlsSheet(
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
-                                    Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    com.lastwave.app.ui.skin.SkinDropdownChevron(engineMenuExpanded, Icons.Rounded.ExpandMore, 24.dp, tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                             DropdownMenu(expanded = engineMenuExpanded, onDismissRequest = { engineMenuExpanded = false }) {

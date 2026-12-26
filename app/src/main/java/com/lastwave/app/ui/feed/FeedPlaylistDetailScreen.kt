@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +27,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -264,7 +265,7 @@ private fun PlaylistContent(
                     fallbackIcon = if (playlist.id == "yt_liked") Icons.Rounded.Favorite else Icons.Rounded.MusicNote,
                     modifier = Modifier
                         .size(196.dp)
-                        .clip(RoundedCornerShape(26.dp)),
+                        .clip(SkinCornerShape(26.dp)),
                 )
                 Spacer(Modifier.height(18.dp))
                 Text(
@@ -336,7 +337,7 @@ private fun PlaylistContent(
                     Box {
                         Surface(
                             onClick = { showSortMenu = true },
-                            shape = RoundedCornerShape(10.dp),
+                            shape = SkinCornerShape(10.dp),
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.72f),
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                         ) {
@@ -418,7 +419,7 @@ private fun PlaylistContent(
                         fallbackIcon = Icons.Rounded.MusicNote,
                         modifier = Modifier
                             .size(52.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(SkinCornerShape(12.dp)),
                     )
                 },
                 trailing = {

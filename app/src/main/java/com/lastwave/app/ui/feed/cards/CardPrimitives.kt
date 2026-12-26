@@ -6,6 +6,7 @@ package com.lastwave.app.ui.feed.cards
 
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.explicitTitleWidth
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
@@ -93,12 +94,12 @@ internal fun CardArtwork(
     onAspect: ((Float) -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(cornerRadius),
+        shape = SkinCornerShape(cornerRadius),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 1.dp,
         modifier = modifier,
     ) {
-        Box(Modifier.fillMaxSize().clip(RoundedCornerShape(cornerRadius))) {
+        Box(Modifier.fillMaxSize().clip(SkinCornerShape(cornerRadius))) {
             ArtworkImage(
                 name = title,
                 artist = subtitle,

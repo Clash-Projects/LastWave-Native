@@ -51,6 +51,8 @@ object ExitReasonReader {
         history.asSequence()
             .filter { it.timestamp > handledUpTo }
             .filter { typeFor(it.reason) != null }
+            // A skin's code crashing in its sandbox is not the app crashing.
+            .filter { ":skin" !in it.processName }
             .sortedBy { it.timestamp }
             .forEach { exit ->
                 // The marker describes the newest exit: that is the session that

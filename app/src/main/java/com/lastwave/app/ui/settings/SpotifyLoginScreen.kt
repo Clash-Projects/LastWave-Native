@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
@@ -39,7 +41,7 @@ import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -442,8 +444,8 @@ fun SpotifyLoginScreen(
                 }
 
                 if (webViewError != null) {
-                    Card(
-                        shape = RoundedCornerShape(24.dp),
+                    SkinCard(
+                        shape = SkinCornerShape(24.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                         ),
@@ -511,7 +513,7 @@ fun SpotifyLoginScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = SkinCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Row(

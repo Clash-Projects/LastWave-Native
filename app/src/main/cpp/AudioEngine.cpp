@@ -435,6 +435,29 @@ void AudioEngine::setEqualizer(
     mediaDsp_.setEqualizer(enabled, gainsDb, gainCount);
 }
 
+void AudioEngine::setReverb(int type, float amount) noexcept {
+    oboeDsp_.setReverb(type, amount);
+    mediaDsp_.setReverb(type, amount);
+}
+
+bool AudioEngine::setSoundModule(const SoundProgram& program) {
+    return oboeDsp_.soundModule().set(program) && mediaDsp_.soundModule().set(program);
+}
+
+void AudioEngine::setSoundBlend(float leaving, float arriving) {
+    oboeDsp_.soundModule().setBlend(leaving, arriving);
+    mediaDsp_.soundModule().setBlend(leaving, arriving);
+}
+
+void AudioEngine::setSoundSpeaker(bool speaker) {
+    oboeDsp_.soundModule().setSpeaker(speaker);
+    mediaDsp_.soundModule().setSpeaker(speaker);
+}
+
+bool AudioEngine::isSoundModuleOverloaded() const noexcept {
+    return oboeDsp_.soundModule().overloaded() || mediaDsp_.soundModule().overloaded();
+}
+
 bool AudioEngine::configureMediaProcessor(
     std::int32_t inputSampleRate,
     std::int32_t outputSampleRate,

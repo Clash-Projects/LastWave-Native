@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -70,20 +73,22 @@ enum class GroupPosition { SINGLE, TOP, MIDDLE, BOTTOM }
 val GroupOuterRadius = 22.dp
 val GroupInnerRadius = 6.dp
 val GroupGap = 3.dp
-internal val GroupIconBadgeShape = RoundedCornerShape(14.dp)
+internal val GroupIconBadgeShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
 
+@Composable
+@ReadOnlyComposable
 fun groupShape(
     position: GroupPosition,
     outerRadius: Dp = GroupOuterRadius,
     innerRadius: Dp = GroupInnerRadius,
 ): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> RoundedCornerShape(outerRadius)
-    GroupPosition.TOP -> RoundedCornerShape(
+    GroupPosition.SINGLE -> SkinCornerShape(outerRadius)
+    GroupPosition.TOP -> SkinCornerShape(
         topStart = outerRadius, topEnd = outerRadius,
         bottomStart = innerRadius, bottomEnd = innerRadius,
     )
-    GroupPosition.MIDDLE -> RoundedCornerShape(innerRadius)
-    GroupPosition.BOTTOM -> RoundedCornerShape(
+    GroupPosition.MIDDLE -> SkinCornerShape(innerRadius)
+    GroupPosition.BOTTOM -> SkinCornerShape(
         topStart = innerRadius, topEnd = innerRadius,
         bottomStart = outerRadius, bottomEnd = outerRadius,
     )
@@ -169,7 +174,7 @@ fun ExpressiveGroupRow(
     val titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val shape = groupShape(position)
 
-    Card(
+    SkinCard(
         onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -257,7 +262,7 @@ fun ExpressiveGroupTrackRow(
     val shape = groupShape(position)
     val playingContainer = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isPlaying) playingContainer else MaterialTheme.colorScheme.surfaceContainer,

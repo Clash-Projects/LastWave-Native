@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -462,8 +464,8 @@ fun HomeSectionsScreen(
                     val isItemPinned = item.id in uiState.pinnedSections
                     val isDragging = draggingIndex == index
 
-                    Card(
-                        shape = RoundedCornerShape(20.dp),
+                    SkinCard(
+                        shape = SkinCornerShape(20.dp),
                         colors = CardDefaults.cardColors(
                             containerColor = if (isItemPinned) {
                                 MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
@@ -495,7 +497,7 @@ fun HomeSectionsScreen(
                                 modifier = Modifier
                                     .padding(end = 8.dp)
                                     .size(36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(SkinCornerShape(12.dp))
                                     .background(
                                         if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                         else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
@@ -584,7 +586,7 @@ fun HomeSectionsScreen(
                                     if (item.isYouTube) {
                                         Spacer(Modifier.width(6.dp))
                                         Surface(
-                                            shape = RoundedCornerShape(6.dp),
+                                            shape = SkinCornerShape(6.dp),
                                             color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.16f),
                                             modifier = Modifier.padding(vertical = 1.dp),
                                         ) {

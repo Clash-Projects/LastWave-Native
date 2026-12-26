@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.automix
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -61,7 +62,7 @@ fun CrossDeckArtworkStage(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(SkinCornerShape(24.dp))
             .draggable(
                 state = rememberDraggableState { delta -> dragOffset += delta },
                 orientation = Orientation.Horizontal,
@@ -83,7 +84,7 @@ fun CrossDeckArtworkStage(
                         scaleY = incomingScale
                         alpha = if (isBlending) blendProgress else 0.0f
                     }
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(SkinCornerShape(24.dp))
             ) {
                 AsyncImage(
                     model = ImageRequest.Builder(context)
@@ -107,7 +108,7 @@ fun CrossDeckArtworkStage(
                     alpha = if (isBlending) (1.0f - blendProgress).coerceIn(0f, 1f) else 1.0f
                     translationX = dragOffset
                 }
-                .clip(RoundedCornerShape(24.dp))
+                .clip(SkinCornerShape(24.dp))
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(context)

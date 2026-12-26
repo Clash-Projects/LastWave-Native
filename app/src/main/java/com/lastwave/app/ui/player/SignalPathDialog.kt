@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
@@ -82,7 +83,7 @@ fun SignalPathDialog(
     Dialog(onDismissRequest = onDismiss) {
         val glass = LocalLiquidGlass.current
         Surface(
-            shape = RoundedCornerShape(24.dp),
+            shape = SkinCornerShape(24.dp),
             // Dense diagnostic text: keep this dialog opaque even when liquid
             // glass is on. liquidGlassContainerColor goes fully transparent
             // under glass (ModalSheet chrome is a no-op), which lets the
@@ -92,7 +93,7 @@ fun SignalPathDialog(
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = if (glass) 0.dp else 6.dp,
             modifier = Modifier.liquidGlassChrome(
-                RoundedCornerShape(24.dp),
+                SkinCornerShape(24.dp),
                 glass,
                 LiquidGlassPreset.ModalSheet,
                 LocalLiquidGlassOverlayBackdrop.current,
@@ -265,7 +266,7 @@ fun SignalPathDialog(
 
                 // Poweramp Fidelity & DSP Bottom Card
                 Surface(
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SkinCornerShape(20.dp),
                     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -605,7 +606,7 @@ private fun VerdictPill(report: SignalPathReport) {
     val text = stringResource(signalMode(report).labelRes)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(SkinCornerShape(10.dp))
             .background(bg)
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
@@ -728,7 +729,7 @@ private fun PipelineNode(
                     Spacer(Modifier.width(8.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(SkinCornerShape(4.dp))
                             .background(MaterialTheme.colorScheme.primaryContainer)
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     ) {

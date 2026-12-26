@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sound_title">Sound modules</string>
+    <string name="sound_settings_section">Sound</string>
+    <string name="sound_settings_sub">8D, 3D, lo-fi and more, or add your own</string>
+    <string name="sound_off">Off</string>
+    <string name="sound_off_sub">The music as it is, with your own settings</string>
+    <string name="sound_import">Add a sound module</string>
+    <string name="sound_installed">%1$s is on</string>
+    <string name="sound_import_failed">This file could not be added</string>
+    <string name="sound_import_failed_reason">Could not add it: %1$s</string>
+    <string name="sound_check">Check for new sound modules and updates</string>
+    <string name="sound_loading">Loading sound modules…</string>
+    <string name="sound_offline">You\'re offline. Connect to see online sound modules.</string>
+    <string name="sound_failed">Could not load the online sound modules</string>
+    <string name="sound_none">No online sound modules yet</string>
+    <string name="sound_bypassed">Not heard right now: Bit-Perfect, exclusive USB or System Audio Effects is on.</string>
+    <string name="sound_overloaded">Too heavy for this phone, so it switched itself off. Turn it off and on to try again.</string>
+</resources>

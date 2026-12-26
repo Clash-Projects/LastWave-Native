@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.lyricsshare
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -200,7 +201,7 @@ fun SelectLyricsScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(26.dp))
+                            .clip(SkinCornerShape(26.dp))
                             .background(rowBgColor)
                             .clickable {
                                 val next = updateContiguousSelection(
