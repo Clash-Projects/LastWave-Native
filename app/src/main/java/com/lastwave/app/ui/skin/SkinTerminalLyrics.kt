@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
+import com.lastwave.app.data.lyrics.RomanizedSyllables
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinLyrics
 import com.lastwave.app.data.skin.SkinSound
@@ -51,6 +53,8 @@ import com.lastwave.app.data.skin.SkinSubLine
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackProgressState
+import com.lastwave.app.ui.player.LyricWordSweep
+import com.lastwave.app.ui.player.LyricWordSweepText
 import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.activeLineIndex
@@ -169,6 +173,7 @@ private fun TerminalLines(
     }
     val colors = MaterialTheme.colorScheme
     val blink = if (spec.cursor) rememberCursorBlink() else null
+    val now: () -> Long = { progress.value.positionMs + lyricsOffsetMs }
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp)) {
         itemsIndexed(lines, key = { index, line -> "$index:${line.timeMs}" }) { index, line ->
             val isCurrent = index == current
@@ -187,8 +192,24 @@ private fun TerminalLines(
                 }
                 Column(Modifier.weight(1f, fill = false)) {
                     Text(text = lead + stamp + line.text, style = style)
-                    listOfNotNull(romanized?.getOrNull(index), translated?.getOrNull(index)).filter { it.isNotBlank() }.forEach { sub ->
-                        Text(" ".repeat(lead.length + stamp.length) + sub, style = style.copy(fontWeight = FontWeight.Normal))
+                    val prefix = " ".repeat(lead.length + stamp.length)
+                    val romanizedText = romanized?.getOrNull(index)?.takeIf { it.isNotBlank() }
+                    if (romanizedText != null) {
+                        val units = remember(line, romanizedText) {
+                            RomanizedSyllables.forLine(line, romanizedText)
+                        }
+                        TerminalSubLine(
+                            prefix = prefix,
+                            text = romanizedText,
+                            units = units,
+                            style = style,
+                            isCurrent = isCurrent,
+                            now = now,
+                        )
+                    }
+                    val translatedText = translated?.getOrNull(index)?.takeIf { it.isNotBlank() }
+                    if (translatedText != null) {
+                        Text(prefix + translatedText, style = style.copy(fontWeight = FontWeight.Normal))
                     }
                 }
                 if (isCurrent && blink != null) {
@@ -196,6 +217,42 @@ private fun TerminalLines(
                 }
             }
         }
+    }
+}
+
+/**
+ * A romanized line under the lyric it belongs to. The active line sweeps word
+ * by word with the same timing the main lyrics use; other lines are plain.
+ */
+@Composable
+private fun TerminalSubLine(
+    prefix: String,
+    text: String,
+    units: List<LyricSyllable>,
+    style: TextStyle,
+    isCurrent: Boolean,
+    now: () -> Long,
+) {
+    val subStyle = style.copy(fontWeight = FontWeight.Normal)
+    val sweep = remember(text, units) {
+        if (units.isEmpty()) null else LyricWordSweep(text, units)
+    }
+    if (!isCurrent || sweep == null || !sweep.hasTiming) {
+        Text(prefix + text, style = subStyle)
+        return
+    }
+    Row {
+        if (prefix.isNotEmpty()) Text(prefix, style = subStyle)
+        LyricWordSweepText(
+            text = text,
+            sweep = sweep,
+            style = subStyle,
+            color = subStyle.color,
+            inactiveAlpha = 0.55f,
+            activeAlpha = 1f,
+            activation = { 1f },
+            currentPositionMs = now,
+        )
     }
 }
 

@@ -96,10 +96,13 @@ import com.lastwave.app.data.skin.SkinMotionProperty
 import com.lastwave.app.data.skin.SkinPose
 import com.lastwave.app.data.skin.SkinSound
 import com.lastwave.app.data.skin.SkinSubLine
+import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.player.LyricLineGroup
+import com.lastwave.app.ui.player.LyricWordSweep
+import com.lastwave.app.ui.player.LyricWordSweepText
 import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsPlaybackClock
 import com.lastwave.app.ui.player.LyricsUiState
@@ -107,6 +110,7 @@ import com.lastwave.app.ui.player.LyricsWordTiming
 import com.lastwave.app.ui.player.StagedVocal
 import com.lastwave.app.ui.player.lyricsFadingEdge
 import com.lastwave.app.ui.player.rememberPlayerWindowActive
+import com.lastwave.app.ui.player.romanizedUnitsFor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -283,10 +287,14 @@ internal fun SkinLyricsView(
                 } else PaddingValues(vertical = edge),
             ) {
                 itemsIndexed(rows.rows) { index, row ->
+                    val romanized = second?.subLines?.getOrNull(row.subLineIndex)
+                    val translated = second?.secondarySubLines?.getOrNull(row.subLineIndex)
+                    val romanizedUnits = remember(row, romanized) { romanizedUnitsFor(row, romanized) }
                     LyricRow(
                         row, index, rows.synced, look, style, ink, paint,
-                        romanized = second?.subLines?.getOrNull(row.subLineIndex),
-                        translated = second?.secondarySubLines?.getOrNull(row.subLineIndex),
+                        romanized = romanized,
+                        translated = translated,
+                        romanizedUnits = romanizedUnits,
                         scale, current, browsing, now, onSeek,
                     )
                 }
@@ -325,6 +333,7 @@ private fun LyricRow(
     paint: SungPaint,
     romanized: String?,
     translated: String?,
+    romanizedUnits: List<LyricSyllable>,
     textScale: Float,
     current: State<Int>,
     browsing: State<Boolean>,
@@ -384,17 +393,39 @@ private fun LyricRow(
                     SungText(vocal, small, lineColor(backingSwept), paint, lit, backingSwept, now)
                 }
             }
-            for (subLine in listOf(romanized, translated)) {
-                if (!subLine.isNullOrBlank()) BasicText(
-                    subLine,
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    style.copy(
-                        fontSize = (look.subLineSize * textScale).sp,
-                        lineHeight = (look.subLineSize * textScale * 1.3f).sp,
-                        fontWeight = FontWeight.Normal,
-                        color = look.subLineColor?.toColor() ?: ink.copy(alpha = ink.alpha * 0.75f),
-                    ),
-                )
+            val subStyle = style.copy(
+                fontSize = (look.subLineSize * textScale).sp,
+                lineHeight = (look.subLineSize * textScale * 1.3f).sp,
+                fontWeight = FontWeight.Normal,
+                color = look.subLineColor?.toColor() ?: ink.copy(alpha = ink.alpha * 0.75f),
+            )
+            if (!romanized.isNullOrBlank()) {
+                val sweep = remember(romanized, romanizedUnits, row.endMs, row.endKnown) {
+                    if (romanizedUnits.isEmpty()) null else LyricWordSweep(
+                        romanized,
+                        romanizedUnits,
+                        row.endMs.takeIf { row.endKnown },
+                    )
+                }
+                if (sweep != null && sweep.hasTiming) {
+                    val active = stage == 0
+                    LyricWordSweepText(
+                        text = romanized,
+                        sweep = sweep,
+                        style = subStyle,
+                        color = subStyle.color,
+                        inactiveAlpha = if (active) 0.55f else 1f,
+                        activeAlpha = 1f,
+                        activation = { if (active) 1f else 0f },
+                        currentPositionMs = now,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                } else {
+                    BasicText(romanized, Modifier.fillMaxWidth().padding(top = 4.dp), subStyle)
+                }
+            }
+            if (!translated.isNullOrBlank()) {
+                BasicText(translated, Modifier.fillMaxWidth().padding(top = 4.dp), subStyle)
             }
         }
     }
