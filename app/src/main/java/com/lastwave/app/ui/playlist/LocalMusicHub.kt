@@ -104,6 +104,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -161,6 +162,7 @@ import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.groupPositionFor
+import com.lastwave.app.ui.player.LocalBottomChromeHidden
 import com.lastwave.app.ui.settings.formatBytes
 import com.lastwave.app.ui.settings.formatDuration
 import com.lastwave.app.ui.shell.FloatingNavDefaults
@@ -412,6 +414,14 @@ fun LocalMusicHub(
     val showSearchButton = !selectionActive && !isSearchActive && playlist.tracks.isNotEmpty()
     val focusManager = LocalFocusManager.current
     val keyboard = LocalSoftwareKeyboardController.current
+    // The keyboard owns the bottom edge while typing: the dock and mini player step aside
+    // so the bar sits right above the IME and fits even in landscape or split screen.
+    val searchAboveKeyboard = searchVisible && WindowInsets.isImeVisible
+    val bottomChromeHidden = LocalBottomChromeHidden.current
+    DisposableEffect(searchAboveKeyboard) {
+        bottomChromeHidden.value = searchAboveKeyboard
+        onDispose { bottomChromeHidden.value = false }
+    }
 
     fun openSearch() {
         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
@@ -494,11 +504,7 @@ fun LocalMusicHub(
                 ),
         )
 
-        val bottomInset = if (searchVisible && WindowInsets.isImeVisible) {
-            FloatingNavDefaults.contentBottomPaddingAboveIme()
-        } else {
-            FloatingNavDefaults.contentBottomPadding()
-        }
+        val bottomInset = if (searchAboveKeyboard) 0.dp else FloatingNavDefaults.contentBottomPadding()
         val bottomClearance = bottomInset + when {
             selectionActive || isSearchActive -> 84.dp
             showSearchButton -> 64.dp

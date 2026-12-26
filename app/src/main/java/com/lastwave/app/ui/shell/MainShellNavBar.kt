@@ -124,16 +124,6 @@ object FloatingNavDefaults {
             LocalMiniPlayerScrollClearance.current +
             WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
     }
-
-    /**
-     * Bottom clearance for a control pinned above the software keyboard. The
-     * page is already lifted by the IME, but the floating dock and mini player
-     * ride above the keyboard too, so keep their room without counting the IME
-     * inset twice.
-     */
-    @Composable
-    fun contentBottomPaddingAboveIme(): Dp =
-        contentBottomPadding() - WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
 }
 
 private val DockShape: CornerBasedShape @Composable @ReadOnlyComposable get() = SkinCornerShape(32.dp)
