@@ -649,7 +649,6 @@ fun FeedScreen(
                         key == "trending_charts" || key == "charts" -> showSynthetic && state.feedData.charts.isNotEmpty()
                         key == "new_releases" -> showSynthetic && combinedNewReleases.isNotEmpty()
                         key == "podcast_shelf" || key == "podcasts" -> showSynthetic && podcastsEnabled && state.feedData.podcastShows.isNotEmpty()
-                        key == "moods_and_genres" -> true
                         key.startsWith("yt:") -> resolveNativeShelf(key) != null
                         else -> false
                     }
@@ -1574,16 +1573,6 @@ fun FeedScreen(
                                                         }
                                                     }
                                                 },
-                                            )
-                                        }
-                                    }
-                                }
-                                sectionKey == "moods_and_genres" -> {
-                                    feedSectionItem(key = "moods_and_genres", contentType = "moods_and_genres") {
-                                        HomeContainerSection(shape = getContainerShape("moods_and_genres")) {
-                                            val moodsTitle = stringResource(R.string.moods_title)
-                                            com.lastwave.app.ui.moods.HomeMoodsSection(
-                                                onLongClick = { sectionMenuTarget = "moods_and_genres" to moodsTitle },
                                             )
                                         }
                                     }
