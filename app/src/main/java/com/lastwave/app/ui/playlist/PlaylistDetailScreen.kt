@@ -227,8 +227,12 @@ fun PlaylistDetailScreen(
     var cachedPlaylist by remember(playlistId) {
         mutableStateOf(currentFound)
     }
-    LaunchedEffect(currentFound) {
-        if (currentFound != null) cachedPlaylist = currentFound
+    LaunchedEffect(currentFound, state.isDetailLoading, playlistId) {
+        if (currentFound != null) {
+            cachedPlaylist = currentFound
+        } else if (playlistId < 0L && !state.isDetailLoading) {
+            cachedPlaylist = null
+        }
     }
     val playlist = currentFound ?: cachedPlaylist
 

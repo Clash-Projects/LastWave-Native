@@ -604,6 +604,7 @@ internal fun QuickTileCard(
 
     // Per-type vibrant gradient pairs for the artwork/icon box matching modern expressive designs
     val isYtLikedTile = tile.collection == "yt_liked" || tile.playlistId == "yt_liked"
+    val isYtRecentTile = tile.collection == "yt_recent" || tile.playlistId == "yt_recent"
     val isLocalLikedTile = tile.isLiked && !isYtLikedTile
     val isLikedTile = isYtLikedTile || isLocalLikedTile
     val isMixTile = tile.collection == "discover_mix" || tile.title.contains("Discover Mix", ignoreCase = true)
@@ -615,7 +616,7 @@ internal fun QuickTileCard(
         isLikedTile -> Brush.linearGradient(
             colors = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary),
         )
-        isMixTile -> Brush.linearGradient(
+        isYtRecentTile || isMixTile -> Brush.linearGradient(
             colors = listOf(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.secondary),
         )
         isMyMixTile -> Brush.linearGradient(
@@ -640,7 +641,7 @@ internal fun QuickTileCard(
         shape = tileShape,
         color = when {
             isLikedTile -> MaterialTheme.colorScheme.primaryContainer
-            isMixTile -> MaterialTheme.colorScheme.secondaryContainer
+            isYtRecentTile || isMixTile -> MaterialTheme.colorScheme.secondaryContainer
             isMyMixTile -> MaterialTheme.colorScheme.surfaceVariant
             isDiscoverTile -> MaterialTheme.colorScheme.tertiaryContainer
             isNewReleasesTile -> MaterialTheme.colorScheme.errorContainer
@@ -672,6 +673,13 @@ internal fun QuickTileCard(
                         Icons.Rounded.ThumbUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(36.dp),
+                    )
+                } else if (isYtRecentTile) {
+                    Icon(
+                        Icons.Rounded.History,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         modifier = Modifier.size(36.dp),
                     )
                 } else if (isLocalLikedTile) {

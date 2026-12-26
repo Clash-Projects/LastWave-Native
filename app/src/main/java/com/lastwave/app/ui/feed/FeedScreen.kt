@@ -974,6 +974,55 @@ fun FeedScreen(
                                         title = quickAccessTitle,
                                         onLongClick = { sectionMenuTarget = "quick_tiles" to quickAccessTitle },
                                     )
+                                    val ytNotice = when {
+                                        state.feedData.ytAuthExpired -> "YouTube Music sign-in expired. Sign in again to refresh history and likes."
+                                        state.feedData.ytHistoryError != null && state.feedData.ytLikedError != null ->
+                                            "Couldn't load YouTube Music history or liked songs."
+                                        state.feedData.ytHistoryError != null -> state.feedData.ytHistoryError
+                                        state.feedData.ytLikedError != null -> state.feedData.ytLikedError
+                                        else -> null
+                                    }
+                                    if (state.feedData.isYtConnected && ytNotice != null) {
+                                        Spacer(modifier = Modifier.height(8.dp))
+                                        Surface(
+                                            shape = SkinCornerShape(14.dp),
+                                            color = if (state.feedData.ytAuthExpired) {
+                                                MaterialTheme.colorScheme.errorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.secondaryContainer
+                                            },
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 16.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
+                                                Text(
+                                                    text = ytNotice,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = if (state.feedData.ytAuthExpired) {
+                                                        MaterialTheme.colorScheme.onErrorContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSecondaryContainer
+                                                    },
+                                                    modifier = Modifier.weight(1f),
+                                                )
+                                                androidx.compose.material3.TextButton(
+                                                    onClick = {
+                                                        if (state.feedData.ytAuthExpired) onOpenYouTubeLogin()
+                                                        else viewModel.refresh()
+                                                    },
+                                                ) {
+                                                    Text(if (state.feedData.ytAuthExpired) "Sign in" else stringResource(R.string.fpd_retry))
+                                                }
+                                            }
+                                        }
+                                    }
                                     Spacer(modifier = Modifier.height(12.dp))
                                     if (quickTiles.isEmpty()) QuickTilesLoadingSkeleton() else QuickTilesGrid(
                                         tiles = quickTiles,

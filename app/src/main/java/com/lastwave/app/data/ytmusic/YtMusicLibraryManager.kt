@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
@@ -58,6 +59,7 @@ private data class YtCachedDetail(
     val tracks: List<StoredTrack> = emptyList(),
     val cachedAtMillis: Long = 0L,
     val playlistContentVersion: Int = 0,
+    val accountScopeKey: String = "",
 )
 
 /** Connected YouTube playlists as live library items; importing is optional. */
@@ -113,29 +115,13 @@ class YtMusicLibraryManager @Inject constructor(
     private val refreshMutex = Mutex()
     /** Last library written to disk: the 60 s poll usually fetches the same one. */
     private var savedLibraryCache: List<YtCachedLibraryPlaylist>? = null
+    /** Null before the first loaded connection so cold restart preserves matching disk caches. */
+    @Volatile private var activeChannelScopeKey: String? = null
 
     init {
-        applicationScope.launch(Dispatchers.IO) {
-            try {
-                preferences.cachedLibraryPlaylists().forEach { item ->
-                    item.artworkUrl?.takeIf(String::isNotBlank)?.let {
-                        knownArtworkByRemoteId[item.id] = it
-                    }
-                }
-                cacheDir.listFiles()?.forEach { file ->
-                    val raw = file.readText()
-                    val cached = json.decodeFromString<YtCachedDetail>(raw)
-                    cached.remoteArtworkUrl?.takeIf(String::isNotBlank)?.let {
-                        knownArtworkByRemoteId[cached.remotePlaylistId] = it
-                    }
-                }
-            } catch (_: Exception) {}
-        }
         applicationScope.launch {
-            val persistedConnection = preferences.connection.first()
-            auth.connection.first { it == persistedConnection }
-            handleConnection(persistedConnection)
-            auth.connection.dropWhile { it == persistedConnection }.collect(::handleConnection)
+            auth.awaitLoadedConnection()
+            auth.connection.collectLatest(::handleConnection)
         }
         // InnerTube has no push subscription. Foreground-process polling keeps
         // connected playlists fresh without importing; edits made in the app
@@ -150,38 +136,68 @@ class YtMusicLibraryManager @Inject constructor(
         }
     }
 
+    private fun clearAccountState() {
+        remoteIdsByLocalId.clear()
+        details.clear()
+        ownedPlaylistCache.clear()
+        knownArtworkByRemoteId.clear()
+        artworkRetryAfter.clear()
+        _accountPlaylists.value = emptyList()
+        savedLibraryCache = null
+        clearDiskCache()
+    }
+
     private suspend fun handleConnection(connection: YtConnection) {
         if (connection.isConnected) {
+            val channelKey = connection.channelScopeKey()
+            val previousKey = activeChannelScopeKey
+            if (previousKey != null && previousKey != channelKey) {
+                // Switching accounts or brand channels directly must wipe outgoing data first.
+                clearAccountState()
+            }
+            activeChannelScopeKey = channelKey
             if (_accountPlaylists.value.isEmpty()) {
-                val cached = preferences.cachedLibraryPlaylists().map { it.toSummary() }
-                if (cached.isNotEmpty()) publish(cached)
+                val cached = preferences.cachedLibraryPlaylists(channelKey).map { it.toSummary() }
+                if (cached.isNotEmpty()) {
+                    cached.forEach { item ->
+                        item.artworkUrl?.takeIf(String::isNotBlank)?.let { knownArtworkByRemoteId[item.id] = it }
+                    }
+                    publish(cached)
+                }
             }
             val visibleRemoteIds = preferences.hiddenLibraryPlaylistIds.first().let { hiddenIds ->
                 _accountPlaylists.value.mapNotNull { it.id.takeUnless(hiddenIds::contains) }.toSet()
             }
-            playlists.first { projected ->
-                projected.mapNotNull(SavedPlaylist::remotePlaylistId).toSet() == visibleRemoteIds
+            kotlinx.coroutines.withTimeoutOrNull(2_000L) {
+                playlists.first { projected ->
+                    projected.mapNotNull(SavedPlaylist::remotePlaylistId).toSet() == visibleRemoteIds
+                }
             }
             _libraryReady.value = true
             refresh()
             return
         }
 
-        remoteIdsByLocalId.clear()
-        details.clear()
-        knownArtworkByRemoteId.clear()
-        artworkRetryAfter.clear()
-        _accountPlaylists.value = emptyList()
-        savedLibraryCache = null
-        clearDiskCache()
+        if (!activeChannelScopeKey.isNullOrEmpty()) {
+            clearAccountState()
+        }
+        activeChannelScopeKey = ""
         _libraryReady.value = true
     }
 
     suspend fun refresh() = refreshMutex.withLock {
         withContext(Dispatchers.IO) {
-            if (!auth.connection.value.isConnected) return@withContext
+            val account = auth.connection.value
+            if (!account.isConnected) return@withContext
+            val scopeKey = account.channelScopeKey()
+            val previousKey = activeChannelScopeKey
+            if (previousKey != null && previousKey != scopeKey) {
+                clearAccountState()
+            }
+            activeChannelScopeKey = scopeKey
             try {
                 val fetched = innerTube.fetchLibraryPlaylists().distinctBy { it.id }
+                if (auth.connection.value.channelScopeKey() != scopeKey) return@withContext
                 // ArchiveTune uses the same non-destructive rule: an empty
                 // library response is not authoritative. InnerTube can return
                 // a structurally valid but empty page while auth/config is
@@ -189,7 +205,7 @@ class YtMusicLibraryManager @Inject constructor(
                 if (fetched.isEmpty()) return@withContext
                 val cache = publish(fetched).map { it.toCache() }
                 if (cache != savedLibraryCache) {
-                    preferences.setCachedLibraryPlaylists(cache)
+                    preferences.setCachedLibraryPlaylists(cache, scopeKey)
                     savedLibraryCache = cache
                 }
             } catch (error: CancellationException) {
@@ -285,12 +301,16 @@ class YtMusicLibraryManager @Inject constructor(
     }
 
     private fun readFromDiskCache(localId: Long): SavedPlaylist? {
+        val scopeKey = activeChannelScopeKey
+        if (scopeKey.isNullOrBlank()) return null
         return try {
             val file = File(cacheDir, "$localId.json")
             if (!file.exists()) return null
             val raw = file.readText()
             val cached = json.decodeFromString<YtCachedDetail>(raw)
-            if (cached.playlistContentVersion != PLAYLIST_CONTENT_VERSION) return null
+            if (cached.playlistContentVersion != PLAYLIST_CONTENT_VERSION ||
+                cached.accountScopeKey != scopeKey
+            ) return null
             SavedPlaylist(
                 id = cached.id,
                 title = cached.title,
@@ -307,8 +327,8 @@ class YtMusicLibraryManager @Inject constructor(
         }
     }
 
-    private fun writeToDiskCache(localId: Long, playlist: SavedPlaylist) {
-        if (playlist.tracks.isEmpty()) return
+    private fun writeToDiskCache(localId: Long, playlist: SavedPlaylist, scopeKey: String = activeChannelScopeKey.orEmpty()) {
+        if (playlist.tracks.isEmpty() || scopeKey.isBlank()) return
         try {
             val file = File(cacheDir, "$localId.json")
             val cached = YtCachedDetail(
@@ -321,6 +341,7 @@ class YtMusicLibraryManager @Inject constructor(
                 tracks = playlist.tracks.map(GeneratedTrack::toStored),
                 cachedAtMillis = System.currentTimeMillis(),
                 playlistContentVersion = PLAYLIST_CONTENT_VERSION,
+                accountScopeKey = scopeKey,
             )
             file.writeText(json.encodeToString(cached))
         } catch (_: Exception) {
@@ -386,13 +407,17 @@ class YtMusicLibraryManager @Inject constructor(
         localId: Long,
         onUpdate: ((SavedPlaylist) -> Unit)? = null,
     ): SavedPlaylist? = withContext(Dispatchers.IO) {
+        val account = auth.connection.value
+        val scopeKey = account.channelScopeKey()
+        if (!account.isConnected || scopeKey.isBlank()) return@withContext null
         val remoteId = remoteIdsByLocalId[localId] ?: return@withContext details[localId]
         val summary = _accountPlaylists.value.firstOrNull { stableRemoteId(it.id) == localId || it.id == remoteId }
 
         val result = innerTube.fetchPlaylist(remoteId, progressive = true) { partialSongs ->
+            if (auth.connection.value.channelScopeKey() != scopeKey) return@fetchPlaylist
             val partialArtwork = summary?.artworkUrl?.takeIf(String::isNotBlank)
                 ?: partialSongs.firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) }
-            publishArtwork(remoteId, partialArtwork)
+            publishArtwork(remoteId, partialArtwork, scopeKey)
             val partialPlaylist = SavedPlaylist(
                 id = localId,
                 // The account's liked list is shown under our name for it, here as well
@@ -413,28 +438,14 @@ class YtMusicLibraryManager @Inject constructor(
             details[localId] = partialPlaylist
             onUpdate?.invoke(partialPlaylist)
         } ?: run {
+            if (auth.connection.value.channelScopeKey() != scopeKey) return@withContext null
             val fallback = details[localId]?.takeIf { it.tracks.isNotEmpty() } ?: readFromDiskCache(localId)
             if (fallback != null) {
                 onUpdate?.invoke(fallback)
-                return@withContext fallback
-            }
-            if (PlaylistImportManager.isYtLikedId(remoteId)) {
-                val localLiked = playlistRepository.getLikedSongs()
-                if (localLiked != null && localLiked.tracks.isNotEmpty()) {
-                    val adopted = localLiked.copy(
-                        id = localId,
-                        title = LIKED_YT_SONGS_TITLE,
-                        subtitle = "YouTube Music • Connected account",
-                        mode = "youtube_remote",
-                        remotePlaylistId = remoteId,
-                    )
-                    details[localId] = adopted
-                    onUpdate?.invoke(adopted)
-                    return@withContext adopted
-                }
             }
             return@withContext fallback
         }
+        if (auth.connection.value.channelScopeKey() != scopeKey) return@withContext null
 
         val title = if (result.title.isNotBlank() && result.title != "Imported Playlist") {
             result.title
@@ -444,7 +455,7 @@ class YtMusicLibraryManager @Inject constructor(
         val artworkUrl = result.artworkUrl?.takeIf(String::isNotBlank)
             ?: summary?.artworkUrl?.takeIf(String::isNotBlank)
             ?: result.tracks.firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) }
-        publishArtwork(remoteId, artworkUrl)
+        publishArtwork(remoteId, artworkUrl, scopeKey)
         val trackCount = result.trackCount
 
         val playlist = SavedPlaylist(
@@ -460,14 +471,19 @@ class YtMusicLibraryManager @Inject constructor(
         )
         details[localId] = playlist
         if (playlist.tracks.isNotEmpty()) {
-            writeToDiskCache(localId, playlist)
+            writeToDiskCache(localId, playlist, scopeKey)
             updateRemoteTrackCount(remoteId, trackCount ?: result.tracks.size)
         }
         onUpdate?.invoke(playlist)
         playlist
     }
 
-    private fun publishArtwork(remoteId: String, artworkUrl: String?) {
+    private fun publishArtwork(
+        remoteId: String,
+        artworkUrl: String?,
+        scopeKey: String = activeChannelScopeKey.orEmpty(),
+    ) {
+        if (scopeKey.isBlank() || auth.connection.value.channelScopeKey() != scopeKey) return
         val resolvedArtwork = artworkUrl.normalizedRemoteArtwork() ?: return
         knownArtworkByRemoteId[remoteId] = resolvedArtwork
         _accountPlaylists.update { playlists ->
@@ -484,11 +500,13 @@ class YtMusicLibraryManager @Inject constructor(
             if (cur.remoteArtworkUrl.isNullOrBlank()) {
                 val updated = cur.copy(remoteArtworkUrl = resolvedArtwork)
                 details[localId] = updated
-                writeToDiskCache(localId, updated)
+                writeToDiskCache(localId, updated, scopeKey)
             }
         }
         applicationScope.launch(Dispatchers.IO) {
-            preferences.setCachedLibraryPlaylists(_accountPlaylists.value.map { it.toCache() })
+            if (auth.connection.value.channelScopeKey() == scopeKey) {
+                preferences.setCachedLibraryPlaylists(_accountPlaylists.value.map { it.toCache() }, scopeKey)
+            }
         }
     }
 
@@ -800,7 +818,7 @@ class YtMusicLibraryManager @Inject constructor(
  */
 const val LIKED_MUSIC_ARTWORK =
     "https://www.gstatic.com/youtube/media/ytm/images/pbg/liked-songs-delhi-1200.png"
-        const val PLAYLIST_CONTENT_VERSION = 2
+        const val PLAYLIST_CONTENT_VERSION = 3
         const val REALTIME_REFRESH_MS = 60_000L
         const val ARTWORK_RETRY_DELAY_MS = 5 * 60 * 1000L
         const val OWNED_PLAYLIST_CACHE_TTL_MS = 10 * 60 * 1000L

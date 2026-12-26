@@ -144,7 +144,8 @@ internal fun feedPlaylistSubject(id: String): SkinSubjectState {
     return remember(state) {
         when (val now = state) {
             FeedPlaylistDetailUiState.Loading -> SkinSubjectState.Loading
-            is FeedPlaylistDetailUiState.Error -> SkinSubjectState.Failed
+            // The app's own page has the message, "Sign in" and "Retry".
+            is FeedPlaylistDetailUiState.Empty, is FeedPlaylistDetailUiState.Error -> SkinSubjectState.Failed
             is FeedPlaylistDetailUiState.Success -> SkinSubjectState.Ready(
                 SkinSubject(
                     title = now.playlist.title,

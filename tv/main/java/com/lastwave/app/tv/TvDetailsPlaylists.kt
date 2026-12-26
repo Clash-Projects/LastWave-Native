@@ -148,6 +148,10 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
     LaunchedEffect(playlistId) { viewModel.load(playlistId) }
     when (val current = state) {
         FeedPlaylistDetailUiState.Loading -> Box(Modifier.tvPage()) { TvLoading("Loading playlist", TvLoadingShape.DETAIL) }
+        is FeedPlaylistDetailUiState.Empty -> TvEmptyPage(
+            Icons.Rounded.MusicOff, current.message, modifier = Modifier.tvPage(), action = "Refresh",
+            onAction = { viewModel.load(playlistId, true) },
+        )
         is FeedPlaylistDetailUiState.Error -> TvErrorPage(current.message) { viewModel.load(playlistId, true) }
         is FeedPlaylistDetailUiState.Success -> {
             val playlist = current.playlist
