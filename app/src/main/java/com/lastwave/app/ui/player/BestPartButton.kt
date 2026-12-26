@@ -27,7 +27,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
-import com.lastwave.app.data.wrapped.bestPartMs
+import com.lastwave.app.data.wrapped.bestPartJumpMs
+import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ExpressiveMotion
@@ -39,12 +40,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-private const val OFFERED_UNTIL_MS = 10_000L
+/** The button leaves this long before the best part plays by itself. */
+private const val LEAVES_BEFORE_MS = 3_000L
 
-/** A chorus this close to the start is not worth a jump. */
-private const val WORTH_A_JUMP_MS = 20_000L
-
-/** Offers a jump to the chorus while a song is starting. Hidden when its synced lyrics do not show where that is. */
+/** Offers a jump to the best part of a song until playback gets there. */
 @Composable
 internal fun BestPartButton(
     track: PlayableTrack,
@@ -54,19 +53,24 @@ internal fun BestPartButton(
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Only the two values that matter: the position itself changes 16 times a second.
-    val songStart = remember(progressState) {
-        progressState.map { (it.positionMs < OFFERED_UNTIL_MS) to it.durationMs }.distinctUntilChanged()
+    // Only the values that matter: the position itself changes 16 times a second.
+    val durationMs by remember(progressState) {
+        progressState.map { it.durationMs }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(0L)
+    val trackKey = lyricsTrackKey(track)
+    val lines = eligibleSyncedLines(lyricsState, trackKey)
+    // Lyrics can arrive over 10 s into a song: wait for them, so the target does not change under a tap.
+    val lyricsPending = lyricsState is LyricsUiState.Loading ||
+        (lyricsState as? LyricsUiState.Success)?.trackKey.let { it != null && it != trackKey }
+    val bestPart = remember(lines, lyricsPending, durationMs, lyricsOffsetMs, track.mediaType) {
+        if (lyricsPending || track.mediaType == MediaType.PODCAST_EPISODE) null
+        else bestPartJumpMs(durationMs, lines.orEmpty(), lyricsOffsetMs)
     }
-    val (starting, durationMs) = songStart.collectAsStateWithLifecycle(false to 0L).value
-    val lines = eligibleSyncedLines(lyricsState, lyricsTrackKey(track))
-    val bestPart = remember(lines, durationMs, lyricsOffsetMs) {
-        lines?.let { bestPartMs(durationMs, it, signature = null) }
-            ?.minus(lyricsOffsetMs)
-            ?.takeIf { it in WORTH_A_JUMP_MS until durationMs }
-    }
+    val ahead by remember(progressState, bestPart) {
+        progressState.map { bestPart != null && it.positionMs < bestPart - LEAVES_BEFORE_MS }.distinctUntilChanged()
+    }.collectAsStateWithLifecycle(false)
     AnimatedVisibility(
-        visible = starting && bestPart != null,
+        visible = ahead && bestPart != null,
         modifier = modifier,
         enter = fadeIn(ExpressiveMotion.effectsDefault()),
         exit = fadeOut(ExpressiveMotion.effectsDefault()),

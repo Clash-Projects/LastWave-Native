@@ -57,12 +57,39 @@ internal fun previewStartMs(durationMs: Long, lines: List<LyricLine>, signature:
     return bestPartMs(durationMs, lines, signature) ?: (durationMs * 0.35).toLong().coerceAtLeast(1L)
 }
 
+/** A best part this close to the start is not worth a jump. */
+private const val WORTH_A_JUMP_MS = 20_000L
+
+/** Longer than this is a mix or a set, where a guess means nothing. */
+private const val LONGEST_GUESS_MS = 15 * 60_000L
+
+/**
+ * Where the player's "Best part" button jumps to. A song that opens with its chorus uses the next one,
+ * and a song whose lyrics show no chorus uses the same estimate as the Wrapped previews.
+ */
+internal fun bestPartJumpMs(durationMs: Long, lines: List<LyricLine>, lyricsOffsetMs: Long): Long? {
+    val first = bestPartMs(durationMs, lines, signature = null)
+    val chorus = if (first != null && first - lyricsOffsetMs < WORTH_A_JUMP_MS) {
+        bestPartMs(durationMs, lines, signature = null, fromMs = first + WrappedPreviewCue.SECTION_MS)
+    } else {
+        first
+    }
+    val target = chorus?.minus(lyricsOffsetMs)
+        ?: previewStartMs(durationMs, emptyList(), signature = null).takeIf { durationMs <= LONGEST_GUESS_MS }
+    return target?.takeIf { it in WORTH_A_JUMP_MS until durationMs }
+}
+
 /** Where the chorus (or, without lyrics, the biggest energy rise) starts; null when nothing in the song says so. */
-internal fun bestPartMs(durationMs: Long, lines: List<LyricLine>, signature: AcousticSignature?): Long? {
+internal fun bestPartMs(
+    durationMs: Long,
+    lines: List<LyricLine>,
+    signature: AcousticSignature?,
+    fromMs: Long = 0L,
+): Long? {
     if (durationMs <= 1L) return null
     val earliest = (durationMs / 12).coerceIn(1L, 8_000L)
     val latest = (durationMs - minOf(WrappedPreviewCue.SECTION_MS, durationMs / 3)).coerceAtMost(durationMs - 1)
-    val valid = earliest..latest
+    val valid = maxOf(earliest, fromMs)..latest
     lines.firstOrNull { it.timeMs in valid && chorusHeading.matches(it.text.trim()) }?.let { return it.timeMs }
 
     // A recurring pair of lines identifies the beginning of a refrain across sections.
