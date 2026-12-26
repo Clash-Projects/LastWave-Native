@@ -239,30 +239,64 @@ class FileExportHelper @Inject constructor(
                 out.flush()
             }
 
-            val authority = "${context.packageName}.provider"
-            val uri = FileProvider.getUriForFile(context, authority, file)
-
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("Lyrics Card", uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            val chooser = Intent.createChooser(intent, "Share lyrics").apply {
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-
-            val activity = findActivity(activityContext)
-            if (activity != null) {
-                activity.startActivity(chooser)
-            } else {
-                context.startActivity(chooser)
-            }
-
+            shareCard(activityContext, file, "image/png")
             Result.success(Unit)
         } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Opens the share sheet for a card or clip in cacheDir/shared. */
+    fun shareCard(activityContext: Context, file: File, mimeType: String) {
+        val authority = "${context.packageName}.provider"
+        val uri = FileProvider.getUriForFile(context, authority, file)
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri("Lyrics Card", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooser = Intent.createChooser(intent, "Share lyrics").apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        (findActivity(activityContext) ?: context).startActivity(chooser)
+    }
+
+    /** An empty place in cacheDir/shared for a clip to be made in; old cards and clips there go first. */
+    fun newClipFile(title: String, extension: String): File {
+        cleanLyricsCardCache(context.cacheDir)
+        val dir = File(context.cacheDir, "shared/lyrics_cards").apply { mkdirs() }
+        return File(dir, "karaoke_${sanitizeFilename(title)}_${System.currentTimeMillis()}.$extension")
+    }
+
+    /** Copies a finished clip to Movies/LastWave, or Pictures/LastWave for a GIF. */
+    suspend fun saveClipToGallery(file: File, mimeType: String): Result<Uri> = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val video = mimeType.startsWith("video/")
+        val folder = if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+        var uri: Uri? = null
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/LastWave")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val target = resolver.insert(
+                if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                values,
+            ) ?: throw IOException("Failed to create MediaStore entry for ${file.name}")
+            uri = target
+            resolver.openOutputStream(target)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+                ?: throw IOException("Failed to open output stream for $target")
+            resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            Result.success(target)
+        } catch (e: Exception) {
+            uri?.let { runCatching { resolver.delete(it, null, null) } }
             Result.failure(e)
         }
     }
