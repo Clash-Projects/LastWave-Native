@@ -191,7 +191,7 @@ object WaveWidgetArt {
         }
 
     private fun squareSource(source: Source, size: Int): Bitmap? {
-        val software = if (source.bitmap.config == Bitmap.Config.HARDWARE) {
+        val software = if (android.os.Build.VERSION.SDK_INT >= 26 && source.bitmap.config == Bitmap.Config.HARDWARE) {
             source.bitmap.copy(Bitmap.Config.ARGB_8888, false)
         } else {
             source.bitmap

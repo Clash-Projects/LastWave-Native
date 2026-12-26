@@ -427,6 +427,7 @@ class AlbumViewModel @Inject constructor(
         artworkUrl = artworkUrl,
         album = album,
         url = videoId?.let { "https://music.youtube.com/watch?v=$it" }.orEmpty(),
+        isExplicit = isExplicit,
     )
 
     private companion object {

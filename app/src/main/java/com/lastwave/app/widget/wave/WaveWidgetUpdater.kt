@@ -424,7 +424,7 @@ object WaveWidgetUpdater {
             var softwareCopy: Bitmap? = null
             var scaledCopy: Bitmap? = null
             try {
-                val software = if (bitmap.config == Bitmap.Config.HARDWARE) {
+                val software = if (android.os.Build.VERSION.SDK_INT >= 26 && bitmap.config == Bitmap.Config.HARDWARE) {
                     bitmap.copy(Bitmap.Config.ARGB_8888, false)?.also { softwareCopy = it }
                         ?: return@withContext null
                 } else {

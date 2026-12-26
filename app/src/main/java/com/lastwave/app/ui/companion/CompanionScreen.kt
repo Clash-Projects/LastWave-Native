@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.companion
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -339,7 +340,7 @@ private fun NowPlaying(
                     model = current.artworkUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(60.dp).clip(RoundedCornerShape(8.dp)),
+                    modifier = Modifier.size(60.dp).clip(SkinCornerShape(8.dp)),
                 )
             }
             Column(Modifier.weight(1f)) {

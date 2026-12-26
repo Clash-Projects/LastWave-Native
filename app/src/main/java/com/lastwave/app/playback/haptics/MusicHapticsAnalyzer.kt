@@ -34,6 +34,12 @@ interface HapticPulseListener {
      * floor, 0..1 against the recent peak. The beat-synced background follows this.
      */
     fun onRhythmLevel(level: Float, leadTimeMs: Long) {}
+
+    /** Asked once per buffer: the spectrum costs an FFT every few ms, so only while something draws it. */
+    val wantsSpectrum: Boolean get() = false
+
+    /** Loudness per frequency band, low to high, each 0..1. */
+    fun onSpectrum(bands: FloatArray, leadTimeMs: Long) {}
 }
 
 /**
@@ -62,6 +68,8 @@ class MusicHapticsAnalyzer(
     var dropReporter: ((reason: String, leadMs: Long, ceilingMs: Long) -> Unit)? = null
 
     private var droppedPulses = 0L
+
+    private val spectrum by lazy(LazyThreadSafetyMode.NONE) { com.lastwave.app.playback.rhythm.SpectrumBands() }
 
     // Current stream format
     private var encoding = C.ENCODING_INVALID
@@ -122,6 +130,7 @@ class MusicHapticsAnalyzer(
         val data = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
         // Once per buffer, not per window: the depth is a field read on the sink.
         val ceilingMs = leadCeilingMs(bufferDepthUs())
+        val wantsSpectrum = pulseListener.wantsSpectrum
         var frameIndex = 0L
         while (data.remaining() >= bytesPerFrame) {
             // 2x decimation (filters are designed for sr/2). Averaging the pair,
@@ -130,6 +139,13 @@ class MusicHapticsAnalyzer(
             var mono = readMonoFrame(data)
             if (data.remaining() >= bytesPerFrame) mono = (mono + readMonoFrame(data)) * 0.5f
             frameIndex += DECIMATION
+
+            if (wantsSpectrum) {
+                spectrum.add(mono, sampleRate / DECIMATION)?.let { bands ->
+                    leadTimeMs(presentationTimeUs, frameIndex, positionUs, playbackSpeed, ceilingMs, reportRejection = false)
+                        ?.let { pulseListener.onSpectrum(bands, it) }
+                }
+            }
 
             val lpY = lpB0 * mono + lpB1 * lpX1 + lpB2 * lpX2 - lpA1 * lpY1 - lpA2 * lpY2
             lpX2 = lpX1; lpX1 = mono; lpY2 = lpY1; lpY1 = lpY

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.lyricsshare
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -297,8 +298,8 @@ fun SharePreviewScreen(
                         contentDescription = stringResource(R.string.lyshare_title),
                         modifier = Modifier
                             .fillMaxHeight(0.96f)
-                            .shadow(16.dp, RoundedCornerShape(20.dp), clip = false)
-                            .clip(RoundedCornerShape(20.dp)),
+                            .shadow(16.dp, SkinCornerShape(20.dp), clip = false)
+                            .clip(SkinCornerShape(20.dp)),
                     )
                 } else {
                     CircularProgressIndicator(

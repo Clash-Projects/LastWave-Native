@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -230,7 +232,7 @@ internal fun ExpressiveGreetingHeader(
 @Composable
 internal fun InfiniteRadioLoadingSkeleton() {
     Surface(
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 3.dp),
     ) {
@@ -240,8 +242,8 @@ internal fun InfiniteRadioLoadingSkeleton() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(96.dp, 24.dp).background(placeholderColor, CircleShape))
-            Box(Modifier.size(160.dp, 24.dp).background(placeholderColor, RoundedCornerShape(4.dp)))
-            Box(Modifier.size(224.dp, 14.dp).background(placeholderColor, RoundedCornerShape(4.dp)))
+            Box(Modifier.size(160.dp, 24.dp).background(placeholderColor, SkinCornerShape(4.dp)))
+            Box(Modifier.size(224.dp, 14.dp).background(placeholderColor, SkinCornerShape(4.dp)))
             Box(Modifier.size(96.dp, 48.dp).background(placeholderColor, CircleShape))
         }
     }
@@ -257,12 +259,12 @@ internal fun QuickTilesLoadingSkeleton() {
     ) {
         items(4) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = SkinCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
                 modifier = Modifier.width(136.dp),
             ) {
                 Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(placeholderColor))
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SkinCornerShape(14.dp)).background(placeholderColor))
                     Column(
                         Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -283,7 +285,7 @@ internal fun InfiniteRadioHero(
 ) {
     val haptics = LocalHapticFeedback.current
     val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
-    val heroShape = RoundedCornerShape(
+    val heroShape = SkinCornerShape(
         topStart = 28.dp,
         topEnd = 28.dp,
         bottomStart = 0.dp,
@@ -477,7 +479,7 @@ internal fun PinnedChipsBar(
     val haptics = LocalHapticFeedback.current
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
             .fillMaxWidth()
@@ -507,7 +509,7 @@ internal fun PinnedChipsBar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onChipClick(null)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     color = bgColor,
                     modifier = Modifier.height(38.dp),
                 ) {
@@ -545,7 +547,7 @@ internal fun PinnedChipsBar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onChipClick(chip)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     color = bgColor,
                     modifier = Modifier.height(38.dp),
                 ) {
@@ -598,7 +600,7 @@ internal fun QuickTileCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val tileShape = RoundedCornerShape(18.dp)
+    val tileShape = SkinCornerShape(18.dp)
 
     // Per-type vibrant gradient pairs for the artwork/icon box matching modern expressive designs
     val isYtLikedTile = tile.collection == "yt_liked" || tile.playlistId == "yt_liked"
@@ -661,7 +663,7 @@ internal fun QuickTileCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(SkinCornerShape(14.dp))
                     .background(iconGradient),
                 contentAlignment = Alignment.Center,
             ) {
@@ -785,7 +787,7 @@ internal fun QuickPicksRows(
                     val overallIndex = columnIndex * 3 + rowIndex
                     val isCurrent = track.videoId.isNotBlank() && track.videoId == currentPlayingVideoId
                     Surface(
-                        shape = RoundedCornerShape(14.dp),
+                        shape = SkinCornerShape(14.dp),
                         color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                         else Color.Transparent,
                         border = null,
@@ -812,7 +814,7 @@ internal fun QuickPicksRows(
                                     artist = ArtistHelper.primaryArtist(track.artist),
                                     embeddedUrl = track.artworkUrl,
                                     fallbackIcon = Icons.Rounded.MusicNote,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)),
+                                    modifier = Modifier.fillMaxSize().clip(SkinCornerShape(4.dp)),
                                 )
                                 if (isCurrent && isPlaying) {
                                     PlayingWaveBars(
@@ -824,17 +826,19 @@ internal fun QuickPicksRows(
                                 }
                             }
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(
-                                    track.title,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
-                                    fontWeight = FontWeight.SemiBold,
-                                    // One line keeps every row the same height; a long
-                                    // title wrapping to two made its row taller than the rest.
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(start = 2.dp),
-                                )
+                                ExplicitTitle(track.isExplicit) {
+                                    Text(
+                                        track.title,
+                                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
+                                        fontWeight = FontWeight.SemiBold,
+                                        // One line keeps every row the same height; a long
+                                        // title wrapping to two made its row taller than the rest.
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        color = if (isCurrent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.padding(start = 2.dp),
+                                    )
+                                }
                                 Text(
                                     ArtistHelper.primaryArtist(track.artist),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),

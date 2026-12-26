@@ -70,6 +70,8 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
     // instead of MMAP fast-track deadlines.
     std::shared_ptr<oboe::AudioStream> openedStream;
     oboe::AudioStreamBuilder builder;
+    // Shared callbacks, not raw: after a disconnect Oboe calls onErrorAfterClose()
+    // from a detached thread, which stop() does not wait for.
     builder.setDirection(oboe::Direction::Output)
         ->setPerformanceMode(oboe::PerformanceMode::None)
         ->setSharingMode(oboe::SharingMode::Shared)
@@ -77,8 +79,8 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
         ->setContentType(oboe::ContentType::Music)
         ->setFormat(oboe::AudioFormat::Float)
         ->setChannelCount(kOutputChannels)
-        ->setDataCallback(this)
-        ->setErrorCallback(this);
+        ->setDataCallback(shared_from_this())
+        ->setErrorCallback(shared_from_this());
     if (requestedRate > 0) {
         builder.setSampleRate(requestedRate);
     }
@@ -431,6 +433,29 @@ void AudioEngine::setEqualizer(
     std::size_t gainCount) noexcept {
     oboeDsp_.setEqualizer(enabled, gainsDb, gainCount);
     mediaDsp_.setEqualizer(enabled, gainsDb, gainCount);
+}
+
+void AudioEngine::setReverb(int type, float amount) noexcept {
+    oboeDsp_.setReverb(type, amount);
+    mediaDsp_.setReverb(type, amount);
+}
+
+bool AudioEngine::setSoundModule(const SoundProgram& program) {
+    return oboeDsp_.soundModule().set(program) && mediaDsp_.soundModule().set(program);
+}
+
+void AudioEngine::setSoundBlend(float leaving, float arriving) {
+    oboeDsp_.soundModule().setBlend(leaving, arriving);
+    mediaDsp_.soundModule().setBlend(leaving, arriving);
+}
+
+void AudioEngine::setSoundSpeaker(bool speaker) {
+    oboeDsp_.soundModule().setSpeaker(speaker);
+    mediaDsp_.soundModule().setSpeaker(speaker);
+}
+
+bool AudioEngine::isSoundModuleOverloaded() const noexcept {
+    return oboeDsp_.soundModule().overloaded() || mediaDsp_.soundModule().overloaded();
 }
 
 bool AudioEngine::configureMediaProcessor(

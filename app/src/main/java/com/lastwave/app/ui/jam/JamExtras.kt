@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -72,9 +74,9 @@ fun JamNoticeBanner(
     } else {
         notice.message
     }
-    Card(
+    SkinCard(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
+        shape = SkinCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
     ) {
         Row(
@@ -116,7 +118,7 @@ fun JamStationsList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
+                    .clip(SkinCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                     .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -133,7 +135,7 @@ fun JamStationsList(
                 Button(
                     onClick = { onJoin(station.code) },
                     enabled = enabled,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = SkinCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent),
                 ) {
                     Text("Join", fontWeight = FontWeight.Bold)
@@ -149,7 +151,7 @@ fun ReplyQuote(reply: ChatReplyPayload, accent: Color, modifier: Modifier = Modi
     Row(
         modifier = modifier
             .padding(bottom = 4.dp)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(SkinCornerShape(8.dp))
             .background(Color.Black.copy(alpha = 0.10f)),
     ) {
         Box(

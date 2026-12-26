@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -846,7 +847,7 @@ fun LiquidGlassContainer(
 fun LiquidGlassActionPill(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = SkinCornerShape(24.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     if (backdrop == null || !isLiquidGlassBackdropSupported()) {

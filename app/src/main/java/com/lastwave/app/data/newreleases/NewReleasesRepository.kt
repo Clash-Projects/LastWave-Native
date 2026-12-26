@@ -7,6 +7,7 @@ import com.lastwave.app.data.music.YouTubePlaylistSummary
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 import java.util.ArrayDeque
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,6 +42,7 @@ class NewReleasesRepository @Inject constructor(
     private var albumsToken: String? = null
     private var searchIndex = 0
     private var gridLoaded = false
+    private var gridError: IOException? = null
 
     private fun getLocalizedSearchQueries(): List<String> {
         val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
@@ -60,6 +62,7 @@ class NewReleasesRepository @Inject constructor(
         albumsToken = null
         searchIndex = 0
         gridLoaded = false
+        gridError = null
     }
 
     suspend fun reset() = mutex.withLock { clear() }
@@ -127,10 +130,15 @@ class NewReleasesRepository @Inject constructor(
             }
 
             if (!gridLoaded) {
-                val grid = innerTube.fetchNewReleasesAlbumsGrid()
                 gridLoaded = true
-                albumsToken = grid.second
-                enqueue(grid.first)
+                try {
+                    val grid = innerTube.fetchNewReleasesAlbumsGrid()
+                    albumsToken = grid.second
+                    enqueue(grid.first)
+                } catch (error: IOException) {
+                    // Search below can still fill the page; reported only when that finds nothing too.
+                    gridError = error
+                }
                 continue
             }
 
@@ -155,6 +163,7 @@ class NewReleasesRepository @Inject constructor(
                 if (fresh.isNotEmpty()) return fresh
             }
         }
+        if (seenVideoIds.isEmpty()) gridError?.let { throw it }
         return collected
     }
 
@@ -170,6 +179,6 @@ class NewReleasesRepository @Inject constructor(
     private fun PlayableTrack.toYouTubeMusicTrack(): YouTubeMusicTrack? {
         val id = videoId?.takeIf(String::isNotBlank) ?: return null
         return YouTubeMusicTrack(videoId = id, title = title, artist = artist,
-            album = album, artworkUrl = artworkUrl, durationSeconds = null)
+            album = album, artworkUrl = artworkUrl, durationSeconds = null, isExplicit = isExplicit)
     }
 }

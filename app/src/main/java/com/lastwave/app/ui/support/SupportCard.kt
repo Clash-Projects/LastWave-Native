@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.support
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import android.database.ContentObserver
 import android.net.Uri
@@ -137,7 +138,7 @@ internal fun SupportCard(
             Toast.makeText(context, R.string.toast_no_browser_plain, Toast.LENGTH_SHORT).show()
         }
     }
-    Surface(modifier, shape = RoundedCornerShape(32.dp), color = scheme.surfaceContainerHigh) {
+    Surface(modifier, shape = SkinCornerShape(32.dp), color = scheme.surfaceContainerHigh) {
         BoxWithConstraints(Modifier.background(Brush.linearGradient(listOf(lerp(scheme.surfaceContainerHigh, accent, 0.18f), scheme.surfaceContainerHigh, lerp(scheme.surfaceContainerHigh, scheme.tertiary, 0.08f))))) {
             val compact = maxHeight < 360.dp || LocalDensity.current.fontScale > 1.2f
             val stackButtons = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f
@@ -224,7 +225,7 @@ internal fun SupportCompactCard(
 ) {
     val scheme = MaterialTheme.colorScheme
     val motion = rememberSupportMotionEnabled()
-    Surface(onClick = onExpand, modifier = modifier, shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHigh, tonalElevation = 6.dp) {
+    Surface(onClick = onExpand, modifier = modifier, shape = SkinCornerShape(28.dp), color = scheme.surfaceContainerHigh, tonalElevation = 6.dp) {
         Column(Modifier.background(Brush.linearGradient(listOf(scheme.primaryContainer.copy(alpha = 0.5f), scheme.surfaceContainerHigh))).padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SupportHero(motion, Modifier.size(48.dp))
@@ -294,7 +295,7 @@ private fun SupportBackdrop(accent: Color, motion: Boolean) {
         transition.animateFloat(0f, 1f, infiniteRepeatable(tween(48_000, easing = LinearEasing)), label = "supportDrift")
     } else rememberUpdatedState(0f)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(32.dp)).clearAndSetSemantics {}) {
+    Box(Modifier.fillMaxSize().clip(SkinCornerShape(32.dp)).clearAndSetSemantics {}) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
             repeat(3) { row ->
                 var wordWidth by remember { mutableIntStateOf(0) }

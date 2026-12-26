@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.graphicsLayer
@@ -52,7 +53,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -331,9 +332,10 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
         Box(Modifier.widthIn(max = 240.dp)) {
             Surface(
                 onClick = { menuOpen = true },
-                shape = RoundedCornerShape(pillCorner),
-                color = MaterialTheme.colorScheme.secondaryContainer,
+                shape = SkinCornerShape(pillCorner),
+                color = com.lastwave.app.ui.skin.skinDropdownFill(MaterialTheme.colorScheme.secondaryContainer),
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                border = com.lastwave.app.ui.skin.skinDropdownBorder(),
                 interactionSource = pillInteractionSource,
                 modifier = Modifier
                     .heightIn(min = 34.dp)
@@ -361,17 +363,18 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                         modifier = Modifier.weight(1f, fill = false),
                     )
                     Spacer(Modifier.width(4.dp))
-                    Icon(
-                        Icons.Rounded.ExpandMore,
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp).graphicsLayer { rotationZ = arrowRotation },
+                    com.lastwave.app.ui.skin.SkinDropdownChevron(
+                        open = menuOpen,
+                        icon = Icons.Rounded.ExpandMore,
+                        size = 15.dp,
+                        modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
                     )
                 }
             }
             DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(24.dp),
+                shape = SkinCornerShape(24.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 3.dp,
                 shadowElevation = 3.dp,
@@ -438,7 +441,7 @@ internal fun SortOption(
             Modifier
                 .padding(horizontal = 6.dp)
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(SkinCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer)
         } else {
             Modifier.padding(horizontal = 6.dp).heightIn(min = 48.dp)

@@ -55,6 +55,8 @@ data class ThemePrefs(
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
     val uiHaptics: Boolean = true,
+    /** Interactive predictive back swipe previews vs classic slide transitions. */
+    val predictiveBackGestures: Boolean = true,
     /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
     val lastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
@@ -77,6 +79,7 @@ class ThemePreferences @Inject constructor(
         val LIQUID_TABS_NAV_BAR = booleanPreferencesKey("lw_liquidTabsNavBar")
         val HIDE_NAV_TABS = booleanPreferencesKey("lw_hideNavTabs")
         val UI_HAPTICS = booleanPreferencesKey("lw_ui_haptics")
+        val PREDICTIVE_BACK_GESTURES = booleanPreferencesKey("lw_predictiveBackGestures")
         val LASTWAVE_THEME = booleanPreferencesKey("lw_lastwave_theme")
         val USE_LEGACY_COLORS = booleanPreferencesKey("lw_useLegacyColors")
         val APP_ICON = stringPreferencesKey("lw_app_icon")
@@ -97,6 +100,7 @@ class ThemePreferences @Inject constructor(
                 liquidTabsNavBar = p.readSafely(Keys.LIQUID_TABS_NAV_BAR) ?: false,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
+                predictiveBackGestures = p.readSafely(Keys.PREDICTIVE_BACK_GESTURES) ?: true,
                 lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
                 useLegacyColors = true,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
@@ -178,6 +182,10 @@ class ThemePreferences @Inject constructor(
 
     suspend fun setUiHaptics(enabled: Boolean) {
         dataStore.edit { it[Keys.UI_HAPTICS] = enabled }
+    }
+
+    suspend fun setPredictiveBackGestures(enabled: Boolean) {
+        dataStore.edit { it[Keys.PREDICTIVE_BACK_GESTURES] = enabled }
     }
 
     suspend fun setLegacyColors(enabled: Boolean) {

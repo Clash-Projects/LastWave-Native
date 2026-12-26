@@ -14,6 +14,7 @@ import java.nio.ByteOrder
  */
 class QualcommDirectStream(private val packageName: String) {
 
+    // Freed by [release] from another thread, so every native call holds the lock, as in InternalDirectStream.
     private var handle: Long = 0L
     @Volatile private var dead = false
 
@@ -28,6 +29,7 @@ class QualcommDirectStream(private val packageName: String) {
 
     private var scratch: ByteBuffer? = null
 
+    @Synchronized
     fun open(sampleRateHz: Int, channels: Int): Boolean {
         release()
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !InternalDirectStream.nativeLoaded) return false
@@ -57,6 +59,7 @@ class QualcommDirectStream(private val packageName: String) {
      * Writes interleaved PCM in [srcEncoding] (`InternalDirectStream.ENC_*`),
      * converted to 24-bit packed in native code. Returns true when all of [src] was taken.
      */
+    @Synchronized
     fun write(src: ByteBuffer, srcEncoding: Int, srcChannels: Int): Boolean {
         val h = handle
         if (h == 0L || dead) return false
@@ -76,36 +79,43 @@ class QualcommDirectStream(private val packageName: String) {
         return !src.hasRemaining()
     }
 
+    @Synchronized
     fun play() {
         val h = handle
         if (h != 0L && !dead) runCatching { nativeStart(h) }
     }
 
+    @Synchronized
     fun pause() {
         val h = handle
         if (h != 0L) runCatching { nativePause(h) }
     }
 
+    @Synchronized
     fun flush() {
         val h = handle
         if (h != 0L) runCatching { nativeFlush(h) }
     }
 
+    @Synchronized
     fun playedFrames(): Long {
         val h = handle
         return if (h == 0L) 0L else runCatching { nativePlayed(h) }.getOrDefault(0L)
     }
 
+    @Synchronized
     fun hasPendingData(): Boolean {
         val h = handle
         return h != 0L && !dead && runCatching { nativeHasPending(h) }.getOrDefault(false)
     }
 
+    @Synchronized
     fun underruns(): Long {
         val h = handle
         return if (h == 0L) 0L else runCatching { nativeUnderruns(h) }.getOrDefault(0L)
     }
 
+    @Synchronized
     fun release() {
         val h = handle
         handle = 0L

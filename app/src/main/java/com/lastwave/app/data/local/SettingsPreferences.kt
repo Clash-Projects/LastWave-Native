@@ -460,7 +460,6 @@ val DEFAULT_SECTION_ORDER: List<String> = listOf(
     "yt:Featured playlist for you",
     "yt:Live performances",
     "podcast_shelf",
-    "moods_and_genres",
     "yt:Similar to",
     "yt:Music video for you",
     "yt:Trending songs for you",

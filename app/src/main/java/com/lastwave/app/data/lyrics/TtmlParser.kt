@@ -17,6 +17,7 @@ import org.xml.sax.InputSource
 object TtmlParser {
     private val SKIPPED_ROLES = setOf("x-translation", "x-roman")
     private const val BACKGROUND_ROLE = "x-bg"
+    private const val ROMAN_ROLE = "x-roman"
     private val WHITESPACE = Regex("""\s+""")
 
     fun parse(ttml: String): List<LyricLine> {
@@ -141,15 +142,21 @@ object TtmlParser {
         return copy(
             timeMs = (timeMs + offsetMs).coerceAtLeast(0L),
             syllables = syllables.map { it.copy(timeMs = (it.timeMs + offsetMs).coerceAtLeast(0L)) },
+            transliterationSyllables = transliterationSyllables.map {
+                it.copy(timeMs = (it.timeMs + offsetMs).coerceAtLeast(0L))
+            },
         )
     }
 
     private fun lineFrom(paragraph: Element): LyricLine? {
         val pieces = mutableListOf<Piece>()
         val backingPieces = mutableListOf<Piece>()
-        collect(paragraph, pieces, backingPieces)
+        val romanPieces = mutableListOf<Piece>()
+        collect(paragraph, pieces, backingPieces, romanPieces)
         val words = mergeIntoWords(pieces)
         val backingWords = mergeIntoWords(backingPieces)
+        val romanWords = mergeIntoWords(romanPieces)
+        val roman = romanText(paragraph).takeIf { it.isNotBlank() }
         val paraBegin = attrTime(paragraph, "begin")
         val paraEnd = attrTime(paragraph, "end")
             ?: paraBegin?.let { attrDuration(paragraph, it) }
@@ -162,6 +169,14 @@ object TtmlParser {
                 timeMs = begin,
                 durationMs = duration,
                 text = text,
+                transliteration = roman,
+                transliterationSyllables = transliterationUnits(
+                    roman = roman,
+                    romanWords = romanWords,
+                    syllables = emptyList(),
+                    startMs = begin,
+                    endMs = if (duration > 0L) begin + duration else paraEnd,
+                ),
             )
         }
         if (words.isEmpty()) {
@@ -171,11 +186,14 @@ object TtmlParser {
             val begin = minOf(paraBegin ?: first, first)
             val lastEnd = backingWords.maxOf { it.timeMs + it.durationMs }
             val end = paraEnd?.takeIf { it > begin } ?: lastEnd
+            val syllables = backingWords.map { it.copy(isBackground = true) }
             return LyricLine(
                 timeMs = begin,
                 durationMs = (end - begin).coerceAtLeast(0L),
                 text = backingWords.joinToString(" ") { it.text },
-                syllables = backingWords.map { it.copy(isBackground = true) },
+                syllables = syllables,
+                transliteration = roman,
+                transliterationSyllables = transliterationUnits(roman, romanWords, syllables, begin, end),
             )
         }
         val begin = paraBegin ?: words.first().timeMs
@@ -193,12 +211,60 @@ object TtmlParser {
         // Lead text only: background and translation spans never leak into
         // the lead row, and XML indentation never becomes visible spacing.
         val text = LyricsSanitizer.safeLineText(leadText(paragraph), words.map { it.text })
+        val start = minOf(begin, words.first().timeMs)
         return LyricLine(
-            timeMs = minOf(begin, words.first().timeMs),
+            timeMs = start,
             durationMs = lineDuration,
             text = text,
             syllables = syllables,
+            transliteration = roman,
+            transliterationSyllables = transliterationUnits(
+                roman = roman,
+                romanWords = romanWords,
+                syllables = syllables,
+                startMs = start,
+                endMs = if (lineDuration > 0L) start + lineDuration else paraEnd,
+            ),
         )
+    }
+
+    /**
+     * Word timing for an x-roman transliteration: timed x-roman spans keep
+     * their own timings when they spell the displayed text, otherwise the
+     * line's syllables time the romanized words (see [RomanizedSyllables]).
+     */
+    private fun transliterationUnits(
+        roman: String?,
+        romanWords: List<LyricSyllable>,
+        syllables: List<LyricSyllable>,
+        startMs: Long,
+        endMs: Long?,
+    ): List<LyricSyllable> {
+        roman ?: return emptyList()
+        if (romanWords.isNotEmpty() && RomanizedSyllables.spellsSame(romanWords, roman)) return romanWords
+        return RomanizedSyllables.align(roman, syllables, startMs, endMs)
+    }
+
+    /** Text of the paragraph's x-roman spans, in document order. */
+    private fun romanText(node: Node): String {
+        val sb = StringBuilder()
+        fun walk(n: Node, insideRoman: Boolean) {
+            val children = n.childNodes
+            for (i in 0 until children.length) {
+                val child = children.item(i)
+                if (child is Element) {
+                    val role = qualified(child, "ttm:role")
+                    if (role == "x-translation") continue
+                    walk(child, insideRoman || role == ROMAN_ROLE)
+                } else if (insideRoman &&
+                    (child.nodeType == Node.TEXT_NODE || child.nodeType == Node.CDATA_SECTION_NODE)
+                ) {
+                    sb.append(child.textContent.orEmpty())
+                }
+            }
+        }
+        walk(node, false)
+        return sb.toString().replace(WHITESPACE, " ").trim()
     }
 
     /** Text of a paragraph without background / translation / romaji spans. */
@@ -221,12 +287,21 @@ object TtmlParser {
         return sb.toString()
     }
 
-    private fun collect(node: Node, out: MutableList<Piece>, backing: MutableList<Piece>) {
+    private fun collect(
+        node: Node,
+        out: MutableList<Piece>,
+        backing: MutableList<Piece>,
+        roman: MutableList<Piece>,
+    ) {
         val children = node.childNodes
         for (i in 0 until children.length) {
             when (val child = children.item(i)) {
                 is Element -> {
                     val role = qualified(child, "ttm:role")
+                    if (role == ROMAN_ROLE) {
+                        collectRoman(child, roman)
+                        continue
+                    }
                     if (role in SKIPPED_ROLES) continue
                     val sink = if (role == BACKGROUND_ROLE) backing else out
                     val begin = attrTime(child, "begin")
@@ -234,7 +309,7 @@ object TtmlParser {
                     if (begin != null && end != null && !hasTimedChild(child)) {
                         sink += Piece.Timed(child.textContent.orEmpty(), begin, end)
                     } else {
-                        collect(child, sink, backing)
+                        collect(child, sink, backing, roman)
                     }
                 }
                 else -> if (child.nodeType == Node.TEXT_NODE) {
@@ -243,6 +318,17 @@ object TtmlParser {
                 }
             }
         }
+    }
+
+    /** Collects the text of an x-roman span, keeping timed children when they exist. */
+    private fun collectRoman(element: Element, roman: MutableList<Piece>) {
+        val begin = attrTime(element, "begin")
+        val end = attrTime(element, "end") ?: (begin?.let { attrDuration(element, it) })
+        if (begin != null && end != null && !hasTimedChild(element)) {
+            roman += Piece.Timed(element.textContent.orEmpty(), begin, end)
+            return
+        }
+        collect(element, roman, roman, roman)
     }
 
     private fun hasTimedChild(element: Element): Boolean {

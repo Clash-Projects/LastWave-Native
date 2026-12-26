@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -47,7 +48,7 @@ fun CookieLoginDialog(
 
     AlertDialog(
         onDismissRequest = { if (!isConnecting) onDismiss() },
-        shape = RoundedCornerShape(28.dp),
+        shape = SkinCornerShape(28.dp),
         icon = {
             Icon(
                 Icons.Rounded.Key,
@@ -86,7 +87,7 @@ fun CookieLoginDialog(
                     },
                     minLines = 3,
                     maxLines = 6,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     isError = errorText != null,
                 )
                 Spacer(Modifier.height(8.dp))
@@ -102,7 +103,7 @@ fun CookieLoginDialog(
                                 errorText = null
                             }
                         },
-                        shape = RoundedCornerShape(8.dp),
+                        shape = SkinCornerShape(8.dp),
                         enabled = !isConnecting,
                     ) {
                         Icon(

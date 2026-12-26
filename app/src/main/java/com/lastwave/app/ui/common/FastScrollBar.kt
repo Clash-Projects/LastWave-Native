@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
@@ -209,7 +210,7 @@ fun FastScrollBar(
 
         positionLabel?.let { label ->
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = SkinCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 shadowElevation = 3.dp,
                 modifier = Modifier

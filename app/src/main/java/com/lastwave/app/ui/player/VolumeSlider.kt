@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,7 +102,7 @@ fun VolumeSlider(
     val interactionSource = remember { MutableInteractionSource() }
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-        val containerShape = RoundedCornerShape(100)
+        val containerShape = SkinCornerShape(100)
         Row(
             modifier = modifier
                 .fillMaxWidth()

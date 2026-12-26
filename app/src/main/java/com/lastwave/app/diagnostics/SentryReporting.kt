@@ -1,10 +1,13 @@
 package com.lastwave.app.diagnostics
 
 import android.content.Context
+import android.os.Build
 import android.os.Looper
 import com.lastwave.app.BuildConfig
 import com.lastwave.core.diagnostics.SentryPrivacy
+import io.sentry.BackfillingEventProcessor
 import io.sentry.Breadcrumb
+import io.sentry.Hint
 import io.sentry.Sentry
 import io.sentry.SentryAttribute
 import io.sentry.SentryAttributes
@@ -13,8 +16,10 @@ import io.sentry.SentryLevel
 import io.sentry.SentryLogLevel
 import io.sentry.android.core.SentryAndroid
 import io.sentry.exception.ExceptionMechanismException
+import io.sentry.hints.AbnormalExit
 import io.sentry.logger.SentryLogParameters
 import io.sentry.protocol.Mechanism
+import io.sentry.util.HintUtils
 
 /**
  * Crash and error reporting to Sentry. On by default; Settings > About turns it off.
@@ -34,6 +39,8 @@ object SentryReporting {
         if (!isEnabled(context) || BuildConfig.SENTRY_DSN.isBlank() || Sentry.isEnabled()) return
         // Repackaged copies keep our DSN but run under another package id; their crashes aren't ours.
         if (context.packageName != BuildConfig.APPLICATION_ID) return
+        // Robolectric unit tests start the real Application; their test errors reached the live project.
+        if (Build.MODEL == "robolectric") return
         SentryAndroid.init(context.applicationContext) { options ->
             options.dsn = BuildConfig.SENTRY_DSN
             options.release = "${BuildConfig.APPLICATION_ID}@${BuildConfig.VERSION_NAME}+${BuildConfig.VERSION_CODE}"
@@ -54,6 +61,7 @@ object SentryReporting {
             // the whole Compose tree on the main thread to mask it (42% of UI-thread CPU, stutter).
             options.isSendDefaultPii = false
             SentryPrivacy.install(options)
+            options.addEventProcessor(AnrReasonProcessor(context.applicationContext))
             // Keep Sentry Logs high-signal: only structured audio/playback anomalies pass through.
             options.logs.setBeforeSend { log ->
                 val clean = SentryPrivacy.scrub(log.body) ?: return@setBeforeSend null
@@ -140,5 +148,19 @@ object SentryReporting {
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
         if (enabled) start(context) else Sentry.close()
+    }
+}
+
+/**
+ * Sentry drops the reason Android gives for an ANR (input, broadcast or service timeout). Without
+ * it an ANR whose main thread was already idle again cannot be explained.
+ *
+ * Must be a [BackfillingEventProcessor]: Sentry skips every other kind for ANRs of a past process.
+ */
+internal class AnrReasonProcessor(private val context: Context) : BackfillingEventProcessor {
+    override fun process(event: SentryEvent, hint: Hint): SentryEvent {
+        val exitedAt = (HintUtils.getSentrySdkHint(hint) as? AbnormalExit)?.timestamp() ?: return event
+        ExitReasonReader.systemReasonAt(context, exitedAt)?.let { event.setExtra("anr.reason", it) }
+        return event
     }
 }

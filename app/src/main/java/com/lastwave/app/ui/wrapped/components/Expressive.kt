@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.wrapped.components
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,9 +116,9 @@ object Xp {
     val label = sans(14.sp, 560, tracking = 0.01.em, lineHeight = 18.sp)
     val overline = sans(12.sp, 720, tracking = 0.12.em, lineHeight = 16.sp)
 
-    val Card: Shape = RoundedCornerShape(28.dp)
-    val Tile: Shape = RoundedCornerShape(24.dp)
-    val Art: Shape = RoundedCornerShape(16.dp)
+    val Card: Shape @Composable @ReadOnlyComposable get() = SkinCornerShape(28.dp)
+    val Tile: Shape @Composable @ReadOnlyComposable get() = SkinCornerShape(24.dp)
+    val Art: Shape @Composable @ReadOnlyComposable get() = SkinCornerShape(16.dp)
 
     /** One expressive shape per rank, so lists read as playful rather than tabular. */
     private val rankPolygons = listOf(

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.tv
 
+import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
@@ -90,7 +91,7 @@ private fun TvBrowseRow(title: String, cards: List<TvBrowseCard>, style: TvRowSt
             ) {
                 items(cards, contentType = { style }) { card ->
                     if (style == TvRowStyle.TILES) TvWideTile(card, focus(card), hold(card))
-                    else TvCard(card.title, card.subtitle, card.artwork, card.action, focus(card), style == TvRowStyle.CIRCLES, hold(card))
+                    else TvCard(card.title, card.subtitle, card.artwork, card.action, focus(card), style == TvRowStyle.CIRCLES, hold(card), card.playable?.isExplicit == true)
                 }
             }
         }
@@ -193,7 +194,9 @@ private fun TvWideTile(card: TvBrowseCard, modifier: Modifier, onHold: (() -> Un
             if (card.artwork != null) TvArtwork(card.artwork, Modifier.size(68.dp), RoundedCornerShape(0.dp), sizePx = 160)
             else Box(Modifier.width(6.dp).fillMaxHeight().background(colors.outline))
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                Text(card.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                ExplicitTitle(card.playable?.isExplicit == true, tagSize = TvTagSize) {
+                    Text(card.title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, maxLines = if (card.subtitle == null) 2 else 1, overflow = TextOverflow.Ellipsis)
+                }
                 if (!card.subtitle.isNullOrBlank()) Text(card.subtitle, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }

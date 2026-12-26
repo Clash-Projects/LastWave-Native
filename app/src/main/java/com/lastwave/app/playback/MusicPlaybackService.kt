@@ -283,10 +283,19 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var playbackWakeLock: PowerManager.WakeLock? = null
     internal var wakeLockReleaseJob: Job? = null
     private var serviceGeneration = 0L
+    private var lastStartId = 0
+    private var taskRemoved = false
+
+    /** Unlike stopService(), refuses while a newer start is on its way, so that start cannot crash the app. */
+    private fun stopUnlessStarting(): Boolean =
+        stopSelfResult(lastStartId) ||
+            // Before Android 9 a task removal uses up a start id that never reaches onStartCommand.
+            (taskRemoved && Build.VERSION.SDK_INT < Build.VERSION_CODES.P && stopSelfResult(lastStartId + 1))
 
     override fun onCreate() {
         super.onCreate()
         serviceGeneration = activeServiceGen.incrementAndGet()
+        musicPlayer.stopServiceUnlessStarting = ::stopUnlessStarting
         MediaControlDiagnostics.event("service-created owner=$notificationOwnerId")
         // Android Auto can start this service with no activity (process killed in the
         // background): restore the last queue here too, or Play has nothing to resume
@@ -440,7 +449,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             platformSessionToken = session.sessionToken.token as? MediaSession.Token
             ownController = platformSessionToken?.let { token -> MediaController(this, token) }
             ActiveMediaSessionHolder.ownToken = platformSessionToken
-            MediaControlDiagnostics.event("session-created owner=$notificationOwnerId active=${session.isActive} token=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
+            MediaControlDiagnostics.event("session-created owner=$notificationOwnerId active=${session.isActive} sid=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         }.onFailure { error ->
             android.util.Log.e("MusicPlaybackService", "System media integration unavailable; continuing audio-only", error)
             runCatching { mediaSession?.release() }
@@ -867,6 +876,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
 
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
+        taskRemoved = false
         // Widget, notification, voice-search and media-button starts must satisfy
         // the foreground-service deadline even when the command only pauses or stops.
         val fromWaveWidget = intent?.getBooleanExtra(
@@ -874,7 +885,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             false,
         ) == true
         val promoted = promoteForPlayback(forceForeground = true)
-        MediaControlDiagnostics.event("foreground owner=$notificationOwnerId promoted=$promoted token=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
+        MediaControlDiagnostics.event("foreground owner=$notificationOwnerId promoted=$promoted sid=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         traceMediaControl("service action=${intent?.action?.substringAfterLast('.') ?: "none"} startId=$startId widget=$fromWaveWidget", fromSession = false)
         if (musicPlayer.onForegroundServiceStarted() && intent?.action == null) {
             stopSelf(startId)
@@ -967,6 +978,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         val shouldStop = musicPlayer.stopPlaybackOnTaskRemoved ||
             playerState.current == null ||
             !activelyPlaying
+        MediaControlDiagnostics.event("task-removed owner=$notificationOwnerId stop=$shouldStop")
+        taskRemoved = true
         if (shouldStop) {
             // clearSession = false keeps the last queue/track restorable on the
             // next launch while still stopping audio, notification, cast and
@@ -980,8 +993,9 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
-        MediaControlDiagnostics.event("service-destroyed owner=$notificationOwnerId token=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
+        MediaControlDiagnostics.event("service-destroyed owner=$notificationOwnerId sid=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         isServiceDestroyed = true
+        if (activeServiceGen.get() == serviceGeneration) musicPlayer.stopServiceUnlessStarting = null
         carConnection.type.removeObserver(carConnectionObserver)
         musicPlayer.internalDirectOutput.setCarProjected(false)
         // Safety net: if the service is torn down while the singleton player is

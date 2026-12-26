@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -67,7 +68,7 @@ fun ShelfFeaturedCard(
         }
     }
     Box(
-        modifier.width(cardWidth).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
+        modifier.width(cardWidth).aspectRatio(1f).clip(SkinCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .cardPressable(onClick = onClick, onLongClick = onLongClick)
             .semantics { contentDescription = "Play $title, $artist" },

@@ -6,6 +6,7 @@ import com.lastwave.app.data.generate.StoredTrack
 import com.lastwave.app.data.generate.normalizeTrackText
 import com.lastwave.app.data.generate.toGenerated
 import com.lastwave.app.data.generate.toStored
+import com.lastwave.app.data.generate.isLocalFile
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
@@ -517,14 +518,17 @@ class YtMusicLibraryManager @Inject constructor(
             ?: remoteIdsByLocalId[localId]
             ?: _accountPlaylists.value.firstOrNull { stableRemoteId(it.id) == localId }?.id
             ?: return@withContext false
-        val exactVideoId = track.youtubeVideoIdOrNull()
-        val videoId = exactVideoId ?: return@withContext false
-        val match: YouTubeMusicTrack? = null
+        val videoId = track.youtubeVideoIdOrNull() ?: findSameSongVideoId(track) ?: return@withContext false
         if (!allowDuplicate) {
             val playlist = cachedPlaylist?.takeIf { it.tracks.isNotEmpty() } ?: loadDetail(localId)
-            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext false
+            if (playlist != null && playlist.tracks.any { it.matches(track, null) }) return@withContext false
         }
-        val added = innerTube.addVideosToRemotePlaylist(remoteId, listOf(videoId))
+        // Liked Music can't be edited like a playlist: a song gets in by being liked.
+        val added = if (PlaylistImportManager.isYtLikedId(remoteId)) {
+            innerTube.likeVideo(videoId)
+        } else {
+            innerTube.addVideosToRemotePlaylist(remoteId, listOf(videoId))
+        }
         if (added) {
             ownedPlaylistCache.remove(localId)
             details.remove(localId)
@@ -536,6 +540,13 @@ class YtMusicLibraryManager @Inject constructor(
             updateRemoteTrackCount(remoteId, currentCount + 1)
         }
         added
+    }
+
+    /** Only the same title and artist: a near match once put songs nobody chose into people's playlists. */
+    private suspend fun findSameSongVideoId(track: GeneratedTrack): String? {
+        if (track.isLocalFile()) return null
+        return innerTube.findBestMatchOrNull(track.name, track.artist, prefetchStreams = false)
+            ?.takeIf { it.toGeneratedTrack().key == track.key }?.videoId
     }
 
     /**
@@ -586,8 +597,7 @@ class YtMusicLibraryManager @Inject constructor(
     private fun GeneratedTrack.matches(original: GeneratedTrack, match: YouTubeMusicTrack?): Boolean {
         val videoId = youtubeVideoIdOrNull()
         val originalVideoId = original.youtubeVideoIdOrNull()
-        return (videoId != null && videoId == originalVideoId) ||
-            videoId == match?.videoId ||
+        return (videoId != null && (videoId == originalVideoId || videoId == match?.videoId)) ||
             key == original.key ||
             (match != null && key == "${match.title.normalizeTrackText()}|${match.artist.normalizeTrackText()}".lowercase()) ||
             (name.equals(original.name, ignoreCase = true) && artist.equals(original.artist, ignoreCase = true))
@@ -803,4 +813,5 @@ internal fun YouTubeMusicTrack.toGeneratedTrack() = GeneratedTrack(
     album = album,
     artworkUrl = artworkUrl,
     url = "https://music.youtube.com/watch?v=$videoId",
+    isExplicit = isExplicit,
 )

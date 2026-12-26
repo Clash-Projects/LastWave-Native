@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.genres
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -30,7 +31,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -186,7 +187,7 @@ private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
     val label = GENRE_PERIODS.firstOrNull { it.first == period }?.second ?: "Overall"
     Box {
         Surface(
-            shape = RoundedCornerShape(50),
+            shape = SkinCornerShape(50),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             modifier = Modifier.clickable { expanded = true },
         ) {
@@ -194,7 +195,7 @@ private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
             }
         }
-        androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        com.lastwave.app.ui.skin.SkinDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             GENRE_PERIODS.forEach { (value, text) ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(text) }, onClick = { onChange(value); expanded = false })
             }
@@ -217,7 +218,7 @@ private fun GenreBarRow(
             Text("${(percent * 100).toInt()}%", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(6.dp))
-        Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+        Box(Modifier.fillMaxWidth().height(10.dp).clip(SkinCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -226,7 +227,7 @@ private fun GenreBarRow(
                         scaleX = targetFraction
                         transformOrigin = TransformOrigin(0f, 0.5f)
                     }
-                    .clip(RoundedCornerShape(50))
+                    .clip(SkinCornerShape(50))
                     .background(MaterialTheme.colorScheme.primary),
             )
         }
@@ -376,7 +377,7 @@ private fun GenreTrackRow(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ArtworkImage(name = track.name, artist = track.artist, embeddedUrl = track.artworkUrl, fallbackIcon = Icons.Rounded.MusicNote, modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)))
+        ArtworkImage(name = track.name, artist = track.artist, embeddedUrl = track.artworkUrl, fallbackIcon = Icons.Rounded.MusicNote, modifier = Modifier.size(40.dp).clip(SkinCornerShape(8.dp)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(track.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

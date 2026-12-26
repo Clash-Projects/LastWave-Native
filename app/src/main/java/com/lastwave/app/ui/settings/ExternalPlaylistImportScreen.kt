@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -194,8 +196,8 @@ fun ExternalPlaylistImportScreen(
                 if (selectedTab == 0) {
                     if (!spotifyConnected) {
                         item {
-                            Card(
-                                shape = RoundedCornerShape(22.dp),
+                            SkinCard(
+                                shape = SkinCornerShape(22.dp),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier.fillMaxWidth(),
@@ -308,12 +310,12 @@ fun ExternalPlaylistImportScreen(
 
                             // 1. Liked Songs Card (Vertical)
                             item {
-                                Card(
+                                SkinCard(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         viewModel.selectLikedSongs()
                                     },
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = SkinCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
@@ -370,12 +372,12 @@ fun ExternalPlaylistImportScreen(
 
                             // 2. User Playlists (Vertical List items)
                             itemsIndexed(userPlaylists, key = { index, pl -> "${pl.id}_$index" }) { _, pl ->
-                                Card(
+                                SkinCard(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                         viewModel.selectUserPlaylist(pl)
                                     },
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = SkinCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
@@ -393,7 +395,7 @@ fun ExternalPlaylistImportScreen(
                                         ) {
                                             Surface(
                                                 modifier = Modifier.size(44.dp),
-                                                shape = RoundedCornerShape(10.dp),
+                                                shape = SkinCornerShape(10.dp),
                                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
@@ -452,8 +454,8 @@ fun ExternalPlaylistImportScreen(
                 // ========================================================
                 if (selectedTab == 1) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(22.dp),
+                        SkinCard(
+                            shape = SkinCornerShape(22.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -503,7 +505,7 @@ fun ExternalPlaylistImportScreen(
                                         keyboard?.hide()
                                         viewModel.loadPreview()
                                     }),
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = SkinCornerShape(16.dp),
                                     colors = OutlinedTextFieldDefaults.colors(
                                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -572,8 +574,8 @@ fun ExternalPlaylistImportScreen(
                 // Error Message Card
                 state.errorMessage?.let { error ->
                     item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
+                        SkinCard(
+                            shape = SkinCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.6f),
                             ),
@@ -606,7 +608,7 @@ fun ExternalPlaylistImportScreen(
         ) {
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             matchProgress?.takeIf { state.isImporting }?.let { progress ->
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Surface(shape = SkinCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                     ImportProgressBar(progress, Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
                 }
             }
@@ -672,8 +674,8 @@ private fun PreviewSummaryCard(
     rows: List<ExternalTrackRow>,
     state: ExternalImportUiState,
 ) {
-    Card(
-        shape = RoundedCornerShape(22.dp),
+    SkinCard(
+        shape = SkinCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -749,7 +751,7 @@ private fun ExternalTrackRowCard(
     row: ExternalTrackRow,
     position: com.lastwave.app.ui.common.GroupPosition,
 ) {
-    Card(
+    SkinCard(
         shape = groupShape(position),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

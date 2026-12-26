@@ -18,15 +18,15 @@ class PredictiveBackTransformTest {
             heightPx = 2400f,
             edgeMarginPx = 24f,
         )
-        assertThat(transform.scale).isWithin(0.001f).of(0.92f)
-        // 0.16 * 1080 - 24 = 172.8 - 24 = +148.8px (shifts right, away from left edge)
-        assertThat(transform.translationX).isWithin(0.01f).of(148.8f)
+        assertThat(transform.scale).isEqualTo(1f)
+        // 0.85 * 1080 = +918px (full horizontal slide away from left edge)
+        assertThat(transform.translationX).isWithin(0.01f).of(918f)
         assertThat(transform.translationY).isWithin(0.01f).of(0f)
         assertThat(transform.cornerRadius).isEqualTo(28.dp)
     }
 
     @Test
-    fun rightEdgeSwipeShiftsLeftLeavingOppositeMargin() {
+    fun rightEdgeSwipeAlsoSlidesRightLikeLeftEdgeSwipe() {
         val transform = computePredictiveBackTransform(
             progress = 1f,
             swipeEdge = BackEventCompat.EDGE_RIGHT,
@@ -35,9 +35,10 @@ class PredictiveBackTransformTest {
             heightPx = 2400f,
             edgeMarginPx = 24f,
         )
-        assertThat(transform.scale).isWithin(0.001f).of(0.92f)
-        // -(0.16 * 1080 - 24) = -148.8px (shifts left, away from right edge)
-        assertThat(transform.translationX).isWithin(0.01f).of(-148.8f)
+        assertThat(transform.scale).isEqualTo(1f)
+        // Always slides left-to-right (+0.85 * 1080 = +918px) regardless of swipe edge.
+        assertThat(transform.translationX).isWithin(0.01f).of(918f)
+        assertThat(transform.translationY).isWithin(0.01f).of(0f)
         assertThat(transform.cornerRadius).isEqualTo(28.dp)
     }
 

@@ -108,12 +108,16 @@ class LastWaveLyricsApi @Inject constructor(private val okHttpClient: OkHttpClie
                     appendToPrevious = wordIndex > 0 && !separated,
                 )
             }
+            val romanized = entry.romanized?.takeIf { it.isNotBlank() }
             LyricLine(
                 timeMs = entry.start,
                 durationMs = (end - entry.start).coerceAtLeast(0L),
                 text = entry.text.trim(),
                 syllables = words,
-                transliteration = entry.romanized?.takeIf { it.isNotBlank() },
+                transliteration = romanized,
+                transliterationSyllables = if (romanized != null) {
+                    RomanizedSyllables.align(romanized, words, entry.start, end)
+                } else emptyList(),
                 role = when {
                     entry.isBg -> VocalRole.BACKGROUND_SUBLINE
                     entry.vocalist == "v2" -> VocalRole.DUET_RIGHT

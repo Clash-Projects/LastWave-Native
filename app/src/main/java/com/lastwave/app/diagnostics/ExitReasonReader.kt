@@ -51,6 +51,8 @@ object ExitReasonReader {
         history.asSequence()
             .filter { it.timestamp > handledUpTo }
             .filter { typeFor(it.reason) != null }
+            // A skin's code crashing in its sandbox is not the app crashing.
+            .filter { ":skin" !in it.processName }
             .sortedBy { it.timestamp }
             .forEach { exit ->
                 // The marker describes the newest exit: that is the session that
@@ -74,6 +76,16 @@ object ExitReasonReader {
         if (newest > handledUpTo) {
             prefs.edit().putLong(KEY_LAST_EXIT_MILLIS, newest).apply()
         }
+    }
+
+    /** Android's own words for the exit recorded at [timestamp], such as "Broadcast of Intent { ... }". */
+    fun systemReasonAt(context: Context, timestamp: Long): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return null
+        return runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, 0) }
+            .getOrNull()
+            ?.firstOrNull { it.timestamp == timestamp }
+            ?.description
     }
 
     /** Maps an exit reason to a [CrashType], or null when it was a normal exit. */

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +42,7 @@ internal fun LastFmTransferCard(
     var user by rememberSaveable { mutableStateOf<String?>(null) }
     val username = user ?: session.username
 
-    Card(
+    SkinCard(
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier.fillMaxWidth().animateContentSize(ExpressiveMotion.spatialDefault()),
@@ -59,7 +61,7 @@ internal fun LastFmTransferCard(
                 label = { Text("Last.fm username") },
                 singleLine = true,
                 enabled = !state.running,
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 modifier = Modifier.fillMaxWidth(),
             )
             if (listenBrainz.connected) {
