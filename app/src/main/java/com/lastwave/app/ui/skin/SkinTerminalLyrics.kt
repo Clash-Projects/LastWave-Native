@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.lyrics.LyricSyllable
@@ -58,6 +57,8 @@ import com.lastwave.app.ui.player.LyricWordSweepText
 import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.activeLineIndex
+import com.lastwave.app.ui.player.rememberLyricsPosition
+import com.lastwave.app.ui.player.rememberPlayerWindowActive
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -109,6 +110,8 @@ internal fun SkinTerminalLyrics(
                         lyricsOffsetMs = lyrics.offsetMs,
                         romanized = tools?.ui?.subLines,
                         translated = tools?.ui?.secondarySubLines,
+                        active = state.isPlaying && !state.isBuffering && rememberPlayerWindowActive(),
+                        speed = state.speed,
                         // The inverse of the highlight's shift: the player wants audio time.
                         onSeek = { player.seekTo((it - lyrics.offsetMs).coerceAtLeast(0L)) },
                     )
@@ -160,12 +163,15 @@ private fun TerminalLines(
     lyricsOffsetMs: Long,
     romanized: List<String?>?,
     translated: List<String?>?,
+    active: Boolean,
+    speed: Float,
     onSeek: (Long) -> Unit,
 ) {
-    val progress = progressState.collectAsStateWithLifecycle()
+    val romanizedVisible = romanized?.any { !it.isNullOrBlank() } == true
+    val position = rememberLyricsPosition(progressState, everyFrame = active && synced && romanizedVisible, speed)
     // Read only inside derivedStateOf, so the page recomposes when the line changes, not on every tick.
-    val current by remember(lines, lyricsOffsetMs, synced) {
-        derivedStateOf { if (synced) activeLineIndex(lines, progress.value.positionMs + lyricsOffsetMs) else -1 }
+    val current by remember(lines, lyricsOffsetMs, synced, position) {
+        derivedStateOf { if (synced) activeLineIndex(lines, position.longValue + lyricsOffsetMs) else -1 }
     }
     val listState = rememberLazyListState()
     LaunchedEffect(current) {
@@ -173,7 +179,7 @@ private fun TerminalLines(
     }
     val colors = MaterialTheme.colorScheme
     val blink = if (spec.cursor) rememberCursorBlink() else null
-    val now: () -> Long = { progress.value.positionMs + lyricsOffsetMs }
+    val now: () -> Long = remember(position, lyricsOffsetMs) { { position.longValue + lyricsOffsetMs } }
     LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 12.dp)) {
         itemsIndexed(lines, key = { index, line -> "$index:${line.timeMs}" }) { index, line ->
             val isCurrent = index == current

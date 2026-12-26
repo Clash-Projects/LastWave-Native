@@ -19,7 +19,10 @@ class TtmlParserTest {
         """.trimIndent()
         val line = TtmlParser.parse(ttml).single()
         assertThat(line.text).isEqualTo("夜に駆ける")
-        assertThat(line.syllables.map { it.text }).containsExactly("夜", "に", "駆ける").inOrder()
+        // Adjacent timed spans without whitespace between them are one word.
+        assertThat(line.syllables.map { it.text }).containsExactly("夜に駆ける").inOrder()
+        assertThat(line.syllables.single().timeMs).isEqualTo(1_000L)
+        assertThat(line.syllables.single().durationMs).isEqualTo(1_500L)
         assertThat(line.transliteration).isEqualTo("Yoru ni kakeru")
         assertThat(line.transliterationSyllables.map { it.text })
             .containsExactly("Yoru", "ni", "kakeru").inOrder()
@@ -63,7 +66,8 @@ class TtmlParserTest {
         """.trimIndent()
         val line = TtmlParser.parse(ttml).single()
         assertThat(line.timeMs).isEqualTo(2_000L)
-        assertThat(line.syllables.map { it.timeMs }).containsExactly(2_000L, 2_500L).inOrder()
+        assertThat(line.syllables.map { it.timeMs }).containsExactly(2_000L).inOrder()
+        assertThat(line.syllables.single().durationMs).isEqualTo(1_000L)
         assertThat(line.transliterationSyllables.map { it.timeMs }).containsExactly(2_000L, 2_500L).inOrder()
     }
 

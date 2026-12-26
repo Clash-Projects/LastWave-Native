@@ -18,6 +18,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.style.TextAlign
+import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.lyrics.RomanizedSyllables
 import com.lastwave.app.data.lyrics.isRtlText
@@ -105,7 +106,7 @@ internal fun LyricWordSweepText(
     activation: () -> Float,
     currentPositionMs: () -> Long,
     modifier: Modifier = Modifier,
-    textAlign: TextAlign = TextAlign.Start,
+    textAlign: TextAlign = style.textAlign.takeIf { it != TextAlign.Unspecified } ?: TextAlign.Start,
 ) {
     var layout by remember(text, style) { mutableStateOf<TextLayoutResult?>(null) }
     Text(
@@ -129,15 +130,31 @@ internal fun LyricWordSweepText(
 }
 
 /** Word timing for the romanized copy of a staged group (skins draw from staged rows). */
-internal fun romanizedUnitsFor(group: LyricLineGroup, text: String?): List<LyricSyllable> {
+internal fun romanizedUnitsFor(
+    group: LyricLineGroup,
+    text: String?,
+    line: LyricLine? = null,
+): List<LyricSyllable> {
     val clean = text?.trim().orEmpty()
     if (clean.isEmpty()) return emptyList()
-    val source = group.lead?.units ?: group.backgrounds.firstOrNull()?.units.orEmpty()
     val startMs = group.lead?.startMs ?: group.startMs
+    val fallbackEndMs = group.endMs.takeIf { group.endKnown && it > startMs }
+    // Stored transliteration timing (TTML x-roman spans) must win over the
+    // derived timing, exactly as in the player and old renderers.
+    if (line != null) {
+        val fromLine = RomanizedSyllables.forLine(
+            line = line,
+            text = clean,
+            fallbackStartMs = startMs,
+            fallbackEndMs = fallbackEndMs,
+        )
+        if (fromLine.isNotEmpty()) return fromLine
+    }
+    val source = group.lead?.units ?: group.backgrounds.firstOrNull()?.units.orEmpty()
     val unitEnd = source.maxOfOrNull { it.timeMs + it.durationMs }
     val endMs = when {
         unitEnd != null && unitEnd > startMs -> unitEnd
-        group.endKnown && group.endMs > startMs -> group.endMs
+        fallbackEndMs != null -> fallbackEndMs
         else -> null
     }
     if (source.isEmpty() && endMs == null) return emptyList()
