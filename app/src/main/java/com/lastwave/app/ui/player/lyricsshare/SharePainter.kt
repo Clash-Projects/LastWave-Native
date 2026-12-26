@@ -42,6 +42,8 @@ internal class SharePainter(
     private val cover: Bitmap?,
     /** The part of the song a clip plays; null for a still card. */
     val clip: LongRange? = null,
+    /** The picture [ShareDesign.photo] stands for. */
+    private val photo: Bitmap? = null,
 ) {
     val w = design.shape.width.toFloat()
     val h = design.shape.height.toFloat()
@@ -60,7 +62,11 @@ internal class SharePainter(
     /** The chosen colour, bright or dark enough to stand out behind or beside the words. */
     val accent: Int = vivid(design.color, onDark = ColorContrastHelper.relativeLuminance(ground) < 0.4)
 
-    private val backdrop: Bitmap? = if (design.backdrop == ShareBackdrop.COVER && cover != null) blurredCover(cover) else null
+    private val backdrop: Bitmap? = when (design.backdrop) {
+        ShareBackdrop.COVER -> cover?.let(::blurredCover)
+        ShareBackdrop.PHOTO -> photo?.let(::blurredPhoto)
+        else -> null
+    }
     private val layout: ShareLayout = layoutFor(this)
 
     /** The whole card. */
@@ -79,12 +85,12 @@ internal class SharePainter(
             paint.shader = null
             return
         }
-        if (design.backdrop == ShareBackdrop.COVER) {
+        if (design.backdrop != ShareBackdrop.CANVAS) {
             val picture = backdrop
             if (picture == null) {
                 canvas.drawColor(ColorContrastHelper.darken(design.color, 0.4f))
             } else {
-                // A slow push in keeps a still cover alive.
+                // A slow push in keeps a still picture alive.
                 val passed = if (clip == null || t == null) 0f else (t - clip.first).toFloat() / (clip.last - clip.first)
                 val scale = max(w / picture.width, h / picture.height) * (1f + 0.12f * passed.coerceIn(0f, 1f))
                 canvas.withSave {
@@ -106,6 +112,14 @@ internal class SharePainter(
         // The square cover fills the card's long side.
         val radius = design.blur * MAX_BLUR_PX * BLUR_SOURCE_PX / max(w, h)
         return FastBlur.stackBlur(small, radius.roundToInt().coerceAtLeast(1))
+    }
+
+    private fun blurredPhoto(photo: Bitmap): Bitmap {
+        val part = design.photo ?: return photo
+        if (design.blur <= 0.01f) return part.crop(photo, w / h, w)
+        val scale = BLUR_SOURCE_PX / max(w, h)
+        val radius = design.blur * MAX_BLUR_PX * scale
+        return FastBlur.stackBlur(part.crop(photo, w / h, w * scale), radius.roundToInt().coerceAtLeast(1))
     }
 
     // Parts the styles are made of.

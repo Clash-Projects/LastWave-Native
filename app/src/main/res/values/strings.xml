@@ -1434,6 +1434,14 @@
     <string name="lyshare_backdrop_cover">Cover art</string>
     <string name="lyshare_backdrop_canvas">Canvas</string>
     <string name="lyshare_backdrop_color">Colour</string>
+    <string name="lyshare_backdrop_photo">Your photo</string>
+    <string name="lyshare_photo_part">Choose part</string>
+    <string name="lyshare_photo_change">Change photo</string>
+    <string name="lyshare_photo_hint">Drag to move, pinch to zoom. What is in the frame becomes the background.</string>
+    <string name="lyshare_photo_zoom">Zoom</string>
+    <string name="lyshare_photo_left">Move left</string>
+    <string name="lyshare_photo_right">Move right</string>
+    <string name="lyshare_photo_failed">Couldn\'t open that photo</string>
     <string name="lyshare_canvas_none">No canvas for this song</string>
     <string name="lyshare_canvas_looking">Looking for a canvas…</string>
     <string name="lyshare_karaoke_fill">Fill</string>

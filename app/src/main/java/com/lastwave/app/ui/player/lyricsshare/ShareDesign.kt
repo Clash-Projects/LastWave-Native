@@ -34,6 +34,7 @@ enum class ShareShape(@param:StringRes val label: Int, val width: Int, val heigh
 enum class ShareBackdrop(@param:StringRes val label: Int) {
     COVER(R.string.lyshare_backdrop_cover),
     CANVAS(R.string.lyshare_backdrop_canvas),
+    PHOTO(R.string.lyshare_backdrop_photo),
     COLOR(R.string.lyshare_backdrop_color),
 }
 
@@ -74,6 +75,7 @@ data class ShareDesign(
     val style: ShareStyle = ShareStyle.STAGE,
     val shape: ShareShape = ShareShape.STORY,
     val backdrop: ShareBackdrop = ShareBackdrop.COVER,
+    val photo: SharePhoto? = null,
     val color: Int = ColorContrastHelper.BRAND_LIME,
     /** Colour of the words; null picks one that reads on the card. */
     val textColor: Int? = null,

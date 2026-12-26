@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
@@ -172,18 +175,61 @@ fun ShareStudioScreen(
         // A song's own canvas is the best backdrop there is, unless the user already chose.
         if (canvas != null && design.backdrop == ShareBackdrop.COVER) design = design.copy(backdrop = ShareBackdrop.CANVAS)
     }
+    // The user's own picture. What of it is shown lives in the design; the pixels are read again after a restart.
+    var photo by remember { mutableStateOf<Bitmap?>(null) }
+    var cropping by rememberSaveable { mutableStateOf(false) }
+    val photoFailed = stringResource(R.string.lyshare_photo_failed)
+    suspend fun openPhoto(uri: String): Bitmap? = try {
+        withContext(Dispatchers.IO) { loadSharePhoto(context, uri) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w("ShareStudio", "Could not read the photo", e)
+        Toast.makeText(context, photoFailed, Toast.LENGTH_LONG).show()
+        null
+    }
+    LaunchedEffect(Unit) {
+        val saved = design.photo ?: return@LaunchedEffect
+        val read = openPhoto(saved.uri)
+        // Another one may have been picked meanwhile.
+        if (design.photo?.uri != saved.uri) return@LaunchedEffect
+        if (read != null) photo = read else {
+            cropping = false
+            design = design.copy(photo = null, backdrop = if (design.backdrop == ShareBackdrop.PHOTO) ShareBackdrop.COVER else design.backdrop)
+        }
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) scope.launch {
+            openPhoto(uri.toString())?.let {
+                photo = it
+                design = design.copy(photo = SharePhoto(uri.toString()), backdrop = ShareBackdrop.PHOTO)
+                cropping = true
+            }
+        }
+    }
+    fun pickPhoto() {
+        runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+            .onFailure { Toast.makeText(context, photoFailed, Toast.LENGTH_LONG).show() }
+    }
     LaunchedEffect(moving) {
         if (moving && design.style.classic != null) design = design.copy(style = ShareStyle.STAGE)
     }
-    val shown = if (design.backdrop == ShareBackdrop.CANVAS && (!moving || canvasLooked && canvas == null)) design.copy(backdrop = ShareBackdrop.COVER) else design
+    val missing = when (design.backdrop) {
+        ShareBackdrop.CANVAS -> !moving || canvasLooked && canvas == null
+        ShareBackdrop.PHOTO -> photo == null
+        else -> false
+    }
+    val shown = if (missing) design.copy(backdrop = ShareBackdrop.COVER) else design
     val canvasUrl = canvas?.takeIf { moving && shown.backdrop == ShareBackdrop.CANVAS }?.urlFor(shown.shape)
 
     fun painter(design: ShareDesign) =
-        SharePainter(context.applicationContext, design, lines, snapshot.trackInfo.title, snapshot.trackInfo.artist, artwork.coverBitmap, clip)
+        SharePainter(context.applicationContext, design, lines, snapshot.trackInfo.title, snapshot.trackInfo.artist, artwork.coverBitmap, clip, photo)
 
     suspend fun still(design: ShareDesign, scale: Float): Bitmap = withContext(Dispatchers.Default) {
         val classic = design.style.classic ?: return@withContext painter(design).toBitmap(scale, clip?.let { it.first + (it.last - it.first) * 2 / 5 })
-        val onCover = classic == CardMode.Lyrics && design.backdrop != ShareBackdrop.COLOR && artwork.coverBitmap != null
+        val own = design.photo?.takeIf { classic == CardMode.Lyrics && design.backdrop == ShareBackdrop.PHOTO }
+            ?.let { part -> photo?.let { part.crop(it, design.shape.width.toFloat() / design.shape.height, 1080f) } }
+        val onCover = classic == CardMode.Lyrics && design.backdrop != ShareBackdrop.COLOR && (own ?: artwork.coverBitmap) != null
         ShareCardRenderer.renderCard(
             context,
             ShareCardSpec(
@@ -192,7 +238,7 @@ fun ShareStudioScreen(
                 title = snapshot.trackInfo.title,
                 artist = snapshot.trackInfo.artist,
                 coverBitmap = artwork.coverBitmap,
-                blurredBackgroundBitmap = artwork.blurredBitmap,
+                backgroundBitmap = own,
                 swatchColor = design.color,
                 derivedColors = ColorContrastHelper.deriveTextColors(design.color, isCoverScrim = onCover),
                 isCoverBackground = onCover,
@@ -273,6 +319,21 @@ fun ShareStudioScreen(
     val screenColor = remember(design.color) { Color(ColorContrastHelper.getSelectScreenGradientColors(design.color).first) }
     val on = if (screenColor.luminance() > 0.4f) Color.Black else Color.White
 
+    val toCrop = photo
+    val part = design.photo
+    if (cropping && toCrop != null && part != null) {
+        PhotoCropScreen(
+            toCrop, part, design.shape,
+            onDone = { chosen, shape ->
+                design = design.copy(photo = chosen, shape = shape)
+                cropping = false
+            },
+            onCancel = { cropping = false },
+            modifier = modifier,
+        )
+        return
+    }
+
     Column(modifier.fillMaxSize().background(screenColor).statusBarsPadding().navigationBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
@@ -321,14 +382,20 @@ fun ShareStudioScreen(
                 StudioTab.BACKDROP -> {
                     ChipRow {
                         ShareBackdrop.entries.filter { it != ShareBackdrop.CANVAS || moving }.forEach { backdrop ->
-                            val missing = backdrop == ShareBackdrop.CANVAS && canvas == null
+                            val absent = backdrop == ShareBackdrop.CANVAS && canvas == null
                             val label = when {
-                                !missing -> stringResource(backdrop.label)
+                                !absent -> stringResource(backdrop.label)
                                 canvasLooked -> stringResource(R.string.lyshare_canvas_none)
                                 else -> stringResource(R.string.lyshare_canvas_looking)
                             }
-                            Chip(label, shown.backdrop == backdrop, on, enabled = !missing) { design = design.copy(backdrop = backdrop) }
+                            Chip(label, shown.backdrop == backdrop, on, enabled = !absent) {
+                                if (backdrop == ShareBackdrop.PHOTO && photo == null) pickPhoto() else design = design.copy(backdrop = backdrop)
+                            }
                         }
+                    }
+                    if (shown.backdrop == ShareBackdrop.PHOTO) ChipRow {
+                        Chip(stringResource(R.string.lyshare_photo_part), false, on, enabled = !busy) { cropping = true }
+                        Chip(stringResource(R.string.lyshare_photo_change), false, on, enabled = !busy) { pickPhoto() }
                     }
                     ColorRow(swatches.filter { !it.isCoverArt }, design.color, on) {
                         colorPicked = true
@@ -525,7 +592,7 @@ private fun StyleRow(
 }
 
 @Composable
-private fun ChipRow(content: @Composable () -> Unit) {
+internal fun ChipRow(content: @Composable () -> Unit) {
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
@@ -588,7 +655,7 @@ private fun ColorRow(swatches: List<ColorSwatch>, picked: Int?, on: Color, auto:
 }
 
 @Composable
-private fun Dial(@StringRes label: Int, value: Float, range: ClosedFloatingPointRange<Float>, on: Color, onChange: (Float) -> Unit) {
+internal fun Dial(@StringRes label: Int, value: Float, range: ClosedFloatingPointRange<Float>, on: Color, onChange: (Float) -> Unit) {
     val name = stringResource(label)
     Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(name, color = on, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(72.dp))
