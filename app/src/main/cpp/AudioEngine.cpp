@@ -70,6 +70,8 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
     // instead of MMAP fast-track deadlines.
     std::shared_ptr<oboe::AudioStream> openedStream;
     oboe::AudioStreamBuilder builder;
+    // Shared callbacks, not raw: after a disconnect Oboe calls onErrorAfterClose()
+    // from a detached thread, which stop() does not wait for.
     builder.setDirection(oboe::Direction::Output)
         ->setPerformanceMode(oboe::PerformanceMode::None)
         ->setSharingMode(oboe::SharingMode::Shared)
@@ -77,8 +79,8 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
         ->setContentType(oboe::ContentType::Music)
         ->setFormat(oboe::AudioFormat::Float)
         ->setChannelCount(kOutputChannels)
-        ->setDataCallback(this)
-        ->setErrorCallback(this);
+        ->setDataCallback(shared_from_this())
+        ->setErrorCallback(shared_from_this());
     if (requestedRate > 0) {
         builder.setSampleRate(requestedRate);
     }

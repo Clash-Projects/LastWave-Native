@@ -29,15 +29,23 @@
 #include <cstdint>
 #include <exception>
 #include <limits>
-#include <new>
+#include <memory>
 
 namespace {
 
 using lastwave::audio::AudioEngine;
 using lastwave::audio::PcmFormat;
 
+// The handle owns one reference; a late Oboe error callback can own another.
+using Holder = std::shared_ptr<AudioEngine>;
+
+Holder* holderFrom(jlong handle) noexcept {
+    return reinterpret_cast<Holder*>(static_cast<std::uintptr_t>(handle));
+}
+
 AudioEngine* fromHandle(jlong handle) noexcept {
-    return reinterpret_cast<AudioEngine*>(static_cast<std::uintptr_t>(handle));
+    const auto* holder = holderFrom(handle);
+    return holder != nullptr ? holder->get() : nullptr;
 }
 
 bool parseFormat(jint value, PcmFormat& format) noexcept {
@@ -56,8 +64,12 @@ extern "C" JNIEXPORT jlong JNICALL
 Java_com_lastwave_app_playback_NativeAudioEngine_nativeCreate(
     JNIEnv*,
     jobject) {
-    const auto pointer = reinterpret_cast<std::uintptr_t>(new (std::nothrow) AudioEngine());
-    return static_cast<jlong>(pointer);
+    try {
+        auto* holder = new Holder(std::make_shared<AudioEngine>());
+        return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(holder));
+    } catch (...) {
+        return 0;
+    }
 }
 
 extern "C" JNIEXPORT void JNICALL
@@ -65,7 +77,11 @@ Java_com_lastwave_app_playback_NativeAudioEngine_nativeDestroy(
     JNIEnv*,
     jobject,
     jlong handle) {
-    delete fromHandle(handle);
+    auto* holder = holderFrom(handle);
+    if (holder == nullptr) return;
+    // The open stream holds a reference back to its owner, so close it explicitly.
+    (*holder)->stop();
+    delete holder;
 }
 
 extern "C" JNIEXPORT jboolean JNICALL

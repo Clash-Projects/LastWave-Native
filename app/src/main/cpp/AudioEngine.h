@@ -37,7 +37,8 @@
 namespace lastwave::audio {
 
 class AudioEngine final : public oboe::AudioStreamDataCallback,
-                          public oboe::AudioStreamErrorCallback {
+                          public oboe::AudioStreamErrorCallback,
+                          public std::enable_shared_from_this<AudioEngine> {
 public:
     AudioEngine() = default;
     ~AudioEngine() override;
