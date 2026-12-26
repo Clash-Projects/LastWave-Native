@@ -1,6 +1,7 @@
 package com.lastwave.app.diagnostics
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 
 /**
@@ -22,6 +23,8 @@ object CrashHandler {
     private const val TAG = "CrashHandler"
 
     fun install(context: Context) {
+        // Robolectric starts the real Application; hardExit() would end the whole test run.
+        if (Build.MODEL == "robolectric") return
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             runCatching {
