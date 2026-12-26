@@ -76,6 +76,16 @@ object ExitReasonReader {
         }
     }
 
+    /** Android's own words for the exit recorded at [timestamp], such as "Broadcast of Intent { ... }". */
+    fun systemReasonAt(context: Context, timestamp: Long): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return null
+        return runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, 0) }
+            .getOrNull()
+            ?.firstOrNull { it.timestamp == timestamp }
+            ?.description
+    }
+
     /** Maps an exit reason to a [CrashType], or null when it was a normal exit. */
     private fun typeFor(reason: Int): CrashType? = when (reason) {
         ApplicationExitInfo.REASON_CRASH_NATIVE -> CrashType.NATIVE_CRASH
