@@ -72,6 +72,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 
 
@@ -159,7 +160,7 @@ internal fun MusicPlaybackService.announceNowPlaying(state: MusicPlayerState) {
             !track.showId.isNullOrBlank() ||
             track.artist.equals("Podcast", ignoreCase = true)
         ) return
-        if (!state.isPlaying || !settings.submitNowPlaying) return
+        if (!state.isPlaying || state.isDesktopSync || !settings.submitNowPlaying) return
         // One announcement in flight at a time: during a rate-limit cooldown
         // each write can wait seconds on the shared write mutex — without this
         // guard the 1s detector loop would stack duplicate announcements that
@@ -207,9 +208,10 @@ internal fun MusicPlaybackService.startDetector() {
 
                 // Nothing to count while paused or idle: wait for playback
                 // instead of waking (and running the metadata regexes) every second.
-                if (track == null || !state.isPlaying) {
+                // The desktop scrobbles what it plays, so a synced phone must not count it again.
+                if (track == null || !state.isPlaying || state.isDesktopSync) {
                     wasPlaying = false
-                    musicPlayer.state.first { it.isPlaying && it.current != null }
+                    musicPlayer.state.first { it.isPlaying && it.current != null && !it.isDesktopSync }
                     continue
                 }
 
@@ -475,7 +477,7 @@ internal fun MusicPlaybackService.updateMediaSessionVolumeRouting(isCasting: Boo
         val session = mediaSession ?: return
         if (isCasting) {
             val maxVolume = 100
-            val current = (appVolume * maxVolume).toInt().coerceIn(0, maxVolume)
+            val current = (appVolume * maxVolume).roundToInt().coerceIn(0, maxVolume)
             val existing = castVolumeProvider
             if (existing != null) {
                 existing.currentVolume = current
@@ -588,7 +590,8 @@ internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
             val expectedAdvanceMs = (elapsedMs * previous.speed.coerceAtLeast(0f)).toLong()
             val actualAdvanceMs = state.positionMs - previous.positionMs
             if (abs(actualAdvanceMs - expectedAdvanceMs) >= WAVE_SEEK_DISCONTINUITY_MS) {
-                if (ColorOsLyrics.isSupportedDevice()) {
+                // A synced desktop seeks without buffering, so nothing else republishes the position.
+                if (state.isDesktopSync || ColorOsLyrics.isSupportedDevice()) {
                     systemStateSignature = ""
                     publishSystemState(state)
                 }

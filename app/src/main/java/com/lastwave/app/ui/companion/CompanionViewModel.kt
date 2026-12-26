@@ -13,6 +13,7 @@ import com.lastwave.app.data.companion.CompanionRequestException
 import com.lastwave.app.data.companion.CompanionSnapshot
 import com.lastwave.app.data.companion.CompanionSuggestion
 import com.lastwave.app.data.companion.CompanionTrack
+import com.lastwave.app.playback.MusicPlayer
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -21,6 +22,8 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -53,12 +56,19 @@ internal data class CompanionUiState(
 internal class CompanionViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val library: CompanionLibrary,
+    private val musicPlayer: MusicPlayer,
 ) : ViewModel() {
     private val store = CompanionCredentialsStore(context)
     private var client: CompanionClient? = null
     private val snapshotLock = Mutex()
     private val _ui = MutableStateFlow(CompanionUiState())
     val ui = _ui.asStateFlow()
+    val syncingPlayback = musicPlayer.desktop.syncing
+    val playbackSyncEnabled = musicPlayer.desktop.enabled
+    /** The desktop volume as the synced player knows it, ahead of this screen's own polling. Null while not synced. */
+    val syncedVolume = musicPlayer.state
+        .map { state -> state.appVolume.takeIf { state.isDesktopSync } }
+        .distinctUntilChanged()
 
     init {
         viewModelScope.launch {
@@ -103,7 +113,19 @@ internal class CompanionViewModel @Inject constructor(
         }
     }
 
+    fun setPlaybackSync(enabled: Boolean) {
+        if (!enabled) return musicPlayer.desktop.setEnabled(false)
+        val active = client ?: return
+        val snapshot = _ui.value.snapshot ?: return
+        val started = musicPlayer.desktop.start(active, snapshot)
+        if (started) musicPlayer.desktop.setEnabled(true)
+        _ui.update { it.copy(actionError = if (started) null else R.string.companion_playback_sync_busy) }
+    }
+
+    fun setSyncedVolume(volume: Double) = musicPlayer.setAppVolume(volume.toFloat())
+
     fun forget() {
+        musicPlayer.desktop.setEnabled(false)
         client = null
         _ui.value = CompanionUiState()
         viewModelScope.launch {

@@ -85,6 +85,8 @@ internal data class CompanionTrack(
     val artworkUrl: String,
     val durationMs: Long,
     val id: String? = null,
+    val videoId: String = "",
+    val isPodcast: Boolean = false,
 )
 
 @Serializable
@@ -106,6 +108,9 @@ internal data class CompanionSnapshot(
     val positionMs: Long,
     val durationMs: Long,
     val volume: Double,
+    val shuffleEnabled: Boolean = false,
+    /** Null on a desktop too old for playback sync. */
+    val repeatMode: String? = null,
 )
 
 internal class CompanionCredentialsStore(context: Context) {
@@ -177,6 +182,13 @@ internal class CompanionClient(
     suspend fun command(body: JsonObject) {
         post("command", body)
     }
+
+    @Serializable
+    private data class QueueReply(val queueVersion: Long)
+
+    /** Returns the version of the desktop queue after the change. */
+    suspend fun replaceQueue(body: JsonObject): Long =
+        json.decodeFromString<QueueReply>(post("queue", body)).queueVersion
 
     suspend fun syncLibrary(snapshot: CompanionLibrarySnapshot): CompanionLibrarySnapshot =
         withTimeoutOrNull(LIBRARY_SYNC_TIMEOUT_MS) {

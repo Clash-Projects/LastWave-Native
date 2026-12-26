@@ -1,4 +1,9 @@
 <resources>
+    <string name="companion_playback_sync">Sync playback</string>
+    <string name="companion_playback_sync_description">Music you play on this phone plays on your PC instead. Your player, queue and notification control the desktop.</string>
+    <string name="companion_playback_sync_waiting">Turns back on by itself when your PC is reachable and nothing is playing on this phone.</string>
+    <string name="companion_playback_sync_unsupported">Update LastWave Desktop to sync playback.</string>
+    <string name="companion_playback_sync_busy">Stop casting and leave the Listen Together room first.</string>
     <string name="companion_library_description">Merge playlists, liked songs, and listening history with your PC. Tracks that exist on either device can be added back during a sync.</string>
     <string name="companion_library_sync">Sync library</string>
     <string name="companion_library_syncing">Syncing library…</string>

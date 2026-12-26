@@ -180,7 +180,8 @@ class DiscordPresenceManager @Inject constructor(
             // Discord keeps the last activity even after LastWave's process
             // dies, and OEMs kill or freeze a paused app within minutes, so an
             // unbounded paused card stayed on profiles for hours.
-            if (!enabled || !DiscordPresence.isConfigured() || track == null || track.title.isBlank() ||
+            // A synced desktop shows its own card.
+            if (!enabled || state.isDesktopSync || !DiscordPresence.isConfigured() || track == null || track.title.isBlank() ||
                 !DiscordPresence.shouldShow(state, showWhenPaused, pausedAtMs?.let { now - it })
             ) {
                 deferredArtwork.cancel()

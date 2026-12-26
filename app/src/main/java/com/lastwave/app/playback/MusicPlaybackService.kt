@@ -115,6 +115,14 @@ internal const val CAR_LYRIC_TICK_MS = 150L
 
 internal data class CleanTrackMetadata(val title: String, val artist: String)
 
+/**
+ * A synced desktop makes the sound, so the phone may sleep meanwhile. Only a sleep timer has to
+ * keep it awake, or it would never pause the desktop.
+ */
+internal fun needsPlaybackWakeLock(state: MusicPlayerState): Boolean =
+    if (state.isDesktopSync) state.isPlaying && state.hasActiveSleepTimer
+    else state.isPlaying || state.isBuffering
+
 internal fun sameServiceState(previous: MusicPlayerState, current: MusicPlayerState): Boolean =
     previous.current == current.current &&
         previous.queue == current.queue &&
@@ -129,6 +137,7 @@ internal fun sameServiceState(previous: MusicPlayerState, current: MusicPlayerSt
         previous.repeatMode == current.repeatMode &&
         previous.isCasting == current.isCasting &&
         previous.appVolume == current.appVolume &&
+        needsPlaybackWakeLock(previous) == needsPlaybackWakeLock(current) &&
         (previous.isPlaying || current.isPlaying || previous.positionMs == current.positionMs)
 
 /**
@@ -795,8 +804,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     // The CPU wake lock stays because DirectTrackStream/USB output render on
     // their own AudioTrack threads outside ExoPlayer's wake mode.
     internal fun updateWakeLocks(state: MusicPlayerState) {
-        val shouldHold = state.isPlaying || state.isBuffering
-        if (shouldHold) {
+        if (needsPlaybackWakeLock(state)) {
             wakeLockReleaseJob?.cancel()
             wakeLockReleaseJob = null
             runCatching {

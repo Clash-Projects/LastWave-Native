@@ -293,6 +293,9 @@ class MusicPlayer @Inject constructor(
         }
     }
     internal var castPlayback: com.lastwave.app.playback.cast.CastPlayback? = null
+    /** "Sync playback" with LastWave Desktop. Shares every casting path, but the desktop owns the queue. */
+    internal val desktop = DesktopPlayback(this, applicationScope)
+    private val remotePlayback: RemotePlayback? get() = if (desktop.active) desktop else castPlayback
     internal val isCasting: Boolean get() = castPlayback?.active == true || _state.value.isCasting
     val isCastInitialized: Boolean get() = castPlayback != null
 
@@ -2525,10 +2528,18 @@ class MusicPlayer @Inject constructor(
                             clearSleepTimerFields()
                             pause()
                         }
+                        // The desktop moves to the next song by itself, so stop within the last second of this one.
+                        if (desktop.active && _state.value.run {
+                                isPlaying && durationMs > 0 && desktop.livePositionMs() >= durationMs - 1_000L
+                            }
+                        ) {
+                            stopForSleepTimerAtTrackEnd()
+                        }
                         _state.update {
                             it.copy(
                                 sleepTimerMode = currentSleepTimerMode(),
                                 sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())?.coerceAtLeast(0),
+                                positionMs = if (it.isDesktopSync) desktop.livePositionMs() else it.positionMs,
                             )
                         }
                         cadenceMs = 500L
@@ -2976,6 +2987,7 @@ class MusicPlayer @Inject constructor(
             jamRepository.get().sessionState.collect { session ->
                 val isJam = session is com.lastwave.app.data.jam.JamSessionState.Active
                 autoMixCoordinator.get().setJamActive(isJam)
+                if (isJam) desktop.stop()
                 if (isJam != _state.value.isJamActive) {
                     _state.update { it.copy(isJamActive = isJam) }
                 }
@@ -3273,7 +3285,7 @@ class MusicPlayer @Inject constructor(
                 logicalShuffleEnabled = isShuffle
                 unshuffledQueueOrder = unshuffledKeysSnapshot
                 durationOwnerMediaId = selectedTrack.mediaIdKey()
-                castPlayback?.load(_state.value)
+                remotePlayback?.load(_state.value)
             }
             return
         }
@@ -3623,7 +3635,8 @@ class MusicPlayer @Inject constructor(
     fun addToQueue(track: PlayableTrack) = onMain {
         val enriched = track.withYoutubeArtwork()
         if (isCasting) {
-            _state.update { it.copy(queue = it.queue + enriched) }
+            // A copy, as in insertNext: the same song added twice must stay two different rows.
+            _state.update { it.copy(queue = it.queue + enriched.copy()) }
             persistPlaybackSession()
         } else {
             val wasEnded = player.playbackState == Player.STATE_ENDED
@@ -3793,7 +3806,7 @@ class MusicPlayer @Inject constructor(
         focusPauseAwaitingRecovery = false
         exclusiveUsbOutput.setPaused(false)
         if (isCasting) {
-            castPlayback?.play(heldPositionMs ?: 0L)
+            remotePlayback?.play(heldPositionMs ?: 0L)
             return@onMain
         }
         val restoring = sessionRestoreJob?.takeIf { it.isActive && _state.value.current == null }
@@ -3935,7 +3948,7 @@ class MusicPlayer @Inject constructor(
         cancelPendingPlaybackResolution()
         val completePause = {
             exclusiveUsbOutput.setPaused(true)
-            if (isCasting) castPlayback?.pause()
+            if (isCasting) remotePlayback?.pause()
             pausingForAudioFocus = focusInitiated
             try {
                 runCatching { autoMixCoordinator.get().setTransportPaused(true) }
@@ -4090,7 +4103,7 @@ class MusicPlayer @Inject constructor(
             // volume and its saved value stay untouched.
             castVolume = clamped
             _state.update { it.copy(appVolume = clamped) }
-            castPlayback?.setVolume(clamped)
+            remotePlayback?.setVolume(clamped)
             return@onMain
         }
         pauseFade?.end()
@@ -4175,7 +4188,7 @@ class MusicPlayer @Inject constructor(
     fun seekTo(positionMs: Long) = onMain {
         onTransportAction()
         if (isCasting) {
-            castPlayback?.seek(positionMs.coerceAtLeast(0))
+            remotePlayback?.seek(positionMs.coerceAtLeast(0))
             return@onMain
         }
         // Before an AutoMix hand-over the seek is in the old song (revert), after it in the new one (commit).
@@ -4388,7 +4401,7 @@ class MusicPlayer @Inject constructor(
                 val targetTrack = snapshot.queue[index]
                 _state.value = snapshot.copy(current = targetTrack, currentIndex = index,
                     positionMs = 0, durationMs = targetTrack.durationMs ?: findKnownDuration(targetTrack) ?: 0L, error = null)
-                castPlayback?.load(_state.value)
+                remotePlayback?.load(_state.value)
             }
             return@onMain
         }
@@ -4413,6 +4426,10 @@ class MusicPlayer @Inject constructor(
     fun previous() = onMain {
         onTransportAction()
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
+        if (desktop.active) {
+            desktop.previous()
+            return@onMain
+        }
         if (isCasting) {
             if (_state.value.positionMs > 5_000) seekTo(0)
             else seekToQueueItem(previousQueueIndex(_state.value))
@@ -4480,6 +4497,10 @@ class MusicPlayer @Inject constructor(
     fun next() = onMain {
         onTransportAction()
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
+        if (desktop.active) {
+            desktop.next()
+            return@onMain
+        }
         if (isCasting) {
             val snap = _state.value
             val nextIdx = nextQueueIndex(
@@ -4490,7 +4511,7 @@ class MusicPlayer @Inject constructor(
             if (nextIdx != C.INDEX_UNSET) {
                 seekToQueueItem(nextIdx)
             } else if (snap.shuffleEnabled && !persistentShufflePref && snap.repeatMode == Player.REPEAT_MODE_OFF) {
-                castPlayback?.pause()
+                remotePlayback?.pause()
                 _state.update { it.copy(isPlaying = false, isBuffering = false) }
                 persistPlaybackSession()
             }
@@ -4630,6 +4651,10 @@ class MusicPlayer @Inject constructor(
     }
 
     fun setShuffleEnabled(enabled: Boolean) = onMain {
+        if (desktop.active) {
+            desktop.setShuffle(enabled)
+            return@onMain
+        }
         if (isShuffleActive() == enabled && _state.value.shuffleEnabled == enabled) return@onMain
         cancelCrossfade()
         logicalShuffleEnabled = enabled
@@ -4752,6 +4777,7 @@ class MusicPlayer @Inject constructor(
         }
         if (isCasting) {
             _state.update { it.copy(repeatMode = supportedMode) }
+            if (desktop.active) desktop.setRepeat(supportedMode)
             persistPlaybackSession()
             return@onMain
         }
@@ -4769,7 +4795,7 @@ class MusicPlayer @Inject constructor(
                 _state.value.speed < 2f -> 2f
                 else -> 0.75f
             }
-            castPlayback?.setSpeed(next)
+            remotePlayback?.setSpeed(next)
             return@onMain
         }
         cancelCrossfade()
@@ -4785,12 +4811,14 @@ class MusicPlayer @Inject constructor(
     }
 
     fun setPlaybackParameters(speed: Float, pitch: Float) = onMain {
+        // The desktop plays at 1x; a speed saved now would hit the next song on the phone after sync.
+        if (desktop.active) return@onMain
         val clampedSpeed = speed.coerceIn(0.25f, 3.0f)
         val clampedPitch = pitch.coerceIn(0.25f, 3.0f)
         userPlaybackSpeed = clampedSpeed
         userPlaybackPitch = clampedPitch
         if (isCasting) {
-            castPlayback?.setSpeed(clampedSpeed)
+            remotePlayback?.setSpeed(clampedSpeed)
             _state.update { it.copy(speed = clampedSpeed, pitch = clampedPitch) }
             persistPlaybackSession()
             return@onMain
@@ -4904,11 +4932,13 @@ class MusicPlayer @Inject constructor(
      */
     fun stopAndClear(clearSession: Boolean = true) = onMain {
         onTransportAction()
+        // Back to the phone's own queue first, so what is saved or cleared below is not the desktop's.
+        desktop.stop()
         // Captured before the player is torn down: afterwards it reports 0.
         val stoppedAtMs = runCatching {
             if (playerDelegate.isInitialized() && player.mediaItemCount > 0) player.currentPosition else null
         }.getOrNull()?.takeIf { it > 0L } ?: _state.value.positionMs
-        if (isCasting) castPlayback?.disconnect()
+        if (isCasting) remotePlayback?.disconnect()
         cancelCrossfade()
         resolutionRequests.values.forEach { it.second.cancel() }
         resolutionRequests.clear()
@@ -4963,6 +4993,10 @@ class MusicPlayer @Inject constructor(
             val snapshot = _state.value
             if (index !in snapshot.queue.indices) return@onMain
             val queue = snapshot.queue.toMutableList().apply { removeAt(index) }
+            if (queue.isEmpty() && desktop.active) {
+                _state.update { it.copy(queue = queue, currentIndex = -1, current = null) }
+                return@onMain
+            }
             if (queue.isEmpty()) {
                 stopAndClear()
                 return@onMain
@@ -5642,6 +5676,8 @@ class MusicPlayer @Inject constructor(
     private fun appendMissingDiscoverTracks(tracks: List<PlayableTrack>) {
         if (tracks.isEmpty()) return
         onMain {
+            // The phone's own player is empty while another device plays; songs left in it would play afterwards.
+            if (isCasting) return@onMain
             val known = (0 until player.mediaItemCount).map {
                 player.getMediaItemAt(it).toPlayableTrack().queueKey()
             }.toSet()
@@ -5672,6 +5708,40 @@ class MusicPlayer @Inject constructor(
         radioUsedSeeds.clear()
         currentRadioContinuationToken = null
         currentRadioAutomixPlaylistId = null
+    }
+
+    /** How the current queue keeps growing, and its order before shuffle. */
+    internal class QueueContinuation(
+        val discoverActive: Boolean,
+        val radioActive: Boolean,
+        val explicitMix: Boolean,
+        val radioSeeds: Set<String>,
+        val radioToken: String?,
+        val radioPlaylistId: String?,
+        val unshuffledOrder: List<String>?,
+    )
+
+    internal fun queueContinuation() = QueueContinuation(
+        discoverActive = discoverQueueActive,
+        radioActive = radioQueueActive,
+        explicitMix = explicitMixActive,
+        radioSeeds = radioUsedSeeds.toSet(),
+        radioToken = currentRadioContinuationToken,
+        radioPlaylistId = currentRadioAutomixPlaylistId,
+        unshuffledOrder = unshuffledQueueOrder,
+    )
+
+    /** Also cancels whatever was still loading for the queue being replaced. */
+    internal fun restoreQueueContinuation(saved: QueueContinuation) {
+        disableDiscoverQueue()
+        disableRadioQueue()
+        discoverQueueActive = saved.discoverActive
+        radioQueueActive = saved.radioActive
+        explicitMixActive = saved.explicitMix
+        radioUsedSeeds.addAll(saved.radioSeeds)
+        currentRadioContinuationToken = saved.radioToken
+        currentRadioAutomixPlaylistId = saved.radioPlaylistId
+        unshuffledQueueOrder = saved.unshuffledOrder
     }
 
     private suspend fun <T> retryRadioRequest(
