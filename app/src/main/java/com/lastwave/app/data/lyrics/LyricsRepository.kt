@@ -1549,7 +1549,7 @@ class LyricsRepository @Inject constructor(
             return (minutes * 60 * 1000) + (seconds * 1000) + fractionMs
         }
 
-        private fun parseWordRuns(body: String, lineStartMs: Long, lineEndMs: Long?): List<LyricSyllable> {
+        private fun parseWordRuns(body: String, lineStartMs: Long, lineEndMs: Long?, offsetMs: Long): List<LyricSyllable> {
             val marks = WORD_STAMP_REGEX.findAll(body).toList()
             if (marks.isEmpty()) return emptyList()
             data class Run(val startMs: Long, val text: String)
@@ -1562,8 +1562,8 @@ class LyricsRepository @Inject constructor(
                     firstMark.groupValues[1].toLongOrNull() ?: 0L,
                     firstMark.groupValues[2].toLongOrNull() ?: 0L,
                     firstMark.groupValues[3],
-                )
-                val startMs = minOf(lineStartMs, firstMarkMs)
+                ) - offsetMs
+                val startMs = minOf(lineStartMs, firstMarkMs.coerceAtLeast(0L))
                 allRuns += Run(startMs, leadingText)
             }
 
@@ -1573,8 +1573,8 @@ class LyricsRepository @Inject constructor(
                     mark.groupValues[1].toLongOrNull() ?: 0L,
                     mark.groupValues[2].toLongOrNull() ?: 0L,
                     mark.groupValues[3],
-                )
-                allRuns += Run(startMs, body.substring(mark.range.last + 1, until))
+                ) - offsetMs
+                allRuns += Run(startMs.coerceAtLeast(0L), body.substring(mark.range.last + 1, until))
             }
             val words = mutableListOf<LyricSyllable>()
             allRuns.forEachIndexed { index, run ->
@@ -1619,7 +1619,7 @@ class LyricsRepository @Inject constructor(
                         match.groupValues[1].toLongOrNull() ?: 0L,
                         match.groupValues[2].toLongOrNull() ?: 0L,
                         match.groupValues.getOrNull(3).orEmpty(),
-                    ) + offsetMs
+                    ) - offsetMs // A positive offset shows the lyrics sooner.
                     raws += Raw(totalMs.coerceAtLeast(0L), body)
                 }
             }
@@ -1638,7 +1638,7 @@ class LyricsRepository @Inject constructor(
                 }
                 val nextStart = raws.getOrNull(nextIndex)?.timeMs
                 val cleanText = decodeEntities(raw.body.replace(WORD_STAMP_REGEX, "").trim())
-                val words = parseWordRuns(raw.body, raw.timeMs, nextStart)
+                val words = parseWordRuns(raw.body, raw.timeMs, nextStart, offsetMs)
                 // Backing vocals ride as dim rows, never bright lead rows.
                 val isBg = isBackgroundVocalText(cleanText)
                 val displayText = if (isBg) stripBackgroundParens(cleanText) else cleanText
