@@ -79,4 +79,23 @@ class SkinLyricRowsTest {
         assertThat(springStiffness(1_000)).isWithin(0.1f).of(39.5f)
         assertThat(springStiffness(0)).isEqualTo(springStiffness(50))
     }
+
+    @Test fun aWordStandsWhereItsLettersAre() {
+        // "line" starts a new row: the space before it is the last thing on the row above.
+        assertThat(inkRange("harbour, line 5", 8, 13)).isEqualTo(9 to 13)
+        assertThat(inkRange("a  b", 1, 3)).isNull()
+    }
+
+    @Test fun aWrappedWordIsSungPieceByPiece() {
+        assertThat(pieceProgress(0f, 0.75f, 0.375f)).isEqualTo(0.5f)
+        assertThat(pieceProgress(0.75f, 1f, 0.375f)).isEqualTo(0f)
+        assertThat(pieceProgress(0f, 0.75f, 0.9f)).isEqualTo(1f)
+    }
+
+    @Test fun aGrownWordStaysOnTheLine() {
+        assertThat(shiftInside(-12f, 80f, 300f)).isEqualTo(12f)
+        assertThat(shiftInside(240f, 320f, 300f)).isEqualTo(-20f)
+        assertThat(shiftInside(20f, 80f, 300f)).isEqualTo(0f)
+        assertThat(shiftInside(5f, 310f, 300f)).isEqualTo(-5f)
+    }
 }
