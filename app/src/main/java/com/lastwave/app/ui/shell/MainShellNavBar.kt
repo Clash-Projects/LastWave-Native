@@ -58,10 +58,10 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
@@ -156,23 +156,16 @@ internal fun FloatingNavBar(
             backdrop = backdrop,
         )
         val sizeHolder = remember { floatArrayOf(0f, 0f) } // [barW, barH] updated synchronously by matchParentSize layout
-        val rootOriginHolder = remember { floatArrayOf(0f, 0f) } // [rootX, rootY]
-        val anchorIconRootHolder = remember { floatArrayOf(Float.NaN, Float.NaN) } // [rootX, rootY]
+        val barCoordsHolder = remember { arrayOfNulls<LayoutCoordinates>(1) }
+        val iconLocalCenters = remember { HashMap<Int, Offset>() } // local to the outer bar Box so ancestor transforms never shift it
         val computeBarGeometry = { barW: Float, barH: Float ->
             val frame = computeNavCollapseFrame(collapseProgress())
             val w = barW.takeIf { it > 0f } ?: pillSizePx
             val h = barH.takeIf { it > 0f } ?: barHeightPx
             val bottomInsetPx = bottomInset.getBottom(density).toFloat()
-            val restIconX = if (anchorIconRootHolder[0].isFinite()) {
-                anchorIconRootHolder[0] - rootOriginHolder[0]
-            } else {
-                w / (tabs.size.coerceAtLeast(1) * 2f)
-            }
-            val restIconY = if (anchorIconRootHolder[1].isFinite()) {
-                anchorIconRootHolder[1] - rootOriginHolder[1]
-            } else {
-                (h - bottomInsetPx) * 0.5f
-            }
+            val recorded = iconLocalCenters[selectedIndex]
+            val restIconX = recorded?.x ?: (w * (selectedIndex + 0.5f) / tabs.size.coerceAtLeast(1))
+            val restIconY = recorded?.y ?: ((h - bottomInsetPx) * 0.5f)
             computeFlatNavCollapseGeometry(
                 frame = frame,
                 barWidthPx = w,
@@ -202,9 +195,7 @@ internal fun FloatingNavBar(
             modifier = modifier
                 .fillMaxWidth()
                 .onGloballyPositioned { coords ->
-                    val pos = coords.positionInRoot()
-                    rootOriginHolder[0] = pos.x
-                    rootOriginHolder[1] = pos.y
+                    barCoordsHolder[0] = coords
                 }
                 .graphicsLayer { clip = false },
         ) {
@@ -332,10 +323,14 @@ internal fun FloatingNavBar(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .onGloballyPositioned { coords ->
-                                            if (index == selectedIndex && collapseProgress() <= 0.001f) {
-                                                val pos = coords.positionInRoot()
-                                                anchorIconRootHolder[0] = pos.x + coords.size.width * 0.5f
-                                                anchorIconRootHolder[1] = pos.y + coords.size.height * 0.5f
+                                            if (collapseProgress() <= 0.001f) {
+                                                val barCoords = barCoordsHolder[0]
+                                                if (barCoords != null && barCoords.isAttached && coords.isAttached) {
+                                                    iconLocalCenters[index] = barCoords.localPositionOf(
+                                                        coords,
+                                                        Offset(coords.size.width * 0.5f, coords.size.height * 0.5f),
+                                                    )
+                                                }
                                             }
                                         }
                                         .graphicsLayer {
@@ -370,20 +365,20 @@ internal fun FloatingNavBar(
     }
 
     val dockSizeHolder = remember { floatArrayOf(0f, 0f) } // [dockW, dockH] updated synchronously by matchParentSize layout
-    val dockOriginHolder = remember { floatArrayOf(0f, 0f) } // [rootX, rootY]
-    val dockAnchorIconRootHolder = remember { floatArrayOf(Float.NaN, Float.NaN) } // [rootX, rootY]
+    val dockCoordsHolder = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val dockAnchorIconLocalHolder = remember { floatArrayOf(Float.NaN, Float.NaN) } // local to dock Box so ancestor transforms never shift it
     val barBottomMarginPx = with(density) { 12.dp.toPx() }
     val computeDockGeometry = { barW: Float, barH: Float ->
         val frame = computeNavCollapseFrame(collapseProgress())
         val dockW = barW.takeIf { it > 0f } ?: pillSizePx
         val dockH = barH.takeIf { it > 0f } ?: with(density) { 60.dp.toPx() }
-        val restIconX = if (dockAnchorIconRootHolder[0].isFinite()) {
-            dockAnchorIconRootHolder[0] - dockOriginHolder[0]
+        val restIconX = if (dockAnchorIconLocalHolder[0].isFinite()) {
+            dockAnchorIconLocalHolder[0]
         } else {
             with(density) { 38.dp.toPx() }
         }
-        val restIconY = if (dockAnchorIconRootHolder[1].isFinite()) {
-            dockAnchorIconRootHolder[1] - dockOriginHolder[1]
+        val restIconY = if (dockAnchorIconLocalHolder[1].isFinite()) {
+            dockAnchorIconLocalHolder[1]
         } else {
             dockH * 0.5f
         }
@@ -415,9 +410,7 @@ internal fun FloatingNavBar(
     ) {
         Box(
             modifier = Modifier.onGloballyPositioned { coords ->
-                val pos = coords.positionInRoot()
-                dockOriginHolder[0] = pos.x
-                dockOriginHolder[1] = pos.y
+                dockCoordsHolder[0] = coords
             },
         ) {
             Surface(
@@ -488,10 +481,17 @@ internal fun FloatingNavBar(
                         onClick = onClick,
                         collapseProgress = collapseProgress,
                         isCollapseAnchor = isAnchor,
-                        onAnchorIconPositioned = { centerRoot ->
+                        onAnchorIconPositioned = { iconCoords ->
                             if (isAnchor && collapseProgress() <= 0.001f) {
-                                dockAnchorIconRootHolder[0] = centerRoot.x
-                                dockAnchorIconRootHolder[1] = centerRoot.y
+                                val dockCoords = dockCoordsHolder[0]
+                                if (dockCoords != null && dockCoords.isAttached && iconCoords.isAttached) {
+                                    val center = dockCoords.localPositionOf(
+                                        iconCoords,
+                                        Offset(iconCoords.size.width * 0.5f, iconCoords.size.height * 0.5f),
+                                    )
+                                    dockAnchorIconLocalHolder[0] = center.x
+                                    dockAnchorIconLocalHolder[1] = center.y
+                                }
                             }
                         },
                         anchorIconTranslation = {
@@ -521,7 +521,7 @@ private fun FloatingNavItem(
     modifier: Modifier = Modifier,
     collapseProgress: () -> Float = { 0f },
     isCollapseAnchor: Boolean = selected,
-    onAnchorIconPositioned: (Offset) -> Unit = {},
+    onAnchorIconPositioned: (LayoutCoordinates) -> Unit = {},
     anchorIconTranslation: () -> Offset = { Offset.Zero },
 ) {
     val backgroundColor by animateColorAsState(
@@ -585,10 +585,7 @@ private fun FloatingNavItem(
                 modifier = Modifier
                     .size(24.dp)
                     .onGloballyPositioned { coords ->
-                        val pos = coords.positionInRoot()
-                        onAnchorIconPositioned(
-                            Offset(pos.x + coords.size.width * 0.5f, pos.y + coords.size.height * 0.5f),
-                        )
+                        onAnchorIconPositioned(coords)
                     }
                     .graphicsLayer {
                         if (isCollapseAnchor) {
