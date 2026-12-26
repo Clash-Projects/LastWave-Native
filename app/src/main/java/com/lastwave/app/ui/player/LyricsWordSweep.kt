@@ -43,8 +43,10 @@ internal class LyricWordSweep(
     private var layout: TextLayoutResult? = null
     private var word = -1
     private var done = Path()
-    private var shape = Path()
-    private var bounds = Rect.Zero
+    private var pieces: List<Piece> = emptyList()
+
+    /** One visual-line slice of the current word, in reading order. */
+    private class Piece(val shape: Path, val bounds: Rect)
 
     fun draw(scope: DrawScope, measured: TextLayoutResult, atMs: Long, color: Color, alpha: Float = 1f) {
         if (!hasTiming || alpha <= 0f) return
@@ -55,18 +57,23 @@ internal class LyricWordSweep(
             word = index
             val (start, end) = ranges[index]
             done = measured.getPathForRange(0, start)
-            shape = measured.getPathForRange(start, end)
-            bounds = shape.getBounds()
+            pieces = piecesFor(measured, start, end)
         }
-        if (bounds.width <= 0f) return
-        val filled = bounds.width * timing.progress(index, atMs)
-        val left = if (isRtl) bounds.right - filled else bounds.left
+        val total = pieces.fold(0f) { sum, piece -> sum + piece.bounds.width }
+        if (total <= 0f) return
+        var remaining = total * timing.progress(index, atMs).coerceIn(0f, 1f)
         with(scope) {
             clipPath(done) { drawText(measured, color = color, alpha = alpha) }
-            clipPath(shape) {
-                clipRect(left, bounds.top, left + filled, bounds.bottom) {
-                    drawText(measured, color = color, alpha = alpha)
+            for (piece in pieces) {
+                if (remaining <= 0f) break
+                val filled = minOf(piece.bounds.width, remaining)
+                val left = if (isRtl) piece.bounds.right - filled else piece.bounds.left
+                clipPath(piece.shape) {
+                    clipRect(left, piece.bounds.top, left + filled, piece.bounds.bottom) {
+                        drawText(measured, color = color, alpha = alpha)
+                    }
                 }
+                remaining -= filled
             }
         }
     }
@@ -87,6 +94,27 @@ internal class LyricWordSweep(
                 offset += part.length
                 start to offset
             }
+        }
+
+        /**
+         * Splits a unit at visual line boundaries, in reading order: a word
+         * that wraps across lines lights up line by line instead of cutting
+         * every wrapped line at the same horizontal position.
+         */
+        fun piecesFor(measured: TextLayoutResult, start: Int, end: Int): List<Piece> {
+            val out = ArrayList<Piece>()
+            for (line in 0 until measured.lineCount) {
+                val lineStart = measured.getLineStart(line)
+                val lineEnd = measured.getLineEnd(line, true)
+                val from = maxOf(start, lineStart)
+                val to = minOf(end, lineEnd)
+                if (from >= to) continue
+                val shape = measured.getPathForRange(from, to)
+                val bounds = shape.getBounds()
+                if (bounds.width <= 0f) continue
+                out += Piece(shape, bounds)
+            }
+            return out
         }
     }
 }

@@ -57,7 +57,6 @@ import com.lastwave.app.ui.player.LyricWordSweepText
 import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.activeLineIndex
-import com.lastwave.app.ui.player.rememberLyricsPosition
 import com.lastwave.app.ui.player.rememberPlayerWindowActive
 import kotlinx.coroutines.flow.StateFlow
 
