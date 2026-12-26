@@ -4,6 +4,9 @@ import androidx.media3.common.Player
 import com.lastwave.app.data.skin.SkinElement
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.qualityBadgeText
+import com.lastwave.app.playback.qualityTitle
+import com.lastwave.app.playback.songQualityLabel
 import com.lastwave.app.ui.player.LyricsUiState
 
 /** Whether [element] shows now: its group is open and its conditions hold. */
@@ -19,6 +22,8 @@ internal fun SkinPage.state(name: String): String? = when (name) {
     "liked" -> isLiked.toString()
     "hasnext" -> (nextTrack() != null).toString()
     "singing" -> facts?.singing?.value?.toString()
+    // Always so with a song: older versions do not know the name, which hides a badge they could not fill.
+    "quality" -> "true"
     "bestpart" -> (facts?.bestPart != null).toString()
     "genres" -> facts?.genre?.isNotBlank()?.toString()
     else -> if (name.startsWith("$")) skin.values[name.removePrefix("$")] else playerState(name, state)
@@ -62,6 +67,10 @@ internal fun stateToken(token: String, state: MusicPlayerState, next: () -> Play
     "previoustitle" -> previousTrack(state)?.title.orEmpty()
     "previousartist" -> previousTrack(state)?.artist.orEmpty()
     "queueleft" -> "${(state.queue.size - state.currentIndex - 1).coerceAtLeast(0)}"
+    "quality" -> state.qualitySwitch?.words
+        ?: qualityBadgeText(qualityTitle(state.audioCodec, state.isLossless, state.samplingRateKHz, state.bitDepth), songQualityLabel(state))
+    "qualityname" -> state.qualitySwitch?.title ?: qualityTitle(state.audioCodec, state.isLossless, state.samplingRateKHz, state.bitDepth)
+    "qualityformat" -> songQualityLabel(state)
     "bitrate" -> state.bitrateKbps?.toString().orEmpty()
     "samplerate" -> state.samplingRateKHz?.toString()?.removeSuffix(".0").orEmpty()
     "bitdepth" -> state.bitDepth?.toString().orEmpty()

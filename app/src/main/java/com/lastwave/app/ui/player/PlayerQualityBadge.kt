@@ -284,6 +284,7 @@ import com.lastwave.app.playback.formatSampleRateKHz
 import com.lastwave.app.playback.withoutProgress
 import com.lastwave.app.playback.isSpatialAudioCodec
 import com.lastwave.app.playback.qualityBadgeLabel
+import com.lastwave.app.playback.qualityBadgeText
 import com.lastwave.app.playback.qualityTitle
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
@@ -369,6 +370,18 @@ internal class BadgeTransitionHold {
     }
 }
 
+/** The badge's icon for the tier playing or being switched to. */
+internal fun qualityGlyph(state: MusicPlayerState): ImageVector {
+    val switch = state.qualitySwitch
+    return when {
+        switch != null -> if (switch.upgrade) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
+        isSpatialAudioCodec(state.audioCodec) -> QualityGlyphs.Spatial
+        state.isLossless && ((state.samplingRateKHz ?: 44.1) > 48.0 || (state.bitDepth ?: 16) > 16) -> QualityGlyphs.HiResLossless
+        state.isLossless -> QualityGlyphs.Lossless
+        else -> QualityGlyphs.Standard
+    }
+}
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun AppleMusicQualityBadge(
@@ -384,8 +397,6 @@ internal fun AppleMusicQualityBadge(
 ) {
     val signalPath by signalPathFlow.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
-    val isSpatial = remember(state.audioCodec) { isSpatialAudioCodec(state.audioCodec) }
-    val isHiRes = state.isLossless && ((state.samplingRateKHz ?: 44.1) > 48.0 || (state.bitDepth ?: 16) > 16)
     val switch = state.qualitySwitch
     val baseLabel = remember(state.audioCodec, state.bitrateKbps, state.samplingRateKHz, state.bitDepth, state.isLossless, state.isCrossfading) {
         qualityBadgeLabel(state.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE))
@@ -420,18 +431,14 @@ internal fun AppleMusicQualityBadge(
     val displayTitle = when {
         isMixActive -> "AutoMix"
         isFadeActive -> "Crossfade"
-        switch != null -> (if (switch.upgrade) "Upgrading to " else "Switching to ") + switch.title
+        switch != null -> switch.words
         else -> qualityTitle(state.audioCodec, state.isLossless, state.samplingRateKHz, state.bitDepth)
     }
 
     val badgeIcon = when {
         isMixActive -> QualityGlyphs.AutoMix
         isFadeActive -> QualityGlyphs.Crossfade
-        switch != null -> if (switch.upgrade) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward
-        isSpatial -> QualityGlyphs.Spatial
-        isHiRes -> QualityGlyphs.HiResLossless
-        state.isLossless -> QualityGlyphs.Lossless
-        else -> QualityGlyphs.Standard
+        else -> qualityGlyph(state)
     }
 
     // Translucent capsule that always contrasts with its own text, whatever
@@ -530,8 +537,7 @@ internal fun AppleMusicQualityBadge(
             Spacer(Modifier.width(androidx.compose.ui.unit.lerp(4.dp, 5.dp, mix)))
             val fullText = when {
                 isMixActive || isFadeActive || switch != null -> displayTitle
-                baseLabel.isNotBlank() && !baseLabel.equals(displayTitle, ignoreCase = true) && !baseLabel.equals("AUDIO", ignoreCase = true) -> "$displayTitle \u2022 $baseLabel"
-                else -> displayTitle
+                else -> qualityBadgeText(displayTitle, baseLabel)
             }
             AnimatedContent(
                 targetState = fullText,

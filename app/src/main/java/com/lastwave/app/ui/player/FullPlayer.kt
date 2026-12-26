@@ -625,7 +625,6 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
-    val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
     var dismissDragY by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
@@ -2616,36 +2615,7 @@ internal fun FullPlayer(
         player = player,
         tracks = autoMixTracks,
     )
-    if (showSignalPath) {
-        val signalPath by player.signalPath.collectAsStateWithLifecycle()
-        val dac = usbDac.dac
-        val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
-        LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
-        val directUsbSelected = player.usesDirectUsbDriver
-        val platformUnsupportedReason = if (!directUsbSelected) {
-            player.platformBitPerfectUnsupportedReason()
-        } else {
-            null
-        }
-        val canSwitchToDirectUsb = platformUnsupportedReason != null && dac?.hasUsbPeripheral == true
-        // Offered whichever driver is selected: releasing the DAC deselects Direct USB, and this is the way back.
-        val canEngageUsb = !canSwitchToDirectUsb && dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
-        SignalPathDialog(
-            report = signalPath,
-            needsUsbPermission = dac != null && dac.hasUsbPeripheral && !dac.usbPermissionGranted,
-            onRequestUsbAccess = player::requestUsbPermission,
-            onDismiss = { showSignalPath = false },
-            onDowngrade = player::downgradeCurrentToYoutube,
-            onReleaseUsbAccess = if (signalPath.usbExclusiveActive) player::releaseExclusiveUsb else null,
-            onEngageUsbAccess = if (canEngageUsb) player::engageExclusiveUsb else null,
-            platformBitPerfectUnsupportedReason = platformUnsupportedReason,
-            onSwitchToDirectUsb = if (canSwitchToDirectUsb) player::engageExclusiveUsb else null,
-            internalAvailability = internalAvailability,
-            internalEnabled = player.isInternalDirectPrefEnabled,
-            internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,
-            usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
-        )
-    }
+    if (showSignalPath) SignalPathHost(player, onDismiss = { showSignalPath = false })
     if (showAudioControls) {
         AudioControlsSheet(
             player = player,

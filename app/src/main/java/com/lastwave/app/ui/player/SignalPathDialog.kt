@@ -46,6 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.R
 import com.lastwave.app.playback.InternalDirectAvailability
 import com.lastwave.app.playback.InternalDirectStream
@@ -58,6 +61,40 @@ import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import java.util.Locale
+
+/** The signal path of what [player] plays now, live while it is open. */
+@Composable
+internal fun SignalPathHost(player: MusicPlayer, onDismiss: () -> Unit) {
+    val signalPath by player.signalPath.collectAsStateWithLifecycle()
+    val usbDac by player.usbDacState.collectAsStateWithLifecycle()
+    val dac = usbDac.dac
+    val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
+    val directUsbSelected = player.usesDirectUsbDriver
+    val platformUnsupportedReason = if (!directUsbSelected) {
+        player.platformBitPerfectUnsupportedReason()
+    } else {
+        null
+    }
+    val canSwitchToDirectUsb = platformUnsupportedReason != null && dac?.hasUsbPeripheral == true
+    // Offered whichever driver is selected: releasing the DAC deselects Direct USB, and this is the way back.
+    val canEngageUsb = !canSwitchToDirectUsb && dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
+    SignalPathDialog(
+        report = signalPath,
+        needsUsbPermission = dac != null && dac.hasUsbPeripheral && !dac.usbPermissionGranted,
+        onRequestUsbAccess = player::requestUsbPermission,
+        onDismiss = onDismiss,
+        onDowngrade = player::downgradeCurrentToYoutube,
+        onReleaseUsbAccess = if (signalPath.usbExclusiveActive) player::releaseExclusiveUsb else null,
+        onEngageUsbAccess = if (canEngageUsb) player::engageExclusiveUsb else null,
+        platformBitPerfectUnsupportedReason = platformUnsupportedReason,
+        onSwitchToDirectUsb = if (canSwitchToDirectUsb) player::engageExclusiveUsb else null,
+        internalAvailability = internalAvailability,
+        internalEnabled = player.isInternalDirectPrefEnabled,
+        internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,
+        usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
+    )
+}
 
 /**
  * Detailed signal-path popup opened from the quality badge (FLAC 24/96…).

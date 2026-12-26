@@ -239,7 +239,9 @@ data class MusicPlayerState(
 )
 
 
-class QualitySwitch(val upgrade: Boolean, val title: String)
+class QualitySwitch(val upgrade: Boolean, val title: String) {
+    val words: String get() = (if (upgrade) "Upgrading to " else "Switching to ") + title
+}
 
 /**
  * Playback fields used by list rows and collapsed player chrome. Unlike

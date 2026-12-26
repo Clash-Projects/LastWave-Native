@@ -44,6 +44,7 @@ class SkinSurfaceTest {
         assertThat(element("""{ "type": "text", "fit": "pixel", "controls": {} }""").surface).isEqualTo(SkinSurface())
         assertThat(SkinParser.action("fullscreen")).isEqualTo(SkinAction.FULLSCREEN)
         assertThat(SkinParser.action("best_part")).isEqualTo(SkinAction.BEST_PART)
+        assertThat(SkinParser.action("quality")).isEqualTo(SkinAction.QUALITY)
     }
 
     @Test fun fitsAWidePictureInASquare() {
