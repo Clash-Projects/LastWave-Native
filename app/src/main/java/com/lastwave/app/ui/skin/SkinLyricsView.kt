@@ -96,10 +96,13 @@ import com.lastwave.app.data.skin.SkinMotionProperty
 import com.lastwave.app.data.skin.SkinPose
 import com.lastwave.app.data.skin.SkinSound
 import com.lastwave.app.data.skin.SkinSubLine
+import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.player.LyricLineGroup
+import com.lastwave.app.ui.player.LyricWordSweep
+import com.lastwave.app.ui.player.LyricWordSweepText
 import com.lastwave.app.ui.player.LyricsDisplayMode
 import com.lastwave.app.ui.player.LyricsPlaybackClock
 import com.lastwave.app.ui.player.LyricsUiState
@@ -107,6 +110,7 @@ import com.lastwave.app.ui.player.LyricsWordTiming
 import com.lastwave.app.ui.player.StagedVocal
 import com.lastwave.app.ui.player.lyricsFadingEdge
 import com.lastwave.app.ui.player.rememberPlayerWindowActive
+import com.lastwave.app.ui.player.romanizedUnitsFor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -234,12 +238,18 @@ internal fun SkinLyricsView(
         }
         return
     }
+    val sourceLines = remember(lyrics.state) {
+        (lyrics.state as? LyricsUiState.Success)?.takeIf { !it.isInstrumental }?.lines.orEmpty()
+    }
     val sung = look.current.color?.toColor() ?: ink
     val unsung = look.unsung?.toColor() ?: sung.copy(alpha = sung.alpha * 0.4f)
     val brush = rememberSkinTextBrush(skin, look.textShader)
     val paint = remember(look, sung, unsung, brush) { SungPaint(look.words, look.word, sung, unsung, brush) }
     val offset by rememberUpdatedState(lyrics.offsetMs)
-    val position = rememberLyricsPosition(progressState, everyFrame = active && paint.timed && rows.wordTimed, speed)
+    val second = tools?.takeIf { it.chosen || look.subLine != SkinSubLine.NONE }?.ui
+    val romanizedShown = second?.subLines?.any { !it.isNullOrBlank() } == true
+    val everyFrame = active && ((paint.timed && rows.wordTimed) || romanizedShown)
+    val position = rememberLyricsPosition(progressState, everyFrame = everyFrame, speed)
     val now: () -> Long = remember(position) { { position.longValue + offset } }
     // Only this reads the playhead, so a line recomposes when it starts or ends and never in between.
     val current = remember(rows, now) { derivedStateOf { rows.at(now()) } }
@@ -259,7 +269,6 @@ internal fun SkinLyricsView(
             if (line >= 0 && !browse) list.centre(line, look.ease())
         }
     }
-    val second = tools?.takeIf { it.chosen || look.subLine != SkinSubLine.NONE }?.ui
     val sounds = LocalSkinSounds.current
     val onSeek: ((Long) -> Unit)? = if (!rows.synced || !look.seek) null else {
         { timeMs ->
@@ -283,10 +292,17 @@ internal fun SkinLyricsView(
                 } else PaddingValues(vertical = edge),
             ) {
                 itemsIndexed(rows.rows) { index, row ->
+                    val sourceLine = sourceLines.getOrNull(row.subLineIndex)
+                    val romanized = second?.subLines?.getOrNull(row.subLineIndex)
+                    val translated = second?.secondarySubLines?.getOrNull(row.subLineIndex)
+                    val romanizedUnits = remember(row, romanized, sourceLine) {
+                        romanizedUnitsFor(row, romanized, sourceLine)
+                    }
                     LyricRow(
                         row, index, rows.synced, look, style, ink, paint,
-                        romanized = second?.subLines?.getOrNull(row.subLineIndex),
-                        translated = second?.secondarySubLines?.getOrNull(row.subLineIndex),
+                        romanized = romanized,
+                        translated = translated,
+                        romanizedUnits = romanizedUnits,
                         scale, current, browsing, now, onSeek,
                     )
                 }
@@ -325,6 +341,7 @@ private fun LyricRow(
     paint: SungPaint,
     romanized: String?,
     translated: String?,
+    romanizedUnits: List<LyricSyllable>,
     textScale: Float,
     current: State<Int>,
     browsing: State<Boolean>,
@@ -384,17 +401,39 @@ private fun LyricRow(
                     SungText(vocal, small, lineColor(backingSwept), paint, lit, backingSwept, now)
                 }
             }
-            for (subLine in listOf(romanized, translated)) {
-                if (!subLine.isNullOrBlank()) BasicText(
-                    subLine,
-                    Modifier.fillMaxWidth().padding(top = 4.dp),
-                    style.copy(
-                        fontSize = (look.subLineSize * textScale).sp,
-                        lineHeight = (look.subLineSize * textScale * 1.3f).sp,
-                        fontWeight = FontWeight.Normal,
-                        color = look.subLineColor?.toColor() ?: ink.copy(alpha = ink.alpha * 0.75f),
-                    ),
-                )
+            val subStyle = style.copy(
+                fontSize = (look.subLineSize * textScale).sp,
+                lineHeight = (look.subLineSize * textScale * 1.3f).sp,
+                fontWeight = FontWeight.Normal,
+                color = look.subLineColor?.toColor() ?: ink.copy(alpha = ink.alpha * 0.75f),
+            )
+            if (!romanized.isNullOrBlank()) {
+                val sweep = remember(romanized, romanizedUnits, row.endMs, row.endKnown) {
+                    if (romanizedUnits.isEmpty()) null else LyricWordSweep(
+                        romanized,
+                        romanizedUnits,
+                        row.endMs.takeIf { row.endKnown },
+                    )
+                }
+                if (sweep != null && sweep.hasTiming) {
+                    val active = stage == 0
+                    LyricWordSweepText(
+                        text = romanized,
+                        sweep = sweep,
+                        style = subStyle,
+                        color = subStyle.color,
+                        inactiveAlpha = if (active) 0.55f else 1f,
+                        activeAlpha = 1f,
+                        activation = { if (active) 1f else 0f },
+                        currentPositionMs = now,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    )
+                } else {
+                    BasicText(romanized, Modifier.fillMaxWidth().padding(top = 4.dp), subStyle)
+                }
+            }
+            if (!translated.isNullOrBlank()) {
+                BasicText(translated, Modifier.fillMaxWidth().padding(top = 4.dp), subStyle)
             }
         }
     }
@@ -533,7 +572,7 @@ private fun DrawScope.drawSung(text: TextLayoutResult, sung: Color, brush: Brush
 
 /** The playhead for drawing: between player ticks too when [everyFrame], for a smooth sweep. */
 @Composable
-private fun rememberLyricsPosition(progressState: StateFlow<PlaybackProgressState>, everyFrame: Boolean, speed: Float): LongState {
+internal fun rememberLyricsPosition(progressState: StateFlow<PlaybackProgressState>, everyFrame: Boolean, speed: Float): LongState {
     val position = remember(progressState) { mutableLongStateOf(progressState.value.positionMs) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(progressState, lifecycle, everyFrame, speed) {
