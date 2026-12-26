@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.Person
@@ -137,6 +138,7 @@ internal fun SkinPage.perform(action: SkinAction) {
         SkinAction.BACK_30 -> seekBy(-30)
         SkinAction.FORWARD_30 -> seekBy(30)
         SkinAction.RESTART -> player.seekTo(0)
+        SkinAction.BEST_PART -> facts?.bestPart?.let(player::seekTo)
         SkinAction.VOLUME_UP -> changeVolume(0.1f)
         SkinAction.VOLUME_DOWN -> changeVolume(-0.1f)
         SkinAction.MUTE -> {
@@ -314,7 +316,7 @@ internal fun SkinActionHost(page: SkinPage) {
         // Done on the spot by [perform].
         SkinAction.PLAY, SkinAction.NEXT, SkinAction.PREVIOUS, SkinAction.SHUFFLE, SkinAction.REPEAT, SkinAction.LIKE,
         SkinAction.LYRICS, SkinAction.QUEUE, SkinAction.COLLAPSE, SkinAction.BACK_10, SkinAction.FORWARD_10,
-        SkinAction.BACK_30, SkinAction.FORWARD_30, SkinAction.RESTART, SkinAction.VOLUME_UP, SkinAction.VOLUME_DOWN,
+        SkinAction.BACK_30, SkinAction.FORWARD_30, SkinAction.RESTART, SkinAction.BEST_PART, SkinAction.VOLUME_UP, SkinAction.VOLUME_DOWN,
         SkinAction.MUTE, SkinAction.ROTATE, SkinAction.CLOSE, SkinAction.FULLSCREEN,
         SkinAction.TRANSLATE, SkinAction.ROMANIZE, SkinAction.LYRICS_SHARE, SkinAction.LYRICS_OPTIONS,
         -> Unit
@@ -366,6 +368,7 @@ internal fun actionLabel(action: SkinAction, page: SkinPage): String = stringRes
         SkinAction.BACK_30 -> R.string.skin_act_back_30
         SkinAction.FORWARD_30 -> R.string.skin_act_forward_30
         SkinAction.RESTART -> R.string.skin_act_restart
+        SkinAction.BEST_PART -> R.string.player_best_part
         SkinAction.VOLUME_UP -> R.string.skin_act_volume_up
         SkinAction.VOLUME_DOWN -> R.string.skin_act_volume_down
         SkinAction.MUTE -> if (page.isOn(action)) R.string.skin_act_unmute else R.string.skin_act_mute
@@ -421,6 +424,7 @@ internal fun SkinPage.icon(action: SkinAction): ImageVector = when (action) {
     SkinAction.BACK_30 -> Icons.Rounded.Replay30
     SkinAction.FORWARD_30 -> Icons.Rounded.Forward30
     SkinAction.RESTART -> Icons.Rounded.RestartAlt
+    SkinAction.BEST_PART -> Icons.Rounded.MusicNote
     SkinAction.VOLUME_UP -> Icons.AutoMirrored.Rounded.VolumeUp
     SkinAction.VOLUME_DOWN -> Icons.AutoMirrored.Rounded.VolumeDown
     SkinAction.MUTE -> if (isOn(action)) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp

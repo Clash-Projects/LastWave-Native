@@ -43,16 +43,14 @@ import kotlinx.coroutines.flow.map
 /** The button leaves this long before the best part plays by itself. */
 private const val LEAVES_BEFORE_MS = 3_000L
 
-/** Offers a jump to the best part of a song until playback gets there. */
+/** Where the best part of [track] starts while playback is still ahead of it, else null. */
 @Composable
-internal fun BestPartButton(
+internal fun rememberBestPartAhead(
     track: PlayableTrack,
     lyricsState: LyricsUiState,
     progressState: StateFlow<PlaybackProgressState>,
     lyricsOffsetMs: Long,
-    onSeek: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+): Long? {
     // Only the values that matter: the position itself changes 16 times a second.
     val durationMs by remember(progressState) {
         progressState.map { it.durationMs }.distinctUntilChanged()
@@ -69,8 +67,22 @@ internal fun BestPartButton(
     val ahead by remember(progressState, bestPart) {
         progressState.map { bestPart != null && it.positionMs < bestPart - LEAVES_BEFORE_MS }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(false)
+    return bestPart.takeIf { ahead }
+}
+
+/** Offers a jump to the best part of a song until playback gets there. */
+@Composable
+internal fun BestPartButton(
+    track: PlayableTrack,
+    lyricsState: LyricsUiState,
+    progressState: StateFlow<PlaybackProgressState>,
+    lyricsOffsetMs: Long,
+    onSeek: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bestPart = rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs)
     AnimatedVisibility(
-        visible = ahead && bestPart != null,
+        visible = bestPart != null,
         modifier = modifier,
         enter = fadeIn(ExpressiveMotion.effectsDefault()),
         exit = fadeOut(ExpressiveMotion.effectsDefault()),

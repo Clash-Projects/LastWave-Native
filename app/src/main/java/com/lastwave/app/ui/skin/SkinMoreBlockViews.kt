@@ -93,6 +93,7 @@ import com.lastwave.app.ui.navigation.AppRouteNavBridge
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.LocalPlayerViewModel
 import com.lastwave.app.ui.player.LyricsUiState
+import com.lastwave.app.ui.player.rememberBestPartAhead
 import com.lastwave.app.ui.player.ModernLyricsPanel
 import com.lastwave.app.ui.player.QueuePanel
 import com.lastwave.app.ui.player.VolumeSlider
@@ -125,20 +126,19 @@ internal fun skinDeps(context: Context) =
     EntryPointAccessors.fromApplication(context.applicationContext, SkinBlockDependencies::class.java)
 
 /** States the page needs over time; null fields are states no element asks for. */
-internal class SkinFacts(val singing: State<Boolean>?, val genre: String?)
+internal class SkinFacts(val singing: State<Boolean>?, val genre: String?, val bestPart: Long?)
 
-/** Null unless an element's `when` or `states` name `singing` or `genres`, so other skins pay nothing. */
+/** `singing` and `genres` are only worked out when an element's `when` or `states` name them. */
 @Composable
 internal fun rememberSkinFacts(
     spec: SkinPlayer,
     track: PlayableTrack,
     lyrics: SkinLyricsSource?,
     progressState: StateFlow<PlaybackProgressState>,
-): SkinFacts? {
+): SkinFacts {
     val used = remember(spec) {
         spec.allElements.flatMap { e -> e.conditions + e.motion?.states.orEmpty().map { it.condition } }.map { it.name }.toSet()
     }
-    if ("singing" !in used && "genres" !in used) return null
     val context = LocalContext.current
     // The app's own cache only: a genre some other screen already looked up.
     val genre = if ("genres" in used) remember(context) { skinDeps(context) }.genreResolver().peekCached(track.title, track.artist) else null
@@ -148,7 +148,8 @@ internal fun rememberSkinFacts(
         val offset by rememberUpdatedState(lyrics?.offsetMs ?: 0L)
         remember(lines, progress) { derivedStateOf { isSinging(progress.value.positionMs + offset, lines) } }
     } else null
-    return SkinFacts(singing, genre)
+    val bestPart = rememberBestPartAhead(track, lyrics?.state ?: LyricsUiState.Idle, progressState, lyrics?.offsetMs ?: 0L)
+    return SkinFacts(singing, genre, bestPart)
 }
 
 /** The song [n] places ahead: 1 is the next one. Under shuffle it asks the player. */
