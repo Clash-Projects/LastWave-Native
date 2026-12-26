@@ -2,6 +2,7 @@ package com.lastwave.app.ui.player.lyricsshare
 
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.lyrics.isRtlText
+import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.player.LyricsUiState
 
 /**
@@ -12,6 +13,10 @@ data class TrackInfo(
     val artist: String,
     val artworkUrl: String? = null,
     val resolvedArtworkUrl: String? = null,
+    /** The song itself, for clips with its sound and canvas. */
+    val track: PlayableTrack? = null,
+    /** The user's lyrics timing: the lyrics' clock is the song's plus this. */
+    val lyricsOffsetMs: Long = 0,
 )
 
 /**
@@ -21,7 +26,13 @@ data class ShareLine(
     val text: String,
     val isRtl: Boolean = isRtlText(text),
     val originalIndex: Int = -1,
-)
+    /** When it is sung, on the lyrics' own clock; -1 for lyrics without times. */
+    val startMs: Long = -1,
+    val endMs: Long = -1,
+    val words: List<ShareWord> = emptyList(),
+) {
+    val isTimed: Boolean get() = startMs >= 0 && endMs > startMs
+}
 
 /**
  * Point-in-time immutable snapshot of lyrics and track info for the share sheet.
@@ -35,7 +46,7 @@ data class LyricsSnapshot(
 
 /**
  * Creates an immutable snapshot from current [LyricsUiState.Success] lines.
- * Filters out blank lines and maps raw text only (never offset-shifted timestamps).
+ * Filters out blank lines; times stay as the lyrics have them (never offset-shifted).
  * Supports both line-synced / word-synced and plain unsynced lyrics.
  */
 fun buildLyricsSnapshot(
@@ -54,6 +65,9 @@ fun buildLyricsSnapshot(
                     text = trimmed,
                     isRtl = line.isRtl || isRtlText(trimmed),
                     originalIndex = index,
+                    startMs = line.timeMs,
+                    endMs = lineEndMs(success.lines, index),
+                    words = shareWords(trimmed, line.syllables),
                 )
             } else null
         }

@@ -152,7 +152,7 @@ private fun SkinLyricsDialogs(tools: SkinLyricsTools, lyrics: SkinLyricsSource, 
                 val line = if (success?.isSynced == true) {
                     activeLineIndex(success.lines, progressState.value.positionMs + lyrics.offsetMs)
                 } else -1
-                buildLyricsSnapshot(lyrics.state, TrackInfo(track.title, track.artist, track.artworkUrl), line)
+                buildLyricsSnapshot(lyrics.state, TrackInfo(track.title, track.artist, track.artworkUrl, track = track, lyricsOffsetMs = lyrics.offsetMs), line)
             }
             if (snapshot != null) ShareLyricsDialog(snapshot, onDismiss = close) else LaunchedEffect(Unit) { close() }
         }

@@ -717,6 +717,8 @@ fun ModernLyricsPanel(
                 artist = currentTrack.artist,
                 artworkUrl = currentTrack.artworkUrl,
                 resolvedArtworkUrl = resolvedArtworkUrl,
+                track = currentTrack,
+                lyricsOffsetMs = lyricsOffsetMs,
             )
             val lines = (lyricsState as? LyricsUiState.Success)?.lines.orEmpty()
             val activeIndex = when {
