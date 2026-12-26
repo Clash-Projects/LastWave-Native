@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -314,6 +316,50 @@ internal fun CollapsedNavPillHitTarget(
             ),
     )
 }
+
+private fun navBarFade(progress: Float) = (progress / 0.5f).coerceIn(0f, 1f)
+
+/**
+ * For a skin's own bar; LastWave's bars collapse themselves.
+ * The full bar shrinks towards its start edge and fades out over the first half.
+ * Once invisible it is left unplaced, so the compact player row under it takes the touches.
+ */
+internal fun Modifier.collapsingNavBar(progress: () -> Float): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        val pivotX = if (layoutDirection == LayoutDirection.Ltr) 0f else 1f
+        layout(placeable.width, placeable.height) {
+            if (navBarFade(progress()) < 1f) {
+                placeable.placeWithLayer(0, 0) {
+                    val t = navBarFade(progress())
+                    alpha = 1f - t
+                    scaleX = lerp(1f, 0.7f, t)
+                    scaleY = scaleX
+                    transformOrigin = TransformOrigin(pivotX, 1f)
+                }
+            }
+        }
+    }
+
+/** Positions and sizes the compact nav pill; it grows in as the bar fades and is unplaced while expanded. */
+@Composable
+internal fun Modifier.collapsedNavPill(progress: () -> Float): Modifier = this
+    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+    .padding(start = CompactRowStartMargin, bottom = CompactRowBottomMargin)
+    .layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) {
+            if (progress() > 0f) {
+                placeable.placeWithLayer(0, 0) {
+                    val t = ((progress() - 0.3f) / 0.5f).coerceIn(0f, 1f)
+                    alpha = t
+                    scaleX = lerp(0.6f, 1f, t)
+                    scaleY = scaleX
+                }
+            }
+        }
+    }
+    .size(CompactPillSize)
 
 /**
  * Moves the mini player into the collapsed nav row, beside the pill. [lift] is its expanded

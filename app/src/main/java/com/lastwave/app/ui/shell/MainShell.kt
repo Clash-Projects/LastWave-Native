@@ -150,6 +150,8 @@ import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.feed.FeedScreen
 import com.lastwave.app.ui.home.HomeScreen
 import com.lastwave.app.ui.player.CollapsedNavPillHitTarget
+import com.lastwave.app.ui.player.collapsedNavPill
+import com.lastwave.app.ui.player.collapsingNavBar
 import com.lastwave.app.ui.player.LocalChromeCollapse
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.ui.playlist.PlaylistScreen
@@ -604,12 +606,12 @@ fun MainShell(
                         if (skin != null && skinNav != null) {
                             SkinNavBar(
                                 skin, skinNav, tabs, currentSelectedIndex, currentOnLiquidSelect, currentOnScrubSelect,
-                                navigationBackdrop, barModifier,
+                                navigationBackdrop, barModifier.collapsingNavBar(collapseProgress),
                                 onStandalone = { page -> currentOpenPage(page) },
                             )
                             // A merged mini player brings the tabs back itself.
                             if (!skinNav.mergeMini || com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance.current == 0.dp) {
-                                SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, pillModifier)
+                                SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress))
                             }
                         } else if (useKyantLiquidTabs && navigationBackdrop != null) {
                             LiquidBottomTabsBar(
@@ -646,12 +648,15 @@ fun MainShell(
                                 collapseProgress = collapseProgress,
                             )
                         }
-                        CollapsedNavPillHitTarget(
-                            progress = collapseProgress,
-                            contentDescription = stringResource(tabs[currentSelectedIndex].labelRes),
-                            onClick = expand,
-                            modifier = Modifier.align(Alignment.BottomStart),
-                        )
+                        // A skin's pill takes its own taps, and its merged bar has no pill to tap.
+                        if (skinNav == null) {
+                            CollapsedNavPillHitTarget(
+                                progress = collapseProgress,
+                                contentDescription = stringResource(tabs[currentSelectedIndex].labelRes),
+                                onClick = expand,
+                                modifier = Modifier.align(Alignment.BottomStart),
+                            )
+                        }
                     }
                 }
             } else {

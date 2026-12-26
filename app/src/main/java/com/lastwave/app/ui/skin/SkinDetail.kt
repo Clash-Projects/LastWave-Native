@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.skin.SkinDetailLayout
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.swipeToQueue
@@ -82,12 +83,13 @@ internal fun SkinDetailTrackRow(
     onLongClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     queueTrack: (() -> PlayableTrack)? = null,
+    isExplicit: Boolean = false,
     leading: @Composable () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val layout = skinDetailLayout()
     if (layout == SkinDetailLayout.DEFAULT) {
-        ExpressiveGroupTrackRow(title, subtitle, position, onClick, modifier, isPlaying, onLongClick, contentPadding, queueTrack, leading, trailing)
+        ExpressiveGroupTrackRow(title, subtitle, position, onClick, modifier, isPlaying, onLongClick, contentPadding, queueTrack, isExplicit, leading, trailing)
         return
     }
     val colors = MaterialTheme.colorScheme
@@ -102,20 +104,19 @@ internal fun SkinDetailTrackRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (layout == SkinDetailLayout.TERMINAL) {
-            Text(
+            Box(Modifier.weight(1f)) { ExplicitTitle(isExplicit) { Text(
                 (if (isPlaying) "> " else "  ") + title + subtitle.takeIf { it.isNotBlank() }?.let { "  $it" }.orEmpty(),
                 color = ink,
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
+            ) } }
         } else {
             // A leading picture sized for LastWave's row is held to the dense one.
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(6.dp)), Alignment.Center) { leading() }
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(title, color = ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                ExplicitTitle(isExplicit) { Text(title, color = ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 Text(subtitle, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
