@@ -494,7 +494,11 @@ fun LocalMusicHub(
                 ),
         )
 
-        val bottomInset = if (searchVisible && WindowInsets.isImeVisible) 0.dp else FloatingNavDefaults.contentBottomPadding()
+        val bottomInset = if (searchVisible && WindowInsets.isImeVisible) {
+            FloatingNavDefaults.contentBottomPaddingAboveIme()
+        } else {
+            FloatingNavDefaults.contentBottomPadding()
+        }
         val bottomClearance = bottomInset + when {
             selectionActive || isSearchActive -> 84.dp
             showSearchButton -> 64.dp
