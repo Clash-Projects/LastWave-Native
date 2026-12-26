@@ -121,6 +121,9 @@ fun computeDefaultSelection(totalLines: Int, activeIndex: Int): IntRange {
     }
 }
 
+/** As many lines as a still card holds and stays readable. */
+internal const val MAX_CARD_LINES = 5
+
 /**
  * Implements contiguous selection rules for 1 to 5 lines:
  * - Tapping a line adjacent to the range extends it (clamped at [maxLines]).
@@ -133,7 +136,7 @@ fun updateContiguousSelection(
     currentRange: IntRange,
     tappedIndex: Int,
     totalLines: Int,
-    maxLines: Int = 5,
+    maxLines: Int = MAX_CARD_LINES,
     onCapReached: () -> Unit = {},
 ): IntRange {
     if (tappedIndex !in 0 until totalLines) return currentRange
