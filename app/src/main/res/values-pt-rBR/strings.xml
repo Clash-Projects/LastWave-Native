@@ -191,6 +191,7 @@
     <string name="settings_studio_clarity">Clareza Master de estúdio</string>
     <string name="settings_studio_clarity_on">Som aberto cristalino • detalhes arejados • separação profunda e limpa</string>
     <string name="settings_studio_clarity_off">Saída original sem processamento</string>
+    <string name="settings_spatialisation">Spatialisation</string>
     <string name="settings_canvas_enabled">Tela de álbum animado</string>
     <string name="settings_canvas_enabled_sub">Transmita loops de arte em movimento do Apple Music e comunidade</string>
     <string name="settings_canvas_full_bleed">Arte em tela cheia</string>
