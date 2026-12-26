@@ -93,6 +93,7 @@ class PlaybackResumePositionTest {
             ytMusicAuthManager = mockk(relaxed = true),
             loudnessPrefs = mockk(relaxed = true),
             previewQueueRepository = Lazy { mockk(relaxed = true) },
+            soundModules = mockk(relaxed = true) { every { active } returns MutableStateFlow(null) },
         )
     }
 
