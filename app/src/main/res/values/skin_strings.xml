@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="skin_title">Skins</string>
-    <string name="skin_settings_section">Themes</string>
-    <string name="skin_settings_sub">Restyle the app, the player or the lyrics, and keep skins up to date</string>
+    <string name="marketplace_title">Marketplace</string>
+    <string name="marketplace_sub">Themes and sound modules for LastWave</string>
+    <string name="skin_title">Themes</string>
     <string name="skin_default">LastWave</string>
     <string name="skin_default_sub">The built-in look</string>
-    <string name="skin_import">Import skin</string>
-    <string name="skin_empty">No skins yet. Get one from the online list below, or tap + to import one.</string>
+    <string name="skin_import">Import theme</string>
+    <string name="skin_empty">No themes yet. Get one from the online list below, or tap + to import one.</string>
     <string name="skin_installed">%1$s is on</string>
-    <string name="skin_import_failed">This file is not a LastWave skin</string>
-    <string name="skin_import_failed_reason">Could not import skin: %1$s</string>
-    <string name="skin_turned_off_after_crashes">The last skin was turned off because the app kept closing with it on</string>
+    <string name="skin_import_failed">This file is not a LastWave theme</string>
+    <string name="skin_import_failed_reason">Could not import theme: %1$s</string>
+    <string name="skin_turned_off_after_crashes">The last theme was turned off because the app kept closing with it on</string>
     <string name="skin_delete">Delete</string>
     <string name="skin_delete_title">Delete %1$s?</string>
     <string name="skin_cd_collapse">Close player</string>
@@ -25,12 +25,12 @@
     <string name="skin_term_loading">loading lyrics…</string>
     <string name="skin_term_none">no lyrics for this song</string>
     <string name="skin_term_instrumental">instrumental, no words</string>
-    <string name="skin_new">New skin</string>
-    <string name="skin_edit">Edit skin</string>
+    <string name="skin_new">New theme</string>
+    <string name="skin_edit">Edit theme</string>
     <string name="skin_name">Name</string>
-    <string name="skin_saved">Skin saved</string>
+    <string name="skin_saved">Theme saved</string>
     <string name="skin_save_failed">Could not save this change</string>
-    <string name="skin_export">Export skin</string>
+    <string name="skin_export">Export theme</string>
     <string name="skin_ed_colors">Colours</string>
     <string name="skin_ed_dark">Dark</string>
     <string name="skin_ed_light">Light</string>

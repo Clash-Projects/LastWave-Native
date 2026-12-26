@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="sound_title">Sound modules</string>
-    <string name="sound_settings_section">Sound</string>
-    <string name="sound_settings_sub">8D, 3D, lo-fi and more, or add your own</string>
     <string name="sound_off">Off</string>
     <string name="sound_off_sub">The music as it is, with your own settings</string>
     <string name="sound_import">Add a sound module</string>

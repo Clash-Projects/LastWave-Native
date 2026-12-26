@@ -14,9 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -27,7 +25,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,6 +49,7 @@ import com.lastwave.app.ui.skin.AddPluginButton
 import com.lastwave.app.ui.skin.GalleryButton
 import com.lastwave.app.ui.skin.GalleryRow
 import com.lastwave.app.ui.skin.GithubDialogs
+import com.lastwave.app.ui.skin.MarketplaceTopBar
 import com.lastwave.app.ui.skin.OnlineList
 import com.lastwave.app.ui.skin.OnlineWords
 import com.lastwave.app.ui.skin.PluginLogo
@@ -64,9 +62,8 @@ import com.lastwave.app.ui.skin.onlineHeader
 import com.lastwave.app.ui.skin.onlinePicture
 
 /** Settings > Sound modules: pick the one that is on, add or delete one. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SoundModulesScreen(onBack: () -> Unit, viewModel: SoundModulesViewModel = hiltViewModel()) {
+fun SoundModulesScreen(onBack: () -> Unit, tabs: @Composable () -> Unit, viewModel: SoundModulesViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val installed by viewModel.installed.collectAsStateWithLifecycle()
     val active by viewModel.active.collectAsStateWithLifecycle()
@@ -154,20 +151,14 @@ fun SoundModulesScreen(onBack: () -> Unit, viewModel: SoundModulesViewModel = hi
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.sound_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null) }
-                },
-                actions = {
-                    AddPluginButton(
-                        stringResource(R.string.sound_import),
-                        busy = busy == "",
-                        onFile = { picker.launch(arrayOf("application/zip", "*/*")) },
-                        onLink = { linking = true },
-                    )
-                },
-            )
+            MarketplaceTopBar(onBack, tabs) {
+                AddPluginButton(
+                    stringResource(R.string.sound_import),
+                    busy = busy == "",
+                    onFile = { picker.launch(arrayOf("application/zip", "*/*")) },
+                    onLink = { linking = true },
+                )
+            }
         },
         snackbarHost = { MiniPlayerAwareSnackbarHost(snackbar) },
     ) { padding ->

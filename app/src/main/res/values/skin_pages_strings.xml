@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="skin_page_show_original">Show LastWave\'s page</string>
-    <string name="skin_page_show_skin">Show the skin\'s page</string>
+    <string name="skin_page_show_skin">Show the theme\'s page</string>
     <string name="skin_page_empty">Nothing here yet</string>
     <string name="skin_page_play">Play</string>
     <string name="skin_page_song_menu">Song options</string>
@@ -22,9 +22,9 @@
     <string name="skin_page_link_liked">Liked songs</string>
     <string name="skin_page_link_local">Local songs</string>
     <string name="skin_page_link_settings">Settings</string>
-    <string name="skin_page_link_skins">Skins</string>
+    <string name="skin_page_link_skins">Themes</string>
     <string name="skin_page_link_player">Now playing</string>
     <string name="skin_intro_skip">Skip intro</string>
     <string name="skin_page_settings_hint">Search settings</string>
-    <string name="skin_page_settings_section">From your skin</string>
+    <string name="skin_page_settings_section">From your theme</string>
 </resources>

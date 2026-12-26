@@ -504,8 +504,7 @@ private fun KeptSettings(
                             onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                             onOpenStorage = { navController.navigate(Screen.Storage.route) },
                             onOpenModules = { navController.navigate(Screen.ProviderModules.route) },
-                            onOpenSkins = { navController.navigate(Screen.Skins.route) },
-                            onOpenSoundModules = { navController.navigate(Screen.SoundModules.route) },
+                            onOpenMarketplace = { navController.navigate(Screen.Marketplace.route) },
                             onOpenHomeSections = { navController.navigate(Screen.HomeSections.route) },
                             onOpenExcludedSongs = { navController.navigate(Screen.ExcludedSongs.route) },
                             onOpenYouTubeImport = { navController.navigate(Screen.YouTubeImport.route) },
@@ -779,18 +778,12 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.Skins.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.skin.SkinsScreen(
+        composable(Screen.Marketplace.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+                com.lastwave.app.ui.skin.MarketplaceScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onEdit = { id -> navController.navigate(Screen.SkinEditor.createRoute(id)) },
+                    onEditTheme = { id -> navController.navigate(Screen.SkinEditor.createRoute(id)) },
                 )
-            }
-        }
-
-        composable(Screen.SoundModules.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.sound.SoundModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

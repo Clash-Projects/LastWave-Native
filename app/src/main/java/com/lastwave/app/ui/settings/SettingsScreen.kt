@@ -192,7 +192,7 @@ import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Tune
@@ -491,8 +491,7 @@ fun SettingsScreen(
     onOpenDownloads: () -> Unit = {},
     onOpenStorage: () -> Unit = {},
     onOpenModules: () -> Unit = {},
-    onOpenSkins: () -> Unit = {},
-    onOpenSoundModules: () -> Unit = {},
+    onOpenMarketplace: () -> Unit = {},
     onOpenHomeSections: () -> Unit = {},
     onOpenExcludedSongs: () -> Unit = {},
     onOpenYouTubeImport: () -> Unit = {},
@@ -892,35 +891,17 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.skin_settings_section))
+                                SectionLabel(stringResource(R.string.marketplace_title))
                                 SettingsGroup(rowCount = 1) { _, position ->
                                     SettingsActionCard(
-                                        icon = Icons.Rounded.Style,
+                                        icon = Icons.Rounded.Storefront,
                                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        title = stringResource(R.string.skin_title),
-                                        subtitle = stringResource(R.string.skin_settings_sub),
-                                        onClick = onOpenSkins,
+                                        title = stringResource(R.string.marketplace_title),
+                                        subtitle = stringResource(R.string.marketplace_sub),
+                                        onClick = onOpenMarketplace,
                                         position = position,
-                                        isHighlighted = highlightedSettingId == "themes.skins",
-                                    )
-                                }
-                            }
-                        }
-
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.sound_settings_section))
-                                SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
-                                        icon = Icons.Rounded.GraphicEq,
-                                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        title = stringResource(R.string.sound_title),
-                                        subtitle = stringResource(R.string.sound_settings_sub),
-                                        onClick = onOpenSoundModules,
-                                        position = position,
-                                        isHighlighted = highlightedSettingId == "sound.modules",
+                                        isHighlighted = highlightedSettingId == "themes.skins" || highlightedSettingId == "sound.modules",
                                     )
                                 }
                             }

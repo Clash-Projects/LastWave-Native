@@ -20,13 +20,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -39,7 +37,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,11 +63,11 @@ import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 
 /** Settings → Skins: import a skin zip, pick which one is on, remove one. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SkinsScreen(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
+    tabs: @Composable () -> Unit,
     viewModel: SkinsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -155,25 +152,17 @@ fun SkinsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.skin_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { newName = "" }) {
-                        Icon(Icons.Rounded.Brush, contentDescription = stringResource(R.string.skin_new))
-                    }
-                    AddPluginButton(
-                        stringResource(R.string.skin_import),
-                        busy = busy || gallery.busy,
-                        onFile = { picker.launch(arrayOf("application/zip", "*/*")) },
-                        onLink = { linking = true },
-                    )
-                },
-            )
+            MarketplaceTopBar(onBack, tabs) {
+                IconButton(onClick = { newName = "" }) {
+                    Icon(Icons.Rounded.Brush, contentDescription = stringResource(R.string.skin_new))
+                }
+                AddPluginButton(
+                    stringResource(R.string.skin_import),
+                    busy = busy || gallery.busy,
+                    onFile = { picker.launch(arrayOf("application/zip", "*/*")) },
+                    onLink = { linking = true },
+                )
+            }
         },
         snackbarHost = { MiniPlayerAwareSnackbarHost(snackbar) },
     ) { padding ->

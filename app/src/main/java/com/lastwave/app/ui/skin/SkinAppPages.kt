@@ -166,7 +166,7 @@ internal class SkinPageScope(
             SkinRoute.LIKED -> data.openBuiltInPlaylist(local = false, navigate)
             SkinRoute.LOCAL -> data.openBuiltInPlaylist(local = true, navigate)
             SkinRoute.SETTINGS -> navigate(Screen.Settings.route)
-            SkinRoute.SKINS -> navigate(Screen.Skins.route)
+            SkinRoute.SKINS -> navigate(Screen.Marketplace.route)
             SkinRoute.PLAYER -> WaveWidgetNavigation.requestOpen()
             SkinRoute.PAGE -> go.page?.let { navigate(Screen.SkinPage.createRoute(it)) }
             SkinRoute.PLAY -> playSubject(shuffled = false)
