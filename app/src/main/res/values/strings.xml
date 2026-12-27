@@ -561,6 +561,7 @@
     <string name="local_sort_added">Added order</string>
     <string name="local_sort_format">Format</string>
     <string name="local_search_hint">Search songs, albums, artists, folders…</string>
+    <string name="local_search_close_cd">Close search</string>
     <string name="local_view_grid_cd">Grid view</string>
     <string name="local_view_list_cd">List view</string>
     <string name="local_autoscan_title">Scan device audio automatically</string>

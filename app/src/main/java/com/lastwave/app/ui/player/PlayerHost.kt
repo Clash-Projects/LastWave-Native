@@ -365,6 +365,9 @@ val LocalBottomNavSlot = androidx.compose.runtime.staticCompositionLocalOf<andro
     error("LocalBottomNavSlot not provided")
 }
 
+/** Lets a screen hide the mini player and bottom dock while it owns the bottom edge (e.g. keyboard search). */
+val LocalBottomChromeHidden = staticCompositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }
+
 /** App-wide collapsed + maximized player layered over every navigation route. */
 @Composable
 fun PlayerHost(
@@ -487,7 +490,9 @@ fun PlayerHost(
     }
     // A skin that draws the mini player needs the bar it is drawn on.
     val buttonPlayer = settings.buttonNowPlayingEnabled && com.lastwave.app.ui.skin.LocalSkin.current?.mini == null
-    val miniPlayerInUse = state.current != null && !buttonPlayer && !hideMiniPlayer
+    // A screen can ask the chrome to step aside while it owns the bottom edge (e.g. keyboard search).
+    val bottomChromeHidden = remember { mutableStateOf(false) }
+    val miniPlayerInUse = state.current != null && !buttonPlayer && !hideMiniPlayer && !bottomChromeHidden.value
     val miniPlayerVisible = miniPlayerInUse && !expanded
 
     // Sibling pattern: ONE backdrop capturing feed content,
@@ -576,7 +581,7 @@ fun PlayerHost(
         }
     }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
-    val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
+    val showBottomNav by remember { derivedStateOf { (state.current == null || playerExpansion.value < 0.625f) && !bottomChromeHidden.value } }
     // Mini player rides above the growing card for the first half of the morph.
     val miniOnTop by remember { derivedStateOf { playerExpansion.value > 0f && playerExpansion.value < 0.5f } }
 
@@ -631,6 +636,7 @@ fun PlayerHost(
             0.dp
         },
         LocalBottomNavSlot provides bottomNavSlot,
+        LocalBottomChromeHidden provides bottomChromeHidden,
         LocalChromeCollapse provides chromeCollapse,
         LocalLiquidGlassBackdrop provides (if (miniGlass) miniBackdrop else null),
     ) {

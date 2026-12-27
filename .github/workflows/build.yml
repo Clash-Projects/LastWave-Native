@@ -141,6 +141,7 @@ jobs:
           --tests 'com.lastwave.app.ui.search.*'
           --tests 'com.lastwave.app.ui.theme.*'
           --tests 'com.lastwave.app.data.local.*'
+          --tests 'com.lastwave.app.data.localmusic.LocalMusicSearchTest'
           --tests 'com.lastwave.app.data.queue.*'
           --tests 'com.lastwave.app.ui.stats.*'
           --tests 'com.lastwave.app.data.generate.*'
