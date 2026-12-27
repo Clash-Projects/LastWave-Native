@@ -234,10 +234,14 @@ data class MusicPlayerState(
     val qualitySwitch: QualitySwitch? = null,
     val appVolume: Float = 1f,
     val isCasting: Boolean = false,
+    /** LastWave Desktop is playing and owns the queue; [isCasting] is set too. The desktop does the scrobbling. */
+    val isDesktopSync: Boolean = false,
 )
 
 
-class QualitySwitch(val upgrade: Boolean, val title: String)
+class QualitySwitch(val upgrade: Boolean, val title: String) {
+    val words: String get() = (if (upgrade) "Upgrading to " else "Switching to ") + title
+}
 
 /**
  * Playback fields used by list rows and collapsed player chrome. Unlike
@@ -299,6 +303,7 @@ internal fun MusicPlayerState.withSubsystemStateFrom(live: MusicPlayerState): Mu
         isJamActive = live.isJamActive,
         appVolume = live.appVolume,
         isCasting = live.isCasting,
+        isDesktopSync = live.isDesktopSync,
         speed = live.speed,
         pitch = live.pitch,
     )

@@ -152,6 +152,13 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         if (isServiceDestroyed) return
         val track = state.current
         if (track == null) {
+            // A synced desktop is briefly empty while it restarts, and Android would not let this
+            // service return to the foreground from the background once the song is back.
+            if (state.isDesktopSync && isPlaybackForeground) {
+                promoteForPlayback(forceForeground = true)
+                notificationSignature = ""
+                return
+            }
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)

@@ -537,6 +537,9 @@ dependencies {
     // Segmented provider-module path: DASH chunk source + CDM decryption.
     // Pinned to the same 1.9.0 line as exoplayer/hls to match 16 KB FFmpeg.
     implementation("androidx.media3:media3-exoplayer-dash:1.9.0")
+    // Karaoke clips: puts the canvas, the drawn lyrics and the song's sound into one video.
+    implementation("androidx.media3:media3-transformer:1.9.0")
+    implementation("androidx.media3:media3-effect:1.9.0")
     // MediaBrowserServiceCompat/MediaSessionCompat bridge used by Android
     // Auto to browse the LastWave library and control the same player.
     implementation("androidx.media:media:1.7.0")

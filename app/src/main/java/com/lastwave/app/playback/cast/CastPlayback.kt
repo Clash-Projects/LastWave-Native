@@ -28,7 +28,7 @@ internal class CastPlayback(
     private val owner: MusicPlayer,
     private val scope: CoroutineScope,
     private val castContext: CastContext,
-) {
+) : RemotePlayback {
     private var session: CastSession? = null
     private var client: RemoteMediaClient? = null
     private var server: CastStreamServer? = null
@@ -89,7 +89,7 @@ internal class CastPlayback(
         load(snapshot, snapshot.isPlaying)
     }
 
-    fun load(snapshot: MusicPlayerState, autoplay: Boolean = true) {
+    override fun load(snapshot: MusicPlayerState, autoplay: Boolean) {
         val track = snapshot.current ?: return
         loadJob?.cancel()
         contentId = null
@@ -141,7 +141,7 @@ internal class CastPlayback(
         }
     }
 
-    fun play(reloadPositionMs: Long) {
+    override fun play(reloadPositionMs: Long) {
         requestedPlaying = true
         if (!loading) {
             if (contentId != null && client?.hasMediaSession() == true) client?.play()
@@ -149,16 +149,16 @@ internal class CastPlayback(
         }
     }
 
-    fun pause() {
+    override fun pause() {
         requestedPlaying = false
         client?.pause()
     }
 
-    fun setSpeed(speed: Float) {
+    override fun setSpeed(speed: Float) {
         client?.setPlaybackRate(speed.toDouble())
     }
 
-    fun seek(positionMs: Long) {
+    override fun seek(positionMs: Long) {
         if (loading) {
             load(owner.state.value.copy(positionMs = positionMs), requestedPlaying)
         } else {
@@ -166,14 +166,14 @@ internal class CastPlayback(
         }
     }
 
-    fun setVolume(volume: Float) {
+    override fun setVolume(volume: Float) {
         val s = session ?: return
         runCatching {
             s.setVolume(volume.toDouble().coerceIn(0.0, 1.0))
         }.onFailure { android.util.Log.w("CastPlayback", "Could not set Cast volume", it) }
     }
 
-    fun disconnect() = castContext.sessionManager.endCurrentSession(true)
+    override fun disconnect() = castContext.sessionManager.endCurrentSession(true)
 
     private fun updateState() {
         val remote = client ?: return

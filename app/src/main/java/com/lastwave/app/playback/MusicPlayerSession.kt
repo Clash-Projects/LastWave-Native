@@ -300,6 +300,8 @@ internal fun PlayableTrack.persistable(): PlayableTrack {
 
 internal fun MusicPlayer.persistPlaybackSession() {
         val snapshot = _state.value
+        // The desktop saves its own queue; the phone's saved session waits for sync to end.
+        if (snapshot.isDesktopSync) return
         val sourceQueue = snapshot.queue.ifEmpty {
             snapshot.current?.let(::listOf).orEmpty()
         }

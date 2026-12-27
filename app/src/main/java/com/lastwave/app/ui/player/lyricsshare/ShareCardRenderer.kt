@@ -334,9 +334,10 @@ object ShareCardRenderer {
         plan: LayoutPlan,
     ) {
         // 1. Background
-        if (spec.isCoverBackground && spec.coverBitmap != null && !spec.coverBitmap.isRecycled) {
-            // Full-bleed center-cropped cover art with ~50% dark scrim + gradient protection
-            drawCenterCropCover(canvas, spec.coverBitmap, width, height)
+        val background = spec.backgroundBitmap ?: spec.coverBitmap
+        if (spec.isCoverBackground && background != null && !background.isRecycled) {
+            // Full-bleed center-cropped cover art or photo with ~50% dark scrim + gradient protection
+            drawCenterCropCover(canvas, background, width, height)
             canvas.drawColor(0x80000000.toInt()) // ~50% black scrim
 
             val scrimGrad = Paint(Paint.ANTI_ALIAS_FLAG).apply {

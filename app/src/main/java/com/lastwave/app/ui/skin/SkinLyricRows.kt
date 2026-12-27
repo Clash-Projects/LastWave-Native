@@ -126,3 +126,20 @@ private fun rememberTranslatedLines(lyrics: SkinLyricsSource, track: PlayableTra
     }
     return ui.secondarySubLines
 }
+
+/** The characters of [start, end) without the spaces around them; null when there are none. */
+internal fun inkRange(text: String, start: Int, end: Int): Pair<Int, Int>? {
+    val first = (start until end).firstOrNull { !text[it].isWhitespace() } ?: return null
+    return first to (start until end).last { !text[it].isWhitespace() } + 1
+}
+
+/** How far a piece holding a word from [from] to [to] is sung when the word is at [progress]. */
+internal fun pieceProgress(from: Float, to: Float, progress: Float): Float =
+    if (to <= from) 0f else ((progress - from) / (to - from)).coerceIn(0f, 1f)
+
+/** How far to move something from [left] to [right] so that it stays within 0 to [width]. */
+internal fun shiftInside(left: Float, right: Float, width: Float): Float = when {
+    left < 0f -> -left
+    right > width -> maxOf(width - right, -left)
+    else -> 0f
+}

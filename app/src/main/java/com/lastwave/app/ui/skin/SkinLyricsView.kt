@@ -487,8 +487,7 @@ private class WordSweep(private val vocal: StagedVocal, private val timing: Lyri
     private var layout: TextLayoutResult? = null
     private var word = -1
     private var done = Path()
-    private var bounds = Rect.Zero
-    private var shape = Path()
+    private var pieces = emptyList<WordPiece>()
 
     fun draw(scope: DrawScope, text: TextLayoutResult, atMs: Long, sung: Color, brush: Brush?, strength: Float) {
         val index = timing.indexAt(atMs)
@@ -496,44 +495,57 @@ private class WordSweep(private val vocal: StagedVocal, private val timing: Lyri
         if (text !== layout || index != word) {
             layout = text
             word = index
-            val (start, end) = vocal.charRanges[index]
-            done = text.getPathForRange(0, start)
-            shape = text.getPathForRange(start, end)
-            bounds = shape.getBounds()
+            done = text.getPathForRange(0, vocal.charRanges[index].first)
+            pieces = text.wordPieces(vocal, index)
         }
-        val filled = bounds.width * timing.progress(index, atMs)
-        val left = if (vocal.isRtl) bounds.right - filled else bounds.left
+        val progress = timing.progress(index, atMs)
         with(scope) {
             clipPath(done) { drawSung(text, sung, brush, strength) }
-            clipPath(shape) {
-                clipRect(left, bounds.top, left + filled, bounds.bottom) { drawSung(text, sung, brush, strength) }
+            pieces.forEach { piece ->
+                piece.sungPart(progress, vocal.isRtl).let { clipRect(it.left, it.top, it.right, it.bottom) { drawSung(text, sung, brush, strength) } }
             }
         }
     }
+}
+
+/** The part of a word that stands on one row, which holds the word from [from] to [to] of its width. */
+private class WordPiece(val box: Rect, val from: Float, val to: Float) {
+    fun sungPart(progress: Float, rtl: Boolean): Rect {
+        val filled = box.width * pieceProgress(from, to, progress)
+        return if (rtl) box.copy(left = box.right - filled) else box.copy(right = box.left + filled)
+    }
+}
+
+/** Word [index] row by row: a long word, or a phrase timed as one, can wrap. */
+private fun TextLayoutResult.wordPieces(vocal: StagedVocal, index: Int): List<WordPiece> {
+    val (from, to) = vocal.charRanges[index]
+    // The space before a word that starts a row still stands on the row above.
+    val (start, end) = inkRange(vocal.text, from, to) ?: return emptyList()
+    val boxes = (getLineForOffset(start)..getLineForOffset(end - 1)).mapNotNull { row ->
+        val first = maxOf(start, getLineStart(row))
+        val last = minOf(end, getLineEnd(row))
+        if (first >= last) return@mapNotNull null
+        val glyphs = getPathForRange(first, last).getBounds()
+        Rect(glyphs.left, getLineTop(row), glyphs.right, getLineBottom(row)).takeIf { it.width > 0f }
+    }
+    val width = boxes.fold(0f) { sum, box -> sum + box.width }
+    var before = 0f
+    return boxes.map { box -> WordPiece(box, before / width, (before + box.width) / width).also { before += box.width } }
 }
 
 /** Each word of the sung line on its own, moved and coloured by the skin's word animation; blur is left out. */
 private class WordMotion(private val vocal: StagedVocal, private val timing: LyricsWordTiming, private val word: SkinLyricWord) {
     private val pose = SkinPose()
     private var layout: TextLayoutResult? = null
-    private var boxes = emptyArray<Rect>()
+    private var words = emptyList<List<WordPiece>>()
 
     fun draw(scope: DrawScope, text: TextLayoutResult, atMs: Long, strength: Float, line: Color, paint: SungPaint, brush: Brush?) {
         if (text !== layout) {
             layout = text
-            boxes = Array(vocal.charRanges.size) { i ->
-                val (start, end) = vocal.charRanges[i]
-                if (start >= end) Rect.Zero else {
-                    val row = text.getLineForOffset(start)
-                    val glyphs = text.getPathForRange(start, end).getBounds()
-                    Rect(glyphs.left, text.getLineTop(row), glyphs.right, text.getLineBottom(row))
-                }
-            }
+            words = vocal.charRanges.indices.map { text.wordPieces(vocal, it) }
         }
         val current = timing.indexAt(atMs)
-        for (i in boxes.indices) {
-            val box = boxes[i]
-            if (box.width <= 0f) continue
+        for (i in words.indices) {
             val progress = if (i == current) timing.progress(i, atMs) else 0f
             val stage = wordStage(i, current, progress)
             word.poseOf(stage, progress, pose)
@@ -542,22 +554,27 @@ private class WordMotion(private val vocal: StagedVocal, private val timing: Lyr
             val own = word.colorOf(stage, progress)?.toColor()
             val alpha = value(SkinMotionProperty.OPACITY).coerceIn(0f, 1f)
             val grow = value(SkinMotionProperty.SCALE)
-            with(scope) {
+            for (piece in words[i]) with(scope) {
+                val box = piece.box
+                val room = size.width
+                val growX = (grow * value(SkinMotionProperty.SCALE_X)).coerceAtMost(maxOf(1f, room / box.width))
                 // The transform block has no density of its own, so the offsets are worked out first.
-                val dx = value(SkinMotionProperty.X).dp.toPx()
+                val moved = box.center.x + value(SkinMotionProperty.X).dp.toPx()
+                val half = box.width * growX / 2
+                val dx = moved - box.center.x + shiftInside(moved - half, moved + half, room)
                 val dy = value(SkinMotionProperty.Y).dp.toPx()
                 withTransform({
                     translate(dx, dy)
                     rotate(value(SkinMotionProperty.ROTATE), box.center)
-                    scale(grow * value(SkinMotionProperty.SCALE_X), grow * value(SkinMotionProperty.SCALE_Y), box.center)
+                    scale(growX, grow * value(SkinMotionProperty.SCALE_Y), box.center)
                 }) {
                     clipRect(box.left, box.top, box.right, box.bottom) {
                         drawText(text, lerp(line, own ?: if (stage < 0) paint.sung else paint.unsung, strength), alpha = alpha)
                         if (own == null && stage < 0 && brush != null) drawText(text, brush, alpha = alpha * strength)
                         if (own == null && stage == 0) {
-                            val filled = box.width * progress
-                            val left = if (vocal.isRtl) box.right - filled else box.left
-                            clipRect(left, box.top, left + filled, box.bottom) { drawSung(text, paint.sung, brush, alpha * strength) }
+                            piece.sungPart(progress, vocal.isRtl).let {
+                                clipRect(it.left, it.top, it.right, it.bottom) { drawSung(text, paint.sung, brush, alpha * strength) }
+                            }
                         }
                     }
                 }

@@ -140,10 +140,44 @@ internal fun YouTubeAudioStream.meetsBitrateLimit(maxBitrateBps: Int?): Boolean 
             !url.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
     )
 
+enum class YtSyncFailureKind {
+    AUTH_EXPIRED,
+    EMPTY,
+    UNSUPPORTED,
+    PARSE_ERROR,
+    NETWORK,
+    HTTP_ERROR,
+}
+
+sealed interface YtFetchResult<out T> {
+    data class Success<T>(val data: T) : YtFetchResult<T>
+    data class Empty(val reason: String? = null) : YtFetchResult<Nothing>
+    data class Failure(
+        val kind: YtSyncFailureKind,
+        val message: String,
+        val httpStatus: Int? = null,
+    ) : YtFetchResult<Nothing>
+}
+
+/** Sanitized diagnostics only: operation, HTTP status, parse outcome, count, and timing. */
+internal object YtSyncDiagnostics {
+    fun log(op: String, status: Int? = null, outcome: String, count: Int = 0, elapsedMs: Long = 0L) {
+        runCatching {
+            com.lastwave.app.diagnostics.AppLog.i(
+                "YtMusicSync",
+                "op=$op status=${status ?: -1} outcome=$outcome count=$count elapsedMs=$elapsedMs",
+            )
+        }
+    }
+}
+
 data class YtMusicTasteSignals(
     val recentTracks: List<YouTubeMusicTrack> = emptyList(),
     val likedTracks: List<YouTubeMusicTrack> = emptyList(),
     val feedTracks: List<YouTubeMusicTrack> = emptyList(),
+    val historyError: YtFetchResult.Failure? = null,
+    val likedError: YtFetchResult.Failure? = null,
+    val authExpired: Boolean = false,
 )
 
 /** A provider explicitly identified the media as unavailable, rather than a

@@ -66,6 +66,8 @@ fun SelectLyricsScreen(
     onContinue: () -> Unit,
     onClose: () -> Unit,
     primaryColor: Color = MaterialTheme.colorScheme.primary,
+    moving: Boolean = false,
+    onMovingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -81,7 +83,8 @@ fun SelectLyricsScreen(
     }
 
     val selectedCount = if (selectedRange.isEmpty()) 0 else (selectedRange.last - selectedRange.first + 1)
-    val maxLinesCapMessage = stringResource(R.string.lyshare_max_lines_reached)
+    val maxLinesCapMessage = stringResource(if (moving) R.string.lyshare_max_clip_reached else R.string.lyshare_max_lines_reached)
+    val clipMs = if (moving && !selectedRange.isEmpty()) clipLengthMs(snapshot.lines.slice(selectedRange)) else 0L
 
     // Rich, vivid Spotify-style vertical gradient of the SAME hue (deep top to slightly lighter bottom, no muddy fade)
     val (topColorInt, bottomColorInt) = remember(primaryColor) {
@@ -140,12 +143,13 @@ fun SelectLyricsScreen(
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
                     )
+                    val picked = if (selectedCount == 1) {
+                        stringResource(R.string.lyshare_line_selected_single)
+                    } else {
+                        stringResource(R.string.lyshare_lines_selected, selectedCount)
+                    }
                     Text(
-                        text = if (selectedCount == 1) {
-                            stringResource(R.string.lyshare_line_selected_single)
-                        } else {
-                            stringResource(R.string.lyshare_lines_selected, selectedCount)
-                        },
+                        text = if (moving) "$picked  ·  ${secondsLabel(clipMs)} / ${secondsLabel(MAX_CLIP_MS)}" else picked,
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.70f),
                     )
@@ -153,6 +157,16 @@ fun SelectLyricsScreen(
 
                 // Balance the back button for true screen centering
                 Spacer(modifier = Modifier.size(48.dp))
+            }
+
+            if (snapshot.canMakeClip) {
+                Row(
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Chip(stringResource(R.string.lyshare_kind_card), !moving, Color.White) { onMovingChange(false) }
+                    Chip(stringResource(R.string.lyshare_kind_clip), moving, Color.White) { onMovingChange(true) }
+                }
             }
 
             // Lyrics List
@@ -166,7 +180,7 @@ fun SelectLyricsScreen(
             ) {
                 itemsIndexed(snapshot.lines, key = { index, _ -> index }) { index, line ->
                     val isSelected = index in selectedRange
-                    val canExtend = selectedCount in 1..4
+                    val canExtend = moving || selectedCount in 1 until MAX_CARD_LINES
                     val isExtendableNeighbor = canExtend && (index == selectedRange.first - 1 || index == selectedRange.last + 1)
 
                     // Solid white pill for selected lines, subtle 16% alpha pill for extendable neighbors, transparent for unselected
@@ -204,16 +218,20 @@ fun SelectLyricsScreen(
                             .clip(SkinCornerShape(26.dp))
                             .background(rowBgColor)
                             .clickable {
-                                val next = updateContiguousSelection(
-                                    currentRange = selectedRange,
-                                    tappedIndex = index,
-                                    totalLines = snapshot.lines.size,
-                                    maxLines = 5,
-                                    onCapReached = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.Reject)
-                                        Toast.makeText(context, maxLinesCapMessage, Toast.LENGTH_SHORT).show()
-                                    },
-                                )
+                                val onCapReached = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.Reject)
+                                    Toast.makeText(context, maxLinesCapMessage, Toast.LENGTH_SHORT).show()
+                                }
+                                val next = if (moving) {
+                                    updateClipSelection(selectedRange, index, snapshot.lines, onCapReached = onCapReached)
+                                } else {
+                                    updateContiguousSelection(
+                                        currentRange = selectedRange,
+                                        tappedIndex = index,
+                                        totalLines = snapshot.lines.size,
+                                        onCapReached = onCapReached,
+                                    )
+                                }
                                 onSelectionChange(next)
                             }
                             .semantics {

@@ -541,7 +541,7 @@ internal fun PlayerLyricsActions(
             }
             buildLyricsSnapshot(
                 lyricsState,
-                TrackInfo(track.title, track.artist, track.artworkUrl, resolvedArtworkUrl),
+                TrackInfo(track.title, track.artist, track.artworkUrl, resolvedArtworkUrl, track, lyricsOffsetMs),
                 activeIndex,
             )
         }

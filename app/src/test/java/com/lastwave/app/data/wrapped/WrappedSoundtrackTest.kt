@@ -87,6 +87,21 @@ class WrappedSoundtrackTest {
     }
 
     @Test
+    fun bestPartJumpIsOfferedForEverySong() {
+        fun chorus(vararg at: Long) = at.map { LyricLine(it, text = "[Chorus]") }
+        assertThat(bestPartJumpMs(200_000L, chorus(60_000L), 500L)).isEqualTo(59_500L)
+        // Opens with the chorus: the next one, or the estimate when there is none.
+        assertThat(bestPartJumpMs(200_000L, chorus(12_000L, 80_000L), 0L)).isEqualTo(80_000L)
+        assertThat(bestPartJumpMs(200_000L, chorus(12_000L), 0L)).isEqualTo(70_000L)
+        // No lyrics at all.
+        assertThat(bestPartJumpMs(200_000L, emptyList(), 0L)).isEqualTo(70_000L)
+        // Too short to be worth it, not loaded yet, or an hour-long mix.
+        for (duration in listOf(40_000L, 0L, 3_600_000L)) {
+            assertThat(bestPartJumpMs(duration, emptyList(), 0L)).isNull()
+        }
+    }
+
+    @Test
     fun fallbackStartsAtThirtyFivePercentEvenForShortTracksAndIgnoresAnOutroMarker() {
         assertThat(previewStartMs(200_000L, listOf(LyricLine(199_000L, text = "[Hook]")), null)).isEqualTo(70_000L)
         assertThat(previewStartMs(8_000L, emptyList(), null)).isEqualTo(2_800L)

@@ -101,6 +101,10 @@ data class FeedSpotlight(
 data class FeedData(
     val isYtConnected: Boolean = false,
     val ytAccountName: String? = null,
+    val ytAccountScopeKey: String? = null,
+    val ytHistoryError: String? = null,
+    val ytLikedError: String? = null,
+    val ytAuthExpired: Boolean = false,
     val userName: String? = null,
     val hasYtRecommendations: Boolean = false,
     val hasYtMixes: Boolean = false,
@@ -158,9 +162,26 @@ class FeedRepository @Inject constructor(
 
     // The disk key leaves out cookies: they must not be written to a file, and they rotate.
     private fun diskAccount(username: String?, connection: YtConnection) =
-        "${username.orEmpty()}|${connection.accountName}|${connection.channelHandle.orEmpty()}"
+        "${username.orEmpty()}|${connection.accountScopeKey()}"
 
-    fun getCachedFeed(): FeedData? = cached?.second
+    fun getCachedFeed(): FeedData? =
+        cached?.takeIf { it.second.ytAccountScopeKey == ytAuth.connection.value.accountScopeKey() }?.second
+
+    fun clearAccountCache() {
+        cached = null
+        runCatching { diskFile.delete() }
+    }
+
+    /** Returns cached feed data matching the connected YouTube account/channel regardless of Last.fm username. */
+    suspend fun getCachedFeedForYtAccount(connection: YtConnection): FeedData? {
+        if (!connection.isConnected) return null
+        val scopeKey = connection.accountScopeKey()
+        cached?.takeIf { it.second.ytAccountScopeKey == scopeKey }?.second?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
+                ?.takeIf { it.feed.ytAccountScopeKey == scopeKey && it.account.endsWith("|$scopeKey") }?.feed
+        }
+    }
 
     /** Shelves from the pages loaded while scrolling Home, by the playlist they open; [cached] has only the first page. */
     private val pagedShelves = ConcurrentHashMap<String, HomeShelf>()
@@ -179,7 +200,7 @@ class FeedRepository @Inject constructor(
      * start showed skeletons until the whole Home load finished (20-35 s on a weak connection).
      */
     suspend fun getCachedFeed(username: String?, connection: YtConnection): FeedData? =
-        cached?.takeIf { it.first.startsWith("${username.orEmpty()}|$connection|") }?.second
+        cached?.takeIf { it.first.startsWith("${username.orEmpty()}|${connection.accountScopeKey()}|") }?.second
             ?: withContext(Dispatchers.IO) {
                 runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
                     ?.takeIf { it.account == diskAccount(username, connection) }?.feed
@@ -192,7 +213,8 @@ class FeedRepository @Inject constructor(
         val connectionPre = ytAuth.awaitLoadedConnection()
         val settingsSnapshot = settingsPreferences.settings.first()
         val podcastsEnabled = settingsSnapshot.podcastsEnabled
-        val cacheKey = "${username.orEmpty()}|$connectionPre|podcasts=$podcastsEnabled|rec=${settingsSnapshot.recommendationSource.id}"
+        val accountScopeKey = connectionPre.accountScopeKey()
+        val cacheKey = "${username.orEmpty()}|$accountScopeKey|podcasts=$podcastsEnabled|rec=${settingsSnapshot.recommendationSource.id}"
         val previous = cached?.takeIf { it.first == cacheKey }?.second
         val random = kotlin.random.Random(System.nanoTime())
         val connection = connectionPre
@@ -799,6 +821,13 @@ class FeedRepository @Inject constructor(
                     collection = "yt_liked",
                     isLiked = true,
                 ))
+                add(FeedQuickTile(
+                    title = "YT History",
+                    subtitle = "Listening history",
+                    artworkUrl = ytRecentSongs.firstOrNull()?.artworkUrl,
+                    playlistId = "yt_recent",
+                    collection = "yt_recent",
+                ))
             }
             // 2. Discover
             val savedDiscover = homePlaylists.firstOrNull { it.title.equals("Discover", ignoreCase = true) }
@@ -842,6 +871,10 @@ class FeedRepository @Inject constructor(
         val result = FeedData(
             isYtConnected = isYtConnected,
             ytAccountName = connection.accountName.takeIf { isYtConnected },
+            ytAccountScopeKey = accountScopeKey,
+            ytHistoryError = ytTaste?.historyError?.message,
+            ytLikedError = ytTaste?.likedError?.message,
+            ytAuthExpired = ytTaste?.authExpired == true,
             userName = username?.takeIf { it.isNotBlank() },
             hasYtRecommendations = ytTaste?.feedTracks?.isNotEmpty() == true,
             hasYtMixes = false,
@@ -869,12 +902,14 @@ class FeedRepository @Inject constructor(
             lastUpdatedMillis = System.currentTimeMillis(),
         )
         ensureActive()
-        cached = cacheKey to result
-        withContext(Dispatchers.IO) {
-            runCatching {
-                val tmp = File(diskFile.path + ".tmp")
-                tmp.writeText(diskJson.encodeToString(DiskFeed.serializer(), DiskFeed(diskAccount(username, connectionPre), result)))
-                tmp.renameTo(diskFile)
+        if (ytAuth.connection.value == connectionPre) {
+            cached = cacheKey to result
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    val tmp = File(diskFile.path + ".tmp")
+                    tmp.writeText(diskJson.encodeToString(DiskFeed.serializer(), DiskFeed(diskAccount(username, connectionPre), result)))
+                    tmp.renameTo(diskFile)
+                }
             }
         }
         result

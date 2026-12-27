@@ -51,6 +51,11 @@ class YtRemoteAddGuardTest {
 
     private val localId = -987654321L
     private val remoteId = "PLTEST12345678901234567890123456"
+    private val account = YtConnection(
+        cookies = mapOf("SAPISID" to "dummy_sap", "SID" to "dummy_sid"),
+        accountName = "Test Channel",
+        connectedAtMillis = 1_000L,
+    )
 
     @Before
     fun setUp() {
@@ -58,10 +63,17 @@ class YtRemoteAddGuardTest {
         val context = mockk<Context>()
         every { context.cacheDir } returns tmp.root
         val auth = mockk<YtMusicAuthManager>()
-        every { auth.connection } returns MutableStateFlow(YtConnection.DISCONNECTED)
+        every { auth.connection } returns MutableStateFlow(account)
+        coEvery { auth.awaitLoadedConnection() } returns account
         val preferences = mockk<YtMusicPreferences>(relaxed = true)
-        every { preferences.connection } returns flowOf(YtConnection.DISCONNECTED)
+        every { preferences.hiddenLibraryPlaylistIds } returns flowOf(emptySet())
+        every { preferences.pinnedLibraryPlaylistIds } returns flowOf(emptySet())
+        every { preferences.playlistMappings } returns flowOf(emptyMap())
+        coEvery { preferences.cachedLibraryPlaylists(any()) } returns emptyList()
+        val playlistRepository = mockk<PlaylistRepository>(relaxed = true)
+        every { playlistRepository.playlists } returns MutableStateFlow(emptyList())
         innerTube = mockk()
+        coEvery { innerTube.fetchLibraryPlaylists() } returns emptyList()
         coEvery { innerTube.findBestMatchOrNull(any(), any(), any()) } returns
             YouTubeMusicTrack(videoId = "GUESS123456", title = "Guessed Song", artist = "Someone")
         coEvery { innerTube.addVideosToRemotePlaylist(any(), any()) } returns true
@@ -73,7 +85,7 @@ class YtRemoteAddGuardTest {
                 preferences = preferences,
                 innerTube = innerTube,
                 importManager = mockk<PlaylistImportManager>(relaxed = true),
-                playlistRepository = mockk<PlaylistRepository>(relaxed = true),
+                playlistRepository = playlistRepository,
                 applicationScope = scope,
             ),
         )
@@ -90,7 +102,7 @@ class YtRemoteAddGuardTest {
         withTimeout(10_000) { manager.libraryReady.first { it } }
         val dir = File(tmp.root, "yt_remote_playlists").apply { mkdirs() }
         File(dir, "$localId.json").writeText(
-            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":0,"tracks":[],"cachedAtMillis":0,"playlistContentVersion":2}""",
+            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":0,"tracks":[],"cachedAtMillis":0,"playlistContentVersion":3,"accountScopeKey":"${account.channelScopeKey()}"}""",
         )
     }
 
@@ -143,7 +155,7 @@ class YtRemoteAddGuardTest {
         // Already present remotely: same videoId must be refused as duplicate.
         val dir = File(tmp.root, "yt_remote_playlists")
         File(dir, "$localId.json").writeText(
-            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":1,"tracks":[{"name":"Known Song","artist":"Known Artist","url":"dQw4w9WgXcQ"}],"cachedAtMillis":0,"playlistContentVersion":2}""",
+            """{"id":$localId,"title":"Road Trip","subtitle":"YouTube Music • Connected account","remotePlaylistId":"$remoteId","remoteTrackCount":1,"tracks":[{"name":"Known Song","artist":"Known Artist","url":"dQw4w9WgXcQ"}],"cachedAtMillis":0,"playlistContentVersion":3,"accountScopeKey":"${account.channelScopeKey()}"}""",
         )
         val track = GeneratedTrack(name = "Known Song", artist = "Known Artist", url = "dQw4w9WgXcQ")
 

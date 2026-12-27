@@ -171,6 +171,8 @@ class SettingsClearAllDataTest {
             phoneWearableBridge = mockk(relaxed = true),
             spotifyPreferences = spotifyPreferences,
             autoMixPreferences = autoMixPreferences,
+            feedRepository = mockk(relaxed = true),
+            applicationScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Unconfined),
             context = RuntimeEnvironment.getApplication(),
         )
     }
