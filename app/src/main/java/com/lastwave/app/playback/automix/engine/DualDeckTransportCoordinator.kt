@@ -7,6 +7,7 @@ import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.lastwave.app.data.sound.SoundModules
+import com.lastwave.app.playback.CrossfadeCurve
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.automix.analysis.AcousticSignatureExtractor
 import com.lastwave.app.playback.automix.analysis.AcousticSignature
@@ -362,8 +363,10 @@ class DualDeckTransportCoordinator @Inject constructor(
                 (active.plan.overlapMs * active.plan.tempoRatio)).coerceIn(0f, 1f)
             lock?.update(outgoing, incoming, progress)
             val (outGain, inGain) = MixCurve.gains(progress, active.plan.shape)
-            val trim = level.correction(progress, if (outgoingDone) 0f else outGain, inGain)
-            outgoing.volume = if (outgoingDone) 0f else (outGain * trim * baseVolume).coerceAtMost(1f)
+            val liveOutGain = if (outgoingDone) 0f else outGain
+            // The level guide may lift both decks; together they must still never pass full scale.
+            val trim = minOf(level.correction(progress, liveOutGain, inGain), CrossfadeCurve.headroom(inGain, liveOutGain))
+            outgoing.volume = (liveOutGain * trim * baseVolume).coerceAtMost(1f)
             incoming.volume = (inGain * trim * baseVolume).coerceAtMost(1f)
             _telemetry.update { it.copy(blendProgress = progress) }
             onBlendProgress?.invoke(outgoing, incoming, progress)
