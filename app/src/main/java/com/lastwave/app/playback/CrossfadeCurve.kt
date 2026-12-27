@@ -3,7 +3,6 @@ package com.lastwave.app.playback
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** How the two songs' levels move across a crossfade. Sound modules choose one by its name in lower case. */
 enum class CrossfadeShape {
@@ -58,14 +57,15 @@ internal object CrossfadeCurve {
      *
      * Equal-power gains sum to 1.41 at the midpoint in amplitude, so two loud
      * masters peaking on the same beat pass full scale and are clipped into a
-     * crackle. `1/sqrt(in + out)` holds the worst case at 1.19 instead, at a
-     * cost of at most 1.5 dB through the middle of the blend. Outside the
-     * overlap the sum is already 1, so the trim is exactly 1 and the blend
-     * starts and ends at the user's real level.
+     * crackle, plainly heard on Bluetooth, where no speaker limiter follows.
+     * `1/(in + out)` keeps the worst case at full scale, at a cost of at most
+     * 3 dB through the middle of the blend. Outside the overlap the sum is
+     * already 1, so the trim is exactly 1 and the blend starts and ends at the
+     * user's real level.
      */
     fun headroom(incomingGain: Float, outgoingGain: Float): Float {
         val sum = incomingGain.coerceIn(0f, 1f) + outgoingGain.coerceIn(0f, 1f)
-        return if (sum <= 1f) 1f else 1f / sqrt(sum)
+        return if (sum <= 1f) 1f else 1f / sum
     }
 
     private val HALF_PI = (PI / 2.0).toFloat()
