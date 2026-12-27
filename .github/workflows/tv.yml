@@ -100,7 +100,9 @@ jobs:
         with:
           key: ${{ runner.os }}-ndk-tv
           max-size: 500M
-          update-package-index: true
+          # The verified static binary takes under a second; installing from apt
+          # first runs apt-get update, which took 13 s of this step on every run.
+          install: binary
 
       - name: Build TV APK
         run: >-
