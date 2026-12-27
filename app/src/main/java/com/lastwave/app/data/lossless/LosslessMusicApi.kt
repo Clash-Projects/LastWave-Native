@@ -1337,10 +1337,14 @@ class LosslessMusicApi @Inject constructor(
                 // Atmos is a property of the STREAM (audioMode flag or spatial
                 // URL), never of the request: a stereo fallback for an Atmos
                 // preference must be labeled (and badged) as what it is.
-                val isStreamAtmos = stream?.isDolbyAtmos == true ||
-                    (stream?.audioMode?.contains("ATMOS", ignoreCase = true) == true) ||
-                    isAtmosCodec(stream?.codec) ||
-                    isAtmosStreamUrl(rawUrl)
+                // The flag often describes the song, not these bytes, so a manifest that names a stereo codec wins.
+                val manifestCodec = manifestCodecOf(rawUrl)?.lowercase().orEmpty()
+                val isStreamAtmos = !manifestCodec.contains("flac") && !manifestCodec.contains("mp4a") && (
+                    stream?.isDolbyAtmos == true ||
+                        (stream?.audioMode?.contains("ATMOS", ignoreCase = true) == true) ||
+                        isAtmosCodec(stream?.codec) ||
+                        isAtmosStreamUrl(rawUrl)
+                    )
 
                 // Atmos isolation: a hi-res/CD/320 request must never come home
                 // as Dolby (the URL check above misses manifests whose
@@ -1355,12 +1359,11 @@ class LosslessMusicApi @Inject constructor(
                 val streamSampleRate = stream?.sampleRate ?: 0.0
                 val rawSampleRate = if (streamSampleRate > 1000.0) streamSampleRate else if (streamSampleRate > 0.0) streamSampleRate * 1000.0 else 44100.0
                 val effectiveSampleRate = manifestSampleRate?.toDouble() ?: rawSampleRate
-                val streamCodec = stream?.codec.orEmpty().lowercase()
+                val streamCodec = manifestCodec.ifBlank { stream?.codec.orEmpty().lowercase() }
                 val isLossyCodec = streamCodec.contains("mp4a") || streamCodec.contains("aac") || streamCodec.contains("mp3") || streamCodec.contains("opus")
                 val rawUrlPath = rawUrl.substringBefore('?').lowercase()
-                val manifestCodec = manifestCodecOf(rawUrl)?.lowercase().orEmpty()
                 val explicitLosslessStream = !isLossyCodec && (
-                    streamCodec.contains("flac") || manifestCodec.contains("flac") ||
+                    streamCodec.contains("flac") ||
                         rawUrlPath.endsWith(".flac") || (stream?.bitDepth ?: candidate.bitDepth ?: 0) > 16 ||
                         effectiveSampleRate > 48_000.0
                     )
@@ -1372,6 +1375,12 @@ class LosslessMusicApi @Inject constructor(
                         stream?.audioQuality.equals("low", ignoreCase = true) ||
                         q == "high" || q == "low"
                     )
+
+                // No Dolby for this song: AAC here must not beat the lossless tiers below.
+                if (wantAtmos && !isStreamAtmos && isLossyStream) {
+                    Log.i(TAG, "resolveFromAddon: candidate $trackId answered atmos with $streamCodec; trying the next candidate")
+                    continue
+                }
 
                 val isHiResFlagged = !isLossyStream && (candidate.isHiResFlagged() ||
                     stream?.quality?.contains("HI_RES", ignoreCase = true) == true ||

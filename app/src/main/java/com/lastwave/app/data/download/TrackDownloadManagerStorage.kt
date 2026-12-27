@@ -593,7 +593,7 @@ internal suspend fun TrackDownloadManager.restoreDownloadsAfterReinstallImpl(): 
                         val isFlac = ext == "flac"
                         val badge = when (ext) {
                             "flac" -> "FLAC"
-                            "m4a", "mp4", "aac" -> "M4A AAC"
+                            "m4a", "mp4", "aac" -> m4aBadge(context, Uri.fromFile(file))
                             "mp3" -> if (bitrateKbps != null && bitrateKbps >= 300) "320k MP3" else "MP3"
                             "opus", "ogg" -> "OPUS"
                             "wav" -> "WAV"
@@ -750,7 +750,7 @@ internal suspend fun TrackDownloadManager.restoreDownloadsAfterReinstallImpl(): 
 
                             val badge = when {
                                 isFlac -> "FLAC"
-                                isM4a -> "M4A AAC"
+                                isM4a -> m4aBadge(context, uri)
                                 isMp3 -> "320k MP3"
                                 isOpus -> "OPUS"
                                 else -> "AUDIO"
@@ -880,7 +880,7 @@ internal suspend fun TrackDownloadManager.syncDownloadsFromStorageImpl() = withC
                     val ext = file.extension.lowercase()
                     val badge = when (ext) {
                         "flac" -> "FLAC"
-                        "m4a", "mp4", "aac" -> "M4A AAC"
+                        "m4a", "mp4", "aac" -> m4aBadge(context, Uri.fromFile(file))
                         "mp3" -> "320k MP3"
                         "opus", "ogg" -> "OPUS"
                         else -> "AUDIO"
@@ -995,7 +995,7 @@ internal suspend fun TrackDownloadManager.syncDownloadsFromStorageImpl() = withC
 
                         val badge = when {
                             isFlac -> "FLAC"
-                            isM4a -> "M4A AAC"
+                            isM4a -> m4aBadge(context, uri)
                             isMp3 -> "320k MP3"
                             isOpus -> "OPUS"
                             else -> "AUDIO"
@@ -1131,4 +1131,21 @@ internal fun TrackDownloadManager.sanitizeFilename(title: String): String {
     val suffix = String.format(java.util.Locale.ROOT, "_%08x", crc)
     val prefix = cleaned.substring(0, cutIndex).trimEnd('.', ' ')
     return (if (prefix.isEmpty()) suffix.removePrefix("_") else "$prefix$suffix")
+}
+
+/** Dolby and AAC share the .m4a extension and MIME type; only the track inside tells them apart. */
+private fun m4aBadge(context: Context, uri: Uri): String {
+    val extractor = android.media.MediaExtractor()
+    val isDolby = try {
+        extractor.setDataSource(context, uri, null)
+        (0 until extractor.trackCount).any {
+            extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME).orEmpty()
+                .let { mime -> mime.startsWith("audio/eac3") || mime.startsWith("audio/ac4") }
+        }
+    } catch (_: Exception) {
+        false
+    } finally {
+        extractor.release()
+    }
+    return if (isDolby) "DOLBY ATMOS" else "M4A AAC"
 }

@@ -122,6 +122,48 @@ class LosslessDownloadReliabilityTest {
     }
 
     @Test
+    fun dolbyRequestAnsweredWithAacGetsTheLosslessStream() = runBlocking {
+        val aacManifest = android.util.Base64.encodeToString(
+            """<MPD><Representation codecs="mp4a.40.2"/></MPD>""".toByteArray(), android.util.Base64.NO_WRAP,
+        )
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            val req = chain.request()
+            val url = req.url.toString()
+            when {
+                url.contains("/search") -> jsonResponse(
+                    req,
+                    200,
+                    """{"tracks":[{"id":"t1","title":"Midnight City","artist":"M83","duration":243,"atmos":true}]}""",
+                )
+                // The addon flags the song as Dolby but its manifest is plain AAC.
+                url.contains("quality=atmos") -> jsonResponse(
+                    req, 200, """{"dataUrl":"data:application/dash+xml;base64,$aacManifest","atmos":true}""",
+                )
+                url.contains("/stream/t1") -> jsonResponse(
+                    req,
+                    200,
+                    """{"url":"https://cdn.example/midnight.flac","codec":"flac","bitDepth":24,"sampleRate":96000}""",
+                )
+                else -> jsonResponse(req, 404, "{}")
+            }
+        }.build()
+
+        try {
+            val stream = createLosslessApi(http).resolveStream(
+                title = "Midnight City",
+                artist = "M83",
+                expectedDurationSeconds = 243,
+                preferredQuality = LosslessMusicApi.QUALITY_DOLBY_ATMOS,
+                isDownload = true,
+            )
+            assertThat(stream!!.url).isEqualTo("https://cdn.example/midnight.flac")
+            assertThat(stream.audioCodecOverride).isNull()
+        } finally {
+            shutdownClient(http)
+        }
+    }
+
+    @Test
     fun parseTidalDashManifest_fetchesHttpManifestWithoutMpdOrDashInUrl() {
         val mpdXml = """
             <MPD>

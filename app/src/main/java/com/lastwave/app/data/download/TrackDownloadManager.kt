@@ -891,7 +891,9 @@ class TrackDownloadManager internal constructor(
             val cacheRawFile = File.createTempFile("dl_cache_", ".tmp", context.cacheDir)
             val cachedMatch = runCatching {
                 cacheProvider(finalTitle, finalArtist, resolvedYtVideoId, requestedDownloadQuality, cacheRawFile)
-            }.getOrNull()
+            }.getOrNull()?.takeUnless {
+                requestedDownloadQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS && Mp4FlacRemuxer.isMp4Aac(cacheRawFile)
+            }
             if (cachedMatch != null) {
                 val isAtmosCache = cachedMatch.qualityTier == LosslessMusicApi.QUALITY_DOLBY_ATMOS ||
                     cachedMatch.audioCodec == "DOLBY ATMOS"
@@ -1025,7 +1027,13 @@ class TrackDownloadManager internal constructor(
             if (findLosslessStream(downloadQuality, requestedDownloadQuality, atmosCapable) &&
                 findModuleStream(downloadQuality, requestedDownloadQuality, atmosCapable)
             ) {
+                val expectsAac = formatBadge.endsWith("kbps") || formatBadge == "AAC"
                 transferModuleStream()
+                if (downloadQuality == LosslessMusicApi.QUALITY_DOLBY_ATMOS && !expectsAac &&
+                    moduleDescriptor?.drm == null && tempDownloadFile?.let(Mp4FlacRemuxer::isMp4Aac) == true
+                ) {
+                    throw IOException("Dolby request answered with AAC")
+                }
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -1130,11 +1138,16 @@ class TrackDownloadManager internal constructor(
                         )
                         return false
                     }
-                    val isAtmosStream = losslessStream.formatId == LosslessMusicApi.QUALITY_DOLBY_ATMOS ||
+                    // The manifest names the real codec: a Dolby answer that is AAC leaves the tier to the lossless ones.
+                    if (losslessStream.formatId == LosslessMusicApi.QUALITY_DOLBY_ATMOS && manifestCodec.startsWith("mp4a")) {
+                        android.util.Log.i("TrackDownloadManager", "Dolby answered with $manifestCodec for $finalTitle by $finalArtist; trying next tier")
+                        return false
+                    }
+                    val isFlacStream = manifestCodec.contains("flac")
+                    val isAtmosStream = (losslessStream.formatId == LosslessMusicApi.QUALITY_DOLBY_ATMOS && !isFlacStream) ||
                         manifestCodec.startsWith("ec-3") ||
                         manifestCodec.startsWith("eac3") ||
                         manifestCodec.startsWith("ac-3")
-                    val isFlacStream = manifestCodec.contains("flac")
                     isDashModuleDownload = true
                     dashInitUrl = parsedDash.initUrl
                     dashMediaTemplate = parsedDash.mediaTemplate
@@ -1260,11 +1273,16 @@ class TrackDownloadManager internal constructor(
                         )
                         return false
                     }
-                    val isAtmosStream = isAtmos ||
+                    // The manifest names the real codec: a Dolby answer that is AAC leaves the tier to the lossless ones.
+                    if (isAtmos && manifestCodec.startsWith("mp4a")) {
+                        android.util.Log.i("TrackDownloadManager", "Dolby answered with $manifestCodec for $finalTitle by $finalArtist; trying next tier")
+                        return false
+                    }
+                    val isFlacStream = manifestCodec.contains("flac")
+                    val isAtmosStream = (isAtmos && !isFlacStream) ||
                         manifestCodec.startsWith("ec-3") ||
                         manifestCodec.startsWith("eac3") ||
                         manifestCodec.startsWith("ac-3")
-                    val isFlacStream = manifestCodec.contains("flac")
                     isDashModuleDownload = true
                     dashInitUrl = parsedDash.initUrl
                     dashMediaTemplate = parsedDash.mediaTemplate
@@ -1694,6 +1712,13 @@ class TrackDownloadManager internal constructor(
         // audio/mp4, which used to relabel E-AC-3 as FLAC or "M4A AAC".
         if (extension == "m4a" && Mp4FlacRemuxer.isMp4Spatial(currentAudioFile)) {
             formatBadge = "DOLBY ATMOS"
+            flacInMp4Badge = null
+            dashIsFlacInMp4 = false
+        } else if (extension == "m4a" && (isLossless || formatBadge == "DOLBY ATMOS") &&
+            moduleDescriptor?.drm == null && Mp4FlacRemuxer.isMp4Aac(currentAudioFile)
+        ) {
+            formatBadge = "M4A AAC"
+            isLossless = false
             flacInMp4Badge = null
             dashIsFlacInMp4 = false
         }
