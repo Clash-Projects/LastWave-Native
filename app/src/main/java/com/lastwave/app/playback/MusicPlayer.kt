@@ -527,8 +527,11 @@ class MusicPlayer @Inject constructor(
     private var lastMusicActiveCheckMs = 0L
     private var usbSilentSinceMs = 0L
     private var lastUsbFramesWritten = -1L
+    /** Null until asked again: unknown never counts as silent, nor as proof that a recovery worked. */
     @Volatile
-    private var cachedMusicActive = true
+    private var cachedMusicActive: Boolean? = null
+    /** Flags a playing song whose sink is no longer offered any audio. */
+    private val sourceDryWatch = OutputStallWatch(SOURCE_DRY_TIMEOUT_MS)
     private val musicActiveRefreshInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
     /** Recovery attempts per mediaId, so a hopeless window stops at 2 and
      *  the existing error/unavailable machinery owns it from there. */
@@ -679,6 +682,8 @@ class MusicPlayer @Inject constructor(
     private var appVolumePersistJob: Job? = null
     private var retryMediaId: String? = null
     internal val losslessBypassMediaIds = ConcurrentHashMap.newKeySet<String>()
+    /** Songs whose lossless file ran out early (a preview); lossless stays off for them this session. */
+    private val shortLosslessMediaIds = ConcurrentHashMap.newKeySet<String>()
     // Written by the settings collector, read on the main thread.
     @Volatile
     internal var bitPerfectEnabled = false
@@ -1449,8 +1454,9 @@ class MusicPlayer @Inject constructor(
                     }
                 }
             }
-            losslessBypassMediaIds.retainAll(setOf(mediaItem.mediaId))
-            silentRecoveries.remove(mediaItem.mediaId)
+            losslessBypassMediaIds.retainAll(shortLosslessMediaIds + mediaItem.mediaId)
+            // Swapping in another stream of this song lands here too and must not restart its count.
+            silentRecoveries.keys.retainAll(setOf(mediaItem.mediaId))
             if (retryMediaId != mediaItem.mediaId) {
                 retryMediaId = mediaItem.mediaId
                 errorRetryCount = 0
@@ -6295,7 +6301,8 @@ class MusicPlayer @Inject constructor(
         lastRenderBufferedMs = -1L
         lastAdvancingPositionMs = -1L
         lastMusicActiveCheckMs = 0L
-        cachedMusicActive = true
+        cachedMusicActive = null
+        sourceDryWatch.reset()
         usbSilentSinceMs = 0L
         lastUsbFramesWritten = -1L
     }
@@ -6357,6 +6364,11 @@ class MusicPlayer @Inject constructor(
      *    Fires after [INAUDIBLE_TIMEOUT_MS] of advancing-but-silent output.
      *    USB-exclusive playback bypasses AudioTrack by design, so it is
      *    excluded here (the parked branch still guards it).
+     * 3. Dry: the file ended long before the length its header claims (a
+     *    provider's 30 s preview). ExoPlayer then runs the clock to the
+     *    claimed end in silence. Fires after [SOURCE_DRY_TIMEOUT_MS] in
+     *    which the sink was offered nothing; reopening the same file is
+     *    pointless, so it goes straight to another source.
      *
      * Never fires while a resolve/skip/crossfade owns the transition, on
      * ENDED (owned by [handleNaturalTrackEnd]), while casting, paused, or
@@ -6391,6 +6403,7 @@ class MusicPlayer @Inject constructor(
         if (!windowOk || mediaId == null) {
             renderStallSinceMs = 0L
             inaudibleSinceMs = 0L
+            sourceDryWatch.reset()
             return
         }
         val posNow = runCatching { player.currentPosition }.getOrDefault(0L)
@@ -6401,6 +6414,7 @@ class MusicPlayer @Inject constructor(
         if (!player.isPlaying) {
             // Parked branch: only a fully frozen loader counts as stalled.
             inaudibleSinceMs = 0L
+            sourceDryWatch.reset()
             if (progressed || player.isLoading) {
                 renderStallSinceMs = 0L
                 return
@@ -6417,6 +6431,14 @@ class MusicPlayer @Inject constructor(
         // Rendering branch: position must be advancing (else the parked
         // branch above owns it) with no active music stream behind it.
         renderStallSinceMs = 0L
+        val sink = playerToSink[player]
+        if (sink != null && player.duration - posNow > SOURCE_DRY_TAIL_MS &&
+            sourceDryWatch.stalled(sink.lastInputAtMs, nowMs)
+        ) {
+            sourceDryWatch.reset()
+            recoverSilentAdvance(stalledWindow, mediaId, sourceDry = true)
+            return
+        }
         // isMusicActive is a binder call; at the 60 ms full-player cadence it
         // was most of the main thread's playback work. 1 s is plenty for a 10 s timeout.
         if (nowMs - lastMusicActiveCheckMs < MUSIC_ACTIVE_CHECK_INTERVAL_MS) return
@@ -6428,21 +6450,20 @@ class MusicPlayer @Inject constructor(
             val am = audioManager
             applicationScope.launch(Dispatchers.IO) {
                 try {
-                    cachedMusicActive = am?.isMusicActive ?: true
+                    cachedMusicActive = am?.isMusicActive
                 } catch (_: Throwable) {
-                    cachedMusicActive = true
+                    cachedMusicActive = null
                 } finally {
                     musicActiveRefreshInFlight.set(false)
                 }
             }
         }
-        val musicActive = directOutputBypass || cachedMusicActive
+        val heard = directOutputBypass || cachedMusicActive == true
+        val musicActive = heard || cachedMusicActive == null
         if (posNow == lastAdvancingPositionMs || musicActive) {
             lastAdvancingPositionMs = posNow
-            if (musicActive) {
-                silentRecoveries.remove(mediaId)
-                inaudibleSinceMs = 0L
-            }
+            if (heard) silentRecoveries.remove(mediaId)
+            if (musicActive) inaudibleSinceMs = 0L
             return
         }
         lastAdvancingPositionMs = posNow
@@ -6485,18 +6506,29 @@ class MusicPlayer @Inject constructor(
      * silent, request an audible fallback at the same playhead instead of
      * reopening the same resolved source forever. A fallback that also stays
      * silent is handed to the normal unavailable/skip path.
+     *
+     * [sourceDry]: the output is fine but the file has no more audio, so only
+     * another source can help. A local file has none: its song is simply over.
      */
     @MainThread
-    private fun recoverSilentAdvance(index: Int, mediaId: String) {
+    private fun recoverSilentAdvance(index: Int, mediaId: String, sourceDry: Boolean = false) {
         if (isCasting) return
         if (!playerDelegate.isInitialized() || index !in 0 until player.mediaItemCount) return
         if (!isCurrentMediaMatch(player, _state.value.current) || !_state.value.isPlaying || _state.value.error != null) return
-        if (player.isLoading) {
+        // A dry source is fully loaded; whatever loads now is the next song.
+        if (player.isLoading && !sourceDry) {
             renderStallSinceMs = 0L
             return
         }
+        val item = player.getMediaItemAt(index)
+        val isLocal = item.mediaId.startsWith("local:") || _state.value.current?.isLocalTrack() == true
+        if (sourceDry && isLocal) {
+            PlaybackDiagnostics.event("Player", "local file ran out at ${player.currentPosition}ms of ${player.duration}ms -> end of track")
+            player.seekTo(index, player.duration)
+            return
+        }
         // Swapping the stream cannot fix an output that plays nothing; leave the bit-perfect path first.
-        if (bitPerfectEnabled) {
+        if (bitPerfectEnabled && !sourceDry) {
             fallBackFromBitPerfectOutput(player.currentPosition.coerceAtLeast(0L))
             return
         }
@@ -6514,27 +6546,28 @@ class MusicPlayer @Inject constructor(
             return
         }
         silentRecoveries[mediaId] = attempt
-        val item = player.getMediaItemAt(index)
         val prepared = item.localConfiguration?.customCacheKey?.let(preparedStreams::get)
             ?: preparedStreams.values.firstOrNull { it.url == item.localConfiguration?.uri?.toString() }
-        val isLocal = item.mediaId.startsWith("local:") || _state.value.current?.isLocalTrack() == true
         val hasNonPlaceholderUri = item.localConfiguration?.uri?.scheme?.let { it != "lastwave" } == true
         val windowResolved = hasNonPlaceholderUri && (isLocal || (prepared == null || !prepared.isExpired()))
-        val positionMs = player.currentPosition.coerceAtLeast(0L)
+        // Resume where the audio stopped, not where the silent clock has run to.
+        val positionMs = (player.currentPosition - if (sourceDry) SOURCE_DRY_TIMEOUT_MS else 0L).coerceAtLeast(0L)
+        val resetRenderer = windowResolved && attempt == 1 && !sourceDry
+        val action = if (resetRenderer) "renderer reset" else "provider fallback"
         android.util.Log.w(
             "MusicPlayer",
             "Silent window '${_state.value.current?.title}' (attempt $attempt): " +
                 "state=${player.playbackState} playWhenReady=${player.playWhenReady} " +
                 "pos=${positionMs}ms buf=${player.bufferedPosition}ms " +
                 "codec=${prepared?.audioCodec ?: "unknown"} " +
-                "resolved=$windowResolved -> ${if (windowResolved && attempt == 1) "renderer reset" else "provider fallback"}",
+                "resolved=$windowResolved sourceDry=$sourceDry -> $action",
         )
         PlaybackDiagnostics.event(
             "Player",
             "silent output '${_state.value.current?.title?.take(48)}' at ${positionMs}ms attempt=$attempt " +
-                "-> ${if (windowResolved && attempt == 1) "renderer reset" else "provider fallback"}",
+                "sourceDry=$sourceDry -> $action",
         )
-        if (windowResolved && attempt == 1) {
+        if (resetRenderer) {
             resetRenderWatchdog()
             // A seek keeps a wedged AudioTrack; stop() releases the sink so prepare() opens a fresh one.
             runCatching {
@@ -6559,6 +6592,12 @@ class MusicPlayer @Inject constructor(
         cancelActiveUpgrade()
         cancelStaleResolverWork("silent-output-fallback")
         losslessBypassMediaIds += track.mediaIdKey()
+        if (sourceDry && prepared?.isLossless == true) {
+            shortLosslessMediaIds += mediaId
+            shortLosslessMediaIds += track.mediaIdKey()
+        }
+        // The loop gives up once the state leaves buffering, which a silent READY player does at once.
+        player.stop()
         startPlaybackRecoveryLoop(
             failedIndex = index,
             failedMediaId = mediaId,
@@ -8527,6 +8566,7 @@ class MusicPlayer @Inject constructor(
         val misc = latestPlaybackSettings
         val requestedQuality = requestedQualityOverride ?: selectedStreamingQuality(misc)
         val explicitlyChanging = requestedQualityOverride != null
+        if (requestedQuality >= LosslessMusicApi.QUALITY_CD_LOSSLESS && expectedMediaId in shortLosslessMediaIds) return false
         // Only "Fast start" upgrades to lossless mid-song: "Best quality first"
         // already gave lossless its chance at 0:00, "Never upgrade" never does.
         // Both still let a 96k stream recover to 320k, and a downgrade through.
@@ -10508,6 +10548,10 @@ class MusicPlayer @Inject constructor(
          *  second or two). User-muted-to-zero still counts as active, so
          *  this never fires on a deliberately silent phone. */
         const val INAUDIBLE_TIMEOUT_MS = 10_000L
+        /** Playing with nothing offered to the sink this long means the file ran out. */
+        const val SOURCE_DRY_TIMEOUT_MS = 3_000L
+        /** Headers often overstate a song by a few seconds; that close to the end it just ends. */
+        const val SOURCE_DRY_TAIL_MS = 10_000L
         const val MUSIC_ACTIVE_CHECK_INTERVAL_MS = 1_000L
         /** Renderer-reset, then re-resolve. Beyond that the error/unavailable
          *  machinery owns the window â€” never loop recovery forever. */

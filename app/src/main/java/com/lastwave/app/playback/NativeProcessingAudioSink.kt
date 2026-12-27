@@ -174,6 +174,10 @@ class NativeProcessingAudioSink(
     private val pendingSkipUs = java.util.concurrent.atomic.AtomicLong()
     private var skipCheckedBuffer: ByteBuffer? = null
 
+    /** When the renderer last offered audio. It does so on every pass until its source has no more. */
+    @Volatile var lastInputAtMs = 0L
+        private set
+
     private var endOfStreamQueued = false
     private var endOfStreamOutput: ByteBuffer? = null
 
@@ -854,6 +858,7 @@ class NativeProcessingAudioSink(
         bufferPresentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        lastInputAtMs = SystemClock.elapsedRealtime()
         playbackLooper = Looper.myLooper()
         maybeAdoptExclusiveUsb()
         // A queue can enter DoP after CAN_DUCK; its carrier must never play or be PCM-scaled.
