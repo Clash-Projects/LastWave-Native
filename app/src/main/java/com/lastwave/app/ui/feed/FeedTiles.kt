@@ -230,9 +230,11 @@ internal fun ExpressiveGreetingHeader(
 }
 
 @Composable
-internal fun InfiniteRadioLoadingSkeleton() {
+internal fun InfiniteRadioLoadingSkeleton(
+    shape: Shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
+) {
     Surface(
-        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 3.dp),
     ) {
@@ -284,17 +286,17 @@ internal fun QuickTilesLoadingSkeleton(compact: Boolean = false) {
 internal fun InfiniteRadioHero(
     quickPicks: List<YouTubeMusicTrack>,
     onPlay: () -> Unit,
-) {
-    val haptics = LocalHapticFeedback.current
-    val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
-    val heroShape = SkinCornerShape(
+    shape: Shape = SkinCornerShape(
         topStart = 28.dp,
         topEnd = 28.dp,
         bottomStart = 0.dp,
         bottomEnd = 0.dp,
-    )
+    ),
+) {
+    val haptics = LocalHapticFeedback.current
+    val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
     Surface(
-        shape = heroShape,
+        shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
         tonalElevation = 2.dp,
         modifier = Modifier

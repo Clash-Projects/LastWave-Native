@@ -148,7 +148,6 @@ import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
-import com.lastwave.app.ui.settings.ALL_DEFAULT_UNIVERSAL_SECTIONS
 import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
 import com.lastwave.app.ui.settings.shouldRequestNextHomePage
@@ -242,9 +241,9 @@ fun FeedScreen(
     val pinnedHomeSections by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
     val showUnlistedShelves by viewModel.showUnlistedHomeShelves.collectAsStateWithLifecycle()
     val compactQuickAccess by viewModel.compactQuickAccess.collectAsStateWithLifecycle()
-    val listedHomeSectionIds = remember(homeSectionsOrder) {
-        (ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id } + DEFAULT_SECTION_ORDER + homeSectionsOrder).toSet()
-    }
+    // Only configurable sections count: a shelf stored in the saved order (an old pin)
+    // is not a Home sections switch, so it must not bypass "Show other YouTube Music shelves".
+    val listedHomeSectionIds = remember { homeSectionAllowlist() }
     var sectionMenuTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
@@ -541,7 +540,8 @@ fun FeedScreen(
                 }
 
                 fun isSectionIdHidden(id: String): Boolean {
-                    if (id == "hero_greeting" || id == "quick_tiles" || id == "hero") return false
+                    // Greeting is the only structural row; every listed section is toggleable.
+                    if (id == "hero_greeting" || id == "hero") return false
                     if (id in allHiddenIds || id in hiddenSections) return true
                     if (id == "new_releases" && ("new_releases" in hiddenSections || "yt:New releases" in allHiddenIds)) return true
                     if (id.startsWith("yt:")) {
@@ -641,9 +641,12 @@ fun FeedScreen(
                     SideEffect { hasShownDiscovery = true }
                 }
 
+                val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
                 val isSectionAvailable: (String) -> Boolean = { key ->
                     when {
-                        key == "hero_greeting" || key == "infinite_radio" || key == "quick_tiles" -> false
+                        key == "hero_greeting" -> false
+                        key == "infinite_radio" -> showSynthetic && (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
+                        key == "quick_tiles" -> showSynthetic && (quickTiles.isNotEmpty() || showInitialPlaceholders)
                         key == "quick_dial" -> quickDial.isNotEmpty()
                         key == "taste_strip" -> showSynthetic && displayTags.isNotEmpty()
                         key == "discover_new_music" -> showSynthetic && (discoveryTracks.isNotEmpty() || hasShownDiscovery)
@@ -674,7 +677,7 @@ fun FeedScreen(
                     combinedQuickPicks, discoveryTracks, hasShownDiscovery, state.feedData.becauseYouListenTo,
                     state.feedData.freshFinds, state.feedData.jumpBackIn, state.feedData.mixes,
                     individualTopArtists, state.feedData.heavyRotation, state.feedData.recentAlbums,
-                    state.feedData.charts, combinedNewReleases,
+                    state.feedData.charts, combinedNewReleases, showInitialPlaceholders,
                     remainingNativeShelves, resolveNativeShelf, state.feedData.spotlight,
                 ) {
                     if (state.isChipActive) return@remember emptyList<String>() to emptyMap<String, HomeShelf>()
@@ -686,8 +689,7 @@ fun FeedScreen(
 
                     val allCandidateKeys = (DEFAULT_SECTION_ORDER + homeSectionsOrder + remainingShelfKeys).distinct()
                     val candidateKeys = allCandidateKeys.filter { key ->
-                        key != "hero_greeting" && key != "infinite_radio" && key != "quick_tiles" &&
-                            !isSectionIdHidden(key)
+                        key != "hero_greeting" && !isSectionIdHidden(key)
                     }
                     val baseOrder = if (homeSectionsOrder.isNotEmpty()) homeSectionsOrder else DEFAULT_SECTION_ORDER
                     val sorted = candidateKeys.sortedWith(compareBy { key ->
@@ -758,23 +760,9 @@ fun FeedScreen(
                     (sections + visiblePagedShelfKeys).distinct()
                 }
 
-                val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
                 val isHeroGreetingVisible = showSynthetic && !allSectionsHidden
-                val isInfiniteRadioVisible = showSynthetic && !allSectionsHidden &&
-                    isSectionVisible(HomeSection.INFINITE_RADIO) &&
-                    (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
-                val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
-                    (quickTiles.isNotEmpty() || showInitialPlaceholders)
-                val hasSectionsBelowQuickTiles = allContainerKeys.isNotEmpty()
-                val quickTilesShape = SkinCornerShape(
-                    topStart = if (isInfiniteRadioVisible) 0.dp else 28.dp,
-                    topEnd = if (isInfiniteRadioVisible) 0.dp else 28.dp,
-                    bottomStart = if (hasSectionsBelowQuickTiles) 0.dp else 28.dp,
-                    bottomEnd = if (hasSectionsBelowQuickTiles) 0.dp else 28.dp,
-                )
 
                 val spotlightIndex = allContainerKeys.indexOf("spotlight_hero")
-                val hasPermanentContainerAbove = isQuickTilesVisible || isInfiniteRadioVisible
                 val skinCorners = LocalSkinCorners.current
                 val getContainerShape: (String) -> RoundedCornerShape = { key ->
                     val index = allContainerKeys.indexOf(key)
@@ -786,7 +774,7 @@ fun FeedScreen(
                         val isBeforeSpotlight = spotlightIndex != -1 && index == spotlightIndex - 1
                         val isAfterSpotlight = spotlightIndex != -1 && index == spotlightIndex + 1
 
-                        val topRadius = if ((isFirst && !hasPermanentContainerAbove) || isAfterSpotlight) 28.dp else 0.dp
+                        val topRadius = if (isFirst || isAfterSpotlight) 28.dp else 0.dp
                         val bottomRadius = if (isLast || isBeforeSpotlight) 28.dp else 0.dp
 
                         skinCorners.corners(topRadius, topRadius, bottomRadius, bottomRadius)
@@ -987,23 +975,25 @@ fun FeedScreen(
                         }
                         if (dialAtTop) quickDialItem()
 
-                        if (isInfiniteRadioVisible) {
+                        fun infiniteRadioItem() {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
+                                val shape = getContainerShape("infinite_radio")
                                 if (combinedQuickPicks.isEmpty()) {
-                                    InfiniteRadioLoadingSkeleton()
+                                    InfiniteRadioLoadingSkeleton(shape = shape)
                                 } else {
                                     InfiniteRadioHero(
                                         quickPicks = currentQuickPicks,
                                         onPlay = viewModel::playInfiniteRadio,
+                                        shape = shape,
                                     )
                                 }
                             }
                         }
 
-                        if (isQuickTilesVisible) {
+                        fun quickTilesItem() {
                             feedSectionItem(key = "quick_tiles", contentType = "quick_tiles") {
                                 HomeContainerSection(
-                                    shape = quickTilesShape,
+                                    shape = getContainerShape("quick_tiles"),
                                 ) {
                                     val quickAccessTitle = stringResource(R.string.feed_quick_access)
                                     FeedSectionHeader(
@@ -1098,6 +1088,8 @@ fun FeedScreen(
                         for (sectionKey in allContainerKeys) {
                             when {
                                 sectionKey == "quick_dial" -> quickDialItem()
+                                sectionKey == "infinite_radio" -> infiniteRadioItem()
+                                sectionKey == "quick_tiles" -> quickTilesItem()
                                 sectionKey.startsWith("paged_shelf_") -> {
                                     val shelf = pagedShelvesByKey[sectionKey] ?: continue
                                     feedSectionItem(key = sectionKey, contentType = "shelf") {

@@ -1,5 +1,14 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.settings.ALL_DEFAULT_UNIVERSAL_SECTIONS
+
+/**
+ * Sections the user can configure in Home sections. Saved positions and old pins are
+ * deliberately not part of it, so they cannot make an unlisted shelf look listed.
+ */
+internal fun homeSectionAllowlist(): Set<String> =
+    ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id }.toSet()
+
 /**
  * True when [key] matches a section the user can configure in Home sections.
  * YouTube Music sends many shelves that are not in that list ("Pop", "Long listens"...);

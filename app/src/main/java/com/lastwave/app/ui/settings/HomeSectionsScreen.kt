@@ -113,12 +113,14 @@ import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 val DEFAULT_YT_MUSIC_SECTIONS = listOf(
@@ -294,16 +296,21 @@ class HomeSectionsViewModel @Inject constructor(
         }
     }
 
+    // Settings writes outlive the screen: leaving while a save is pending must not cancel it.
     fun setShowUnlistedShelves(enabled: Boolean) {
         if (!_uiState.value.isLoaded) return
         _uiState.update { it.copy(showUnlistedShelves = enabled) }
-        viewModelScope.launch { settingsPreferences.setShowUnlistedHomeShelves(enabled) }
+        viewModelScope.launch {
+            withContext(NonCancellable) { settingsPreferences.setShowUnlistedHomeShelves(enabled) }
+        }
     }
 
     fun setCompactQuickAccess(enabled: Boolean) {
         if (!_uiState.value.isLoaded) return
         _uiState.update { it.copy(compactQuickAccess = enabled) }
-        viewModelScope.launch { settingsPreferences.setCompactQuickAccess(enabled) }
+        viewModelScope.launch {
+            withContext(NonCancellable) { settingsPreferences.setCompactQuickAccess(enabled) }
+        }
     }
 
     fun moveSection(fromIndex: Int, toIndex: Int) {
@@ -385,17 +392,19 @@ class HomeSectionsViewModel @Inject constructor(
             isLoaded = true,
         )
         viewModelScope.launch {
-            settingsPreferences.resetUniversalHomeSections()
+            withContext(NonCancellable) { settingsPreferences.resetUniversalHomeSections() }
         }
     }
 
     private fun saveState(sections: List<UniversalSectionItem>, hidden: Set<String>, pinned: Set<String>) {
         viewModelScope.launch {
-            settingsPreferences.saveUniversalHomeSections(
-                order = sections.map { it.id },
-                hidden = hidden,
-                pinned = pinned,
-            )
+            withContext(NonCancellable) {
+                settingsPreferences.saveUniversalHomeSections(
+                    order = sections.map { it.id },
+                    hidden = hidden,
+                    pinned = pinned,
+                )
+            }
         }
     }
 }
