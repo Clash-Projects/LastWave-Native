@@ -1,7 +1,9 @@
 package com.lastwave.app.ui.search
 
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.search.SearchResultItem
+import com.lastwave.app.data.search.toSearchResult
 import com.lastwave.app.playback.MediaType
 import org.junit.Test
 
@@ -16,6 +18,18 @@ class SearchPlaybackMetadataTest {
         assertThat(playable.artworkUrl).isEqualTo(live.artworkUrl)
         assertThat(playable.durationMs).isEqualTo(245_000)
         assertThat(playable.mediaType).isEqualTo(MediaType.SONG)
+    }
+
+    @Test
+    fun onlyTheVideosResultStartsInVideoModeEvenForTheSameRecording() {
+        val upload = YouTubeMusicTrack("user_edit01", "Song (20D)", "Creator", durationSeconds = 245)
+        val video = upload.toSearchResult(isVideo = true).toPlayableTrack()
+        val song = upload.toSearchResult().toPlayableTrack()
+        assertThat(video.videoId).isEqualTo(upload.videoId)
+        assertThat(video.durationMs).isEqualTo(245_000L)
+        assertThat(video.startInVideoMode).isTrue()
+        assertThat(song.startInVideoMode).isFalse()
+        assertThat(video.copy(startInVideoMode = false)).isEqualTo(song)
     }
 
     @Test

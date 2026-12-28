@@ -66,7 +66,7 @@ internal fun TvSearchLayout(state: SearchUiState, message: String?, actions: TvS
             if (!blank) TvIconButton(Icons.Rounded.Close, "Clear", { field.requestFocus(); actions.onClear() }, size = 56.dp, filled = true)
         }
         TvButtonRow(Modifier.padding(start = 4.dp), first = tabs) {
-            items(SearchTab.entries, key = { it.name }) { tab ->
+            items(SearchTab.entries.filterNot { it == SearchTab.VIDEOS }, key = { it.name }) { tab ->
                 TvButton(
                     if (tab == SearchTab.TRACKS) "Songs" else if (tab == SearchTab.LOCAL) "On this TV" else tab.name.tvLabel(), { actions.onTab(tab) },
                     if (state.tab == tab) Modifier.focusRequester(tabs) else Modifier, selected = state.tab == tab,

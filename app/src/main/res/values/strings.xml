@@ -934,6 +934,9 @@
     <string name="search_hint_yt">Search YouTube Music…</string>
     <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Tracks</string>
+    <string name="search_tab_videos">Videos</string>
+    <string name="search_top_video">TOP VIDEO</string>
+    <string name="search_video_error">Could not load videos</string>
     <string name="search_tab_local">Local</string>
     <string name="search_tab_podcasts">Podcasts</string>
     <string name="search_tab_artists">Artists</string>
