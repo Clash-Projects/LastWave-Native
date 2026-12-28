@@ -331,6 +331,7 @@ internal fun MusicPlayer.persistPlaybackSession() {
             append(endIndex - startIndex).append('|')
             append(persistedIndex).append('|')
             append(sourceQueue[sourceIndex].persistable().queueKey()).append('|')
+            append(sourceQueue[sourceIndex].startInVideoMode).append('|')
             append(snapshot.sourceLabel).append('|')
             append(snapshot.isEndlessQueue).append('|')
             append(explicitMixActive).append('|')

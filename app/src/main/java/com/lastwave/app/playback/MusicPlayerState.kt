@@ -171,6 +171,8 @@ data class PlayableTrack(
     val showId: String? = null,
     val trackNumber: Int? = null,
     val isExplicit: Boolean = false,
+    /** Videos search pins this queue entry to the chosen upload, even in audio-only mode. */
+    val startInVideoMode: Boolean = false,
 )
 
 @Serializable

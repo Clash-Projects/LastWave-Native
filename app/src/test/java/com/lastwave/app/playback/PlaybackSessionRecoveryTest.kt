@@ -127,6 +127,25 @@ class PlaybackSessionRecoveryTest {
     }
 
     @Test
+    fun `song and video sharing an id keep independent modes through Media3 and session restore`() {
+        val song = PlayableTrack(title = "Edit", artist = "Channel", videoId = "sameVideoId")
+        val video = song.copy(startInVideoMode = true)
+        val item = video.toMediaItem().withManualQueueId(42L)
+        assertThat(item.localConfiguration?.uri?.getBooleanQueryParameter("startInVideoMode", false)).isTrue()
+        val session = PersistedPlaybackSession(
+            queue = listOf(song.toMediaItem().toPlayableTrack(), item.toPlayableTrack()).map { it.persistable() },
+            currentIndex = 1,
+            positionMs = 45_000L,
+        )
+        val encoded = json.encodeToString(PersistedPlaybackSession.serializer(), session)
+        val restored = json.decodeFromString(PersistedPlaybackSession.serializer(), encoded)
+
+        assertThat(restored.queue.map { it.startInVideoMode }).containsExactly(false, true).inOrder()
+        assertThat(restored.queue[1].videoId).isEqualTo(song.videoId)
+        assertThat(restored.queue[1].mediaType).isEqualTo(MediaType.SONG)
+    }
+
+    @Test
     fun `manual queue id is attached only to tagged media items and keeps track metadata`() {
         val track = PlayableTrack(title = "Song B", artist = "Artist B", videoId = "vidB")
         val plain = track.toMediaItem()
