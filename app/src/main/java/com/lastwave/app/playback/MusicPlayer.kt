@@ -2302,6 +2302,9 @@ class MusicPlayer @Inject constructor(
                                     else -> detectedCodec
                                 }
                                 val isDsdCodec = detectedCodec.startsWith("DSD")
+                                val nextIsLossless = detectedCodec == "FLAC" || isDsdCodec
+                                // A lossy stream in place of the promised lossless one: the promised label, depth and bitrate are not its own.
+                                val brokePromise = snapshot.isLossless && !nextIsLossless
                                 val finalCodec = if (detectedCodec == "FLAC") {
                                     if (detectedBadge == "FLAC" && currentIsExplicit && updated.audioCodec?.contains("/") == true) {
                                         updated.audioCodec
@@ -2310,18 +2313,15 @@ class MusicPlayer @Inject constructor(
                                     }
                                 } else if (isDsdCodec) {
                                     detectedCodec
-                                } else if (currentIsExplicit && updated.audioCodec != "FLAC" && updated.audioCodec != "HI-RES FLAC" && updated.audioCodec != "LOSSLESS") {
+                                } else if (!brokePromise && currentIsExplicit && updated.audioCodec != "FLAC" && updated.audioCodec != "HI-RES FLAC" && updated.audioCodec != "LOSSLESS") {
                                     updated.audioCodec
                                 } else {
                                     detectedBadge
                                 }
-                                val nextIsLossless = detectedCodec == "FLAC" || isDsdCodec
-                                // A lossy stream in place of the promised lossless one: the promised bitrate is not its own.
-                                val sourceBitrate = updated.bitrateKbps.takeIf { nextIsLossless || !snapshot.isLossless }
                                 updated = updated.copy(
                                     audioCodec = finalCodec,
-                                    bitDepth = if (isDsdCodec) 1 else (manifestDepth ?: updated.bitDepth ?: sourceDepth),
-                                    bitrateKbps = sourceBitrate ?: bitrate ?: if (detectedCodec == "OPUS") 160 else null,
+                                    bitDepth = if (isDsdCodec) 1 else if (brokePromise) null else (manifestDepth ?: updated.bitDepth ?: sourceDepth),
+                                    bitrateKbps = updated.bitrateKbps.takeUnless { brokePromise } ?: bitrate ?: if (detectedCodec == "OPUS") 160 else null,
                                     isLossless = nextIsLossless,
                                     playingQualityTier = if (nextIsLossless != snapshot.isLossless) null else updated.playingQualityTier,
                                 )
