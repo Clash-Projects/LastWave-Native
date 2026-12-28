@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -477,19 +476,13 @@ fun HomeSectionsScreen(
                 return@Column
             }
 
-            Spacer(Modifier.height(4.dp))
-
-            HomeSectionOptionsCard(
-                showUnlistedShelves = uiState.showUnlistedShelves,
-                compactQuickAccess = uiState.compactQuickAccess,
-                onShowUnlistedShelvesChange = viewModel::setShowUnlistedShelves,
-                onCompactQuickAccessChange = viewModel::setCompactQuickAccess,
-            )
-
             val listState = rememberLazyListState()
             val haptics = LocalHapticFeedback.current
             var draggingIndex by remember { mutableIntStateOf(-1) }
             var dragOffsetY by remember { mutableFloatStateOf(0f) }
+
+            // The options card is the first LazyColumn item; section rows start after it.
+            val sectionItemIndexOffset = 1
 
             LazyColumn(
                 state = listState,
@@ -502,6 +495,14 @@ fun HomeSectionsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
             ) {
+                item(key = "home_section_options") {
+                    HomeSectionOptionsCard(
+                        showUnlistedShelves = uiState.showUnlistedShelves,
+                        compactQuickAccess = uiState.compactQuickAccess,
+                        onShowUnlistedShelvesChange = viewModel::setShowUnlistedShelves,
+                        onCompactQuickAccessChange = viewModel::setCompactQuickAccess,
+                    )
+                }
                 itemsIndexed(uiState.sections, key = { _, item -> item.id }) { index, item ->
                     val isVisible = item.id !in uiState.hiddenSections
                     val isItemPinned = item.id in uiState.pinnedSections
@@ -568,18 +569,22 @@ fun HomeSectionsScreen(
                                                 if (source < 0) return@detectDragGestures
                                                 dragOffsetY += dragAmount.y
                                                 val layoutInfo = listState.layoutInfo
+                                                val sourceItemIndex = source + sectionItemIndexOffset
                                                 val draggedInfo = layoutInfo.visibleItemsInfo
-                                                    .firstOrNull { it.index == source }
+                                                    .firstOrNull { it.index == sourceItemIndex }
                                                     ?: return@detectDragGestures
                                                 val draggedCenter = draggedInfo.offset + draggedInfo.size / 2 + dragOffsetY.toInt()
                                                 val target = layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                                                    info.index != source &&
-                                                        info.index in uiState.sections.indices &&
+                                                    val sectionIndex = info.index - sectionItemIndexOffset
+                                                    sectionIndex != source &&
+                                                        sectionIndex in uiState.sections.indices &&
                                                         draggedCenter in info.offset..(info.offset + info.size)
-                                                }?.index
+                                                }?.let { it.index - sectionItemIndexOffset }
                                                 if (target != null && target != source) {
                                                     viewModel.moveSectionLive(source, target)
-                                                    val targetInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
+                                                    val targetInfo = layoutInfo.visibleItemsInfo.firstOrNull {
+                                                        it.index == target + sectionItemIndexOffset
+                                                    }
                                                     if (targetInfo != null) {
                                                         dragOffsetY += (draggedInfo.offset - targetInfo.offset).toFloat()
                                                     }
@@ -695,8 +700,7 @@ private fun HomeSectionOptionsCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         modifier = Modifier
             .fillMaxWidth()
-            .safeHorizontalContentPadding()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(vertical = 4.dp),
     ) {
         Column(Modifier.padding(vertical = 4.dp)) {
             HomeSectionSwitchRow(
