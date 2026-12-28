@@ -179,6 +179,8 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_song_video_switch">Song / Video switch</string>
+    <string name="settings_song_video_switch_sub">Show the switch at the top of Now Playing</string>
     <string name="settings_mini_player_timeline">Mini player timeline</string>
     <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
     <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
@@ -934,6 +936,9 @@
     <string name="search_hint_yt">Search YouTube Music…</string>
     <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Tracks</string>
+    <string name="search_tab_videos">Videos</string>
+    <string name="search_top_video">TOP VIDEO</string>
+    <string name="search_video_error">Could not load videos</string>
     <string name="search_tab_local">Local</string>
     <string name="search_tab_podcasts">Podcasts</string>
     <string name="search_tab_artists">Artists</string>
@@ -965,6 +970,7 @@
     <string name="add_dup_add_missing">Add missing</string>
     <string name="add_create_title">Create playlist</string>
     <string name="add_create_and_add">Create &amp; Add</string>
+    <string name="player_song">Song</string>
     <string name="player_play_pause_cd">Play or pause</string>
     <string name="player_create_cd">Create Playlist</string>
     <string name="player_lyrics_offset_cd">Lyrics sync offset</string>

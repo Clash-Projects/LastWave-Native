@@ -766,6 +766,10 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setShowAutoEqInVolumePanel(enabled)
     }
 
+    fun setShowSongVideoSwitch(enabled: Boolean) = launchSettingsAction("update song/video switch visibility") {
+        settingsPreferences.setShowSongVideoSwitch(enabled)
+    }
+
     fun setMusicVideoFullBleed(enabled: Boolean) = launchSettingsAction("update music video layout") {
         settingsPreferences.setMusicVideoFullBleed(enabled)
     }

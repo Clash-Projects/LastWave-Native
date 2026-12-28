@@ -8,6 +8,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.speech.RecognizerIntent
+import android.text.format.DateUtils
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -66,6 +67,7 @@ import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.PersonRemove
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -156,7 +158,7 @@ private val EXPLORE_GENRES = listOf(
 
 /**
  * YouTube Music styled search experience with live auto-complete suggestions,
- * persistent search history, top result card, explore tags, and 4 tabs.
+ * persistent search history, top result card and explore tags.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -582,7 +584,6 @@ fun SearchScreen(
                     }
                 }
 
-                // 3. Search Results State: Loading, Empty, Results
                 else -> {
                     Crossfade(
                         targetState = state.status,
@@ -593,6 +594,9 @@ fun SearchScreen(
                             SearchStatus.IDLE -> Box(Modifier.fillMaxSize())
                             SearchStatus.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 com.lastwave.app.ui.common.ExpressiveLoadingIndicator()
+                            }
+                            SearchStatus.ERROR -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                VideoSearchRetry(onRetry = viewModel::searchNow)
                             }
                             SearchStatus.EMPTY -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -608,7 +612,42 @@ fun SearchScreen(
                             }
                             SearchStatus.RESULTS -> {
                                 val topResult = state.results.firstOrNull()
-                                val otherResults = if (state.results.size > 1) state.results.drop(1) else emptyList()
+                                val otherResults = remember(state.results) { state.results.drop(1) }
+                                fun isPlaying(item: SearchResultItem): Boolean {
+                                    val current = playbackState.current ?: return false
+                                    if (!playbackState.isPlaying) return false
+                                    if (item.isVideo) return current.videoId == item.videoId
+                                    return (state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) &&
+                                        current.title.equals(item.name, ignoreCase = true) &&
+                                        (item.artist.isNullOrBlank() || current.artist.equals(item.artist, ignoreCase = true))
+                                }
+
+                                fun openResult(item: SearchResultItem) {
+                                    when (state.tab) {
+                                        SearchTab.ARTISTS -> onOpenArtist(item.name, item.entityId)
+                                        SearchTab.ALBUMS -> onOpenAlbum(item.name, item.artist.orEmpty(), item.entityId)
+                                        SearchTab.PLAYLISTS -> item.entityId?.let(onOpenPlaylist)
+                                        else -> viewModel.playResult(item)
+                                    }
+                                }
+
+                                fun showMenu(item: SearchResultItem) {
+                                    menuPlayableTrack = null
+                                    menuTarget = when (state.tab) {
+                                        SearchTab.TRACKS, SearchTab.VIDEOS, SearchTab.LOCAL, SearchTab.PODCASTS -> {
+                                            menuPlayableTrack = item.toPlayableTrack(podcast = state.tab == SearchTab.PODCASTS)
+                                            TrackMenuTarget.Track(item.name, item.artist.orEmpty(), item.url)
+                                        }
+                                        SearchTab.ARTISTS -> TrackMenuTarget.Artist(item.name, item.url)
+                                        SearchTab.ALBUMS -> TrackMenuTarget.Album(item.name, item.artist.orEmpty(), item.url)
+                                        SearchTab.PLAYLISTS -> null
+                                    }
+                                }
+
+                                fun longPress(item: SearchResultItem) {
+                                    if (item.isVideo) showMenu(item)
+                                    else if (item.canQueue(state.tab)) miniTrayItem = item
+                                }
 
                                 LazyColumn(
                                     contentPadding = PaddingValues(
@@ -617,77 +656,45 @@ fun SearchScreen(
                                     ),
                                 ) {
                                     if (topResult != null) {
-                                        val isTopPlaying = (state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) && playbackState.isPlaying &&
-                                            playbackState.current?.title.equals(topResult.name, ignoreCase = true) &&
-                                            (topResult.artist.isNullOrBlank() || playbackState.current?.artist.equals(topResult.artist, ignoreCase = true))
-
                                         item(key = "top_result_card", contentType = "top_card") {
                                             TopResultCard(
                                                 item = topResult,
                                                 tab = state.tab,
-                                                isPlaying = isTopPlaying,
-                                                onPlay = {
-                                                    when (state.tab) {
-                                                        SearchTab.ARTISTS -> onOpenArtist(topResult.name, topResult.entityId)
-                                                        SearchTab.ALBUMS -> onOpenAlbum(topResult.name, topResult.artist.orEmpty(), topResult.entityId)
-                                                        SearchTab.PLAYLISTS -> topResult.entityId?.let(onOpenPlaylist)
-                                                        else -> viewModel.playResult(topResult)
-                                                    }
-                                                },
-                                                onLongClick = {
-                                                    if (state.tab == SearchTab.TRACKS ||
-                                                        (state.tab == SearchTab.LOCAL && topResult.entityId?.startsWith("offline_playlist:") != true)
-                                                    ) {
-                                                        miniTrayItem = topResult
-                                                    }
-                                                },
+                                                isPlaying = isPlaying(topResult),
+                                                onPlay = { openResult(topResult) },
+                                                onLongClick = { longPress(topResult) },
                                             )
                                             Spacer(Modifier.height(8.dp))
                                         }
                                     }
 
-                                    val displayResults = otherResults
                                     itemsIndexed(
-                                        displayResults,
+                                        otherResults,
                                         key = { index, item -> "${item.entityId ?: item.url.ifBlank { "${item.name}_${item.artist.orEmpty()}" }}_$index" },
                                         contentType = { _, _ -> "search_result" },
                                     ) { index, item ->
-                                        val isItemPlaying = (state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) && playbackState.isPlaying &&
-                                            playbackState.current?.title.equals(item.name, ignoreCase = true) &&
-                                            (item.artist.isNullOrBlank() || playbackState.current?.artist.equals(item.artist, ignoreCase = true))
-
                                         SearchResultRow(
                                             item = item,
-                                            position = groupPositionFor(index, displayResults.size),
+                                            position = groupPositionFor(index, otherResults.size),
                                             tab = state.tab,
-                                            isPlaying = isItemPlaying,
-                                            onClick = {
-                                                when (state.tab) {
-                                                    SearchTab.ARTISTS -> onOpenArtist(item.name, item.entityId)
-                                                    SearchTab.ALBUMS -> onOpenAlbum(item.name, item.artist.orEmpty(), item.entityId)
-                                                    SearchTab.PLAYLISTS -> item.entityId?.let(onOpenPlaylist)
-                                                    else -> viewModel.playResult(item)
-                                                }
-                                            },
-                                            onLongClick = {
-                                                if (state.tab == SearchTab.TRACKS ||
-                                                    (state.tab == SearchTab.LOCAL && item.entityId?.startsWith("offline_playlist:") != true)
-                                                ) {
-                                                    miniTrayItem = item
-                                                }
-                                            },
-                                            onMenu = {
-                                                menuPlayableTrack = if (state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) {
-                                                    item.toPlayableTrack(podcast = state.tab == SearchTab.PODCASTS)
-                                                } else null
-                                                menuTarget = when (state.tab) {
-                                                    SearchTab.TRACKS, SearchTab.LOCAL, SearchTab.PODCASTS -> TrackMenuTarget.Track(item.name, item.artist.orEmpty(), item.url)
-                                                    SearchTab.ARTISTS -> TrackMenuTarget.Artist(item.name, item.url)
-                                                    SearchTab.ALBUMS -> TrackMenuTarget.Album(item.name, item.artist.orEmpty(), item.url)
-                                                    SearchTab.PLAYLISTS -> null
-                                                }
-                                            },
+                                            isPlaying = isPlaying(item),
+                                            onClick = { openResult(item) },
+                                            onLongClick = { longPress(item) },
+                                            onMenu = { showMenu(item) },
                                         )
+                                    }
+                                    val token = state.continuation
+                                    if (token != null) {
+                                        item(key = "video_pagination") {
+                                            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                                if (state.loadMoreFailed) {
+                                                    VideoSearchRetry(onRetry = viewModel::loadMore)
+                                                } else {
+                                                    LaunchedEffect(token) { viewModel.loadMore() }
+                                                    com.lastwave.app.ui.common.ExpressiveLoadingIndicator()
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -705,6 +712,9 @@ fun SearchScreen(
             playableTrack = menuPlayableTrack,
             capabilities = TrackMenuCapabilities(showDeleteScrobble = state.tab != SearchTab.PODCASTS),
             playbackSourceLabel = "Search",
+            onWatchVideo = menuPlayableTrack?.takeIf { it.startInVideoMode }?.let { video ->
+                { musicPlayer.play(video, sourceLabel = "Search") }
+            },
             onRefreshArtwork = (target as? TrackMenuTarget.Track)?.let { trackTarget ->
                 { artworkViewModel.refresh(trackTarget.name, trackTarget.artist) }
             },
@@ -727,6 +737,79 @@ fun SearchScreen(
             ),
             onDismiss = { miniTrayItem = null },
         )
+    }
+}
+
+@Composable
+private fun VideoSearchRetry(onRetry: () -> Unit) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(stringResource(R.string.search_video_error), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.video_retry)) }
+    }
+}
+
+private fun SearchResultItem.canQueue(tab: SearchTab) =
+    tab == SearchTab.TRACKS || tab == SearchTab.VIDEOS ||
+        (tab == SearchTab.LOCAL && entityId?.startsWith("offline_playlist:") != true)
+
+@Composable
+private fun SearchResultArtwork(item: SearchResultItem, tab: SearchTab, isPlaying: Boolean, top: Boolean) {
+    val fallback = when (tab) {
+        SearchTab.TRACKS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote
+        SearchTab.VIDEOS -> Icons.Rounded.SmartDisplay
+        SearchTab.LOCAL -> when {
+            isPlaying -> Icons.Rounded.GraphicEq
+            item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Rounded.QueueMusic
+            else -> Icons.Rounded.MusicNote
+        }
+        SearchTab.PODCASTS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.Mic
+        SearchTab.ARTISTS -> Icons.Rounded.Person
+        SearchTab.ALBUMS -> Icons.Rounded.Album
+        SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+    }
+    val size = when {
+        item.isVideo -> if (top) Modifier.size(100.dp, 56.dp) else Modifier.size(88.dp, 48.dp)
+        !top -> Modifier.size(48.dp)
+        tab == SearchTab.TRACKS -> Modifier.size(72.dp)
+        else -> Modifier.size(68.dp)
+    }
+    val shape = if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(if (top) 6.dp else 4.dp)
+    Box(modifier = size.clip(shape), contentAlignment = Alignment.Center) {
+        if (item.isVideo) {
+            // An album-art lookup can replace the selected upload with a different recording.
+            Icon(fallback, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            AsyncImage(
+                model = item.artworkUrl ?: "https://i.ytimg.com/vi/${item.videoId}/mqdefault.jpg",
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+            item.durationMs?.let { duration ->
+                Text(
+                    text = DateUtils.formatElapsedTime(duration / 1_000L),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.inverseOnSurface,
+                    maxLines = 1,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp)
+                        .background(MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.9f), SkinCornerShape(4.dp))
+                        .padding(horizontal = 4.dp),
+                )
+            }
+        } else {
+            ArtworkImage(
+                name = item.name,
+                artist = item.artist.orEmpty(),
+                embeddedUrl = item.artworkUrl,
+                fallbackIcon = fallback,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (isPlaying) {
+            com.lastwave.app.ui.player.PlayingWaveBars(
+                modifier = Modifier.align(if (item.isVideo) Alignment.TopStart else Alignment.BottomEnd)
+                    .padding(if (top) 3.dp else 2.dp).size(24.dp, 18.dp),
+            )
+        }
     }
 }
 
@@ -757,13 +840,7 @@ private fun TopResultCard(
             contentColor = cardContentColor,
         ),
         modifier = Modifier
-            .swipeToQueue(
-                if (tab == SearchTab.TRACKS || (tab == SearchTab.LOCAL && item.entityId?.startsWith("offline_playlist:") != true)) {
-                    { item.toPlayableTrack() }
-                } else {
-                    null
-                },
-            )
+            .swipeToQueue(if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .combinedClickable(
@@ -785,36 +862,7 @@ private fun TopResultCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val fallback = when (tab) {
-                SearchTab.TRACKS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote
-                SearchTab.LOCAL -> when {
-                    isPlaying -> Icons.Rounded.GraphicEq
-                    item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Rounded.QueueMusic
-                    else -> Icons.Rounded.MusicNote
-                }
-                SearchTab.PODCASTS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.Mic
-                SearchTab.ARTISTS -> Icons.Rounded.Person
-                SearchTab.ALBUMS -> Icons.Rounded.Album
-                SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
-            }
-            Box(
-                modifier = Modifier
-                    .size(if (tab == SearchTab.TRACKS) 72.dp else 68.dp)
-                    .clip(if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(6.dp)),
-            ) {
-                ArtworkImage(
-                    name = item.name,
-                    artist = item.artist.orEmpty(),
-                    embeddedUrl = item.artworkUrl,
-                    fallbackIcon = fallback,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                if (isPlaying) {
-                    com.lastwave.app.ui.player.PlayingWaveBars(
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(3.dp).size(24.dp, 18.dp),
-                    )
-                }
-            }
+            SearchResultArtwork(item, tab, isPlaying, top = true)
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Surface(
@@ -825,6 +873,7 @@ private fun TopResultCard(
                     Text(
                         when (tab) {
                             SearchTab.TRACKS -> textContext.getString(R.string.search_top_song)
+                            SearchTab.VIDEOS -> textContext.getString(R.string.search_top_video)
                             SearchTab.LOCAL -> textContext.getString(R.string.search_local_match)
                             SearchTab.PODCASTS -> textContext.getString(R.string.search_top_podcast)
                             SearchTab.ARTISTS -> textContext.getString(R.string.search_top_artist)
@@ -847,7 +896,7 @@ private fun TopResultCard(
                     )
                 }
                 val subtitle = when (tab) {
-                    SearchTab.TRACKS -> item.artist.orEmpty()
+                    SearchTab.TRACKS, SearchTab.VIDEOS -> item.artist.orEmpty()
                     SearchTab.LOCAL -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" • ")
                     SearchTab.PODCASTS -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" • ")
                     SearchTab.ALBUMS -> item.artist.orEmpty()
@@ -855,7 +904,7 @@ private fun TopResultCard(
                     SearchTab.ARTISTS -> item.subtitle.orEmpty().ifBlank { "Artist" }
                 }
                 if (subtitle.isNotBlank()) {
-                        Text(
+                    Text(
                         subtitle,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1060,13 +1109,7 @@ private fun SearchResultRow(
 ) {
     Row(
         modifier = modifier
-            .swipeToQueue(
-                if (tab == SearchTab.TRACKS || (tab == SearchTab.LOCAL && item.entityId?.startsWith("offline_playlist:") != true)) {
-                    { item.toPlayableTrack() }
-                } else {
-                    null
-                },
-            )
+            .swipeToQueue(if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null)
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) GroupGap else 0.dp)
@@ -1082,32 +1125,7 @@ private fun SearchResultRow(
             .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val fallback = when (tab) {
-            SearchTab.TRACKS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote
-            SearchTab.LOCAL -> when {
-                isPlaying -> Icons.Rounded.GraphicEq
-                item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Rounded.QueueMusic
-                else -> Icons.Rounded.MusicNote
-            }
-            SearchTab.PODCASTS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.Mic
-            SearchTab.ARTISTS -> Icons.Rounded.Person
-            SearchTab.ALBUMS -> Icons.Rounded.Album
-            SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
-        }
-        Box(modifier = Modifier.size(48.dp)) {
-            ArtworkImage(
-                name = item.name,
-                artist = item.artist.orEmpty(),
-                embeddedUrl = item.artworkUrl,
-                fallbackIcon = fallback,
-                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(4.dp)),
-            )
-            if (isPlaying) {
-                com.lastwave.app.ui.player.PlayingWaveBars(
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(2.dp).size(24.dp, 18.dp),
-                )
-            }
-        }
+        SearchResultArtwork(item, tab, isPlaying, top = false)
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             ExplicitTitle(item.isExplicit) {
                 Text(
@@ -1123,6 +1141,7 @@ private fun SearchResultRow(
                 SearchTab.TRACKS -> listOfNotNull(item.artist, item.subtitle).joinToString(" \u2022 ")
                 SearchTab.LOCAL -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" \u2022 ")
                 SearchTab.PODCASTS -> listOfNotNull(item.artist, item.subtitle).distinct().joinToString(" \u2022 ")
+                SearchTab.VIDEOS -> item.artist.orEmpty()
                 SearchTab.ALBUMS -> item.subtitle ?: item.artist.orEmpty()
                 SearchTab.PLAYLISTS -> item.subtitle.orEmpty()
                 SearchTab.ARTISTS -> item.subtitle.orEmpty()
@@ -1145,6 +1164,7 @@ private fun SearchFilterPills(
 ) {
     val tabs = listOf(
         SearchTab.TRACKS to R.string.search_tab_tracks,
+        SearchTab.VIDEOS to R.string.search_tab_videos,
         SearchTab.LOCAL to R.string.search_tab_local,
         SearchTab.PODCASTS to R.string.search_tab_podcasts,
         SearchTab.ARTISTS to R.string.search_tab_artists,

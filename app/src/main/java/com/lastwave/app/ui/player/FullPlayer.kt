@@ -385,6 +385,7 @@ internal fun FullPlayer(
     nowPlayingMediaGlassEnabled: Boolean = false,
     nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     musicVideoFullBleed: Boolean = false,
+    showSongVideoSwitch: Boolean = true,
     nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
     nowPlayingMonetColorHex: String = "#7C4DFF",
     rotatingBackgroundEnabled: Boolean = true,
@@ -493,24 +494,34 @@ internal fun FullPlayer(
     val syncedVideoVm: SyncedVideoViewModel = hiltViewModel()
     val showSyncedVideo by syncedVideoVm.isVideoActive.collectAsStateWithLifecycle()
     val syncedVideoState by syncedVideoVm.uiState.collectAsStateWithLifecycle()
-    val canWatchVideo = !syncedVideoVm.isVideoUnavailableFor(
-        title = track.title,
-        artist = track.artist,
-        videoId = track.videoId,
-        durationMs = track.durationMs,
-        state = syncedVideoState,
-    )
-    var videoFullBleedOverride by remember(musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
+    val entry = track.videoEntry()
+    val canWatchVideo = !syncedVideoVm.isVideoUnavailableFor(track, syncedVideoState)
+    val showModeSwitch = currentTab == FullPlayerTab.NOW_PLAYING && showSongVideoSwitch &&
+        track.mediaType == com.lastwave.app.playback.MediaType.SONG && canWatchVideo
+    var videoFullBleedOverride by remember(entry, musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
     val effectiveVideoFullBleed = videoFullBleedOverride ?: musicVideoFullBleed
-    var isVideoFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
+    var isVideoFullscreen by remember(entry) { mutableStateOf(false) }
     val videoFullscreenActive = isVideoFullscreen && showSyncedVideo
     val isFullBleedVideo = showSyncedVideo && effectiveVideoFullBleed && !videoFullscreenActive
     val isVideoActive = showSyncedVideo && !effectiveVideoFullBleed && !videoFullscreenActive
-    LaunchedEffect(track.videoId, track.title, track.durationMs) {
-        if (track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
+
+    fun changeVideoMode(active: Boolean, fullBleed: Boolean? = null) {
+        isVideoFullscreen = false
+        videoFullBleedOverride = fullBleed
+        syncedVideoVm.setVideoActive(active)
+    }
+
+    LaunchedEffect(entry, canWatchVideo, showSyncedVideo) {
+        if (showSyncedVideo && !canWatchVideo) {
+            changeVideoMode(false)
+            android.widget.Toast.makeText(textContext, R.string.video_stream_unavailable, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(entry) {
+        if (track.startInVideoMode || track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
         // Waits out rapid skips, so only a song the user stays on spends the lookup.
         delay(VIDEO_PRELOAD_DELAY_MS)
-        syncedVideoVm.preloadVideo(track.title, track.artist, track.videoId, track.durationMs)
+        if (!syncedVideoVm.isVideoActive.value) syncedVideoVm.preloadVideo(track)
     }
     // This full bleed is the single-column (portrait) hero. The two-column
     // landscape layout draws its own full-bleed art pane on the left
@@ -933,11 +944,7 @@ internal fun FullPlayer(
                     track = track,
                     musicPlayer = player,
                     onMinimize = { isVideoFullscreen = false },
-                    onCloseVideo = {
-                        isVideoFullscreen = false
-                        videoFullBleedOverride = null
-                        syncedVideoVm.setVideoActive(false)
-                    },
+                    onCloseVideo = { changeVideoMode(false) },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -1497,7 +1504,11 @@ internal fun FullPlayer(
                             Modifier
                                 .fillMaxWidth()
                                 .height(52.dp)
-                                .padding(horizontal = if (isTabletLandscape) 32.dp else 20.dp)
+                                .padding(horizontal = when {
+                                    isTabletLandscape -> 32.dp
+                                    showModeSwitch && isFullBleedVideo && configuration.screenWidthDp < 360 -> 8.dp
+                                    else -> 20.dp
+                                })
                                 .playerVerticalSwipe(enabled = currentTab == FullPlayerTab.QUEUE),
                         ) {
                             // FullPlayer sits on a dark blurred-artwork scrim in both light and
@@ -1535,37 +1546,48 @@ internal fun FullPlayer(
                                     modifier = Modifier.size(26.dp),
                                 )
                             }
-                            Column(
-                                Modifier
-                                    .align(Alignment.Center)
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 96.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Text(
-                                    when (currentTab) {
-                                        FullPlayerTab.NOW_PLAYING -> textContext.getString(R.string.common_player_heading)
-                                        FullPlayerTab.LYRICS -> textContext.getString(R.string.player_lyrics)
-                                        FullPlayerTab.QUEUE -> textContext.getString(R.string.player_playing_queue)
-                                    },
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.95f),
-                                    fontWeight = FontWeight.Bold,
-                                    letterSpacing = 0.9.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            if (showModeSwitch) {
+                                SongVideoPillSwitcher(
+                                    isVideoActive = showSyncedVideo,
+                                    onModeChange = { changeVideoMode(it) },
+                                    containerColor = headerBtnColor,
+                                    contentColor = headerBtnFg,
+                                    modifier = Modifier.align(Alignment.Center)
+                                        .padding(horizontal = if (isFullBleedVideo) 96.dp else 48.dp),
                                 )
-                                Text(
-                                    if (currentTab == FullPlayerTab.LYRICS) {
-                                        textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
-                                    } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                            } else {
+                                Column(
+                                    Modifier
+                                        .align(Alignment.Center)
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 96.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    Text(
+                                        when (currentTab) {
+                                            FullPlayerTab.NOW_PLAYING -> textContext.getString(R.string.common_player_heading)
+                                            FullPlayerTab.LYRICS -> textContext.getString(R.string.player_lyrics)
+                                            FullPlayerTab.QUEUE -> textContext.getString(R.string.player_playing_queue)
+                                        },
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.95f),
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.9.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        if (currentTab == FullPlayerTab.LYRICS) {
+                                            textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
+                                        } else {
+                                            state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
+                                        },
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
                             Row(
                                 modifier = Modifier.align(Alignment.CenterEnd),
@@ -1705,10 +1727,7 @@ internal fun FullPlayer(
                                         dismissPaused = dismissPaused,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
-                                        onCloseVideo = {
-                                            videoFullBleedOverride = null
-                                            syncedVideoVm.setVideoActive(false)
-                                        },
+                                        onCloseVideo = { changeVideoMode(false) },
                                         onEnterFullscreen = { isVideoFullscreen = true },
                                         fullBleed = canvasFullBleedEnabled,
                                         modifier = Modifier.weight(1f),
@@ -1856,10 +1875,7 @@ internal fun FullPlayer(
                                     autoMixUi = autoMixUi,
                                     onOpenAudioControls = { showAudioControls = true },
                                     isVideoActive = isVideoActive,
-                                    onCloseVideo = {
-                                        videoFullBleedOverride = null
-                                        syncedVideoVm.setVideoActive(false)
-                                    },
+                                    onCloseVideo = { changeVideoMode(false) },
                                     onEnterFullscreen = { isVideoFullscreen = true },
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                 )
@@ -2094,10 +2110,7 @@ internal fun FullPlayer(
                                                     SyncedCoverVideoPlayer(
                                                         track = track,
                                                         musicPlayer = player,
-                                                        onCloseVideo = {
-                                                            videoFullBleedOverride = null
-                                                            syncedVideoVm.setVideoActive(false)
-                                                        },
+                                                        onCloseVideo = { changeVideoMode(false) },
                                                         onEnterFullscreen = { isVideoFullscreen = true },
                                                         onEnterPortraitFullscreen = { videoFullBleedOverride = true },
                                                         modifier = Modifier.fillMaxSize(),
@@ -2556,10 +2569,7 @@ internal fun FullPlayer(
                 SyncedCoverVideoPlayer(
                     track = track,
                     musicPlayer = player,
-                    onCloseVideo = {
-                        videoFullBleedOverride = null
-                        syncedVideoVm.setVideoActive(false)
-                    },
+                    onCloseVideo = { changeVideoMode(false) },
                     onEnterFullscreen = { isVideoFullscreen = true },
                     onEnterPortraitFullscreen = { videoFullBleedOverride = false },
                     fullBleed = true,
@@ -2591,10 +2601,8 @@ internal fun FullPlayer(
             onPlayInLastWave = { player.play(track, sourceLabel = state.sourceLabel) },
             canWatchVideo = canWatchVideo,
             onWatchVideo = {
-                videoFullBleedOverride = false
-                isVideoFullscreen = false
                 onTabChange(FullPlayerTab.NOW_PLAYING)
-                syncedVideoVm.setVideoActive(true)
+                changeVideoMode(true, fullBleed = false)
             },
         )
     }
