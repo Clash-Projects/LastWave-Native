@@ -1,6 +1,6 @@
 package com.lastwave.app.ui.theme
 
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -44,8 +44,9 @@ internal fun ColorScheme.iosSurfaces(dark: Boolean, amoled: Boolean): ColorSchem
 // page, retaining the hue of artwork, wallpaper and brand palettes.
 internal fun ColorScheme.amoledLayers(): ColorScheme {
     fun Color.raised(floor: Float): Color {
-        val neutral = lerp(Color.Black, onSurface, floor)
-        return if (luminance() >= neutral.luminance()) this else lerp(neutral, this, 0.12f)
+        // The floor is an opacity, not an Oklab interpolation fraction.
+        val neutral = onSurface.copy(alpha = floor).compositeOver(Color.Black)
+        return if (luminance() >= neutral.luminance()) this else copy(alpha = 0.12f).compositeOver(neutral)
     }
     return copy(
         background = Color.Black,
