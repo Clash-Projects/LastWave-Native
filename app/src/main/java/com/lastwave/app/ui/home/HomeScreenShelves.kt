@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.playback.PlayableTrack
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.Brush
@@ -157,6 +159,7 @@ internal fun TrackRow(
     val secondaryTextColor =
         if (isNowPlaying) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
         else MaterialTheme.colorScheme.onSurfaceVariant
+    val queueTrack = { PlayableTrack(track.name, track.artist, artworkUrl = track.artworkUrl, videoId = track.videoId) }
     val cardModifier = if (isNowPlaying) {
         Modifier
             .fillMaxWidth()
@@ -170,20 +173,17 @@ internal fun TrackRow(
                     ),
                 ),
             )
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
         Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     }
 
     Surface(
         shape = if (isNowPlaying) NowPlayingCardShape else TrackRowShape,
         color = Color.Transparent,
         tonalElevation = if (isNowPlaying) 2.dp else 0.dp,
-        modifier = Modifier.swipeToQueue {
-            com.lastwave.app.playback.PlayableTrack(track.name, track.artist, artworkUrl = track.artworkUrl, videoId = track.videoId)
-        }.then(cardModifier),
+        modifier = Modifier.swipeToQueue(queueTrack).then(cardModifier)
+            .trackClicks(queueTrack, onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(
             modifier = Modifier

@@ -1,8 +1,8 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
@@ -67,7 +67,7 @@ fun ExpressiveAddToQueueButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) = ExpressiveHeaderIconButton(
-    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+    icon = Icons.Rounded.QueuePlayNext,
     onClick = onClick,
     contentDescription = contentDescription,
     modifier = modifier,

@@ -103,7 +103,8 @@ private fun rememberSkinnedScheme(themeState: ThemeUiState, skin: Skin?): Skinne
             useIosSurfaces -> base.iosSurfaces(isDark, themeState.amoled)
             else -> base
         }
-        SkinnedScheme(colors, isDark)
+        val oled = isDark && themeState.amoled && skinColors == null
+        SkinnedScheme(if (oled) colors.amoledLayers() else colors, isDark)
     }
 }
 
@@ -235,6 +236,7 @@ fun LastWaveTheme(
                 LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 com.lastwave.app.ui.common.LocalPredictiveBackEnabled provides themeState.predictiveBackGestures,
+                com.lastwave.app.ui.common.LocalPredictiveBackBlur provides themeState.predictiveBackBlur,
                 LocalThemeState provides themeState,
                 LocalSkins provides skins,
                 LocalSkinSounds provides rememberSkinSounds(skin),

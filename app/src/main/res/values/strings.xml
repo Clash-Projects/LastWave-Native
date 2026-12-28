@@ -915,6 +915,7 @@
     <string name="feed_open_artist_cd">Open %1$s</string>
     <string name="feed_artist_radio">Artist radio</string>
     <string name="feed_shuffle_title_cd">Shuffle %1$s</string>
+    <string name="feed_play_next_title_cd">Play %1$s next</string>
     <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
     <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Search music</string>
@@ -1637,4 +1638,6 @@
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
+    <string name="settings_predictive_back_blur_sub">Soften the outgoing page while swiping back on supported devices</string>
 </resources>

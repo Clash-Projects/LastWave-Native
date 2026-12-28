@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.shell
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.material.icons.rounded.CastConnected
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.pressScale
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -843,15 +847,14 @@ fun MainShell(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(if (ios) 24.dp else 40.dp)
-                                .clip(CircleShape)
-                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant),
+                                .size(if (ios) 36.dp else 40.dp)
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Settings,
                                 contentDescription = null,
-                                tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                tint = if (ios) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                             )
                         }
@@ -881,15 +884,14 @@ fun MainShell(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(if (ios) 24.dp else 40.dp)
-                                .clip(CircleShape)
-                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.primaryContainer),
+                                .size(if (ios) 36.dp else 40.dp)
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.primaryContainer, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Group,
                                 contentDescription = null,
-                                tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer,
+                                tint = if (ios) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                             )
                         }
@@ -919,15 +921,14 @@ fun MainShell(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(if (ios) 24.dp else 40.dp)
-                                .clip(CircleShape)
-                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer),
+                                .size(if (ios) 36.dp else 40.dp)
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Leaderboard,
                                 contentDescription = null,
-                                tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onTertiaryContainer,
+                                tint = if (ios) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                             )
                         }
@@ -945,17 +946,18 @@ fun MainShell(
                     if (!castAvailable) castAvailable = musicPlayer.initializeCastAsync()
                 }
                 var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
+                val castPlayback by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
+                val casting = castPlayback.isCasting && !castPlayback.isDesktopSync
                 val castPress = remember { MutableInteractionSource() }
                 Surface(
                     interactionSource = castPress,
                     onClick = {
-                        showAccountMenu = false
-                        if (castAvailable) routeButton?.performClick()
+                        if (castAvailable && routeButton?.performClick() == true) showAccountMenu = false
                         else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
                     color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth().pressScale(castPress, 0.985f),
+                    modifier = Modifier.fillMaxWidth().semantics { selected = casting }.pressScale(castPress, 0.985f),
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
@@ -963,30 +965,37 @@ fun MainShell(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(if (ios) 24.dp else 40.dp)
-                                .clip(CircleShape)
-                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer),
+                                .size(if (ios) 36.dp else 40.dp)
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                             contentAlignment = Alignment.Center,
                         ) {
+                            // Keep the route chooser attached, but let the row own the hit target.
+                            // MediaRouteButton's framework padding clips its glyph in a 24dp slot.
                             if (castAvailable) {
                                 androidx.compose.ui.viewinterop.AndroidView(
-                                    modifier = Modifier.size(24.dp),
+                                    modifier = Modifier.size(1.dp).clearAndSetSemantics { },
                                     factory = { viewContext ->
                                         androidx.mediarouter.app.MediaRouteButton(viewContext).apply {
-                                            background = null
+                                            alpha = 0f
+                                            isFocusable = false
+                                            importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
                                             com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(viewContext, this)
                                             routeButton = this
                                         }
                                     },
                                 )
-                            } else {
-                                Icon(
-                                    Icons.Rounded.Cast,
-                                    contentDescription = null,
-                                    tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(if (ios) 24.dp else 20.dp),
-                                )
                             }
+                            Icon(
+                                if (casting) Icons.Rounded.CastConnected else Icons.Rounded.Cast,
+                                contentDescription = null,
+                                tint = when {
+                                    !castAvailable -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.46f)
+                                    casting -> MaterialTheme.colorScheme.primary
+                                    ios -> MaterialTheme.colorScheme.onSurface
+                                    else -> MaterialTheme.colorScheme.onSecondaryContainer
+                                },
+                                modifier = Modifier.size(24.dp),
+                            )
                         }
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {

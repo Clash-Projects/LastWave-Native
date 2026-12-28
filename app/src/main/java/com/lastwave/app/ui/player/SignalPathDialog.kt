@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,23 +120,13 @@ fun SignalPathDialog(
     usbDiagnostic: (() -> String)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        val glass = LocalLiquidGlass.current
+        val source = floatingBackdrop()
         Surface(
             shape = SkinCornerShape(24.dp),
-            // Dense diagnostic text: keep this dialog opaque even when liquid
-            // glass is on. liquidGlassContainerColor goes fully transparent
-            // under glass (ModalSheet chrome is a no-op), which lets the
-            // player artwork/title bleed through the rows and makes them
-            // unreadable.
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (source == null) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
-            tonalElevation = if (glass) 0.dp else 6.dp,
-            modifier = Modifier.liquidGlassChrome(
-                SkinCornerShape(24.dp),
-                glass,
-                LiquidGlassPreset.ModalSheet,
-                LocalLiquidGlassOverlayBackdrop.current,
-            ),
+            tonalElevation = if (source == null) 6.dp else 0.dp,
+            modifier = Modifier.floatingGlass(SkinCornerShape(24.dp), source),
         ) {
             Column(
                 modifier = Modifier

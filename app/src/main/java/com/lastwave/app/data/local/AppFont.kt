@@ -12,6 +12,7 @@ enum class AppFont(
     val displayName: String,
 ) {
     GOOGLE_SANS_FLEX("google_sans_flex", "Google Sans Flex"),
+    IOS_STYLE("ios_style", "iOS style (Rounded + Inter)"),
     SYSTEM("system", "System Default"),
     INTER("inter", "Inter"),
     PLUS_JAKARTA_SANS("plus_jakarta_sans", "Plus Jakarta Sans"),

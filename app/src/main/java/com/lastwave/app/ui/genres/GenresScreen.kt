@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.genres
 
+import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -361,13 +362,14 @@ private fun GenreTrackRow(
     modifier: Modifier = Modifier,
 ) {
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
+    val queueTrack = {
+        com.lastwave.app.playback.PlayableTrack(track.name, track.artist, album = track.album, artworkUrl = track.artworkUrl)
+    }
     Row(
         modifier = modifier
-            .swipeToQueue {
-                com.lastwave.app.playback.PlayableTrack(track.name, track.artist, album = track.album, artworkUrl = track.artworkUrl)
-            }
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
-            .clickable {
+            .trackClicks(queueTrack) {
                 val queue = allTracks.map {
                     com.lastwave.app.playback.PlayableTrack(it.name, it.artist, album = it.album, artworkUrl = it.artworkUrl)
                 }

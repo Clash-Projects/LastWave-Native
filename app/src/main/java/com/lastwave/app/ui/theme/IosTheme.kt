@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
@@ -34,5 +36,26 @@ internal fun ColorScheme.iosSurfaces(dark: Boolean, amoled: Boolean): ColorSchem
         surfaceContainerHighest = tone(0xFFD9D9DF, 0xFF48484A, 0xFF232323),
         surfaceVariant = tone(0xFFECECF1, 0xFF2C2C2E, 0xFF191919),
         onSurfaceVariant = if (dark) Color(0xFFB7B7BF) else Color(0xFF606068),
+    )
+}
+
+
+// Keep OLED pages black. Raise only surfaces which would otherwise merge into the
+// page, retaining the hue of artwork, wallpaper and brand palettes.
+internal fun ColorScheme.amoledLayers(): ColorScheme {
+    fun Color.raised(floor: Float): Color {
+        val neutral = lerp(Color.Black, onSurface, floor)
+        return if (luminance() >= neutral.luminance()) this else lerp(neutral, this, 0.12f)
+    }
+    return copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceContainerLowest = surfaceContainerLowest.raised(0.085f),
+        surfaceContainerLow = surfaceContainerLow.raised(0.125f),
+        surfaceContainer = surfaceContainer.raised(0.16f),
+        surfaceContainerHigh = surfaceContainerHigh.raised(0.205f),
+        surfaceContainerHighest = surfaceContainerHighest.raised(0.27f),
+        surfaceVariant = surfaceVariant.raised(0.225f),
+        outlineVariant = outlineVariant.raised(0.34f),
     )
 }

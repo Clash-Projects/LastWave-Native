@@ -4,6 +4,8 @@
  */
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.explicitTitleWidth
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -50,6 +52,7 @@ internal fun Modifier.cardPressable(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
     contentDescription: String? = null,
+    queueTrack: (() -> PlayableTrack)? = null,
 ): Modifier {
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -64,7 +67,8 @@ internal fun Modifier.cardPressable(
             scaleX = scale
             scaleY = scale
         }
-        .combinedClickable(
+        .trackClicks(
+            track = queueTrack,
             interactionSource = interactionSource,
             indication = null,
             role = Role.Button,

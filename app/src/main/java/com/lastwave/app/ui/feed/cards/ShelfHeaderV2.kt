@@ -126,7 +126,7 @@ fun ShelfHeaderV2(
         if (onAddToQueue != null) {
             ExpressiveAddToQueueButton(
                 onClick = onAddToQueue,
-                contentDescription = stringResource(R.string.feed_add_queue_title_cd, title),
+                contentDescription = stringResource(R.string.feed_play_next_title_cd, title),
             )
         } else if (onShuffle != null) {
             ExpressiveShuffleButton(

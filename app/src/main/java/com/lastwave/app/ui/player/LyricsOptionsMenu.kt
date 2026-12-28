@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
@@ -90,13 +93,16 @@ internal fun LyricsOptionsMenuDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val source = floatingBackdrop()
         Surface(
             shape = SkinCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (source == null) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 16.dp)
+                .floatingGlass(SkinCornerShape(28.dp), source),
         ) {
             Column(
                 modifier = Modifier

@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.feed
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.platform.LocalDensity
+import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -291,7 +295,7 @@ internal fun InfiniteRadioHero(
     val heroTint = if (ios && com.lastwave.app.ui.skin.skinAllowsCoverTint()) {
         com.lastwave.app.ui.feed.cards.rememberCommunityPlaylistTint("home:infinite-radio", heroArt)
     } else null
-    val heroShape = if (ios) SkinCornerShape(28.dp) else SkinCornerShape(
+    val heroShape = SkinCornerShape(
         topStart = 28.dp,
         topEnd = 28.dp,
         bottomStart = 0.dp,
@@ -303,19 +307,27 @@ internal fun InfiniteRadioHero(
         tonalElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (ios) 20.dp else 8.dp)
+            .padding(horizontal = 8.dp)
             .padding(bottom = 3.dp),
     ) {
         val heroBackground = if (ios && heroTint != null) {
             Modifier.background(Brush.linearGradient(listOf(palette.surfaceContainerLow, androidx.compose.ui.graphics.lerp(palette.surfaceContainerLow, heroTint, 0.26f))))
         } else Modifier
-        Box(modifier = Modifier.fillMaxWidth().then(heroBackground)) {
-            if (ios && !heroArt.isNullOrBlank()) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxWidth().then(heroBackground).heightIn(min = if (ios) 216.dp else 0.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            val withCover = ios && !heroArt.isNullOrBlank()
+            val stacked = withCover && maxWidth < 180.dp * LocalDensity.current.fontScale + 144.dp
+            val coverSize = (maxWidth * 0.32f).coerceIn(96.dp, 148.dp)
+            if (withCover) {
                 AsyncImage(
                     model = heroArt,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.align(Alignment.CenterEnd).padding(end = 18.dp).size(100.dp).clip(SkinCornerShape(20.dp)),
+                    modifier = Modifier.align(if (stacked) Alignment.TopCenter else Alignment.CenterEnd)
+                        .padding(top = if (stacked) 16.dp else 0.dp, end = if (stacked) 0.dp else 20.dp)
+                        .size(coverSize).clip(SkinCornerShape(20.dp)),
                 )
             } else if (!heroArt.isNullOrBlank()) {
                 AsyncImage(
@@ -347,8 +359,11 @@ internal fun InfiniteRadioHero(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(end = if (ios && !heroArt.isNullOrBlank()) 110.dp else 0.dp)
-                    .padding(horizontal = 20.dp, vertical = 18.dp),
+                    .padding(
+                        top = if (stacked) coverSize + 12.dp else 0.dp,
+                        end = if (withCover && !stacked) coverSize + 12.dp else 0.dp,
+                    )
+                    .padding(horizontal = 20.dp, vertical = if (ios) 20.dp else 18.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Row(
@@ -385,15 +400,15 @@ internal fun InfiniteRadioHero(
                     style = if (ios) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, letterSpacing = (-0.4).sp),
                     fontWeight = if (ios) MaterialTheme.typography.headlineMedium.fontWeight else FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = if (ios) 2 else 1,
+                    maxLines = if (ios) Int.MAX_VALUE else 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
                     text = "An endless station shaped by your listening",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = if (ios) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = if (ios) Int.MAX_VALUE else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Spacer(Modifier.height(2.dp))
@@ -413,7 +428,7 @@ internal fun InfiniteRadioHero(
                             contentColor = if (ios) palette.surface else MaterialTheme.colorScheme.onPrimary,
                         ),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
-                        modifier = Modifier.height(44.dp),
+                        modifier = if (ios) Modifier.heightIn(min = 48.dp) else Modifier.height(44.dp),
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
@@ -596,15 +611,17 @@ internal fun QuickTilesGrid(
     androidx.compose.foundation.lazy.LazyRow(
         modifier = Modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        items(
+        itemsIndexed(
             items = tiles,
-            key = { "tile_${it.title}_${it.collection}" },
-            contentType = { "quick_tile" },
-        ) { tile ->
+            key = { _, tile -> "tile_${tile.title}_${tile.collection}" },
+            contentType = { _, _ -> "quick_tile" },
+        ) { index, tile ->
             QuickTileCard(
                 tile = tile,
+                first = index == 0,
+                last = index == tiles.lastIndex,
                 onClick = { onTileClick(tile) },
             )
         }
@@ -614,11 +631,16 @@ internal fun QuickTilesGrid(
 @Composable
 internal fun QuickTileCard(
     tile: FeedQuickTile,
+    first: Boolean = true,
+    last: Boolean = true,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val ios = LocalIosTheme.current
-    val tileShape = SkinCornerShape(if (ios) 26.dp else 18.dp)
+    val outer = if (ios) 26.dp else 20.dp
+    val start = if (first) outer else 8.dp
+    val end = if (last) outer else 8.dp
+    val tileShape = SkinCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
 
     // Per-type vibrant gradient pairs for the artwork/icon box matching modern expressive designs
     val isYtLikedTile = tile.collection == "yt_liked" || tile.playlistId == "yt_liked"
@@ -830,7 +852,8 @@ internal fun QuickPicksRows(
                         border = null,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .combinedClickable(
+                            .trackClicks(
+                                track = { track.toPlayableTrack() },
                                 onClick = { onTrackClick(overallIndex) },
                                 onLongClick = {
                                     haptics.performHapticFeedback(HapticFeedbackType.LongPress)

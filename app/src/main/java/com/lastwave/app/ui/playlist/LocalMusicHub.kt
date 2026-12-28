@@ -6,6 +6,7 @@
 
 package com.lastwave.app.ui.playlist
 
+import androidx.compose.material.icons.rounded.QueuePlayNext
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.Manifest
 import android.content.Context
@@ -1390,7 +1391,7 @@ fun LocalMusicHub(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LocalSelectionActionChip(
-                        icon = Icons.Rounded.PlayArrow,
+                        icon = Icons.Rounded.QueuePlayNext,
                         label = stringResource(R.string.local_play_next),
                         onClick = {
                             viewModel.playNext(selectedTracks)

@@ -8,7 +8,7 @@ import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.provider.Settings
-import com.lastwave.app.MainActivity
+import com.lastwave.app.data.local.AppIconManager
 import kotlinx.coroutines.delay
 
 /**
@@ -60,8 +60,7 @@ object WidgetActions {
         PendingIntent.getActivity(
             context,
             REQ_OPEN_APP,
-            Intent(context, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            AppIconManager.openIntent(context),
             flags(),
         )
 

@@ -94,6 +94,7 @@ internal fun QuickDial(
                                     track = track,
                                     playing = playing == PureRadioQueue.queueKey(track),
                                     modifier = Modifier.weight(1f).cardPressable(
+                                        queueTrack = { track },
                                         onClick = { onPlay(index) },
                                         onLongClick = { menuIndex = index },
                                     ),

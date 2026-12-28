@@ -300,7 +300,8 @@ fun ExpressiveGroupTrackRow(
                 scaleX = scale
                 scaleY = scale
             }
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
                 onClick = onClick,

@@ -841,7 +841,7 @@ internal fun FeedSectionHeader(
         if (onAddToQueueClick != null) {
             ExpressiveAddToQueueButton(
                 onClick = onAddToQueueClick,
-                contentDescription = stringResource(R.string.feed_add_queue_title_cd, title),
+                contentDescription = stringResource(R.string.feed_play_next_title_cd, title),
             )
         } else if (onShuffleClick != null) {
             ExpressiveShuffleButton(

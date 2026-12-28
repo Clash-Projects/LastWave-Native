@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.platform.LocalDensity
 import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.skin.SkinScreen
 import androidx.activity.BackEventCompat
@@ -50,6 +53,12 @@ val LocalPredictiveBackProgressSink = compositionLocalOf<((Float) -> Unit)?> { n
 val LocalPredictiveBackCommitSink = compositionLocalOf<((Boolean) -> Unit)?> { null }
 val LocalPredictiveBackActive = compositionLocalOf { false }
 val LocalPredictiveBackEnabled = compositionLocalOf { true }
+internal val LocalPredictiveBackBlur = compositionLocalOf { false }
+
+// Quantize only the effect, never gesture progress or navigation. Index zero clears the layer.
+internal fun backBlurStep(progress: Float, exit: Float): Int =
+    (progress.coerceIn(0f, 1f) * (1f - exit.coerceIn(0f, 1f)) * 24f + 0.5f).toInt()
+
 
 enum class PredictiveBackStyle {
     /** Default Material 3 card scale + shift away from the swiped edge. */
@@ -308,6 +317,15 @@ fun PredictiveBackScreen(
                     .background(Color.Black),
             )
         }
+        val blurEnabled = LocalPredictiveBackBlur.current && android.os.Build.VERSION.SDK_INT >= 31 &&
+            !com.lastwave.app.ui.player.rememberPlayerReduceMotion()
+        val density = LocalDensity.current.density
+        val blurEffects = remember(blurEnabled, density) {
+            if (blurEnabled) Array(25) { step ->
+                val radius = density * step / 3f
+                if (step == 0) null else BlurEffect(radius, radius, TileMode.Clamp)
+            } else null
+        }
         val corners = LocalSkinCorners.current
         val resolvedCardBg = when {
             cardBackgroundColor != Color.Unspecified -> cardBackgroundColor
@@ -320,6 +338,7 @@ fun PredictiveBackScreen(
                 .graphicsLayer {
                     val p = progress.value
                     val exit = commitExit.value
+                    renderEffect = blurEffects?.get(backBlurStep(p, exit))
                     if (p > 0f || exit > 0f) {
                         if (style == PredictiveBackStyle.VerticalSlide) {
                             val transform = computeVerticalSlidePredictiveBackTransform(

@@ -776,14 +776,6 @@ class FeedViewModel @Inject constructor(
         )
     }
 
-    private fun RecentTrack.toRecentPlayableTrack() = PlayableTrack(
-        title = name,
-        artist = artist.displayName,
-        album = album.displayName,
-        artworkUrl = artworkUrl,
-        videoId = GeneratedTrack(name, artist.displayName, artworkUrl, url).youtubeVideoIdOrNull(),
-    )
-
     private fun GeneratedTrack.toFeedPlayableTrack() = PlayableTrack(
         title = name,
         artist = artist,
@@ -1043,3 +1035,11 @@ class FeedViewModel @Inject constructor(
         const val STALE_AFTER_MILLIS = 90_000L
     }
 }
+
+internal fun RecentTrack.toRecentPlayableTrack() = PlayableTrack(
+    title = name,
+    artist = artist.displayName,
+    album = album.displayName,
+    artworkUrl = artworkUrl,
+    videoId = GeneratedTrack(name, artist.displayName, artworkUrl, url).youtubeVideoIdOrNull(),
+)

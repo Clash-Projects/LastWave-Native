@@ -1,5 +1,9 @@
 package com.lastwave.app.data.local
 
+import com.lastwave.app.MainShellActivity
+import com.lastwave.app.MainShellActivityBlack
+import com.lastwave.app.MainShellActivityWhite
+import com.lastwave.app.MainShellActivityDesktop
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -44,6 +48,20 @@ object AppIconManager {
 
     fun currentIcon(context: Context): AppIcon =
         AppIcon.entries.firstOrNull { isIconActive(context, it) } ?: AppIcon.DEFAULT
+
+    // Target the alias's singleTask activity, never a disabled launcher component.
+    // Old PendingIntents still resolve after an icon change.
+    internal fun launchActivity(icon: AppIcon): Class<out MainShellActivity> = when (icon) {
+        AppIcon.DEFAULT -> MainShellActivity::class.java
+        AppIcon.DESKTOP -> MainShellActivityDesktop::class.java
+        AppIcon.WHITE -> MainShellActivityWhite::class.java
+        AppIcon.BLACK -> MainShellActivityBlack::class.java
+    }
+
+    fun openIntent(context: Context): Intent =
+        Intent(context, launchActivity(currentIcon(context))).addFlags(
+            Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP,
+        )
 
     fun updateSplashTheme(context: Context, icon: AppIcon) {
         if (android.os.Build.VERSION.SDK_INT < 31) return

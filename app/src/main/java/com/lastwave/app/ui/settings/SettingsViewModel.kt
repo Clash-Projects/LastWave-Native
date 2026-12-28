@@ -697,6 +697,7 @@ class SettingsViewModel @Inject constructor(
     fun setHideNavTabs(enabled: Boolean) = launchSettingsAction("update Hide Navigation Tabs") { themeRepository.setHideNavTabs(enabled) }
     fun setUiHaptics(enabled: Boolean) = launchSettingsAction("update Haptic Feedback") { themeRepository.setUiHaptics(enabled) }
     fun setPredictiveBackGestures(enabled: Boolean) = launchSettingsAction("update Predictive Back Gestures") { themeRepository.setPredictiveBackGestures(enabled) }
+    fun setPredictiveBackBlur(enabled: Boolean) = launchSettingsAction("update Predictive Back Blur") { themeRepository.setPredictiveBackBlur(enabled) }
     fun setAccentMode(mode: AccentMode) = launchSettingsAction("update accent mode") { themeRepository.setMode(mode) }
     fun setManualAccent(color: Color) = launchSettingsAction("update accent color") { themeRepository.setManualAccent(color) }
     fun saveAccentPreset(name: String, hex: String) = launchSettingsAction("save accent preset") {

@@ -36,7 +36,6 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "BatterySaver" -> R.drawable.ic_cupertino_battery_half_outline
     "Bedtime", "DarkMode" -> R.drawable.ic_cupertino_moon
     "Block" -> R.drawable.ic_cupertino_ban_outline
-    "BlurOn", "Waves" -> R.drawable.ic_cupertino_water_outline
     "Bolt" -> R.drawable.ic_cupertino_flash_outline
     "BookmarkAdd" -> R.drawable.ic_cupertino_bookmark_outline
     "BrightnessAuto", "LightMode", "WbSunny" -> R.drawable.ic_cupertino_sunny_outline
@@ -44,7 +43,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "BugReport" -> R.drawable.ic_cupertino_bug
     "CalendarMonth", "DateRange" -> R.drawable.ic_cupertino_calendar_outline
     "Casino" -> R.drawable.ic_cupertino_dice_outline
-    "Cast" -> R.drawable.ic_cupertino_cast
+    "Cast", "CastConnected" -> R.drawable.ic_cupertino_cast
     "Category" -> R.drawable.ic_cupertino_shapes_outline
     "Check" -> R.drawable.ic_cupertino_check
     "CheckCircle" -> R.drawable.ic_cupertino_check_circle
@@ -56,9 +55,10 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "CloudSync", "Sync" -> R.drawable.ic_cupertino_sync_outline
     "Code" -> R.drawable.ic_cupertino_code
     "Coffee" -> R.drawable.ic_cupertino_cafe_outline
-    "ColorLens", "Palette" -> R.drawable.ic_cupertino_color_palette_outline
+    "Palette" -> R.drawable.ic_cupertino_color_palette_outline
     "Colorize" -> R.drawable.ic_cupertino_color_wand_outline
-    "Computer", "Devices" -> R.drawable.ic_cupertino_desktop_outline
+    "Devices" -> R.drawable.ic_cupertino_phone_portrait
+    "Computer" -> R.drawable.ic_cupertino_desktop_outline
     "ContentCopy" -> R.drawable.ic_cupertino_copy
     "ContentPaste" -> R.drawable.ic_cupertino_clipboard_outline
     "Contrast" -> R.drawable.ic_cupertino_contrast_outline
@@ -73,6 +73,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Downloading", "SystemUpdate" -> R.drawable.ic_cupertino_arrow_down_circle_outline
     "DragHandle" -> R.drawable.ic_cupertino_reorder_two_outline
     "Edit" -> R.drawable.ic_cupertino_create_outline
+    "BrandingWatermark" -> R.drawable.ic_launcher_logo
     "Equalizer", "Tune" -> R.drawable.ic_cupertino_tune
     "ErrorOutline" -> R.drawable.ic_cupertino_error
     "ExpandLess", "KeyboardArrowUp" -> R.drawable.ic_cupertino_chevron_up_outline
@@ -104,7 +105,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Info" -> R.drawable.ic_cupertino_info
     "IosShare", "Share" -> R.drawable.ic_cupertino_share
     "Key" -> R.drawable.ic_cupertino_vpn_key
-    "Language", "Translate" -> R.drawable.ic_cupertino_language_outline
+    "Translate" -> R.drawable.ic_cupertino_language_outline
     "Leaderboard" -> R.drawable.ic_cupertino_statistics
     "LibraryMusic" -> R.drawable.ic_cupertino_collection
     "LinearScale" -> R.drawable.ic_cupertino_options_outline
@@ -151,8 +152,8 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Settings" -> R.drawable.ic_cupertino_settings
     "Shuffle" -> R.drawable.ic_cupertino_shuffle_outline
     "SignalCellularAlt" -> R.drawable.ic_cupertino_signal
-    "SkipNext" -> R.drawable.ic_cupertino_next
-    "SkipPrevious" -> R.drawable.ic_cupertino_previous
+    "SkipNext" -> R.drawable.ic_cupertino_play_skip_forward
+    "SkipPrevious" -> R.drawable.ic_cupertino_play_skip_back
     "SmartDisplay" -> R.drawable.ic_cupertino_videocam_outline
     "Sort" -> R.drawable.ic_cupertino_filter_outline
     "SpeakerPhone", "StayCurrentPortrait" -> R.drawable.ic_cupertino_phone_portrait_outline
@@ -184,6 +185,40 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Watch" -> R.drawable.ic_cupertino_watch_outline
     "Whatshot" -> R.drawable.ic_cupertino_flame_outline
     "Wifi" -> R.drawable.ic_cupertino_wifi
+    "Abc" -> R.drawable.ic_cupertino_latin
+    "Animation" -> R.drawable.ic_cupertino_sparkles_outline
+    "Article" -> R.drawable.ic_cupertino_document_text_outline
+    "AspectRatio" -> R.drawable.ic_cupertino_expand_outline
+    "BatteryChargingFull" -> R.drawable.ic_cupertino_battery_charging
+    "BlurOn" -> R.drawable.ic_cupertino_back_blur
+    "ColorLens" -> R.drawable.ic_cupertino_color_filter_outline
+    "Cookie" -> R.drawable.ic_cupertino_shield_outline
+    "DataUsage" -> R.drawable.ic_cupertino_data_usage
+    "DownloadForOffline" -> R.drawable.ic_cupertino_arrow_down_circle_outline
+    "FormatAlignCenter" -> R.drawable.ic_cupertino_align_center
+    "Forum" -> R.drawable.ic_cupertino_chatbubbles_outline
+    "Gradient" -> R.drawable.ic_cupertino_partly_sunny_outline
+    "HourglassEmpty" -> R.drawable.ic_cupertino_hourglass_outline
+    "Language" -> R.drawable.ic_cupertino_globe_outline
+    "Memory" -> R.drawable.ic_cupertino_hardware_chip_outline
+    "MonitorHeart" -> R.drawable.ic_cupertino_heart_outline
+    "MoveToInbox" -> R.drawable.ic_cupertino_import
+    "MultitrackAudio" -> R.drawable.ic_cupertino_multitrack
+    "Opacity" -> R.drawable.ic_cupertino_water_outline
+    "PlaylistPlay" -> R.drawable.ic_cupertino_play_list
+    "Restore" -> R.drawable.ic_cupertino_restore
+    "ShortText" -> R.drawable.ic_cupertino_short_text
+    "SmartButton" -> R.drawable.ic_cupertino_toggle_outline
+    "SpatialAudio" -> R.drawable.ic_cupertino_headset
+    "Speaker" -> R.drawable.ic_cupertino_speaker_phone
+    "Storage" -> R.drawable.ic_cupertino_server_outline
+    "Troubleshoot" -> R.drawable.ic_cupertino_search_circle_outline
+    "Videocam" -> R.drawable.ic_cupertino_videocam_outline
+    "ViewCarousel" -> R.drawable.ic_cupertino_layers_outline
+    "ViewQuilt" -> R.drawable.ic_cupertino_grid_outline
+    "Wallpaper" -> R.drawable.ic_cupertino_image_outline
+    "Waves" -> R.drawable.ic_cupertino_waveform
+    "Widgets" -> R.drawable.ic_cupertino_apps_outline
     else -> null // Custom quality, service and skin artwork.
 }
 

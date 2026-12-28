@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import com.lastwave.app.ui.common.ExplicitTitle
@@ -226,7 +227,7 @@ internal fun PreviewArtwork(url: String?, fallbackIcon: ImageVector, modifier: M
 private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp, onClick: () -> Unit, onMenuClick: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().height(height).clip(SkinCornerShape(CardTokens.coverCornerRadius))
-            .cardPressable(onClick = onClick).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
+            .cardPressable(onClick = onClick, queueTrack = { song.toPlayableTrack() }).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PreviewArtwork(song.artworkUrl, Icons.Rounded.MusicNote,

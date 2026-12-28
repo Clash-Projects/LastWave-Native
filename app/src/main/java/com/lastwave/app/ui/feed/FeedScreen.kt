@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -1146,6 +1147,7 @@ fun FeedScreen(
                                                     itemsIndexed(discoveryTracks) { index, track ->
                                                         val playable = track.toPlayableTrack()
                                                         FeedMediaCard(
+                                                            queueTrack = { track.toPlayableTrack() },
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
@@ -1272,6 +1274,7 @@ fun FeedScreen(
                                                     content = {
                                                         itemsIndexed(section.items) { index, track ->
                                                             FeedMediaCard(
+                                                                queueTrack = { track.toPlayableTrack() },
                                                                 title = track.title,
                                                                 subtitle = ArtistHelper.primaryArtist(track.artist),
                                                                 artworkUrl = track.artworkUrl,
@@ -1313,6 +1316,7 @@ fun FeedScreen(
                                                 content = {
                                                     itemsIndexed(state.feedData.freshFinds) { index, track ->
                                                         FeedMediaCard(
+                                                            queueTrack = { track.toPlayableTrack() },
                                                             title = track.title,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
@@ -1475,6 +1479,7 @@ fun FeedScreen(
                                                 content = {
                                                     itemsIndexed(state.feedData.heavyRotation) { index, track ->
                                                         FeedMediaCard(
+                                                            queueTrack = { track.toPlayableTrack() },
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
@@ -1767,7 +1772,7 @@ fun FeedScreen(
                         label = stringResource(R.string.settings),
                         onClick = onOpenSettings,
                     ) {
-                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
+                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(if (LocalIosTheme.current) 48.dp else 38.dp))
                     }
                 },
             )

@@ -3,6 +3,7 @@
  */
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ fun ShelfWideCard(
     onPlayClick: (() -> Unit)? = null,
     fallbackIcon: ImageVector = Icons.Rounded.PlayCircle,
     cardWidth: Dp = rememberWideCardWidth(),
+    queueTrack: (() -> PlayableTrack)? = null,
 ) {
     val context = LocalContext.current
     val coverHeight = rememberCoverHeight()
@@ -50,7 +52,7 @@ fun ShelfWideCard(
     Column(
         modifier = modifier
             .width(art.width)
-            .cardPressable(onClick = onClick, onLongClick = onLongClick),
+            .cardPressable(onClick = onClick, onLongClick = onLongClick, queueTrack = queueTrack),
     ) {
         Surface(
             shape = SkinCornerShape(CardTokens.coverCornerRadius),

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -830,6 +831,7 @@ private fun TopResultCard(
 ) {
     val textContext = LocalContext.current
 
+    val queueTrack: (() -> com.lastwave.app.playback.PlayableTrack)? = if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null
     val ios = LocalIosTheme.current
     val shape = groupShape(GroupPosition.SINGLE)
     val containerColor = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else if (isPlaying) {
@@ -846,10 +848,11 @@ private fun TopResultCard(
             contentColor = cardContentColor,
         ),
         modifier = Modifier
-            .swipeToQueue(if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null)
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 onClick = onPlay,
                 onLongClick = onLongClick?.let { action ->
                     {
@@ -1113,10 +1116,11 @@ private fun SearchResultRow(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val queueTrack: (() -> com.lastwave.app.playback.PlayableTrack)? = if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null
     val ios = LocalIosTheme.current
     Row(
         modifier = modifier
-            .swipeToQueue(if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null)
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) (if (ios) 2.dp else GroupGap) else 0.dp)
@@ -1125,7 +1129,8 @@ private fun SearchResultRow(
                 if (isPlaying) MaterialTheme.colorScheme.primaryContainer
                 else com.lastwave.app.ui.common.groupContainer,
             )
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 onClick = onClick,
                 onLongClick = if (tab == SearchTab.TRACKS || tab == SearchTab.LOCAL) onLongClick else onMenu,
             )

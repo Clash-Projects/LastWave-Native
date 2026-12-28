@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.IosHeaderButton
 import androidx.compose.runtime.ReadOnlyComposable
@@ -285,6 +289,14 @@ fun HeaderActionButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    if (LocalIosTheme.current) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) { content() }
+        return
+    }
     IconButton(
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = label },

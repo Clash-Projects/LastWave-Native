@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.skin
 
+import com.lastwave.app.ui.common.trackClicks
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
@@ -98,7 +99,7 @@ internal fun SkinDetailTrackRow(
         modifier
             .swipeToQueue(queueTrack)
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .trackClicks(queueTrack, onClick = onClick, onLongClick = onLongClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,

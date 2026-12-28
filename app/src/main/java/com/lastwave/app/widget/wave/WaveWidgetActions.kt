@@ -10,7 +10,7 @@ import android.os.SystemClock
 import android.util.Log
 import android.view.KeyEvent
 import androidx.core.content.ContextCompat
-import com.lastwave.app.MainShellActivity
+import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.TrackLikeController
 import com.lastwave.app.data.repository.SongPlayStatsRepository
@@ -75,20 +75,18 @@ object WaveWidgetActions {
     fun openPending(context: Context, widgetId: Int): PendingIntent = PendingIntent.getActivity(
         context,
         OPEN_REQUEST + widgetId,
-        Intent(context, MainShellActivity::class.java)
-            .setAction(WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        AppIconManager.openIntent(context)
+            .setAction(WaveWidgetNavigation.ACTION_OPEN_NOW_PLAYING),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
     fun searchPending(context: Context, appWidgetId: Int): PendingIntent = PendingIntent.getActivity(
         context,
         stableRequestCode("$appWidgetId|search"),
-        Intent(context, MainShellActivity::class.java)
+        AppIconManager.openIntent(context)
             .setAction(Intent.ACTION_SEARCH)
             .setData(Uri.parse("lastwave://wave-widget/$appWidgetId/search"))
-            .putExtra("widget_navigation", "search")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            .putExtra("widget_navigation", "search"),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
