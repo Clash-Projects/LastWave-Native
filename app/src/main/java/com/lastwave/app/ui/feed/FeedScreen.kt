@@ -71,14 +71,14 @@ import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.layout.onSizeChanged
 import com.lastwave.app.ui.theme.liquidGlassSource
@@ -1036,7 +1036,7 @@ fun FeedScreen(
                                                     },
                                                     modifier = Modifier.weight(1f),
                                                 )
-                                                androidx.compose.material3.TextButton(
+                                                com.lastwave.app.ui.theme.ThemedTextButton(
                                                     onClick = {
                                                         if (state.feedData.ytAuthExpired) onOpenYouTubeLogin()
                                                         else viewModel.refresh()

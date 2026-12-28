@@ -1,5 +1,13 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.iosPressScale
+import com.lastwave.app.ui.theme.GlassSwitch
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import com.lastwave.app.ui.common.ExpressiveGroup
 import com.lastwave.app.ui.skin.LocalSettingLock
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
@@ -177,7 +185,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -187,7 +195,7 @@ import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -285,57 +293,22 @@ val LocalSettingDetailViewer = staticCompositionLocalOf<((SettingDetailInfo) -> 
 internal val CardOuterShape @Composable @ReadOnlyComposable get() = SkinCornerShape(22.dp)
 internal val IconBadgeShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)
 
-/** Where a row sits within a visually-connected group of settings rows —
- *  drives per-row corner radii so a multi-row group reads as one premium
- *  surface split into rows, not a stack of separate cards (see groupShape
- *  below and the GROUP_GAP spacing used between rows in a group's Column). */
-internal enum class GroupPosition { SINGLE, TOP, MIDDLE, BOTTOM }
-
-internal val GROUP_OUTER_RADIUS = 22.dp
-internal val GROUP_INNER_RADIUS = 6.dp
-internal val GROUP_GAP = 2.dp
+internal typealias GroupPosition = com.lastwave.app.ui.common.GroupPosition
 
 @Composable
 @ReadOnlyComposable
-internal fun groupShape(position: GroupPosition): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> SkinCornerShape(GROUP_OUTER_RADIUS)
-    GroupPosition.TOP -> SkinCornerShape(
-        topStart = GROUP_OUTER_RADIUS, topEnd = GROUP_OUTER_RADIUS,
-        bottomStart = GROUP_INNER_RADIUS, bottomEnd = GROUP_INNER_RADIUS,
-    )
-    GroupPosition.MIDDLE -> SkinCornerShape(GROUP_INNER_RADIUS)
-    GroupPosition.BOTTOM -> SkinCornerShape(
-        topStart = GROUP_INNER_RADIUS, topEnd = GROUP_INNER_RADIUS,
-        bottomStart = GROUP_OUTER_RADIUS, bottomEnd = GROUP_OUTER_RADIUS,
-    )
-}
+internal fun groupShape(position: GroupPosition): Shape = com.lastwave.app.ui.common.groupShape(position)
 
-/** Wraps a fixed list of settings rows and assigns each one its
- *  GroupPosition automatically — SINGLE for a lone row, TOP/BOTTOM for the
- *  ends of a longer group, MIDDLE for everything between. Rows are stacked
- *  with a tiny GROUP_GAP rather than normal item spacing, so the group
- *  reads as one connected surface with rows peeking through a hairline gap
- *  rather than a list of separate cards. */
 @Composable
 internal fun SettingsGroup(rowCount: Int, content: @Composable (index: Int, position: GroupPosition) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(GROUP_GAP)) {
-        for (i in 0 until rowCount) {
-            val position = when {
-                rowCount == 1 -> GroupPosition.SINGLE
-                i == 0 -> GroupPosition.TOP
-                i == rowCount - 1 -> GroupPosition.BOTTOM
-                else -> GroupPosition.MIDDLE
-            }
-            content(i, position)
-        }
-    }
+    ExpressiveGroup(rowCount, gap = if (LocalIosTheme.current) 5.dp else 2.dp, content = content)
 }
-
 
 /** Small tap-scale used across the row-style cards on this screen for a
  *  softer, springier press response than the plain ripple alone gives. */
 @Composable
 internal fun rememberPressScale(interactionSource: MutableInteractionSource): State<Float> {
+    if (LocalIosTheme.current) return iosPressScale(interactionSource, 0.985f)
     val pressed by interactionSource.collectIsPressedAsState()
     // Returned as State so callers read it inside graphicsLayer, not in composition.
     return animateFloatAsState(
@@ -347,6 +320,13 @@ internal fun rememberPressScale(interactionSource: MutableInteractionSource): St
 
 @Composable
 internal fun SectionLabel(text: String) {
+    if (LocalIosTheme.current) {
+        Text(
+            text, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 4.dp),
+        )
+        return
+    }
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
@@ -360,6 +340,10 @@ internal fun SectionLabel(text: String) {
 
 @Composable
 internal fun IconBadge(icon: ImageVector, container: Color, tint: Color, modifier: Modifier = Modifier) {
+    if (LocalIosTheme.current) {
+        Icon(icon, null, modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+        return
+    }
     Box(
         modifier
             .size(46.dp)
@@ -373,6 +357,10 @@ internal fun IconBadge(icon: ImageVector, container: Color, tint: Color, modifie
 
 @Composable
 internal fun IconBadge(painter: Painter, container: Color, tint: Color, modifier: Modifier = Modifier) {
+    if (LocalIosTheme.current) {
+        Icon(painter, null, modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+        return
+    }
     Box(
         modifier
             .size(46.dp)
@@ -425,6 +413,14 @@ internal fun SettingsToggleCard(
     val enabled = enabled && lock == null
     @Suppress("NAME_SHADOWING")
     val subtitle = lock ?: subtitle
+    if (LocalIosTheme.current) {
+        IosPreferenceRow(
+            title, subtitle, position, enabled, isHighlighted, checked = checked,
+            onToggle = onCheckedChange,
+            leading = { tint -> Icon(painter, null, Modifier.size(24.dp), tint) },
+        )
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
     val shape = groupShape(position)
@@ -526,6 +522,14 @@ internal fun SettingsToggleCard(
     val enabled = enabled && lock == null
     @Suppress("NAME_SHADOWING")
     val subtitle = lock ?: subtitle
+    if (LocalIosTheme.current) {
+        IosPreferenceRow(
+            title, subtitle, position, enabled, isHighlighted, checked = checked,
+            onToggle = onCheckedChange,
+            leading = { tint -> Icon(icon, null, Modifier.size(24.dp), tint) },
+        )
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
     val shape = groupShape(position)
@@ -627,6 +631,14 @@ internal fun SettingsActionCard(
     val enabled = lock == null
     @Suppress("NAME_SHADOWING")
     val subtitle = lock ?: subtitle
+    if (LocalIosTheme.current) {
+        IosPreferenceRow(
+            title, subtitle, position, enabled, isHighlighted, danger = danger, onClick = onClick,
+            detailDescription = detailDescription, progress = progress,
+            leading = { tint -> Icon(icon, null, Modifier.size(24.dp), tint) },
+        )
+        return
+    }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
     val titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
@@ -684,6 +696,103 @@ internal fun SettingsActionCard(
                 contentDescription = null,
                 tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
+    }
+}
+
+// Rapleify's PreferenceRow with LastWave's locks, search highlight, long press details and import progress.
+@Composable
+private fun IosPreferenceRow(
+    title: String,
+    subtitle: String,
+    position: GroupPosition,
+    enabled: Boolean,
+    highlighted: Boolean,
+    checked: Boolean? = null,
+    onToggle: ((Boolean) -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+    danger: Boolean = false,
+    detailDescription: String? = null,
+    progress: com.lastwave.app.data.playlist.MatchProgress? = null,
+    leading: @Composable (Color) -> Unit,
+) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val scale by iosPressScale(source, 0.985f)
+    val colors = MaterialTheme.colorScheme
+    val shape = groupShape(position)
+    val background by animateColorAsState(
+        when {
+            highlighted -> colors.primaryContainer
+            pressed -> colors.surfaceContainerHigh
+            else -> colors.surfaceContainerLow
+        },
+        label = "switchRow",
+    )
+    val ink by animateColorAsState(
+        when {
+            danger -> colors.error
+            highlighted -> colors.primary
+            checked == false -> colors.onSurfaceVariant
+            else -> colors.onSurface
+        },
+        label = "preferenceIcon",
+    )
+    val haptic = LocalHapticFeedback.current
+    val details = LocalSettingDetailViewer.current
+    val commit: (Boolean) -> Unit = { next ->
+        if (enabled && checked != next) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+            onToggle?.invoke(next)
+        }
+    }
+    SkinCard(
+        shape = shape,
+        colors = CardDefaults.cardColors(containerColor = background),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth()
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+                alpha = if (enabled) 1f else 0.58f
+            }
+            .settingHighlightGlow(isHighlighted = highlighted, shape = shape)
+            .clip(shape)
+            .then(if (checked != null) Modifier.semantics { toggleableState = ToggleableState(checked) } else Modifier)
+            .combinedClickable(
+                enabled = enabled,
+                interactionSource = source,
+                indication = null,
+                role = if (checked != null) Role.Switch else Role.Button,
+                onClick = {
+                    if (checked != null) commit(!checked) else {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick?.invoke()
+                    }
+                },
+                onLongClick = if (details == null || (checked == null && detailDescription == null)) null else ({
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    if (checked != null) details(SettingDetailInfo(title, subtitle, checked))
+                    else details(SettingDetailInfo(title, detailDescription.orEmpty(), value = subtitle))
+                }),
+            ),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            leading(ink)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, color = if (danger) colors.error else colors.onSurface)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                progress?.let { ImportProgressBar(it, Modifier.padding(top = 6.dp)) }
+            }
+            if (checked != null) {
+                GlassSwitch(checked, enabled, source, commit)
+            } else {
+                Icon(Icons.Rounded.ChevronRight, null, Modifier.size(17.dp), colors.onSurfaceVariant)
+            }
         }
     }
 }

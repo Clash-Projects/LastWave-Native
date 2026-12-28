@@ -58,6 +58,8 @@ import com.lastwave.app.data.local.AppFont
 import com.lastwave.app.data.local.ThemeMode
 
 /** Shared composition local indicating whether the active theme is dark mode. */
+internal val LocalIosTheme = staticCompositionLocalOf { false }
+
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
 /** Shared composition local indicating whether bottom navigation tabs are hidden. */
 val LocalHideNavTabs = staticCompositionLocalOf { false }
@@ -93,8 +95,15 @@ private fun rememberSkinnedScheme(themeState: ThemeUiState, skin: Skin?): Skinne
     // and froze the full player opening on a new song for ~0.5 s.
     val base = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
     val outline = (skin?.theme?.outline ?: 0f) > 0f
-    return remember(base, skinColors, outline, isDark) {
-        SkinnedScheme(skinColors?.let { base.withSkin(it, outline) } ?: base, isDark)
+    val useIosSurfaces = themeState.iosTheme && skin == null && !themeState.isNowPlayingThemed &&
+        !themeState.isLastWaveTheme && !themeState.liquidGlass
+    return remember(base, skinColors, outline, isDark, useIosSurfaces, themeState.amoled) {
+        val colors = when {
+            skinColors != null -> base.withSkin(skinColors, outline)
+            useIosSurfaces -> base.iosSurfaces(isDark, themeState.amoled)
+            else -> base
+        }
+        SkinnedScheme(colors, isDark)
     }
 }
 
@@ -108,16 +117,19 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
     MaterialExpressiveTheme(
         colorScheme = scheme.colors,
         motionScheme = MotionScheme.expressive(),
-        typography = appTypography(themeState.appFont, themeState.useBoldFont).let { base -> skinFont?.let(base::withFontFamily) ?: base },
-        shapes = skin?.theme?.shapes() ?: LastWaveShapes,
+        typography = appTypography(themeState.appFont, themeState.useBoldFont, themeState.iosTheme).let { base -> skinFont?.let(base::withFontFamily) ?: base },
+        shapes = skin?.theme?.shapes() ?: if (themeState.iosTheme) IosShapes else LastWaveShapes,
     ) {
         val indication = if (skin?.theme?.press == SkinPress.FLICKER) {
             FlickerIndication(MaterialTheme.colorScheme.onSurface)
+        } else if (themeState.iosTheme) {
+            IosPressIndication
         } else {
             LocalIndication.current
         }
         CompositionLocalProvider(
             LocalIndication provides indication,
+            LocalIosTheme provides themeState.iosTheme,
             LocalLiquidGlass provides (themeState.liquidGlass && skin?.theme?.glass != false),
             LocalIsDarkTheme provides scheme.isDark,
             LocalSkin provides skin,

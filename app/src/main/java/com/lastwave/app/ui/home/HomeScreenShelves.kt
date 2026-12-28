@@ -53,8 +53,8 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -91,7 +91,7 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -421,7 +421,7 @@ internal fun HomeNowPlayingBanner(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.home_play), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
-                androidx.compose.material3.OutlinedButton(
+                com.lastwave.app.ui.theme.ThemedOutlinedButton(
                     onClick = onStartMix,
                     modifier = Modifier.weight(1f).height(38.dp),
                     shape = BadgePillShape,

@@ -14,14 +14,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Key
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

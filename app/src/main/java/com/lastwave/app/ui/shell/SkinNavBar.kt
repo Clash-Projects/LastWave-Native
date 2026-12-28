@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -256,7 +256,7 @@ private fun SkinNavIcon(skin: Skin, spec: SkinNav, tab: MainTab, selected: Boole
     if (image != null) {
         AsyncImage(model = image, contentDescription = description, modifier = Modifier.size(size.dp))
     } else {
-        Icon(tab.icon(selected), contentDescription = description, tint = tint, modifier = Modifier.size(size.dp))
+        Icon(tab.icon(selected), tabSelected = selected, contentDescription = description, tint = tint, modifier = Modifier.size(size.dp))
     }
 }
 

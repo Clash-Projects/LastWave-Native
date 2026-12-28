@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,13 +123,13 @@ internal fun NavigationGlyphs(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(item.icon, contentDescription = null, tint = tint, modifier = iconModifier)
+                        Icon(item.icon, tabSelected = selectedIndex == index, contentDescription = null, tint = tint, modifier = iconModifier)
                         if (captionIndex == index) {
                             Text(
                                 text = item.label,
                                 modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp).then(labelModifier).then(textSemantics),
                                 color = tint,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = if (LocalIosTheme.current) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -140,7 +141,7 @@ internal fun NavigationGlyphs(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(item.icon, contentDescription = null, tint = tint, modifier = iconModifier)
+                        Icon(item.icon, tabSelected = selectedIndex == index, contentDescription = null, tint = tint, modifier = iconModifier)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = item.label,

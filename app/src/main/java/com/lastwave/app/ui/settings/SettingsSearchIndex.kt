@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.material.icons.rounded.StayCurrentPortrait
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -719,6 +720,20 @@ object SettingsSearchIndex {
                         "adaptive color", "android 12 color"
                     ),
                     icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.APPEARANCE,
+                    section = "Appearance",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "appearance.ios_theme",
+                    title = "iOS theme",
+                    subtitle = "Cupertino icons, glass switches and grouped controls",
+                    keywords = listOf("ios", "iphone", "cupertino", "glass switch", "rapleify", "apple"),
+                    icon = Icons.Rounded.StayCurrentPortrait,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,

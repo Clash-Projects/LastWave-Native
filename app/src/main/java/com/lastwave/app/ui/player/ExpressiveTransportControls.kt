@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -29,7 +30,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.theme.LiquidGlassSurface
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -125,7 +126,7 @@ internal fun ExpressiveTransportControls(
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp).graphicsLayer { translationX = prevNudge.value })
+                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(if (LocalIosTheme.current) 36.dp else 28.dp).graphicsLayer { translationX = prevNudge.value })
             }
         }
         LiquidGlassSurface(
@@ -182,7 +183,7 @@ internal fun ExpressiveTransportControls(
             modifier = Modifier.size(52.dp).playerLikeNextTarget().graphicsLayer { scaleX = nextScale; scaleY = nextScale },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp).graphicsLayer { translationX = nextNudge.value })
+                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(if (LocalIosTheme.current) 36.dp else 28.dp).graphicsLayer { translationX = nextNudge.value })
             }
         }
     }

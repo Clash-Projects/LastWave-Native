@@ -1,5 +1,12 @@
 package com.lastwave.app.ui.shell
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.Role
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
@@ -40,7 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -140,6 +147,7 @@ internal fun FloatingNavBar(
     collapseProgress: () -> Float = { 0f },
 ) {
     val liquidGlass = LocalLiquidGlass.current
+    val ios = LocalIosTheme.current
     val md3NavBar = LocalMd3NavBar.current
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
@@ -150,7 +158,9 @@ internal fun FloatingNavBar(
     val dockInteraction = remember { MutableInteractionSource() }
     val glassNavBounds = remember { mutableStateMapOf<Int, Rect>() }
 
-    if (!md3NavBar) {
+    // In iOS mode use the same collapsible capsule geometry for both preferences.
+    // Classic tabs spread across the available width. The compact dock hugs its items.
+    if (!md3NavBar && !ios) {
         val barHeightDp = if (liquidGlass) 66.dp else 80.dp
         val barHeightPx = with(density) { barHeightDp.toPx() }
         val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
@@ -322,6 +332,7 @@ internal fun FloatingNavBar(
                             ) {
                                 Icon(
                                     imageVector = tab.icon(),
+                                    tabSelected = selected,
                                     contentDescription = null,
                                     tint = iconTint,
                                     modifier = Modifier
@@ -420,11 +431,11 @@ internal fun FloatingNavBar(
             Surface(
                 shape = DockShape,
                 color = liquidGlassContainerColor(
-                    MaterialTheme.colorScheme.surfaceContainerHigh,
+                    if (ios) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f) else MaterialTheme.colorScheme.surfaceContainerHigh,
                     enabled = liquidGlass,
                     backdrop = backdrop,
                 ),
-                tonalElevation = if (liquidGlass) 0.dp else 6.dp,
+                tonalElevation = if (ios || liquidGlass) 0.dp else 6.dp,
                 shadowElevation = if (liquidGlass) 0.dp else 12.dp,
                 modifier = Modifier
                     .matchParentSize()
@@ -447,6 +458,7 @@ internal fun FloatingNavBar(
             }
             Row(
                 modifier = Modifier
+                    .then(if (ios && !md3NavBar) Modifier.widthIn(max = 360.dp).fillMaxWidth(0.92f) else Modifier)
                     .pointerInput(tabs, selectedIndex) {
                         val bridge = 8.dp.toPx()
                         val hitIndex: (Offset) -> Int? = { pos ->
@@ -472,7 +484,7 @@ internal fun FloatingNavBar(
                         }
                     }
                     .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = if (ios && !md3NavBar) Arrangement.SpaceEvenly else Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { index, tab ->
@@ -528,15 +540,19 @@ private fun FloatingNavItem(
     onAnchorIconPositioned: (LayoutCoordinates) -> Unit = {},
     anchorIconTranslation: () -> Offset = { Offset.Zero },
 ) {
+    val ios = LocalIosTheme.current
+    val ink = MaterialTheme.colorScheme.onSurface
     val backgroundColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(
+        targetValue = if (ios && selected) ink.copy(alpha = 0.10f)
+        else if (selected) MaterialTheme.colorScheme.primaryContainer.copy(
             alpha = if (LocalLiquidGlass.current) 0.28f else 1f,
         ) else Color.Transparent,
         animationSpec = ExpressiveMotion.effectsDefault(),
         label = "navItemBackground",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (ios) ink.copy(alpha = if (selected) 1f else 0.52f)
+        else if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
         animationSpec = ExpressiveMotion.effectsDefault(),
         label = "navItemContent",
     )
@@ -546,7 +562,7 @@ private fun FloatingNavItem(
     // competing width animations clipped the pill to a rectangle and cut the
     // label mid-switch.)
     val horizontalPadding by animateDpAsState(
-        targetValue = if (selected) 18.dp else 12.dp,
+        targetValue = if (selected) 18.dp else if (ios) 16.dp else 12.dp,
         animationSpec = navSpring(),
         label = "navItemPadding",
     )
@@ -554,6 +570,10 @@ private fun FloatingNavItem(
     Box(
         modifier = modifier
             .height(48.dp)
+            .then(if (ios) Modifier.semantics {
+                role = Role.Tab
+                this.selected = selected
+            } else Modifier)
             .graphicsLayer {
                 if (!isCollapseAnchor) {
                     alpha = computeNavCollapseFrame(collapseProgress()).otherTabsAlpha
@@ -570,7 +590,7 @@ private fun FloatingNavItem(
             }
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = null,
+                indication = if (ios) androidx.compose.foundation.LocalIndication.current else null,
                 onClick = onClick,
             ),
     ) {
@@ -584,6 +604,7 @@ private fun FloatingNavItem(
             val iconTint = contentColor
             Icon(
                 imageVector = icon,
+                tabSelected = selected,
                 contentDescription = label,
                 tint = iconTint,
                 modifier = Modifier
@@ -624,7 +645,7 @@ private fun FloatingNavItem(
                 ) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = if (ios) MaterialTheme.typography.labelLarge.copy(fontSize = 17.sp, lineHeight = 22.sp) else MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = contentColor,
                         maxLines = 1,

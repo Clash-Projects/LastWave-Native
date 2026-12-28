@@ -23,17 +23,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -191,7 +191,7 @@ fun SkinsScreen(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                                 headlineContent = { Text(stringResource(R.string.skin_page_switch)) },
                                 supportingContent = { Text(stringResource(if (skin.pagesOn) R.string.skin_page_switch_on else R.string.skin_page_switch_off)) },
-                                trailingContent = { Switch(checked = skin.pagesOn, onCheckedChange = null) },
+                                trailingContent = { Switch(checked = skin.pagesOn, onCheckedChange = null, onDragCommit = { viewModel.setPagesOn(skin.id, it) }) },
                             )
                         }
                         skin.options.forEach { option ->
@@ -203,7 +203,7 @@ fun SkinsScreen(
                                     .padding(start = 40.dp),
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                                 headlineContent = { Text(option.name) },
-                                trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
+                                trailingContent = { Switch(checked = option.on, onCheckedChange = null, onDragCommit = toggle) },
                             )
                         }
                         SkinCodeRow(skin)
