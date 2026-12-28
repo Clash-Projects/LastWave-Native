@@ -1135,17 +1135,6 @@ internal fun TrackDownloadManager.sanitizeFilename(title: String): String {
 
 /** Dolby and AAC share the .m4a extension and MIME type; only the track inside tells them apart. */
 private fun m4aBadge(context: Context, uri: Uri): String {
-    val extractor = android.media.MediaExtractor()
-    val isDolby = try {
-        extractor.setDataSource(context, uri, null)
-        (0 until extractor.trackCount).any {
-            extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME).orEmpty()
-                .let { mime -> mime.startsWith("audio/eac3") || mime.startsWith("audio/ac4") }
-        }
-    } catch (_: Exception) {
-        false
-    } finally {
-        extractor.release()
-    }
-    return if (isDolby) "DOLBY ATMOS" else "M4A AAC"
+    val mime = com.lastwave.app.playback.AudioHeaderInspector.audioTrackMime(context, uri).orEmpty()
+    return if (mime.startsWith("audio/eac3") || mime.startsWith("audio/ac4")) "DOLBY ATMOS" else "M4A AAC"
 }
