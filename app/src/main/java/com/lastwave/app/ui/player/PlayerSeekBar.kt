@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.ui.graphics.drawscope.clipRect
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -339,6 +341,30 @@ import kotlin.math.roundToInt
 
 internal enum class SeekDirection { REWIND, FORWARD }
 
+// Draw only the visible track. The existing transparent Slider owns drag, keyboard,
+// accessibility, haptics and seek commits, including when playback is paused.
+@Composable
+private fun IosProgressTrack(
+    progress: () -> Float,
+    ink: Color,
+    dragging: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+) {
+    val thickness = animateDpAsState(if (dragging) 10.dp else 7.dp, label = "seekThickness")
+    Canvas(modifier) {
+        val height = thickness.value.toPx()
+        val top = Offset(0f, (size.height - height) / 2f)
+        val track = Size(size.width, height)
+        val radius = CornerRadius(height / 2f)
+        drawRoundRect(ink.copy(alpha = if (enabled) 0.22f else 0.12f), top, track, radius)
+        clipRect(right = progress().coerceIn(0f, 1f) * size.width) {
+            drawRoundRect(ink.copy(alpha = if (enabled) 0.94f else 0.34f), top, track, radius)
+        }
+    }
+}
+
+
 @Composable
 internal fun PlayerProgressSlider(
     /** Read here, not at the call site, so the ticking position recomposes only the slider. */
@@ -401,7 +427,12 @@ internal fun PlayerProgressSlider(
                     secondaryColor = secondaryColor,
                     tertiaryColor = tertiaryColor,
                     modifier = Modifier.fillMaxSize(),
-                ) else Canvas(modifier = Modifier.fillMaxSize()) {
+                ) else if (LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null) {
+                    IosProgressTrack(
+                        { fraction }, playerForeground, dragged, enabled,
+                        Modifier.fillMaxSize(),
+                    )
+                } else Canvas(modifier = Modifier.fillMaxSize()) {
                 val width = size.width
                 val centerY = size.height / 2f
 
@@ -792,7 +823,12 @@ internal fun SeekBar(
                     secondaryColor = secondaryColor,
                     tertiaryColor = tertiaryColor,
                     modifier = Modifier.fillMaxWidth().height(44.dp),
-                ) else Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
+                ) else if (LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null) {
+                    IosProgressTrack(
+                        { dragFraction ?: progressFraction.floatValue }, playerForeground, isInteracting || dragFraction != null, boundedDurationMs > 0L,
+                        Modifier.fillMaxWidth().height(44.dp),
+                    )
+                } else Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
                 // Draw-phase read: the 60 ms tick invalidates draw without a recomposition.
                 val fraction = (dragFraction ?: progressFraction.floatValue).coerceIn(0f, 1f)
                 val width = size.width

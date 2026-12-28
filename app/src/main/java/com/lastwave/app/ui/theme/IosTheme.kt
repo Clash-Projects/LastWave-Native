@@ -21,16 +21,16 @@ internal fun ColorScheme.iosSurfaces(dark: Boolean, amoled: Boolean): ColorSchem
     val base = when {
         black -> Color.Black
         dark -> Color(0xFF0D0D0F)
-        else -> Color(0xFFF2F2F7)
+        else -> Color(0xFFF6F6F8)
     }
-    val ink = if (dark) Color(0xFFF8F8FA) else Color(0xFF19191C)
+    val ink = if (dark) Color(0xFFF8F8FA) else Color(0xFF101012)
     fun tone(light: Long, night: Long, oled: Long) = Color(if (black) oled else if (dark) night else light)
     return copy(
         background = base, surface = base, onBackground = ink, onSurface = ink,
         surfaceContainerLowest = tone(0xFFFFFFFF, 0xFF161618, 0xFF050505),
         surfaceContainerLow = tone(0xFFFFFFFF, 0xFF1C1C1E, 0xFF0C0C0C),
         surfaceContainer = tone(0xFFF6F6F9, 0xFF242426, 0xFF121212),
-        surfaceContainerHigh = tone(0xFFECECF1, 0xFF2C2C2E, 0xFF191919),
+        surfaceContainerHigh = tone(0xFFE8E8ED, 0xFF2C2C2E, 0xFF191919),
         surfaceContainerHighest = tone(0xFFD9D9DF, 0xFF48484A, 0xFF232323),
         surfaceVariant = tone(0xFFECECF1, 0xFF2C2C2E, 0xFF191919),
         onSurfaceVariant = if (dark) Color(0xFFB7B7BF) else Color(0xFF606068),

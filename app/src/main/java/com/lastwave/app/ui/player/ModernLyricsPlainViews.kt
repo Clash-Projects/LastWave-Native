@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -223,7 +224,7 @@ internal fun ModernPlainLyricsView(
             Text(
                 text = plainLyrics,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = com.lastwave.app.ui.theme.lyricsBackingFontFamily(
+                    fontFamily = if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else com.lastwave.app.ui.theme.lyricsBackingFontFamily(
                         com.lastwave.app.ui.theme.LocalUseBoldFont.current,
                         com.lastwave.app.ui.theme.LocalAppFont.current,
                     ),

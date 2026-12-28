@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.data.local.AppFont
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Home
@@ -68,12 +71,37 @@ class IosThemeTest {
         assertThat(cupertinoSymbol(Icons.Rounded.Home.name.substringAfterLast('.'))).isEqualTo(R.drawable.ic_cupertino_home)
         assertThat(cupertinoSymbol(Icons.AutoMirrored.Rounded.QueueMusic.name.substringAfterLast('.')))
             .isEqualTo(R.drawable.ic_cupertino_musical_notes)
+        assertThat(cupertinoSymbol(Icons.AutoMirrored.Rounded.QueueMusic.name.substringAfterLast('.'), navigationTab = true))
+            .isEqualTo(R.drawable.ic_cupertino_collection)
+        assertThat(cupertinoSymbol(Icons.Rounded.Leaderboard.name.substringAfterLast('.'), navigationTab = true))
+            .isEqualTo(R.drawable.ic_cupertino_statistics)
+        assertThat(cupertinoSymbol("SkipNext")).isEqualTo(R.drawable.ic_cupertino_next)
+        assertThat(cupertinoSymbol("SkipPrevious")).isEqualTo(R.drawable.ic_cupertino_previous)
         assertThat(cupertinoSymbol("HiResLossless")).isNull()
+    }
+
+    @Test fun iosUsesSeparateReadingAndRoundedRolesWithoutReplacingCustomFonts() {
+        val font = AppFont.GOOGLE_SANS_FLEX
+        val material = appTypography(font, bold = false)
+        val ios = appTypography(font, bold = false, iosTheme = true)
+        assertThat(ios.headlineLarge.fontWeight?.weight).isEqualTo(760)
+        assertThat(ios.headlineLarge.fontSize).isEqualTo(32.sp)
+        assertThat(ios.headlineMedium.fontWeight?.weight).isEqualTo(720)
+        assertThat(ios.titleMedium.fontFamily).isEqualTo(ios.bodyMedium.fontFamily)
+        assertThat(ios.headlineLarge.fontFamily).isNotEqualTo(ios.bodyMedium.fontFamily)
+        assertThat(ios.labelLarge.fontFamily).isNotEqualTo(ios.bodyMedium.fontFamily)
+        assertThat(appTypography(font, bold = true, iosTheme = true).headlineLarge.fontWeight?.weight).isEqualTo(880)
+        assertThat(appTypography(font, bold = false, iosTheme = false)).isSameInstanceAs(material)
+        for (custom in listOf(AppFont.SYSTEM, AppFont.INTER)) {
+            assertThat(appTypography(custom, false, iosTheme = true)).isSameInstanceAs(appTypography(custom, false))
+        }
     }
 
     @Test fun surfacesRetainPrimaryAndRespectAmoled() {
         val base = lightColorScheme(primary = Color.Magenta)
         assertThat(base.iosSurfaces(false, true).primary).isEqualTo(base.primary)
+        assertThat(base.iosSurfaces(true, false).onSurface).isNotEqualTo(base.iosSurfaces(false, false).onSurface)
+        assertThat(base.iosSurfaces(false, false).surfaceContainerLow).isEqualTo(Color.White)
         assertThat(base.iosSurfaces(true, true).surface).isEqualTo(Color.Black)
         assertThat(base.iosSurfaces(false, true).surface).isNotEqualTo(Color.Black)
     }

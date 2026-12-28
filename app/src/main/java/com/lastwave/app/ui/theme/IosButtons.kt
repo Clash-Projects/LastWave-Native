@@ -28,11 +28,9 @@ internal fun IosHeaderButton(onClick: () -> Unit, content: @Composable () -> Uni
         onClick = onClick,
         interactionSource = source,
         modifier = Modifier.size(48.dp).pressScale(source, 0.88f),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.primary,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shape = CircleShape,
-        border = GlassRim,
-        shadowElevation = 2.dp,
     ) {
         Box(contentAlignment = Alignment.Center) { content() }
     }

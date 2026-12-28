@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.oldlyrics
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.player.LocalLyricsAlignment
 
 import androidx.compose.foundation.combinedClickable
@@ -96,7 +97,7 @@ internal fun OldPlainLyricsView(
             Text(
                 text = plainLyrics,
                 style = MaterialTheme.typography.bodyLarge.copy(
-                    fontFamily = com.lastwave.app.ui.theme.lyricsBackingFontFamily(
+                    fontFamily = if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else com.lastwave.app.ui.theme.lyricsBackingFontFamily(
                         com.lastwave.app.ui.theme.LocalUseBoldFont.current,
                         com.lastwave.app.ui.theme.LocalAppFont.current,
                     ),

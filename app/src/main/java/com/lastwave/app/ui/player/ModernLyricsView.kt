@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.data.local.SeekbarStyle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -505,10 +506,10 @@ fun ModernLyricsPanel(
                             // whose Bold is a real weight.
                             val appFont = com.lastwave.app.ui.theme.LocalAppFont.current
                             val boldFont = com.lastwave.app.ui.theme.LocalUseBoldFont.current
-                            val themeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() }
-                            val chosenLeadFont = themeSpec.fontFamily ?: com.lastwave.app.ui.theme.lyricsLeadFontFamily(boldFont, appFont)
-                            val chosenBackingFont = themeSpec.fontFamily ?: com.lastwave.app.ui.theme.lyricsBackingFontFamily(boldFont, appFont)
-                            val karaokeNormalStyle = remember(currentTextStyle, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
+                            val themeSpec = lyricsStyle.rememberPlayerSpec()
+                            val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else com.lastwave.app.ui.theme.lyricsLeadFontFamily(boldFont, appFont)
+                            val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.titleLarge.fontFamily else com.lastwave.app.ui.theme.lyricsBackingFontFamily(boldFont, appFont)
+                            val karaokeNormalStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
                                 val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * effectiveFontScale * themeSpec.fontSizeMultiplier
                                 currentTextStyle.copy(
                                     fontFamily = chosenLeadFont,
@@ -519,7 +520,7 @@ fun ModernLyricsPanel(
                                     textMotion = TextMotion.Animated,
                                 )
                             }
-                            val karaokeAccompanimentStyle = remember(currentTextStyle, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
+                            val karaokeAccompanimentStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
                                 // Backing vocals: 0.65x of the lead row.
                                 val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * 0.65f * effectiveFontScale * themeSpec.fontSizeMultiplier
                                 currentTextStyle.copy(
@@ -533,9 +534,10 @@ fun ModernLyricsPanel(
                             }
                             // Sub-lines (translation / romanization) draw
                             // smaller and lighter than the lyric they follow.
-                            val subLineStyle = remember(currentTextStyle, effectiveFontScale, appFont, boldFont) {
+                            val readingFont = if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else null
+                            val subLineStyle = remember(currentTextStyle, readingFont, effectiveFontScale, appFont, boldFont) {
                                 currentTextStyle.copy(
-                                    fontFamily = com.lastwave.app.ui.theme.lyricsSubLineFontFamily(boldFont, appFont),
+                                    fontFamily = readingFont ?: com.lastwave.app.ui.theme.lyricsSubLineFontFamily(boldFont, appFont),
                                     fontSize = (16f * effectiveFontScale).sp,
                                     lineHeight = (22f * effectiveFontScale).sp,
                                     fontWeight = FontWeight.Medium,

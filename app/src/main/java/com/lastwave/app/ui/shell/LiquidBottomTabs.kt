@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -495,8 +496,8 @@ internal fun LiquidBottomTabsBar(
 ) {
     val isDark = LocalIsDarkTheme.current
     val glassCapable = isDeviceGlassCapable()
-    val accentColor = MaterialTheme.colorScheme.primary
-    val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.85f else 0.78f)
+    val accentColor = if (LocalIosTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalIosTheme.current) 0.55f else if (isDark) 0.85f else 0.78f)
 
     Box(
         modifier = modifier

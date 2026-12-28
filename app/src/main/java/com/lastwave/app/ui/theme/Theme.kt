@@ -117,7 +117,7 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
     MaterialExpressiveTheme(
         colorScheme = scheme.colors,
         motionScheme = MotionScheme.expressive(),
-        typography = appTypography(themeState.appFont, themeState.useBoldFont).let { base -> skinFont?.let(base::withFontFamily) ?: base },
+        typography = appTypography(themeState.appFont, themeState.useBoldFont, themeState.iosTheme).let { base -> skinFont?.let(base::withFontFamily) ?: base },
         shapes = skin?.theme?.shapes() ?: if (themeState.iosTheme) IosShapes else LastWaveShapes,
     ) {
         val indication = if (skin?.theme?.press == SkinPress.FLICKER) {

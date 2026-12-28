@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -128,7 +129,7 @@ internal fun NavigationGlyphs(
                                 text = item.label,
                                 modifier = Modifier.weight(1f, fill = false).padding(start = 6.dp).then(labelModifier).then(textSemantics),
                                 color = tint,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = if (LocalIosTheme.current) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

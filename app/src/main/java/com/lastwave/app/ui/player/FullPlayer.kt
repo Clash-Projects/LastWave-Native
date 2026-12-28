@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.explicitTitleWidth
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -2344,7 +2345,7 @@ internal fun FullPlayer(
                                             ExplicitTitle(track.isExplicit, tagColor = playerForeground) {
                                                 Text(
                                                     track.title,
-                                                    style = MaterialTheme.typography.headlineSmall.copy(
+                                                    style = if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall.copy(
                                                         letterSpacing = (-0.35).sp,
                                                         fontWeight = FontWeight.ExtraBold,
                                                     ),
@@ -2371,7 +2372,7 @@ internal fun FullPlayer(
                                                         text = artName,
                                                         style = MaterialTheme.typography.titleMedium.copy(
                                                             fontSize = 17.sp,
-                                                            fontWeight = FontWeight.Medium,
+                                                            fontWeight = if (LocalIosTheme.current) FontWeight.Normal else FontWeight.Medium,
                                                         ),
                                                         color = playerForeground.copy(alpha = 0.72f),
                                                         maxLines = 1,

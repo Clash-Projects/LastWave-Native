@@ -17,7 +17,7 @@ import com.lastwave.app.R
 // Adapted from Rapleify 115cdd8, AppIcon.kt. Resolve at draw time so remembered
 // menu entries, tabs and player actions can keep their original ImageVector.
 @DrawableRes
-internal fun cupertinoSymbol(name: String): Int? = when (name) {
+internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int? = when (name) {
     "AccountCircle" -> R.drawable.ic_cupertino_person_circle_outline
     "Add" -> R.drawable.ic_cupertino_add_outline
     "AddCircleOutline", "PlaylistAdd" -> R.drawable.ic_cupertino_add_circle_outline
@@ -99,15 +99,14 @@ internal fun cupertinoSymbol(name: String): Int? = when (name) {
     "HighQuality" -> R.drawable.ic_cupertino_hd
     "History" -> R.drawable.ic_cupertino_restore
     "Home" -> R.drawable.ic_cupertino_home
-    "HomeOutline" -> R.drawable.ic_cupertino_home_outline
     "Hub" -> R.drawable.ic_cupertino_git_network_outline
     "Image" -> R.drawable.ic_cupertino_image_outline
     "Info" -> R.drawable.ic_cupertino_info
     "IosShare", "Share" -> R.drawable.ic_cupertino_share
     "Key" -> R.drawable.ic_cupertino_vpn_key
     "Language", "Translate" -> R.drawable.ic_cupertino_language_outline
-    "Leaderboard" -> R.drawable.ic_cupertino_stats_chart
-    "LibraryMusic" -> R.drawable.ic_cupertino_library_outline
+    "Leaderboard" -> R.drawable.ic_cupertino_statistics
+    "LibraryMusic" -> R.drawable.ic_cupertino_collection
     "LinearScale" -> R.drawable.ic_cupertino_options_outline
     "Link" -> R.drawable.ic_cupertino_link_outline
     "Lock" -> R.drawable.ic_cupertino_lock
@@ -116,13 +115,13 @@ internal fun cupertinoSymbol(name: String): Int? = when (name) {
     "Lyrics" -> R.drawable.ic_cupertino_reader_outline
     "Menu" -> R.drawable.ic_cupertino_menu_outline
     "Mic" -> R.drawable.ic_cupertino_mic_outline
-    "MoreVert" -> R.drawable.ic_cupertino_ellipsis_vertical
+    "MoreHoriz", "MoreVert" -> R.drawable.ic_cupertino_more
     "MusicOff", "VolumeMute" -> R.drawable.ic_cupertino_volume_off_outline
     "MyLocation" -> R.drawable.ic_cupertino_locate_outline
     "NewReleases" -> R.drawable.ic_cupertino_ribbon_outline
     "NotificationsActive" -> R.drawable.ic_cupertino_notifications_outline
     "OpenInNew" -> R.drawable.ic_cupertino_open
-    "Pause" -> R.drawable.ic_cupertino_pause
+    "Pause" -> R.drawable.ic_cupertino_pause_bars
     "Payments" -> R.drawable.ic_cupertino_card_outline
     "Person" -> R.drawable.ic_cupertino_person
     "PersonOutline" -> R.drawable.ic_cupertino_person_outline
@@ -131,8 +130,7 @@ internal fun cupertinoSymbol(name: String): Int? = when (name) {
     "PlayCircle" -> R.drawable.ic_cupertino_play_circle
     "Podcasts" -> R.drawable.ic_cupertino_mic_circle_outline
     "PushPin" -> R.drawable.ic_cupertino_pin_outline
-    "QueueMusic" -> R.drawable.ic_cupertino_musical_notes
-    "QueueOutline" -> R.drawable.ic_cupertino_musical_notes_outline
+    "QueueMusic" -> if (navigationTab) R.drawable.ic_cupertino_collection else R.drawable.ic_cupertino_musical_notes
     "QueuePlayNext" -> R.drawable.ic_cupertino_play_skip_forward_outline
     "Radio", "SurroundSound" -> R.drawable.ic_cupertino_radio_outline
     "Refresh" -> R.drawable.ic_cupertino_refresh
@@ -146,22 +144,21 @@ internal fun cupertinoSymbol(name: String): Int? = when (name) {
     "Save" -> R.drawable.ic_cupertino_save_outline
     "Schedule" -> R.drawable.ic_cupertino_clock
     "ScreenRotation" -> R.drawable.ic_cupertino_rotation
-    "Search" -> R.drawable.ic_cupertino_search_outline
+    "Search" -> R.drawable.ic_cupertino_magnifier
     "SearchOff" -> R.drawable.ic_cupertino_search_circle_outline
     "Sell" -> R.drawable.ic_cupertino_pricetag_outline
     "Send" -> R.drawable.ic_cupertino_paper_plane_outline
     "Settings" -> R.drawable.ic_cupertino_settings
     "Shuffle" -> R.drawable.ic_cupertino_shuffle_outline
     "SignalCellularAlt" -> R.drawable.ic_cupertino_signal
-    "SkipNext" -> R.drawable.ic_cupertino_play_skip_forward
-    "SkipPrevious" -> R.drawable.ic_cupertino_play_skip_back
+    "SkipNext" -> R.drawable.ic_cupertino_next
+    "SkipPrevious" -> R.drawable.ic_cupertino_previous
     "SmartDisplay" -> R.drawable.ic_cupertino_videocam_outline
     "Sort" -> R.drawable.ic_cupertino_filter_outline
     "SpeakerPhone", "StayCurrentPortrait" -> R.drawable.ic_cupertino_phone_portrait_outline
     "Speed" -> R.drawable.ic_cupertino_speedometer_outline
     "Star" -> R.drawable.ic_cupertino_star
     "StarOutline" -> R.drawable.ic_cupertino_star_outline
-    "StatsOutline" -> R.drawable.ic_cupertino_stats_chart_outline
     "StopCircle" -> R.drawable.ic_cupertino_stop_circle
     "Storefront" -> R.drawable.ic_cupertino_storefront_outline
     "Style", "Subscriptions" -> R.drawable.ic_cupertino_albums_outline
@@ -204,13 +201,10 @@ internal fun ThemedIcon(
     }
     val name = imageVector.name.substringAfterLast('.')
     val symbol = when {
-        tabSelected == false && name == "Home" -> "HomeOutline"
-        tabSelected == false && name == "Leaderboard" -> "StatsOutline"
-        tabSelected == false && name == "QueueMusic" -> "QueueOutline"
         name == "Tune" && imageVector.name.contains("Outlined") -> "TuneOutline"
         else -> name
     }
-    val resource = cupertinoSymbol(symbol)
+    val resource = cupertinoSymbol(symbol, navigationTab = tabSelected != null)
     if (resource == null) {
         Icon(imageVector, contentDescription, modifier, tint)
         return

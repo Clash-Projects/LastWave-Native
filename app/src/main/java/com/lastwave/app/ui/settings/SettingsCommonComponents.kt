@@ -732,8 +732,9 @@ private fun IosPreferenceRow(
     val ink by animateColorAsState(
         when {
             danger -> colors.error
+            highlighted -> colors.primary
             checked == false -> colors.onSurfaceVariant
-            else -> colors.primary
+            else -> colors.onSurface
         },
         label = "preferenceIcon",
     )

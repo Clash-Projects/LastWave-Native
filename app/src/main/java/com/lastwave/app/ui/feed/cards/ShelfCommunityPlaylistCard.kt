@@ -149,7 +149,7 @@ fun ShelfCommunityPlaylistCard(
 private val communityPlaylistTints = LruCache<String, Pair<String, Color>>(128)
 
 @Composable
-private fun rememberCommunityPlaylistTint(playlistId: String?, coverUrl: String?): Color? {
+internal fun rememberCommunityPlaylistTint(playlistId: String?, coverUrl: String?): Color? {
     val context = LocalContext.current.applicationContext
     val tint = remember(playlistId) {
         mutableStateOf(playlistId?.let { communityPlaylistTints.get(it) }?.second)
