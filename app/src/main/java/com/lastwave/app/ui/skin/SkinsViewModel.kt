@@ -47,16 +47,14 @@ class SkinsViewModel @Inject constructor(
         _busy.value = false
     }
 
-    fun create(name: String, onCreated: (String) -> Unit) = viewModelScope.launch {
-        runCatching { store.create(name) }
-            .onSuccess(onCreated)
-            .onFailure { _notice.value = ImportNotice.Failed(it.message) }
-    }
-
     /** Null [id] is LastWave's own look. */
     fun wear(id: String?, parts: Set<SkinPart> = SkinPart.entries.toSet()) = store.wear(id, parts)
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
+
+    fun setPagesOn(skinId: String, on: Boolean) = viewModelScope.launch {
+        withContext(NonCancellable) { store.setPagesOn(skinId, on) }
+    }
 
     /** [value] null goes back to the skin's default. */
     fun setSetting(skinId: String, setting: String, value: String?) = viewModelScope.launch {

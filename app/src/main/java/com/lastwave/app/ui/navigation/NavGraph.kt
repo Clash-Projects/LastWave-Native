@@ -780,16 +780,7 @@ private fun RootNavHost(
 
         composable(Screen.Marketplace.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
-                com.lastwave.app.ui.skin.MarketplaceScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onEditTheme = { id -> navController.navigate(Screen.SkinEditor.createRoute(id)) },
-                )
-            }
-        }
-
-        composable(Screen.SkinEditor.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.skin.SkinEditorScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                com.lastwave.app.ui.skin.MarketplaceScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

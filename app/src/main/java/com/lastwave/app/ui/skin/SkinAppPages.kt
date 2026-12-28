@@ -50,6 +50,7 @@ import com.lastwave.app.data.skin.SkinListLayout
 import com.lastwave.app.data.skin.SkinReplace
 import com.lastwave.app.data.skin.SkinRoute
 import com.lastwave.app.data.skin.SkinSource
+import com.lastwave.app.data.skin.pageFor
 import com.lastwave.app.data.skin.visibleBlocks
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
@@ -90,7 +91,7 @@ internal fun SkinPageSlot(
     original: @Composable () -> Unit,
 ) {
     val skin = LocalSkin.current
-    val page = skin?.pages?.firstOrNull { it.replace == replace && it.applies(skin) }
+    val page = skin?.pageFor(replace)
     if (skin == null || page == null || remember(skin, page) { page.visibleBlocks(skin).isEmpty() }) {
         original()
         return

@@ -28,5 +28,5 @@
     <string name="skin_gallery_version_newest">v%1$s (newest)</string>
     <string name="skin_gallery_install_failed">Could not get this theme</string>
     <string name="skin_gallery_over_edits_title">Update %1$s?</string>
-    <string name="skin_gallery_over_edits_text">The update replaces any changes you made to this theme in the editor. Your options and settings stay as they are.</string>
+    <string name="skin_gallery_over_edits_text">The update replaces any changes you made to this theme. Your options and settings stay as they are.</string>
 </resources>

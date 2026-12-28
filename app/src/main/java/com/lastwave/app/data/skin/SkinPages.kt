@@ -9,6 +9,10 @@ import kotlinx.serialization.json.contentOrNull
 /** The app pages a skin may stand in for. Settings, sign-in and Skins are not here, so none can lock the user in. */
 enum class SkinReplace(val hasSubject: Boolean = false) { HOME, LIBRARY, ALBUM(true), ARTIST(true), PLAYLIST(true), SEARCH }
 
+/** The skin's page in place of [replace]; null leaves LastWave's. */
+fun Skin.pageFor(replace: SkinReplace): SkinAppPage? =
+    if (pagesOn) pages.firstOrNull { it.replace == replace && it.applies(this) } else null
+
 /** A page described as blocks in a scrolling list. */
 data class SkinAppPage(
     val id: String,

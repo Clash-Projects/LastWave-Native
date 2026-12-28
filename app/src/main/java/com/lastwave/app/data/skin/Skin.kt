@@ -27,6 +27,8 @@ data class Skin(
     val values: Map<String, String> = emptyMap(),
     /** App pages the skin draws itself, some in place of LastWave's. */
     val pages: List<SkinAppPage> = emptyList(),
+    /** Off when the user wants LastWave's own pages only. */
+    val pagesOn: Boolean = true,
     val startup: SkinStartup? = null,
     val chrome: SkinChrome = SkinChrome(),
     val settings: List<SkinSetting> = emptyList(),

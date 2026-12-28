@@ -1,7 +1,6 @@
 package com.lastwave.app.data.skin
 
 import com.google.common.truth.Truth.assertThat
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.Test
 import java.io.File
@@ -105,37 +104,5 @@ class SkinSettingsTest {
         val deep = manifest("{\"a\":".repeat(150) + "\"@n\"" + "}".repeat(150))
         val settings = readSettings(manifest("""{ "settings": [ { "id": "n", "type": "switch" } ] }"""))
         assertThat(applySettings(deep, settings, mapOf("n" to "false"))).isEqualTo(deep)
-    }
-
-    @Test fun undoAndRedoRestoreTheManifest() = runBlocking {
-        val first = manifest("""{ "name": "x", "theme": { "outline": 1, "lyrics": { "style": "terminal", "prompt": ">" } } }""")
-        var now = first
-        val history = SkinHistory(limit = 2)
-        val save: suspend (JsonObject) -> JsonObject = { patch ->
-            val back = inversePatch(now, patch)
-            now = SkinParser.merge(now, patch)
-            back
-        }
-        suspend fun edit(raw: String) {
-            val patch = manifest(raw)
-            history.record(patch, save(patch))
-        }
-
-        edit("""{ "theme": { "outline": 1 } }""")
-        assertThat(history.canUndo).isFalse()
-        edit("""{ "theme": { "lyrics": null, "colors": { "ink": "#000" } } }""")
-        edit("""{ "theme": { "outline": 3 }, "player": { "free": true } }""")
-        val last = now
-        repeat(2) { history.step(true, save) }
-        assertThat(now).isEqualTo(first)
-        assertThat(history.canUndo).isFalse()
-        repeat(2) { history.step(false, save) }
-        assertThat(now).isEqualTo(last)
-        edit("""{ "a": 1 }""")
-        edit("""{ "a": 2 }""")
-        assertThat(history.canRedo).isFalse()
-        // Only the last two are kept.
-        repeat(5) { history.step(true, save) }
-        assertThat(now).isEqualTo(last)
     }
 }

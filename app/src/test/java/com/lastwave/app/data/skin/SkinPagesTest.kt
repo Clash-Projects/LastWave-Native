@@ -95,4 +95,11 @@ class SkinPagesTest {
         assertThat(plain.pages).isEmpty()
         assertThat(plain.startup).isNull()
     }
+
+    @Test fun theUserCanKeepLastWavesPages() {
+        val skin = parse("""{ "name": "x", "pages": [ { "id": "home", "replace": "home", "blocks": [ { "type": "text", "text": "Hi" } ] } ] }""")
+        assertThat(skin.pageFor(SkinReplace.HOME)).isNotNull()
+        assertThat(skin.pageFor(SkinReplace.LIBRARY)).isNull()
+        assertThat(skin.copy(pagesOn = false).pageFor(SkinReplace.HOME)).isNull()
+    }
 }

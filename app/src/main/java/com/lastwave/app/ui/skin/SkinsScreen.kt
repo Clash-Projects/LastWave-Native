@@ -20,17 +20,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Brush
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Edit
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
@@ -66,7 +63,6 @@ import com.lastwave.app.ui.theme.LocalIsDarkTheme
 @Composable
 fun SkinsScreen(
     onBack: () -> Unit,
-    onEdit: (String) -> Unit,
     tabs: @Composable () -> Unit,
     viewModel: SkinsViewModel = hiltViewModel(),
 ) {
@@ -88,24 +84,6 @@ fun SkinsScreen(
     wearing?.let { skin -> SkinWearSheet(skin, active, onWear = { viewModel.wear(skin.id, it) }, onDismiss = { wearing = null }) }
     var part by remember { mutableStateOf<SkinPart?>(null) }
     part?.let { SkinPartSheet(it, active, installed, onWear = { id -> viewModel.wear(id, setOf(it)) }, onDismiss = { part = null }) }
-
-    var newName by remember { mutableStateOf<String?>(null) }
-    newName?.let { name ->
-        AlertDialog(
-            onDismissRequest = { newName = null },
-            title = { Text(stringResource(R.string.skin_new)) },
-            text = {
-                OutlinedTextField(name, { newName = it.take(48) }, singleLine = true, label = { Text(stringResource(R.string.skin_name)) })
-            },
-            confirmButton = {
-                TextButton(enabled = name.isNotBlank(), onClick = {
-                    newName = null
-                    viewModel.create(name.trim(), onEdit)
-                }) { Text(stringResource(R.string.common_create)) }
-            },
-            dismissButton = { TextButton(onClick = { newName = null }) { Text(stringResource(R.string.common_cancel)) } },
-        )
-    }
 
     // "*/*": file providers often report a .zip as octet-stream; the store checks the contents.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -153,9 +131,6 @@ fun SkinsScreen(
     Scaffold(
         topBar = {
             MarketplaceTopBar(onBack, tabs) {
-                IconButton(onClick = { newName = "" }) {
-                    Icon(Icons.Rounded.Brush, contentDescription = stringResource(R.string.skin_new))
-                }
                 AddPluginButton(
                     stringResource(R.string.skin_import),
                     busy = busy || gallery.busy,
@@ -196,7 +171,6 @@ fun SkinsScreen(
                         selected = worn.isNotEmpty(),
                         onSelect = { wearing = skin },
                         skin = skin,
-                        onEdit = { onEdit(skin.id) },
                         onDelete = { pendingDelete = skin },
                     )
                     if (worn.isNotEmpty()) {
@@ -206,6 +180,18 @@ fun SkinsScreen(
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
                                 headlineContent = { Text(stringResource(R.string.skin_set_title)) },
                                 trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                            )
+                        }
+                        if (SkinPart.INTERFACE in worn && skin.pages.any { it.replace != null && it.applies(skin) }) {
+                            ListItem(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(value = skin.pagesOn, role = Role.Switch, onValueChange = { viewModel.setPagesOn(skin.id, it) })
+                                    .padding(start = 40.dp),
+                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+                                headlineContent = { Text(stringResource(R.string.skin_page_switch)) },
+                                supportingContent = { Text(stringResource(if (skin.pagesOn) R.string.skin_page_switch_on else R.string.skin_page_switch_off)) },
+                                trailingContent = { Switch(checked = skin.pagesOn, onCheckedChange = null) },
                             )
                         }
                         skin.options.forEach { option ->
@@ -248,7 +234,6 @@ private fun SkinRow(
     onSelect: () -> Unit,
     about: String? = null,
     skin: Skin? = null,
-    onEdit: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
     ListItem(
@@ -275,9 +260,6 @@ private fun SkinRow(
                     } else {
                         SkinSwatch(it)
                     }
-                }
-                onEdit?.let {
-                    IconButton(onClick = it) { Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.skin_edit)) }
                 }
                 onDelete?.let {
                     IconButton(onClick = it) {

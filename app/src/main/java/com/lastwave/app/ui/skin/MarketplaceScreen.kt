@@ -28,7 +28,7 @@ import com.lastwave.app.ui.sound.SoundModulesScreen
 
 /** Everything that can be added to the app, in one place: themes on one tab, sound modules on the other. */
 @Composable
-fun MarketplaceScreen(onBack: () -> Unit, onEditTheme: (String) -> Unit) {
+fun MarketplaceScreen(onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val tabs = @Composable {
         ConnectedButtonGroup(
@@ -43,7 +43,7 @@ fun MarketplaceScreen(onBack: () -> Unit, onEditTheme: (String) -> Unit) {
     }
     // Each tab keeps its scroll position while the other is shown.
     rememberSaveableStateHolder().SaveableStateProvider(tab) {
-        if (tab == 0) SkinsScreen(onBack, onEditTheme, tabs) else SoundModulesScreen(onBack, tabs)
+        if (tab == 0) SkinsScreen(onBack, tabs) else SoundModulesScreen(onBack, tabs)
     }
 }
 
