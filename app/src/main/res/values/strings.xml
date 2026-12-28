@@ -343,6 +343,8 @@
     <string name="home_section_infinite_radio_sub">Instant radio based on your taste</string>
     <string name="home_section_chips_title">Genre and mood chips</string>
     <string name="home_section_chips_sub">The row above the greeting</string>
+    <string name="feed_quick_dial">Quick Dial</string>
+    <string name="home_section_quick_dial_sub">Songs you replay and like</string>
     <string name="home_section_quick_tiles_title">Quick access</string>
     <string name="home_section_quick_tiles_sub">Shortcut tiles</string>
     <string name="home_section_taste_strip_title">My genres</string>

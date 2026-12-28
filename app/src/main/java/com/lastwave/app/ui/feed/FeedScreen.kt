@@ -251,8 +251,11 @@ fun FeedScreen(
         areAllHomeSectionsHidden(allHiddenIds)
     }
     val snackbarHostState = remember { SnackbarHostState() }
-    val hasFeedContent = state.isChipActive || state.feedData.hasContent
     val showSynthetic = !state.isChipActive
+    val quickDial = if (showSynthetic && isSectionVisible(HomeSection.QUICK_DIAL)) {
+        viewModel.quickDial.collectAsStateWithLifecycle().value
+    } else emptyList()
+    val hasFeedContent = state.isChipActive || state.feedData.hasContent || quickDial.isNotEmpty()
     val listState = rememberLazyListState()
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
     var isFeedTapRefreshing by remember { mutableStateOf(false) }
@@ -427,7 +430,7 @@ fun FeedScreen(
                         },
                     ),
             ) {
-                if (state.isLoading && !state.isChipActive) {
+                if (state.isLoading && !state.isChipActive && quickDial.isEmpty()) {
                 Box(Modifier.padding(top = listTopInset)) { FeedLoadingSkeleton() }
             } else if (!hasFeedContent) {
                 Box(Modifier.padding(top = listTopInset)) {
@@ -631,9 +634,13 @@ fun FeedScreen(
                     SideEffect { hasShownDiscovery = true }
                 }
 
+                val dialPosition = homeSectionsOrder.indexOf(HomeSection.QUICK_DIAL.id)
+                val dialAtTop = dialPosition < 0 || HomeSection.QUICK_DIAL.id in pinnedHomeSections ||
+                    homeSectionsOrder.take(dialPosition).all { it == HOME_CHIPS_SECTION }
                 val isSectionAvailable: (String) -> Boolean = { key ->
                     when {
                         key == "hero_greeting" || key == "infinite_radio" || key == "quick_tiles" -> false
+                        key == "quick_dial" -> !dialAtTop && quickDial.isNotEmpty()
                         key == "taste_strip" -> showSynthetic && displayTags.isNotEmpty()
                         key == "discover_new_music" -> showSynthetic && (discoveryTracks.isNotEmpty() || hasShownDiscovery)
                         key == "preview_queues" -> showSynthetic && previewQueues.isNotEmpty()
@@ -658,7 +665,7 @@ fun FeedScreen(
                 // order. Holding them until the whole feed finished kept everything
                 // below My genres behind a spinner for the slowest fetch (10 s+).
                 val (orderedFeedSections, ytShelfBySectionKey) = remember(
-                    showSynthetic, allHiddenIds, pinnedHomeSections, homeSectionsOrder,
+                    showSynthetic, allHiddenIds, pinnedHomeSections, homeSectionsOrder, quickDial.isNotEmpty(),
                     quickTiles, podcastsEnabled, state.feedData.podcastShows, displayTags, previewQueues,
                     combinedQuickPicks, discoveryTracks, hasShownDiscovery, state.feedData.becauseYouListenTo,
                     state.feedData.freshFinds, state.feedData.jumpBackIn, state.feedData.mixes,
@@ -951,6 +958,20 @@ fun FeedScreen(
                             }
                         }
 
+                        fun quickDialItem() {
+                            feedSectionItem(key = "quick_dial", contentType = "quick_dial") {
+                                val title = stringResource(R.string.feed_quick_dial)
+                                QuickDial(
+                                    tracks = quickDial,
+                                    title = title,
+                                    onPlay = { index -> musicPlayer.playQueue(quickDial, index, sourceLabel = title) },
+                                    onHeaderLongClick = { sectionMenuTarget = "quick_dial" to title },
+                                    shape = if (dialAtTop) SkinCornerShape(28.dp) else getContainerShape("quick_dial"),
+                                )
+                            }
+                        }
+                        if (dialAtTop && quickDial.isNotEmpty()) quickDialItem()
+
                         if (isInfiniteRadioVisible) {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
                                 if (combinedQuickPicks.isEmpty()) {
@@ -1060,6 +1081,7 @@ fun FeedScreen(
 
                         for (sectionKey in allContainerKeys) {
                             when {
+                                sectionKey == "quick_dial" -> quickDialItem()
                                 sectionKey.startsWith("paged_shelf_") -> {
                                     val shelf = pagedShelvesByKey[sectionKey] ?: continue
                                     feedSectionItem(key = sectionKey, contentType = "shelf") {

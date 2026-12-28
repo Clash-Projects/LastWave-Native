@@ -68,6 +68,20 @@ interface SongPlayStatsDao {
     @Query("SELECT * FROM song_play_stats ORDER BY totalPlayTimeMs DESC LIMIT :limit")
     fun observeTopPlayed(limit: Int): Flow<List<SongPlayStatsEntity>>
 
+    // Include recent listens even when long-time favorites fill the entire first window.
+    @Query("""
+        SELECT * FROM (
+            SELECT * FROM song_play_stats WHERE lastPlayedAtMillis > 0
+            ORDER BY playCount DESC, totalPlayTimeMs DESC, trackKey LIMIT :limit
+        )
+        UNION
+        SELECT * FROM (
+            SELECT * FROM song_play_stats WHERE lastPlayedAtMillis > 0
+            ORDER BY lastPlayedAtMillis DESC, trackKey LIMIT :limit
+        )
+    """)
+    fun observeQuickDialPlays(limit: Int): Flow<List<SongPlayStatsEntity>>
+
     @Query("SELECT * FROM song_play_stats")
     suspend fun getAll(): List<SongPlayStatsEntity>
 

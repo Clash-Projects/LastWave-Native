@@ -9,6 +9,8 @@ import com.lastwave.app.data.feed.FeedArtist
 import com.lastwave.app.data.feed.FeedData
 import com.lastwave.app.data.feed.FeedQuickTile
 import com.lastwave.app.data.feed.FeedRepository
+import com.lastwave.app.data.feed.QUICK_DIAL_LIMIT
+import com.lastwave.app.data.feed.quickDialTracks
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
@@ -43,6 +45,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -153,6 +156,18 @@ class FeedViewModel @Inject constructor(
     val discoveryTracks: StateFlow<List<GeneratedTrack>> = combine(_discoveryTracks, recommendationExclusionKeys) { tracks, keys ->
         tracks.filterNot { it.key in keys }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    val quickDial: StateFlow<List<PlayableTrack>> by lazy {
+        combine(
+            songPlayStatsDao.observeQuickDialPlays(QUICK_DIAL_LIMIT * 2),
+            repository.quickDialLibrary(),
+            _uiState.map { it.feedData.ytRecentSongs to it.feedData.ytLikedSongs }.distinctUntilChanged(),
+            recommendationExclusionKeys,
+        ) { plays, library, (recent, liked), excluded ->
+            quickDialTracks(plays, library, recent, liked, excluded)
+        }.flowOn(Dispatchers.IO)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), emptyList())
+    }
+
     private val _isDiscoveryLoading = MutableStateFlow(false)
     val isDiscoveryLoading: StateFlow<Boolean> = _isDiscoveryLoading.asStateFlow()
     @Volatile private var discoveryGeneration = 0L

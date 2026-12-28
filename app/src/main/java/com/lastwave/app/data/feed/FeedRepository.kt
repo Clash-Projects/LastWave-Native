@@ -25,6 +25,7 @@ import com.lastwave.app.data.podcast.PodcastRepository
 import com.lastwave.app.data.podcast.PodcastShelf
 import com.lastwave.app.data.podcast.PodcastShow
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.repository.HomeRepository
@@ -35,8 +36,13 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onSubscription
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
@@ -152,7 +158,30 @@ class FeedRepository @Inject constructor(
     private val podcastRepository: PodcastRepository,
     private val settingsPreferences: SettingsPreferences,
     @ApplicationContext context: Context,
+    private val offlineLibrary: LocalOfflineRepository,
 ) {
+    internal fun quickDialLibrary(): Flow<QuickDialLibrary> = combine(
+        playlistRepository.changes.onSubscription { emit(Unit) }.map {
+            try {
+                playlistRepository.getLikedSongs()?.tracks.orEmpty().take(QUICK_DIAL_LIMIT * 2) to
+                    playlistRepository.getLocalSongs()?.tracks.orEmpty()
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                emptyList<GeneratedTrack>() to emptyList<GeneratedTrack>()
+            }
+        },
+        offlineLibrary.likedUrls,
+    ) { (likes, local), likedUrls ->
+        QuickDialLibrary(
+            likes = likes,
+            localByKey = local.associateBy { it.key },
+            offlineLikes = local.asSequence()
+                .filter { LocalOfflineRepository.normalizeUrl(it.url) in likedUrls }
+                .take(QUICK_DIAL_LIMIT * 2)
+                .toList(),
+        )
+    }
+
     @Volatile private var cached: Pair<String, FeedData>? = null
     private val artistEntityCache = ConcurrentHashMap<String, FeedArtist>()
     private val diskFile = File(context.filesDir, "home_feed.json")
