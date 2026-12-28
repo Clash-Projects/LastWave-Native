@@ -35,6 +35,8 @@ class HomeSectionsLoadingTest {
         ytMusicHiddenSections = setOf("Relax"),
         pinnedHomeSections = setOf("top_artists"),
         homeSectionsOrder = listOf("top_artists", "quick_picks"),
+        showUnlistedHomeShelves = true,
+        compactQuickAccess = true,
     )
     private lateinit var viewModel: HomeSectionsViewModel
 
@@ -62,6 +64,8 @@ class HomeSectionsLoadingTest {
         viewModel.commitOrder()
         viewModel.showAll()
         viewModel.hideAll()
+        viewModel.setShowUnlistedShelves(true)
+        viewModel.setCompactQuickAccess(true)
         viewModel.resetAll()
 
         assertThat(viewModel.uiState.value).isEqualTo(initialState)
@@ -75,8 +79,27 @@ class HomeSectionsLoadingTest {
         assertThat(loaded.isLoaded).isTrue()
         assertThat(loaded.hiddenSections).containsExactly("quick_picks", "yt:Relax")
         assertThat(loaded.pinnedSections).containsExactly("top_artists")
+        assertThat(loaded.showUnlistedShelves).isTrue()
+        assertThat(loaded.compactQuickAccess).isTrue()
         assertThat(loaded.sections.take(2).map { it.id })
             .containsExactly("top_artists", "quick_picks").inOrder()
+    }
+
+    @Test
+    fun displayOptionsPersistAndResetRestoresDefaults() {
+        initialSettings.complete(savedSettings)
+        viewModel.setShowUnlistedShelves(false)
+        viewModel.setCompactQuickAccess(false)
+
+        assertThat(viewModel.uiState.value.showUnlistedShelves).isFalse()
+        assertThat(viewModel.uiState.value.compactQuickAccess).isFalse()
+        coVerify { preferences.setShowUnlistedHomeShelves(false) }
+        coVerify { preferences.setCompactQuickAccess(false) }
+
+        viewModel.resetAll()
+        assertThat(viewModel.uiState.value.showUnlistedShelves).isFalse()
+        assertThat(viewModel.uiState.value.compactQuickAccess).isFalse()
+        assertThat(viewModel.uiState.value.hiddenSections).isEmpty()
     }
 
     @Test

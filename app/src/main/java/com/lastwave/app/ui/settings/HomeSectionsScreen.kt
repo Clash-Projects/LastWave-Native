@@ -19,11 +19,14 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Visibility
@@ -164,6 +167,7 @@ const val HOME_CHIPS_SECTION = "home_chips"
 
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem(HOME_CHIPS_SECTION, titleRes = R.string.home_section_chips_title, subtitleRes = R.string.home_section_chips_sub, isYouTube = false, icon = Icons.Rounded.Category),
+    UniversalSectionItem("infinite_radio", titleRes = R.string.home_section_infinite_radio_title, subtitleRes = R.string.home_section_infinite_radio_sub, isYouTube = false, icon = Icons.Rounded.Radio),
     UniversalSectionItem("quick_dial", titleRes = R.string.feed_quick_dial, subtitleRes = R.string.home_section_quick_dial_sub, isYouTube = false, icon = Icons.Rounded.Apps),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
@@ -215,8 +219,8 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
 
 /**
  * True when every toggleable Home section is hidden ("Hide all"). The greeting
- * and Infinite Radio rows are permanent, so Home shows them only while at
- * least one toggleable section is enabled.
+ * row is structural, so Home shows it only while at least one toggleable
+ * section is enabled.
  */
 fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
     ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id == HOME_CHIPS_SECTION || it.id in hiddenIds }
@@ -241,6 +245,8 @@ class HomeSectionsViewModel @Inject constructor(
         val sections: List<UniversalSectionItem> = ALL_DEFAULT_UNIVERSAL_SECTIONS,
         val hiddenSections: Set<String> = emptySet(),
         val pinnedSections: Set<String> = emptySet(),
+        val showUnlistedShelves: Boolean = false,
+        val compactQuickAccess: Boolean = false,
         val isLoaded: Boolean = false,
     )
 
@@ -262,7 +268,7 @@ class HomeSectionsViewModel @Inject constructor(
             } else {
                 val itemMap = defaultList.associateBy { it.id }
                 val list = storedOrder
-                    .filter { it != "hero_greeting" && it != "infinite_radio" }
+                    .filter { it != "hero_greeting" }
                     .mapNotNull { itemMap[it] }
                     .toMutableList()
                 // Older saved layouts have no position for Quick Dial.
@@ -281,9 +287,23 @@ class HomeSectionsViewModel @Inject constructor(
                 sections = orderedList,
                 hiddenSections = allHidden,
                 pinnedSections = pinned,
+                showUnlistedShelves = settings.showUnlistedHomeShelves,
+                compactQuickAccess = settings.compactQuickAccess,
                 isLoaded = true,
             )
         }
+    }
+
+    fun setShowUnlistedShelves(enabled: Boolean) {
+        if (!_uiState.value.isLoaded) return
+        _uiState.update { it.copy(showUnlistedShelves = enabled) }
+        viewModelScope.launch { settingsPreferences.setShowUnlistedHomeShelves(enabled) }
+    }
+
+    fun setCompactQuickAccess(enabled: Boolean) {
+        if (!_uiState.value.isLoaded) return
+        _uiState.update { it.copy(compactQuickAccess = enabled) }
+        viewModelScope.launch { settingsPreferences.setCompactQuickAccess(enabled) }
     }
 
     fun moveSection(fromIndex: Int, toIndex: Int) {
@@ -360,6 +380,8 @@ class HomeSectionsViewModel @Inject constructor(
             sections = defaultList,
             hiddenSections = emptySet(),
             pinnedSections = emptySet(),
+            showUnlistedShelves = false,
+            compactQuickAccess = false,
             isLoaded = true,
         )
         viewModelScope.launch {
@@ -447,6 +469,13 @@ fun HomeSectionsScreen(
             }
 
             Spacer(Modifier.height(4.dp))
+
+            HomeSectionOptionsCard(
+                showUnlistedShelves = uiState.showUnlistedShelves,
+                compactQuickAccess = uiState.compactQuickAccess,
+                onShowUnlistedShelvesChange = viewModel::setShowUnlistedShelves,
+                onCompactQuickAccessChange = viewModel::setCompactQuickAccess,
+            )
 
             val listState = rememberLazyListState()
             val haptics = LocalHapticFeedback.current
@@ -642,5 +671,70 @@ fun HomeSectionsScreen(
             }
         }
         }
+    }
+}
+
+@Composable
+private fun HomeSectionOptionsCard(
+    showUnlistedShelves: Boolean,
+    compactQuickAccess: Boolean,
+    onShowUnlistedShelvesChange: (Boolean) -> Unit,
+    onCompactQuickAccessChange: (Boolean) -> Unit,
+) {
+    SkinCard(
+        shape = SkinCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        modifier = Modifier
+            .fillMaxWidth()
+            .safeHorizontalContentPadding()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    ) {
+        Column(Modifier.padding(vertical = 4.dp)) {
+            HomeSectionSwitchRow(
+                title = stringResource(R.string.home_sections_show_unlisted_title),
+                subtitle = stringResource(R.string.home_sections_show_unlisted_sub),
+                checked = showUnlistedShelves,
+                onCheckedChange = onShowUnlistedShelvesChange,
+            )
+            HomeSectionSwitchRow(
+                title = stringResource(R.string.home_sections_compact_quick_access_title),
+                subtitle = stringResource(R.string.home_sections_compact_quick_access_sub),
+                checked = compactQuickAccess,
+                onCheckedChange = onCompactQuickAccessChange,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HomeSectionSwitchRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Switch(checked = checked, onCheckedChange = null)
     }
 }

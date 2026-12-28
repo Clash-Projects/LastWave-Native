@@ -148,6 +148,7 @@ import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
+import com.lastwave.app.ui.settings.ALL_DEFAULT_UNIVERSAL_SECTIONS
 import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
 import com.lastwave.app.ui.settings.shouldRequestNextHomePage
@@ -239,6 +240,11 @@ fun FeedScreen(
     val ytOrder by viewModel.ytMusicSectionsOrder.collectAsStateWithLifecycle()
     val homeSectionsOrder by viewModel.homeSectionsOrder.collectAsStateWithLifecycle()
     val pinnedHomeSections by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
+    val showUnlistedShelves by viewModel.showUnlistedHomeShelves.collectAsStateWithLifecycle()
+    val compactQuickAccess by viewModel.compactQuickAccess.collectAsStateWithLifecycle()
+    val listedHomeSectionIds = remember(homeSectionsOrder) {
+        (ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id } + DEFAULT_SECTION_ORDER + homeSectionsOrder).toSet()
+    }
     var sectionMenuTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
@@ -535,7 +541,7 @@ fun FeedScreen(
                 }
 
                 fun isSectionIdHidden(id: String): Boolean {
-                    if (id == "hero_greeting" || id == "infinite_radio" || id == "quick_tiles" || id == "hero") return false
+                    if (id == "hero_greeting" || id == "quick_tiles" || id == "hero") return false
                     if (id in allHiddenIds || id in hiddenSections) return true
                     if (id == "new_releases" && ("new_releases" in hiddenSections || "yt:New releases" in allHiddenIds)) return true
                     if (id.startsWith("yt:")) {
@@ -573,7 +579,7 @@ fun FeedScreen(
 
                 val remainingNativeShelves = remember(
                     state.feedData.nativeShelves, ytNewReleasesShelf, ytQuickPicksShelf,
-                    allHiddenIds, ytHidden, allSectionsHidden,
+                    allHiddenIds, ytHidden, allSectionsHidden, listedHomeSectionIds, showUnlistedShelves,
                 ) {
                     if (allSectionsHidden) {
                         emptyList()
@@ -582,6 +588,7 @@ fun FeedScreen(
                             shelf !== ytNewReleasesShelf &&
                                 shelf !== ytQuickPicksShelf &&
                                 shelf.items.isNotEmpty() &&
+                                isHomeSectionAllowed("yt:${shelf.title}", listedHomeSectionIds, showUnlistedShelves) &&
                                 !isSectionIdHidden("yt:${shelf.title}") &&
                                 !isShelfTitleHidden(shelf.title)
                         }
@@ -722,12 +729,16 @@ fun FeedScreen(
 
                 val visiblePagedShelfKeys = remember(
                     state.pagedShelves, allHiddenIds, ytHidden, state.isChipActive, allSectionsHidden,
+                    listedHomeSectionIds, showUnlistedShelves,
                 ) {
                     if (state.isChipActive || allSectionsHidden) emptyList()
                     else {
                         state.pagedShelves.mapIndexedNotNull { shelfIndex, shelf ->
                             val pagedKey = "yt:${shelf.title}"
-                            if (shelf.items.isNotEmpty() && !isSectionIdHidden(pagedKey) && !isShelfTitleHidden(shelf.title)) {
+                            if (shelf.items.isNotEmpty() &&
+                                isHomeSectionAllowed(pagedKey, listedHomeSectionIds, showUnlistedShelves) &&
+                                !isSectionIdHidden(pagedKey) && !isShelfTitleHidden(shelf.title)
+                            ) {
                                 "paged_shelf_${shelfIndex}_${shelf.title}"
                             } else null
                         }
@@ -750,6 +761,7 @@ fun FeedScreen(
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
                 val isHeroGreetingVisible = showSynthetic && !allSectionsHidden
                 val isInfiniteRadioVisible = showSynthetic && !allSectionsHidden &&
+                    isSectionVisible(HomeSection.INFINITE_RADIO) &&
                     (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
@@ -1048,8 +1060,9 @@ fun FeedScreen(
                                         }
                                     }
                                     Spacer(modifier = Modifier.height(12.dp))
-                                    if (quickTiles.isEmpty()) QuickTilesLoadingSkeleton() else QuickTilesGrid(
+                                    if (quickTiles.isEmpty()) QuickTilesLoadingSkeleton(compact = compactQuickAccess) else QuickTilesGrid(
                                         tiles = quickTiles,
+                                        compact = compactQuickAccess,
                                         onTileClick = { tile ->
                                             when {
                                                 tile.collection == "radio" -> onOpenDiscover()

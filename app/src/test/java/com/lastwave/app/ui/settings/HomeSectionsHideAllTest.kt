@@ -47,10 +47,16 @@ class HomeSectionsHideAllTest {
     }
 
     @Test
-    fun quickAccessIsToggleableWhileGreetingAndInfiniteRadioStayPermanent() {
+    fun quickAccessAndInfiniteRadioAreToggleableWhileGreetingStaysPermanent() {
         assertThat(allIds).contains(HomeSection.QUICK_TILES.id)
+        assertThat(allIds).contains(HomeSection.INFINITE_RADIO.id)
         assertThat(allIds).doesNotContain(HomeSection.HERO_GREETING.id)
-        assertThat(allIds).doesNotContain(HomeSection.INFINITE_RADIO.id)
+    }
+
+    @Test
+    fun infiniteRadioAloneKeepsHomeContent() {
+        assertThat(areAllHomeSectionsHidden(allIds - HomeSection.INFINITE_RADIO.id)).isFalse()
+        assertThat(areAllHomeSectionsHidden(allIds)).isTrue()
     }
 
     @Test

@@ -379,6 +379,10 @@ data class MiscSettings(
     val homeSectionsOrder: List<String> = emptyList(),
     /** Pinned Home screen section IDs. */
     val pinnedHomeSections: Set<String> = emptySet(),
+    /** When true, YouTube Music shelves not listed in Home sections are shown on Home. */
+    val showUnlistedHomeShelves: Boolean = false,
+    /** When true, Quick access tiles use the compact layout. */
+    val compactQuickAccess: Boolean = false,
     /** When true, Animated Album Canvas motion video loops are displayed. */
     val canvasEnabled: Boolean = true,
     /** When true, portrait motion artwork is displayed edge-to-edge behind player controls. */
@@ -429,6 +433,7 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
     )
 
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
+    "infinite_radio",
     "quick_dial",
     "taste_strip",
     "discover_new_music",
@@ -633,6 +638,8 @@ class SettingsPreferences @Inject constructor(
         val YT_MUSIC_SECTIONS_ORDER = stringPreferencesKey("lw_yt_music_sections_order")
         val HOME_SECTIONS_ORDER = stringPreferencesKey("lw_home_sections_order")
         val PINNED_HOME_SECTIONS = stringSetPreferencesKey("lw_pinned_home_sections")
+        val SHOW_UNLISTED_HOME_SHELVES = booleanPreferencesKey("lw_show_unlisted_home_shelves")
+        val COMPACT_QUICK_ACCESS = booleanPreferencesKey("lw_compact_quick_access")
         val ADDON_URL = stringPreferencesKey("lw_addon_url")
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
@@ -781,6 +788,8 @@ class SettingsPreferences @Inject constructor(
                 ytMusicSectionsOrder = p.readSafely(Keys.YT_MUSIC_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 homeSectionsOrder = p.readSafely(Keys.HOME_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 pinnedHomeSections = p.readSafely(Keys.PINNED_HOME_SECTIONS) ?: emptySet(),
+                showUnlistedHomeShelves = p.readSafely(Keys.SHOW_UNLISTED_HOME_SHELVES) ?: false,
+                compactQuickAccess = p.readSafely(Keys.COMPACT_QUICK_ACCESS) ?: false,
                 addonUrl = primaryAddon?.url ?: legacyUrl,
                 addonName = primaryAddon?.name ?: legacyName,
                 addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
@@ -1505,6 +1514,14 @@ class SettingsPreferences @Inject constructor(
         }
     }
 
+    suspend fun setShowUnlistedHomeShelves(enabled: Boolean) {
+        dataStore.edit { it[Keys.SHOW_UNLISTED_HOME_SHELVES] = enabled }
+    }
+
+    suspend fun setCompactQuickAccess(enabled: Boolean) {
+        dataStore.edit { it[Keys.COMPACT_QUICK_ACCESS] = enabled }
+    }
+
     suspend fun resetUniversalHomeSections() {
         dataStore.edit { prefs ->
             prefs.remove(Keys.HOME_SECTIONS_ORDER)
@@ -1512,6 +1529,8 @@ class SettingsPreferences @Inject constructor(
             prefs.remove(Keys.HIDDEN_HOME_SECTIONS)
             prefs.remove(Keys.YT_MUSIC_HIDDEN_SECTIONS)
             prefs.remove(Keys.YT_MUSIC_SECTIONS_ORDER)
+            prefs.remove(Keys.SHOW_UNLISTED_HOME_SHELVES)
+            prefs.remove(Keys.COMPACT_QUICK_ACCESS)
         }
     }
 

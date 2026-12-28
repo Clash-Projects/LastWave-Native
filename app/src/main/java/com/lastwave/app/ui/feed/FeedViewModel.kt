@@ -201,6 +201,17 @@ class FeedViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    /** Whether YouTube Music shelves not listed in Home sections may render. */
+    val showUnlistedHomeShelves: StateFlow<Boolean> = settingsPreferences.settings
+        .map { it.showUnlistedHomeShelves }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    val compactQuickAccess: StateFlow<Boolean> = settingsPreferences.settings
+        .map { it.compactQuickAccess }
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     fun togglePinHomeSection(sectionKey: String) {
         viewModelScope.launch {
             settingsPreferences.togglePinHomeSection(sectionKey)

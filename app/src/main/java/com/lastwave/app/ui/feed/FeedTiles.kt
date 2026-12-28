@@ -250,8 +250,10 @@ internal fun InfiniteRadioLoadingSkeleton() {
 }
 
 @Composable
-internal fun QuickTilesLoadingSkeleton() {
+internal fun QuickTilesLoadingSkeleton(compact: Boolean = false) {
     val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHighest
+    val cardWidth = if (compact) 104.dp else 136.dp
+    val contentPadding = if (compact) 8.dp else 10.dp
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -261,16 +263,16 @@ internal fun QuickTilesLoadingSkeleton() {
             Surface(
                 shape = SkinCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.75f),
-                modifier = Modifier.width(136.dp),
+                modifier = Modifier.width(cardWidth),
             ) {
-                Column(Modifier.fillMaxWidth().padding(10.dp)) {
-                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SkinCornerShape(14.dp)).background(placeholderColor))
+                Column(Modifier.fillMaxWidth().padding(contentPadding)) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(SkinCornerShape(if (compact) 12.dp else 14.dp)).background(placeholderColor))
                     Column(
-                        Modifier.fillMaxWidth().padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                        Modifier.fillMaxWidth().padding(top = if (compact) 6.dp else 8.dp, start = 2.dp, end = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
-                        Text(" ", Modifier.width(80.dp).background(placeholderColor), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.Bold))
-                        Text(" ", Modifier.width(56.dp).background(placeholderColor), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp))
+                        Text(" ", Modifier.width(if (compact) 64.dp else 80.dp).background(placeholderColor), style = MaterialTheme.typography.bodyMedium.copy(fontSize = if (compact) 12.sp else 13.sp, lineHeight = if (compact) 14.sp else 16.sp, fontWeight = FontWeight.Bold))
+                        if (!compact) Text(" ", Modifier.width(56.dp).background(placeholderColor), style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp, lineHeight = 14.sp))
                     }
                 }
             }
@@ -575,6 +577,7 @@ internal fun PinnedChipsBar(
 internal fun QuickTilesGrid(
     tiles: List<FeedQuickTile>,
     onTileClick: (FeedQuickTile) -> Unit,
+    compact: Boolean = false,
 ) {
     androidx.compose.foundation.lazy.LazyRow(
         modifier = Modifier.fillMaxWidth(),
@@ -588,6 +591,7 @@ internal fun QuickTilesGrid(
         ) { tile ->
             QuickTileCard(
                 tile = tile,
+                compact = compact,
                 onClick = { onTileClick(tile) },
             )
         }
@@ -598,9 +602,14 @@ internal fun QuickTilesGrid(
 internal fun QuickTileCard(
     tile: FeedQuickTile,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     onClick: () -> Unit,
 ) {
     val tileShape = SkinCornerShape(18.dp)
+    val cardWidth = if (compact) 104.dp else 136.dp
+    val contentPadding = if (compact) 8.dp else 10.dp
+    val artworkCorner = if (compact) 12.dp else 14.dp
+    val iconSize = if (compact) 26.dp else 36.dp
 
     // Per-type vibrant gradient pairs for the artwork/icon box matching modern expressive designs
     val isYtLikedTile = tile.collection == "yt_liked" || tile.playlistId == "yt_liked"
@@ -652,19 +661,19 @@ internal fun QuickTileCard(
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.10f),
         ),
         modifier = modifier
-            .width(136.dp),
+            .width(cardWidth),
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(contentPadding),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(SkinCornerShape(14.dp))
+                    .clip(SkinCornerShape(artworkCorner))
                     .background(iconGradient),
                 contentAlignment = Alignment.Center,
             ) {
@@ -673,49 +682,49 @@ internal fun QuickTileCard(
                         Icons.Rounded.ThumbUp,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else if (isYtRecentTile) {
                     Icon(
                         Icons.Rounded.History,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else if (isLocalLikedTile) {
                     Icon(
                         Icons.Rounded.Favorite,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else if (isMixTile) {
                     Icon(
                         Icons.Rounded.AutoAwesome,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else if (isMyMixTile) {
                     Icon(
                         Icons.Rounded.AllInclusive,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else if (isDiscoverTile) {
                     Icon(
                         Icons.Rounded.Explore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else if (isNewReleasesTile) {
                     Icon(
                         Icons.Rounded.NewReleases,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onErrorContainer,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(iconSize),
                     )
                 } else {
                     ArtworkImage(
@@ -731,22 +740,22 @@ internal fun QuickTileCard(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, start = 2.dp, end = 2.dp),
+                    .padding(top = if (compact) 6.dp else 8.dp, start = 2.dp, end = 2.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
                     text = tile.title,
                     style = MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = 13.sp,
-                        lineHeight = 16.sp,
+                        fontSize = if (compact) 12.sp else 13.sp,
+                        lineHeight = if (compact) 14.sp else 16.sp,
                         fontWeight = FontWeight.Bold,
                     ),
-                    maxLines = 2,
+                    maxLines = if (compact) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 val finalSubtitle = if (isNewReleasesTile) "Fresh drops" else tile.subtitle ?: if (tile.actionVideoId != null) "Track" else "Playlist"
-                if (finalSubtitle.isNotEmpty()) {
+                if (!compact && finalSubtitle.isNotEmpty()) {
                     Text(
                         text = finalSubtitle,
                         style = MaterialTheme.typography.bodySmall.copy(
