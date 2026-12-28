@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.animation.animateColorAsState
 import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCard
@@ -73,16 +79,16 @@ import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledIconButton
+import com.lastwave.app.ui.theme.ThemedFilledIconButton as FilledIconButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -228,8 +234,8 @@ fun SearchScreen(
         ) {
         Surface(
             shape = SearchHeaderShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 2.dp,
+            color = if (LocalIosTheme.current) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
+            tonalElevation = if (LocalIosTheme.current) 0.dp else 2.dp,
             modifier = Modifier.fillMaxWidth(),
         ) {
             Column(
@@ -249,7 +255,7 @@ fun SearchScreen(
                     HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, textContext.getString(R.string.storage_back), onBack)
                     Spacer(Modifier.width(10.dp))
 
-                    val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest
+                    val pillBg = if (LocalIosTheme.current) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainerHighest
 
 
                     BasicTextField(
@@ -773,7 +779,7 @@ private fun SearchResultArtwork(item: SearchResultItem, tab: SearchTab, isPlayin
         tab == SearchTab.TRACKS -> Modifier.size(72.dp)
         else -> Modifier.size(68.dp)
     }
-    val shape = if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(if (top) 6.dp else 4.dp)
+    val shape = if (tab == SearchTab.ARTISTS) CircleShape else SkinCornerShape(if (LocalIosTheme.current) 12.dp else if (top) 6.dp else 4.dp)
     Box(modifier = size.clip(shape), contentAlignment = Alignment.Center) {
         if (item.isVideo) {
             // An album-art lookup can replace the selected upload with a different recording.
@@ -825,8 +831,10 @@ private fun TopResultCard(
 ) {
     val textContext = LocalContext.current
 
+    val queueTrack: (() -> com.lastwave.app.playback.PlayableTrack)? = if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null
+    val ios = LocalIosTheme.current
     val shape = groupShape(GroupPosition.SINGLE)
-    val containerColor = if (isPlaying) {
+    val containerColor = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else if (isPlaying) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
     } else {
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.65f)
@@ -840,10 +848,11 @@ private fun TopResultCard(
             contentColor = cardContentColor,
         ),
         modifier = Modifier
-            .swipeToQueue(if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null)
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 onClick = onPlay,
                 onLongClick = onLongClick?.let { action ->
                     {
@@ -858,7 +867,7 @@ private fun TopResultCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .then(if (tab == SearchTab.TRACKS) Modifier.topSongBackground(item) else Modifier)
+                .then(if (ios || tab == SearchTab.TRACKS) Modifier.topSongBackground(item) else Modifier)
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -867,7 +876,7 @@ private fun TopResultCard(
             Column(Modifier.weight(1f)) {
                 Surface(
                     shape = SkinCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
+                    color = if (ios) Color.Transparent else MaterialTheme.colorScheme.primary.copy(alpha = 0.15f),
                     modifier = Modifier.padding(bottom = 4.dp),
                 ) {
                     Text(
@@ -880,16 +889,16 @@ private fun TopResultCard(
                             SearchTab.ALBUMS -> textContext.getString(R.string.search_top_album)
                             SearchTab.PLAYLISTS -> textContext.getString(R.string.search_top_playlist)
                         },
-                        style = MaterialTheme.typography.labelSmall,
+                        style = if (ios) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = if (ios) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }
                 ExplicitTitle(item.isExplicit) {
                     Text(
                         item.name,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = if (ios) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1107,22 +1116,25 @@ private fun SearchResultRow(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val queueTrack: (() -> com.lastwave.app.playback.PlayableTrack)? = if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null
+    val ios = LocalIosTheme.current
     Row(
         modifier = modifier
-            .swipeToQueue(if (item.canQueue(tab)) ({ item.toPlayableTrack() }) else null)
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) GroupGap else 0.dp)
+            .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) (if (ios) 2.dp else GroupGap) else 0.dp)
             .clip(groupShape(position))
             .background(
                 if (isPlaying) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainer,
+                else com.lastwave.app.ui.common.groupContainer,
             )
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 onClick = onClick,
                 onLongClick = if (tab == SearchTab.TRACKS || tab == SearchTab.LOCAL) onLongClick else onMenu,
             )
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 12.dp, vertical = if (ios) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SearchResultArtwork(item, tab, isPlaying, top = false)
@@ -1130,8 +1142,8 @@ private fun SearchResultRow(
             ExplicitTitle(item.isExplicit) {
                 Text(
                     item.name,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isPlaying) FontWeight.Bold else FontWeight.Normal,
+                    style = if (ios) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+                    fontWeight = if (isPlaying) FontWeight.Bold else if (ios) FontWeight.Medium else FontWeight.Normal,
                     color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1147,7 +1159,7 @@ private fun SearchResultRow(
                 SearchTab.ARTISTS -> item.subtitle.orEmpty()
             }
             if (subtitle.isNotBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = if (ios) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (tab != SearchTab.PLAYLISTS && item.entityId?.startsWith("offline_playlist:") != true) {
@@ -1171,6 +1183,32 @@ private fun SearchFilterPills(
         SearchTab.ALBUMS to R.string.search_tab_albums,
         SearchTab.PLAYLISTS to R.string.search_tab_playlists,
     )
+    if (LocalIosTheme.current) {
+        val palette = MaterialTheme.colorScheme
+        Row(
+            modifier = modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            tabs.forEach { (tab, label) ->
+                val selected = selectedTab == tab
+                val fill by animateColorAsState(
+                    if (selected) palette.onSurface else palette.surfaceContainerHigh,
+                    label = "filterBackground",
+                )
+                Text(
+                    text = stringResource(label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) palette.surface else palette.onSurface,
+                    modifier = Modifier
+                        .selectable(selected, role = Role.Tab) { onTabSelected(tab) }
+                        .padding(vertical = 6.dp)
+                        .background(fill, CircleShape)
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                )
+            }
+        }
+        return
+    }
     val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,

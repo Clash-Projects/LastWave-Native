@@ -91,7 +91,7 @@ internal fun ModernSyncedLyricsList(
     val activeState = remember(stage) {
         derivedStateOf { stage.activeIndex(currentPositionMsState()) }
     }
-    val themeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() }
+    val themeSpec = lyricsStyle.rememberPlayerSpec()
     val focusState = remember(stage) {
         derivedStateOf(structuralEqualityPolicy()) { lyricsTransitionFocus(stage.starts, currentPositionMsState()) }
     }
@@ -377,7 +377,7 @@ internal fun LyricGroupRow(
     onSeek: (Long) -> Unit,
     onLongClick: (() -> Unit)? = null,
     lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
-    themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
+    themeSpec: LyricsThemeSpec = lyricsStyle.rememberPlayerSpec(),
 ) {
     // Lit = the focused row, or a duet row still being sung while the other
     // voice has already started. Flips only at those moments, so the row
@@ -583,7 +583,7 @@ internal fun LyricInterludeRow(
     currentPositionMs: () -> Long,
     isPlaying: Boolean,
     lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
-    themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
+    themeSpec: LyricsThemeSpec = lyricsStyle.rememberPlayerSpec(),
     onSeek: ((Long) -> Unit)? = null,
     browsing: androidx.compose.runtime.State<Boolean>? = null,
 ) {

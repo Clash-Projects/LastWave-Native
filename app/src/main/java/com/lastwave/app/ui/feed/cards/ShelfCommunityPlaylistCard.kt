@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.playback.toPlayableTrack
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.rememberAmbientFloat
@@ -147,7 +150,7 @@ fun ShelfCommunityPlaylistCard(
 private val communityPlaylistTints = LruCache<String, Pair<String, Color>>(128)
 
 @Composable
-private fun rememberCommunityPlaylistTint(playlistId: String?, coverUrl: String?): Color? {
+internal fun rememberCommunityPlaylistTint(playlistId: String?, coverUrl: String?): Color? {
     val context = LocalContext.current.applicationContext
     val tint = remember(playlistId) {
         mutableStateOf(playlistId?.let { communityPlaylistTints.get(it) }?.second)
@@ -224,7 +227,7 @@ internal fun PreviewArtwork(url: String?, fallbackIcon: ImageVector, modifier: M
 private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp, onClick: () -> Unit, onMenuClick: (() -> Unit)?) {
     Row(
         Modifier.fillMaxWidth().height(height).clip(SkinCornerShape(CardTokens.coverCornerRadius))
-            .cardPressable(onClick = onClick).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
+            .cardPressable(onClick = onClick, queueTrack = { song.toPlayableTrack() }).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PreviewArtwork(song.artworkUrl, Icons.Rounded.MusicNote,

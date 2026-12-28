@@ -56,7 +56,7 @@ internal fun MiniPlayerTimeline(
         }
     }
 
-    val color = MaterialTheme.colorScheme.onPrimaryContainer
+    val color = if (com.lastwave.app.ui.theme.LocalIosTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer
     Spacer(
         modifier
             // Only the timeline repaints; playback must not re-record the card and artwork.

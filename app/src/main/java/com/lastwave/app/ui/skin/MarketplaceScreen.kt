@@ -1,17 +1,18 @@
 package com.lastwave.app.ui.skin
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Surface
+import com.lastwave.app.ui.common.groupContainer
+import com.lastwave.app.ui.common.groupShape
+import com.lastwave.app.ui.common.groupPositionFor
+import com.lastwave.app.ui.common.GroupGap
+import com.lastwave.app.ui.common.ExpressiveHeader
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Style
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -47,19 +48,23 @@ fun MarketplaceScreen(onBack: () -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MarketplaceTopBar(onBack: () -> Unit, tabs: @Composable () -> Unit, actions: @Composable RowScope.() -> Unit) {
-    Column {
-        TopAppBar(
-            title = { Text(stringResource(R.string.marketplace_title)) },
-            navigationIcon = {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.storage_back))
-                }
-            },
-            actions = actions,
-        )
-        tabs()
+    ExpressiveHeader(
+        title = stringResource(R.string.marketplace_title),
+        onBack = onBack,
+        bottomContent = { tabs() },
+        actions = actions,
+    )
+}
+
+@Composable
+internal fun MarketSegment(index: Int, count: Int, content: @Composable () -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = GroupGap),
+        shape = groupShape(groupPositionFor(index, count)),
+        color = groupContainer,
+    ) {
+        Column { content() }
     }
 }

@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.settings
 
+import androidx.compose.material.icons.rounded.QueuePlayNext
+import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.swipeToQueue
@@ -70,8 +72,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -231,7 +233,7 @@ internal fun DownloadedTrackCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .combinedClickable(onClick = onPlay, onLongClick = { menuExpanded = true })
+                .trackClicks({ track.toPlayableTrack() }, onClick = onPlay, onLongClick = { menuExpanded = true })
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -398,7 +400,7 @@ internal fun DownloadedTrackCard(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.dl_play_next)) },
-                        leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.QueuePlayNext, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onPlayNext()

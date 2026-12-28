@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.explicitTitleWidth
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -175,12 +176,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -491,6 +492,7 @@ internal fun MiniPlayer(
     val liquidGlass = LocalLiquidGlass.current
     val skin = com.lastwave.app.ui.skin.LocalSkin.current
     val skinMini = skin?.mini
+    val ios = LocalIosTheme.current && skinMini == null
     val isGlass = skinMini == null && liquidGlass && isLiquidGlassBackdropSupported() && backdrop != null
     val luminance = 0.5f // Fixed luminance to avoid heavy GPU readback which causes stuttering
     val barInteraction = remember { MutableInteractionSource() }
@@ -506,7 +508,7 @@ internal fun MiniPlayer(
     val density = LocalDensity.current
     val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
-    val shape = if (edgeToEdge && !isTablet) SkinCornerShape(topStart = 32.dp, topEnd = 32.dp) else SkinCornerShape(100)
+    val shape = if ((!ios || isGlass) && edgeToEdge && !isTablet) SkinCornerShape(topStart = 32.dp, topEnd = 32.dp) else SkinCornerShape(100)
     val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
         modifier.fillMaxWidth()
     } else {
@@ -635,22 +637,21 @@ internal fun MiniPlayer(
                     .collapseHeight(skinMini.height.dp, minOf(skinMini.height, 56f).dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             )
-        } else if (isGlass) {
+        } else if (isGlass || ios) {
             Surface(
                 shape = shape,
-                // Transparent card when glass (glass draws scrim), 95% primaryContainer otherwise to match theme color.
-                color = Color.Transparent,
+                color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
                 tonalElevation = 0.dp,
-                shadowElevation = 0.dp,
+                shadowElevation = if (isGlass) 0.dp else 10.dp,
                 modifier = Modifier.fillMaxWidth().then(
-                    if (backdrop != null) {
+                    if (isGlass && backdrop != null) {
                         Modifier.liquidGlass(backdrop, luminance, shape)
                     } else Modifier
                 )
                 .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Column(
-                    modifier = if (edgeToEdge) {
+                    modifier = if (edgeToEdge && isGlass) {
                         Modifier.windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
                         )
@@ -660,10 +661,10 @@ internal fun MiniPlayer(
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                            .collapseVerticalPadding(6.dp, 2.5.dp, compactProgress),
+                            .collapseVerticalPadding(if (ios) 4.dp else 6.dp, 2.5.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
+                        Box(Modifier.collapseSquare(if (ios) 54.dp else 56.dp, 40.dp, compactProgress)) {
                             Surface(
                                 shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -677,15 +678,15 @@ internal fun MiniPlayer(
                                 )
                             }
                         }
-                        val miniTitleColor = if (LocalIsDarkTheme.current) Color.White else Color.Black
-                        val miniArtistColor = if (LocalIsDarkTheme.current) Color.White.copy(alpha = 0.7f)
+                        val miniTitleColor = if (ios) MaterialTheme.colorScheme.onSurface else if (LocalIsDarkTheme.current) Color.White else Color.Black
+                        val miniArtistColor = if (ios) miniTitleColor.copy(alpha = 0.72f) else if (LocalIsDarkTheme.current) Color.White.copy(alpha = 0.7f)
                             else Color.Black.copy(alpha = 0.7f)
                         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                             ExplicitTitle(track.isExplicit, tagColor = miniArtistColor) {
                                 Text(
                                     track.title,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
+                                    style = if (ios) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+                                    fontWeight = if (ios) FontWeight.SemiBold else FontWeight.Bold,
                                     color = miniTitleColor,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
@@ -705,9 +706,9 @@ internal fun MiniPlayer(
                         Surface(
                             onClick = onToggle,
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress),
+                            color = if (ios) Color.Transparent else MaterialTheme.colorScheme.primary,
+                            contentColor = if (ios) miniTitleColor else MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.size(if (ios) 48.dp else 46.dp).collapseScale(0.85f, compactProgress),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -717,7 +718,7 @@ internal fun MiniPlayer(
                                         strokeWidth = 2.5.dp,
                                     )
                                 } else {
-                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(27.dp))
+                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(if (ios) 24.dp else 27.dp))
                                 }
                             }
                         }
@@ -726,25 +727,34 @@ internal fun MiniPlayer(
                             enabled = state.queueSize > 1,
                             shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                containerColor = if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = if (ios) miniTitleColor else MaterialTheme.colorScheme.onSecondaryContainer,
+                                disabledContainerColor = if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             ),
                             modifier = Modifier
-                                .padding(start = 8.dp)
-                                .size(46.dp)
+                                .padding(start = if (ios) 0.dp else 8.dp)
+                                .size(if (ios) 48.dp else 46.dp)
                                 .collapseScale(0.85f, compactProgress),
                         ) {
                             Icon(
                                 Icons.Rounded.SkipNext,
                                 contentDescription = "Next",
-                                modifier = Modifier.size(24.dp),
+                                modifier = Modifier.size(if (ios) 29.dp else 24.dp),
                             )
                         }
                     }
-                    MiniPlayerProgress(progressState)
+                    if (!ios || !timelineEnabled) MiniPlayerProgress(progressState)
                 }
+            }
+            if (ios && timelineEnabled) {
+                MiniPlayerTimeline(
+                    progressState = progressState,
+                    trackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}",
+                    fallbackDurationMs = track.durationMs ?: 0L,
+                    isPlaying = state.isPlaying && !state.isBuffering,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
@@ -893,6 +903,7 @@ internal fun MiniPlayer(
 
 @Composable
 internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>) {
+    val ios = LocalIosTheme.current
     val progressFractionState = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(progressState) {
         // Each update re-renders every glass blur on screen (~30 ms of GPU), so normal
@@ -910,10 +921,10 @@ internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>)
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .height(3.dp)
+            .padding(horizontal = if (ios) 30.dp else 16.dp)
+            .height(if (ios) 2.dp else 3.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .background(if (ios) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceVariant),
     ) {
         // Scale an already measured layer instead of changing its width and
         // forcing the mini-player through measure/layout on every ticker tick.
@@ -924,7 +935,7 @@ internal fun MiniPlayerProgress(progressState: StateFlow<PlaybackProgressState>)
                     scaleX = progressFractionState.floatValue.coerceIn(0f, 1f)
                     transformOrigin = TransformOrigin(0f, 0.5f)
                 }
-                .background(MaterialTheme.colorScheme.primary),
+                .background(if (ios) MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f) else MaterialTheme.colorScheme.primary),
         )
     }
 }

@@ -52,16 +52,16 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedButton as Button
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable

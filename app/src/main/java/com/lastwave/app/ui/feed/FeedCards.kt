@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
@@ -72,7 +73,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -197,6 +198,7 @@ internal fun SquareItemCard(
                 infoLine = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = track.artworkUrl,
                 fallbackIcon = Icons.Rounded.MusicNote,
+                queueTrack = { track.toPlayableTrack() },
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 onPlayClick = { onPlayTrack(track, shelfTitle) },
@@ -256,6 +258,7 @@ internal fun WideItemCard(
                 title = track.title,
                 infoLine = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = shelfItem.cardData?.largeArtworkUrl ?: track.artworkUrl,
+                queueTrack = { track.toPlayableTrack() },
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 onPlayClick = { onPlayTrack(track, shelfTitle) },
@@ -314,6 +317,7 @@ internal fun FeaturedItemCard(
                 artist = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = track.artworkUrl,
                 caption = shelfItem.caption,
+                queueTrack = { track.toPlayableTrack() },
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberFeaturedCardWidth(),
@@ -411,13 +415,15 @@ internal fun FeedMediaCard(
     onPlayClick: (() -> Unit)? = null,
     badgeText: String? = null,
     cardWidth: androidx.compose.ui.unit.Dp = rememberSquareCardWidth(),
+    queueTrack: (() -> PlayableTrack)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val coverHeight = cardWidth
     Column(
         modifier = Modifier
             .width(cardWidth)
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onLongClick = onLongClick,
@@ -506,7 +512,8 @@ internal fun RecentTrackCard(
     Column(
         modifier = Modifier
             .width(cardWidth)
-            .combinedClickable(
+            .trackClicks(
+                track = { track.toRecentPlayableTrack() },
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {
@@ -577,7 +584,8 @@ internal fun ChartTrackCard(
         modifier = Modifier
             .width(288.dp)
             .height(76.dp)
-            .combinedClickable(
+            .trackClicks(
+                track = { track.toPlayableTrack() },
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()

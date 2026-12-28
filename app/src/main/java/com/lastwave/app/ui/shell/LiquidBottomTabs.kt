@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.spring
@@ -23,7 +24,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -495,8 +496,8 @@ internal fun LiquidBottomTabsBar(
 ) {
     val isDark = LocalIsDarkTheme.current
     val glassCapable = isDeviceGlassCapable()
-    val accentColor = MaterialTheme.colorScheme.primary
-    val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isDark) 0.85f else 0.78f)
+    val accentColor = if (LocalIosTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
+    val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalIosTheme.current) 0.55f else if (isDark) 0.85f else 0.78f)
 
     Box(
         modifier = modifier
@@ -534,6 +535,7 @@ internal fun LiquidBottomTabsBar(
                     val collapse = LocalLiquidTabCollapse.current
                     Icon(
                         imageVector = tab.icon(selected),
+                        tabSelected = selected,
                         contentDescription = null,
                         tint = tint,
                         modifier = Modifier

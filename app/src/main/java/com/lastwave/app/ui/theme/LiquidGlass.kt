@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.border
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.ActivityManager
 import android.content.Context
@@ -21,7 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
@@ -1071,4 +1073,39 @@ private suspend inline fun AwaitPointerEventScope.awaitDragOrUp(pointerId: Point
             }
         }
     }
+}
+
+
+// A sheet or popup lives in a separate window. Only sample the already recorded
+// page/player, never the overlay's own layer. No gesture detector or idle animation.
+@Composable
+internal fun floatingBackdrop(): Backdrop? {
+    if (!isLiquidGlassBackdropSupported()) return null
+    return LocalLiquidGlassOverlayBackdrop.current ?: LocalLiquidGlassBackdrop.current
+}
+
+@Composable
+internal fun Modifier.floatingGlass(
+    shape: Shape,
+    backdrop: Backdrop?,
+    surface: Color = MaterialTheme.colorScheme.surfaceContainer,
+): Modifier {
+    if (backdrop == null) return this
+    val dark = surface.luminance() < 0.35f
+    val rim = if (dark) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.09f)
+    val tint = surface.copy(alpha = if (dark) 0.62f else 0.76f)
+    val glassShape = remember(shape) { lensSafeGlassShape(shape) }
+    return this.border(0.75.dp, rim, shape).drawBackdrop(
+        backdrop = backdrop,
+        shape = { glassShape },
+        shadow = null,
+        highlight = { HeaderGlassRecipe.RIM },
+        effects = {
+            colorControls(brightness = 0f, contrast = 1f, saturation = 1.12f)
+            blur(18.dp.toPx())
+            val edge = 5.dp.toPx().coerceAtMost(size.minDimension / 4f)
+            if (edge > 0f) lens(edge, edge * 0.6f, depthEffect = false, chromaticAberration = false)
+        },
+        onDrawSurface = { drawRect(tint) },
+    )
 }

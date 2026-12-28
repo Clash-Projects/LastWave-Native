@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*

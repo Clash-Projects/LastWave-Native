@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -176,7 +177,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -354,14 +355,15 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         ExpressiveTransportControls(design, state, player, isTranslucent = isTranslucent)
         return
     }
+    val ios = LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
     val playerForeground = LocalPlayerForeground.current
     val solidContainer = LocalPlayerButtonContainer.current
     val solidContent = LocalPlayerButtonContent.current
     // The player background can be dark even while the app uses a light surface scheme.
-    val sideContainer = liquidGlassContainerColor(
+    val sideContainer = if (ios) Color.Transparent else liquidGlassContainerColor(
         if (!isTranslucent && solidContainer != null) solidContainer else playerForeground.copy(alpha = 0.14f),
     )
-    val sideContent = if (!isTranslucent && solidContent != null) solidContent else playerForeground
+    val sideContent = if (ios) playerForeground else if (!isTranslucent && solidContent != null) solidContent else playerForeground
     val scope = rememberCoroutineScope()
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
@@ -429,7 +431,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 Icon(
                     Icons.Rounded.SkipPrevious,
                     textContext.getString(R.string.desc_previous),
-                    Modifier.size(if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = prevNudge.value },
+                    Modifier.size(if (ios) 44.dp else if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = prevNudge.value },
                 )
             }
         }
@@ -463,8 +465,8 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             // Fallback matches the sibling prev/next buttons (14% white veil,
             // never solid white): on the full player's dark scrim the white
             // icon stays readable with or without refraction.
-            color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary),
-            contentColor = if (isPillGlassActive) {
+            color = if (ios) Color.Transparent else liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary),
+            contentColor = if (ios) playerForeground else if (isPillGlassActive) {
                 if (isTranslucent) playerForeground else MaterialTheme.colorScheme.primary
             } else if (isTranslucent) playerForeground.copy(alpha = 0.94f) else MaterialTheme.colorScheme.onPrimary,
             tonalElevation = 0.dp,
@@ -490,6 +492,8 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                         color = androidx.compose.material3.LocalContentColor.current,
                         strokeWidth = 3.dp,
                     )
+                } else if (ios) {
+                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(46.dp))
                 } else {
                     AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(if (isTranslucent) 28.dp else 30.dp))
                     Spacer(Modifier.width(8.dp))
@@ -535,7 +539,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 Icon(
                     Icons.Rounded.SkipNext,
                     textContext.getString(R.string.desc_next),
-                    Modifier.size(if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = nextNudge.value },
+                    Modifier.size(if (ios) 44.dp else if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = nextNudge.value },
                 )
             }
         }
@@ -623,14 +627,15 @@ internal fun PlayerUtilityControls(
     val textContext = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
-    val translucent = isTranslucent || glass
+    val ios = LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
+    val translucent = isTranslucent || glass || ios
     val solidContainer = LocalPlayerButtonContainer.current
     val solidContent = LocalPlayerButtonContent.current
     val pillForeground = if (translucent) LocalPlayerForeground.current else (solidContent ?: colors.onSecondaryContainer)
     val railColor = if (translucent) Color.Transparent else colors.surfaceContainerLow
-    val segmentColor = if (translucent) pillForeground.copy(alpha = 0.14f) else (solidContainer ?: colors.secondaryContainer)
+    val segmentColor = if (ios) pillForeground.copy(alpha = 0.09f) else if (translucent) pillForeground.copy(alpha = 0.14f) else (solidContainer ?: colors.secondaryContainer)
     val iconSize = if (isTranslucent) 19.dp else 20.dp
-    val pillHeight = if (isTranslucent) 58.dp else 62.dp
+    val pillHeight = if (ios) 52.dp else if (isTranslucent) 58.dp else 62.dp
 
     Surface(
         shape = CircleShape,
@@ -645,8 +650,8 @@ internal fun PlayerUtilityControls(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 6.dp, vertical = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .then(if (ios) Modifier else Modifier.padding(horizontal = 6.dp, vertical = 5.dp)),
+            horizontalArrangement = Arrangement.spacedBy(if (ios) 2.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerModeButton(

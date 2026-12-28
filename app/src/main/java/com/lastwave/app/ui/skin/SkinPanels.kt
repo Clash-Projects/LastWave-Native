@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.skin
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.graphics.RectangleShape
+import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
@@ -56,6 +61,7 @@ fun SkinModalBottomSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val panel = LocalSkin.current?.chrome?.sheet
+    val source = if (panel == null && containerColor != Color.Transparent) floatingBackdrop() else null
     val sheetShape = panel?.corner?.let { RoundedCornerShape(topStart = it.dp, topEnd = it.dp) } ?: shape
     SkinPanelTheme(panel) {
         ModalBottomSheet(
@@ -63,13 +69,23 @@ fun SkinModalBottomSheet(
             modifier = modifier,
             sheetState = sheetState,
             shape = sheetShape,
-            containerColor = panel?.surface?.toColor() ?: containerColor,
+            containerColor = when {
+                source != null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.68f)
+                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.surfaceContainerHigh
+                else -> panel?.surface?.toColor() ?: containerColor
+            },
             contentColor = panel?.readableInk()?.toColor() ?: contentColor,
             scrimColor = panel?.dim?.let { Color.Black.copy(alpha = it) } ?: scrimColor,
             dragHandle = if (panel == null) dragHandle else sheetTop(panel, sheetShape, dragHandle),
             contentWindowInsets = contentWindowInsets,
-            content = content,
-        )
+        ) {
+            // Material positions the sheet inside its modifier. Attach the lens here
+            // so it follows the sheet while the native handle retains its semantics.
+            if (source == null) content() else Column(
+                modifier = Modifier.fillMaxWidth().floatingGlass(if (dragHandle == null) sheetShape else RectangleShape, source),
+                content = content,
+            )
+        }
     }
 }
 
@@ -82,19 +98,27 @@ fun SkinDropdownMenu(
     containerColor: Color = MenuDefaults.containerColor,
     tonalElevation: Dp = MenuDefaults.TonalElevation,
     shadowElevation: Dp = MenuDefaults.ShadowElevation,
+    border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val panel = LocalSkin.current?.chrome?.menu
+    val source = if (panel == null && expanded) floatingBackdrop() else null
+    val menuShape = panel?.corner?.let { RoundedCornerShape(it.dp) }
+        ?: if (source != null || LocalIosTheme.current) SkinCornerShape(20.dp) else shape
     SkinPanelTheme(panel) {
         DropdownMenu(
             expanded = expanded,
             onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            shape = panel?.corner?.let { RoundedCornerShape(it.dp) } ?: shape,
-            containerColor = panel?.surface?.toColor() ?: containerColor,
-            tonalElevation = tonalElevation,
+            modifier = modifier.floatingGlass(menuShape, source),
+            shape = menuShape,
+            containerColor = when {
+                source != null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
+                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.surfaceContainerHigh
+                else -> panel?.surface?.toColor() ?: containerColor
+            },
+            tonalElevation = if (source == null) tonalElevation else 0.dp,
             shadowElevation = shadowElevation,
-            border = panel?.border(),
+            border = panel?.border() ?: if (source == null) border else null,
             content = content,
         )
     }
@@ -113,18 +137,19 @@ fun SkinAlertDialog(
     containerColor: Color = AlertDialogDefaults.containerColor,
 ) {
     val panel = LocalSkin.current?.chrome?.dialog
+    val source = if (panel == null) floatingBackdrop() else null
     val dialogShape = panel?.corner?.let { RoundedCornerShape(it.dp) } ?: shape
     SkinPanelTheme(panel) {
         AlertDialog(
             onDismissRequest = onDismissRequest,
             confirmButton = confirmButton,
-            modifier = panel?.border()?.let { modifier.border(it, dialogShape) } ?: modifier,
+            modifier = panel?.border()?.let { modifier.border(it, dialogShape) } ?: modifier.floatingGlass(dialogShape, source),
             dismissButton = dismissButton,
             icon = icon,
             title = title,
             text = text,
             shape = dialogShape,
-            containerColor = panel?.surface?.toColor() ?: containerColor,
+            containerColor = if (source != null) Color.Transparent else panel?.surface?.toColor() ?: containerColor,
         )
     }
 }

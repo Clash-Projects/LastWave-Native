@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.fadeIn
@@ -22,8 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Fullscreen
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -376,11 +377,11 @@ internal fun PlayerInlineLyrics(
                     val appFont = LocalAppFont.current
                     val boldFont = LocalUseBoldFont.current
                     val lyricsStyle = LocalLyricsStyleState.current.style
-                    val themeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() }
-                    val chosenLeadFont = themeSpec.fontFamily ?: lyricsLeadFontFamily(boldFont, appFont)
-                    val chosenBackingFont = themeSpec.fontFamily ?: lyricsBackingFontFamily(boldFont, appFont)
+                    val themeSpec = lyricsStyle.rememberPlayerSpec()
+                    val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else lyricsLeadFontFamily(boldFont, appFont)
+                    val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.titleLarge.fontFamily else lyricsBackingFontFamily(boldFont, appFont)
                     val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * fontScale * themeSpec.fontSizeMultiplier
-                    val normalStyle = remember(currentTextStyle, baseSize, appFont, boldFont, lyricsStyle) {
+                    val normalStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, baseSize, appFont, boldFont, lyricsStyle) {
                         currentTextStyle.copy(
                             fontFamily = chosenLeadFont,
                             fontSize = baseSize.sp,
@@ -390,7 +391,7 @@ internal fun PlayerInlineLyrics(
                             textMotion = TextMotion.Animated,
                         )
                     }
-                    val accompanimentStyle = remember(currentTextStyle, baseSize, appFont, boldFont, lyricsStyle) {
+                    val accompanimentStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, baseSize, appFont, boldFont, lyricsStyle) {
                         val size = baseSize * 0.65f
                         currentTextStyle.copy(
                             fontFamily = chosenBackingFont,
@@ -401,9 +402,10 @@ internal fun PlayerInlineLyrics(
                             textMotion = TextMotion.Animated,
                         )
                     }
-                    val subLineStyle = remember(currentTextStyle, fontScale, appFont, boldFont) {
+                    val readingFont = if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else null
+                    val subLineStyle = remember(currentTextStyle, readingFont, fontScale, appFont, boldFont) {
                         currentTextStyle.copy(
-                            fontFamily = lyricsSubLineFontFamily(boldFont, appFont),
+                            fontFamily = readingFont ?: lyricsSubLineFontFamily(boldFont, appFont),
                             fontSize = (16f * fontScale).sp,
                             lineHeight = (22f * fontScale).sp,
                             fontWeight = FontWeight.Medium,

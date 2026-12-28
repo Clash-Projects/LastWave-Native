@@ -65,6 +65,7 @@ data class ThemeUiState(
     val uiHaptics: Boolean = true,
     /** Interactive predictive back swipe previews vs classic slide transitions. */
     val predictiveBackGestures: Boolean = true,
+    val predictiveBackBlur: Boolean = false,
     /** True when the "Dynamic Now Playing" artwork override is currently
      *  driving the schemes. LastWaveTheme uses this so S+ system dynamic
      *  (wallpaper) only takes over when no now-playing color is active:
@@ -74,6 +75,7 @@ data class ThemeUiState(
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val iosTheme: Boolean = false,
 )
 
 @Singleton
@@ -309,12 +311,14 @@ class ThemeRepository @Inject constructor(
             useCustomFont = misc.useCustomFont,
             appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
+            iosTheme = prefs.iosTheme,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,
             liquidTabsNavBar = prefs.liquidTabsNavBar,
             hideNavTabs = prefs.hideNavTabs,
             uiHaptics = prefs.uiHaptics,
             predictiveBackGestures = prefs.predictiveBackGestures,
+            predictiveBackBlur = prefs.predictiveBackBlur,
             isNowPlayingThemed = nowPlayingActive,
             isLastWaveTheme = isLastWave,
             useLegacyColors = useLegacy,
@@ -358,6 +362,11 @@ class ThemeRepository @Inject constructor(
     suspend fun setAppIcon(icon: AppIcon) {
         themePreferences.setAppIcon(icon)
         AppIconManager.applyIcon(context, icon)
+        // Rebind cached widget PendingIntents to the newly selected launch activity.
+        applicationScope.launch {
+            com.lastwave.app.widget.WidgetUpdater.refreshTheme(context)
+            com.lastwave.app.widget.wave.WaveWidgetUpdater.refresh(context)
+        }
     }
 
     /** Startup heal: leaves exactly the saved icon's launcher alias enabled. */
@@ -388,6 +397,8 @@ class ThemeRepository @Inject constructor(
 
     suspend fun setAmoled(enabled: Boolean) = themePreferences.setAmoled(enabled)
 
+    suspend fun setIosTheme(enabled: Boolean) = themePreferences.setIosTheme(enabled)
+
     suspend fun setLiquidGlass(enabled: Boolean) = themePreferences.setLiquidGlass(enabled)
 
     suspend fun setMd3NavBar(enabled: Boolean) = themePreferences.setMd3NavBar(enabled)
@@ -395,6 +406,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
     suspend fun setPredictiveBackGestures(enabled: Boolean) = themePreferences.setPredictiveBackGestures(enabled)
+    suspend fun setPredictiveBackBlur(enabled: Boolean) = themePreferences.setPredictiveBackBlur(enabled)
 
     suspend fun setDynamicNowPlaying(enabled: Boolean) = settingsPreferences.setDynamicNowPlaying(enabled)
 

@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.IosHeaderButton
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.data.skin.SkinTopBar
 import com.lastwave.app.ui.skin.LocalSkin
@@ -28,9 +34,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -185,7 +191,9 @@ fun ExpressiveHeader(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (onBack != null) {
-                        FilledTonalIconButton(
+                        if (LocalIosTheme.current) {
+                            IosHeaderButton(onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
+                        } else FilledTonalIconButton(
                             onClick = onBack,
                             shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -208,7 +216,7 @@ fun ExpressiveHeader(
                         } else {
                             Text(
                                 title,
-                                style = if (compact) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
+                                style = if (compact) MaterialTheme.typography.titleLarge else if (LocalIosTheme.current) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (useGlass) (if (isDark) Color.White else Color.Black)
                                 else MaterialTheme.colorScheme.onSurface,
@@ -250,6 +258,10 @@ fun HeaderActionIcon(
     contentDescription: String?,
     onClick: () -> Unit,
 ) {
+    if (LocalIosTheme.current) {
+        IosHeaderButton(onClick) { Icon(icon, contentDescription) }
+        return
+    }
     val isGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
     val isDark = LocalIsDarkTheme.current
     FilledTonalIconButton(
@@ -277,6 +289,14 @@ fun HeaderActionButton(
     onClick: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    if (LocalIosTheme.current) {
+        Box(
+            Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick)
+                .semantics { contentDescription = label },
+            contentAlignment = Alignment.Center,
+        ) { content() }
+        return
+    }
     IconButton(
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = label },

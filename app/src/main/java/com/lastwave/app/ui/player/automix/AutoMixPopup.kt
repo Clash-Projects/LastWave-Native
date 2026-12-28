@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player.automix
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
 import androidx.compose.animation.core.animateFloat
@@ -25,8 +27,8 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -252,6 +254,7 @@ internal fun AutoMixPopupHost(
                             panelBounds = Rect(it.positionOnScreen(), Size(it.size.width.toFloat(), it.size.height.toFloat()))
                         },
                 ) {
+                    val source = floatingBackdrop()
                     Surface(
                         modifier = Modifier.fillMaxSize()
                             .graphicsLayer {
@@ -280,9 +283,10 @@ internal fun AutoMixPopupHost(
                                 clipPath(mask) { this@drawWithContent.drawContent() }
                             }
                             .pointerInput(Unit) { detectTapGestures { } }
+                            .floatingGlass(SkinCornerShape(24.dp), source, StudioSurface)
                             .semantics { paneTitle = "AutoMix" },
                         shape = SkinCornerShape(24.dp),
-                        color = StudioSurface,
+                        color = if (source == null) StudioSurface else Color.Transparent,
                     ) {
                         Column {
                             Row(

@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
@@ -31,12 +34,12 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -90,13 +93,16 @@ internal fun LyricsOptionsMenuDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val source = floatingBackdrop()
         Surface(
             shape = SkinCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (source == null) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 16.dp)
+                .floatingGlass(SkinCornerShape(28.dp), source),
         ) {
             Column(
                 modifier = Modifier
@@ -280,13 +286,13 @@ internal fun LyricsOptionsMenuDialog(
 
                 if (translationAvailable) {
                     LyricsOptionsRow(Icons.Rounded.Translate, textContext.getString(R.string.ly_translate_cd), onToggleTranslation) {
-                        androidx.compose.material3.Switch(
+                        com.lastwave.app.ui.theme.ThemedSwitch(
                             checked = translateOn,
                             onCheckedChange = { onToggleTranslation() },
                         )
                     }
                     LyricsOptionsRow(Icons.Rounded.Language, textContext.getString(R.string.ly_romanize_cd), onToggleRomanization) {
-                        androidx.compose.material3.Switch(
+                        com.lastwave.app.ui.theme.ThemedSwitch(
                             checked = displayMode.showsRomanization,
                             onCheckedChange = { onToggleRomanization() },
                         )
@@ -317,7 +323,7 @@ internal fun LyricsOptionsMenuDialog(
                     }
                 }
 
-                androidx.compose.material3.Button(
+                com.lastwave.app.ui.theme.ThemedButton(
                     onClick = onDismiss,
                     shape = CircleShape,
                     modifier = Modifier

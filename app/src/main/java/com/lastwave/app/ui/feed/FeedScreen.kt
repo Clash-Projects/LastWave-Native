@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -71,14 +72,14 @@ import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.layout.onSizeChanged
 import com.lastwave.app.ui.theme.liquidGlassSource
@@ -1038,7 +1039,7 @@ fun FeedScreen(
                                                     },
                                                     modifier = Modifier.weight(1f),
                                                 )
-                                                androidx.compose.material3.TextButton(
+                                                com.lastwave.app.ui.theme.ThemedTextButton(
                                                     onClick = {
                                                         if (state.feedData.ytAuthExpired) onOpenYouTubeLogin()
                                                         else viewModel.refresh()
@@ -1151,6 +1152,7 @@ fun FeedScreen(
                                                     itemsIndexed(discoveryTracks) { index, track ->
                                                         val playable = track.toPlayableTrack()
                                                         FeedMediaCard(
+                                                            queueTrack = { track.toPlayableTrack() },
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
@@ -1277,6 +1279,7 @@ fun FeedScreen(
                                                     content = {
                                                         itemsIndexed(section.items) { index, track ->
                                                             FeedMediaCard(
+                                                                queueTrack = { track.toPlayableTrack() },
                                                                 title = track.title,
                                                                 subtitle = ArtistHelper.primaryArtist(track.artist),
                                                                 artworkUrl = track.artworkUrl,
@@ -1318,6 +1321,7 @@ fun FeedScreen(
                                                 content = {
                                                     itemsIndexed(state.feedData.freshFinds) { index, track ->
                                                         FeedMediaCard(
+                                                            queueTrack = { track.toPlayableTrack() },
                                                             title = track.title,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
@@ -1480,6 +1484,7 @@ fun FeedScreen(
                                                 content = {
                                                     itemsIndexed(state.feedData.heavyRotation) { index, track ->
                                                         FeedMediaCard(
+                                                            queueTrack = { track.toPlayableTrack() },
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
@@ -1772,7 +1777,7 @@ fun FeedScreen(
                         label = stringResource(R.string.settings),
                         onClick = onOpenSettings,
                     ) {
-                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
+                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(if (LocalIosTheme.current) 48.dp else 38.dp))
                     }
                 },
             )

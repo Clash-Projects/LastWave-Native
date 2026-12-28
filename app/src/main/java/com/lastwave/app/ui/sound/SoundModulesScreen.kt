@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.sound
 
+import com.lastwave.app.ui.skin.MarketSegment
+import com.lastwave.app.ui.skin.SkinSectionHeader
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.Color
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,8 +19,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -24,7 +28,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -167,52 +171,60 @@ fun SoundModulesScreen(onBack: () -> Unit, tabs: @Composable () -> Unit, viewMod
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
             ) {
+                item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
                 item(key = "off") {
-                    SoundRow(stringResource(R.string.sound_off), stringResource(R.string.sound_off_sub), active == null || trying != null, { viewModel.turnOn(null) })
+                    MarketSegment(0, installed.size + 1) {
+                        SoundRow(stringResource(R.string.sound_off), stringResource(R.string.sound_off_sub), active == null || trying != null, { viewModel.turnOn(null) })
+                    }
                 }
-                items(installed, key = { "sound/${it.id}" }) { sound ->
-                    val on = active?.takeIf { it.id == sound.id && trying == null }
-                    Column(Modifier.fillMaxWidth()) {
-                        SoundRow(
-                            title = sound.name,
-                            subtitle = listOfNotNull(
-                                sound.about,
-                                listOfNotNull(sound.author, sound.version?.let { "v$it" }).joinToString(" · ").ifEmpty { null },
-                            ).joinToString("\n").ifEmpty { null },
-                            logo = { PluginLogo(viewModel.logoOf(sound.id), sound.name) },
-                            selected = on != null,
-                            onSelect = { if (on == null) viewModel.turnOn(sound.id) },
-                            onDelete = { pendingDelete = sound },
-                        )
-                        if (on != null) {
-                            trouble?.let {
-                                Text(
-                                    stringResource(
-                                        when (it) {
-                                            SoundModulesViewModel.Trouble.BYPASSED -> R.string.sound_bypassed
-                                            SoundModulesViewModel.Trouble.OVERLOADED -> R.string.sound_overloaded
-                                        },
-                                    ),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.error,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                )
+                itemsIndexed(installed, key = { _, sound -> "sound/${sound.id}" }) { index, sound ->
+                    MarketSegment(index + 1, installed.size + 1) {
+                        val on = active?.takeIf { it.id == sound.id && trying == null }
+                        Column(Modifier.fillMaxWidth()) {
+                            SoundRow(
+                                title = sound.name,
+                                subtitle = listOfNotNull(
+                                    sound.about,
+                                    listOfNotNull(sound.author, sound.version?.let { "v$it" }).joinToString(" · ").ifEmpty { null },
+                                ).joinToString("\n").ifEmpty { null },
+                                logo = { PluginLogo(viewModel.logoOf(sound.id), sound.name) },
+                                selected = on != null,
+                                onSelect = { if (on == null) viewModel.turnOn(sound.id) },
+                                onDelete = { pendingDelete = sound },
+                            )
+                            if (on != null) {
+                                trouble?.let {
+                                    Text(
+                                        stringResource(
+                                            when (it) {
+                                                SoundModulesViewModel.Trouble.BYPASSED -> R.string.sound_bypassed
+                                                SoundModulesViewModel.Trouble.OVERLOADED -> R.string.sound_overloaded
+                                            },
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.error,
+                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    )
+                                }
                             }
                         }
                     }
                 }
                 onlineHeader(online, refreshing, SoundWords, viewModel::refresh)
                 // Updates first.
-                items((online as? OnlineList.Ready)?.skins.orEmpty().sortedByDescending { states[it.id].isUpdate }, key = { "online/sound/${it.id}" }) { sound ->
-                    val logo = onlinePicture(market, sound.logo ?: sound.preview)
-                    GalleryRow(
-                        name = sound.name,
-                        by = byLine(sound.author, sound.version),
-                        description = sound.description,
-                        preview = null,
-                        onOpen = { looking = sound.id },
-                        picture = { PluginLogo(logo, sound.name) },
-                    ) { Button(sound) }
+                val offers = (online as? OnlineList.Ready)?.skins.orEmpty().sortedByDescending { states[it.id].isUpdate }
+                itemsIndexed(offers, key = { _, sound -> "online/sound/${sound.id}" }) { index, sound ->
+                    MarketSegment(index, offers.size) {
+                        val logo = onlinePicture(market, sound.logo ?: sound.preview)
+                        GalleryRow(
+                            name = sound.name,
+                            by = byLine(sound.author, sound.version),
+                            description = sound.description,
+                            preview = null,
+                            onOpen = { looking = sound.id },
+                            picture = { PluginLogo(logo, sound.name) },
+                        ) { Button(sound) }
+                    }
                 }
             }
         }
@@ -238,7 +250,7 @@ private fun SoundRow(
 ) {
     ListItem(
         modifier = Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 RadioButton(selected = selected, onClick = null)

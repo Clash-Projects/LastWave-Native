@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -157,9 +158,9 @@ private fun LiquidNavigationBarContent(
     }
 
     val ink = if (isDark) Color.White else MaterialTheme.colorScheme.onSurface
-    val neutralInk = ink.copy(alpha = 0.92f)
+    val neutralInk = ink.copy(alpha = if (LocalIosTheme.current) 0.52f else 0.92f)
     val pageColor = MaterialTheme.colorScheme.background
-    val surfaceColor = MaterialTheme.colorScheme.surface
+    val surfaceColor = if (LocalIosTheme.current) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
     val railTint = navigationRailTint(isDark)
     val railState = rememberLiquidState()
     val railHeight = if (compact) 60.dp else 64.dp
@@ -167,7 +168,7 @@ private fun LiquidNavigationBarContent(
     val captionIndex = if (pressed) captionAtPress else selectedIndex
     val railMaxWidth = if (compact) {
         val textMeasurer = rememberTextMeasurer()
-        val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+        val labelStyle = (if (LocalIosTheme.current) MaterialTheme.typography.labelLarge else MaterialTheme.typography.labelMedium).copy(fontWeight = FontWeight.SemiBold)
         val maxCaptionPx = remember(items, labelStyle, textMeasurer) {
             items.maxOf { item ->
                 textMeasurer.measure(

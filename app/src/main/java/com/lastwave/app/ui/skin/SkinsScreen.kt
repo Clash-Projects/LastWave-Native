@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.skin
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.Color
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,17 +25,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Delete
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -150,64 +152,68 @@ fun SkinsScreen(
                 if (installed.isNotEmpty()) skinParts(active) { part = it }
                 item(key = "header/installed") { SkinSectionHeader(stringResource(R.string.skin_gallery_installed_section)) }
                 item(key = "default") {
-                    SkinRow(
-                        title = stringResource(R.string.skin_default),
-                        subtitle = stringResource(R.string.skin_default_sub),
-                        selected = active.isEmpty,
-                        onSelect = { viewModel.wear(null) },
-                    )
+                    MarketSegment(0, installed.size + 1) {
+                        SkinRow(
+                            title = stringResource(R.string.skin_default),
+                            subtitle = stringResource(R.string.skin_default_sub),
+                            selected = active.isEmpty,
+                            onSelect = { viewModel.wear(null) },
+                        )
+                    }
                 }
-                items(installed, key = { it.id }) { skin ->
-                    val worn = active.partsOf(skin.id)
-                    SkinRow(
-                        title = skin.name,
-                        subtitle = listOfNotNull(
-                            skin.author,
-                            skin.version?.let { "v$it" },
-                            // Said only when it is part of the app: a full skin needs no words.
-                            if (worn.size in 1 until SkinPart.entries.size) worn.map { stringResource(it.label) }.joinToString(", ") else null,
-                        ).joinToString(" · ").ifEmpty { null },
-                        about = skin.description,
-                        selected = worn.isNotEmpty(),
-                        onSelect = { wearing = skin },
-                        skin = skin,
-                        onDelete = { pendingDelete = skin },
-                    )
-                    if (worn.isNotEmpty()) {
-                        if (skin.settings.isNotEmpty()) {
-                            ListItem(
-                                modifier = Modifier.fillMaxWidth().clickable { settingsOpen = skin.id }.padding(start = 40.dp),
-                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                                headlineContent = { Text(stringResource(R.string.skin_set_title)) },
-                                trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
-                            )
+                itemsIndexed(installed, key = { _, skin -> skin.id }) { index, skin ->
+                    MarketSegment(index + 1, installed.size + 1) {
+                        val worn = active.partsOf(skin.id)
+                        SkinRow(
+                            title = skin.name,
+                            subtitle = listOfNotNull(
+                                skin.author,
+                                skin.version?.let { "v$it" },
+                                // Said only when it is part of the app: a full skin needs no words.
+                                if (worn.size in 1 until SkinPart.entries.size) worn.map { stringResource(it.label) }.joinToString(", ") else null,
+                            ).joinToString(" · ").ifEmpty { null },
+                            about = skin.description,
+                            selected = worn.isNotEmpty(),
+                            onSelect = { wearing = skin },
+                            skin = skin,
+                            onDelete = { pendingDelete = skin },
+                        )
+                        if (worn.isNotEmpty()) {
+                            if (skin.settings.isNotEmpty()) {
+                                ListItem(
+                                    modifier = Modifier.fillMaxWidth().clickable { settingsOpen = skin.id }.padding(start = 40.dp),
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = { Text(stringResource(R.string.skin_set_title)) },
+                                    trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                                )
+                            }
+                            if (SkinPart.INTERFACE in worn && skin.pages.any { it.replace != null && it.applies(skin) }) {
+                                ListItem(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .toggleable(value = skin.pagesOn, role = Role.Switch, onValueChange = { viewModel.setPagesOn(skin.id, it) })
+                                        .padding(start = 40.dp),
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = { Text(stringResource(R.string.skin_page_switch)) },
+                                    supportingContent = { Text(stringResource(if (skin.pagesOn) R.string.skin_page_switch_on else R.string.skin_page_switch_off)) },
+                                    trailingContent = { Switch(checked = skin.pagesOn, onCheckedChange = null, onDragCommit = { viewModel.setPagesOn(skin.id, it) }) },
+                                )
+                            }
+                            skin.options.forEach { option ->
+                                val toggle = { on: Boolean -> viewModel.setOption(skin.id, option.id, on); Unit }
+                                ListItem(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .toggleable(value = option.on, role = Role.Switch, onValueChange = toggle)
+                                        .padding(start = 40.dp),
+                                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                                    headlineContent = { Text(option.name) },
+                                    trailingContent = { Switch(checked = option.on, onCheckedChange = null, onDragCommit = toggle) },
+                                )
+                            }
+                            SkinCodeRow(skin)
+                            if (SkinPart.PLAYER in worn) SkinPlayersRow(skin)
                         }
-                        if (SkinPart.INTERFACE in worn && skin.pages.any { it.replace != null && it.applies(skin) }) {
-                            ListItem(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .toggleable(value = skin.pagesOn, role = Role.Switch, onValueChange = { viewModel.setPagesOn(skin.id, it) })
-                                    .padding(start = 40.dp),
-                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                                headlineContent = { Text(stringResource(R.string.skin_page_switch)) },
-                                supportingContent = { Text(stringResource(if (skin.pagesOn) R.string.skin_page_switch_on else R.string.skin_page_switch_off)) },
-                                trailingContent = { Switch(checked = skin.pagesOn, onCheckedChange = null) },
-                            )
-                        }
-                        skin.options.forEach { option ->
-                            val toggle = { on: Boolean -> viewModel.setOption(skin.id, option.id, on); Unit }
-                            ListItem(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .toggleable(value = option.on, role = Role.Switch, onValueChange = toggle)
-                                    .padding(start = 40.dp),
-                                colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                                headlineContent = { Text(option.name) },
-                                trailingContent = { Switch(checked = option.on, onCheckedChange = null) },
-                            )
-                        }
-                        SkinCodeRow(skin)
-                        if (SkinPart.PLAYER in worn) SkinPlayersRow(skin)
                     }
                 }
                 if (installed.isEmpty()) {
@@ -238,7 +244,7 @@ private fun SkinRow(
 ) {
     ListItem(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onSelect),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = { RadioButton(selected = selected, onClick = onSelect) },
         headlineContent = { Text(title) },
         supportingContent = if (subtitle == null && about == null) {

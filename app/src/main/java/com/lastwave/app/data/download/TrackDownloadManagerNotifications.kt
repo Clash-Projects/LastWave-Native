@@ -17,7 +17,7 @@ import android.os.Environment
 import android.provider.MediaStore
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.lastwave.app.MainActivity
+import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.R
 import com.lastwave.app.data.local.db.DownloadedTrackDao
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
@@ -188,7 +188,7 @@ internal fun TrackDownloadManager.showErrorNotification(
     }
 
 internal fun TrackDownloadManager.viewDownloadsPendingIntent(requestCode: Int): PendingIntent {
-        val intent = Intent(context, MainActivity::class.java).apply {
+        val intent = AppIconManager.openIntent(context).apply {
             action = ACTION_VIEW_DOWNLOADS
             putExtra(EXTRA_NAVIGATE_TO, "downloads")
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP

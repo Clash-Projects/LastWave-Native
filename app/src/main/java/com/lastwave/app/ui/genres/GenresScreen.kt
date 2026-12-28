@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.genres
 
+import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -34,7 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -282,15 +283,15 @@ private fun GenreDetailSheet(
             }
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                androidx.compose.material3.Button(onClick = onStartMix, modifier = Modifier.weight(1f)) {
+                com.lastwave.app.ui.theme.ThemedButton(onClick = onStartMix, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.fr_start_mix))
                 }
                 if (state.isDiscoverMode) {
-                    androidx.compose.material3.OutlinedButton(onClick = onShowYourTracks, modifier = Modifier.weight(1f)) {
+                    com.lastwave.app.ui.theme.ThemedOutlinedButton(onClick = onShowYourTracks, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.local_tab_songs))
                     }
                 } else {
-                    androidx.compose.material3.OutlinedButton(onClick = onDiscoverMore, modifier = Modifier.weight(1f)) {
+                    com.lastwave.app.ui.theme.ThemedOutlinedButton(onClick = onDiscoverMore, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.ge_discover))
                     }
                 }
@@ -361,13 +362,14 @@ private fun GenreTrackRow(
     modifier: Modifier = Modifier,
 ) {
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
+    val queueTrack = {
+        com.lastwave.app.playback.PlayableTrack(track.name, track.artist, album = track.album, artworkUrl = track.artworkUrl)
+    }
     Row(
         modifier = modifier
-            .swipeToQueue {
-                com.lastwave.app.playback.PlayableTrack(track.name, track.artist, album = track.album, artworkUrl = track.artworkUrl)
-            }
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
-            .clickable {
+            .trackClicks(queueTrack) {
                 val queue = allTracks.map {
                     com.lastwave.app.playback.PlayableTrack(it.name, it.artist, album = it.album, artworkUrl = it.artworkUrl)
                 }

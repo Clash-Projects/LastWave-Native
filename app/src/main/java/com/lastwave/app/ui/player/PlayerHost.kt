@@ -632,7 +632,7 @@ fun PlayerHost(
         when {
             skinNav != null -> skinNav.clearance.dp
             LocalLiquidTabsNavBar.current -> 84.dp
-            material3NavigationEnabled -> 84.dp
+            material3NavigationEnabled || (com.lastwave.app.ui.theme.LocalIosTheme.current && !LocalLiquidGlass.current) -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
         }

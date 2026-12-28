@@ -17,9 +17,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -138,7 +138,7 @@ private fun SettingControl(setting: SkinSetting, skin: Skin, onChange: (String?)
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 LabelColumn(setting.name, setting.description, Modifier.weight(1f))
-                Switch(checked = on, onCheckedChange = null, colors = lastWaveSwitchColors())
+                Switch(checked = on, onCheckedChange = null, onDragCommit = { onChange("$it") }, colors = lastWaveSwitchColors())
             }
         }
         SkinSettingType.TEXT -> TextControl(setting, value, onChange)

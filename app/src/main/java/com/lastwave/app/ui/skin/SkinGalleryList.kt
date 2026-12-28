@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.skin
 
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.ui.graphics.Color
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,14 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -183,11 +185,16 @@ internal fun skinGallery(
                     }
                 }
             }
-            items(outdated, key = { "update/${it.id}" }) { OnlineRow(it) }
+            itemsIndexed(outdated, key = { _, skin -> "update/${skin.id}" }) { index, skin ->
+                MarketSegment(index, outdated.size) { OnlineRow(skin) }
+            }
         }
     }, offers = {
         onlineHeader(online, refreshing, SkinWords, viewModel::refresh)
-        items(listed.filterNot { states[it.id].isUpdate }, key = { "gallery/skin/${it.id}" }) { OnlineRow(it) }
+        val offers = listed.filterNot { states[it.id].isUpdate }
+        itemsIndexed(offers, key = { _, skin -> "gallery/skin/${skin.id}" }) { index, skin ->
+            MarketSegment(index, offers.size) { OnlineRow(skin) }
+        }
     })
 }
 
@@ -263,7 +270,7 @@ internal fun GalleryRow(
 ) {
     ListItem(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen),
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
         leadingContent = picture ?: {
             AsyncImage(
                 model = preview,

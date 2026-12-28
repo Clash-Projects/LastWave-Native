@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.pressScale
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
@@ -108,6 +110,7 @@ fun Modifier.expressivePressScale(
     interactionSource: MutableInteractionSource,
     targetScale: Float = 0.96f,
 ): Modifier {
+    if (LocalIosTheme.current) return pressScale(interactionSource, if (targetScale >= 0.97f) 0.985f else 0.95f)
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (isPressed) targetScale else 1f,

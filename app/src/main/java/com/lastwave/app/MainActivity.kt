@@ -44,6 +44,8 @@ import com.lastwave.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
+private val firstLauncherStart = java.util.concurrent.atomic.AtomicBoolean(true)
+
 // Last.fm redirects its Custom Tab to this Activity after approval.
 @AndroidEntryPoint
 open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
@@ -156,7 +158,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        if (restoredState == null) {
+        val animateBrand = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN &&
+            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true && firstLauncherStart.compareAndSet(true, false)
+        if (animateBrand) {
             runCatching {
                 splashScreen?.setOnExitAnimationListener { provider ->
                     launchSplash = provider
@@ -237,6 +241,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     ) {
                         LaunchBrandHost(
                             splash = launchSplash,
+                            animateBrand = animateBrand,
                             appIcon = launchIcon,
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {

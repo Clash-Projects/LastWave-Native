@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.common
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -10,7 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
@@ -112,6 +110,9 @@ internal fun LastWaveBrand() {
     }
 }
 
+internal fun splashGlyphSize(width: Float, height: Float, limit: Float): Float =
+    minOf(width, height).takeIf { it > 0f && it.isFinite() }?.let { minOf(it / 2f, limit) } ?: limit
+
 private const val MorphDuration = 300
 private const val FlightDuration = 650
 private val MorphEnd = MorphDuration.toFloat() / (MorphDuration + FlightDuration)
@@ -125,11 +126,12 @@ private fun flightFraction(progress: Float) =
 @Composable
 internal fun LaunchBrandHost(
     splash: SplashScreenViewProvider?,
+    animateBrand: Boolean,
     appIcon: AppIcon,
     hasHeader: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val visible = rememberSaveable { mutableStateOf(true) }
+    val visible = remember { mutableStateOf(animateBrand) }
     val launch = remember { LaunchBrandState(visible) }
     val progress = remember { Animatable(0f) }
     val background = MaterialTheme.colorScheme.background
@@ -139,9 +141,8 @@ internal fun LaunchBrandHost(
     val headerForeground = MaterialTheme.colorScheme.onSurface
     val glyph = painterResource(appIcon.logoRes)
     val glyphLayer = rememberGraphicsLayer()
-    val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
     val splashIconSize = dimensionResource(androidx.core.splashscreen.R.dimen.splashscreen_icon_size_no_background)
-    val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() * viewportScale / 2f }
+    val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() / 2f }
     val home by rememberUpdatedState(hasHeader)
     var landOnHeader by remember { mutableStateOf(false) }
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
@@ -155,17 +156,17 @@ internal fun LaunchBrandHost(
             if (icon.width > 0 && icon.height > 0) {
                 val location = IntArray(2)
                 icon.getLocationInWindow(location)
-                // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
-                val width = icon.width * viewportScale * icon.scaleX
-                val height = icon.height * viewportScale * icon.scaleY
+                // The system view already includes the platform mask and OEM scaling.
+                // Keep the same square, half-viewport glyph for every launcher variant.
+                val glyphSize = splashGlyphSize(icon.width * icon.scaleX, icon.height * icon.scaleY, initialGlyphSize)
                 val center = Offset(
                     location[0] + icon.width * icon.scaleX / 2f,
                     location[1] + icon.height * icon.scaleY / 2f,
                 )
                 // ic_splash_logo puts the header glyph in the middle half of its viewport.
                 initialBounds = Rect(
-                    center - Offset(width / 4f, height / 4f),
-                    Size(width / 2f, height / 2f),
+                    center - Offset(glyphSize / 2f, glyphSize / 2f),
+                    Size(glyphSize, glyphSize),
                 )
             }
         }

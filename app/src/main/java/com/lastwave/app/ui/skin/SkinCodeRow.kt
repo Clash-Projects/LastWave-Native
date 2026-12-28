@@ -10,15 +10,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -86,7 +86,7 @@ internal fun SkinCodeRow(skin: Skin) {
                 ),
             )
         },
-        trailingContent = { Switch(checked = on, onCheckedChange = null, enabled = usable) },
+        trailingContent = { Switch(checked = on, onCheckedChange = null, onDragCommit = { if (it) asking = fingerprint else consent.forget(skin.id) }, enabled = usable) },
     )
     asking?.let { allowed ->
         SkinCodeSheet(
