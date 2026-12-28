@@ -2246,7 +2246,7 @@ class MusicPlayer @Inject constructor(
                                 else -> "DSD64"
                             }
                             sampleMime.contains("eac3") || sampleMime.contains("ec-3") ||
-                                sampleMime.contains("ac-3") || sampleMime.contains("ac3") -> "DOLBY ATMOS"
+                                sampleMime.contains("ac-3") || sampleMime.contains("ac3") || sampleMime.contains("ac4") -> "DOLBY ATMOS"
                             sampleMime.contains("mha1") || sampleMime.contains("mhm1") -> "SPATIAL AUDIO"
                             sampleMime.contains("opus") -> "OPUS"
                             sampleMime.contains("flac") -> "FLAC"
@@ -2302,6 +2302,9 @@ class MusicPlayer @Inject constructor(
                                     else -> detectedCodec
                                 }
                                 val isDsdCodec = detectedCodec.startsWith("DSD")
+                                val nextIsLossless = detectedCodec == "FLAC" || isDsdCodec
+                                // A lossy stream in place of the promised lossless one: the promised label, depth and bitrate are not its own.
+                                val brokePromise = snapshot.isLossless && !nextIsLossless
                                 val finalCodec = if (detectedCodec == "FLAC") {
                                     if (detectedBadge == "FLAC" && currentIsExplicit && updated.audioCodec?.contains("/") == true) {
                                         updated.audioCodec
@@ -2310,16 +2313,15 @@ class MusicPlayer @Inject constructor(
                                     }
                                 } else if (isDsdCodec) {
                                     detectedCodec
-                                } else if (currentIsExplicit && updated.audioCodec != "FLAC" && updated.audioCodec != "HI-RES FLAC" && updated.audioCodec != "LOSSLESS") {
+                                } else if (!brokePromise && currentIsExplicit && updated.audioCodec != "FLAC" && updated.audioCodec != "HI-RES FLAC" && updated.audioCodec != "LOSSLESS") {
                                     updated.audioCodec
                                 } else {
                                     detectedBadge
                                 }
-                                val nextIsLossless = detectedCodec == "FLAC" || isDsdCodec
                                 updated = updated.copy(
                                     audioCodec = finalCodec,
-                                    bitDepth = if (isDsdCodec) 1 else (manifestDepth ?: updated.bitDepth ?: sourceDepth),
-                                    bitrateKbps = if (detectedCodec == "FLAC" || isDsdCodec) (updated.bitrateKbps ?: bitrate) else (updated.bitrateKbps ?: bitrate ?: if (detectedCodec == "OPUS") 160 else null),
+                                    bitDepth = if (isDsdCodec) 1 else if (brokePromise) null else (manifestDepth ?: updated.bitDepth ?: sourceDepth),
+                                    bitrateKbps = updated.bitrateKbps.takeUnless { brokePromise } ?: bitrate ?: if (detectedCodec == "OPUS") 160 else null,
                                     isLossless = nextIsLossless,
                                     playingQualityTier = if (nextIsLossless != snapshot.isLossless) null else updated.playingQualityTier,
                                 )
@@ -7079,8 +7081,10 @@ class MusicPlayer @Inject constructor(
             }
         }
 
-        val resolvedBadge = badge ?: initialInspection.badge
-        val isLossless = isLosslessTrack ?: initialInspection.isLossless
+        // Downloads saved before the codec was read from the file are listed as AAC whatever they hold.
+        val savedAsAacByMistake = badge?.contains("AAC") == true && initialInspection.badge !in setOf("AAC", "AUDIO")
+        val resolvedBadge = badge?.takeUnless { savedAsAacByMistake } ?: initialInspection.badge
+        val isLossless = isLosslessTrack?.takeUnless { savedAsAacByMistake } ?: initialInspection.isLossless
         val trackKey = "${displayArtist.lowercase()}_${displayTitle.lowercase()}"
         val effectiveDurationMs = healedDurationMs ?: knownDurationMs?.takeIf { it > 0 }
 
