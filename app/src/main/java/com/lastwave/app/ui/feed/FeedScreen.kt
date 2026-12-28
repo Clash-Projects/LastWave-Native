@@ -634,13 +634,10 @@ fun FeedScreen(
                     SideEffect { hasShownDiscovery = true }
                 }
 
-                val dialPosition = homeSectionsOrder.indexOf(HomeSection.QUICK_DIAL.id)
-                val dialAtTop = dialPosition < 0 || HomeSection.QUICK_DIAL.id in pinnedHomeSections ||
-                    homeSectionsOrder.take(dialPosition).all { it == HOME_CHIPS_SECTION }
                 val isSectionAvailable: (String) -> Boolean = { key ->
                     when {
                         key == "hero_greeting" || key == "infinite_radio" || key == "quick_tiles" -> false
-                        key == "quick_dial" -> !dialAtTop && quickDial.isNotEmpty()
+                        key == "quick_dial" -> quickDial.isNotEmpty()
                         key == "taste_strip" -> showSynthetic && displayTags.isNotEmpty()
                         key == "discover_new_music" -> showSynthetic && (discoveryTracks.isNotEmpty() || hasShownDiscovery)
                         key == "preview_queues" -> showSynthetic && previewQueues.isNotEmpty()
@@ -688,7 +685,7 @@ fun FeedScreen(
                     val baseOrder = if (homeSectionsOrder.isNotEmpty()) homeSectionsOrder else DEFAULT_SECTION_ORDER
                     val sorted = candidateKeys.sortedWith(compareBy { key ->
                         val exact = baseOrder.indexOf(key)
-                        if (exact >= 0) exact else {
+                        if (exact >= 0 || key == "quick_dial") exact else {
                             val ytIdx = baseOrder.indexOfFirst { bo ->
                                 bo.equals(key, ignoreCase = true) ||
                                     (bo.startsWith("yt:") && key.startsWith("yt:") &&
@@ -740,8 +737,14 @@ fun FeedScreen(
                 val pagedShelvesByKey = remember(state.pagedShelves) {
                     state.pagedShelves.mapIndexed { index, shelf -> "paged_shelf_${index}_${shelf.title}" to shelf }.toMap()
                 }
-                val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys) {
-                    (orderedFeedSections + visiblePagedShelfKeys).distinct()
+                // Only lift the dial above the fixed rows when it leads the user's section order.
+                val dialAtTop = orderedFeedSections.firstOrNull() == "quick_dial" && (
+                    "quick_dial" in pinnedHomeSections || "quick_dial" !in homeSectionsOrder ||
+                        homeSectionsOrder.firstOrNull { it != HOME_CHIPS_SECTION } == "quick_dial"
+                    )
+                val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys, dialAtTop) {
+                    val sections = if (dialAtTop) orderedFeedSections.drop(1) else orderedFeedSections
+                    (sections + visiblePagedShelfKeys).distinct()
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
@@ -970,7 +973,7 @@ fun FeedScreen(
                                 )
                             }
                         }
-                        if (dialAtTop && quickDial.isNotEmpty()) quickDialItem()
+                        if (dialAtTop) quickDialItem()
 
                         if (isInfiniteRadioVisible) {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {

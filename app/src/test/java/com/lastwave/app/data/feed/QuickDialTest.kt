@@ -58,6 +58,21 @@ class QuickDialTest {
     }
 
     @Test
+    fun importedCopyWinsEvenWhenAnEarlierStreamLeftAVideoId() {
+        val file = GeneratedTrack("Song", "Artist", url = "/music/song.flac")
+        val tracks = quickDialTracks(
+            plays = listOf(play("Song", 3).copy(videoId = "old")),
+            library = QuickDialLibrary(localByKey = mapOf(file.key to file)),
+            recent = listOf(YouTubeMusicTrack("old", "Song (Audio)", "Artist")),
+            liked = emptyList(),
+            excluded = emptySet(),
+        )
+
+        assertThat(tracks.single().playbackUrl).isEqualTo(file.url)
+        assertThat(tracks.single().videoId).isNull()
+    }
+
+    @Test
     fun guestCanPlayImportedFilesAndOfflineLikesWithoutSearchingForRemovedFiles() {
         val local = GeneratedTrack("File", "Artist", url = "/music/song.flac")
         val heart = GeneratedTrack("Heart", "Artist", url = "/music/heart.mp3")

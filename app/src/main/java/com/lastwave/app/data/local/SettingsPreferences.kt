@@ -429,6 +429,7 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
     )
 
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
+    "quick_dial",
     "taste_strip",
     "discover_new_music",
     "preview_queues",

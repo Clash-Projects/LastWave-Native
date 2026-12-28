@@ -39,14 +39,15 @@ internal fun quickDialTracks(
             .thenByDescending { it.lastPlayedAtMillis }
             .thenBy { it.trackKey },
     ).mapNotNull { play ->
-        // Stats omit file paths. Never search YouTube for a missing local import.
-        if (play.videoId.isNullOrBlank()) {
-            library.localByKey[normalizedSongKey(play.title, play.artist)]?.toPlayableTrack()
-        } else {
-            known[play.videoId] ?: PlayableTrack(
-                title = play.title, artist = play.artist, videoId = play.videoId, artworkUrl = play.artworkUrl,
-            )
+        val key = normalizedSongKey(play.title, play.artist)
+        // A local listen can retain the video ID from an earlier stream.
+        if (key !in library.localByKey) {
+            if (play.videoId.isNullOrBlank()) return@mapNotNull null
+            known[play.videoId]?.let { return@mapNotNull it }
         }
+        PlayableTrack(
+            title = play.title, artist = play.artist, videoId = play.videoId, artworkUrl = play.artworkUrl,
+        )
     }.iterator()
 
     // Give repeat plays more slots, while leaving room for likes and account history on page one.
@@ -67,7 +68,7 @@ internal fun quickDialTracks(
                     if (track.title.isBlank() || track.artist.isBlank() || key in excluded || key in keys) continue
                     if (!id.isNullOrBlank() && !ids.add(id)) continue
                     keys.add(key)
-                    add(track)
+                    add(library.localByKey[key]?.toPlayableTrack() ?: track)
                     if (size == QUICK_DIAL_LIMIT) return@buildList
                     break
                 }
