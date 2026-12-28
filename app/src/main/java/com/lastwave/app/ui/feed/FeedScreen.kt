@@ -251,8 +251,11 @@ fun FeedScreen(
         areAllHomeSectionsHidden(allHiddenIds)
     }
     val snackbarHostState = remember { SnackbarHostState() }
-    val hasFeedContent = state.isChipActive || state.feedData.hasContent
     val showSynthetic = !state.isChipActive
+    val quickDial = if (showSynthetic && isSectionVisible(HomeSection.QUICK_DIAL)) {
+        viewModel.quickDial.collectAsStateWithLifecycle().value
+    } else emptyList()
+    val hasFeedContent = state.isChipActive || state.feedData.hasContent || quickDial.isNotEmpty()
     val listState = rememberLazyListState()
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
     var isFeedTapRefreshing by remember { mutableStateOf(false) }
@@ -427,7 +430,7 @@ fun FeedScreen(
                         },
                     ),
             ) {
-                if (state.isLoading && !state.isChipActive) {
+                if (state.isLoading && !state.isChipActive && quickDial.isEmpty()) {
                 Box(Modifier.padding(top = listTopInset)) { FeedLoadingSkeleton() }
             } else if (!hasFeedContent) {
                 Box(Modifier.padding(top = listTopInset)) {
@@ -634,6 +637,7 @@ fun FeedScreen(
                 val isSectionAvailable: (String) -> Boolean = { key ->
                     when {
                         key == "hero_greeting" || key == "infinite_radio" || key == "quick_tiles" -> false
+                        key == "quick_dial" -> quickDial.isNotEmpty()
                         key == "taste_strip" -> showSynthetic && displayTags.isNotEmpty()
                         key == "discover_new_music" -> showSynthetic && (discoveryTracks.isNotEmpty() || hasShownDiscovery)
                         key == "preview_queues" -> showSynthetic && previewQueues.isNotEmpty()
@@ -658,7 +662,7 @@ fun FeedScreen(
                 // order. Holding them until the whole feed finished kept everything
                 // below My genres behind a spinner for the slowest fetch (10 s+).
                 val (orderedFeedSections, ytShelfBySectionKey) = remember(
-                    showSynthetic, allHiddenIds, pinnedHomeSections, homeSectionsOrder,
+                    showSynthetic, allHiddenIds, pinnedHomeSections, homeSectionsOrder, quickDial.isNotEmpty(),
                     quickTiles, podcastsEnabled, state.feedData.podcastShows, displayTags, previewQueues,
                     combinedQuickPicks, discoveryTracks, hasShownDiscovery, state.feedData.becauseYouListenTo,
                     state.feedData.freshFinds, state.feedData.jumpBackIn, state.feedData.mixes,
@@ -681,7 +685,7 @@ fun FeedScreen(
                     val baseOrder = if (homeSectionsOrder.isNotEmpty()) homeSectionsOrder else DEFAULT_SECTION_ORDER
                     val sorted = candidateKeys.sortedWith(compareBy { key ->
                         val exact = baseOrder.indexOf(key)
-                        if (exact >= 0) exact else {
+                        if (exact >= 0 || key == "quick_dial") exact else {
                             val ytIdx = baseOrder.indexOfFirst { bo ->
                                 bo.equals(key, ignoreCase = true) ||
                                     (bo.startsWith("yt:") && key.startsWith("yt:") &&
@@ -733,8 +737,14 @@ fun FeedScreen(
                 val pagedShelvesByKey = remember(state.pagedShelves) {
                     state.pagedShelves.mapIndexed { index, shelf -> "paged_shelf_${index}_${shelf.title}" to shelf }.toMap()
                 }
-                val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys) {
-                    (orderedFeedSections + visiblePagedShelfKeys).distinct()
+                // Only lift the dial above the fixed rows when it leads the user's section order.
+                val dialAtTop = orderedFeedSections.firstOrNull() == "quick_dial" && (
+                    "quick_dial" in pinnedHomeSections || "quick_dial" !in homeSectionsOrder ||
+                        homeSectionsOrder.firstOrNull { it != HOME_CHIPS_SECTION } == "quick_dial"
+                    )
+                val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys, dialAtTop) {
+                    val sections = if (dialAtTop) orderedFeedSections.drop(1) else orderedFeedSections
+                    (sections + visiblePagedShelfKeys).distinct()
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
@@ -951,6 +961,20 @@ fun FeedScreen(
                             }
                         }
 
+                        fun quickDialItem() {
+                            feedSectionItem(key = "quick_dial", contentType = "quick_dial") {
+                                val title = stringResource(R.string.feed_quick_dial)
+                                QuickDial(
+                                    tracks = quickDial,
+                                    title = title,
+                                    onPlay = { index -> musicPlayer.playQueue(quickDial, index, sourceLabel = title) },
+                                    onHeaderLongClick = { sectionMenuTarget = "quick_dial" to title },
+                                    shape = if (dialAtTop) SkinCornerShape(28.dp) else getContainerShape("quick_dial"),
+                                )
+                            }
+                        }
+                        if (dialAtTop) quickDialItem()
+
                         if (isInfiniteRadioVisible) {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
                                 if (combinedQuickPicks.isEmpty()) {
@@ -1060,6 +1084,7 @@ fun FeedScreen(
 
                         for (sectionKey in allContainerKeys) {
                             when {
+                                sectionKey == "quick_dial" -> quickDialItem()
                                 sectionKey.startsWith("paged_shelf_") -> {
                                     val shelf = pagedShelvesByKey[sectionKey] ?: continue
                                     feedSectionItem(key = sectionKey, contentType = "shelf") {

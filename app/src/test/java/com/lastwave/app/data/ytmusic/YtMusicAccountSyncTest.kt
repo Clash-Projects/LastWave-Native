@@ -413,6 +413,7 @@ class YtMusicAccountSyncTest {
             podcastRepository = mockk<PodcastRepository>(relaxed = true),
             settingsPreferences = settings,
             context = RuntimeEnvironment.getApplication(),
+            offlineLibrary = mockk(),
         )
 
         val loadA = async { repo.loadFeed(null) }
@@ -672,6 +673,7 @@ class YtMusicAccountSyncTest {
             podcastRepository = mockk<PodcastRepository>(relaxed = true),
             settingsPreferences = settings,
             context = RuntimeEnvironment.getApplication(),
+            offlineLibrary = mockk(),
         )
 
         repo.loadFeed("lastfm_user")

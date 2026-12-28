@@ -56,6 +56,7 @@ class PopularShowsFeedTest {
             podcastRepository,
             settingsPreferences,
             org.robolectric.RuntimeEnvironment.getApplication(),
+            offlineLibrary = mockk(),
         )
     }
 

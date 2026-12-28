@@ -429,6 +429,7 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
     )
 
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
+    "quick_dial",
     "taste_strip",
     "discover_new_music",
     "preview_queues",
@@ -481,6 +482,7 @@ enum class HomeSection(val id: String, val titleRes: Int, val subtitleRes: Int) 
     HERO("hero", com.lastwave.app.R.string.home_section_hero_title, com.lastwave.app.R.string.home_section_hero_sub),
     HERO_GREETING("hero_greeting", com.lastwave.app.R.string.home_section_greeting_title, com.lastwave.app.R.string.home_section_greeting_sub),
     INFINITE_RADIO("infinite_radio", com.lastwave.app.R.string.home_section_infinite_radio_title, com.lastwave.app.R.string.home_section_infinite_radio_sub),
+    QUICK_DIAL("quick_dial", com.lastwave.app.R.string.feed_quick_dial, com.lastwave.app.R.string.home_section_quick_dial_sub),
     QUICK_TILES("quick_tiles", com.lastwave.app.R.string.home_section_quick_tiles_title, com.lastwave.app.R.string.home_section_quick_tiles_sub),
     TASTE_STRIP("taste_strip", com.lastwave.app.R.string.home_section_taste_strip_title, com.lastwave.app.R.string.home_section_taste_strip_sub),
     DISCOVER_NEW_MUSIC("discover_new_music", com.lastwave.app.R.string.home_section_discover_title, com.lastwave.app.R.string.home_section_discover_sub),
