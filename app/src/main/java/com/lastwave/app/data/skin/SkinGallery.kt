@@ -16,7 +16,7 @@ enum class OnlineSkinState {
     INSTALLED,
     UPDATE,
 
-    /** An update exists, but the user changed the skin in the editor and it would undo that. */
+    /** An update exists, but the skin was changed in the editor earlier builds had, and it would undo that. */
     UPDATE_OVER_EDITS,
 }
 

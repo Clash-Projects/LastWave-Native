@@ -2,6 +2,10 @@
 <resources>
     <string name="skin_page_show_original">Show LastWave\'s page</string>
     <string name="skin_page_show_skin">Show the theme\'s page</string>
+    <string name="skin_page_mode">Home and other pages</string>
+    <string name="skin_page_mode_both">Both, with a button to switch</string>
+    <string name="skin_page_mode_theme">Only the theme\'s</string>
+    <string name="skin_page_mode_lastwave">Only LastWave\'s</string>
     <string name="skin_page_empty">Nothing here yet</string>
     <string name="skin_page_play">Play</string>
     <string name="skin_page_song_menu">Song options</string>

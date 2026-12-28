@@ -50,6 +50,8 @@ import com.lastwave.app.data.skin.SkinListLayout
 import com.lastwave.app.data.skin.SkinReplace
 import com.lastwave.app.data.skin.SkinRoute
 import com.lastwave.app.data.skin.SkinSource
+import com.lastwave.app.data.skin.hasPageButton
+import com.lastwave.app.data.skin.pageFor
 import com.lastwave.app.data.skin.visibleBlocks
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
@@ -79,7 +81,7 @@ internal val LocalSkinNavigate = staticCompositionLocalOf<(String) -> Unit> { {}
 
 /**
  * The skin's page for [replace] when it has one with something to show, else [original]. One button,
- * always in the same corner, switches between the two, so a skin can never take a page away.
+ * always in the same corner, switches between the two until the user settles on one of them, so a skin can never take a page away.
  */
 @Composable
 internal fun SkinPageSlot(
@@ -90,12 +92,12 @@ internal fun SkinPageSlot(
     original: @Composable () -> Unit,
 ) {
     val skin = LocalSkin.current
-    val page = skin?.pages?.firstOrNull { it.replace == replace && it.applies(skin) }
+    val page = skin?.pageFor(replace)
     if (skin == null || page == null || remember(skin, page) { page.visibleBlocks(skin).isEmpty() }) {
         original()
         return
     }
-    var skinned by rememberSaveable(skin.id) { mutableStateOf(true) }
+    var skinned by rememberSaveable(skin.id, skin.pageMode) { mutableStateOf(true) }
     val bottom = if (onBack == null) FloatingNavDefaults.contentBottomPadding() else pushedBottomPadding()
     Box(Modifier.fillMaxSize()) {
         if (skinned) {
@@ -106,14 +108,16 @@ internal fun SkinPageSlot(
         } else {
             original()
         }
-        SmallFloatingActionButton(
-            onClick = { skinned = !skinned },
-            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom),
-        ) {
-            Icon(
-                Icons.Rounded.Palette,
-                contentDescription = stringResource(if (skinned) R.string.skin_page_show_original else R.string.skin_page_show_skin),
-            )
+        if (skin.hasPageButton) {
+            SmallFloatingActionButton(
+                onClick = { skinned = !skinned },
+                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = bottom),
+            ) {
+                Icon(
+                    Icons.Rounded.Palette,
+                    contentDescription = stringResource(if (skinned) R.string.skin_page_show_original else R.string.skin_page_show_skin),
+                )
+            }
         }
     }
 }

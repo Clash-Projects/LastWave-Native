@@ -3,26 +3,20 @@ package com.lastwave.app.ui.skin
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,71 +38,7 @@ import com.lastwave.app.R
 import com.lastwave.app.data.skin.SkinColor
 import com.lastwave.app.data.skin.SkinParser
 
-@Composable
-internal fun Heading(label: Int) {
-    Text(
-        stringResource(label),
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(top = 28.dp, bottom = 8.dp),
-    )
-}
-
-@Composable
-internal fun Toggle(label: Int, on: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().toggleable(value = on, role = Role.Switch, onValueChange = onChange).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(stringResource(label), Modifier.weight(1f))
-        Switch(checked = on, onCheckedChange = null)
-    }
-}
-
-/** [options] are words of the skin format, shown as they are written there. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun Choices(label: Int, options: List<String>, selected: String?, onPick: (String) -> Unit) {
-    Text(stringResource(label), Modifier.padding(top = 12.dp))
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { option ->
-            FilterChip(
-                selected = option.equals(selected, ignoreCase = true),
-                onClick = { onPick(option) },
-                label = { Text(option) },
-            )
-        }
-    }
-}
-
-/** Saves when the finger lifts: each save rereads the skin and restyles the whole app. */
-@Composable
-internal fun Amount(label: Int, value: Float, range: ClosedFloatingPointRange<Float>, onDone: (Float) -> Unit) {
-    var shown by remember(value) { mutableFloatStateOf(value) }
-    val name = stringResource(label)
-    Text("$name: ${"%.2f".format(shown)}", Modifier.padding(top = 12.dp))
-    Slider(
-        value = shown.coerceIn(range),
-        onValueChange = { shown = it },
-        onValueChangeFinished = { onDone(shown) },
-        valueRange = range,
-        modifier = Modifier.semantics { contentDescription = name },
-    )
-}
-
-/** A file the skin holds; [onClear] null means it can be replaced but not removed. */
-@Composable
-internal fun PickRow(label: Int, file: String?, onClear: (() -> Unit)?, onPick: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(label), Modifier.weight(1f))
-        if (file != null && onClear != null) {
-            TextButton(onClick = onClear) { Text(stringResource(R.string.skin_ed_default)) }
-        }
-        TextButton(onClick = onPick) { Text(stringResource(R.string.skin_ed_choose)) }
-    }
-}
-
-internal fun SkinColor.hex(): String = "#%08X".format(argb and 0xFFFFFFFFL)
+private fun SkinColor.hex(): String = "#%08X".format(argb and 0xFFFFFFFFL)
 
 private fun Color.hex(): String = SkinColor(toArgb().toLong() and 0xFFFFFFFFL).hex()
 
@@ -123,10 +53,6 @@ internal fun LabelColumn(label: String, description: String?, modifier: Modifier
 }
 
 /** A colour the skin may leave out: [value] is null then, and [shown] is what the app uses instead. */
-@Composable
-internal fun ColorRow(label: Int, value: SkinColor?, shown: Color, onPick: (String?) -> Unit) =
-    ColorRow(stringResource(label), null, value, shown, onPick)
-
 @Composable
 internal fun ColorRow(label: String, description: String?, value: SkinColor?, shown: Color, onPick: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }

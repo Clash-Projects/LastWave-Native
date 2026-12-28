@@ -105,12 +105,6 @@ object SkinParser {
         return JsonObject(merged)
     }
 
-    /** A patch for [merge] that sets one value, named by its dotted path; `JsonNull` removes it. */
-    fun patchOf(path: String, value: JsonElement): JsonObject =
-        path.split('.').dropLast(1).foldRight(JsonObject(mapOf(path.substringAfterLast('.') to value))) { key, inner ->
-            JsonObject(mapOf(key to inner))
-        }
-
     fun readManifest(text: String): JsonObject? = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
 
     /** Lower-case letters, digits, dot, dash and underscore only, so an id is always a safe folder name. */
