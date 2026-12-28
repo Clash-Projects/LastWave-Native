@@ -52,7 +52,9 @@ class SkinsViewModel @Inject constructor(
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
 
-    fun setPagesOn(skinId: String, on: Boolean) = viewModelScope.launch { store.setPagesOn(skinId, on) }
+    fun setPagesOn(skinId: String, on: Boolean) = viewModelScope.launch {
+        withContext(NonCancellable) { store.setPagesOn(skinId, on) }
+    }
 
     /** [value] null goes back to the skin's default. */
     fun setSetting(skinId: String, setting: String, value: String?) = viewModelScope.launch {
