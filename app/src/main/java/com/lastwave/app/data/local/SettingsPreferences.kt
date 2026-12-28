@@ -263,6 +263,7 @@ data class MiscSettings(
     val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
     val musicVideoEnabled: Boolean = true,
+    val showSongVideoSwitch: Boolean = true,
     val musicVideoFullBleed: Boolean = false,
     val nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     /** When true (default), shows AutoEQ and Parametric EQ card in Now Playing audio controls sheet. */
@@ -623,6 +624,7 @@ class SettingsPreferences @Inject constructor(
         val MINI_PLAYER_TIMELINE_ENABLED = booleanPreferencesKey("lw_mini_player_timeline_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
+        val SHOW_SONG_VIDEO_SWITCH = booleanPreferencesKey("lw_show_song_video_switch")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
         val NOW_PLAYING_DESIGN = stringPreferencesKey("lw_now_playing_design")
         val SHOW_AUTO_EQ_IN_VOLUME_PANEL = booleanPreferencesKey("lw_show_auto_eq_in_volume_panel")
@@ -717,6 +719,7 @@ class SettingsPreferences @Inject constructor(
                 miniPlayerTimelineEnabled = p.readSafely(Keys.MINI_PLAYER_TIMELINE_ENABLED) ?: false,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
+                showSongVideoSwitch = p.readSafely(Keys.SHOW_SONG_VIDEO_SWITCH) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
                 nowPlayingDesign = NowPlayingDesign.fromId(p.readSafely(Keys.NOW_PLAYING_DESIGN)),
                 showAutoEqInVolumePanel = p.readSafely(Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL) ?: true,
@@ -1177,6 +1180,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setShowAutoEqInVolumePanel(enabled: Boolean) {
         dataStore.edit { it[Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL] = enabled }
+    }
+
+    suspend fun setShowSongVideoSwitch(enabled: Boolean) {
+        dataStore.edit { it[Keys.SHOW_SONG_VIDEO_SWITCH] = enabled }
     }
 
     suspend fun setMusicVideoFullBleed(enabled: Boolean) {

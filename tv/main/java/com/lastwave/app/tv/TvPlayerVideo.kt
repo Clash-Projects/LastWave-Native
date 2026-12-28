@@ -74,7 +74,7 @@ internal fun TvPlayerVideoDialog(
     val play = remember { FocusRequester() }
     LaunchedEffect(shown) {
         viewModel.setVideoActive(true)
-        viewModel.loadVideo(shown.title, shown.artist, shown.videoId, shown.durationMs)
+        viewModel.loadVideo(shown)
     }
     DisposableEffect(viewModel) {
         onDispose {
@@ -92,7 +92,7 @@ internal fun TvPlayerVideoDialog(
                 TvMessage(failure.message) {
                     // This button goes away with the message, so the focus moves on first.
                     play.requestFocus()
-                    viewModel.retry(shown.title, shown.artist, shown.videoId, shown.durationMs)
+                    viewModel.retry(shown)
                 }
             } else {
                 // Native video keeps its muted renderer, stream headers, decoder fallback and audio-clock sync.
@@ -121,7 +121,7 @@ internal fun TvPlayerVideoDialog(
                     TvIconButton(Icons.Rounded.Forward10, "Forward 10 seconds", { seekRelative(player, 10_000L) }, filled = true)
                     Spacer(Modifier.weight(1f))
                     TvButton("Quality", { quality = true }, icon = Icons.Rounded.HighQuality)
-                    TvButton("Choose video", { viewModel.openVideoPicker(shown.title, shown.artist, shown.videoId, shown.durationMs) }, icon = Icons.Rounded.VideoLibrary)
+                    if (!shown.startInVideoMode) TvButton("Choose video", { viewModel.openVideoPicker(shown) }, icon = Icons.Rounded.VideoLibrary)
                     TvButton("Close", onDismiss, icon = Icons.Rounded.Close)
                 }
             }
@@ -153,7 +153,7 @@ private fun TvPlayerVideoPicker(viewModel: SyncedVideoViewModel, track: Playable
         when (val state = picker) {
             VideoPickerUiState.Hidden -> Unit
             VideoPickerUiState.Loading -> item { TvLoading("Searching for music videos") }
-            is VideoPickerUiState.Error -> item { TvMessage(state.message) { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) } }
+            is VideoPickerUiState.Error -> item { TvMessage(state.message) { viewModel.openVideoPicker(track) } }
             is VideoPickerUiState.Results -> items(state.candidates, key = { it.videoId }) { candidate ->
                 TvButton("${candidate.title} · ${candidate.channel}", { viewModel.selectVideo(candidate) }, Modifier.fillMaxWidth())
             }

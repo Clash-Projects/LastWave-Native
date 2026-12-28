@@ -2,9 +2,39 @@ package com.lastwave.app.ui.player
 
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.playback.PlayableTrack
+import io.mockk.mockk
 import org.junit.Test
 
 class QueueFeaturesTest {
+
+    @Test
+    fun videoModeSurvivesMetadataUpdatesAndResetsOnReplayAndQueueTransitions() {
+        val vm = SyncedVideoViewModel(mockk(), mockk())
+        val song = PlayableTrack("Mix", "Channel", videoId = "upload")
+        val video = song.copy(startInVideoMode = true)
+        vm.onTrackChanged(video)
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.setVideoActive(false)
+        vm.onTrackChanged(video.copy(durationMs = 123_000L))
+        assertThat(vm.isVideoActive.value).isFalse()
+        vm.onTrackChanged(video, explicitPlay = true)
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.onTrackChanged(song)
+        assertThat(vm.isVideoActive.value).isFalse()
+        vm.onTrackChanged(video)
+        vm.onTrackChanged(video.copy(videoId = "another"))
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.onTrackChanged(null)
+        assertThat(vm.isVideoActive.value).isFalse()
+    }
+
+    @Test
+    fun videosIgnoreSavedSongMatchesForTheSameTitle() {
+        val song = PlayableTrack("Mix", "Channel", videoId = "upload")
+        val video = song.copy(startInVideoMode = true)
+        assertThat(song.selectedVideoId { "saved" }).isEqualTo("saved")
+        assertThat(video.selectedVideoId { error("Unexpected song lookup") }).isEqualTo("upload")
+    }
 
     private fun makeTrack(title: String, durationMs: Long?): PlayableTrack =
         PlayableTrack(title = title, artist = "Artist", durationMs = durationMs)

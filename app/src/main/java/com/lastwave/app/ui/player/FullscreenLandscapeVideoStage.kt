@@ -125,7 +125,8 @@ fun FullscreenLandscapeVideoStage(
     val textContext = LocalContext.current
 
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val videoState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.stateFor(track, videoState)
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     val progressState by musicPlayer.progressState.collectAsStateWithLifecycle()
 
@@ -139,8 +140,8 @@ fun FullscreenLandscapeVideoStage(
     val coroutineScope = rememberCoroutineScope()
     var lastHardSeekTime by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(track.videoId, track.title, track.durationMs) {
-        viewModel.loadVideo(track.title, track.artist, track.videoId, track.durationMs)
+    LaunchedEffect(track.videoEntry()) {
+        viewModel.loadVideo(track)
     }
 
     // Auto-hide controls in fullscreen after 3.5s
@@ -230,6 +231,8 @@ fun FullscreenLandscapeVideoStage(
             val currentMediaUri = videoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
             // Idle means the last attempt failed, so the same URI still needs loading.
             if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) {
+                val target = (musicPlayer.currentPositionMs() + introOffsetMs).coerceAtLeast(0L)
+                if (abs(videoPlayer.currentPosition - target) > 100L) videoPlayer.seekTo(target)
                 videoPlayer.playWhenReady = syncActive
                 return@LaunchedEffect
             }
@@ -356,7 +359,7 @@ fun FullscreenLandscapeVideoStage(
                     )
                     Spacer(Modifier.height(12.dp))
                     FilledTonalButton(
-                        onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
+                        onClick = { viewModel.retry(track) },
                     ) {
                         Text(textContext.getString(R.string.video_retry))
                     }
@@ -527,8 +530,8 @@ fun FullscreenLandscapeVideoStage(
                 }
 
                 Spacer(Modifier.width(8.dp))
-                Surface(
-                    onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                if (!track.startInVideoMode) Surface(
+                    onClick = { viewModel.openVideoPicker(track) },
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
@@ -801,5 +804,5 @@ fun FullscreenLandscapeVideoStage(
             onDismiss = { showQualityDialog = false },
         )
     }
-    VideoCandidatePickerDialog(viewModel, track)
+    if (!track.startInVideoMode) VideoCandidatePickerDialog(viewModel, track)
 }

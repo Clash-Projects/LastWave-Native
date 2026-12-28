@@ -444,6 +444,24 @@ fun PlayerHost(
             playlistTrack = track
         }
     }
+    val syncedVideoVm: SyncedVideoViewModel = hiltViewModel()
+    LaunchedEffect(viewModel, syncedVideoVm) {
+        viewModel.fullPlayerState.map { it.current }.distinctUntilChanged().collect { track ->
+            syncedVideoVm.onTrackChanged(track)
+        }
+    }
+    LaunchedEffect(viewModel, syncedVideoVm, expandPlayer) {
+        viewModel.player.explicitPlays.collect { requested ->
+            val current = viewModel.player.state.value.current ?: return@collect
+            if (current.videoEntry() != requested.videoEntry()) return@collect
+            syncedVideoVm.onTrackChanged(current, explicitPlay = true)
+            if (current.startInVideoMode) {
+                currentTab = FullPlayerTab.NOW_PLAYING
+                playerLyrics = false
+                expandPlayer()
+            }
+        }
+    }
     val trackKey = state.current?.let { it.videoId ?: "${it.artist}|${it.title}" }
     LaunchedEffect(trackKey) {
         if (trackKey == null) {
@@ -956,7 +974,10 @@ private fun ExpandedPlayerPages(
     val skin = com.lastwave.app.ui.skin.LocalSkin.current
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val skinPlayer = remember(skin, landscape) { skin?.player?.turned(landscape) }
-    if (skin != null && skinPlayer != null && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
+    // Custom player pages can omit the video surface altogether.
+    if (skin != null && skinPlayer != null && currentTrack?.startInVideoMode != true &&
+        currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics
+    ) {
         com.lastwave.app.ui.skin.SkinPlayerScreen(
             skin = skin,
             spec = skinPlayer,
@@ -1044,6 +1065,7 @@ private fun ExpandedPlayerPages(
         nowPlayingMediaGlassEnabled = settings.nowPlayingMediaGlassEnabled,
         nowPlayingDesign = settings.nowPlayingDesign,
         musicVideoFullBleed = settings.musicVideoFullBleed,
+        showSongVideoSwitch = settings.showSongVideoSwitch,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,
         nowPlayingMonetColorHex = settings.nowPlayingMonetColorHex,
         rotatingBackgroundEnabled = settings.rotatingBackgroundEnabled,

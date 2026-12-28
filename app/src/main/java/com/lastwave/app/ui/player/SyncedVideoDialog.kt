@@ -177,7 +177,8 @@ fun SyncedVideoPlayerDialog(
 
     val context = LocalContext.current
     val view = LocalView.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val videoState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.stateFor(track, videoState)
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     val progressState by musicPlayer.progressState.collectAsStateWithLifecycle()
 
@@ -190,8 +191,8 @@ fun SyncedVideoPlayerDialog(
     var doubleTapFeedback by remember { mutableStateOf<String?>(null) }
     var showQualityDialog by remember { mutableStateOf(false) }
 
-    LaunchedEffect(track) {
-        viewModel.loadVideo(track.title, track.artist, track.videoId, track.durationMs)
+    LaunchedEffect(track.videoEntry()) {
+        viewModel.loadVideo(track)
     }
 
     // Auto-hide controls in fullscreen after inactivity
@@ -510,8 +511,8 @@ fun SyncedVideoPlayerDialog(
                                     }
                                 }
                             }
-                            IconButton(
-                                onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                            if (!track.startInVideoMode) IconButton(
+                                onClick = { viewModel.openVideoPicker(track) },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
@@ -677,7 +678,7 @@ fun SyncedVideoPlayerDialog(
                                 )
                                 Spacer(Modifier.height(12.dp))
                                 FilledTonalButton(
-                                    onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
+                                    onClick = { viewModel.retry(track) },
                                     colors = ButtonDefaults.filledTonalButtonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -782,8 +783,8 @@ fun SyncedVideoPlayerDialog(
                                         )
                                     }
                                     Spacer(Modifier.width(8.dp))
-                                    IconButton(
-                                        onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                                    if (!track.startInVideoMode) IconButton(
+                                        onClick = { viewModel.openVideoPicker(track) },
                                     ) {
                                         Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.player_choose_a_different_video), tint = Color.White)
                                     }
@@ -1025,7 +1026,7 @@ fun SyncedVideoPlayerDialog(
             onDismiss = { showQualityDialog = false },
         )
     }
-    VideoCandidatePickerDialog(viewModel, track)
+    if (!track.startInVideoMode) VideoCandidatePickerDialog(viewModel, track)
 }
 
 private enum class DialogFullscreenMode { NONE, LANDSCAPE_16_9, PORTRAIT_9_16 }
