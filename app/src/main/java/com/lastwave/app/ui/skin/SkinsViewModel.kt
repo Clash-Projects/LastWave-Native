@@ -3,7 +3,6 @@ package com.lastwave.app.ui.skin
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lastwave.app.data.skin.SkinPageMode
 import com.lastwave.app.data.skin.SkinParser
 import com.lastwave.app.data.skin.SkinPart
 import com.lastwave.app.data.skin.SkinStore
@@ -53,7 +52,7 @@ class SkinsViewModel @Inject constructor(
 
     fun setOption(skinId: String, option: String, on: Boolean) = viewModelScope.launch { store.setOption(skinId, option, on) }
 
-    fun setPageMode(skinId: String, mode: SkinPageMode) = viewModelScope.launch { store.setPageMode(skinId, mode) }
+    fun setPagesOn(skinId: String, on: Boolean) = viewModelScope.launch { store.setPagesOn(skinId, on) }
 
     /** [value] null goes back to the skin's default. */
     fun setSetting(skinId: String, setting: String, value: String?) = viewModelScope.launch {

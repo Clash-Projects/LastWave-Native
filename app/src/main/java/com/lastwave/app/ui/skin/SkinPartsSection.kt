@@ -21,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinLooks
-import com.lastwave.app.data.skin.SkinPageMode
 import com.lastwave.app.data.skin.SkinPart
 import com.lastwave.app.data.skin.SkinSet
 import com.lastwave.app.data.skin.parts
@@ -113,34 +112,6 @@ internal fun SkinPartSheet(part: SkinPart, skins: SkinSet, installed: List<Skin>
                     title = skin?.name ?: stringResource(R.string.skin_default),
                     onClick = {
                         onWear(skin?.id)
-                        onDismiss()
-                    },
-                )
-            }
-        }
-    }
-}
-
-@get:StringRes
-internal val SkinPageMode.label: Int
-    get() = when (this) {
-        SkinPageMode.BOTH -> R.string.skin_page_mode_both
-        SkinPageMode.THEME -> R.string.skin_page_mode_theme
-        SkinPageMode.LASTWAVE -> R.string.skin_page_mode_lastwave
-    }
-
-/** Picks between the pages [skin] brings and LastWave's own. */
-@Composable
-internal fun SkinPagesSheet(skin: Skin, onPick: (SkinPageMode) -> Unit, onDismiss: () -> Unit) {
-    ExpressiveModalSheet(title = stringResource(R.string.skin_page_mode), icon = Icons.Rounded.Palette, onDismiss = onDismiss, scrollable = true) {
-        ExpressiveSegmentedGroup {
-            SkinPageMode.entries.forEachIndexed { index, mode ->
-                ExpressiveSegmentedOptionRow(
-                    selected = skin.pageMode == mode,
-                    position = groupPositionFor(index, SkinPageMode.entries.size),
-                    title = stringResource(mode.label),
-                    onClick = {
-                        onPick(mode)
                         onDismiss()
                     },
                 )

@@ -72,8 +72,6 @@ fun SkinsScreen(
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var pagesOf by remember { mutableStateOf<Skin?>(null) }
-    pagesOf?.let { skin -> SkinPagesSheet(skin, onPick = { viewModel.setPageMode(skin.id, it) }, onDismiss = { pagesOf = null }) }
     var pendingDelete by remember { mutableStateOf<Skin?>(null) }
 
     // Saved: the app can be closed while the picture picker is in front of it.
@@ -186,11 +184,14 @@ fun SkinsScreen(
                         }
                         if (SkinPart.INTERFACE in worn && skin.pages.any { it.replace != null && it.applies(skin) }) {
                             ListItem(
-                                modifier = Modifier.fillMaxWidth().clickable { pagesOf = skin }.padding(start = 40.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(value = skin.pagesOn, role = Role.Switch, onValueChange = { viewModel.setPagesOn(skin.id, it) })
+                                    .padding(start = 40.dp),
                                 colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-                                headlineContent = { Text(stringResource(R.string.skin_page_mode)) },
-                                supportingContent = { Text(stringResource(skin.pageMode.label)) },
-                                trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+                                headlineContent = { Text(stringResource(R.string.skin_page_switch)) },
+                                supportingContent = { Text(stringResource(if (skin.pagesOn) R.string.skin_page_switch_on else R.string.skin_page_switch_off)) },
+                                trailingContent = { Switch(checked = skin.pagesOn, onCheckedChange = null) },
                             )
                         }
                         skin.options.forEach { option ->

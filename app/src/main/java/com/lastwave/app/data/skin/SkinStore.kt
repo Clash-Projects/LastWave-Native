@@ -90,9 +90,9 @@ class SkinStore @Inject constructor(
         reload(skinId)
     }
 
-    /** Which of the skin's stand-in pages and LastWave's own are shown. */
-    suspend fun setPageMode(skinId: String, mode: SkinPageMode) = withContext(Dispatchers.IO) {
-        prefs.edit().putString(pagesKey(skinId), mode.name).apply()
+    /** Whether the skin's pages stand in for LastWave's. */
+    suspend fun setPagesOn(skinId: String, on: Boolean) = withContext(Dispatchers.IO) {
+        prefs.edit().putBoolean(pagesKey(skinId), on).apply()
         reload(skinId)
     }
 
@@ -176,7 +176,7 @@ class SkinStore @Inject constructor(
 
     private fun lyricsKey(skinId: String) = "lyrics/$skinId"
 
-    private fun pagesKey(skinId: String) = "pages/$skinId"
+    private fun pagesKey(skinId: String) = "pagesOn/$skinId"
 
     private fun playerKey(skinId: String) = "player/$skinId"
 
@@ -222,18 +222,13 @@ class SkinStore @Inject constructor(
     private fun load(id: String): Skin? {
         val dir = File(root, SkinParser.safeId(id) ?: return null)
         val manifest = File(dir, SkinParser.MANIFEST).takeIf { it.isFile } ?: return null
-        return runCatching { parseInstalled(manifest, dir, id).copy(id = dir.name, stamp = manifest.lastModified(), pageMode = pageMode(dir)) }
+        return runCatching { parseInstalled(manifest, dir, id).copy(id = dir.name, stamp = manifest.lastModified(), pagesOn = prefs.getBoolean(pagesKey(dir.name), true)) }
             .onFailure { Log.w(TAG, "skin $id unreadable", it) }
             .getOrNull()
     }
 
     private fun parseInstalled(manifest: File, dir: File, id: String) =
         SkinParser.parse(manifest.readText(), dir, id, saved = saved(dir), pick = pick(dir), choice = choice(dir))
-
-    private fun pageMode(dir: File): SkinPageMode {
-        val name = prefs.getString(pagesKey(dir.name), null)
-        return SkinPageMode.entries.firstOrNull { it.name == name } ?: SkinPageMode.BOTH
-    }
 
     private fun saved(dir: File): (String) -> String? = { setting ->
         prefs.getString(settingKey(dir.name, setting), null)

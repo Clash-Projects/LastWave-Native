@@ -96,19 +96,10 @@ class SkinPagesTest {
         assertThat(plain.startup).isNull()
     }
 
-    @Test fun theUserPicksWhichPagesShow() {
-        val both = parse("""{ "name": "x", "pages": [ { "id": "home", "replace": "home", "blocks": [ { "type": "text", "text": "Hi" } ] } ] }""")
-        assertThat(both.pageFor(SkinReplace.HOME)).isNotNull()
-        assertThat(both.pageFor(SkinReplace.LIBRARY)).isNull()
-        assertThat(both.hasPageButton).isTrue()
-
-        val theme = both.copy(pageMode = SkinPageMode.THEME)
-        assertThat(theme.pageFor(SkinReplace.HOME)).isNotNull()
-        assertThat(theme.hasPageButton).isFalse()
-        // Settings opens from Stats or LastWave's Home, so one of them always stays in reach.
-        val noStats = parse("""{ "name": "x", "navBar": { "tabs": ["feed", "playlists"] } }""").copy(pageMode = SkinPageMode.THEME)
-        assertThat(noStats.hasPageButton).isTrue()
-
-        assertThat(both.copy(pageMode = SkinPageMode.LASTWAVE).pageFor(SkinReplace.HOME)).isNull()
+    @Test fun theUserCanKeepLastWavesPages() {
+        val skin = parse("""{ "name": "x", "pages": [ { "id": "home", "replace": "home", "blocks": [ { "type": "text", "text": "Hi" } ] } ] }""")
+        assertThat(skin.pageFor(SkinReplace.HOME)).isNotNull()
+        assertThat(skin.pageFor(SkinReplace.LIBRARY)).isNull()
+        assertThat(skin.copy(pagesOn = false).pageFor(SkinReplace.HOME)).isNull()
     }
 }

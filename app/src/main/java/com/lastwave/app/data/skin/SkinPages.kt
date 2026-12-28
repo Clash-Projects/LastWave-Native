@@ -9,21 +9,9 @@ import kotlinx.serialization.json.contentOrNull
 /** The app pages a skin may stand in for. Settings, sign-in and Skins are not here, so none can lock the user in. */
 enum class SkinReplace(val hasSubject: Boolean = false) { HOME, LIBRARY, ALBUM(true), ARTIST(true), PLAYLIST(true), SEARCH }
 
-/** Which page shows where the skin has one that stands in for LastWave's. */
-enum class SkinPageMode {
-    /** The skin's first, with a button that switches between the two. */
-    BOTH,
-    THEME,
-    LASTWAVE,
-}
-
 /** The skin's page in place of [replace]; null leaves LastWave's. */
 fun Skin.pageFor(replace: SkinReplace): SkinAppPage? =
-    if (pageMode == SkinPageMode.LASTWAVE) null else pages.firstOrNull { it.replace == replace && it.applies(this) }
-
-/** Without a Stats tab, LastWave's Home can be the only way to Settings, so the button to it stays. */
-val Skin.hasPageButton: Boolean
-    get() = pageMode == SkinPageMode.BOTH || chrome.navBar?.tabs?.contains(SkinTab.STATS) == false
+    if (pagesOn) pages.firstOrNull { it.replace == replace && it.applies(this) } else null
 
 /** A page described as blocks in a scrolling list. */
 data class SkinAppPage(
