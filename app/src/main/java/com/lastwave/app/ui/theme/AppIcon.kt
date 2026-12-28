@@ -74,7 +74,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "DragHandle" -> R.drawable.ic_cupertino_reorder_two_outline
     "Edit" -> R.drawable.ic_cupertino_create_outline
     "BrandingWatermark" -> R.drawable.ic_launcher_logo
-    "Equalizer", "Tune" -> R.drawable.ic_cupertino_tune
+    "Tune" -> R.drawable.ic_cupertino_tune
     "ErrorOutline" -> R.drawable.ic_cupertino_error
     "ExpandLess", "KeyboardArrowUp" -> R.drawable.ic_cupertino_chevron_up_outline
     "ExpandMore", "KeyboardArrowDown" -> R.drawable.ic_cupertino_chevron_down_outline
@@ -203,7 +203,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Memory" -> R.drawable.ic_cupertino_hardware_chip_outline
     "MonitorHeart" -> R.drawable.ic_cupertino_heart_outline
     "MoveToInbox" -> R.drawable.ic_cupertino_import
-    "MultitrackAudio" -> R.drawable.ic_cupertino_multitrack
+    "Equalizer" -> R.drawable.ic_cupertino_multitrack
     "Opacity" -> R.drawable.ic_cupertino_water_outline
     "PlaylistPlay" -> R.drawable.ic_cupertino_play_list
     "Restore" -> R.drawable.ic_cupertino_restore

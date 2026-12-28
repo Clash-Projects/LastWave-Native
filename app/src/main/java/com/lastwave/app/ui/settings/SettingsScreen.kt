@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MoveToInbox
-import androidx.compose.material.icons.rounded.MultitrackAudio
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -1598,7 +1597,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.spatialisation"),
                             )
                             10 -> SettingsActionCard(
-                                icon = Icons.Rounded.MultitrackAudio,
+                                icon = Icons.Rounded.Equalizer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = textContext.getString(R.string.set_dsd_output_mode),
