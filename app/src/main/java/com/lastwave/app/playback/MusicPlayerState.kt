@@ -206,6 +206,8 @@ data class MusicPlayerState(
     val current: PlayableTrack? = null,
     val queue: List<PlayableTrack> = emptyList(),
     val currentIndex: Int = -1,
+    /** Stable Media3 identity for video uploads and manually queued items. */
+    val currentQueueEntryId: Long? = null,
     val sourceLabel: String = "LastWave",
     val isEndlessQueue: Boolean = false,
     val isPlaying: Boolean = false,

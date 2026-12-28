@@ -20,6 +20,7 @@ import com.lastwave.app.data.video.SyncedVideoRepository
 import com.lastwave.app.data.video.VideoSearchCandidate
 import com.lastwave.app.data.video.extractYoutubeVideoId
 import com.lastwave.app.data.video.shouldPreloadVideo
+import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.mediaIdKey
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -96,6 +97,8 @@ class SyncedVideoViewModel @Inject constructor(
     private var videoSearchJob: Job? = null
 
     private var playingEntry: VideoEntry? = null
+    private var playingIndex = -1
+    private var playingQueueEntryId: Long? = null
     private var currentKey: Pair<VideoEntry, String?>? = null
     private var loadJob: Job? = null
     private var preloadJob: Job? = null
@@ -125,9 +128,18 @@ class SyncedVideoViewModel @Inject constructor(
     }
 
     // Track transitions also arrive while Now Playing is collapsed or the activity is stopped.
-    internal fun onTrackChanged(track: PlayableTrack?, explicitPlay: Boolean = false) {
-        val entry = track?.videoEntry()
-        if (entry == playingEntry && !explicitPlay) return
+    internal fun onTrackChanged(state: MusicPlayerState, explicitPlay: Boolean = false) {
+        val entry = state.current?.videoEntry()
+        val queueEntryChanged = if (state.currentQueueEntryId != null && playingQueueEntryId != null) {
+            state.currentQueueEntryId != playingQueueEntryId
+        } else {
+            // The initial snapshot precedes Media3 assigning an ID. Keep any choice made while loading.
+            state.currentIndex != playingIndex &&
+                state.queue.getOrNull(playingIndex)?.videoEntry() == entry
+        }
+        playingIndex = state.currentIndex
+        playingQueueEntryId = state.currentQueueEntryId
+        if (entry == playingEntry && !queueEntryChanged && !explicitPlay) return
         playingEntry = entry
         preloadJob?.cancel()
         dismissVideoPicker()

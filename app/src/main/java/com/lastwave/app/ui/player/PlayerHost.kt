@@ -225,9 +225,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -288,8 +287,6 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -446,15 +443,16 @@ fun PlayerHost(
     }
     val syncedVideoVm: SyncedVideoViewModel = hiltViewModel()
     LaunchedEffect(viewModel, syncedVideoVm) {
-        viewModel.fullPlayerState.map { it.current }.distinctUntilChanged().collect { track ->
-            syncedVideoVm.onTrackChanged(track)
-        }
+        viewModel.fullPlayerState
+            .distinctUntilChangedBy { Triple(it.currentIndex, it.current, it.currentQueueEntryId) }
+            .collect { syncedVideoVm.onTrackChanged(it) }
     }
     LaunchedEffect(viewModel, syncedVideoVm, expandPlayer) {
         viewModel.player.explicitPlays.collect { requested ->
-            val current = viewModel.player.state.value.current ?: return@collect
+            val snapshot = viewModel.player.state.value
+            val current = snapshot.current ?: return@collect
             if (current.videoEntry() != requested.videoEntry()) return@collect
-            syncedVideoVm.onTrackChanged(current, explicitPlay = true)
+            syncedVideoVm.onTrackChanged(snapshot, explicitPlay = true)
             if (current.startInVideoMode) {
                 currentTab = FullPlayerTab.NOW_PLAYING
                 playerLyrics = false

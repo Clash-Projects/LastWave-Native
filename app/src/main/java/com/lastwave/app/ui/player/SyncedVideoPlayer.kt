@@ -310,8 +310,8 @@ fun SyncedCoverVideoPlayer(
 
     val syncActive = playerState.isPlaying && rememberIsForeground()
 
-    // Load stream into video player when ready or when switching quality
-    LaunchedEffect(uiState, introOffsetMs) {
+    // Consecutive copies can share a URL even after the renderer has reached STATE_ENDED.
+    LaunchedEffect(uiState, introOffsetMs, playerState.currentQueueEntryId ?: playerState.currentIndex) {
         val state = uiState
         if (state is SyncedVideoUiState.Ready) {
             val stream = state.activeStream

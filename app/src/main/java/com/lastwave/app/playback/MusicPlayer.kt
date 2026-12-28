@@ -1491,6 +1491,7 @@ class MusicPlayer @Inject constructor(
                 it.copy(
                     current = currentTrack,
                     currentIndex = currentIndex,
+                    currentQueueEntryId = mediaItem.manualQueueId(),
                     positionMs = targetPos,
                     bufferedPositionMs = targetPlayer.bufferedPosition.coerceAtLeast(0L),
                     durationMs = effectiveDuration(targetPlayer.duration, targetPlayer, it.durationMs),
@@ -3396,7 +3397,7 @@ class MusicPlayer @Inject constructor(
                     learnQueueVideoId(effectiveIndex, selectedTrack, learnedVideoId, resolved?.rematchedFromVideoId)
                     val mediaItems = effectiveTracks.mapIndexed { index, track ->
                         val itemTrack = if (index == effectiveIndex) playbackTrack else track
-                        itemTrack.toMediaItem(if (index == effectiveIndex) resolved else null)
+                        newQueueItem(itemTrack, if (index == effectiveIndex) resolved else null)
                     }
                     val targetStartCue = startPositionMs.coerceAtLeast(0L)
                     resetPlayhead(targetStartCue, selectedTrack.mediaIdKey())
@@ -3466,7 +3467,7 @@ class MusicPlayer @Inject constructor(
                             publishResolvedQuality(ytFallback, expectedMediaId = selectedTrack.mediaIdKey())
                             cacheCurrentTrackStream(ytFallback)
                             val mediaItems = effectiveTracks.mapIndexed { index, track ->
-                                track.toMediaItem(if (index == effectiveIndex) ytFallback else null)
+                                newQueueItem(track, if (index == effectiveIndex) ytFallback else null)
                             }
                             player.setMediaItems(mediaItems, effectiveIndex, startPositionMs.coerceAtLeast(0L))
                             applyQueueShuffle(isShuffle, effectiveIndex, mediaItems.size)
@@ -3565,6 +3566,13 @@ class MusicPlayer @Inject constructor(
         player.shuffleModeEnabled = enabled && persistentShufflePref
     }
 
+    // Uploads can occur more than once, including in restored queues. Only insertNext
+    // adds IDs to queuedNextIds, so tagging an upload here does not change play order.
+    private fun newQueueItem(track: PlayableTrack, resolved: ResolvedStream? = null): MediaItem {
+        val item = track.toMediaItem(resolved)
+        return if (track.startInVideoMode) item.withManualQueueId(nextManualQueueId.getAndIncrement()) else item
+    }
+
     fun playNext(track: PlayableTrack) = playNext(listOf(track))
 
     fun playNext(tracks: List<PlayableTrack>) = insertNext(tracks, behindQueued = false)
@@ -3659,7 +3667,7 @@ class MusicPlayer @Inject constructor(
             val wasEnded = player.playbackState == Player.STATE_ENDED
             val wasEmpty = player.mediaItemCount == 0
             val previousCount = player.mediaItemCount
-            player.addMediaItem(enriched.toMediaItem())
+            player.addMediaItem(newQueueItem(enriched))
             // Under shuffle the append lands at a random permutation
             // spot; pin it at the end of the actual play order.
             placeInsertedIndexInShuffleOrder(player.mediaItemCount - 1, last = true)
@@ -3698,7 +3706,7 @@ class MusicPlayer @Inject constructor(
             val wasEmpty = player.mediaItemCount == 0
             val wasEnded = player.playbackState == Player.STATE_ENDED
             val previousCount = player.mediaItemCount
-            player.addMediaItems(fresh.map(PlayableTrack::toMediaItem))
+            player.addMediaItems(fresh.map { newQueueItem(it) })
             refresh(player)
             val currentIndex = player.currentMediaItemIndex
             enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
@@ -3783,7 +3791,7 @@ class MusicPlayer @Inject constructor(
             }
             if (fresh.isEmpty()) return@onMain
 
-            player.addMediaItems(fresh.map(PlayableTrack::toMediaItem))
+            player.addMediaItems(fresh.map { newQueueItem(it) })
             refresh(player)
             val currentIndex = player.currentMediaItemIndex
             enrichUpcomingQueue(currentIndex)
@@ -5042,7 +5050,7 @@ class MusicPlayer @Inject constructor(
             return@onMain
         }
         val safeIndex = index.coerceIn(0, player.mediaItemCount)
-        player.addMediaItem(safeIndex, enriched.toMediaItem())
+        player.addMediaItem(safeIndex, newQueueItem(enriched))
         refresh(player)
         persistPlaybackSession()
     }
@@ -9406,7 +9414,10 @@ class MusicPlayer @Inject constructor(
             return OverlapSwap.Unavailable
         }
         val liveMediaId = live.currentMediaItem?.mediaId ?: return OverlapSwap.Unavailable
-        val candidateItem = track.toMediaItem(candidate)
+        val candidateItem = track.toMediaItem(candidate).let { item ->
+            val id = if (track.startInVideoMode) live.currentMediaItem?.manualQueueId() else null
+            if (id != null) item.withManualQueueId(id) else item
+        }
         val queue = (0 until live.mediaItemCount).map { i ->
             if (i == index) candidateItem else live.getMediaItemAt(i)
         }
@@ -10208,7 +10219,7 @@ class MusicPlayer @Inject constructor(
     ) {
         val restoredIndex = restoredSession.currentIndex.coerceIn(restoredSession.queue.indices)
         restoredPlayer.setMediaItems(
-            restoredSession.queue.map(PlayableTrack::toMediaItem),
+            restoredSession.queue.map { newQueueItem(it) },
             restoredIndex,
             restoredSession.positionMs.coerceAtLeast(0),
         )
@@ -10240,7 +10251,7 @@ class MusicPlayer @Inject constructor(
                     val newIdx = saved.indexOf(restoredIndex).coerceAtLeast(0)
                     originalUnshuffledQueue = restoredSession.queue
                     restoredPlayer.setMediaItems(
-                        flattened.map(PlayableTrack::toMediaItem),
+                        flattened.map { newQueueItem(it) },
                         newIdx,
                         restoredSession.positionMs.coerceAtLeast(0),
                     )
@@ -10348,6 +10359,7 @@ class MusicPlayer @Inject constructor(
             current = current,
             queue = queue,
             currentIndex = player.currentMediaItemIndex.takeIf { player.mediaItemCount > 0 } ?: -1,
+            currentQueueEntryId = player.currentMediaItem?.manualQueueId(),
             sourceLabel = previous.sourceLabel,
             isEndlessQueue = discoverQueueActive || radioQueueActive,
             isPlaying = isPlayingState,
