@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -122,7 +122,7 @@ internal fun NavigationGlyphs(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Icon(item.icon, contentDescription = null, tint = tint, modifier = iconModifier)
+                        Icon(item.icon, tabSelected = selectedIndex == index, contentDescription = null, tint = tint, modifier = iconModifier)
                         if (captionIndex == index) {
                             Text(
                                 text = item.label,
@@ -140,7 +140,7 @@ internal fun NavigationGlyphs(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(item.icon, contentDescription = null, tint = tint, modifier = iconModifier)
+                        Icon(item.icon, tabSelected = selectedIndex == index, contentDescription = null, tint = tint, modifier = iconModifier)
                         Spacer(Modifier.height(2.dp))
                         Text(
                             text = item.label,

@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -534,6 +534,7 @@ internal fun LiquidBottomTabsBar(
                     val collapse = LocalLiquidTabCollapse.current
                     Icon(
                         imageVector = tab.icon(selected),
+                        tabSelected = selected,
                         contentDescription = null,
                         tint = tint,
                         modifier = Modifier

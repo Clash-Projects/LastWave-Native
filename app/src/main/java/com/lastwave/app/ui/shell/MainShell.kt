@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.pressScale
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
 import android.os.Build
@@ -71,16 +73,16 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -114,7 +116,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -788,7 +790,7 @@ fun MainShell(
                                 modifier = Modifier
                                     .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0x2E67E8F9)),
+                                    .background(if (LocalIosTheme.current) Color.Transparent else Color(0x2E67E8F9)),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 androidx.compose.foundation.Image(
@@ -822,32 +824,35 @@ fun MainShell(
                     }
                 }
 
+                val ios = LocalIosTheme.current
                 // 1. Settings
+                val settingsPress = remember { MutableInteractionSource() }
                 Surface(
+                    interactionSource = settingsPress,
                     onClick = {
                         showAccountMenu = false
                         onOpenSettings()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.TOP),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
+                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth().pressScale(settingsPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(if (ios) 24.dp else 40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant),
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Settings,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp),
+                                tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                             )
                         }
                         Spacer(Modifier.width(14.dp))
@@ -859,31 +864,33 @@ fun MainShell(
                 }
 
                 // 2. Jam
+                val jamPress = remember { MutableInteractionSource() }
                 Surface(
+                    interactionSource = jamPress,
                     onClick = {
                         showAccountMenu = false
                         showJamSheet = true
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
+                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth().pressScale(jamPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(if (ios) 24.dp else 40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primaryContainer),
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.primaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Group,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp),
+                                tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                             )
                         }
                         Spacer(Modifier.width(14.dp))
@@ -895,31 +902,33 @@ fun MainShell(
                 }
 
                 // 3. Listening stats
+                val statsPress = remember { MutableInteractionSource() }
                 Surface(
+                    interactionSource = statsPress,
                     onClick = {
                         showAccountMenu = false
                         onOpenListeningStats()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
+                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth().pressScale(statsPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(if (ios) 24.dp else 40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.tertiaryContainer),
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.tertiaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 Icons.Rounded.Leaderboard,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.size(20.dp),
+                                tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onTertiaryContainer,
+                                modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                             )
                         }
                         Spacer(Modifier.width(14.dp))
@@ -936,25 +945,27 @@ fun MainShell(
                     if (!castAvailable) castAvailable = musicPlayer.initializeCastAsync()
                 }
                 var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
+                val castPress = remember { MutableInteractionSource() }
                 Surface(
+                    interactionSource = castPress,
                     onClick = {
                         showAccountMenu = false
                         if (castAvailable) routeButton?.performClick()
                         else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    modifier = Modifier.fillMaxWidth(),
+                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    modifier = Modifier.fillMaxWidth().pressScale(castPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(40.dp)
+                                .size(if (ios) 24.dp else 40.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                .background(if (ios) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer),
                             contentAlignment = Alignment.Center,
                         ) {
                             if (castAvailable) {
@@ -972,8 +983,8 @@ fun MainShell(
                                 Icon(
                                     Icons.Rounded.Cast,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.size(20.dp),
+                                    tint = if (ios) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(if (ios) 24.dp else 20.dp),
                                 )
                             }
                         }

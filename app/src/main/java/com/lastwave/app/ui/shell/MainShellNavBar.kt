@@ -40,7 +40,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -322,6 +322,7 @@ internal fun FloatingNavBar(
                             ) {
                                 Icon(
                                     imageVector = tab.icon(),
+                                    tabSelected = selected,
                                     contentDescription = null,
                                     tint = iconTint,
                                     modifier = Modifier
@@ -584,6 +585,7 @@ private fun FloatingNavItem(
             val iconTint = contentColor
             Icon(
                 imageVector = icon,
+                tabSelected = selected,
                 contentDescription = label,
                 tint = iconTint,
                 modifier = Modifier

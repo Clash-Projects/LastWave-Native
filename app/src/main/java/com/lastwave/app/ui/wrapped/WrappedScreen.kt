@@ -113,9 +113,9 @@ import com.lastwave.app.ui.common.ExpressiveMotion
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import com.lastwave.app.ui.wrapped.components.WrappedFooterNav
 import com.lastwave.app.ui.wrapped.components.WrappedHeader
 import com.lastwave.app.ui.wrapped.data.ArchetypeId

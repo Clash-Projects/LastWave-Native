@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.rememberAmbientFloat

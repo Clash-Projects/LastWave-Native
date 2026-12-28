@@ -18,9 +18,9 @@ import com.lastwave.app.ui.wrapped.data.*
 import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 
 @Composable
 fun OpeningSlide(

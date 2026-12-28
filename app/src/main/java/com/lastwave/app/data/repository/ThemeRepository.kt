@@ -74,6 +74,7 @@ data class ThemeUiState(
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val iosTheme: Boolean = false,
 )
 
 @Singleton
@@ -309,6 +310,7 @@ class ThemeRepository @Inject constructor(
             useCustomFont = misc.useCustomFont,
             appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
+            iosTheme = prefs.iosTheme,
             liquidGlass = isGlass,
             md3NavBar = prefs.md3NavBar,
             liquidTabsNavBar = prefs.liquidTabsNavBar,
@@ -387,6 +389,8 @@ class ThemeRepository @Inject constructor(
     }
 
     suspend fun setAmoled(enabled: Boolean) = themePreferences.setAmoled(enabled)
+
+    suspend fun setIosTheme(enabled: Boolean) = themePreferences.setIosTheme(enabled)
 
     suspend fun setLiquidGlass(enabled: Boolean) = themePreferences.setLiquidGlass(enabled)
 

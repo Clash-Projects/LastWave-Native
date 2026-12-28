@@ -34,7 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -282,15 +282,15 @@ private fun GenreDetailSheet(
             }
 
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                androidx.compose.material3.Button(onClick = onStartMix, modifier = Modifier.weight(1f)) {
+                com.lastwave.app.ui.theme.ThemedButton(onClick = onStartMix, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.fr_start_mix))
                 }
                 if (state.isDiscoverMode) {
-                    androidx.compose.material3.OutlinedButton(onClick = onShowYourTracks, modifier = Modifier.weight(1f)) {
+                    com.lastwave.app.ui.theme.ThemedOutlinedButton(onClick = onShowYourTracks, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.local_tab_songs))
                     }
                 } else {
-                    androidx.compose.material3.OutlinedButton(onClick = onDiscoverMore, modifier = Modifier.weight(1f)) {
+                    com.lastwave.app.ui.theme.ThemedOutlinedButton(onClick = onDiscoverMore, modifier = Modifier.weight(1f)) {
                         Text(stringResource(R.string.ge_discover))
                     }
                 }
