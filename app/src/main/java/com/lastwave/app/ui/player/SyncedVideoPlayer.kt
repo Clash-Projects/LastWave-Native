@@ -199,7 +199,8 @@ fun SyncedCoverVideoPlayer(
     val textContext = LocalContext.current
 
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val videoState by viewModel.uiState.collectAsStateWithLifecycle()
+    val uiState = viewModel.stateFor(track, videoState)
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     val progressState by musicPlayer.progressState.collectAsStateWithLifecycle()
 
@@ -211,8 +212,8 @@ fun SyncedCoverVideoPlayer(
     val coroutineScope = rememberCoroutineScope()
     var lastHardSeekTime by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(track.videoId, track.title, track.durationMs) {
-        viewModel.loadVideo(track.title, track.artist, track.videoId, track.durationMs)
+    LaunchedEffect(track.videoEntry()) {
+        viewModel.loadVideo(track)
     }
 
     // Auto-hide controls after inactivity
@@ -309,14 +310,16 @@ fun SyncedCoverVideoPlayer(
 
     val syncActive = playerState.isPlaying && rememberIsForeground()
 
-    // Load stream into video player when ready or when switching quality
-    LaunchedEffect(uiState, introOffsetMs) {
+    // Consecutive copies can share a URL even after the renderer has reached STATE_ENDED.
+    LaunchedEffect(uiState, introOffsetMs, playerState.currentQueueEntryId ?: playerState.currentIndex) {
         val state = uiState
         if (state is SyncedVideoUiState.Ready) {
             val stream = state.activeStream
             val currentMediaUri = videoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
             // Idle means the last attempt failed, so the same URI still needs loading.
             if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) {
+                val target = (musicPlayer.currentPositionMs() + introOffsetMs).coerceAtLeast(0L)
+                if (abs(videoPlayer.currentPosition - target) > 100L) videoPlayer.seekTo(target)
                 videoPlayer.playWhenReady = syncActive
                 return@LaunchedEffect
             }
@@ -454,7 +457,7 @@ fun SyncedCoverVideoPlayer(
                     )
                     Spacer(Modifier.height(8.dp))
                     FilledTonalButton(
-                        onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
+                        onClick = { viewModel.retry(track) },
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
                         Text(textContext.getString(R.string.video_retry), style = MaterialTheme.typography.labelSmall)
@@ -636,8 +639,8 @@ fun SyncedCoverVideoPlayer(
                 }
 
                 Spacer(Modifier.width(6.dp))
-                Surface(
-                    onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
+                if (!track.startInVideoMode) Surface(
+                    onClick = { viewModel.openVideoPicker(track) },
                     shape = SkinCornerShape(50),
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.18f)),
@@ -797,5 +800,5 @@ fun SyncedCoverVideoPlayer(
             onDismiss = { showQualityDialog = false },
         )
     }
-    VideoCandidatePickerDialog(viewModel, track)
+    if (!track.startInVideoMode) VideoCandidatePickerDialog(viewModel, track)
 }

@@ -698,6 +698,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int, heldPositionMs: Lon
             it.copy(
                 current = track,
                 currentIndex = index,
+                currentQueueEntryId = player.getMediaItemAt(index).manualQueueId(),
                 positionMs = heldPositionMs ?: 0L,
                 bufferedPositionMs = 0L,
                 durationMs = track.durationMs ?: findKnownDuration(track) ?: 0L,

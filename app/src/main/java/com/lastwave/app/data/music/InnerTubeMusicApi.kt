@@ -47,6 +47,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -1925,26 +1926,54 @@ class InnerTubeMusicApi @Inject constructor(
     suspend fun searchPodcasts(query: String, limit: Int = 30): List<PodcastEpisode> =
         searchPodcastEpisodes(query, limit)
 
+    // Metrolist / InnerTubeX sends both URL parameters and omits the initial query and filter on later pages.
+    private suspend fun requestVideoSearch(config: WebConfig, query: String, continuation: String? = null): JsonObject {
+        val url = "$MUSIC_API/search?key=${config.apiKey}&prettyPrint=false"
+        return post(
+            url = if (continuation == null) url else url.toHttpUrl().newBuilder()
+                .addQueryParameter("continuation", continuation)
+                .addQueryParameter("ctoken", continuation)
+                .build().toString(),
+            body = buildJsonObject {
+                put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                if (continuation == null) {
+                    put("query", query.trim())
+                    put("params", VIDEO_SEARCH_FILTER)
+                }
+            },
+            clientName = "WEB_REMIX",
+            clientVersion = config.clientVersion,
+            userAgent = WEB_USER_AGENT,
+            callTimeoutMs = SEARCH_REQUEST_TIMEOUT_MS,
+        )
+    }
+
+    internal suspend fun searchVideoPage(
+        query: String,
+        continuation: String?,
+    ): Pair<List<YouTubeMusicTrack>, String?> = withContext(Dispatchers.IO) {
+        // Keep creator uploads in YTM order, separate from official-video matching.
+        parseVideoSearchPage(requestVideoSearch(getWebConfig(), query, continuation))
+    }
+
+    internal fun parseVideoSearchPage(root: JsonObject): Pair<List<YouTubeMusicTrack>, String?> {
+        if (root.obj("error") != null) throw IOException("Video search failed")
+        val shelves = collectObjects(
+            root,
+            listOf("musicShelfRenderer", "musicShelfContinuation", "musicCarouselShelfRenderer",
+                "appendContinuationItemsAction", "reloadContinuationItemsCommand"),
+        ).ifEmpty { listOf(root) }
+        val tracks = shelves.flatMap(::parseHomeFeedSongs).distinctBy { it.videoId }
+        return tracks to shelves.asReversed().firstNotNullOfOrNull(::genericContinuationToken)
+    }
+
     suspend fun searchVideos(
         query: String,
         limit: Int = 10,
     ): List<YouTubeMusicTrack> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         val config = getWebConfig()
-        val root = runCatching {
-            post(
-                url = "$MUSIC_API/search?key=${config.apiKey}&prettyPrint=false",
-                body = buildJsonObject {
-                    put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
-                    put("query", query.trim())
-                    put("params", VIDEO_SEARCH_FILTER)
-                },
-                clientName = "WEB_REMIX",
-                clientVersion = config.clientVersion,
-                userAgent = WEB_USER_AGENT,
-                callTimeoutMs = SEARCH_REQUEST_TIMEOUT_MS,
-            )
-        }.getOrNull()
+        val root = runCatching { requestVideoSearch(config, query) }.getOrNull()
         val items = root?.let { parseSongRenderers(it) }.orEmpty()
         // Music search can be dominated by lyric/audio uploads and reposts. Also
         // query regular YouTube so an official channel video can still surface.

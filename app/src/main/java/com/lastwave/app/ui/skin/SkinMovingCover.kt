@@ -197,7 +197,7 @@ private fun SkinMusicVideo(
         delay(VIDEO_PRELOAD_DELAY_MS)
         val metered = context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered != false
         if (metered && !overCellular) return@LaunchedEffect
-        viewModel.loadVideo(track.title, track.artist, track.videoId, track.durationMs)
+        viewModel.loadVideo(track)
         asked = song
     }
     val ready = (state as? SyncedVideoUiState.Ready)?.takeIf { asked == song } ?: return

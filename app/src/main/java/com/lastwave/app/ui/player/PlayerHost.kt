@@ -225,9 +225,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -288,8 +287,6 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -442,6 +439,25 @@ fun PlayerHost(
         { track: PlayableTrack ->
             viewModel.prepareCustomPlaylists()
             playlistTrack = track
+        }
+    }
+    val syncedVideoVm: SyncedVideoViewModel = hiltViewModel()
+    LaunchedEffect(viewModel, syncedVideoVm) {
+        viewModel.fullPlayerState
+            .distinctUntilChangedBy { Triple(it.currentIndex, it.current, it.currentQueueEntryId) }
+            .collect { syncedVideoVm.onTrackChanged(it) }
+    }
+    LaunchedEffect(viewModel, syncedVideoVm, expandPlayer) {
+        viewModel.player.explicitPlays.collect { requested ->
+            val snapshot = viewModel.player.state.value
+            val current = snapshot.current ?: return@collect
+            if (current.videoEntry() != requested.videoEntry()) return@collect
+            syncedVideoVm.onTrackChanged(snapshot, explicitPlay = true)
+            if (current.startInVideoMode) {
+                currentTab = FullPlayerTab.NOW_PLAYING
+                playerLyrics = false
+                expandPlayer()
+            }
         }
     }
     val trackKey = state.current?.let { it.videoId ?: "${it.artist}|${it.title}" }
@@ -956,7 +972,10 @@ private fun ExpandedPlayerPages(
     val skin = com.lastwave.app.ui.skin.LocalSkin.current
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val skinPlayer = remember(skin, landscape) { skin?.player?.turned(landscape) }
-    if (skin != null && skinPlayer != null && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
+    // Custom player pages can omit the video surface altogether.
+    if (skin != null && skinPlayer != null && currentTrack?.startInVideoMode != true &&
+        currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics
+    ) {
         com.lastwave.app.ui.skin.SkinPlayerScreen(
             skin = skin,
             spec = skinPlayer,
@@ -1044,6 +1063,7 @@ private fun ExpandedPlayerPages(
         nowPlayingMediaGlassEnabled = settings.nowPlayingMediaGlassEnabled,
         nowPlayingDesign = settings.nowPlayingDesign,
         musicVideoFullBleed = settings.musicVideoFullBleed,
+        showSongVideoSwitch = settings.showSongVideoSwitch,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,
         nowPlayingMonetColorHex = settings.nowPlayingMonetColorHex,
         rotatingBackgroundEnabled = settings.rotatingBackgroundEnabled,

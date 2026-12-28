@@ -1013,6 +1013,20 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "now_playing.song_video_switch",
+                    title = "Song / Video switch",
+                    subtitle = "Show the switch at the top of Now Playing",
+                    keywords = listOf("song video", "music video", "audio", "hide switch"),
+                    icon = Icons.Rounded.Visibility,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.music_video_full_bleed",
                     title = "Full Screen Music Video",
                     subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",
