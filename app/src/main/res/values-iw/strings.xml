@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">זכוכית נוזלית</string>
     <string name="settings_liquid_glass_sub">חומרים שקופים למחצה בסגנון iOS ברחבי האפליקציה</string>
     <string name="settings_md3_nav_bar">סרגל ניווט Material 3</string>
-    <string name="settings_md3_nav_bar_sub">הפעלת ניווט צף מודרני במקום לשוניות תחתונות קלאסיות</string>
     <string name="settings_hide_nav_tabs">הסתרת לשוניות הניווט</string>
     <string name="settings_hide_nav_tabs_sub">הסתרה מלאה של לשוניות הניווט ומעבר בין מסכים באמצעות מחוות החלקה בלבד</string>
     <string name="settings_ui_haptics">משוב רטט</string>
