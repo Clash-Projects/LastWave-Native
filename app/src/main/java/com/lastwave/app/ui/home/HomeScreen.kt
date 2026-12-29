@@ -301,6 +301,7 @@ fun HomeScreen(
                 // doc comment on `rows` for why this used to jank on every
                 // Last.fm poll tick when it ran inline here instead.
                 val rows by viewModel.rows.collectAsStateWithLifecycle()
+                val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
                 // Scrobbles are history, not a playlist: a tap starts YTM's radio for that song.
                 // Queueing the rows replayed everything heard over the last days.
                 val playRow: (Int) -> Unit = { rowIndex ->
@@ -340,7 +341,6 @@ fun HomeScreen(
                         if (n == 0) base else "${base}#$n"
                     }
                 }
-                val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
                 // Long-press (deep press) on a track row opens the mini tray;
                 // the 3-dot button keeps opening the full menu sheet.
                 var miniTrayRowIndex by remember { mutableStateOf<Int?>(null) }
