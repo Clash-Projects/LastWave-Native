@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,8 +13,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -44,7 +45,7 @@ fun LyricsStyleDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = SkinCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
             modifier = Modifier
@@ -83,7 +84,7 @@ fun LyricsStyleDialog(
                     val selected = style == currentStyle
                     Surface(
                         onClick = { onSelectStyle(style) },
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
                         else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
                         modifier = Modifier

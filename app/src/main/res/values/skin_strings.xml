@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="marketplace_title">Marketplace</string>
+    <string name="marketplace_sub">Themes and sound modules for LastWave</string>
+    <string name="skin_title">Themes</string>
+    <string name="skin_default">LastWave</string>
+    <string name="skin_default_sub">The built-in look</string>
+    <string name="skin_import">Import theme</string>
+    <string name="skin_empty">No themes yet. Get one from the online list below, or tap + to import one.</string>
+    <string name="skin_installed">%1$s is on</string>
+    <string name="skin_import_failed">This file is not a LastWave theme</string>
+    <string name="skin_import_failed_reason">Could not import theme: %1$s</string>
+    <string name="skin_turned_off_after_crashes">The last theme was turned off because the app kept closing with it on</string>
+    <string name="skin_delete">Delete</string>
+    <string name="skin_delete_title">Delete %1$s?</string>
+    <string name="skin_cd_collapse">Close player</string>
+    <string name="skin_cd_lyrics">Lyrics</string>
+    <string name="skin_cd_queue">Queue</string>
+    <string name="skin_cd_play">Play</string>
+    <string name="skin_cd_pause">Pause</string>
+    <string name="skin_cd_like">Like</string>
+    <string name="skin_tree_played">played/ (%1$d)</string>
+    <string name="skin_tree_playing">now playing/</string>
+    <string name="skin_tree_next">up next/ (%1$d)</string>
+    <string name="skin_term_loading">loading lyrics…</string>
+    <string name="skin_term_none">no lyrics for this song</string>
+    <string name="skin_term_instrumental">instrumental, no words</string>
+    <string name="skin_ed_hue">Hue</string>
+    <string name="skin_ed_saturation">Saturation</string>
+    <string name="skin_ed_brightness">Brightness</string>
+    <string name="skin_ed_hex">Hex colour</string>
+    <string name="skin_ed_choose">Choose</string>
+    <string name="skin_ed_default">Default</string>
+</resources>

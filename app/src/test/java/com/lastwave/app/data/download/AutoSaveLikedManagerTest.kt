@@ -331,14 +331,16 @@ class AutoSaveLikedManagerTest {
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
 
+        // The check runs on a real IO thread, and the next song cancels one that has not started.
+        verify(timeout = 2_000, atLeast = 1) {
+            trackDownloadManager.isDownloading(downloadingTrack.title, downloadingTrack.artist)
+        }
+
         playerState.value = playingState(downloadedTrack, currentIndex = 1, qualityTier = LosslessMusicApi.QUALITY_CD_LOSSLESS)
         advanceTimeBy(SETTLE_DELAY_MS)
         runCurrent()
         awaitPendingSettled(backgroundScope)
 
-        verify(timeout = 2_000, atLeast = 1) {
-            trackDownloadManager.isDownloading(downloadingTrack.title, downloadingTrack.artist)
-        }
         io.mockk.coVerify(timeout = 2_000, atLeast = 1) {
             trackDownloadManager.isTrackDownloaded(downloadedTrack.title, downloadedTrack.artist)
         }

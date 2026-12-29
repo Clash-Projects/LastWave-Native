@@ -66,12 +66,23 @@ internal fun KaraokeVocal(
                 )
             }
             val color = textColorOverride ?: playerForeground.copy(alpha = emphasis)
+            val dimColor = remember(color) { color.copy(alpha = color.alpha * 0.45f) }
+            val wipeColors = remember(color, dimColor) { listOf(color, dimColor) }
+            val drawCache = remember(wipeColors) {
+                object {
+                    var lastEdge = Float.NaN
+                    var lastHeight = Float.NaN
+                    var lastBrush: Brush? = null
+                    var lastBloomStep = -1
+                    var lastShadow: Shadow = Shadow.None
+                }
+            }
             val endMs = completionMs ?: vocal.endMs ?: (vocal.startMs + 4_000L)
             var lineLayout by remember(vocal, drawStyle) { mutableStateOf<TextLayoutResult?>(null) }
             Text(
                 text = vocal.text,
                 style = drawStyle,
-                color = color.copy(alpha = color.alpha * 0.45f),
+                color = dimColor,
                 textAlign = textAlign,
                 onTextLayout = { if (lineLayout != it) lineLayout = it },
                 modifier = modifier.fillMaxWidth().graphicsLayer {
@@ -88,21 +99,39 @@ internal fun KaraokeVocal(
                             ((position - vocal.startMs).toDouble() / duration).toFloat().coerceIn(0f, 1f)
                         val height = measured.size.height.toFloat()
                         val edge = (progress * 1.2f - 0.2f) * height
+                        val brush = drawCache.lastBrush.takeIf {
+                            it != null && drawCache.lastEdge == edge && drawCache.lastHeight == height
+                        } ?: Brush.verticalGradient(
+                            colors = wipeColors,
+                            startY = edge,
+                            endY = edge + (height * 0.2f).coerceAtLeast(1f),
+                        ).also {
+                            drawCache.lastEdge = edge
+                            drawCache.lastHeight = height
+                            drawCache.lastBrush = it
+                        }
                         val bloom = if (glow) lineSyncedGlow(progress) else 0f
+                        val bloomStep = (bloom * 50f).toInt()
+                        val shadow = if (bloom <= 0.01f) {
+                            Shadow.None
+                        } else if (bloomStep == drawCache.lastBloomStep) {
+                            drawCache.lastShadow
+                        } else {
+                            Shadow(
+                                color = color.copy(alpha = color.alpha * 0.35f * bloom),
+                                offset = Offset.Zero,
+                                blurRadius = (4f + 2f * bloom).dp.toPx(),
+                            ).also {
+                                drawCache.lastBloomStep = bloomStep
+                                drawCache.lastShadow = it
+                            }
+                        }
                         // Repaint the same shaped layout: a second bright layer would hide the descending fill.
                         drawText(
                             textLayoutResult = measured,
                             alpha = 1f,
-                            brush = Brush.verticalGradient(
-                                colors = listOf(color, color.copy(alpha = color.alpha * 0.45f)),
-                                startY = edge,
-                                endY = edge + (height * 0.2f).coerceAtLeast(1f),
-                            ),
-                            shadow = if (bloom > 0.01f) Shadow(
-                                color = color.copy(alpha = color.alpha * 0.35f * bloom),
-                                offset = Offset.Zero,
-                                blurRadius = (4f + 2f * bloom).dp.toPx(),
-                            ) else Shadow.None,
+                            brush = brush,
+                            shadow = shadow,
                         )
                     }
                 },
@@ -233,8 +262,11 @@ private fun LyricLetterGlow(
         color = if (supportsBlur) color.copy(alpha = alpha) else Color.Transparent,
         textAlign = textAlign,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
-            .graphicsLayer { renderEffect = if (activation() > 0f) blurEffect else null }
-            .then(if (persistentGlow) Modifier.graphicsLayer { this.alpha = activation() } else Modifier)
+            .graphicsLayer {
+                val strength = activation()
+                renderEffect = if (strength > 0f) blurEffect else null
+                if (persistentGlow) this.alpha = strength
+            }
             .drawWithContent {
                 val strength = activation()
                 if (strength > 0f) {

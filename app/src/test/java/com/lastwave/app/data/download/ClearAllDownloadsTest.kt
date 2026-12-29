@@ -105,6 +105,7 @@ class ClearAllDownloadsTest {
             context = context,
             innerTube = mockk(relaxed = true),
             artworkRepository = mockk(relaxed = true),
+            iTunesSearchClient = mockk(relaxed = true),
             lyricsRepository = mockk(relaxed = true),
             audioTagWriter = mockk(relaxed = true),
             okHttpClient = OkHttpClient(),

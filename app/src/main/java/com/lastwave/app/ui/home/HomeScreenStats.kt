@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,8 +54,8 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -375,7 +376,9 @@ private fun rememberAnimatedCount(target: Long): Long {
             ),
         )
     }
-    return animated.value.toLong()
+    // The very-low-stiffness spring runs for seconds; recompose only when the shown integer changes.
+    val count by remember { derivedStateOf { animated.value.toLong() } }
+    return count
 }
 
 @Composable
@@ -429,7 +432,7 @@ internal fun StatsCompactRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
-                shape = RoundedCornerShape(24.dp),
+                shape = SkinCornerShape(24.dp),
                 color = MaterialTheme.colorScheme.primaryContainer,
                 modifier = Modifier.fillMaxHeight(),
             ) {

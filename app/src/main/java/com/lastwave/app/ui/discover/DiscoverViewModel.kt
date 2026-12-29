@@ -146,8 +146,7 @@ class DiscoverViewModel @Inject constructor(
                     return@launch
                 }
                 val title = PlaylistNamer.generateUniqueName(playlistRepository.titles())
-                val subtitle = PlaylistNamer.subtitleFor("discover")
-                playlistRepository.save(title, subtitle, "discover", tracks, discoverSignature = signature)
+                playlistRepository.save(title, "Discover Feed", "discover", tracks, discoverSignature = signature)
                 _uiState.update { it.copy(saveResultMessage = "Saved as \"$title\"") }
             } catch (cancellation: CancellationException) {
                 throw cancellation

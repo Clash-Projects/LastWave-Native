@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -26,17 +27,17 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -113,7 +114,7 @@ internal fun EqualizerCurveGraph(
         modifier = modifier
             .fillMaxWidth()
             .height(130.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(SkinCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
@@ -291,7 +292,7 @@ internal fun EqualizerSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = SkinCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
@@ -348,7 +349,7 @@ internal fun EqualizerSheet(
                     }
                 }
             }
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = SkinCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ConnectedButtonGroup(
                         items = listOf("Bass", "Mids", "Treble").map { ConnectedButtonItem(it) },
@@ -406,7 +407,7 @@ internal fun EqualizerSheet(
             })
     }
     deleteConfirmFor?.let { name ->
-        androidx.compose.material3.AlertDialog(
+        com.lastwave.app.ui.skin.SkinAlertDialog(
             onDismissRequest = { deleteConfirmFor = null },
             title = { Text("Delete “$name”?") },
             text = { Text("The current sound stays active as Custom.") },
@@ -428,7 +429,7 @@ private fun EqPresetNameDialog(
         mutableStateOf(renaming ?: com.lastwave.app.data.local.nextEqPresetName(eq))
     }
     val problem = com.lastwave.app.data.local.eqPresetNameProblem(name, eq, renaming)
-    androidx.compose.material3.AlertDialog(
+    com.lastwave.app.ui.skin.SkinAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (renaming == null) "Save preset" else "Rename preset") },
         text = {
@@ -442,13 +443,13 @@ private fun EqPresetNameDialog(
             )
         },
         confirmButton = {
-            androidx.compose.material3.TextButton(
+            com.lastwave.app.ui.theme.ThemedTextButton(
                 enabled = problem == null,
                 onClick = { onConfirm(com.lastwave.app.data.local.cleanEqPresetName(name)) },
             ) { Text(if (renaming == null) "Save" else "Rename") }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            com.lastwave.app.ui.theme.ThemedTextButton(onClick = onDismiss) { Text("Cancel") }
         },
     )
 }
@@ -484,7 +485,7 @@ internal fun EqNativeSlider(
     ) {
         // Numeric Gain on top in a small pill container
         Surface(
-            shape = RoundedCornerShape(8.dp),
+            shape = SkinCornerShape(8.dp),
             color = when {
                 !enabled -> MaterialTheme.colorScheme.surfaceContainer
                 gainDb > 0f -> MaterialTheme.colorScheme.primaryContainer
@@ -531,7 +532,7 @@ internal fun EqNativeSlider(
                         }
                     }
                 }
-                .clip(RoundedCornerShape(22.dp))
+                .clip(SkinCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
@@ -592,7 +593,7 @@ internal fun EqNativeSlider(
                         .graphicsLayer {
                             translationY = size.height * topFraction
                         }
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(SkinCornerShape(6.dp))
                         .background(
                             if (gainDb > 0f) {
                                 Brush.verticalGradient(
@@ -622,8 +623,8 @@ internal fun EqNativeSlider(
                         val maxTravel = (trackHeight - thumbHeight).toPx()
                         translationY = maxTravel * (1f - normalized)
                     }
-                    .shadow(if (isDragging) 8.dp else 3.dp, RoundedCornerShape(12.dp))
-                    .clip(RoundedCornerShape(12.dp))
+                    .shadow(if (isDragging) 8.dp else 3.dp, SkinCornerShape(12.dp))
+                    .clip(SkinCornerShape(12.dp))
                     .background(
                         if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
@@ -637,7 +638,7 @@ internal fun EqNativeSlider(
                     Box(
                         modifier = Modifier
                             .size(width = 14.dp, height = 2.dp)
-                            .clip(RoundedCornerShape(1.dp))
+                            .clip(SkinCornerShape(1.dp))
                             .background(
                                 if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             ),
@@ -645,7 +646,7 @@ internal fun EqNativeSlider(
                     Box(
                         modifier = Modifier
                             .size(width = 14.dp, height = 2.dp)
-                            .clip(RoundedCornerShape(1.dp))
+                            .clip(SkinCornerShape(1.dp))
                             .background(
                                 if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             ),

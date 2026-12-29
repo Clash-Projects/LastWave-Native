@@ -6,11 +6,16 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.data.local.SessionPreferences
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.insertNewListens
+import com.lastwave.app.data.local.db.scrobbleListen
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
 import java.io.Reader
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -18,6 +23,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -126,6 +132,16 @@ internal fun importListen(columns: Map<String, String>, nowSec: Long): String? {
     return listen.takeIf { it.toByteArray(Charsets.UTF_8).size <= LB_MAX_LISTEN_BYTES }
 }
 
+/** One export row as a play saved on this phone, or null when it lacks a date, artist or track. */
+internal fun phoneListen(columns: Map<String, String>, account: String): ListeningHistoryEntity? {
+    fun value(name: String) = columns[name].orEmpty().trim()
+    val listenedAt = value("uts").toLongOrNull()?.takeIf { it > 0L } ?: return null
+    val artist = value("artist").ifEmpty { return null }
+    val track = value("track").ifEmpty { return null }
+    // Same source and account as the recent-plays copy, so the two never double-count a play.
+    return scrobbleListen("lastfm", account.lowercase(Locale.ROOT), track, artist, value("album"), listenedAt * 1000L)
+}
+
 internal fun importPayload(listens: List<String>): String =
     listens.joinToString(",", "{\"listen_type\":\"import\",\"payload\":[", "]}")
 
@@ -147,7 +163,7 @@ internal fun transferAuthorizationError(response: ApiResponse): String {
 private class TransferStopped(message: String) : Exception(message)
 
 /**
- * Last.fm → ListenBrainz transfer. lastfm.ghan.nl and mainstream.ghan.nl build their CSV in
+ * Copies a Last.fm history to ListenBrainz or to this phone. lastfm.ghan.nl and mainstream.ghan.nl build their CSV in
  * the browser from Last.fm's user.getRecentTracks; only mainstream.ghan.nl serves it through
  * its own keyless relay, so pages come from there and Last.fm API keys stay out of the app
  * (Last.fm no longer hands them to free accounts). Re-running is safe because
@@ -161,6 +177,7 @@ class LastFmTransfer @Inject constructor(
     private val listenBrainz: ListenBrainzClient,
     private val extraStats: ExtraStatsRepository,
     private val accounts: ExtraScrobblerPreferences,
+    private val history: ListeningHistoryDao,
     private val applicationScope: CoroutineScope,
 ) {
     private val http = http.newBuilder().callTimeout(60, TimeUnit.SECONDS).build()
@@ -171,22 +188,32 @@ class LastFmTransfer @Inject constructor(
     private var job: Job? = null
 
     @Synchronized
-    fun start(username: String) {
+    fun start(username: String, toPhone: Boolean = false) {
         val user = username.trim()
         if (job?.isActive == true || user.isEmpty()) return
-        _state.value = LastFmTransferState(running = true, message = "Checking your ListenBrainz account")
+        _state.value = LastFmTransferState(running = true, message = if (toPhone) "Starting" else "Checking your ListenBrainz account")
         job = applicationScope.launch(Dispatchers.IO) {
             var progress = LastFmTransferState(running = true)
             try {
-                val account = accounts.current(ExtraService.LISTENBRAINZ)
-                if (!account.connected) throw TransferStopped("Connect ListenBrainz first.")
-                validateToken(account)
-                validateImportPermission(account)
+                val account = if (toPhone) null else accounts.current(ExtraService.LISTENBRAINZ).also {
+                    if (!it.connected) throw TransferStopped("Connect ListenBrainz first.")
+                    validateToken(it)
+                    validateImportPermission(it)
+                }
                 val total = download(user) { page, pages ->
                     _state.value = progress.copy(message = "Downloading Last.fm scrobbles: page $page of $pages")
                 }
                 if (total == 0) throw TransferStopped("No scrobbles found for $user on Last.fm.")
                 progress = progress.copy(total = total)
+                if (account == null) {
+                    saveToPhone(user) { saved, other ->
+                        progress = progress.copy(imported = saved, skipped = other)
+                        _state.value = progress.copy(message = "Saving on this phone: ${saved + other} / $total")
+                    }
+                    _state.value = progress.copy(running = false, message = "Saved on this phone: ${progress.imported} new plays" +
+                        if (progress.skipped > 0) " · ${progress.skipped} already saved or missing artist, track or date" else "")
+                    return@launch
+                }
                 _state.value = progress.copy(message = "Importing into ListenBrainz")
                 submitAll(account) { imported, skipped ->
                     progress = progress.copy(imported = imported, skipped = skipped)
@@ -197,13 +224,13 @@ class LastFmTransfer @Inject constructor(
             } catch (stopped: TransferStopped) {
                 _state.value = progress.copy(running = false, message = stopped.message)
             } catch (cancelled: CancellationException) {
-                _state.value = progress.copy(running = false, message = "Transfer cancelled. Running it again is safe; ListenBrainz skips listens it already has.")
+                _state.value = progress.copy(running = false, message = "Transfer cancelled. Running it again is safe; plays already copied are skipped.")
                 throw cancelled
             } catch (_: Exception) {
                 _state.value = progress.copy(running = false,
                     message = "Transfer stopped: couldn't reach Last.fm or ListenBrainz. Check your connection and try again; listens already imported are not duplicated.")
             } finally {
-                if (progress.imported > 0) {
+                if (!toPhone && progress.imported > 0) {
                     ExtraScrobbleStamp.version.incrementAndGet()
                     extraStats.invalidate(ExtraService.LISTENBRAINZ)
                 }
@@ -214,6 +241,9 @@ class LastFmTransfer @Inject constructor(
     }
 
     fun cancel() { job?.cancel() }
+
+    /** Stops a running transfer and waits, so nothing it saves can land after history is cleared. */
+    suspend fun cancelAndJoin() { job?.cancelAndJoin() }
 
     private fun listenBrainzUrl(account: ScrobblerAccount, path: String) =
         "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}/1/$path"
@@ -357,6 +387,28 @@ class LastFmTransfer @Inject constructor(
         })
     }
 
+    private suspend fun saveToPhone(user: String, onProgress: (Int, Int) -> Unit) {
+        var processed = 0
+        var saved = 0
+        val batch = ArrayList<ListeningHistoryEntity>(500)
+        suspend fun flush() {
+            if (batch.isNotEmpty()) saved += history.insertNewListens(batch)
+            batch.clear()
+            onProgress(saved, processed - saved)
+        }
+        var header: List<String>? = null
+        exportFile.bufferedReader().use { reader ->
+            readCsv(reader) { row ->
+                currentCoroutineContext().ensureActive()
+                val names = header ?: run { header = row; return@readCsv }
+                processed++
+                phoneListen(names.zip(row).toMap(), user)?.let(batch::add)
+                if (batch.size == 500) flush()
+            }
+        }
+        flush()
+    }
+
     private suspend fun submitAll(account: ScrobblerAccount, onProgress: (Int, Int) -> Unit) {
         var imported = 0
         var skipped = 0
@@ -413,6 +465,6 @@ class LastFmTransferViewModel @Inject constructor(
 ) : ViewModel() {
     val state = transfer.state
     val session = session.session
-    fun start(username: String) = transfer.start(username)
+    fun start(username: String, toPhone: Boolean = false) = transfer.start(username, toPhone)
     fun cancel() = transfer.cancel()
 }

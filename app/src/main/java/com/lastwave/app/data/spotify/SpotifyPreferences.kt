@@ -8,8 +8,10 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lastwave.app.data.local.readSafely
 import com.lastwave.app.data.local.recoverPreferences
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -52,6 +54,7 @@ class SpotifyPreferences @Inject constructor(
     val preferSpotifyCanvas: Flow<Boolean> = dataStore.data
         .recoverPreferences("SpotifyPreferences")
         .map { it.readSafely(PREFER_SPOTIFY_CANVAS_KEY) ?: true }
+        .flowOn(Dispatchers.IO)
 
     val isConnected: Flow<Boolean> = spdc.map { !it.isNullOrBlank() }
     /** The per-install device id the client-token profile presents. */

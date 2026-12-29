@@ -5,6 +5,7 @@ import com.lastwave.app.diagnostics.core.LogQueue
 import com.lastwave.app.diagnostics.core.LogRecord
 import com.lastwave.app.diagnostics.core.LogStore
 import com.lastwave.app.diagnostics.core.LogTail
+import java.io.IOException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
@@ -69,7 +70,15 @@ class LogWriter(
     fun flush() {
         synchronized(this) {
             drainAll()
+            flushQuietly()
+        }
+    }
+
+    private fun flushQuietly() {
+        try {
             store.flush()
+        } catch (_: IOException) {
+            store.abandon()
         }
     }
 
@@ -112,7 +121,7 @@ class LogWriter(
                     } else {
                         writeAvailable()
                     }
-                    store.flush()
+                    flushQuietly()
                 }
             }
         } catch (_: InterruptedException) {
@@ -136,7 +145,9 @@ class LogWriter(
         }
         // One append per batch: formatting each record once and flushing once,
         // instead of a separate formatted copy and flush for every record.
-        store.append(batch) { lines -> tail.add(lines.first()) }
+        // A full disk or a vanished log directory must cost this batch, not the process:
+        // an IOException here used to kill the writer thread and crash the app.
+        appendQuietly(batch) { lines -> tail.add(lines.first()) }
         reportDropsIfAny()
         return batch.size == BATCH_SIZE
     }
@@ -156,6 +167,15 @@ class LogWriter(
             message = "Dropped $dropped log record(s) under load; the log is incomplete",
         )
         formatter.lines(notice).first().let { tail.add(it) }
-        store.append(listOf(notice))
+        appendQuietly(listOf(notice))
+    }
+
+    /** A failed write costs these records, never the writer thread. */
+    private fun appendQuietly(records: List<LogRecord>, onLines: (List<String>) -> Unit = {}) {
+        try {
+            store.append(records, onLines)
+        } catch (_: IOException) {
+            store.abandon()
+        }
     }
 }

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
@@ -32,9 +34,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -76,7 +78,7 @@ fun ExpressiveModalSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        shape = SkinCornerShape(topStart = 32.dp, topEnd = 32.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = Color.Black.copy(alpha = 0.52f),
@@ -176,10 +178,10 @@ fun ExpressiveSegmentedOptionRow(
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
-    val pressScale = rememberGroupPressScale(interactionSource)
+    val pressScale by rememberGroupPressScale(interactionSource)
     val innerRadius by animateDpAsState(
-        targetValue = if (selected) 16.dp else GroupInnerRadius,
-        animationSpec = ExpressiveMotion.spatialFast(),
+        targetValue = if (selected && !LocalIosTheme.current) 16.dp else GroupInnerRadius,
+        animationSpec = if (LocalIosTheme.current) androidx.compose.animation.core.spring(0.82f, 520f) else ExpressiveMotion.spatialFast(),
         label = "segmentInnerRadius",
     )
     val shape = groupShape(
@@ -191,7 +193,7 @@ fun ExpressiveSegmentedOptionRow(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
+            if (LocalIosTheme.current) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh
         },
         animationSpec = ExpressiveMotion.effectsFast(),
         label = "segmentContainer",

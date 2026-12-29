@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -115,6 +116,7 @@ class ZeroVolumePlaybackObserver(
         val currentVolume = getCurrentStreamVolume()
         val isMuted = isStreamMuted()
         if (currentVolume <= 0 || isMuted) {
+            MediaControlDiagnostics.event("play-blocked reason=zero-volume volume=$currentVolume muted=$isMuted")
             blockedPlay.trySend(Unit)
             return true
         }
@@ -162,9 +164,9 @@ class ZeroVolumePlaybackObserver(
         }
 
         val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
-            override fun onChange(selfChange: Boolean) {
-                super.onChange(selfChange)
-                onVolumeChanged()
+            override fun onChange(selfChange: Boolean, uri: Uri?) {
+                // Fires for every system setting (brightness, rotation, ...); only volume needs the slow audio calls.
+                if (uri?.lastPathSegment?.startsWith("volume") != false) onVolumeChanged()
             }
         }
         contentObserver = observer

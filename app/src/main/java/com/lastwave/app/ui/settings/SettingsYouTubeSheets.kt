@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -125,7 +126,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
-import com.lastwave.app.data.local.RecommendationSource
 import com.lastwave.app.ui.player.LyricsOffsetDialog
 import com.lastwave.app.ui.player.LyricsSizeDialog
 import androidx.compose.material.icons.rounded.FormatSize
@@ -154,7 +154,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -172,19 +172,19 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -386,7 +386,7 @@ internal fun YouTubeLibraryVisibilitySheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(
@@ -441,7 +441,7 @@ internal fun YouTubeLibraryVisibilitySheet(
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 onSetVisible(playlist.id, !isShown)
                             },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SkinCornerShape(16.dp),
                             color = if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -452,7 +452,7 @@ internal fun YouTubeLibraryVisibilitySheet(
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(SkinCornerShape(10.dp))
                                         .background(if (isShown) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -507,11 +507,11 @@ internal fun SyncPlaylistsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -581,7 +581,7 @@ internal fun SyncPlaylistsSheet(
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                                 onToggleSync(playlist.id, !isChecked)
                             },
-                            shape = RoundedCornerShape(16.dp),
+                            shape = SkinCornerShape(16.dp),
                             color = if (isChecked) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -592,7 +592,7 @@ internal fun SyncPlaylistsSheet(
                                 Box(
                                     modifier = Modifier
                                         .size(40.dp)
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .clip(SkinCornerShape(10.dp))
                                         .background(
                                             if (isChecked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest
                                         ),

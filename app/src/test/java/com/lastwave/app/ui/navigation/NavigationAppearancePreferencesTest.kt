@@ -58,6 +58,25 @@ class NavigationAppearancePreferencesTest {
         assertFalse(preferences.prefs.first().hideNavTabs)
     }
 
+    @Test
+    fun liquidTabsNavBarIsOptInAndPersistedIndependently() = runTest {
+        val store = MemoryPreferences()
+        val preferences = ThemePreferences(store)
+        assertFalse(preferences.prefs.first().liquidTabsNavBar)
+
+        preferences.setLiquidTabsNavBar(true)
+
+        assertEquals(true, store.data.first()[booleanPreferencesKey("lw_liquidTabsNavBar")])
+        assertTrue(ThemePreferences(store).prefs.first().liquidTabsNavBar)
+
+        preferences.setLiquidGlass(false)
+        preferences.setHideNavTabs(true)
+        assertTrue(preferences.prefs.first().liquidTabsNavBar)
+
+        preferences.setLiquidTabsNavBar(false)
+        assertFalse(preferences.prefs.first().liquidTabsNavBar)
+    }
+
     /** Exercises the real ThemePreferences mapping/edit code without Android I/O. */
     private class MemoryPreferences : DataStore<Preferences> {
         private val state = MutableStateFlow<Preferences>(emptyPreferences())

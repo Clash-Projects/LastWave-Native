@@ -110,7 +110,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -218,6 +217,22 @@ private const val USB_PAUSE_RELEASE_DELAY_MS = 5_000L
 private const val USB_TEARDOWN_WAIT_MS = 2_500L
 
 /**
+ * Re-arms USB Exclusive routing synchronously before ExoPlayer receives play().
+ * Without this, player.play() starts an Android AudioTrack on the USB ALSA HAL
+ * before onPlayWhenReadyChanged runs syncUsbHoldWithPlayback(), racing with
+ * USBDEVFS_DISCONNECT when Exclusive USB re-claims the DAC moments later.
+ */
+internal fun MusicPlayer.reclaimUsbBeforePlay() {
+    usbPauseReleaseJob?.cancel()
+    usbPauseReleaseJob = null
+    if (usbReleasedWhilePaused) {
+        usbReleasedWhilePaused = false
+        applyDacRoutingFor(currentSourceRateHz())
+        updateSignalPath()
+    }
+}
+
+/**
  * A paused player kept the DAC claimed over usbdevfs, so every other app got
  * silence until the DAC was replugged (#884). Hand it back to Android after a
  * short pause (at once on audio-focus loss); playing again re-claims it through
@@ -226,13 +241,7 @@ private const val USB_TEARDOWN_WAIT_MS = 2_500L
 internal fun MusicPlayer.syncUsbHoldWithPlayback(p: Player, focusLost: Boolean = false) {
     fun idle() = !p.playWhenReady || p.playbackState == Player.STATE_ENDED
     if (!idle()) {
-        usbPauseReleaseJob?.cancel()
-        usbPauseReleaseJob = null
-        if (usbReleasedWhilePaused) {
-            usbReleasedWhilePaused = false
-            applyDacRoutingFor(currentSourceRateHz())
-            updateSignalPath()
-        }
+        reclaimUsbBeforePlay()
         return
     }
     if (usbReleasedWhilePaused || !exclusiveUsbOutput.isActive()) return
@@ -299,14 +308,7 @@ internal fun MusicPlayer.recomputeUsbExclusivePref() {
         usbExclusivePrefEnabled = bitPerfectEnabled && usbExclusiveRawPref
     }
 
-    private val isAtmosDecoderAvailable: Boolean by lazy {
-        val platform = FfmpegCompat.hasPlatformAtmosDecoder()
-        val ffmpeg = FfmpegCompat.supportsMime(MimeTypes.AUDIO_E_AC3)
-        android.util.Log.i("MusicPlayer", "[ATMOS] decoder availability platform=$platform ffmpeg=$ffmpeg")
-        platform || ffmpeg
-    }
-
-fun MusicPlayer.isSpatialAudioSupportedOnDevice(): Boolean = isAtmosDecoderAvailable
+fun MusicPlayer.isSpatialAudioSupportedOnDevice(): Boolean = FfmpegCompat.isAtmosCapable()
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.S_V2)
 internal object SpatializerHelper {
@@ -336,11 +338,14 @@ internal object SpatializerHelper {
 internal fun MusicPlayer.setupSpatializerListener() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
             val am = audioManager ?: return
-            runCatching {
-                SpatializerHelper.registerListener(appContext, am) {
-                    updateSignalPath()
-                    if (isSpatialAudioCodec(_state.value.audioCodec)) {
-                        applyDacRoutingFor(48000)
+            // Spatializer lookup and registration are binder calls; the callback still runs on the main executor.
+            applicationScope.launch(Dispatchers.Default) {
+                runCatching {
+                    SpatializerHelper.registerListener(appContext, am) {
+                        updateSignalPath()
+                        if (isSpatialAudioCodec(_state.value.audioCodec)) {
+                            applyDacRoutingFor(48000)
+                        }
                     }
                 }
             }
@@ -376,7 +381,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
                 null
             },
         )
-        val internalWanted = !isSpatial && internalDirectWanted()
+        val internalWanted = !isSpatial && internalDirectWanted() && !usbReleasedWhilePaused
         internalDirectOutput.setWanted(internalWanted)
         // Both decks share the endpoint; only the playing one may hold it.
         val liveSink = activePlayer?.let { playerToSink[it] }
@@ -417,12 +422,13 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
             null
         }
         // Only a RUNNING exclusive stream (or one still tearing down / resetting
-        // the kernel driver) may keep/unpin the route: pinning AudioTrack to the
-        // pre-reset USB AudioDeviceInfo while teardownLocked() is still re-attaching
+        // the kernel driver, or paused-released where Android playback isn't active)
+        // may keep/unpin the route: pinning AudioTrack to the pre-reset USB
+        // AudioDeviceInfo while teardownLocked() is still re-attaching
         // snd-usb-audio fails with ERROR_DEAD_OBJECT (-6) / Cannot create AudioTrack.
         val teardownPending = (wasExclusive && !exclusiveWanted) ||
             exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS)
-        val device = if (!exclusive && !teardownPending && (effectiveRateHz ?: 0) > 0) {
+        val device = if (!exclusive && !teardownPending && !usbReleasedWhilePaused && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
                 ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.isUsbOutput() }

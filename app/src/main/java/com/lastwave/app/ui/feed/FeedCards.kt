@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -70,7 +73,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -191,9 +194,11 @@ internal fun SquareItemCard(
             val track = shelfItem.track
             com.lastwave.app.ui.feed.cards.ShelfSquareCard(
                 title = track.title,
+                isExplicit = track.isExplicit,
                 infoLine = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = track.artworkUrl,
                 fallbackIcon = Icons.Rounded.MusicNote,
+                queueTrack = { track.toPlayableTrack() },
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 onPlayClick = { onPlayTrack(track, shelfTitle) },
@@ -253,6 +258,7 @@ internal fun WideItemCard(
                 title = track.title,
                 infoLine = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = shelfItem.cardData?.largeArtworkUrl ?: track.artworkUrl,
+                queueTrack = { track.toPlayableTrack() },
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 onPlayClick = { onPlayTrack(track, shelfTitle) },
@@ -311,6 +317,7 @@ internal fun FeaturedItemCard(
                 artist = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = track.artworkUrl,
                 caption = shelfItem.caption,
+                queueTrack = { track.toPlayableTrack() },
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberFeaturedCardWidth(),
@@ -408,13 +415,15 @@ internal fun FeedMediaCard(
     onPlayClick: (() -> Unit)? = null,
     badgeText: String? = null,
     cardWidth: androidx.compose.ui.unit.Dp = rememberSquareCardWidth(),
+    queueTrack: (() -> PlayableTrack)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
     val coverHeight = cardWidth
     Column(
         modifier = Modifier
             .width(cardWidth)
-            .combinedClickable(
+            .trackClicks(
+                track = queueTrack,
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onLongClick = onLongClick,
@@ -429,7 +438,7 @@ internal fun FeedMediaCard(
             // owns tap + long-press for the whole card. An inner clickable
             // Surface would swallow the press and starve the long-press tray.
             Surface(
-                shape = RoundedCornerShape(CardTokens.coverCornerRadius),
+                shape = SkinCornerShape(CardTokens.coverCornerRadius),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 1.dp,
                 modifier = Modifier.fillMaxSize(),
@@ -503,7 +512,8 @@ internal fun RecentTrackCard(
     Column(
         modifier = Modifier
             .width(cardWidth)
-            .combinedClickable(
+            .trackClicks(
+                track = { track.toRecentPlayableTrack() },
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = {
@@ -519,7 +529,7 @@ internal fun RecentTrackCard(
             ),
     ) {
         Surface(
-            shape = RoundedCornerShape(CardTokens.coverCornerRadius),
+            shape = SkinCornerShape(CardTokens.coverCornerRadius),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 1.dp,
             modifier = Modifier.width(cardWidth).height(coverHeight),
@@ -567,14 +577,15 @@ internal fun ChartTrackCard(
     val isTop3 = rank <= 3
     val haptics = LocalHapticFeedback.current
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = SkinCornerShape(14.dp),
         color = if (isTop3) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
         else Color.Transparent,
         border = null,
         modifier = Modifier
             .width(288.dp)
             .height(76.dp)
-            .combinedClickable(
+            .trackClicks(
+                track = { track.toPlayableTrack() },
                 onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onClick()
@@ -602,7 +613,7 @@ internal fun ChartTrackCard(
                 modifier = Modifier.width(40.dp),
             )
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = SkinCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.size(56.dp),
             ) {
@@ -634,14 +645,16 @@ internal fun ChartTrackCard(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(
-                    text = track.title,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
+                ExplicitTitle(track.isExplicit) {
+                    Text(
+                        text = track.title,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
                 Text(
                     text = ArtistHelper.primaryArtist(track.artist),
                     style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),

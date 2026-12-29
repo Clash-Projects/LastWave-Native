@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.moods
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -143,14 +144,14 @@ private fun MoodMosaicTile(
     Surface(
         modifier = modifier.cardPressable(onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = tile.label },
-        shape = RoundedCornerShape(16.dp),
+        shape = SkinCornerShape(16.dp),
         color = colours.surfaceBottom,
         contentColor = colours.content,
         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.10f)),
     ) {
         Box(
             Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(colours.surfaceTop, colours.surfaceBottom)),
+                Brush.linearGradient(listOf(colours.surfaceTop, colours.surfaceBottom)),
             ).drawBehind {
                 val reach = size.width.coerceAtLeast(size.height)
                 // Two light sources: the category hue from the top right, its neighbour from

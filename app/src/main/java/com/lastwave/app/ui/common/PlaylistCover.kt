@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,7 +8,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,7 +38,7 @@ fun PlaylistCover(
     cornerRadius: Dp = 14.dp,
 ) {
     val context = LocalContext.current
-    val shape = RoundedCornerShape(cornerRadius)
+    val shape = SkinCornerShape(cornerRadius)
     val directCover = playlist.customCoverUri?.takeIf(String::isNotBlank)
         ?: playlist.remoteArtworkUrl?.takeIf(String::isNotBlank)
     var lastSuccessfulPainter by remember(playlist.id) { mutableStateOf<Painter?>(null) }

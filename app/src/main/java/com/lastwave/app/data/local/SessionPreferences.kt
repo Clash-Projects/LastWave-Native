@@ -47,6 +47,8 @@ class SessionPreferences @Inject constructor(
     val session: StateFlow<SessionData> = dataStore.data
         .recoverPreferences("SessionPreferences")
         .map { p ->
+            // The TV app has no scrobblers: an account from an older version or a phone backup stays unused.
+            if (com.lastwave.app.BuildConfig.ANDROID_TV) return@map SessionData()
             val storedKey = p.readSafely(Keys.API_KEY)
             val storedSecret = p.readSafely(Keys.API_SECRET)
             SessionData(
@@ -79,7 +81,10 @@ class SessionPreferences @Inject constructor(
      */
     val guestMode: StateFlow<Boolean> = dataStore.data
         .recoverPreferences("SessionPreferences.guestMode")
-        .map { p -> p.readSafely(Keys.GUEST_MODE) ?: false }
+        .map { p ->
+            // Someone who only had Last.fm on the TV goes straight in instead of back to the welcome page.
+            p.readSafely(Keys.GUEST_MODE) == true || (com.lastwave.app.BuildConfig.ANDROID_TV && !p.readSafely(Keys.USERNAME).isNullOrBlank())
+        }
         .stateIn(
             scope = externalScope,
             started = SharingStarted.Eagerly,

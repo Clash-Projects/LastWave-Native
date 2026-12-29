@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"অ্যান্ড্রয়েড নেটিভ হ্যাপটিক্স"</string>
     <string name="profile_settings_sub" formatted="false">"অ্যাপের পছন্দসমূহ ও অডিও অপশন"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"আপনার ব্রাউজারে অনুমোদন দিন। আপনি যেকোনো সময় সংযোগ বিচ্ছিন্ন করতে পারেন — পরিসংখ্যান লোকালি কাজ করতে থাকবে।"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal এবং কমিউনিটি আর্টওয়ার্কের আগে প্রথমে Spotify-এ খুঁজুন"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music এবং কমিউনিটি আর্টওয়ার্কের আগে প্রথমে Spotify-এ খুঁজুন"</string>
     <string name="player_audio_controls" formatted="false">"অডিও কন্ট্রোল"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"অনুরূপ গান অটোপ্লে করুন"</string>

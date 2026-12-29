@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android 기본 햅틱"</string>
     <string name="profile_settings_sub" formatted="false">"앱 환경설정 및 오디오 옵션"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"브라우저에서 승인하세요. 언제든 연결을 해제할 수 있으며 통계는 로컬에서 계속 작동합니다."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal 및 커뮤니티 아트워크보다 Spotify에서 먼저 가져오기"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music 및 커뮤니티 아트워크보다 Spotify에서 먼저 가져오기"</string>
     <string name="player_audio_controls" formatted="false">"오디오 제어"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"비슷한 곡 자동 재생"</string>

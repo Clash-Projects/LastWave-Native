@@ -37,15 +37,9 @@ class AddonLanguageMismatchTest {
     }
 
     private fun startServer(searchJson: String): LoopbackHttpServer {
-        var firstRequest = true
-        return LoopbackHttpServer { socket ->
+        return LoopbackHttpServer { socket, requestLine ->
             val streamJson = """{"url":"https://cdn.example.com/track.flac","format":"flac","codec":"flac","bitDepth":16,"sampleRate":44100}"""
-            val payload = if (firstRequest) {
-                firstRequest = false
-                searchJson
-            } else {
-                streamJson
-            }
+            val payload = if ("/search?" in requestLine) searchJson else streamJson
             val bytes = payload.toByteArray()
             LoopbackHttpServer.writeHeaders(socket, bytes.size)
             socket.getOutputStream().write(bytes)

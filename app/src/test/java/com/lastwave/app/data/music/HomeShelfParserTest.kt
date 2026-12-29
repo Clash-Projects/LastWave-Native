@@ -28,6 +28,21 @@ class HomeShelfParserTest {
     }
 
     @Test
+    fun newReleaseAlbumsAreKeptOnlyWhenAskedFor() {
+        val root = Json.parseToJsonElement("""
+            {"musicTwoRowItemRenderer": {
+                "title": {"runs": [{"text": "New Album"}]},
+                "subtitle": {"runs": [{"text": "Album"}, {"text": " • "}, {"text": "The Artist"}]},
+                "navigationEndpoint": {"browseEndpoint": {"browseId": "MPREb_new"}}
+            }}
+        """.trimIndent())
+        assertThat(api.parsePlaylistRenderers(root)).isEmpty()
+        val album = api.parsePlaylistRenderers(root, includeAlbums = true).single()
+        assertThat(album.id).isEqualTo("MPREb_new")
+        assertThat(album.author).isEqualTo("The Artist")
+    }
+
+    @Test
     fun shelfHeaderParsing_extractsTitleAndSubtitle() {
         val json = """
             {

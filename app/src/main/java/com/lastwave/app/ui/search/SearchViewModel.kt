@@ -14,9 +14,10 @@ import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class SearchStatus { IDLE, LOADING, EMPTY, RESULTS }
+enum class SearchStatus { IDLE, LOADING, EMPTY, ERROR, RESULTS }
 
 @Immutable
 data class SearchUiState(
@@ -36,6 +37,8 @@ data class SearchUiState(
     val songSuggestions: List<SearchResultItem> = emptyList(),
     val recentSearches: List<String> = emptyList(),
     val isShowingSuggestions: Boolean = false,
+    val continuation: String? = null,
+    val loadMoreFailed: Boolean = false,
 )
 
 /**
@@ -56,8 +59,7 @@ class SearchViewModel @Inject constructor(
     private var debounceJob: Job? = null
     private var suggestionsJob: Job? = null
     private var searchJob: Job? = null
-    private var searchQueueJob: Job? = null
-    private var lastIssuedQuery: String = ""
+    private val consumedContinuations = mutableSetOf<String>()
 
     init {
         // Opened with a ready-made query (e.g. from music recognition).
@@ -70,15 +72,15 @@ class SearchViewModel @Inject constructor(
     }
 
     fun setQuery(query: String) {
+        searchJob?.cancel()
         _uiState.update {
-            it.copy(query = query, songSuggestions = emptyList(), isShowingSuggestions = query.isNotBlank())
+            it.copy(query = query, songSuggestions = emptyList(), isShowingSuggestions = query.isNotBlank(), continuation = null)
         }
         debounceJob?.cancel()
         suggestionsJob?.cancel()
 
         if (query.isBlank()) {
             musicPlayer.cancelSearchResultWarm()
-            searchJob?.cancel()
             _uiState.update {
                 it.copy(
                     status = SearchStatus.IDLE,
@@ -102,7 +104,7 @@ class SearchViewModel @Inject constructor(
         // Full search results debounce (350ms)
         debounceJob = viewModelScope.launch {
             delay(350)
-            triggerSearch(query, saveToHistory = false)
+            triggerSearch(query)
         }
     }
 
@@ -111,6 +113,7 @@ class SearchViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 tab = tab,
+                continuation = null,
                 songSuggestions = emptyList(),
                 isShowingSuggestions = false,
                 results = emptyList(),
@@ -121,7 +124,7 @@ class SearchViewModel @Inject constructor(
         if (q.isNotBlank()) {
             debounceJob?.cancel()
             suggestionsJob?.cancel()
-            triggerSearch(q, saveToHistory = false)
+            triggerSearch(q)
         }
     }
 
@@ -143,14 +146,22 @@ class SearchViewModel @Inject constructor(
                 isShowingSuggestions = false,
             )
         }
-        triggerSearch(trimmed, saveToHistory = true)
+        triggerSearch(trimmed)
     }
 
-    private fun triggerSearch(query: String, saveToHistory: Boolean) {
+    private fun triggerSearch(query: String) {
         searchJob?.cancel()
-        searchJob = viewModelScope.launch {
-            runSearch(query, saveToHistory)
-        }
+        consumedContinuations.clear()
+        _uiState.update { it.copy(status = SearchStatus.LOADING, continuation = null, loadMoreFailed = false) }
+        searchJob = viewModelScope.launch { runSearch(query) }
+    }
+
+    fun loadMore() {
+        val state = _uiState.value
+        val token = state.continuation ?: return
+        if (state.status != SearchStatus.RESULTS || searchJob?.isActive == true) return
+        _uiState.update { it.copy(loadMoreFailed = false) }
+        searchJob = viewModelScope.launch { runSearch(state.query, token) }
     }
 
     fun removeRecentSearch(query: String) {
@@ -166,10 +177,9 @@ class SearchViewModel @Inject constructor(
     }
 
     fun playResult(item: SearchResultItem) {
-        searchQueueJob?.cancel()
         val tab = _uiState.value.tab
         when (tab) {
-            SearchTab.TRACKS -> {
+            SearchTab.TRACKS, SearchTab.VIDEOS -> {
                 val selected = item.toPlayableTrack()
                 // Start immediately. Similar song radio queue loads and extends infinitely.
                 musicPlayer.play(selected, sourceLabel = "Search", startRadio = true)
@@ -223,6 +233,7 @@ class SearchViewModel @Inject constructor(
                             artworkUrl = track.artworkUrl ?: item.artworkUrl,
                             videoId = track.videoId,
                             durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+                            isExplicit = track.isExplicit,
                         )
                     }, sourceLabel = "Search")
                 }
@@ -235,32 +246,38 @@ class SearchViewModel @Inject constructor(
         }
     }
 
-    private suspend fun runSearch(query: String, saveToHistory: Boolean) {
+    private suspend fun runSearch(query: String, continuation: String? = null) {
         val tab = _uiState.value.tab
-        lastIssuedQuery = query
-        _uiState.update { it.copy(status = SearchStatus.LOADING) }
-        if (saveToHistory) {
-            historyRepository.add(query)
-        }
-        try {
-            val results = repository.search(tab, query)
-            // Stale-response guard: discard if the user has typed something
-            // new since this call was issued.
-            if (lastIssuedQuery != query || _uiState.value.query.trim() != query.trim() || _uiState.value.tab != tab) return
+        val page = try {
+            repository.searchPage(tab, query, continuation)
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
             _uiState.update {
-                it.copy(
-                    status = if (results.isEmpty()) SearchStatus.EMPTY else SearchStatus.RESULTS,
-                    results = results,
-                    songSuggestions = if (tab == SearchTab.TRACKS) results.take(5) else emptyList(),
-                )
+                when {
+                    continuation != null -> it.copy(loadMoreFailed = true)
+                    tab == SearchTab.VIDEOS -> it.copy(status = SearchStatus.ERROR, results = emptyList())
+                    else -> it.copy(status = SearchStatus.EMPTY, results = emptyList())
+                }
             }
-            if (tab == SearchTab.TRACKS) {
-                musicPlayer.warmLikelyPlays(results.map { it.toPlayableTrack() })
-            }
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            if (lastIssuedQuery != query || _uiState.value.query.trim() != query.trim() || _uiState.value.tab != tab) return
-            _uiState.update { it.copy(status = SearchStatus.EMPTY, results = emptyList()) }
+            return
+        }
+        // Some lookups return a fallback even after cancellation by a new query or tab.
+        currentCoroutineContext().ensureActive()
+        if (continuation != null) consumedContinuations += continuation
+        val next = page.continuation?.takeUnless { it in consumedContinuations }
+        val results = if (continuation == null) page.results else {
+            (_uiState.value.results + page.results).distinctBy { it.videoId }
+        }
+        _uiState.update {
+            it.copy(
+                status = if (results.isEmpty() && next == null) SearchStatus.EMPTY else SearchStatus.RESULTS,
+                results = results,
+                continuation = next,
+                songSuggestions = if (tab == SearchTab.TRACKS) results.take(5) else emptyList(),
+            )
+        }
+        if (tab == SearchTab.TRACKS) {
+            musicPlayer.warmLikelyPlays(results.map { it.toPlayableTrack() })
         }
     }
 
@@ -272,6 +289,7 @@ class SearchViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 query = "",
+                continuation = null,
                 status = SearchStatus.IDLE,
                 results = emptyList(),
                 suggestions = emptyList(),
@@ -295,7 +313,9 @@ internal fun SearchResultItem.toPlayableTrack(podcast: Boolean = false): Playabl
         playbackMimeType = if (isLocal) LocalAudioFormats.mimeFor(url) else null,
         durationMs = durationMs,
         trackNumber = trackNumber,
+        isExplicit = isExplicit,
         mediaType = if (podcast) MediaType.PODCAST_EPISODE else MediaType.SONG,
         showId = if (podcast) showId else null,
+        startInVideoMode = isVideo,
     )
 }

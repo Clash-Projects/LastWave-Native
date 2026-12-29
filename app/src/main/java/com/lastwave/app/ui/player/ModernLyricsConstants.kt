@@ -15,10 +15,27 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.lyrics.LyricLine
 
-/** Which secondary script the floating buttons currently draw under each
- *  line: none ([Original]), the pronunciation ([Romanized]) or a translation
- *  ([Translated]). At most one mode is shown at a time. */
-internal enum class LyricsDisplayMode { Original, Romanized, Translated }
+/** Which secondary script(s) the options menu currently draws under each
+ *  line: none ([Original]), pronunciation ([Romanized]), translation
+ *  ([Translated]), or both stacked ([Both]: romanization above translation). */
+internal enum class LyricsDisplayMode {
+    Original,
+    Romanized,
+    Translated,
+    Both;
+
+    val showsRomanization: Boolean get() = this == Romanized || this == Both
+    val showsTranslation: Boolean get() = this == Translated || this == Both
+
+    companion object {
+        fun of(romanization: Boolean, translation: Boolean): LyricsDisplayMode = when {
+            romanization && translation -> Both
+            romanization -> Romanized
+            translation -> Translated
+            else -> Original
+        }
+    }
+}
 
 /** Lyrics alignment chosen in the options menu. Auto stages rows on their
  *  singer's side; centred puts every row in the middle. [onCenteredChange]

@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android 原生觸覺"</string>
     <string name="profile_settings_sub" formatted="false">"应用程序首选项和音频选项"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"在瀏覽器中批准。您可以隨時斷開連線—統計資料在本地繼續運作。"</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"先詢問 Spotify，然後再問 Apple Music、Tidal 和社區藝術作品"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"先詢問 Spotify，然後再問 Apple Music 和社區藝術作品"</string>
     <string name="player_audio_controls" formatted="false">"音訊控制"</string>
     <string name="set_automix" formatted="false">"自動混音"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"自動播放類似歌曲"</string>

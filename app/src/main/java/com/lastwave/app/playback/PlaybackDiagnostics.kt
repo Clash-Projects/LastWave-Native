@@ -21,8 +21,8 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object PlaybackDiagnostics {
     private const val TAG = "LastWaveAudio"
-    private const val MAX_EVENTS = 400
-    private const val MAX_MESSAGE_LENGTH = 220
+    private const val MAX_EVENTS = 1200
+    private const val MAX_MESSAGE_LENGTH = 320
 
     val streamOpens = AtomicLong()
     val streamRestarts = AtomicLong()
@@ -60,6 +60,31 @@ object PlaybackDiagnostics {
             events.addLast(Event(System.currentTimeMillis(), source, truncated))
         }
         if (debuggable == true) Log.d(TAG, "[$source] $truncated")
+        if (isHighSignalAudioEvent(truncated)) {
+            com.lastwave.app.diagnostics.SentryReporting.reportAudioAnomaly(source, truncated)
+        } else {
+            com.lastwave.app.diagnostics.SentryReporting.recordPlaybackBreadcrumb(source, truncated)
+        }
+    }
+
+    private val NON_EMPTY_ERROR_FIELD = Regex("""\berror=(?!null\b|none\b|\s|$)\S""")
+    private val BARE_ERROR_WORD = Regex("""\berror\b(?!=)""")
+
+    /**
+     * Identifies real playback, bit-perfect, mute/silent-output, underrun,
+     * and audio-sink failures that should emit a structured Sentry log.
+     */
+    internal fun isHighSignalAudioEvent(message: String): Boolean {
+        val lower = message.lowercase(Locale.ROOT)
+        return lower.contains("silent") ||
+            lower.contains("mute") ||
+            (lower.contains("bit-perfect") && (lower.contains("fail") || lower.contains("fallback") || lower.contains("rejected") || lower.contains("silent") || lower.contains("skipped"))) ||
+            lower.contains("fallback") ||
+            lower.contains("underrun") ||
+            lower.contains("failed") ||
+            NON_EMPTY_ERROR_FIELD.containsMatchIn(lower) ||
+            BARE_ERROR_WORD.containsMatchIn(lower) ||
+            lower.contains("rejected")
     }
 
     fun counter(counter: AtomicLong, source: String, message: String) {
@@ -76,6 +101,11 @@ object PlaybackDiagnostics {
         val time = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
         return copy.map { "${time.format(Date(it.atWallMs))} [${it.source}] ${it.message}" }
     }
+
+    fun countersSummary(): String =
+        "streamOpens=${streamOpens.get()} streamRestarts=${streamRestarts.get()} " +
+            "routeRebuilds=${routeRebuilds.get()} nativeFallbacks=${nativeFallbacks.get()} " +
+            "underrunFallbacks=${underrunFallbacks.get()} gaplessReuses=${gaplessReuses.get()}"
 
     fun clear() = synchronized(lock) { events.clear() }
 }

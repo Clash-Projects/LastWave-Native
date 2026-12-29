@@ -73,7 +73,8 @@ private fun isPrivateIpv4(value: String): Boolean {
         part.toIntOrNull()?.takeIf { it in 0..255 && part == it.toString() } ?: return false
     }
     return octets[0] == 10 || (octets[0] == 172 && octets[1] in 16..31) ||
-        (octets[0] == 192 && octets[1] == 168)
+        (octets[0] == 192 && octets[1] == 168) ||
+        (octets[0] == 100 && octets[1] in 64..127)
 }
 
 @Serializable
@@ -84,6 +85,8 @@ internal data class CompanionTrack(
     val artworkUrl: String,
     val durationMs: Long,
     val id: String? = null,
+    val videoId: String = "",
+    val isPodcast: Boolean = false,
 )
 
 @Serializable
@@ -105,6 +108,9 @@ internal data class CompanionSnapshot(
     val positionMs: Long,
     val durationMs: Long,
     val volume: Double,
+    val shuffleEnabled: Boolean = false,
+    /** Null on a desktop too old for playback sync. */
+    val repeatMode: String? = null,
 )
 
 internal class CompanionCredentialsStore(context: Context) {
@@ -177,6 +183,13 @@ internal class CompanionClient(
         post("command", body)
     }
 
+    @Serializable
+    private data class QueueReply(val queueVersion: Long)
+
+    /** Returns the version of the desktop queue after the change. */
+    suspend fun replaceQueue(body: JsonObject): Long =
+        json.decodeFromString<QueueReply>(post("queue", body)).queueVersion
+
     suspend fun syncLibrary(snapshot: CompanionLibrarySnapshot): CompanionLibrarySnapshot =
         withTimeoutOrNull(LIBRARY_SYNC_TIMEOUT_MS) {
             val batches = snapshot.uploadBatches(json).iterator()
@@ -248,6 +261,10 @@ internal class CompanionClient(
             override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
 
             override fun onResponse(call: Call, response: Response) {
+                if (!continuation.isActive) {
+                    runCatching { response.close() }
+                    return
+                }
                 val result = runCatching {
                     response.use {
                         if (!it.isSuccessful) throw CompanionRequestException(it.code)

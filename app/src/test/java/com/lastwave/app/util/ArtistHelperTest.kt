@@ -5,6 +5,14 @@ import org.junit.Test
 
 class ArtistHelperTest {
     @Test
+    fun `placeholder artists of local files are not names`() {
+        listOf("", "Unknown artist", " Unknown Artist ", "<unknown>").forEach {
+            assertThat(ArtistHelper.isUnknownArtist(it)).isTrue()
+        }
+        assertThat(ArtistHelper.isUnknownArtist("Unknown Mortal Orchestra")).isFalse()
+    }
+
+    @Test
     fun `french play counts are not artists`() {
         assertThat(ArtistHelper.isPlayCountOrStat("44 k lectures")).isTrue()
         assertThat(ArtistHelper.isPlayCountOrStat("1,2 M de vues")).isTrue()
@@ -24,6 +32,43 @@ class ArtistHelperTest {
         // Cached second call must match the first.
         assertThat(ArtistHelper.splitArtists("Drake & 21 Savage")).containsExactly("Drake", "21 Savage").inOrder()
         assertThat(ArtistHelper.splitArtists("Drake & 21 Savage")).containsExactly("Drake", "21 Savage").inOrder()
+    }
+
+    @Test
+    fun `localized release type labels are not artists`() {
+        listOf(
+            "Album", "Álbum", "Albüm", "albums", "Single", "Sencillo", "Tekli",
+            "single'lar", "EP", "E.P.", "Playlist", "Альбом", "アルバム", "앨범", "专辑",
+        ).forEach { assertThat(ArtistHelper.isReleaseTypeLabel(it)).isTrue() }
+        listOf(
+            "Sfera Ebbasta", "The Album Leaf", "Álbum Rock", "Singles Only", "EPMD",
+        ).forEach { assertThat(ArtistHelper.isReleaseTypeLabel(it)).isFalse() }
+    }
+
+    @Test
+    fun `album byline yields the artist and never the release type`() {
+        assertThat(
+            ArtistHelper.albumArtistFromByline(listOf("Sfera Ebbasta", "\u2022", "Álbum", "\u2022", "2020")),
+        ).isEqualTo("Sfera Ebbasta")
+        // Issue #733: a byline with no artist text must not fall back to the label.
+        assertThat(ArtistHelper.albumArtistFromByline(listOf("Álbum", "\u2022", "2020"))).isNull()
+        assertThat(ArtistHelper.albumArtistFromByline(listOf("Albüm", "\u2022", "2021", "\u2022", "12 songs"))).isNull()
+        assertThat(
+            ArtistHelper.albumArtistFromByline(
+                listOf("Arijit Singh", ", ", "Badshah", "\u2022", "Single", "\u2022", "2024"),
+            ),
+        ).isEqualTo("Arijit Singh, Badshah")
+    }
+
+    @Test
+    fun `release type labels map to the canonical type`() {
+        assertThat(ArtistHelper.canonicalReleaseType("Álbum")).isEqualTo("Album")
+        assertThat(ArtistHelper.canonicalReleaseType("Albüm")).isEqualTo("Album")
+        assertThat(ArtistHelper.canonicalReleaseType("Sencillo")).isEqualTo("Single")
+        assertThat(ArtistHelper.canonicalReleaseType("Single'lar")).isEqualTo("Single")
+        assertThat(ArtistHelper.canonicalReleaseType("Compilation")).isEqualTo("Compilation")
+        assertThat(ArtistHelper.canonicalReleaseType("2020")).isNull()
+        assertThat(ArtistHelper.canonicalReleaseType("Singles Only")).isNull()
     }
 
     @Test

@@ -15,29 +15,37 @@ class MainThreadStallReportTest {
 
     @Test
     fun exceptionCarriesMainThreadStackAndDuration() {
-        val error = MainThreadStallException(5026, stack)
+        val error = MainThreadStallException(10_026, stack)
         assertThat(error.stackTrace.toList()).isEqualTo(stack.toList())
-        assertThat(error.stalledMillis).isEqualTo(5026)
-        assertThat(error.message).isEqualTo("Main thread stalled for 5026ms")
+        assertThat(error.stalledMillis).isEqualTo(10_026)
+        assertThat(error.message).isEqualTo("Main thread stalled for 10026ms")
     }
 
     @Test
-    fun fingerprintUsesFirstAppFrame() {
+    fun fingerprintGroupsByFirstAppSubsystem() {
         assertThat(MainThreadStallReport.fingerprint(stack))
-            .containsExactly("main-thread-stall", "com.lastwave.app.playback.MusicPlayer.refresh").inOrder()
+            .containsExactly("main-thread-stall", "playback").inOrder()
     }
 
     @Test
     fun fingerprintSkipsWatchdogFrames() {
         val withWatchdog = arrayOf(frame("com.lastwave.app.diagnostics.AnrWatchdog", "watch")) + stack
         assertThat(MainThreadStallReport.fingerprint(withWatchdog)[1])
-            .isEqualTo("com.lastwave.app.playback.MusicPlayer.refresh")
+            .isEqualTo("playback")
     }
 
     @Test
-    fun fingerprintFallsBackToTopFrameWithoutAppCode() {
+    fun fingerprintFallsBackToFrameworkOrUnknownWithoutAppCode() {
         val frameworkOnly = arrayOf(frame("android.os.Binder", "transact"))
-        assertThat(MainThreadStallReport.fingerprint(frameworkOnly)[1]).isEqualTo("android.os.Binder.transact")
+        assertThat(MainThreadStallReport.fingerprint(frameworkOnly)[1]).isEqualTo("framework")
         assertThat(MainThreadStallReport.fingerprint(emptyArray())[1]).isEqualTo("unknown")
+    }
+
+    @Test
+    fun stallsOnlyReportedBetweenTenSecondsAndFiveMinutes() {
+        assertThat(MainThreadStallReport.isActionable(5_000)).isFalse()
+        assertThat(MainThreadStallReport.isActionable(10_000)).isTrue()
+        assertThat(MainThreadStallReport.isActionable(46_000)).isTrue()
+        assertThat(MainThreadStallReport.isActionable(1_465_738)).isFalse()
     }
 }

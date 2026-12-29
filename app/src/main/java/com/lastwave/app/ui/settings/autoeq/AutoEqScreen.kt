@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.settings.autoeq
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -43,29 +46,29 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
+import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -370,7 +373,7 @@ private fun profileLabel(state: AutoEqState): String {
 private fun SectionCard(content: @Composable () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = SkinCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(Modifier.padding(20.dp)) { content() }
@@ -388,7 +391,7 @@ private fun ProfileCard(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(32.dp),
+        shape = SkinCornerShape(32.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
     ) {
@@ -553,9 +556,9 @@ private fun FilterRow(
     onChange: (PeqFilter) -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
+    SkinCard(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(18.dp),
+        shape = SkinCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -931,7 +934,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
                         Text(entry.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
                         Text(entry.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    HorizontalDivider()
+                    if (!LocalIosTheme.current) HorizontalDivider()
                 }
             }
             if (query.isNotBlank() && results.isEmpty() && indexState == AutoEqViewModel.IndexState.READY) {
@@ -962,9 +965,22 @@ private fun ImportPeqDialog(
         if (uri != null) {
             try {
                 context.contentResolver.openInputStream(uri)?.use { stream ->
-                    val content = stream.bufferedReader().use { it.readText() }
-                    text = content
-                    error = false
+                    // A PEQ preset is a few hundred bytes; refuse anything bigger instead of loading it whole.
+                    stream.bufferedReader().use { reader ->
+                        val buffer = CharArray(PEQ_IMPORT_MAX_CHARS + 1)
+                        var length = 0
+                        while (length < buffer.size) {
+                            val read = reader.read(buffer, length, buffer.size - length)
+                            if (read < 0) break
+                            length += read
+                        }
+                        if (length > PEQ_IMPORT_MAX_CHARS) {
+                            error = true
+                        } else {
+                            text = String(buffer, 0, length)
+                            error = false
+                        }
+                    }
                 }
             } catch (_: Exception) {}
         }
@@ -1036,3 +1052,5 @@ private fun ImportPeqDialog(
         },
     )
 }
+
+private const val PEQ_IMPORT_MAX_CHARS = 256 * 1024

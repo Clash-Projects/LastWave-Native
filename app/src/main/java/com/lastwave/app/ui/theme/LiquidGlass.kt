@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.border
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -20,7 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.contentColorFor
@@ -85,6 +88,29 @@ import com.kyant.backdrop.backdrops.layerBackdrop as nativeBackdrop
 /** Which physical screen edge has its horizontal glass rim masked. */
 enum class GlassEdge { Top, Bottom }
 
+private val SideRimColor = Color.White.copy(alpha = 0.20f)
+private val PressGlowColors = listOf(Color.White.copy(alpha = 0.18f), Color.Transparent)
+private val HeaderSheenDark = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.07f),
+    0.55f to Color.Transparent,
+)
+private val HeaderSheenLight = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = 0.16f),
+    0.55f to Color.Transparent,
+)
+
+@Volatile
+private var cachedLowRamDevice: Boolean? = null
+
+internal fun isLowRamDeviceCached(context: Context): Boolean {
+    cachedLowRamDevice?.let { return it }
+    val appCtx = context.applicationContext ?: context
+    val am = runCatching { appCtx.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
+    val lowRam = am?.isLowRamDevice == true
+    cachedLowRamDevice = lowRam
+    return lowRam
+}
+
 /**
  * Masks only the horizontal highlight at the phone's outer edge while retaining
  * the side rails and the inner edge of the glass surface.
@@ -100,21 +126,21 @@ fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier
             size = Size(size.width, edgeMask),
         )
         // Keep both vertical rails and let them extend into screen content.
-        val sideRim = Color.White.copy(alpha = 0.20f)
         val extension = 112.dp.toPx()
         val yStart = if (edge == GlassEdge.Top) 0f else -extension
         val yEnd = if (edge == GlassEdge.Top) size.height + extension else size.height
+        val strokeWidth = 1.dp.toPx()
         drawLine(
-            color = sideRim,
+            color = SideRimColor,
             start = Offset(0f, yStart),
             end = Offset(0f, yEnd),
-            strokeWidth = 1.dp.toPx(),
+            strokeWidth = strokeWidth,
         )
         drawLine(
-            color = sideRim,
+            color = SideRimColor,
             start = Offset(size.width, yStart),
             end = Offset(size.width, yEnd),
-            strokeWidth = 1.dp.toPx(),
+            strokeWidth = strokeWidth,
         )
     }
 
@@ -129,6 +155,9 @@ val LocalLiquidGlassMediaBackdrop = compositionLocalOf { false }
 
 /** Shared toggle for classic Material 3 full-width bottom navigation bar. */
 val LocalMd3NavBar = staticCompositionLocalOf { false }
+
+/** Shared toggle for Kyant0 refractive liquid glass floating bottom tabs bar. */
+val LocalLiquidTabsNavBar = staticCompositionLocalOf { false }
 
 /** Background-only source for surfaces inside the captured scrolling content. */
 // Dynamic: switched per route and per player state; static recomposed the whole subtree.
@@ -413,10 +442,7 @@ fun isDeviceGlassCapable(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
     if (!view.isHardwareAccelerated) return false
     val context = LocalContext.current
-    val am = remember(context) {
-        runCatching { context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager }.getOrNull()
-    }
-    if (am?.isLowRamDevice == true) return false
+    if (isLowRamDeviceCached(context)) return false
     return true
 }
 
@@ -525,41 +551,36 @@ fun Modifier.drawInteractiveGlass(
     chromaticAberration: Boolean = false,
     backdropAlpha: Float = 1f,
     shadow: Shadow? = Shadow.Default,
-): Modifier =
-    this
+): Modifier {
+    val safeShape = lensSafeGlassShape(shape)
+    val baseScrim = if (isDark) Color.Black else Color.White
+    return this
         .drawBackdrop(
             backdrop = backdrop,
-            shape = { lensSafeGlassShape(shape) },
+            shape = { safeShape },
             highlight = { highlight },
             shadow = shadow?.let { { it } },
             effects = {
-                val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
                 colorControls(
                     brightness = GlassRecipe.BRIGHTNESS,
                     contrast = GlassRecipe.CONTRAST,
                     saturation = GlassRecipe.SATURATION,
                 )
-                blur(
-                    (
-                        if (l > 0f) {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_BRIGHT_DP.dp.toPx(),
-                                l,
-                            )
-                        } else {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_DARK_DP.dp.toPx(),
-                                -l,
-                            )
-                        }
-                    ) * blurScale + GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
-                )
+                val baseBlurPx = if (luminanceAnimation == 0.5f) {
+                    GlassRecipe.BLUR_BASE_DP.dp.toPx()
+                } else {
+                    val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
+                    if (l > 0f) {
+                        lerp(GlassRecipe.BLUR_BASE_DP.dp.toPx(), GlassRecipe.BLUR_BRIGHT_DP.dp.toPx(), l)
+                    } else {
+                        lerp(GlassRecipe.BLUR_BASE_DP.dp.toPx(), GlassRecipe.BLUR_DARK_DP.dp.toPx(), -l)
+                    }
+                }
+                val pressBlurPx = if (press > 0f) GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press else 0f
+                blur(baseBlurPx * blurScale + pressBlurPx)
                 lens(
-                    size.minDimension / GlassRecipe.LENS_DIVISOR +
-                        GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
+                    size.minDimension / GlassRecipe.LENS_DIVISOR + pressBlurPx,
                     size.minDimension / 2f,
                     depthEffect = false,
                     chromaticAberration = chromaticAberration,
@@ -579,18 +600,16 @@ fun Modifier.drawInteractiveGlass(
             },
             onDrawSurface = {
                 val darken = lerp(minScrim, maxScrim, ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f))
-                drawRect((if (isDark) Color.Black else Color.White).copy(alpha = darken))
+                drawRect(baseScrim.copy(alpha = darken))
                 val press = interaction?.pressProgress ?: 0f
                 if (press > 0f) {
                     drawRect(
                         brush = Brush.radialGradient(
-                            colors = listOf(
-                                Color.White.copy(alpha = 0.18f * press),
-                                Color.Transparent,
-                            ),
+                            colors = PressGlowColors,
                             center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
                             radius = size.minDimension * 1.2f,
                         ),
+                        alpha = press,
                         blendMode = BlendMode.Plus,
                     )
                 }
@@ -612,6 +631,7 @@ fun Modifier.drawInteractiveGlass(
                 Modifier
             },
         )
+}
 
 /**
  * Top app bar glass. The pill recipe above is tuned for small floating
@@ -633,9 +653,16 @@ fun Modifier.headerLiquidGlass(
 ): Modifier {
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
     val isDark = LocalIsDarkTheme.current
+    val safeShape = remember(shape) { lensSafeGlassShape(shape) }
+    val tintColor = remember(isDark) {
+        (if (isDark) Color.Black else Color.White).copy(
+            alpha = if (isDark) HeaderGlassRecipe.TINT_DARK else HeaderGlassRecipe.TINT_LIGHT,
+        )
+    }
+    val sheenBrush = if (isDark) HeaderSheenDark else HeaderSheenLight
     return this.drawBackdrop(
         backdrop = backdrop,
-        shape = { lensSafeGlassShape(shape) },
+        shape = { safeShape },
         highlight = { HeaderGlassRecipe.RIM },
         effects = {
             colorControls(
@@ -652,18 +679,9 @@ fun Modifier.headerLiquidGlass(
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
         onDrawSurface = {
-            drawRect(
-                (if (isDark) Color.Black else Color.White).copy(
-                    alpha = if (isDark) HeaderGlassRecipe.TINT_DARK else HeaderGlassRecipe.TINT_LIGHT,
-                ),
-            )
+            drawRect(tintColor)
             // Sheen: light catching the top of the pane.
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.16f),
-                    0.55f to Color.Transparent,
-                ),
-            )
+            drawRect(brush = sheenBrush)
         },
     )
 }
@@ -748,13 +766,13 @@ fun Modifier.liquidGlass(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
     val isDark = forceDark || LocalIsDarkTheme.current
-    val interaction = rememberGlassInteraction()
+    val interaction = if (interactive) rememberGlassInteraction() else null
     return this.drawInteractiveGlass(
         isDark = isDark,
         backdrop = backdrop,
         luminanceAnimation = 0.5f,
         shape = shape,
-        interaction = if (interactive) interaction else null,
+        interaction = interaction,
         highlight = highlight,
         blurScale = if (clear) 0.45f else 1f,
         minScrim = if (clear) 0f else if (mediaBackdrop) 0.06f else GlassRecipe.MIN_SCRIM,
@@ -785,13 +803,13 @@ fun Modifier.liquidGlass(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
     val isDark = forceDark || LocalIsDarkTheme.current
-    val interaction = rememberGlassInteraction()
+    val interaction = if (interactive) rememberGlassInteraction() else null
     return this.drawInteractiveGlass(
         isDark = isDark,
         backdrop = backdrop,
         luminanceAnimation = luminanceAnimation,
         shape = shape,
-        interaction = if (interactive) interaction else null,
+        interaction = interaction,
         pressedScale = 1.04f,
         blurScale = blurScale,
         minScrim = minScrim,
@@ -831,7 +849,7 @@ fun LiquidGlassContainer(
 fun LiquidGlassActionPill(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = SkinCornerShape(24.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     if (backdrop == null || !isLiquidGlassBackdropSupported()) {
@@ -1055,4 +1073,39 @@ private suspend inline fun AwaitPointerEventScope.awaitDragOrUp(pointerId: Point
             }
         }
     }
+}
+
+
+// A sheet or popup lives in a separate window. Only sample the already recorded
+// page/player, never the overlay's own layer. No gesture detector or idle animation.
+@Composable
+internal fun floatingBackdrop(): Backdrop? {
+    if (!isLiquidGlassBackdropSupported()) return null
+    return LocalLiquidGlassOverlayBackdrop.current ?: LocalLiquidGlassBackdrop.current
+}
+
+@Composable
+internal fun Modifier.floatingGlass(
+    shape: Shape,
+    backdrop: Backdrop?,
+    surface: Color = MaterialTheme.colorScheme.surfaceContainer,
+): Modifier {
+    if (backdrop == null) return this
+    val dark = surface.luminance() < 0.35f
+    val rim = if (dark) Color.White.copy(alpha = 0.15f) else Color.Black.copy(alpha = 0.09f)
+    val tint = surface.copy(alpha = if (dark) 0.62f else 0.76f)
+    val glassShape = remember(shape) { lensSafeGlassShape(shape) }
+    return this.border(0.75.dp, rim, shape).drawBackdrop(
+        backdrop = backdrop,
+        shape = { glassShape },
+        shadow = null,
+        highlight = { HeaderGlassRecipe.RIM },
+        effects = {
+            colorControls(brightness = 0f, contrast = 1f, saturation = 1.12f)
+            blur(18.dp.toPx())
+            val edge = 5.dp.toPx().coerceAtMost(size.minDimension / 4f)
+            if (edge > 0f) lens(edge, edge * 0.6f, depthEffect = false, chromaticAberration = false)
+        },
+        onDrawSurface = { drawRect(tint) },
+    )
 }

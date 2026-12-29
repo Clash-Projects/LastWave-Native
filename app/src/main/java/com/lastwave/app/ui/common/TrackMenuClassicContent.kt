@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.widget.Toast
 import androidx.compose.material.icons.rounded.ContentCopy
 
@@ -44,7 +47,7 @@ import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -119,7 +122,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
             val isSong = playable.mediaType == com.lastwave.app.playback.MediaType.SONG
             if (isSong) ClassicStartMixCard(enabled = !dismissing) {
                 if (onStartMix != null) onStartMix(t.name, t.artist)
-                else startMixViewModel.startMix(t.name, t.artist, playable.videoId)
+                else startMixViewModel.startMix(playable)
                 dismissMenu()
             }
             ClassicQuickActionsRow(
@@ -368,12 +371,12 @@ internal fun ColumnScope.ClassicTrackMenuContent(
 @Composable
 private fun ClassicStartMixCard(enabled: Boolean = true, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    Card(
+    SkinCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = SkinCornerShape(22.dp),
         interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
@@ -432,12 +435,12 @@ private fun ClassicQuickActionCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    Card(
+    SkinCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = SkinCornerShape(22.dp),
         interactionSource = interactionSource,
         modifier = modifier.expressivePressScale(interactionSource, targetScale = 0.98f),
     ) {
@@ -466,7 +469,7 @@ internal fun ClassicMenuActionRow(
     val badgeColor = if (danger) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
     val badgeContentColor = if (danger) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
 
-    Card(
+    SkinCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -479,10 +482,12 @@ internal fun ClassicMenuActionRow(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(
+            if (LocalIosTheme.current) {
+                Icon(icon, null, Modifier.size(24.dp), if (danger) contentColor else MaterialTheme.colorScheme.primary)
+            } else Box(
                 Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .clip(SkinCornerShape(13.dp))
                     .background(badgeColor),
                 contentAlignment = Alignment.Center,
             ) {
@@ -509,7 +514,7 @@ private fun ClassicMenuInfoRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(
+    SkinCard(
         onClick = onClick ?: {},
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

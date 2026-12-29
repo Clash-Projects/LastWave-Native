@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android-нативна тактика"</string>
     <string name="profile_settings_sub" formatted="false">"Налаштування додатків і опції аудіо"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Затвердити в своєму браузері. Ви можете відключити в будь-який час - статистика продовжує працювати локально."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Спершу запитайте Spotify перед Apple Music, Tidal та громадською роботою"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Спершу запитайте Spotify перед Apple Music та громадською роботою"</string>
     <string name="player_audio_controls" formatted="false">"Керування звуком"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Автовідтворення подібних пісень"</string>

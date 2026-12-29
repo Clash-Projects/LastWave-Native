@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"haptics native Android"</string>
     <string name="profile_settings_sub" formatted="false">"Preferințe aplicație și opțiuni audio"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Aprobați în browser-ul dvs. Puteți deconecta oricând, - Statisticile continuă să funcționeze local."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Întrebați mai întâi Spotify înainte de opera artistică Apple Muzică, Tidală și comunitară"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Întrebați mai întâi Spotify înainte de opera artistică Apple Muzică și comunitară"</string>
     <string name="player_audio_controls" formatted="false">"Comenzi audio"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autoredare melodii similare"</string>

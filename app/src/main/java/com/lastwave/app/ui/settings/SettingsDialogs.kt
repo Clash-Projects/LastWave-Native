@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material3.BasicAlertDialog
@@ -167,7 +168,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -185,7 +186,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -609,8 +610,8 @@ private fun SeekbarStyleLiveCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
-            .border(borderWidth, borderColor, RoundedCornerShape(20.dp))
+            .clip(SkinCornerShape(20.dp))
+            .border(borderWidth, borderColor, SkinCornerShape(20.dp))
             .background(containerColor)
             .clickable(onClick = onSelect)
             .padding(horizontal = 10.dp, vertical = 12.dp)
@@ -913,7 +914,7 @@ internal fun NowPlayingMonetDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(22.dp),
+                shape = SkinCornerShape(22.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {

@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,6 +73,29 @@ import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.random.Random
+
+internal enum class LikeToggleAnimation {
+    IGNORE,
+    NONE,
+    LIKE,
+    UNLIKE,
+}
+
+/**
+ * Picks the feedback animation from the persisted toggle result rather than
+ * the pre-tap UI boolean, so a stale heart state can never play the like
+ * animation while unliking (or vice versa).
+ */
+internal fun resolveLikeToggleAnimation(
+    liked: Boolean,
+    sameTrack: Boolean,
+    unlikeOverlayActive: Boolean,
+): LikeToggleAnimation = when {
+    !sameTrack -> LikeToggleAnimation.IGNORE
+    liked -> LikeToggleAnimation.LIKE
+    unlikeOverlayActive -> LikeToggleAnimation.UNLIKE
+    else -> LikeToggleAnimation.NONE
+}
 
 @Stable
 internal class PlayerLikeMotion {

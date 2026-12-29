@@ -60,8 +60,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.lastwave.app.data.lyrics.LyricLine
+import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.lyrics.LyricsTranslation
+import com.lastwave.app.data.lyrics.RomanizedSyllables
 import com.lastwave.app.data.lyrics.VocalRole
+import com.lastwave.app.ui.player.LyricWordSweepText
 
 /**
  * Synced lyrics list, word-by-word and line-by-line alike.
@@ -98,8 +101,11 @@ internal fun ModernSyncedLyricsList(
     modifier: Modifier = Modifier,
     /** Aligned sub-line per source row index ([LyricsTranslation] output), or null. */
     subLines: List<String?>? = null,
+    /** Optional second sub-line (translation) rendered below romanization when both are on. */
+    secondarySubLines: List<String?>? = null,
     /** Shared 0..1 reveal for every sub-line; read per frame, not recomposed. */
     subReveal: () -> Float = { 0f },
+    secondarySubReveal: () -> Float = subReveal,
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
@@ -267,10 +273,20 @@ internal fun ModernSyncedLyricsList(
                     browsing = isDraggedState,
                 )
                 is LyricLineGroup -> {
+                    val sourceLine = sourceLines.getOrNull(item.subLineIndex)
                     val subLine = subLines?.getOrNull(item.subLineIndex)
-                        ?: if (displayMode == LyricsDisplayMode.Romanized) {
-                            sourceLines.getOrNull(item.subLineIndex)?.transliteration
+                        ?: if (displayMode.showsRomanization) {
+                            sourceLine?.transliteration
                         } else null
+                    val secondarySubLine = secondarySubLines?.getOrNull(item.subLineIndex)
+                    val subLineUnits = remember(subLine, sourceLine, item.startMs, item.endMs, item.endKnown) {
+                        RomanizedSyllables.forLine(
+                            line = sourceLine,
+                            text = subLine,
+                            fallbackStartMs = item.startMs,
+                            fallbackEndMs = item.endMs.takeIf { item.endKnown },
+                        )
+                    }
                     LyricGroupRow(
                         group = item,
                         index = index,
@@ -284,8 +300,11 @@ internal fun ModernSyncedLyricsList(
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
                         subLine = subLine,
+                        secondarySubLine = secondarySubLine,
+                        subLineUnits = subLineUnits,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
+                        secondarySubReveal = secondarySubReveal,
                         onSeek = onSeek,
                         onLongClick = onLongClickLine?.let { callback -> { callback(item.subLineIndex) } },
                         lyricsStyle = lyricsStyle,
@@ -341,8 +360,11 @@ internal fun LyricGroupRow(
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
     subLine: String?,
+    secondarySubLine: String? = null,
+    subLineUnits: List<LyricSyllable> = emptyList(),
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
+    secondarySubReveal: () -> Float = subReveal,
     onSeek: (Long) -> Unit,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
@@ -449,17 +471,19 @@ internal fun LyricGroupRow(
                         .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
                 )
             }
-            if (!subLine.isNullOrBlank() && subLineStyle != null) {
-                Box(Modifier.fillMaxWidth(widthFraction)) {
-                    LyricSubLine(
-                        text = subLine,
-                        style = subLineStyle,
-                        isActive = lit,
-                        reveal = subReveal,
-                        textAlign = textAlign,
-                    )
-                }
-            }
+            StackedLyricSubLines(
+                subLine = subLine,
+                secondarySubLine = secondarySubLine,
+                subLineUnits = subLineUnits,
+                subLineStyle = subLineStyle,
+                isActive = lit,
+                reveal = subReveal,
+                secondaryReveal = secondarySubReveal,
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth(widthFraction),
+                endMs = group.endMs.takeIf { group.endKnown },
+                currentPositionMs = currentPositionMs,
+            )
         }
     } else {
         val isPreviousLine = index < activeState.value
@@ -595,19 +619,68 @@ internal fun LyricGroupRow(
                     themeSpec = themeSpec,
                 )
             }
-            if (!subLine.isNullOrBlank() && subLineStyle != null) {
-                Box(Modifier.fillMaxWidth(widthFraction)) {
-                    LyricSubLine(
-                        text = subLine,
-                        style = subLineStyle,
-                        isActive = lit,
-                        reveal = subReveal,
-                        textAlign = textAlign,
-                        themeSpec = themeSpec,
-                        parentStyle = normalStyle,
-                    )
-                }
-            }
+            StackedLyricSubLines(
+                subLine = subLine,
+                secondarySubLine = secondarySubLine,
+                subLineUnits = subLineUnits,
+                subLineStyle = subLineStyle,
+                isActive = lit,
+                reveal = subReveal,
+                secondaryReveal = secondarySubReveal,
+                textAlign = textAlign,
+                modifier = Modifier.fillMaxWidth(widthFraction),
+                themeSpec = themeSpec,
+                parentStyle = normalStyle,
+                endMs = group.endMs.takeIf { group.endKnown },
+                currentPositionMs = currentPositionMs,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StackedLyricSubLines(
+    subLine: String?,
+    secondarySubLine: String?,
+    subLineStyle: TextStyle?,
+    isActive: Boolean,
+    reveal: () -> Float,
+    secondaryReveal: () -> Float,
+    textAlign: TextAlign,
+    modifier: Modifier = Modifier,
+    themeSpec: LyricsThemeSpec? = null,
+    parentStyle: TextStyle? = null,
+    subLineUnits: List<LyricSyllable> = emptyList(),
+    endMs: Long? = null,
+    currentPositionMs: () -> Long = { 0L },
+) {
+    if ((subLine.isNullOrBlank() && secondarySubLine.isNullOrBlank()) || subLineStyle == null) return
+    Column(modifier) {
+        if (!subLine.isNullOrBlank()) {
+            LyricSubLine(
+                text = subLine,
+                style = subLineStyle,
+                isActive = isActive,
+                reveal = reveal,
+                textAlign = textAlign,
+                themeSpec = themeSpec,
+                parentStyle = parentStyle,
+                units = subLineUnits,
+                endMs = endMs,
+                currentPositionMs = currentPositionMs,
+            )
+        }
+        if (!secondarySubLine.isNullOrBlank()) {
+            LyricSubLine(
+                text = secondarySubLine,
+                style = subLineStyle,
+                isActive = isActive,
+                reveal = secondaryReveal,
+                textAlign = textAlign,
+                themeSpec = themeSpec,
+                parentStyle = parentStyle,
+                compactProgress = if (!subLine.isNullOrBlank()) reveal else { { 0f } },
+            )
         }
     }
 }
@@ -882,13 +955,26 @@ internal fun LyricSubLine(
     textAlign: TextAlign = TextAlign.Start,
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
+    compactProgress: () -> Float = { 0f },
+    units: List<LyricSyllable> = emptyList(),
+    endMs: Long? = null,
+    currentPositionMs: () -> Long = { 0L },
 ) {
+    val isRtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    val pivotX = when (textAlign) {
+        TextAlign.Center -> 0.5f
+        TextAlign.Right -> 1f
+        TextAlign.Left -> 0f
+        TextAlign.End -> if (isRtl) 0f else 1f
+        else -> if (isRtl) 1f else 0f
+    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .layout { measurable, constraints ->
                 val placeable = measurable.measure(constraints)
-                val height = (placeable.height * reveal()).roundToInt().coerceIn(0, placeable.height)
+                val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                val height = (placeable.height * reveal() * scale).roundToInt().coerceIn(0, placeable.height)
                 layout(placeable.width, height) { placeable.place(0, 0) }
             },
     ) {
@@ -914,20 +1000,57 @@ internal fun LyricSubLine(
             }
             else -> baseStyle
         }
-        Text(
-            text = text,
-            style = resolvedStyle,
-            color = Color.White.copy(alpha = targetAlpha),
-            textAlign = textAlign,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .graphicsLayer {
-                    val open = reveal()
-                    alpha = open * open
-                    translationY = -size.height * (1f - open) * 0.5f
-                },
-        )
+        val sweep = remember(text, units, endMs) {
+            if (units.isEmpty()) null else com.lastwave.app.ui.player.LyricWordSweep(text, units, endMs)
+        }
+        if (sweep != null && sweep.hasTiming) {
+            val inactiveAlpha = themeSpec?.romanizedTextAlpha ?: 0.45f
+            val activeAlpha = if (themeSpec != null && themeSpec.romanizedTextAlpha <= 0.25f) {
+                themeSpec.romanizedTextAlpha
+            } else 0.82f
+            LyricWordSweepText(
+                text = text,
+                sweep = sweep,
+                style = resolvedStyle,
+                color = Color.White,
+                inactiveAlpha = inactiveAlpha,
+                activeAlpha = activeAlpha,
+                activation = { if (isActive) 1f else 0f },
+                currentPositionMs = currentPositionMs,
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .graphicsLayer {
+                        val open = reveal()
+                        val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                        alpha = open * open
+                        translationY = -size.height * scale * (1f - open) * 0.5f
+                    },
+            )
+        } else {
+            Text(
+                text = text,
+                style = resolvedStyle,
+                color = Color.White.copy(alpha = targetAlpha),
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .graphicsLayer {
+                        val open = reveal()
+                        val scale = 1f - 0.12f * compactProgress().coerceIn(0f, 1f)
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                        alpha = open * open
+                        translationY = -size.height * scale * (1f - open) * 0.5f
+                    },
+            )
+        }
     }
 }
 

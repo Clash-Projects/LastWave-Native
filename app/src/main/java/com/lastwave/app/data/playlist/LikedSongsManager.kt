@@ -49,6 +49,10 @@ internal fun GeneratedTrack.likedMarkers(): List<String> =
 fun GeneratedTrack.isLikedIn(likedKeys: Set<String>): Boolean =
     likedMarkers().any { it in likedKeys }
 
+/** The heart also needs the title|artist key of rows saved with a file path: [sameSongAs] matches on it. */
+private fun List<GeneratedTrack>.heartKeys(): Set<String> =
+    flatMapTo(mutableSetOf()) { it.likedMarkers() + it.key }
+
 /** Owns the built-in local Liked Songs playlist and the player's heart state. */
 @Singleton
 class LikedSongsManager @Inject constructor(
@@ -63,13 +67,26 @@ class LikedSongsManager @Inject constructor(
     private val _likedTrackKeys = MutableStateFlow<Set<String>>(emptySet())
     val likedTrackKeys: StateFlow<Set<String>> = _likedTrackKeys.asStateFlow()
     @Volatile private var started = false
+    @Volatile private var hydrated = false
+
+    /** Loads the persisted heart keys immediately so the first player frame reflects saved likes. */
+    fun hydrate() {
+        if (started || hydrated) return
+        hydrated = true
+        applicationScope.launch(Dispatchers.IO) {
+            refresh()
+        }
+    }
 
     fun start() {
         if (started) return
         started = true
+        hydrated = true
         likeSync.start()
         applicationScope.launch(Dispatchers.IO) {
             try {
+                // Hydrate hearts before slower migrations/bootstrap so early taps see saved likes.
+                refresh()
                 // watchLocalSync() used to sit here: it collected the (now removed)
                 // "Save to Liked Songs" setting forever, so nothing below it ever
                 // ran — no startup refresh, no heals, no change listener.
@@ -129,7 +146,7 @@ class LikedSongsManager @Inject constructor(
                     pendingHeartTaps++
                     heartTapGeneration++
                     val optimistic = if (liked) listOf(track) + saved.tracks.filterNot { it.sameSongAs(track) } else saved.tracks.filterNot { it.sameSongAs(track) }
-                    _likedTrackKeys.value = optimistic.flatMapTo(mutableSetOf()) { it.likedMarkers() }
+                    _likedTrackKeys.value = optimistic.heartKeys()
                 }
                 try {
                     writeLikedPlaylist(track, liked)
@@ -196,6 +213,10 @@ class LikedSongsManager @Inject constructor(
             val merged = (tracks + liked.tracks).distinctSongs()
             if (merged.size == liked.tracks.size) return@withLock true
             if (playlistRepository.replaceTracksForSync(liked.id, merged, liked.tracks) != null) {
+                com.lastwave.app.playback.PlaybackDiagnostics.event(
+                    "Sync",
+                    "liked-merge in=${tracks.size} prev=${liked.tracks.size} merged=${merged.size}",
+                )
                 refresh()
                 return@withLock true
             }
@@ -273,7 +294,7 @@ class LikedSongsManager @Inject constructor(
                 android.util.Log.w("LikedSongsManager", "Liked Songs refresh failed", error)
                 return
             }
-            liked?.tracks?.flatMapTo(mutableSetOf()) { it.likedMarkers() }.orEmpty()
+            liked?.tracks?.heartKeys().orEmpty()
         }
         synchronized(heartLock) {
             // A tap that started during this read owns the heart until its own

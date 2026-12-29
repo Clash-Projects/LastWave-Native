@@ -37,6 +37,40 @@ internal fun canvasGradientBlur(radius: Float, height: Float): androidx.compose.
         ),
     )
 
+/**
+ * Caches the masked artwork blur [androidx.compose.ui.graphics.RenderEffect]
+ * so animated radius changes only rebuild when quantized radius or bounds change.
+ */
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+internal class LyricsAreaBlurCache {
+    private var lastRadiusStep = Int.MIN_VALUE
+    private var lastTopStep = Int.MIN_VALUE
+    private var lastBottomStep = Int.MIN_VALUE
+    private var lastFeatherStep = Int.MIN_VALUE
+    private var lastEffect: androidx.compose.ui.graphics.RenderEffect? = null
+
+    fun get(radius: Float, top: Float, bottom: Float, feather: Float): androidx.compose.ui.graphics.RenderEffect? {
+        if (radius <= 0.5f || bottom <= top) return null
+        val rStep = (radius * 2f).toInt()
+        val tStep = top.toInt()
+        val bStep = bottom.toInt()
+        val fStep = feather.toInt()
+        val cached = lastEffect
+        if (cached != null && rStep == lastRadiusStep && tStep == lastTopStep &&
+            bStep == lastBottomStep && fStep == lastFeatherStep
+        ) {
+            return cached
+        }
+        val effect = lyricsAreaBlur(rStep / 2f, tStep.toFloat(), bStep.toFloat(), fStep.toFloat())
+        lastRadiusStep = rStep
+        lastTopStep = tStep
+        lastBottomStep = bStep
+        lastFeatherStep = fStep
+        lastEffect = effect
+        return effect
+    }
+}
+
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
 private fun maskedArtworkBlur(radius: Float, mask: android.graphics.Shader): androidx.compose.ui.graphics.RenderEffect {
     val band = android.graphics.RenderEffect.createShaderEffect(mask)

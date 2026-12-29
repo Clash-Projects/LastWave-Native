@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -165,6 +168,26 @@ data class LyricsThemeSpec(
 
 private val FlowEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f)
 private val FlowScaleEasing = CubicBezierEasing(0.0f, 0.0f, 0.2f, 1.0f)
+
+@Composable
+internal fun LyricsStyle.rememberPlayerSpec(): LyricsThemeSpec {
+    val ios = LocalIosTheme.current
+    return remember(this, ios) {
+        val base = toThemeSpec()
+        if (!ios || this != LyricsStyle.WAVE) base else base.copy(
+            previousLineAlpha = 0.52f,
+            futureLineAlpha = 0.55f,
+            futureAlphaFalloff = listOf(0.55f, 0.51f, 0.46f, 0.42f),
+            blurRadiusPx = 2.5f,
+            inactiveScaleFalloff = listOf(0.99f, 0.98f, 0.97f),
+            fontSizeMultiplier = 0.8f,
+            lineHeightMultiplier = 1.26f,
+            letterSpacing = 0.sp,
+            glowActiveWord = false,
+            activeLineGlowRadiusPx = 0f,
+        )
+    }
+}
 
 fun LyricsStyle.toThemeSpec(): LyricsThemeSpec = when (this) {
     LyricsStyle.WAVE -> LyricsThemeSpec(

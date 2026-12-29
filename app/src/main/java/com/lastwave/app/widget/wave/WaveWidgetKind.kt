@@ -12,4 +12,5 @@ enum class WaveWidgetKind(
     GLASS(R.layout.widget_wave_glass, 2, 2),
     CIRCULAR(R.layout.widget_wave_circular, 2, 2),
     LIBRARY(R.layout.widget_wave_library, 4, 2),
+    LYRICS(R.layout.widget_wave_lyrics, 4, 2),
 }

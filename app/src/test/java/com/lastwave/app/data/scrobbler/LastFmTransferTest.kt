@@ -92,6 +92,18 @@ class LastFmTransferTest {
         assertThat(message).doesNotContain("Reconnect")
     }
 
+    @Test fun phoneCopyKeepsDateAndAlbumAndSkipsIncompleteRows() {
+        val listen = phoneListen(row(), "Listener")!!
+        assertThat(listen.title).isEqualTo("Sea Of Dreams")
+        assertThat(listen.album).isEqualTo("Chronovision")
+        assertThat(listen.listenedAtMillis).isEqualTo(1_796_171_983_000L)
+        assertThat(listen.source).isEqualTo("lastfm")
+        assertThat(listen.sourceAccount).isEqualTo("listener")
+        assertThat(phoneListen(row(uts = ""), "listener")).isNull()
+        assertThat(phoneListen(row(artist = " "), "listener")).isNull()
+        assertThat(phoneListen(row(track = ""), "listener")).isNull()
+    }
+
     @Test fun revokedTokenStillAsksToReconnect() {
         assertThat(authorizationError("Invalid authorization token.")).contains("Reconnect ListenBrainz")
     }

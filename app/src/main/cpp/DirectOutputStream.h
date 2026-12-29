@@ -81,7 +81,8 @@ enum DirectOpenError : std::int32_t {
  * real-time callback. A lock-free byte ring sits between them.
  */
 class DirectOutputStream final : public oboe::AudioStreamDataCallback,
-                                 public oboe::AudioStreamErrorCallback {
+                                 public oboe::AudioStreamErrorCallback,
+                                 public std::enable_shared_from_this<DirectOutputStream> {
 public:
     DirectOutputStream() = default;
     ~DirectOutputStream() override;

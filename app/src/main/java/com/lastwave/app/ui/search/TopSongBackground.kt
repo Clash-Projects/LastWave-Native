@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
 import androidx.compose.animation.core.LinearEasing
@@ -88,10 +89,17 @@ internal fun Modifier.topSongBackground(
     }
     val note = rememberVectorPainter(Icons.Rounded.MusicNote)
     val ink = MaterialTheme.colorScheme.onSurface
+    val coverTintAllowed = com.lastwave.app.ui.skin.skinAllowsCoverTint()
+    if (LocalIosTheme.current) {
+        return drawBehind {
+            val seed = tint?.takeIf { coverTintAllowed } ?: return@drawBehind
+            drawRect(Brush.horizontalGradient(listOf(seed.copy(alpha = 0.30f), seed.copy(alpha = 0.07f))))
+        }
+    }
     val drift = rememberAmbientFloat(0f, (2 * PI).toFloat(),
         infiniteRepeatable(tween(8000, easing = LinearEasing)), "top song notes")
     return drawBehind {
-        val color = tint ?: return@drawBehind
+        val color = tint?.takeIf { coverTintAllowed } ?: return@drawBehind
         drawRect(Brush.horizontalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.14f))))
         val noteSize = 32.dp.toPx()
         val noteColor = lerp(color, ink, 0.55f)

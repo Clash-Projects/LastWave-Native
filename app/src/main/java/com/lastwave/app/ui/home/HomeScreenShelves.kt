@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.common.trackClicks
+import com.lastwave.app.playback.PlayableTrack
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.Brush
@@ -32,6 +34,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import com.lastwave.app.ui.common.swipeToQueue
 import com.lastwave.app.R
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,8 +55,8 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -90,7 +93,7 @@ import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
@@ -156,6 +159,7 @@ internal fun TrackRow(
     val secondaryTextColor =
         if (isNowPlaying) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
         else MaterialTheme.colorScheme.onSurfaceVariant
+    val queueTrack = { PlayableTrack(track.name, track.artist, artworkUrl = track.artworkUrl, videoId = track.videoId) }
     val cardModifier = if (isNowPlaying) {
         Modifier
             .fillMaxWidth()
@@ -169,18 +173,17 @@ internal fun TrackRow(
                     ),
                 ),
             )
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
         Modifier
             .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
     }
 
     Surface(
         shape = if (isNowPlaying) NowPlayingCardShape else TrackRowShape,
         color = Color.Transparent,
         tonalElevation = if (isNowPlaying) 2.dp else 0.dp,
-        modifier = cardModifier,
+        modifier = Modifier.swipeToQueue(queueTrack).then(cardModifier)
+            .trackClicks(queueTrack, onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(
             modifier = Modifier
@@ -418,7 +421,7 @@ internal fun HomeNowPlayingBanner(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.home_play), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
-                androidx.compose.material3.OutlinedButton(
+                com.lastwave.app.ui.theme.ThemedOutlinedButton(
                     onClick = onStartMix,
                     modifier = Modifier.weight(1f).height(38.dp),
                     shape = BadgePillShape,

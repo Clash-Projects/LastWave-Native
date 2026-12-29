@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.ContentCopy
 
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -49,8 +51,8 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -178,7 +180,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                 }
                 if (isSong) StartMixCard(enabled = !dismissing) {
                     if (onStartMix != null) onStartMix(t.name, t.artist)
-                    else startMixViewModel.startMix(t.name, t.artist, playable.videoId)
+                    else startMixViewModel.startMix(playable)
                     dismissMenu()
                 }
                 QuickActionsRow(
@@ -422,7 +424,7 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
     Surface(
         onClick = onClick,
         enabled = enabled,
-        shape = RoundedCornerShape(iconCorner),
+        shape = SkinCornerShape(iconCorner),
         color = MaterialTheme.colorScheme.surfaceContainer,
         interactionSource = interactionSource,
         modifier = modifier.fillMaxHeight().expressivePressScale(interactionSource, targetScale = 0.98f),
@@ -439,33 +441,37 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
     }
 }
 
+@Composable
+@ReadOnlyComposable
 private fun gridLeftShape(position: GroupPosition): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> RoundedCornerShape(
+    GroupPosition.SINGLE -> SkinCornerShape(
         topStart = GroupOuterRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupOuterRadius, bottomEnd = GroupInnerRadius,
     )
-    GroupPosition.TOP -> RoundedCornerShape(
+    GroupPosition.TOP -> SkinCornerShape(
         topStart = GroupOuterRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupInnerRadius,
     )
-    GroupPosition.MIDDLE -> RoundedCornerShape(GroupInnerRadius)
-    GroupPosition.BOTTOM -> RoundedCornerShape(
+    GroupPosition.MIDDLE -> SkinCornerShape(GroupInnerRadius)
+    GroupPosition.BOTTOM -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupOuterRadius, bottomEnd = GroupInnerRadius,
     )
 }
 
+@Composable
+@ReadOnlyComposable
 private fun gridRightShape(position: GroupPosition): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> RoundedCornerShape(
+    GroupPosition.SINGLE -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupOuterRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupOuterRadius,
     )
-    GroupPosition.TOP -> RoundedCornerShape(
+    GroupPosition.TOP -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupOuterRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupInnerRadius,
     )
-    GroupPosition.MIDDLE -> RoundedCornerShape(GroupInnerRadius)
-    GroupPosition.BOTTOM -> RoundedCornerShape(
+    GroupPosition.MIDDLE -> SkinCornerShape(GroupInnerRadius)
+    GroupPosition.BOTTOM -> SkinCornerShape(
         topStart = GroupInnerRadius, topEnd = GroupInnerRadius,
         bottomStart = GroupInnerRadius, bottomEnd = GroupOuterRadius,
     )

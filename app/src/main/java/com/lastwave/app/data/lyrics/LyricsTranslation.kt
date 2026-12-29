@@ -1,13 +1,18 @@
 package com.lastwave.app.data.lyrics
 
 import com.lastwave.app.data.artwork.awaitSuccessfulBodyOrNull
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -98,6 +103,27 @@ object LyricsTranslation {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedTranslation>): Boolean =
             size > 12
     }
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val romanizeCoalescer = RequestCoalescer<RomanizationResult>(requestScope)
+    private val translateCoalescer = RequestCoalescer<Result>(requestScope)
+
+    /** The lyrics tab and Player Lyrics ask for the same song at the same time. */
+    internal class RequestCoalescer<T>(private val scope: CoroutineScope) {
+        private val inFlight = ConcurrentHashMap<String, Deferred<T>>()
+
+        suspend fun run(key: String, loader: suspend () -> T): T {
+            inFlight[key]?.let { return it.await() }
+            val started = scope.async(start = CoroutineStart.LAZY) { loader() }
+            val existing = inFlight.putIfAbsent(key, started)
+            if (existing != null) {
+                started.cancel()
+                return existing.await()
+            }
+            started.invokeOnCompletion { inFlight.remove(key, started) }
+            started.start()
+            return started.await()
+        }
+    }
 
     @Volatile
     var cacheDir: File? = null
@@ -121,6 +147,15 @@ object LyricsTranslation {
         if (slots.isEmpty()) return Result.Unavailable
 
         val key = cacheKey(trackId, targetTag, slots)
+        return translateCoalescer.run(key) { translateSlots(key, lines, slots, targetTag) }
+    }
+
+    private suspend fun translateSlots(
+        key: String,
+        lines: List<LyricLine>,
+        slots: List<TextSlot>,
+        targetTag: String,
+    ): Result {
         val cached = loadFromCache(key)
         if (cached != null && cached.version == CACHE_FORMAT_VERSION && cached.texts.size == slots.size) {
             return if (languagesMatch(cached.sourceLanguage, targetTag)) {
@@ -179,6 +214,16 @@ object LyricsTranslation {
         }
     }
 
+    /** The sub-lines of a translation made before, from memory or disk; never asks the network. */
+    suspend fun cached(trackId: String, lines: List<LyricLine>, targetLanguageTag: String): List<String?>? {
+        val target = targetLanguageTag.trim()
+        val slots = flatten(lines)
+        if (target.isEmpty() || slots.isEmpty()) return null
+        val hit = loadFromCache(cacheKey(trackId, target, slots)) ?: return null
+        if (hit.texts.size != slots.size || languagesMatch(hit.sourceLanguage, target)) return null
+        return rebuild(lines, slots, hit.texts)
+    }
+
     suspend fun romanize(trackId: String, lines: List<LyricLine>): RomanizationResult {
         if (lines.isEmpty()) return RomanizationResult.Unavailable
 
@@ -188,41 +233,43 @@ object LyricsTranslation {
         if (targets.isEmpty()) return RomanizationResult.AlreadyRomanized
 
         val key = cacheKey(trackId, ROMANIZE_CACHE_TAG, slots)
-        val cached = loadFromCache(key)
-        if (cached != null && cached.version == CACHE_FORMAT_VERSION && cached.texts.size == slots.size) {
-            return RomanizationResult.Romanized(
-                rebuild(lines, slots, cached.texts),
-                cached.sourceLanguage,
-                true,
+        return romanizeCoalescer.run(key) {
+            val cached = loadFromCache(key)
+            if (cached != null && cached.version == CACHE_FORMAT_VERSION && cached.texts.size == slots.size) {
+                return@run RomanizationResult.Romanized(
+                    rebuild(lines, slots, cached.texts),
+                    cached.sourceLanguage,
+                    true,
+                )
+            }
+
+            val answers = executeInGroups(batches(targets)) { chunk -> fetchRomanization(chunk) }
+                ?: return@run RomanizationResult.Unavailable
+
+            val detectedSource = dominantSource(answers)
+            val transformed = answers.flatMap(BatchAnswer::translations)
+            if (detectedSource.isEmpty() || transformed.size != targets.size) {
+                return@run RomanizationResult.Unavailable
+            }
+            val romanized = mergeRomanized(slots, targets, transformed)
+            if (unchangedWeight(slots, romanized) == slots.sumOf { it.text.length }) {
+                return@run RomanizationResult.Unavailable
+            }
+
+            val record = CachedTranslation(
+                sourceLanguage = detectedSource,
+                targetLanguage = "Latn",
+                texts = romanized,
+            )
+            saveToMemory(key, record)
+            writeCache(key, record)
+
+            RomanizationResult.Romanized(
+                rebuild(lines, slots, romanized),
+                detectedSource,
+                false,
             )
         }
-
-        val answers = executeInGroups(batches(targets)) { chunk -> fetchRomanization(chunk) }
-            ?: return RomanizationResult.Unavailable
-
-        val detectedSource = dominantSource(answers)
-        val transformed = answers.flatMap(BatchAnswer::translations)
-        if (detectedSource.isEmpty() || transformed.size != targets.size) {
-            return RomanizationResult.Unavailable
-        }
-        val romanized = mergeRomanized(slots, targets, transformed)
-        if (unchangedWeight(slots, romanized) == slots.sumOf { it.text.length }) {
-            return RomanizationResult.Unavailable
-        }
-
-        val record = CachedTranslation(
-            sourceLanguage = detectedSource,
-            targetLanguage = "Latn",
-            texts = romanized,
-        )
-        saveToMemory(key, record)
-        writeCache(key, record)
-
-        return RomanizationResult.Romanized(
-            rebuild(lines, slots, romanized),
-            detectedSource,
-            false,
-        )
     }
 
     internal fun flatten(lines: List<LyricLine>): List<TextSlot> {

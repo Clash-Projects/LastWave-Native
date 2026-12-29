@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.data.local.SeekbarStyle
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -184,6 +185,8 @@ fun ModernLyricsPanel(
     onControlsVisibleChange: ((Boolean) -> Unit)? = null,
     /** Language the translate button targets; blank = follow the app language. */
     translationLanguage: String = "",
+    /** When true, synced lyrics automatically display romanization when available. */
+    alwaysRomanizeLyrics: Boolean = false,
     primaryColor: Color = MaterialTheme.colorScheme.primary,
     secondaryColor: Color = MaterialTheme.colorScheme.secondary,
     tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
@@ -248,12 +251,52 @@ fun ModernLyricsPanel(
     var translationJob by remember { mutableStateOf<Job?>(null) }
     var romanizationJob by remember { mutableStateOf<Job?>(null) }
     var visibleSubLines by remember { mutableStateOf<List<String?>?>(null) }
+    var visibleSecondarySubLines by remember { mutableStateOf<List<String?>?>(null) }
     val subReveal = remember { Animatable(0f) }
+    val secondarySubReveal = remember { Animatable(0f) }
     val targetLanguage = remember(translationLanguage) { translationWireTarget(translationLanguage) }
 
-    // A new track, newly fetched lyrics or a different target language all
-    // invalidate whatever was computed for the old ones.
-    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines) {
+    fun showLyricsToast(message: String) {
+        android.widget.Toast.makeText(translationContext, message, android.widget.Toast.LENGTH_SHORT).show()
+    }
+
+    /** [quiet]: the switch was already on, so a song that needs no translation says nothing. */
+    fun loadTranslation(lines: List<LyricLine>, quiet: Boolean) {
+        translationLoading = true
+        translationJob = translationScope.launch {
+            try {
+                when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
+                    is LyricsTranslation.Result.Translated -> {
+                        translationReady = result.subLines
+                        displayMode = LyricsDisplayMode.of(
+                            romanization = displayMode.showsRomanization,
+                            translation = true,
+                        )
+                    }
+                    is LyricsTranslation.Result.SameLanguage -> if (!quiet) {
+                        showLyricsToast(
+                            translationContext.getString(
+                                R.string.ly_toast_already_language,
+                                translationLanguageName(result.language, Locale.getDefault()),
+                            ),
+                        )
+                    }
+                    LyricsTranslation.Result.Unavailable -> if (!quiet) {
+                        showLyricsToast(translationContext.getString(R.string.ly_toast_translation_unavailable))
+                    }
+                }
+            } finally {
+                if (translationJob === coroutineContext[Job]) {
+                    translationLoading = false
+                    translationJob = null
+                }
+            }
+        }
+    }
+
+    // A new track, newly fetched lyrics, target language or romanization preference
+    // all invalidate whatever was computed for the previous state.
+    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics) {
         translationJob?.cancel()
         romanizationJob?.cancel()
         translationJob = null
@@ -263,37 +306,68 @@ fun ModernLyricsPanel(
         translationReady = null
         displayMode = LyricsDisplayMode.Original
         visibleSubLines = null
+        visibleSecondarySubLines = null
         subReveal.snapTo(0f)
+        secondarySubReveal.snapTo(0f)
         val embedded = translatableLines?.takeIf { list ->
             list.any { !it.transliteration.isNullOrBlank() }
         }?.map { it.transliteration }
         romanizationReady = embedded
+        if (alwaysRomanizeLyrics && translatableLines != null) {
+            if (embedded != null) {
+                displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+            } else {
+                romanizationLoading = true
+                romanizationJob = translationScope.launch {
+                    try {
+                        val result = LyricsTranslation.romanize(translationTrackKey, translatableLines)
+                        if (result is LyricsTranslation.RomanizationResult.Romanized &&
+                            romanizationJob === coroutineContext[Job]
+                        ) {
+                            romanizationReady = result.subLines
+                            displayMode = LyricsDisplayMode.of(true, displayMode.showsTranslation)
+                        }
+                    } finally {
+                        if (romanizationJob === coroutineContext[Job]) {
+                            romanizationLoading = false
+                            romanizationJob = null
+                        }
+                    }
+                }
+            }
+        }
     }
 
-    // A script switch closes the old sub-lines first, then grows the new ones
-    // in, so a Romanized -> Translated flip reads as one motion instead of a
-    // text swap.
-    LaunchedEffect(displayMode, romanizationReady, translationReady) {
-        if (displayMode == LyricsDisplayMode.Original) {
+    // Romanization always owns the top slot (subLines/subReveal) and translation
+    // always owns the bottom slot (secondarySubLines/secondarySubReveal), so
+    // toggling either script never swaps text inside an already-open slot.
+    val targetPrimary = if (displayMode.showsRomanization) {
+        romanizationReady ?: translatableLines?.map { it.transliteration }
+    } else null
+    val targetSecondary = if (displayMode.showsTranslation) translationReady else null
+    // Animate primary and secondary sub-lines independently so adding/removing
+    // one script while the other is visible never jumps row height.
+    LaunchedEffect(targetPrimary) {
+        if (targetPrimary == null) {
             if (subReveal.value > 0f || visibleSubLines != null) {
                 subReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
                 visibleSubLines = null
             }
         } else {
-            val targetSubLines = when (displayMode) {
-                LyricsDisplayMode.Romanized -> romanizationReady ?: translatableLines?.map { it.transliteration }
-                LyricsDisplayMode.Translated -> translationReady
-                LyricsDisplayMode.Original -> null
-            }
-            if (targetSubLines != null) {
-                visibleSubLines = targetSubLines
-                subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
-            }
+            visibleSubLines = targetPrimary
+            subReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
         }
     }
-
-    fun showLyricsToast(message: String) {
-        android.widget.Toast.makeText(translationContext, message, android.widget.Toast.LENGTH_SHORT).show()
+    LaunchedEffect(targetSecondary) {
+        if (targetSecondary == null) {
+            if (secondarySubReveal.value > 0f || visibleSecondarySubLines != null) {
+                secondarySubReveal.animateTo(0f, tween(LYRIC_SUBLINE_CLOSE_MS, easing = FastOutSlowInEasing))
+                visibleSecondarySubLines = null
+            }
+        } else {
+            visibleSecondarySubLines = targetSecondary
+            secondarySubReveal.animateTo(1f, tween(LYRIC_SUBLINE_OPEN_MS, easing = FastOutSlowInEasing))
+        }
     }
 
     fun cancelTranslationLoad() {
@@ -308,48 +382,27 @@ fun ModernLyricsPanel(
         romanizationLoading = false
     }
 
+    val translateOn by LyricsTranslateMemory.state(translationContext)
     val onToggleTranslation: () -> Unit = {
         val lines = translatableLines
-        when {
-            lines == null -> Unit
-            displayMode == LyricsDisplayMode.Translated -> {
-                // Turning the mode off abandons the other mode's in-flight
-                // load too: the user has moved on from both scripts.
-                cancelRomanizationLoad()
-                displayMode = LyricsDisplayMode.Original
+        if (lines != null) {
+            // Only a tap explains why a song cannot be translated; the effect below stays quiet.
+            if (!translateOn && translationReady == null) loadTranslation(lines, quiet = false)
+            LyricsTranslateMemory.set(translationContext, !translateOn)
+        }
+    }
+
+    // Follows the saved switch, also when Player Lyrics changed it.
+    LaunchedEffect(translationTrackKey, translationLanguage, translatableLines, alwaysRomanizeLyrics, translateOn) {
+        val lines = translatableLines ?: return@LaunchedEffect
+        if (translateOn) {
+            if (!displayMode.showsTranslation && !translationLoading) {
+                if (translationReady == null) loadTranslation(lines, quiet = true)
+                else displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, true)
             }
-            translationReady != null -> {
-                cancelRomanizationLoad()
-                displayMode = LyricsDisplayMode.Translated
-            }
-            !translationLoading -> {
-                cancelRomanizationLoad()
-                translationLoading = true
-                translationJob = translationScope.launch {
-                    try {
-                        when (val result = LyricsTranslation.translate(translationTrackKey, lines, targetLanguage)) {
-                            is LyricsTranslation.Result.Translated -> {
-                                translationReady = result.subLines
-                                displayMode = LyricsDisplayMode.Translated
-                            }
-                            is LyricsTranslation.Result.SameLanguage -> showLyricsToast(
-                                translationContext.getString(
-                                    R.string.ly_toast_already_language,
-                                    translationLanguageName(result.language, Locale.getDefault()),
-                                ),
-                            )
-                            LyricsTranslation.Result.Unavailable -> showLyricsToast(
-                                translationContext.getString(R.string.ly_toast_translation_unavailable),
-                            )
-                        }
-                    } finally {
-                        if (translationJob === coroutineContext[Job]) {
-                            translationLoading = false
-                            translationJob = null
-                        }
-                    }
-                }
-            }
+        } else {
+            cancelTranslationLoad()
+            displayMode = LyricsDisplayMode.of(displayMode.showsRomanization, false)
         }
     }
 
@@ -357,23 +410,30 @@ fun ModernLyricsPanel(
         val lines = translatableLines
         when {
             lines == null -> Unit
-            displayMode == LyricsDisplayMode.Romanized -> {
-                cancelTranslationLoad()
-                displayMode = LyricsDisplayMode.Original
+            displayMode.showsRomanization -> {
+                cancelRomanizationLoad()
+                displayMode = LyricsDisplayMode.of(
+                    romanization = false,
+                    translation = displayMode.showsTranslation,
+                )
             }
             romanizationReady != null -> {
-                cancelTranslationLoad()
-                displayMode = LyricsDisplayMode.Romanized
+                displayMode = LyricsDisplayMode.of(
+                    romanization = true,
+                    translation = displayMode.showsTranslation,
+                )
             }
             !romanizationLoading -> {
-                cancelTranslationLoad()
                 romanizationLoading = true
                 romanizationJob = translationScope.launch {
                     try {
                         when (val result = LyricsTranslation.romanize(translationTrackKey, lines)) {
                             is LyricsTranslation.RomanizationResult.Romanized -> {
                                 romanizationReady = result.subLines
-                                displayMode = LyricsDisplayMode.Romanized
+                                displayMode = LyricsDisplayMode.of(
+                                    romanization = true,
+                                    translation = displayMode.showsTranslation,
+                                )
                             }
                             LyricsTranslation.RomanizationResult.AlreadyRomanized -> showLyricsToast(
                                 translationContext.getString(R.string.ly_toast_already_romanized),
@@ -444,12 +504,12 @@ fun ModernLyricsPanel(
                             // App font on: dedicated heavy lyric cuts of the
                             // variable font. App font off: the system font,
                             // whose Bold is a real weight.
-                            val useAppFont = MaterialTheme.typography.bodyLarge.fontFamily != androidx.compose.ui.text.font.FontFamily.Default
+                            val appFont = com.lastwave.app.ui.theme.LocalAppFont.current
                             val boldFont = com.lastwave.app.ui.theme.LocalUseBoldFont.current
-                            val themeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() }
-                            val chosenLeadFont = themeSpec.fontFamily ?: if (useAppFont) com.lastwave.app.ui.theme.lyricsLeadFontFamily(boldFont) else androidx.compose.ui.text.font.FontFamily.Default
-                            val chosenBackingFont = themeSpec.fontFamily ?: if (useAppFont) com.lastwave.app.ui.theme.lyricsBackingFontFamily(boldFont) else androidx.compose.ui.text.font.FontFamily.Default
-                            val karaokeNormalStyle = remember(currentTextStyle, isAppleMusic, isWordSynced, effectiveFontScale, useAppFont, boldFont, lyricsStyle) {
+                            val themeSpec = lyricsStyle.rememberPlayerSpec()
+                            val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else com.lastwave.app.ui.theme.lyricsLeadFontFamily(boldFont, appFont)
+                            val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.titleLarge.fontFamily else com.lastwave.app.ui.theme.lyricsBackingFontFamily(boldFont, appFont)
+                            val karaokeNormalStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
                                 val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * effectiveFontScale * themeSpec.fontSizeMultiplier
                                 currentTextStyle.copy(
                                     fontFamily = chosenLeadFont,
@@ -460,7 +520,7 @@ fun ModernLyricsPanel(
                                     textMotion = TextMotion.Animated,
                                 )
                             }
-                            val karaokeAccompanimentStyle = remember(currentTextStyle, isAppleMusic, isWordSynced, effectiveFontScale, useAppFont, boldFont, lyricsStyle) {
+                            val karaokeAccompanimentStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
                                 // Backing vocals: 0.65x of the lead row.
                                 val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * 0.65f * effectiveFontScale * themeSpec.fontSizeMultiplier
                                 currentTextStyle.copy(
@@ -474,9 +534,10 @@ fun ModernLyricsPanel(
                             }
                             // Sub-lines (translation / romanization) draw
                             // smaller and lighter than the lyric they follow.
-                            val subLineStyle = remember(currentTextStyle, effectiveFontScale, useAppFont, boldFont) {
+                            val readingFont = if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else null
+                            val subLineStyle = remember(currentTextStyle, readingFont, effectiveFontScale, appFont, boldFont) {
                                 currentTextStyle.copy(
-                                    fontFamily = if (useAppFont) com.lastwave.app.ui.theme.lyricsSubLineFontFamily(boldFont) else androidx.compose.ui.text.font.FontFamily.Default,
+                                    fontFamily = readingFont ?: com.lastwave.app.ui.theme.lyricsSubLineFontFamily(boldFont, appFont),
                                     fontSize = (16f * effectiveFontScale).sp,
                                     lineHeight = (22f * effectiveFontScale).sp,
                                     fontWeight = FontWeight.Medium,
@@ -526,7 +587,9 @@ fun ModernLyricsPanel(
                                         accompanimentStyle = karaokeAccompanimentStyle,
                                         subLineStyle = subLineStyle,
                                         subLines = visibleSubLines,
+                                        secondarySubLines = visibleSecondarySubLines,
                                         subReveal = { subReveal.value },
+                                        secondarySubReveal = { secondarySubReveal.value },
                                         displayMode = displayMode,
                                         progressFlow = progressFlow,
                                         state = state,
@@ -656,6 +719,8 @@ fun ModernLyricsPanel(
                 artist = currentTrack.artist,
                 artworkUrl = currentTrack.artworkUrl,
                 resolvedArtworkUrl = resolvedArtworkUrl,
+                track = currentTrack,
+                lyricsOffsetMs = lyricsOffsetMs,
             )
             val lines = (lyricsState as? LyricsUiState.Success)?.lines.orEmpty()
             val activeIndex = when {

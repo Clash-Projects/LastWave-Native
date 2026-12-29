@@ -36,7 +36,7 @@ class SpotifyLyricsApi @Inject constructor(
         artist: String,
         durationSeconds: Int? = null,
     ): LyricsResult.Success? = withContext(Dispatchers.IO) {
-        if (title.isBlank() || artist.isBlank()) return@withContext null
+        if (com.lastwave.app.BuildConfig.ANDROID_TV || title.isBlank() || artist.isBlank()) return@withContext null
 
         val personalToken = spotifyAuthRepository.getPersonalToken() ?: return@withContext null
         val clientToken = spotifyAuthRepository.getClientToken() ?: return@withContext null

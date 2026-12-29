@@ -25,7 +25,8 @@ class SearchWarmCancellationTest {
         val started = CompletableDeferred<Unit>()
         val requests = AtomicInteger()
         val server = LoopbackHttpServer { socket ->
-            if (requests.incrementAndGet() == 1) {
+            // Request 1 is the addon manifest, request 2 the first search.
+            if (requests.incrementAndGet() == 2) {
                 started.complete(Unit)
                 Thread.sleep(600)
             }
@@ -50,9 +51,9 @@ class SearchWarmCancellationTest {
             withTimeout(400) { warming.cancelAndJoin() }
             assertFalse(api.isCoolingDown)
             withTimeout(2_000) { api.warmSearch("Test song", "Test artist", null, LosslessMusicApi.QUALITY_CD_LOSSLESS) }
-            assertEquals("Canceled warmup must not suppress its retry", 2, requests.get())
+            assertEquals("Canceled warmup must not suppress its retry", 3, requests.get())
             api.warmSearch("Test song", "Test artist", null, LosslessMusicApi.QUALITY_CD_LOSSLESS)
-            assertEquals("Completed warmup should still deduplicate", 2, requests.get())
+            assertEquals("Completed warmup should still deduplicate", 3, requests.get())
             assertFalse(api.isCoolingDown)
         } finally {
             server.close()

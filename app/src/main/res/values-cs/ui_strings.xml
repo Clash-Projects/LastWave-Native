@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android nativní hmaty"</string>
     <string name="profile_settings_sub" formatted="false">"Nastavení aplikace a možnosti zvuku"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Schválit ve svém prohlížeči. Kdykoliv se můžete odpojit — statistiky fungují lokálně."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Zeptejte se Spotify nejprve před Apple Music, Tidal a komunitní umělecká díla"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Zeptejte se Spotify nejprve před Apple Music a komunitní umělecká díla"</string>
     <string name="player_audio_controls" formatted="false">"Ovládání zvuku"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Automatické přehrávání podobných skladeb"</string>

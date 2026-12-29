@@ -126,6 +126,9 @@ internal fun NowPlayingMiniLyrics(
     key(trackKey) {
         val lines = eligibleSyncedLines(lyricsState, trackKey)
         val stage = remember(lines) { lines?.let(::buildLyricsStage) }
+        val hasWordSynced = remember(stage) {
+            stage?.items?.any { it is LyricLineGroup && it.isWordSynced } == true
+        }
 
         val clock = remember(progressState, stage) {
             LyricsPlaybackClock(progressState.value.positionMs, System.nanoTime())
@@ -136,21 +139,21 @@ internal fun NowPlayingMiniLyrics(
         val clockActiveState by rememberUpdatedState(clockActive)
         val speedState by rememberUpdatedState(playbackSpeed)
         val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(clock, progressState, lifecycleOwner) {
+        LaunchedEffect(clock, progressState, lifecycleOwner, hasWordSynced) {
             if (stage == null) return@LaunchedEffect
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 progressState.collect { sample ->
                     val now = System.nanoTime()
                     clock.setPlayback(clockActiveState, speedState, now)
                     clock.observe(sample.positionMs, now)
-                    if (!clockActiveState) framePositionMs.longValue = clock.frame(now)
+                    if (!clockActiveState || !hasWordSynced) framePositionMs.longValue = clock.frame(now)
                 }
             }
         }
-        LaunchedEffect(clock, clockActive, playbackSpeed) {
+        LaunchedEffect(clock, clockActive, playbackSpeed, hasWordSynced) {
             val now = System.nanoTime()
             clock.setPlayback(clockActive, playbackSpeed, now)
-            if (!clockActive) {
+            if (!clockActive || !hasWordSynced) {
                 framePositionMs.longValue = clock.frame(now)
                 return@LaunchedEffect
             }

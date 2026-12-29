@@ -1,15 +1,63 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.material.icons.rounded.BrandingWatermark
+import androidx.compose.material.icons.rounded.Abc
+import androidx.compose.material.icons.rounded.Article
+import androidx.compose.material.icons.rounded.AspectRatio
+import androidx.compose.material.icons.rounded.BatteryChargingFull
+import androidx.compose.material.icons.rounded.Checklist
+import androidx.compose.material.icons.rounded.Cookie
+import androidx.compose.material.icons.rounded.DataUsage
+import androidx.compose.material.icons.rounded.DownloadForOffline
+import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.FormatAlignCenter
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.Gradient
+import androidx.compose.material.icons.rounded.HourglassEmpty
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.MoveToInbox
+import androidx.compose.material.icons.rounded.Opacity
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Restore
+import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.ScreenRotation
+import androidx.compose.material.icons.rounded.ShortText
+import androidx.compose.material.icons.rounded.SmartButton
+import androidx.compose.material.icons.rounded.SpatialAudio
+import androidx.compose.material.icons.rounded.Speaker
+import androidx.compose.material.icons.rounded.Storage
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.Troubleshoot
+import androidx.compose.material.icons.rounded.Verified
+import androidx.compose.material.icons.rounded.Videocam
+import androidx.compose.material.icons.rounded.ViewCarousel
+import androidx.compose.material.icons.rounded.ViewQuilt
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Widgets
+import com.lastwave.app.ui.skin.SkinLocked
+import com.lastwave.app.ui.skin.skinSettingsRows
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.ui.layout.layout
+import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.common.PredictiveBackScreen
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -59,7 +107,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -186,6 +233,7 @@ import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Tune
@@ -221,8 +269,8 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Hub
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -242,9 +290,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -254,7 +302,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -382,7 +430,7 @@ enum class SettingsTab(
         subtitleRes = R.string.settings_section_accent,
         title = "Accent color",
         subtitle = "Presets and custom color controls",
-        icon = Icons.Rounded.ColorLens,
+        icon = Icons.Rounded.Colorize,
     ),
     CONNECTORS(
         titleRes = R.string.settings_connectors,
@@ -424,7 +472,7 @@ enum class SettingsTab(
         subtitleRes = R.string.set_cat_lib_sub,
         title = "Library",
         subtitle = "Home layout, Playlist imports, Downloads, Exclusions",
-        icon = Icons.Rounded.QueueMusic,
+        icon = Icons.Rounded.LibraryMusic,
     ),
     DATA_BACKUP(
         titleRes = R.string.set_cat_data,
@@ -484,6 +532,7 @@ fun SettingsScreen(
     onOpenDownloads: () -> Unit = {},
     onOpenStorage: () -> Unit = {},
     onOpenModules: () -> Unit = {},
+    onOpenMarketplace: () -> Unit = {},
     onOpenHomeSections: () -> Unit = {},
     onOpenExcludedSongs: () -> Unit = {},
     onOpenYouTubeImport: () -> Unit = {},
@@ -637,6 +686,13 @@ fun SettingsScreen(
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
         var highlightedSettingId by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
+        val skinPages = com.lastwave.app.ui.skin.skinSettingsPages()
+        LaunchedEffect(Unit) {
+            com.lastwave.app.ui.skin.SkinSettingsLink.take()?.let { (tab, entry) ->
+                activeTab = tab.takeUnless { it == SettingsTab.ROOT }
+                highlightedSettingId = entry
+            }
+        }
 
         val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
         val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
@@ -666,31 +722,54 @@ fun SettingsScreen(
                 onBack()
             }
         }
-        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null, onBack = handleBack)
+        val innerBackEnabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null
+        val (parentTab, parentScrobbler) = when {
+            searchQuery.isNotBlank() || isSearchBarVisible -> activeTab to activeScrobbler
+            activeScrobbler != null -> SettingsTab.SCROBBLERS to null
+            activeTab in connectorSettingsTabs -> SettingsTab.CONNECTORS to null
+            activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING || activeTab == SettingsTab.ACCENT -> SettingsTab.APPEARANCE to null
+            else -> null to null
+        }
+        var innerPredictiveProgress by remember { mutableFloatStateOf(0f) }
+        var skipNextTabTransition by remember { mutableStateOf(false) }
+        LaunchedEffect(activeTab, activeScrobbler, isSearchBarVisible, searchQuery) {
+            if (skipNextTabTransition) {
+                skipNextTabTransition = false
+            }
+        }
 
+        @Composable
+        fun SettingsPageBody(
+            pageTab: SettingsTab?,
+            pageScrobbler: ScrobblerSettingsPage?,
+            allowSearch: Boolean,
+            onHeaderBack: () -> Unit,
+            useAnimatedContent: Boolean,
+        ) {
         GlassHeaderLayout(
             Modifier
                 .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .adaptiveContentWidth(maxWidth = 760.dp),
             header = { headerModifier, headerBackdrop ->
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = if (searchQuery.isNotBlank()) {
+            title = if (allowSearch && searchQuery.isNotBlank()) {
                 stringResource(R.string.settings_search_title)
             } else {
-                activeScrobbler?.title ?: activeTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
+                pageScrobbler?.title ?: pageTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
             },
-            onBack = handleBack,
+            onBack = onHeaderBack,
             actions = {
                 HeaderActionIcon(
-                    icon = if (isSearchBarVisible || searchQuery.isNotBlank()) Icons.Rounded.Close else Icons.Rounded.Search,
-                    contentDescription = if (isSearchBarVisible || searchQuery.isNotBlank()) stringResource(R.string.settings_search_clear) else stringResource(R.string.settings_search_title),
+                    icon = if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) Icons.Rounded.Close else Icons.Rounded.Search,
+                    contentDescription = if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) stringResource(R.string.settings_search_clear) else stringResource(R.string.settings_search_title),
                     onClick = {
-                        if (isSearchBarVisible || searchQuery.isNotBlank()) {
+                        if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) {
                             viewModel.clearSearch()
                             isSearchBarVisible = false
-                        } else {
+                        } else if (allowSearch) {
                             isSearchBarVisible = true
                         }
                     },
@@ -700,11 +779,11 @@ fun SettingsScreen(
             },
         ) { headerInset ->
         // While searching, the search bar and results start below the header.
-        val searching = isSearchBarVisible || searchQuery.isNotBlank()
+        val searching = allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())
         val listTopInset = if (searching) 0.dp else headerInset
         Column(Modifier.fillMaxSize().padding(top = headerInset - listTopInset)) {
         AnimatedVisibility(
-            visible = isSearchBarVisible,
+            visible = allowSearch && isSearchBarVisible,
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
@@ -724,7 +803,7 @@ fun SettingsScreen(
             )
         }
 
-        if (searchQuery.isNotBlank()) {
+        if (allowSearch && searchQuery.isNotBlank()) {
             SettingsSearchResultsList(
                 query = searchQuery,
                 results = searchResults,
@@ -750,34 +829,7 @@ fun SettingsScreen(
             (maxHeight - (16.dp + listTopInset) -
                 (32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding()) - 14.dp * 2) / 3,
         )
-        AnimatedContent(
-            targetState = activeTab to activeScrobbler,
-            transitionSpec = {
-                val (initialTab, initialScrobbler) = initialState
-                val (targetTab, targetScrobbler) = targetState
-                val isForward = (initialTab == null && targetTab != null) ||
-                    (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
-                    (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
-                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT))
-                val isBack = (initialTab != null && targetTab == null) ||
-                    (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
-                    (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
-                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
-                if (isForward) {
-                    (slideInHorizontally(tween(180)) { width -> width / 5 } + fadeIn(tween(180))).togetherWith(
-                        slideOutHorizontally(tween(180)) { width -> -width / 5 } + fadeOut(tween(150)),
-                    )
-                } else if (isBack) {
-                    (slideInHorizontally(tween(180)) { width -> -width / 5 } + fadeIn(tween(180))).togetherWith(
-                        slideOutHorizontally(tween(180)) { width -> width / 5 } + fadeOut(tween(150)),
-                    )
-                } else {
-                    fadeIn(tween(150)).togetherWith(fadeOut(tween(120)))
-                }
-            },
-            label = "SettingsTabTransition",
-            modifier = Modifier.fillMaxSize(),
-        ) { (tab, scrobblerPage) ->
+        val renderTab: @Composable (SettingsTab?, ScrobblerSettingsPage?) -> Unit = { tab, scrobblerPage ->
             val listState = remember(tab, scrobblerPage) { LazyListState() }
 
             LaunchedEffect(highlightedSettingId, tab, scrobblerPage) {
@@ -802,7 +854,10 @@ fun SettingsScreen(
                     bottom = 32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
-                modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .safeHorizontalContentPadding(),
             ) {
                 when (tab) {
                     null, SettingsTab.ROOT -> {
@@ -877,6 +932,24 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.marketplace_title))
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Rounded.Storefront,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = stringResource(R.string.marketplace_title),
+                                        subtitle = stringResource(R.string.marketplace_sub),
+                                        onClick = onOpenMarketplace,
+                                        position = position,
+                                        isHighlighted = highlightedSettingId == "themes.skins" || highlightedSettingId == "sound.modules",
+                                    )
+                                }
+                            }
+                        }
+
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(textContext.getString(R.string.set_playback_and_ui))
                                 SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
@@ -899,7 +972,7 @@ fun SettingsScreen(
                                             position = position,
                                         )
                                         else -> SettingsActionCard(
-                                            icon = Icons.Rounded.QueueMusic,
+                                            icon = Icons.Rounded.LibraryMusic,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             title = stringResource(R.string.set_cat_lib),
@@ -942,6 +1015,7 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                        skinSettingsRows(skinPages)
                     }
 
                     SettingsTab.CONNECTORS -> {
@@ -1148,7 +1222,7 @@ fun SettingsScreen(
                         }
                         add { position ->
                             SettingsToggleCard(
-                                icon = Icons.Rounded.QueuePlayNext,
+                                icon = Icons.Rounded.PlaylistPlay,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = textContext.getString(R.string.set_autoplay_similar_songs),
@@ -1235,6 +1309,25 @@ fun SettingsScreen(
                             )
                         }
                         add { position ->
+                            var releaseAlerts by remember {
+                                mutableStateOf(com.lastwave.app.data.newreleases.NewReleaseNotifications.isUserEnabled(textContext))
+                            }
+                            SettingsToggleCard(
+                                icon = Icons.Rounded.NotificationsActive,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.release_notifications_channel),
+                                subtitle = stringResource(R.string.release_notifications_description),
+                                checked = releaseAlerts,
+                                onCheckedChange = { on ->
+                                    releaseAlerts = on
+                                    com.lastwave.app.data.newreleases.NewReleaseNotifications.setUserEnabled(textContext, on)
+                                },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.release_notifications"),
+                            )
+                        }
+                        add { position ->
                             SettingsToggleCard(
                                 icon = Icons.Filled.Downloading,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
@@ -1282,7 +1375,7 @@ fun SettingsScreen(
                                     else -> stringResource(R.string.settings_auto_save_liked_quality_match)
                                 }
                                 SettingsActionCard(
-                                    icon = Icons.Rounded.CloudDownload,
+                                    icon = Icons.Rounded.DownloadForOffline,
                                     iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     title = stringResource(R.string.settings_auto_save_liked_quality),
@@ -1296,11 +1389,17 @@ fun SettingsScreen(
                         if (!isIgnored) {
                             add { position ->
                                 SettingsActionCard(
-                                    icon = Icons.Rounded.Bolt,
+                                    icon = Icons.Rounded.BatteryChargingFull,
                                     iconContainer = MaterialTheme.colorScheme.errorContainer,
                                     iconTint = MaterialTheme.colorScheme.onErrorContainer,
                                     title = stringResource(R.string.settings_battery_title),
-                                    subtitle = stringResource(R.string.set_battery_restricted),
+                                    subtitle = stringResource(
+                                        if (BatteryOptimizationHelper.isBackgroundRestricted(context)) {
+                                            R.string.battery_restricted_warning
+                                        } else {
+                                            R.string.set_battery_restricted
+                                        },
+                                    ),
                                     onClick = { BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(context) },
                                     position = position,
                                     isHighlighted = (highlightedSettingId == "audio.battery_optimization"),
@@ -1322,11 +1421,11 @@ fun SettingsScreen(
                         LoudnessMode.ALBUM -> textContext.getString(R.string.set_loud_row_album)
                         else -> textContext.getString(R.string.set_loud_row_off)
                     }
-                    SettingsGroup(rowCount = if (showUsbBuffer) 10 else 9) { index, position ->
+                    SettingsGroup(rowCount = if (showUsbBuffer) 11 else 10) { index, position ->
                         val row = if (!showUsbBuffer && index > 1) index + 1 else index
                         when (row) {
                             0 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Tune,
+                                icon = Icons.Rounded.Verified,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_bit_perfect),
@@ -1372,7 +1471,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.usb_exclusive"),
                             )
                             2 -> SettingsActionCard(
-                                icon = Icons.Rounded.Tune,
+                                icon = Icons.Rounded.Storage,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.set_usb_buffer_title),
@@ -1388,7 +1487,7 @@ fun SettingsScreen(
                                 // Probe what this output accepts only once the row is on screen.
                                 LaunchedEffect(Unit) { viewModel.refreshInternalDirectAvailability() }
                                 SettingsToggleCard(
-                                icon = Icons.Rounded.SpeakerPhone,
+                                icon = Icons.Rounded.Speaker,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_internal_direct),
@@ -1412,7 +1511,7 @@ fun SettingsScreen(
                             )
                             }
                             4 -> SettingsToggleCard(
-                                icon = Icons.Rounded.SpeakerPhone,
+                                icon = Icons.Rounded.Memory,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_qualcomm_direct),
@@ -1482,8 +1581,23 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.studio_clarity"),
                             )
-                            9 -> SettingsActionCard(
-                                icon = Icons.Rounded.Tune,
+                            9 -> SettingsToggleCard(
+                                icon = Icons.Rounded.SpatialAudio,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_spatialisation),
+                                subtitle = if (misc.spatialisation) {
+                                    stringResource(R.string.settings_spatialisation_on)
+                                } else {
+                                    stringResource(R.string.settings_spatialisation_off)
+                                },
+                                checked = misc.spatialisation,
+                                onCheckedChange = viewModel::setSpatialisation,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.spatialisation"),
+                            )
+                            10 -> SettingsActionCard(
+                                icon = Icons.Rounded.Equalizer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = textContext.getString(R.string.set_dsd_output_mode),
@@ -1502,22 +1616,33 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 10) { index, position ->
+                    SettingsGroup(rowCount = 12) { index, position ->
                         when (index) {
-                            0 -> ThemeModeSelectorCard(
+                            0 -> SkinLocked("themeMode", card = false) { ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
                                 onSelectThemeMode = viewModel::setThemeMode,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.theme_mode"),
+                            ) }
+                            1 -> SettingsToggleCard(
+                                icon = Icons.Rounded.StayCurrentPortrait,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_ios_theme),
+                                subtitle = stringResource(R.string.settings_ios_theme_sub),
+                                checked = theme?.iosTheme ?: false,
+                                onCheckedChange = viewModel::setIosTheme,
+                                position = position,
+                                isHighlighted = highlightedSettingId == "appearance.ios_theme",
                             )
-                            1 -> AppIconSelectorCard(
+                            2 -> AppIconSelectorCard(
                                 currentIcon = theme?.appIcon ?: AppIcon.DEFAULT,
                                 onSelectAppIcon = viewModel::setAppIcon,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_icon"),
                             )
-                            2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.AutoAwesome,
+                            3 -> SkinLocked("lastWaveTheme") { SettingsToggleCard(
+                                icon = Icons.Rounded.BrandingWatermark,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_lastwave_theme),
@@ -1526,8 +1651,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLastWaveTheme,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lastwave_theme"),
-                            )
-                            3 -> SettingsToggleCard(
+                            ) }
+                            4 -> SkinLocked("pureBlack") { SettingsToggleCard(
                                 icon = Icons.Rounded.Contrast,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1538,9 +1663,9 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setAmoled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.amoled"),
-                            )
-                            4 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Palette,
+                            ) }
+                            5 -> SkinLocked("colorMode") { SettingsToggleCard(
+                                icon = Icons.Rounded.Wallpaper,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_dynamic_color),
@@ -1554,8 +1679,8 @@ fun SettingsScreen(
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_color"),
-                            )
-                            5 -> SettingsToggleCard(
+                            ) }
+                            6 -> SkinLocked("glass") { SettingsToggleCard(
                                 icon = Icons.Rounded.BubbleChart,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1565,19 +1690,40 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLiquidGlass,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_glass"),
-                            )
-                            6 -> SettingsToggleCard(
+                            ) }
+                            7 -> SkinLocked("floatingNavBar") { SettingsToggleCard(
                                 icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_md3_nav_bar),
                                 subtitle = stringResource(R.string.settings_md3_nav_bar_sub),
                                 checked = theme?.md3NavBar ?: false,
-                                onCheckedChange = viewModel::setMd3NavBar,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && (theme?.liquidTabsNavBar == true)) {
+                                        viewModel.setLiquidTabsNavBar(false)
+                                    }
+                                    viewModel.setMd3NavBar(enabled)
+                                },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
-                            )
-                            7 -> SettingsToggleCard(
+                            ) }
+                            8 -> SkinLocked("liquidTabs") { SettingsToggleCard(
+                                icon = Icons.Rounded.ViewCarousel,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_liquid_tabs_nav_bar),
+                                subtitle = stringResource(R.string.settings_liquid_tabs_nav_bar_sub),
+                                checked = theme?.liquidTabsNavBar ?: false,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && (theme?.md3NavBar == true)) {
+                                        viewModel.setMd3NavBar(false)
+                                    }
+                                    viewModel.setLiquidTabsNavBar(enabled)
+                                },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
+                            ) }
+                            9 -> SkinLocked("hideNavTabs") { SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1587,19 +1733,14 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setHideNavTabs,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
-                            )
-                            8 -> SettingsToggleCard(
-                                icon = Icons.Rounded.TextFields,
-                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_app_font),
-                                subtitle = stringResource(R.string.settings_app_font_sub),
-                                checked = misc.useCustomFont,
-                                onCheckedChange = viewModel::setUseCustomFont,
+                            ) }
+                            10 -> SkinLocked("appFont", card = false) { AppFontSelectorCard(
+                                currentFont = misc.appFont,
+                                onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
-                            )
-                            9 -> SettingsToggleCard(
+                            ) }
+                            11 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1619,8 +1760,8 @@ fun SettingsScreen(
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_accent))
                                 SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
-                                        icon = Icons.Rounded.ColorLens,
+                                    SkinLocked("accent") { SettingsActionCard(
+                                        icon = Icons.Rounded.Colorize,
                                         iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                         iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         title = textContext.getString(R.string.set_accent_color_label),
@@ -1628,7 +1769,7 @@ fun SettingsScreen(
                                         onClick = { activeTab = SettingsTab.ACCENT },
                                         position = position,
                                         isHighlighted = highlightedSettingId == "appearance.accent_preset",
-                                    )
+                                    ) }
                                 }
                             }
                         }
@@ -1664,9 +1805,9 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_navigation_menus))
-                    SettingsGroup(rowCount = 2) { index, position ->
+                    SettingsGroup(rowCount = 3) { index, position ->
                         when (index) {
-                            0 -> SettingsToggleCard(
+                            0 -> SkinLocked("collapsingNavBar") { SettingsToggleCard(
                                 icon = Icons.Rounded.VerticalAlignBottom,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1676,8 +1817,19 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setCollapsingNavBar,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.collapsing_nav_bar"),
-                            )
+                            ) }
                             1 -> SettingsToggleCard(
+                                icon = Icons.Rounded.BlurOn,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.settings_predictive_back_blur),
+                                subtitle = stringResource(R.string.settings_predictive_back_blur_sub),
+                                checked = theme?.predictiveBackBlur ?: false,
+                                onCheckedChange = viewModel::setPredictiveBackBlur,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.predictive_back_blur"),
+                            )
+                            else -> SkinLocked("classicTrackMenu") { SettingsToggleCard(
                                 icon = Icons.Rounded.MoreVert,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1687,7 +1839,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLegacyTrackMenu,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.legacy_track_menu"),
-                            )
+                            ) }
 
                         }
                     }
@@ -1697,7 +1849,7 @@ fun SettingsScreen(
 
                     SettingsTab.ACCENT -> {
                         item {
-                            AccentSettingsPage(
+                            SkinLocked("accent", card = false) { AccentSettingsPage(
                                 currentMode = theme?.mode ?: AccentMode.DYNAMIC,
                                 currentHex = theme?.accentColorHex ?: "#006B58",
                                 savedPresets = savedAccentPresets,
@@ -1705,7 +1857,7 @@ fun SettingsScreen(
                                 onPickMonochrome = { viewModel.setAccentMode(AccentMode.MONOCHROME) },
                                 onSavePreset = viewModel::saveAccentPreset,
                                 onDeletePreset = viewModel::deleteAccentPreset,
-                            )
+                            ) }
                         }
                     }
 
@@ -1713,10 +1865,10 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_lyrics_and_sync))
-                    SettingsGroup(rowCount = 8) { index, position ->
+                    SettingsGroup(rowCount = 9) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.Rounded.Lyrics,
+                                icon = Icons.Rounded.Article,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_lyrics_provider),
@@ -1725,8 +1877,8 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_provider"),
                             )
-                            1 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
+                            1 -> SkinLocked("lyricsStyle") { SettingsActionCard(
+                                icon = Icons.Rounded.Animation,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = textContext.getString(R.string.common_lyrics_style),
@@ -1734,7 +1886,7 @@ fun SettingsScreen(
                                 onClick = { showLyricsStyleDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_animation"),
-                            )
+                            ) }
                             2 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Subtitles,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
@@ -1751,7 +1903,19 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.word_by_word_lyrics"),
                             )
                             3 -> SettingsToggleCard(
-                                icon = Icons.Rounded.FormatListBulleted,
+                                icon = Icons.Rounded.HourglassEmpty,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = textContext.getString(R.string.set_lyrics_estimated_wbw),
+                                subtitle = textContext.getString(R.string.set_lyrics_estimated_wbw_sub),
+                                checked = misc.estimatedWordByWordLyrics,
+                                enabled = misc.wordByWordLyrics,
+                                onCheckedChange = viewModel::setEstimatedWordByWordLyrics,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.estimated_word_by_word_lyrics"),
+                            )
+                            4 -> SkinLocked("lyricsCentered") { SettingsToggleCard(
+                                icon = Icons.Rounded.FormatAlignCenter,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = textContext.getString(R.string.set_lyrics_center_alignment_label),
@@ -1759,9 +1923,9 @@ fun SettingsScreen(
                                 checked = misc.lyricsCentered,
                                 onCheckedChange = viewModel::setLyricsCentered,
                                 position = position,
-                            )
-                            4 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Lyrics,
+                            ) }
+                            5 -> SkinLocked("playerMiniLyrics") { SettingsToggleCard(
+                                icon = Icons.Rounded.ShortText,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_now_playing_mini_lyrics),
@@ -1770,8 +1934,8 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setNowPlayingMiniLyricsEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.now_playing_mini_lyrics"),
-                            )
-                            5 -> SettingsActionCard(
+                            ) }
+                            6 -> SettingsActionCard(
                                 icon = Icons.Rounded.Timer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1789,7 +1953,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_offset"),
                             )
-                            6 -> SettingsActionCard(
+                            7 -> SettingsActionCard(
                                 icon = Icons.Rounded.Translate,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1802,6 +1966,21 @@ fun SettingsScreen(
                                 onClick = { showTranslationLanguageDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.translation_language"),
+                            )
+                            7 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Abc,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.set_always_romanize_title),
+                                subtitle = if (misc.alwaysRomanizeLyrics) {
+                                    stringResource(R.string.set_always_romanize_on)
+                                } else {
+                                    stringResource(R.string.set_always_romanize_off)
+                                },
+                                checked = misc.alwaysRomanizeLyrics,
+                                onCheckedChange = viewModel::setAlwaysRomanizeLyrics,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.always_romanize_lyrics"),
                             )
                             else -> SettingsToggleCard(
                                 icon = Icons.Rounded.CloudUpload,
@@ -1863,8 +2042,8 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_autohide"),
                             )
-                            2 -> SettingsActionCard(
-                                icon = Icons.Rounded.Palette,
+                            2 -> SkinLocked("lyricsMovingBackground") { SettingsActionCard(
+                                icon = Icons.Rounded.ScreenRotation,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = textContext.getString(R.string.set_lyrics_rotating_bg),
@@ -1872,9 +2051,9 @@ fun SettingsScreen(
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_rotating_background"),
-                            )
+                            ) }
                             3 -> SettingsToggleCard(
-                                icon = Icons.Rounded.StayCurrentPortrait,
+                                icon = Icons.Rounded.LightMode,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_keep_lyrics_screen_awake),
@@ -1911,8 +2090,8 @@ fun SettingsScreen(
                     SectionLabel(textContext.getString(R.string.set_bg_and_colors))
                     SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
-                            0 -> SettingsActionCard(
-                                icon = Icons.Rounded.Palette,
+                            0 -> SkinLocked("playerBackground") { SettingsActionCard(
+                                icon = Icons.Rounded.Album,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = textContext.getString(R.string.set_bg_style),
@@ -1920,8 +2099,8 @@ fun SettingsScreen(
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.rotating_background"),
-                            )
-                            1 -> SettingsActionCard(
+                            ) }
+                            1 -> SkinLocked("playerColors") { SettingsActionCard(
                                 icon = Icons.Rounded.ColorLens,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1933,9 +2112,9 @@ fun SettingsScreen(
                                 },
                                 onClick = { showNowPlayingMonetDialog = true },
                                 position = position,
-                            )
-                            2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.ColorLens,
+                            ) }
+                            2 -> SkinLocked("nowPlayingColors") { SettingsToggleCard(
+                                icon = Icons.Rounded.PhotoLibrary,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_dynamic_now_playing),
@@ -1944,9 +2123,9 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setDynamicNowPlaying,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_now_playing"),
-                            )
-                            3 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Waves,
+                            ) }
+                            3 -> SkinLocked("backgroundBeat") { SettingsToggleCard(
+                                icon = Icons.Rounded.MonitorHeart,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_fluid_beat_sync),
@@ -1960,9 +2139,9 @@ fun SettingsScreen(
                                 enabled = misc.nowPlayingBackgroundStyle == com.lastwave.app.data.local.NowPlayingBackgroundStyle.FLUID,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.fluid_beat_sync"),
-                            )
-                            else -> SettingsToggleCard(
-                                icon = Icons.Rounded.BubbleChart,
+                            ) }
+                            else -> SkinLocked("playerGlass") { SettingsToggleCard(
+                                icon = Icons.Rounded.Opacity,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_now_playing_media_glass),
@@ -1971,7 +2150,7 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setNowPlayingMediaGlassEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "now_playing.media_glass"),
-                            )
+                            ) }
                         }
                     }
                 }
@@ -1979,18 +2158,18 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_controls_and_layout))
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 6) { index, position ->
                         when (index) {
-                            0 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
+                            0 -> SkinLocked("playerStyle") { SettingsActionCard(
+                                icon = Icons.Rounded.ViewQuilt,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = textContext.getString(R.string.set_player_design),
                                 subtitle = textContext.getString(R.string.set_clarity_row, (misc.nowPlayingDesign.title).toString(), (misc.nowPlayingDesign.subtitle).toString()),
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
-                            )
-                            1 -> SettingsActionCard(
+                            ) }
+                            1 -> SkinLocked("seekbar") { SettingsActionCard(
                                 icon = Icons.Rounded.Waves,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2003,9 +2182,9 @@ fun SettingsScreen(
                                 onClick = { showSeekbarStyleDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.wavy_seekbar"),
-                            )
-                            2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.PlayCircle,
+                            ) }
+                            2 -> SkinLocked("miniPlayer") { SettingsToggleCard(
+                                icon = Icons.Rounded.SmartButton,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = textContext.getString(R.string.set_button_player),
@@ -2018,9 +2197,20 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setButtonNowPlayingEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.button_now_playing"),
-                            )
+                            ) }
                             3 -> SettingsToggleCard(
-                                icon = Icons.Rounded.SmartDisplay,
+                                icon = Icons.Rounded.SwapHoriz,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_song_video_switch),
+                                subtitle = stringResource(R.string.settings_song_video_switch_sub),
+                                checked = misc.showSongVideoSwitch,
+                                onCheckedChange = viewModel::setShowSongVideoSwitch,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "now_playing.song_video_switch"),
+                            )
+                            4 -> SkinLocked("videoFullBleed") { SettingsToggleCard(
+                                icon = Icons.Rounded.AspectRatio,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = textContext.getString(R.string.set_music_video_full_bleed),
@@ -2028,8 +2218,8 @@ fun SettingsScreen(
                                 checked = misc.musicVideoFullBleed,
                                 onCheckedChange = viewModel::setMusicVideoFullBleed,
                                 position = position,
-                            )
-                            4 -> SettingsToggleCard(
+                            ) }
+                            5 -> SkinLocked("miniTimeline") { SettingsToggleCard(
                                 icon = Icons.Rounded.LinearScale,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2043,7 +2233,7 @@ fun SettingsScreen(
                                 enabled = theme?.liquidGlass != true,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.mini_player_timeline"),
-                            )
+                            ) }
                         }
                     }
                 }
@@ -2055,7 +2245,7 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = canvasRowCount) { index, position ->
                         when (index) {
                             0 -> SettingsToggleCard(
-                                icon = Icons.Rounded.SmartDisplay,
+                                icon = Icons.Rounded.Videocam,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_canvas_enabled),
@@ -2065,8 +2255,8 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.canvas_enabled"),
                             )
-                            1 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Visibility,
+                            1 -> SkinLocked("canvasFullBleed") { SettingsToggleCard(
+                                icon = Icons.Rounded.Fullscreen,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_canvas_full_bleed),
@@ -2075,9 +2265,9 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setCanvasFullBleed,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.canvas_full_bleed"),
-                            )
-                            2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.AutoAwesome,
+                            ) }
+                            2 -> SkinLocked("canvasBlur") { SettingsToggleCard(
+                                icon = Icons.Rounded.Gradient,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_canvas_gradient_blur),
@@ -2086,9 +2276,9 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setCanvasGradientBlurEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.canvas_gradient_blur"),
-                            )
+                            ) }
                             3 -> SettingsToggleCard(
-                                icon = Icons.Rounded.CloudDownload,
+                                icon = Icons.Rounded.DataUsage,
                                 iconContainer = MaterialTheme.colorScheme.surfaceVariant,
                                 iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 title = stringResource(R.string.settings_canvas_cellular),
@@ -2143,7 +2333,7 @@ fun SettingsScreen(
                                     isHighlighted = (highlightedSettingId == "youtube.account"),
                                 )
                                 1 -> SettingsActionCard(
-                                    icon = Icons.Rounded.Key,
+                                    icon = Icons.Rounded.Cookie,
                                     iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     title = stringResource(R.string.settings_cookie_login),
@@ -2205,7 +2395,7 @@ fun SettingsScreen(
                                     stringResource(R.string.set_sync_partial, selectedCount, allPlaylists.size)
                                 }
                                 SettingsActionCard(
-                                    icon = Icons.Rounded.FormatListBulleted,
+                                    icon = Icons.Rounded.Checklist,
                                     iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                     title = stringResource(R.string.settings_select_playlists),
@@ -2216,7 +2406,7 @@ fun SettingsScreen(
                                 )
                             } else {
                                 SettingsActionCard(
-                                    icon = Icons.Rounded.QueueMusic,
+                                    icon = Icons.Rounded.MoveToInbox,
                                     iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                     title = stringResource(R.string.set_import_yt),
@@ -2245,7 +2435,7 @@ fun SettingsScreen(
                                 )
                             }
                             5 -> SettingsActionCard(
-                                icon = Icons.Rounded.QueueMusic,
+                                icon = Icons.Rounded.MoveToInbox,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_make_local),
@@ -2307,7 +2497,7 @@ fun SettingsScreen(
                                             )
                                         }
                                         1 -> SettingsActionCard(
-                                            icon = Icons.Rounded.QueueMusic,
+                                            icon = Icons.Rounded.PlaylistAdd,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             title = textContext.getString(R.string.set_import),
@@ -2339,7 +2529,7 @@ fun SettingsScreen(
                                             isHighlighted = (highlightedSettingId == "spotify.prefer_canvas"),
                                         )
                                         4 -> SettingsToggleCard(
-                                            icon = Icons.Rounded.CloudSync,
+                                            icon = Icons.Rounded.Sync,
                                             iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                             title = stringResource(R.string.settings_spotify_live_playlists_title),
@@ -2541,10 +2731,8 @@ fun SettingsScreen(
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = stringResource(R.string.settings_home_sections),
                                             subtitle = run {
-                                                val total = com.lastwave.app.ui.settings.ALL_DEFAULT_UNIVERSAL_SECTIONS.size
-                                                val hiddenCount = (misc.hiddenHomeSections + misc.ytMusicHiddenSections.map { "yt:$it" }).size
-                                                val visible = (total - hiddenCount).coerceAtLeast(0)
-                                                stringResource(R.string.home_sections_visible, visible, total)
+                                                val hidden = misc.hiddenHomeSections + misc.ytMusicHiddenSections.map { "yt:$it" }
+                                                stringResource(R.string.home_sections_visible, visibleHomeSectionCount(hidden), ALL_DEFAULT_UNIVERSAL_SECTIONS.size)
                                             },
                                             onClick = onOpenHomeSections,
                                             position = position,
@@ -2594,7 +2782,7 @@ fun SettingsScreen(
                                 SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
-                                            icon = Icons.Rounded.QueueMusic,
+                                            icon = Icons.Rounded.MoveToInbox,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = stringResource(R.string.set_import_yt),
@@ -2604,7 +2792,7 @@ fun SettingsScreen(
                                             isHighlighted = (highlightedSettingId == "library.import_yt"),
                                         )
                                         1 -> SettingsActionCard(
-                                            icon = Icons.Rounded.QueueMusic,
+                                            icon = Icons.Rounded.Link,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             title = stringResource(R.string.set_import_spotify),
@@ -2661,7 +2849,7 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.Rounded.Backup,
+                                icon = Icons.Rounded.Save,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_backup),
@@ -2674,7 +2862,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "backup.create"),
                             )
                             1 -> SettingsActionCard(
-                                icon = Icons.Rounded.CloudDownload,
+                                icon = Icons.Rounded.Restore,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_restore),
@@ -2753,7 +2941,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "about.telegram_support"),
                             )
                             1 -> SettingsActionCard(
-                                icon = Icons.Rounded.Group,
+                                icon = Icons.Rounded.Forum,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.set_discord_support),
@@ -2768,7 +2956,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "about.discord_support"),
                             )
                             2 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
+                                icon = Icons.Rounded.Widgets,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_more_from_us),
@@ -2782,7 +2970,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "about.more_apps"),
                             )
                             3 -> SettingsActionCard(
-                                icon = Icons.Rounded.Code,
+                                icon = Icons.Rounded.Troubleshoot,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_diagnostics),
@@ -2854,7 +3042,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.primary,
                                 ) {
                                     Text(
@@ -2880,7 +3068,7 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = 3) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.Rounded.CloudDownload,
+                                icon = Icons.Rounded.SystemUpdate,
                                 iconContainer = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = if (updateInfo.isUpdateAvailable) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = if (updateInfo.isUpdateAvailable) textContext.getString(R.string.set_update_ready_value, (updateInfo.latestVersion).toString()) else textContext.getString(R.string.settings_check_updates),
@@ -2953,10 +3141,107 @@ fun SettingsScreen(
                 }
             }
         }
+        if (useAnimatedContent) {
+            AnimatedContent(
+                targetState = pageTab to pageScrobbler,
+                transitionSpec = {
+                    if (skipNextTabTransition) {
+                        EnterTransition.None togetherWith ExitTransition.None
+                    } else {
+                        val (initialTab, initialScrobbler) = initialState
+                        val (targetTab, targetScrobbler) = targetState
+                        val isForward = (initialTab == null && targetTab != null) ||
+                            (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
+                            (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
+                            (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT))
+                        val isBack = (initialTab != null && targetTab == null) ||
+                            (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
+                            (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
+                            ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
+                        fun tabDepth(tab: SettingsTab?, scrobbler: ScrobblerSettingsPage?): Float = when {
+                            tab == null -> 0f
+                            tab == SettingsTab.LYRICS || tab == SettingsTab.NOW_PLAYING || tab == SettingsTab.ACCENT -> 2f
+                            tab in connectorSettingsTabs -> 2f
+                            tab == SettingsTab.SCROBBLERS && scrobbler != null -> 3f
+                            else -> 1f
+                        }
+                        if (isForward) {
+                            ExpressiveMotion.forwardEnter().togetherWith(ExpressiveMotion.forwardExit()).apply {
+                                targetContentZIndex = tabDepth(targetTab, targetScrobbler)
+                            }
+                        } else if (isBack) {
+                            ExpressiveMotion.backEnter().togetherWith(ExpressiveMotion.backExit()).apply {
+                                targetContentZIndex = tabDepth(targetTab, targetScrobbler)
+                            }
+                        } else {
+                            fadeIn(ExpressiveMotion.effectsFast()).togetherWith(fadeOut(ExpressiveMotion.effectsFast()))
+                        }
+                    }
+                },
+                label = "SettingsTabTransition",
+                modifier = Modifier.fillMaxSize(),
+            ) { (tab, scrobblerPage) ->
+                renderTab(tab, scrobblerPage)
+            }
+        } else {
+            renderTab(pageTab, pageScrobbler)
         }
         }
         }
-    }
+        }
+        }
+        }
+        var lockedParent by remember { mutableStateOf<Pair<SettingsTab?, ScrobblerSettingsPage?>?>(null) }
+        val bgParent = lockedParent ?: (parentTab to parentScrobbler)
+        Box(Modifier.fillMaxSize()) {
+            if (innerBackEnabled || innerPredictiveProgress > 0f) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer {
+                            val p = innerPredictiveProgress.coerceIn(0f, 1f)
+                            translationX = if (p > 0f) -size.width * 0.25f * (1f - p) else 0f
+                        }
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (innerPredictiveProgress > 0f) placeable.place(0, 0)
+                            }
+                        },
+                ) {
+                    SettingsPageBody(
+                        pageTab = bgParent.first,
+                        pageScrobbler = bgParent.second,
+                        allowSearch = false,
+                        onHeaderBack = {},
+                        useAnimatedContent = false,
+                    )
+                }
+            }
+            PredictiveBackScreen(
+                enabled = innerBackEnabled,
+                backgroundColor = Color.Transparent,
+                cardBackgroundColor = if (innerBackEnabled) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
+                resetKey = Triple(activeTab, activeScrobbler, isSearchBarVisible || searchQuery.isNotBlank()),
+                onProgress = { p ->
+                    if (p > 0f && lockedParent == null && innerBackEnabled) {
+                        lockedParent = parentTab to parentScrobbler
+                    } else if (p <= 0f) {
+                        lockedParent = null
+                    }
+                    innerPredictiveProgress = p
+                },
+                onPredictiveCommit = { skipNextTabTransition = true },
+                onBack = handleBack,
+            ) {
+                SettingsPageBody(
+                    pageTab = activeTab,
+                    pageScrobbler = activeScrobbler,
+                    allowSearch = true,
+                    onHeaderBack = handleBack,
+                    useAnimatedContent = true,
+                )
+            }
+        }
     }
 
     // -- Clear-all-data confirm --
@@ -3621,8 +3906,8 @@ fun SettingsScreen(
                             onClick = { activeSettingDetail = null },
                         ),
                 )
-                Card(
-                    shape = RoundedCornerShape(28.dp),
+                SkinCard(
+                    shape = SkinCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
@@ -3660,7 +3945,7 @@ fun SettingsScreen(
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 color = if (emphasized) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
                             ) {
                                 Text(

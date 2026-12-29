@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -29,6 +31,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
@@ -161,7 +164,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Switch
@@ -172,8 +175,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
@@ -186,7 +189,7 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -336,6 +339,7 @@ internal fun QueuePanel(
     var dragStartOffsetY by remember { mutableFloatStateOf(0f) }
     var menuIndex by remember { mutableStateOf<Int?>(null) }
     var showClearQueueDialog by remember { mutableStateOf(false) }
+    var showSaveQueueDialog by remember { mutableStateOf(false) }
     var edgeScrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun cancelEdgeScroll() {
         edgeScrollJob?.cancel()
@@ -484,6 +488,19 @@ internal fun QueuePanel(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
                 Row(Modifier.padding(horizontal = 4.dp)) {
+                    if (playerViewModel != null) {
+                        IconButton(
+                            onClick = hapticClick { showSaveQueueDialog = true },
+                            enabled = state.queue.isNotEmpty(),
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.PlaylistAdd,
+                                contentDescription = stringResource(com.lastwave.app.R.string.queue_save_title),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = hapticClick { showClearQueueDialog = true },
                         enabled = state.queue.size > 1 && !isQueueLocked,
@@ -521,7 +538,7 @@ internal fun QueuePanel(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
             contentPadding = PaddingValues(bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
@@ -660,13 +677,15 @@ internal fun QueuePanel(
                                     )
                                     PlayerArtwork(item, Modifier.size(50.dp), 13.dp)
                                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                        Text(
-                                            item.title,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
-                                        )
+                                        ExplicitTitle(item.isExplicit, tagColor = LocalContentColor.current) {
+                                            Text(
+                                                item.title,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.SemiBold,
+                                            )
+                                        }
                                         Text(
                                             item.artist,
                                             style = MaterialTheme.typography.bodySmall,
@@ -694,7 +713,7 @@ internal fun QueuePanel(
                                             modifier = Modifier
                                                 .padding(start = 8.dp)
                                                 .size(40.dp)
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(SkinCornerShape(14.dp))
                                                 .background(
                                                     if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                                     else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
@@ -775,7 +794,7 @@ internal fun QueuePanel(
         val shown = notice
         if (shown != null) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.95f),
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                 tonalElevation = 6.dp,
@@ -818,6 +837,44 @@ internal fun QueuePanel(
         }
     }
 }
+
+    if (showSaveQueueDialog) {
+        var name by remember {
+            mutableStateOf(
+                // These labels say where playback began, not what the queue is.
+                state.sourceLabel.takeUnless { it.isBlank() || it in setOf("LastWave", "Search", "Recent") }
+                    ?: "${state.current?.title.orEmpty()} Mix".trim(),
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { showSaveQueueDialog = false },
+            title = { Text(stringResource(com.lastwave.app.R.string.queue_save_title)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(com.lastwave.app.R.string.pl_name_label)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        showSaveQueueDialog = false
+                        playerViewModel?.saveQueueAsPlaylist(name, state.queue)
+                    },
+                ) {
+                    Text(stringResource(com.lastwave.app.R.string.common_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveQueueDialog = false }) {
+                    Text(stringResource(com.lastwave.app.R.string.common_cancel))
+                }
+            },
+        )
+    }
 
     if (showClearQueueDialog) {
         AlertDialog(

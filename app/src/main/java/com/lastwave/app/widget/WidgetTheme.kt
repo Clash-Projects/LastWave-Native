@@ -36,7 +36,6 @@ internal object WidgetTheme {
         val onPrimary: Int,
         val text: Int,
         val subText: Int,
-        val track: Int,
     )
 
     internal class Themed(val art: Bitmap?, val colors: Colors?)
@@ -121,26 +120,20 @@ internal object WidgetTheme {
             onPrimary = tone(0.80f, 0.12f),
             text = text,
             subText = ColorUtils.setAlphaComponent(text, 0xCC),
-            track = ColorUtils.setAlphaComponent(text, 0x33),
         )
     }
 
     /**
-     * Tints the whole card from the cover: background, text, buttons,
-     * icons and progress. Works for both widget families; ids absent from a
-     * given layout are ignored by RemoteViews.
+     * Tints the whole card from the cover: background, text, buttons and
+     * icons. Ids absent from a given layout are ignored by RemoteViews.
      */
     fun apply(views: RemoteViews, colors: Colors?) {
         if (colors == null) return
         // Text + icons work on every API level.
         views.setTextColor(R.id.widget_title, colors.text)
         views.setTextColor(R.id.widget_subtitle, colors.subText)
-        views.setTextColor(R.id.widget_state, colors.onPrimary)
-        views.setTextColor(R.id.widget_play_pause_text, colors.onPrimary)
         views.setInt(R.id.widget_play_pause, "setColorFilter", colors.onPrimary)
-        views.setInt(R.id.widget_play_pause_icon, "setColorFilter", colors.onPrimary)
         views.setInt(R.id.widget_next, "setColorFilter", colors.onPrimary)
-        views.setInt(R.id.widget_prev, "setColorFilter", colors.onPrimary)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val surface = ColorStateList.valueOf(colors.surface)
@@ -148,11 +141,6 @@ internal object WidgetTheme {
             views.setColorStateList(R.id.widget_root, "setBackgroundTintList", surface)
             views.setColorStateList(R.id.widget_play_pause_container, "setBackgroundTintList", primary)
             views.setColorStateList(R.id.widget_next_container, "setBackgroundTintList", primary)
-            // Obsidian family: the pill/button themselves carry the background.
-            views.setColorStateList(R.id.widget_play_pause, "setBackgroundTintList", primary)
-            views.setColorStateList(R.id.widget_next, "setBackgroundTintList", primary)
-            views.setColorStateList(R.id.widget_progress, "setProgressTintList", primary)
-            views.setColorStateList(R.id.widget_progress, "setProgressBackgroundTintList", ColorStateList.valueOf(colors.track))
         }
     }
 

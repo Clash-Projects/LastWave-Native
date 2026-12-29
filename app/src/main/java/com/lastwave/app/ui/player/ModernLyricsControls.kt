@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.ui.platform.LocalContext
 import com.lastwave.app.data.local.SeekbarStyle
@@ -40,12 +41,12 @@ import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -133,7 +134,7 @@ internal fun ModernLyricsControls(
             exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 color = if (com.lastwave.app.ui.theme.LocalIsDarkTheme.current) {
                     Color.Black.copy(alpha = 0.35f)
                 } else {
@@ -446,7 +447,7 @@ internal fun ModernLyricsControls(
                     animationSpec = ExpressiveMotion.spatialSpring(),
                     label = "lyricsPlayCorner",
                 )
-                val playShape = RoundedCornerShape(playCorner)
+                val playShape = SkinCornerShape(playCorner)
                 IconButton(
                     onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
                         transportScope.launch {

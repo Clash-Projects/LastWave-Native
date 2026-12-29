@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -28,7 +30,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.theme.LiquidGlassSurface
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -59,9 +61,9 @@ internal fun ExpressiveTransportControls(
 ) {
     val shape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
-        NowPlayingDesign.MOSAIC -> RoundedCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
-        NowPlayingDesign.FOCUS -> RoundedCornerShape(50)
-        else -> RoundedCornerShape(24.dp)
+        NowPlayingDesign.MOSAIC -> SkinCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
+        NowPlayingDesign.FOCUS -> SkinCornerShape(50)
+        else -> SkinCornerShape(24.dp)
     }
     val scope = rememberCoroutineScope()
     val interaction = remember { MutableInteractionSource() }
@@ -79,13 +81,13 @@ internal fun ExpressiveTransportControls(
     )
     val playShape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
-        NowPlayingDesign.MOSAIC -> RoundedCornerShape(
+        NowPlayingDesign.MOSAIC -> SkinCornerShape(
             topStart = expressiveCorner,
             topEnd = 10.dp,
             bottomEnd = expressiveCorner,
             bottomStart = 10.dp,
         )
-        else -> RoundedCornerShape(expressiveCorner)
+        else -> SkinCornerShape(expressiveCorner)
     }
     val previousInteraction = remember { MutableInteractionSource() }
     val previousPressed by previousInteraction.collectIsPressedAsState()
@@ -124,7 +126,7 @@ internal fun ExpressiveTransportControls(
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp).graphicsLayer { translationX = prevNudge.value })
+                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(if (LocalIosTheme.current) 36.dp else 28.dp).graphicsLayer { translationX = prevNudge.value })
             }
         }
         LiquidGlassSurface(
@@ -181,7 +183,7 @@ internal fun ExpressiveTransportControls(
             modifier = Modifier.size(52.dp).playerLikeNextTarget().graphicsLayer { scaleX = nextScale; scaleY = nextScale },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp).graphicsLayer { translationX = nextNudge.value })
+                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(if (LocalIosTheme.current) 36.dp else 28.dp).graphicsLayer { translationX = nextNudge.value })
             }
         }
     }

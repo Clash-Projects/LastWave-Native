@@ -16,6 +16,7 @@ import android.graphics.Bitmap
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.isLocalAudioPath
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -238,30 +239,64 @@ class FileExportHelper @Inject constructor(
                 out.flush()
             }
 
-            val authority = "${context.packageName}.provider"
-            val uri = FileProvider.getUriForFile(context, authority, file)
-
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                clipData = ClipData.newRawUri("Lyrics Card", uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-
-            val chooser = Intent.createChooser(intent, "Share lyrics").apply {
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-
-            val activity = findActivity(activityContext)
-            if (activity != null) {
-                activity.startActivity(chooser)
-            } else {
-                context.startActivity(chooser)
-            }
-
+            shareCard(activityContext, file, "image/png")
             Result.success(Unit)
         } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    /** Opens the share sheet for a card or clip in cacheDir/shared. */
+    fun shareCard(activityContext: Context, file: File, mimeType: String) {
+        val authority = "${context.packageName}.provider"
+        val uri = FileProvider.getUriForFile(context, authority, file)
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newRawUri("Lyrics Card", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        val chooser = Intent.createChooser(intent, "Share lyrics").apply {
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        (findActivity(activityContext) ?: context).startActivity(chooser)
+    }
+
+    /** An empty place in cacheDir/shared for a clip to be made in; old cards and clips there go first. */
+    fun newClipFile(title: String, extension: String): File {
+        cleanLyricsCardCache(context.cacheDir)
+        val dir = File(context.cacheDir, "shared/lyrics_cards").apply { mkdirs() }
+        return File(dir, "karaoke_${sanitizeFilename(title)}_${System.currentTimeMillis()}.$extension")
+    }
+
+    /** Copies a finished clip to Movies/LastWave, or Pictures/LastWave for a GIF. */
+    suspend fun saveClipToGallery(file: File, mimeType: String): Result<Uri> = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val video = mimeType.startsWith("video/")
+        val folder = if (video) Environment.DIRECTORY_MOVIES else Environment.DIRECTORY_PICTURES
+        var uri: Uri? = null
+        try {
+            val values = ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, "$folder/LastWave")
+                put(MediaStore.MediaColumns.IS_PENDING, 1)
+            }
+            val target = resolver.insert(
+                if (video) MediaStore.Video.Media.EXTERNAL_CONTENT_URI else MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                values,
+            ) ?: throw IOException("Failed to create MediaStore entry for ${file.name}")
+            uri = target
+            resolver.openOutputStream(target)?.use { out -> file.inputStream().use { it.copyTo(out) } }
+                ?: throw IOException("Failed to open output stream for $target")
+            resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+            Result.success(target)
+        } catch (e: Exception) {
+            uri?.let { runCatching { resolver.delete(it, null, null) } }
             Result.failure(e)
         }
     }
@@ -588,4 +623,49 @@ object PlaylistExportFormat {
         }
         return sb.toString()
     }
+
+    /** Text and counts produced by [toM3u8] for the post-export message. */
+    data class M3u8Export(
+        val content: String,
+        val exportedCount: Int,
+        val skippedStreamingCount: Int,
+    )
+
+    /**
+     * Builds an M3U8 (UTF-8 extended M3U) playlist for [tracks] in playlist
+     * order that references only files already on this device.
+     *
+     * Imported/local songs carry their absolute path, file:// or content://
+     * URI in [GeneratedTrack.url]; those are written as the entry line so a
+     * player on the device can open them. Streaming entries (http(s), YouTube
+     * or blank URLs) are left out and counted in
+     * [M3u8Export.skippedStreamingCount], so signed or expiring stream URLs
+     * and session tokens never end up in a saved or shared file.
+     */
+    fun toM3u8(title: String, tracks: List<GeneratedTrack>): M3u8Export {
+        val sb = StringBuilder()
+        sb.append("#EXTM3U\n")
+        sb.append("#PLAYLIST:").append(m3u8Line(title)).append('\n')
+        var exported = 0
+        var skipped = 0
+        for (t in tracks) {
+            if (!isLocalAudioPath(t.url)) {
+                skipped++
+                continue
+            }
+            val label = listOf(t.artist, t.name)
+                .map(::m3u8Line)
+                .filter { it.isNotEmpty() }
+                .joinToString(" - ")
+                .ifEmpty { "Unknown" }
+            sb.append("#EXTINF:-1,").append(label).append('\n')
+            sb.append(m3u8Line(t.url)).append('\n')
+            exported++
+        }
+        return M3u8Export(sb.toString(), exported, skipped)
+    }
+
+    /** M3U is line-based, so metadata and paths must not carry line breaks. */
+    private fun m3u8Line(value: String): String =
+        value.replace('\r', ' ').replace('\n', ' ').trim()
 }

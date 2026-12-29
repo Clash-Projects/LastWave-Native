@@ -12,6 +12,7 @@ import androidx.annotation.MainThread
 internal class PlaybackAudioFocus(
     private val manager: AudioManager?,
     private val onChange: (AudioFocusAction) -> Unit,
+    private val onAcquired: () -> Unit = {},
 ) {
     private class Request(val listener: AudioManager.OnAudioFocusChangeListener) {
         var platform: AudioFocusRequest? = null
@@ -63,11 +64,23 @@ internal class PlaybackAudioFocus(
             }
         }.getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
         pending.granted = result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-        if (!pending.granted) {
+        if (pending.granted) {
+            onAcquired()
+        } else {
             abandon()
             android.util.Log.w("MusicPlayer", "Audio focus request refused ($result)")
         }
         return pending.granted
+    }
+
+    /**
+     * Marks the active request as needing reacquisition without abandoning it.
+     * Used when playback pauses on CAN_DUCK (e.g. DoP/DSD) so a later system
+     * AUDIOFOCUS_GAIN can still auto-resume while a manual Play tap requests
+     * full focus and restores gain.
+     */
+    fun markRequiresReacquire() {
+        current?.granted = false
     }
 
     fun abandon() {

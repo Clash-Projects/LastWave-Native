@@ -27,7 +27,12 @@ data class AddonManifest(
     @SerialName("version") val version: String = "",
     @SerialName("resources") val resources: List<String> = emptyList(),
     @SerialName("root") val root: String = "",
+    @SerialName("settings") val rawSettings: JsonElement? = null,
 ) {
+    /** Declared settings; any other shape is ignored rather than failing the whole manifest. */
+    val settings: List<AddonSetting>
+        get() = (rawSettings as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.let(::AddonSetting) }
+
     fun declares(resource: String): Boolean =
         resources.any { it.equals(resource, ignoreCase = true) }
 
@@ -37,6 +42,18 @@ data class AddonManifest(
     val displayName: String
         get() = name.ifBlank { id }
 }
+
+/** One declared setting: its key, the default the addon expects, and the values it accepts. */
+class AddonSetting(obj: JsonObject) {
+    val key: String = obj["key"].queryValue().orEmpty()
+    val defaultValue: String? = obj["default"].queryValue()
+    val options: List<String> = (obj["options"] as? JsonArray).orEmpty()
+        .mapNotNull { (if (it is JsonObject) it["value"] else it).queryValue() }
+}
+
+/** A value as it travels in a query string; objects, arrays and null travel as nothing. */
+private fun JsonElement?.queryValue(): String? =
+    (this as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content?.trim()?.takeIf { it.isNotEmpty() }
 
 @Serializable
 data class AddonSearchResponse(
@@ -99,6 +116,9 @@ data class AddonTrack(
     @SerialName("quality") val quality: String = "",
     @SerialName("audio_quality") val audioQualitySnake: String = "",
     @SerialName("atmos") val atmos: Boolean = false,
+    @SerialName("explicit") val explicit: Boolean? = null,
+    @SerialName("isExplicit") val isExplicit: Boolean? = null,
+    @SerialName("contentRating") val contentRating: String? = null,
     @SerialName("audioMode") val audioMode: String? = null,
     @SerialName("audioModes") val audioModes: List<String> = emptyList(),
     @SerialName("artworkURL") val artworkURL: String? = null,
@@ -131,6 +151,14 @@ data class AddonTrack(
 ) {
     val directStreamUrl: String?
         get() = streamURL?.takeIf { it.isNotBlank() } ?: streamUrlCamel?.takeIf { it.isNotBlank() }
+
+    /** Explicit/clean rating when the addon provides it. */
+    val explicitFlag: Boolean?
+        get() = explicit ?: isExplicit ?: when (contentRating?.trim()?.lowercase()) {
+            "explicit" -> true
+            "clean" -> false
+            else -> null
+        }
 
     val bitDepth: Int?
         get() = extractBitDepthFromElement(rawMetadata)

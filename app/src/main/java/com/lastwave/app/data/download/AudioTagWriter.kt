@@ -25,6 +25,10 @@ class AudioTagWriter @Inject constructor(
         private const val FRAME_ARTIST = "TPE1"
         private const val FRAME_ALBUM_ARTIST = "TPE2"
         private const val FRAME_ALBUM = "TALB"
+        private const val FRAME_RECORDING_TIME = "TYER"
+        private const val FRAME_RECORDING_DATE = "TDAT"
+        private const val FRAME_GENRE = "TCON"
+        private const val FRAME_TRACK_NUMBER = "TRCK"
         private const val FRAME_LYRICS = "USLT"
         private const val FRAME_PICTURE = "APIC"
         private const val PIC_TYPE_COVER_FRONT: Byte = 0x03
@@ -59,7 +63,7 @@ class AudioTagWriter @Inject constructor(
     }
 
     /**
-     * Embeds metadata (Title, Artist, Album), cover art and lyrics directly into
+     * Embeds metadata (Title, Artist, Album, Genre, Track Number, Date), cover art and lyrics directly into
      * the audio file using the format each container actually understands:
      *  - FLAC  -> native Vorbis comments + PICTURE metadata block (offset-free,
      *             spec-correct; a leading ID3 chunk would break strict parsers)
@@ -81,8 +85,15 @@ class AudioTagWriter @Inject constructor(
         lyrics: String? = null,
         year: String? = null,
         artworkFallbackUrl: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
+        date: String? = null,
     ): Boolean {
         if (!audioFile.exists() || audioFile.length() <= 0) return false
+
+        val tagDate = normalizeTagDate(date) ?: normalizeTagDate(year)
+        val tagGenre = genre?.trim()?.takeIf(String::isNotEmpty)
+        val tagTrack = trackNumber?.takeIf { it > 0 }
 
         return try {
             val artworkBytes = listOfNotNull(artworkUrl, artworkFallbackUrl)
@@ -95,12 +106,22 @@ class AudioTagWriter @Inject constructor(
                 // A FLAC whose metadata chain doesn't parse cleanly is left
                 // untouched — prepending ID3 there is nonstandard and can
                 // break strict extractors' format sniffing.
-                ContainerKind.FLAC -> embedIntoFlac(audioFile, title, artist, album, artworkBytes, lyrics, year)
+                ContainerKind.FLAC -> embedIntoFlac(
+                    audioFile, title, artist, album, artworkBytes, lyrics, tagDate, tagGenre, tagTrack,
+                )
                 // Keep MP4/WebM metadata native; ID3 prepends corrupt their container contract.
-                ContainerKind.MP4 -> embedIntoMp4(audioFile, title, artist, album, artworkBytes, lyrics, year)
-                ContainerKind.WEBM -> embedIntoWebm(audioFile, title, artist, album, artworkBytes, lyrics, year)
-                ContainerKind.OGG -> embedIntoOggOpus(audioFile, title, artist, album, artworkBytes, lyrics, year)
-                else -> embedId3Prepend(audioFile, title, artist, album, artworkBytes, lyrics, year)
+                ContainerKind.MP4 -> embedIntoMp4(
+                    audioFile, title, artist, album, artworkBytes, lyrics, tagDate, tagGenre, tagTrack,
+                )
+                ContainerKind.WEBM -> embedIntoWebm(
+                    audioFile, title, artist, album, artworkBytes, lyrics, tagDate, tagGenre, tagTrack,
+                )
+                ContainerKind.OGG -> embedIntoOggOpus(
+                    audioFile, title, artist, album, artworkBytes, lyrics, tagDate, tagGenre, tagTrack,
+                )
+                else -> embedId3Prepend(
+                    audioFile, title, artist, album, artworkBytes, lyrics, tagDate, tagGenre, tagTrack,
+                )
             }
             if (ok) {
                 Log.d(TAG, "Embedded ${kind.name} tags into ${audioFile.name}")
@@ -151,7 +172,9 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): Boolean {
         val id3TagBytes = buildId3v2Tag(
             title = title,
@@ -159,7 +182,9 @@ class AudioTagWriter @Inject constructor(
             album = album,
             artworkBytes = artworkBytes,
             lyrics = lyrics,
-            year = year,
+            date = date,
+            genre = genre,
+            trackNumber = trackNumber,
         )
 
         // Read original audio payload (skipping existing ID3v2 header if present)
@@ -192,8 +217,14 @@ class AudioTagWriter @Inject constructor(
         artworkBytes: ByteArray?,
         lyrics: String? = null,
         year: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
+        date: String? = null,
     ): ByteArray {
         val framesOut = ByteArrayOutputStream()
+        val tagDate = normalizeTagDate(date) ?: normalizeTagDate(year)
+        val tagGenre = genre?.trim()?.takeIf(String::isNotEmpty)
+        val tagTrack = trackNumber?.takeIf { it > 0 }
 
         if (title.isNotBlank()) {
             writeTextFrame(framesOut, FRAME_TITLE, title)
@@ -205,8 +236,13 @@ class AudioTagWriter @Inject constructor(
         if (!album.isNullOrBlank()) {
             writeTextFrame(framesOut, FRAME_ALBUM, album)
         }
-        if (!year.isNullOrBlank()) {
-            writeTextFrame(framesOut, "TYER", year)
+        tagYear(tagDate)?.let { writeTextFrame(framesOut, FRAME_RECORDING_TIME, it) }
+        tagDayMonth(tagDate)?.let { writeTextFrame(framesOut, FRAME_RECORDING_DATE, it) }
+        if (tagGenre != null) {
+            writeTextFrame(framesOut, FRAME_GENRE, tagGenre)
+        }
+        if (tagTrack != null) {
+            writeTextFrame(framesOut, FRAME_TRACK_NUMBER, tagTrack.toString())
         }
         if (!lyrics.isNullOrBlank()) {
             writeLyricsFrame(framesOut, lyrics)
@@ -324,7 +360,9 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): Boolean {
         val blocks = mutableListOf<FlacBlockRef>()
         var framesStart = -1L
@@ -370,12 +408,17 @@ class AudioTagWriter @Inject constructor(
                 !(it.type == FLAC_TYPE_PICTURE && artworkBytes != null)
         }
 
+        val tagDate = normalizeTagDate(date)
+        val tagGenre = genre?.trim()?.takeIf(String::isNotEmpty)
+        val tagTrack = trackNumber?.takeIf { it > 0 }
         val replacedFields = buildSet {
             if (title.isNotBlank()) add("TITLE")
             if (artist.isNotBlank()) addAll(setOf("ARTIST", "ALBUMARTIST"))
             if (!album.isNullOrBlank()) add("ALBUM")
             if (!lyrics.isNullOrBlank()) addAll(setOf("LYRICS", "UNSYNCEDLYRICS"))
-            if (!year.isNullOrBlank()) addAll(setOf("DATE", "YEAR"))
+            if (!tagDate.isNullOrBlank()) addAll(setOf("DATE", "YEAR"))
+            if (tagGenre != null) add("GENRE")
+            if (tagTrack != null) add("TRACKNUMBER")
             if (artworkBytes != null) {
                 addAll(setOf("METADATA_BLOCK_PICTURE", "COVERART", "COVERARTMIME"))
             }
@@ -388,10 +431,12 @@ class AudioTagWriter @Inject constructor(
         if (artist.isNotBlank()) comments += "ALBUMARTIST=$artist"
         if (!album.isNullOrBlank()) comments += "ALBUM=$album"
         if (!lyrics.isNullOrBlank()) comments += "LYRICS=$lyrics"
-        if (!year.isNullOrBlank()) {
-            comments += "DATE=$year"
-            comments += "YEAR=$year"
+        if (!tagDate.isNullOrBlank()) {
+            comments += "DATE=$tagDate"
+            tagYear(tagDate)?.let { comments += "YEAR=$it" }
         }
+        if (tagGenre != null) comments += "GENRE=$tagGenre"
+        if (tagTrack != null) comments += "TRACKNUMBER=$tagTrack"
 
         data class OutBlock(val type: Int, val fromSource: FlacBlockRef?, val generated: ByteArray?)
         val outChain = mutableListOf<OutBlock>()
@@ -548,12 +593,16 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): Boolean {
         val pages = readOggPages(audioFile)
         if (pages.isEmpty()) return false
         val location = findOpusTags(audioFile, pages) ?: return false
-        val newPacket = buildOpusTagsPacket(location.packet, title, artist, album, artworkBytes, lyrics, year)
+        val newPacket = buildOpusTagsPacket(
+            location.packet, title, artist, album, artworkBytes, lyrics, date, genre, trackNumber,
+        )
         if (newPacket.isEmpty()) return false
 
         val tempFile = File.createTempFile("tagged_", ".opus", audioFile.parentFile)
@@ -735,14 +784,21 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): ByteArray {
+        val tagDate = normalizeTagDate(date)
+        val tagGenre = genre?.trim()?.takeIf(String::isNotEmpty)
+        val tagTrack = trackNumber?.takeIf { it > 0 }
         val replacedFields = buildSet {
             if (title.isNotBlank()) add("TITLE")
             if (artist.isNotBlank()) addAll(setOf("ARTIST", "ALBUMARTIST"))
             if (!album.isNullOrBlank()) add("ALBUM")
             if (!lyrics.isNullOrBlank()) addAll(setOf("LYRICS", "UNSYNCEDLYRICS"))
-            if (!year.isNullOrBlank()) addAll(setOf("DATE", "YEAR"))
+            if (!tagDate.isNullOrBlank()) addAll(setOf("DATE", "YEAR"))
+            if (tagGenre != null) add("GENRE")
+            if (tagTrack != null) add("TRACKNUMBER")
             if (artworkBytes != null) {
                 addAll(setOf("METADATA_BLOCK_PICTURE", "COVERART", "COVERARTMIME"))
             }
@@ -757,10 +813,12 @@ class AudioTagWriter @Inject constructor(
         }
         if (!album.isNullOrBlank()) comments += "ALBUM=$album"
         if (!lyrics.isNullOrBlank()) comments += "LYRICS=$lyrics"
-        if (!year.isNullOrBlank()) {
-            comments += "DATE=$year"
-            comments += "YEAR=$year"
+        if (!tagDate.isNullOrBlank()) {
+            comments += "DATE=$tagDate"
+            tagYear(tagDate)?.let { comments += "YEAR=$it" }
         }
+        if (tagGenre != null) comments += "GENRE=$tagGenre"
+        if (tagTrack != null) comments += "TRACKNUMBER=$tagTrack"
         if (artworkBytes != null && artworkBytes.isNotEmpty()) {
             comments += "METADATA_BLOCK_PICTURE=${base64NoWrap(buildFlacPictureBody(artworkBytes))}"
         }
@@ -998,9 +1056,13 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): Boolean {
-        val metadata = buildWebmMetadata(title, artist, album, artworkBytes, lyrics, year)
+        val metadata = buildWebmMetadata(
+            title, artist, album, artworkBytes, lyrics, date, genre, trackNumber,
+        )
         if (metadata.isEmpty()) return false
 
         val fileSize = audioFile.length()
@@ -1112,7 +1174,9 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): ByteArray {
         val tagBody = ByteArrayOutputStream()
         // TargetTypeValue 30 is Matroska's TRACK/SONG level.
@@ -1123,7 +1187,11 @@ class AudioTagWriter @Inject constructor(
         addWebmSimpleTag(tagBody, "ALBUMARTIST", artist)
         if (!album.isNullOrBlank()) addWebmSimpleTag(tagBody, "ALBUM", album)
         if (!lyrics.isNullOrBlank()) addWebmSimpleTag(tagBody, "LYRICS", lyrics)
-        if (!year.isNullOrBlank()) addWebmSimpleTag(tagBody, "DATE", year)
+        normalizeTagDate(date)?.let { addWebmSimpleTag(tagBody, "DATE", it) }
+        genre?.trim()?.takeIf(String::isNotEmpty)?.let { addWebmSimpleTag(tagBody, "GENRE", it) }
+        trackNumber?.takeIf { it > 0 }?.let {
+            addWebmSimpleTag(tagBody, "PART_NUMBER", it.toString())
+        }
 
         val output = ByteArrayOutputStream()
         val tag = ebmlElement(byteArrayOf(0x73, 0x73), tagBody.toByteArray())
@@ -1185,7 +1253,9 @@ class AudioTagWriter @Inject constructor(
         album: String?,
         artworkBytes: ByteArray?,
         lyrics: String?,
-        year: String? = null,
+        date: String? = null,
+        genre: String? = null,
+        trackNumber: Int? = null,
     ): Boolean {
         // Phase 1 — walk top-level boxes via headers only.
         var moovStart = -1L
@@ -1232,12 +1302,17 @@ class AudioTagWriter @Inject constructor(
         val existingUdta = mp4BoxBody(moovBody, "udta") ?: byteArrayOf()
         val existingMeta = mp4BoxBody(existingUdta, "meta")?.takeIf { it.size >= 4 }?.let { it.copyOfRange(4, it.size) } ?: byteArrayOf()
         val existingItems = mp4BoxBody(existingMeta, "ilst") ?: byteArrayOf()
+        val tagDate = normalizeTagDate(date)
+        val tagGenre = genre?.trim()?.takeIf(String::isNotEmpty)
+        val tagTrack = trackNumber?.takeIf { it > 0 }
         val replacedItems = buildSet {
             if (title.isNotBlank()) add("\u00A9nam")
             if (artist.isNotBlank()) addAll(setOf("\u00A9ART", "aART"))
             if (!album.isNullOrBlank()) add("\u00A9alb")
             if (!lyrics.isNullOrBlank()) add("\u00A9lyr")
-            if (!year.isNullOrBlank()) add("\u00A9day")
+            if (!tagDate.isNullOrBlank()) add("\u00A9day")
+            if (tagGenre != null) add("\u00A9gen")
+            if (tagTrack != null) add("trkn")
             if (artworkBytes != null) add("covr")
         }
         val ilstItems = ByteArrayOutputStream()
@@ -1247,7 +1322,9 @@ class AudioTagWriter @Inject constructor(
         addMp4TextItem(ilstItems, "aART", artist)
         if (!album.isNullOrBlank()) addMp4TextItem(ilstItems, "\u00A9alb", album)
         if (!lyrics.isNullOrBlank()) addMp4TextItem(ilstItems, "\u00A9lyr", lyrics)
-        if (!year.isNullOrBlank()) addMp4TextItem(ilstItems, "\u00A9day", year)
+        if (!tagDate.isNullOrBlank()) addMp4TextItem(ilstItems, "\u00A9day", tagDate)
+        if (tagGenre != null) addMp4TextItem(ilstItems, "\u00A9gen", tagGenre)
+        if (tagTrack != null) addMp4TrackItem(ilstItems, tagTrack)
         if (artworkBytes != null && artworkBytes.isNotEmpty()) {
             addMp4CoverItem(ilstItems, artworkBytes)
         }
@@ -1518,6 +1595,26 @@ class AudioTagWriter @Inject constructor(
         // but TWO bytes in UTF-8, which would corrupt the box header.
         val nameBytes = name.toByteArray(StandardCharsets.ISO_8859_1)
         require(nameBytes.size == 4)
+        out.write((8 + dataBox.size) ushr 24 and 0xFF)
+        out.write((8 + dataBox.size) ushr 16 and 0xFF)
+        out.write((8 + dataBox.size) ushr 8 and 0xFF)
+        out.write((8 + dataBox.size) and 0xFF)
+        out.write(nameBytes)
+        out.write(dataBox)
+    }
+
+    /** `trkn` data box: 2 reserved bytes, 16-bit track number, 16-bit total tracks (0 = unknown), 2 reserved. */
+    private fun addMp4TrackItem(out: ByteArrayOutputStream, trackNumber: Int) {
+        val track = trackNumber.coerceIn(1, 0xFFFF)
+        val dataBody = ByteArrayOutputStream()
+        dataBody.write(0x00); dataBody.write(0x00); dataBody.write(0x00); dataBody.write(0x00) // version+flags: implicit
+        dataBody.write(0x00); dataBody.write(0x00); dataBody.write(0x00); dataBody.write(0x00) // locale
+        dataBody.write(0x00); dataBody.write(0x00)
+        dataBody.write((track ushr 8) and 0xFF); dataBody.write(track and 0xFF)
+        dataBody.write(0x00); dataBody.write(0x00)
+        dataBody.write(0x00); dataBody.write(0x00)
+        val dataBox = wrapBox("data", dataBody.toByteArray())
+        val nameBytes = "trkn".toByteArray(StandardCharsets.US_ASCII)
         out.write((8 + dataBox.size) ushr 24 and 0xFF)
         out.write((8 + dataBox.size) ushr 16 and 0xFF)
         out.write((8 + dataBox.size) ushr 8 and 0xFF)

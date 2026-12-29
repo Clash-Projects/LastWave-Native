@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,10 +20,10 @@ import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,7 +47,7 @@ internal fun JoinSupportDialog(
     val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
             Row(
@@ -116,13 +117,13 @@ internal fun JoinSupportDialog(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(SkinCornerShape(14.dp))
                         .clickable {
                             openMaterialYouChannel(context)
                             onDismiss()
                         },
                     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                 ) {
                     Row(
                         modifier = Modifier
@@ -171,13 +172,13 @@ internal fun JoinSupportDialog(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(SkinCornerShape(14.dp))
                         .clickable {
                             openTelegramSupport(context)
                             onDismiss()
                         },
                     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                 ) {
                     Row(
                         modifier = Modifier
@@ -226,13 +227,13 @@ internal fun JoinSupportDialog(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(SkinCornerShape(14.dp))
                         .clickable {
                             openDiscordSupport(context)
                             onDismiss()
                         },
                     color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                 ) {
                     Row(
                         modifier = Modifier
@@ -281,7 +282,7 @@ internal fun JoinSupportDialog(
         confirmButton = {
             FilledTonalButton(
                 onClick = onDismiss,
-                shape = RoundedCornerShape(14.dp),
+                shape = SkinCornerShape(14.dp),
             ) {
                 Text(
                     text = textContext.getString(R.string.common_close),

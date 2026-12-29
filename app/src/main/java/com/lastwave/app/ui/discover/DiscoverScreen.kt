@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.discover
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -40,7 +42,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -306,12 +308,14 @@ private fun DiscoverCard(
 ) {
     com.lastwave.app.ui.common.ExpressiveGroupTrackRow(
         title = track.name,
+        isExplicit = track.isExplicit,
         subtitle = track.artist,
         position = position,
         isPlaying = isPlaying,
         onClick = onPlay,
         onLongClick = onLongClick,
         modifier = modifier,
+        queueTrack = { track.toPlayableTrack() },
         leading = {
             Box(modifier = Modifier.size(52.dp)) {
                 ArtworkImage(
@@ -319,7 +323,7 @@ private fun DiscoverCard(
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
                     fallbackIcon = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxSize().clip(SkinCornerShape(12.dp)),
                 )
                 if (isPlaying) {
                     com.lastwave.app.ui.player.PlayingWaveBars(
@@ -339,19 +343,19 @@ private fun SkeletonCard(
     titleWidthFraction: Float = 0.6f,
     subtitleWidthFraction: Float = 0.4f,
 ) {
-    Card(
+    SkinCard(
         shape = groupShape(position),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)).drawBehind { drawRect(brush()) })
+            Box(Modifier.size(52.dp).clip(SkinCornerShape(12.dp)).drawBehind { drawRect(brush()) })
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Box(Modifier.fillMaxWidth(titleWidthFraction).height(16.dp).clip(RoundedCornerShape(8.dp)).drawBehind { drawRect(brush()) })
+                Box(Modifier.fillMaxWidth(titleWidthFraction).height(16.dp).clip(SkinCornerShape(8.dp)).drawBehind { drawRect(brush()) })
                 Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth(subtitleWidthFraction).height(12.dp).clip(RoundedCornerShape(6.dp)).drawBehind { drawRect(brush()) })
+                Box(Modifier.fillMaxWidth(subtitleWidthFraction).height(12.dp).clip(SkinCornerShape(6.dp)).drawBehind { drawRect(brush()) })
             }
         }
     }

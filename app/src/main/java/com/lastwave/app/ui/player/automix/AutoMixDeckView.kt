@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.automix
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -99,7 +100,7 @@ internal fun AutoMixDeckView(
                     DeckHeader(view.outgoing)
                 }
                 Box(
-                    Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(StudioPlot),
+                    Modifier.weight(1f).fillMaxWidth().clip(SkinCornerShape(16.dp)).background(StudioPlot),
                 ) {
                     // Own layer: the playhead redraws every frame without re-recording the waveforms.
                     Canvas(
@@ -142,7 +143,7 @@ private fun DeckHeader(deck: MixDeckView, compact: Boolean = false) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         AutoMixArtwork(
             deck,
-            Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)).background(StudioPlot),
+            Modifier.size(40.dp).clip(SkinCornerShape(8.dp)).background(StudioPlot),
         )
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -186,7 +187,7 @@ private fun DeckMetrics(deck: MixDeckView) {
                     style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
                     color = StudioSurface,
                     modifier = Modifier
-                        .background(if (key.endsWith("A")) Color(0xFFF0B394) else Color(0xFFE582C5), RoundedCornerShape(4.dp))
+                        .background(if (key.endsWith("A")) Color(0xFFF0B394) else Color(0xFFE582C5), SkinCornerShape(4.dp))
                         .padding(horizontal = 4.dp, vertical = 1.dp),
                 )
             }
@@ -207,7 +208,7 @@ private fun WaveformNotice(status: WaveformPreviewStatus, modifier: Modifier) {
                 "Preparing waveform…",
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal),
                 color = StudioContent.copy(alpha = 0.55f),
-                modifier = Modifier.background(StudioPlot.copy(alpha = 0.9f), RoundedCornerShape(4.dp)).padding(8.dp),
+                modifier = Modifier.background(StudioPlot.copy(alpha = 0.9f), SkinCornerShape(4.dp)).padding(8.dp),
             )
         }
     }
@@ -215,7 +216,7 @@ private fun WaveformNotice(status: WaveformPreviewStatus, modifier: Modifier) {
 
 @Composable
 private fun SpectrumLabel(label: String, color: Color) {
-    Box(Modifier.size(4.dp).background(color, RoundedCornerShape(50)))
+    Box(Modifier.size(4.dp).background(color, SkinCornerShape(50)))
     Spacer(Modifier.width(4.dp))
     Text(
         label,

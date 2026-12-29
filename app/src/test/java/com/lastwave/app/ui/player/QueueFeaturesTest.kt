@@ -1,10 +1,77 @@
 package com.lastwave.app.ui.player
 
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
+import io.mockk.mockk
 import org.junit.Test
 
 class QueueFeaturesTest {
+
+    @Test
+    fun videoModeSurvivesMetadataUpdatesAndResetsOnReplayAndQueueTransitions() {
+        val vm = SyncedVideoViewModel(mockk(), mockk())
+        val song = PlayableTrack("Mix", "Channel", videoId = "upload")
+        val video = song.copy(startInVideoMode = true)
+        val state = MusicPlayerState(current = video, currentIndex = 0, queue = listOf(video))
+        vm.onTrackChanged(state)
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.setVideoActive(false)
+        vm.onTrackChanged(state.copy(current = video.copy(durationMs = 123_000L), currentQueueEntryId = 11L))
+        assertThat(vm.isVideoActive.value).isFalse()
+        vm.onTrackChanged(state, explicitPlay = true)
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.onTrackChanged(state.copy(current = song))
+        assertThat(vm.isVideoActive.value).isFalse()
+        vm.onTrackChanged(state)
+        vm.onTrackChanged(state.copy(current = video.copy(videoId = "another")))
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.onTrackChanged(MusicPlayerState())
+        assertThat(vm.isVideoActive.value).isFalse()
+    }
+
+    @Test
+    fun queuedCopiesStartInVideoOnNextAndPreviousButReorderingKeepsTheChoice() {
+        val vm = SyncedVideoViewModel(mockk(), mockk())
+        val video = PlayableTrack("Mix", "Channel", videoId = "upload", startInVideoMode = true)
+        val song = PlayableTrack("Other", "Artist", videoId = "song")
+        val first = MusicPlayerState(
+            current = video, currentIndex = 0, currentQueueEntryId = 11L,
+            queue = listOf(video, video, song),
+        )
+        vm.onTrackChanged(first)
+        vm.setVideoActive(false)
+        vm.onTrackChanged(first.copy(currentIndex = 1, currentQueueEntryId = 12L))
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.setVideoActive(false)
+        val reordered = first.copy(currentIndex = 2, currentQueueEntryId = 12L, queue = listOf(song, video, video))
+        vm.onTrackChanged(reordered)
+        assertThat(vm.isVideoActive.value).isFalse()
+        vm.onTrackChanged(reordered.copy(currentIndex = 1, currentQueueEntryId = 11L))
+        assertThat(vm.isVideoActive.value).isTrue()
+        vm.setVideoActive(false)
+        vm.onTrackChanged(reordered.copy(currentIndex = 1, queue = listOf(song, video)))
+        assertThat(vm.isVideoActive.value).isTrue()
+    }
+
+    @Test
+    fun untaggedCopiesStillResetByQueueIndex() {
+        val vm = SyncedVideoViewModel(mockk(), mockk())
+        val video = PlayableTrack("Mix", "Channel", videoId = "upload", startInVideoMode = true)
+        val first = MusicPlayerState(current = video, currentIndex = 0, queue = listOf(video, video))
+        vm.onTrackChanged(first)
+        vm.setVideoActive(false)
+        vm.onTrackChanged(first.copy(currentIndex = 1))
+        assertThat(vm.isVideoActive.value).isTrue()
+    }
+
+    @Test
+    fun videosIgnoreSavedSongMatchesForTheSameTitle() {
+        val song = PlayableTrack("Mix", "Channel", videoId = "upload")
+        val video = song.copy(startInVideoMode = true)
+        assertThat(song.selectedVideoId { "saved" }).isEqualTo("saved")
+        assertThat(video.selectedVideoId { error("Unexpected song lookup") }).isEqualTo("upload")
+    }
 
     private fun makeTrack(title: String, durationMs: Long?): PlayableTrack =
         PlayableTrack(title = title, artist = "Artist", durationMs = durationMs)

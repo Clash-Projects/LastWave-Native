@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.newreleases
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -30,15 +32,15 @@ import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -62,6 +64,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.ExpressiveHeader
@@ -268,17 +271,19 @@ fun NewReleasesScreen(
 
                                     ExpressiveGroupTrackRow(
                                         title = track.title,
+                                        isExplicit = track.isExplicit,
                                         subtitle = subtitle,
                                         position = groupPositionFor(index, state.tracks.size),
                                         isPlaying = isPlayingThis,
                                         onClick = { viewModel.playTrack(index) },
                                         onLongClick = { menuTrack = track },
                                         modifier = Modifier.padding(horizontal = 16.dp),
+                                        queueTrack = { track.toPlayableTrack() },
                                         leading = {
                                             Box(
                                                 modifier = Modifier
                                                     .size(52.dp)
-                                                    .clip(RoundedCornerShape(12.dp)),
+                                                    .clip(SkinCornerShape(12.dp)),
                                             ) {
                                                 ArtworkImage(
                                                     name = track.title,
@@ -382,6 +387,7 @@ fun NewReleasesScreen(
                 album = track.album,
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
+                isExplicit = track.isExplicit,
             ),
             playbackSourceLabel = "New Releases",
             onPlayInLastWave = {
@@ -398,7 +404,7 @@ private fun NewReleasesSkeletonRow(
     position: GroupPosition,
     modifier: Modifier = Modifier,
 ) {
-    Card(
+    SkinCard(
         shape = groupShape(position),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -413,7 +419,7 @@ private fun NewReleasesSkeletonRow(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(SkinCornerShape(12.dp))
                     .drawBehind { drawRect(brush()) },
             )
             Spacer(Modifier.width(12.dp))
@@ -422,7 +428,7 @@ private fun NewReleasesSkeletonRow(
                     modifier = Modifier
                         .fillMaxWidth(0.65f)
                         .height(14.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(SkinCornerShape(4.dp))
                         .drawBehind { drawRect(brush()) },
                 )
                 Spacer(Modifier.height(6.dp))
@@ -430,7 +436,7 @@ private fun NewReleasesSkeletonRow(
                     modifier = Modifier
                         .fillMaxWidth(0.42f)
                         .height(11.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .clip(SkinCornerShape(4.dp))
                         .drawBehind { drawRect(brush()) },
                 )
             }

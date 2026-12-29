@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android yerel dokunsal özellikleri"</string>
     <string name="profile_settings_sub" formatted="false">"Uygulama tercihleri ve ses seçenekleri"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Tarayıcınızda onaylayın. Bağlantıyı istediğiniz zaman kesebilirsiniz — İstatistikler yerel olarak çalışmaya devam eder."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal ve topluluk çizimlerinden önce Spotify'e sorun"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music ve topluluk çizimlerinden önce Spotify'e sorun"</string>
     <string name="player_audio_controls" formatted="false">"Ses kontrolleri"</string>
     <string name="set_automix" formatted="false">"Otomatik Karıştırma"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Benzer şarkıları otomatik oynat"</string>

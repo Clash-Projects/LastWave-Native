@@ -1,24 +1,12 @@
 package com.lastwave.app.data.wrapped
 
-import com.lastwave.app.data.generate.GenerateJson
 import com.lastwave.app.data.generate.GenreStat
 import com.lastwave.app.data.generate.GenresRepository
 import com.lastwave.app.data.genre.GenreResolver
-import com.lastwave.app.data.local.SessionPreferences
-import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.network.ITunesSearchClient
-import com.lastwave.app.data.network.LastFmApiService
-import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
-import com.lastwave.app.data.scrobbler.ExtraService
-import com.lastwave.app.data.scrobbler.ExtraStatsRepository
-import com.lastwave.app.data.scrobbler.LibreFmClient
-import com.lastwave.app.data.scrobbler.ListenBrainzClient
-import com.lastwave.app.data.scrobbler.ScrobblerAccount
-import com.lastwave.app.data.scrobbler.normalizeServer
 import com.lastwave.app.util.ArtistHelper
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -28,9 +16,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 
 /**
  * Resolves and aggregates unified annual genre metadata across deduplicated local and
@@ -40,22 +25,13 @@ import kotlinx.serialization.json.jsonObject
 @Singleton
 class WrappedGenreAggregator @Inject constructor(
     private val genreResolver: GenreResolver,
-    private val listenBrainzClient: ListenBrainzClient,
-    private val extraPrefs: ExtraScrobblerPreferences,
-    private val lastFmApi: LastFmApiService,
-    private val sessionPreferences: SessionPreferences,
     private val iTunesSearchClient: ITunesSearchClient,
     private val genresRepository: GenresRepository,
-    private val extraStatsRepository: ExtraStatsRepository,
-    private val libreFmClient: LibreFmClient,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
-
     suspend fun aggregateTopGenre(
         topTracks: List<WrappedRankedTrack>,
         totalQualifyingPlays: Int,
         maxCandidateTracks: Int = 25,
-        artistMbidByKey: Map<String, String> = emptyMap(),
         topArtists: List<WrappedRankedArtist> = emptyList(),
         localContributionCount: Int = 0,
         scrobblerContributionCount: Int = 0,
@@ -81,24 +57,6 @@ class WrappedGenreAggregator @Inject constructor(
             deriveTopArtistsFromTracks(candidates)
         }
 
-        val brainzAccount = runCatching { extraPrefs.current(ExtraService.LISTENBRAINZ) }.getOrDefault(ScrobblerAccount())
-        val libreAccount = runCatching { extraPrefs.current(ExtraService.LIBREFM) }.getOrDefault(ScrobblerAccount())
-        val lastFmApiKey = runCatching { sessionPreferences.awaitLoadedSession().apiKey }.getOrDefault("").trim()
-        val keyMissing = AtomicBoolean(lastFmApiKey.isBlank())
-
-        // Merge any cached artist MBIDs from ExtraStatsRepository without repeating network calls.
-        val mergedMbidByArtistKey = HashMap<String, String>(artistMbidByKey)
-        if (brainzAccount.connected) {
-            extraStatsRepository.cachedStats(ExtraService.LISTENBRAINZ, brainzAccount)?.let { cachedLb ->
-                for (a in cachedLb.topArtists) {
-                    val mbid = a.mbid?.takeIf(String::isNotBlank) ?: continue
-                    val key = WrappedIdentityResolver.normalizeUnicode(ArtistHelper.primaryArtist(a.name).ifBlank { a.name })
-                        .lowercase(Locale.ROOT)
-                    mergedMbidByArtistKey.putIfAbsent(key, mbid)
-                }
-            }
-        }
-
         val sourcesUsed = ConcurrentHashMap.newKeySet<String>()
         if (localContributionCount > 0) sourcesUsed.add("LOCAL")
         if (scrobblerContributionCount > 0) sourcesUsed.add("SCROBBLER_HISTORY")
@@ -109,7 +67,7 @@ class WrappedGenreAggregator @Inject constructor(
         // Phase 0: Immediate zero-network reuse from GenreResolver LRU cache & Statistics caches.
         val cachedAnnualStats = runCatching { genresRepository.peekCachedGenreStats("12month") }.getOrNull()
         val cachedOverallStats = runCatching { genresRepository.peekCachedGenreStats("overall") }.getOrNull()
-        val statsArtistsCache = runCatching { genresRepository.snapshotArtistTagsCache() }.getOrDefault(emptyMap())
+        val statsArtistsCache = runCatching { genresRepository.snapshotArtistGenres() }.getOrDefault(emptyMap())
         val hasCachedStats = !cachedAnnualStats.isNullOrEmpty() || !cachedOverallStats.isNullOrEmpty()
         if (hasCachedStats) {
             sourcesUsed.add("STATISTICS_CACHE")
@@ -126,7 +84,7 @@ class WrappedGenreAggregator @Inject constructor(
             }
             val primaryLower = primaryArtistKey(track.artist)
             statsArtistsCache[primaryLower]?.let { cachedArtist ->
-                val clean = cachedArtist.mapNotNull { normalizeTagLabel(it, track.artist, track.title) }.distinct().take(2)
+                val clean = listOfNotNull(normalizeTagLabel(cachedArtist, track.artist, track.title))
                 if (clean.isNotEmpty()) {
                     artistTags.putIfAbsent(primaryLower, clean)
                     sourcesUsed.add("STATISTICS_CACHE")
@@ -137,8 +95,8 @@ class WrappedGenreAggregator @Inject constructor(
             val key = artist.name.trim().lowercase(Locale.ROOT)
             val primaryKey = primaryArtistKey(artist.name)
             val cachedArtist = statsArtistsCache[key] ?: statsArtistsCache[primaryKey]
-            if (!cachedArtist.isNullOrEmpty()) {
-                val clean = cachedArtist.mapNotNull { normalizeTagLabel(it, artist.name) }.distinct().take(2)
+            if (cachedArtist != null) {
+                val clean = listOfNotNull(normalizeTagLabel(cachedArtist, artist.name))
                 if (clean.isNotEmpty()) {
                     artistTags.putIfAbsent(primaryKey, clean)
                     sourcesUsed.add("STATISTICS_CACHE")
@@ -206,7 +164,6 @@ class WrappedGenreAggregator @Inject constructor(
         }
 
         // Collect all artists that still need artist-level tags across Top 10 artists + unresolved Top 25 tracks.
-        val sampleTrackByArtist = LinkedHashMap<String, String>()
         val displayArtistByKey = LinkedHashMap<String, String>()
         for (artist in rankedArtists) {
             val k = primaryArtistKey(artist.name)
@@ -218,73 +175,24 @@ class WrappedGenreAggregator @Inject constructor(
             val k = primaryArtistKey(track.artist)
             if (k.isNotBlank()) {
                 displayArtistByKey.putIfAbsent(k, ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim())
-                sampleTrackByArtist.putIfAbsent(k, track.title)
             }
         }
 
-        // Phase 2A: ListenBrainz / MusicBrainz artist tags, only for artists iTunes left without a genre (2.5s cap).
-        val missingArtistsStepB = displayArtistByKey.keys.filter { !artistTags.containsKey(it) }.take(12)
-        if (missingArtistsStepB.isNotEmpty()) {
-            withTimeoutOrNull(2_500L) {
-                val pairs = missingArtistsStepB.map { ak ->
-                    val name = displayArtistByKey[ak].orEmpty()
-                    val normMbidKey = WrappedIdentityResolver.normalizeUnicode(name).lowercase(Locale.ROOT)
-                    name to mergedMbidByArtistKey[normMbidKey]
-                }
-                val hints = missingArtistsStepB.mapNotNull { ak ->
-                    val name = displayArtistByKey[ak].orEmpty().lowercase(Locale.ROOT)
-                    val title = sampleTrackByArtist[ak] ?: return@mapNotNull null
-                    name to title
-                }.toMap()
-                val batch = runCatching {
-                    listenBrainzClient.artistTagsBatch(pairs, brainzAccount, hints)
-                }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyMap())
-
-                for ((artistName, rawList) in batch) {
-                    val clean = rawList.mapNotNull { normalizeTagLabel(it, artistName) }.distinct().take(2)
-                    if (clean.isNotEmpty()) {
-                        artistTags.putIfAbsent(artistName.trim().lowercase(Locale.ROOT), clean)
-                        sourcesUsed.add("LISTENBRAINZ")
-                    }
-                }
-            }
-        }
-
-        // Phase 2B: Last.fm & Libre.fm artist tags, last resort after iTunes and ListenBrainz (2.5s cap).
-        val missingArtistsStepA = displayArtistByKey.keys.filter { !artistTags.containsKey(it) }.take(12)
-        if (missingArtistsStepA.isNotEmpty() && (!keyMissing.get() || libreAccount.connected)) {
+        // Phase 2: iTunes artist genre for artists whose songs gave none (2.5s cap).
+        val missingArtists = displayArtistByKey.filterKeys { !artistTags.containsKey(it) }.entries.take(12)
+        if (missingArtists.isNotEmpty()) {
             withTimeoutOrNull(2_500L) {
                 coroutineScope {
-                    if (!keyMissing.get()) {
-                        missingArtistsStepA.map { artistKey ->
-                            async {
-                                sem.withPermit {
-                                    if (keyMissing.get()) return@withPermit
-                                    val displayName = displayArtistByKey[artistKey] ?: return@withPermit
-                                    val resolved = fetchLastFmArtistTags(displayName, lastFmApiKey, keyMissing)
-                                    if (resolved.isNotEmpty()) {
-                                        artistTags[artistKey] = resolved
-                                        sourcesUsed.add("LASTFM")
-                                    }
+                    missingArtists.map { (key, name) ->
+                        async {
+                            sem.withPermit {
+                                iTunesSearchClient.artistGenre(name)?.let { normalizeTagLabel(it, name) }?.let { genre ->
+                                    artistTags.putIfAbsent(key, listOf(genre))
+                                    sourcesUsed.add("ITUNES")
                                 }
                             }
-                        }.awaitAll()
-                    }
-                    if (libreAccount.connected) {
-                        val forLibre = missingArtistsStepA.filter { !artistTags.containsKey(it) }.take(6)
-                        forLibre.map { artistKey ->
-                            async {
-                                sem.withPermit {
-                                    val displayName = displayArtistByKey[artistKey] ?: return@withPermit
-                                    val resolved = fetchLibreFmArtistTags(displayName, libreAccount)
-                                    if (resolved.isNotEmpty()) {
-                                        artistTags.putIfAbsent(artistKey, resolved)
-                                        sourcesUsed.add("LIBREFM")
-                                    }
-                                }
-                            }
-                        }.awaitAll()
-                    }
+                        }
+                    }.awaitAll()
                 }
             }
         }
@@ -383,7 +291,7 @@ class WrappedGenreAggregator @Inject constructor(
             )
         }
 
-        // Tier 4: Existing Statistics all-time genre rankings ("overall") or user.gettoptags fallback.
+        // Tier 4: Existing Statistics all-time genre rankings ("overall").
         val overallStats = cachedOverallStats ?: withTimeoutOrNull(2_500L) {
             runCatching { genresRepository.fetchGenreStats("overall") }
                 .onFailure { if (it is CancellationException) throw it }
@@ -524,59 +432,6 @@ class WrappedGenreAggregator @Inject constructor(
 
     private fun primaryArtistKey(artist: String): String =
         ArtistHelper.primaryArtist(artist).ifBlank { artist }.trim().lowercase(Locale.ROOT)
-
-    private suspend fun fetchLastFmArtistTags(
-        artistName: String,
-        apiKey: String,
-        keyMissing: AtomicBoolean,
-    ): List<String> = runCatching {
-        val resp = lastFmApi.get(
-            mapOf(
-                "method" to "artist.gettoptags",
-                "artist" to artistName,
-                "autocorrect" to "1",
-                "api_key" to apiKey,
-                "format" to "json",
-            ),
-        )
-        val body = resp.body()?.string().orEmpty()
-        if (body.isBlank()) return emptyList()
-        val parsed = json.parseToJsonElement(body).jsonObject
-        val errCode = (parsed["error"] as? JsonPrimitive)?.content?.toIntOrNull()
-        if (errCode == 10 || errCode == 26) {
-            keyMissing.set(true)
-            return emptyList()
-        }
-        val tagEl = parsed["toptags"]?.jsonObject?.get("tag")
-        GenerateJson.asObjectList(tagEl)
-            .mapNotNull { (it["name"] as? JsonPrimitive)?.content }
-            .mapNotNull { normalizeTagLabel(it, artistName) }
-            .distinct()
-            .take(2)
-    }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
-
-    private suspend fun fetchLibreFmArtistTags(
-        artistName: String,
-        account: ScrobblerAccount,
-    ): List<String> = runCatching {
-        if (!account.connected || account.user.isBlank()) return emptyList()
-        val resp = libreFmClient.call(
-            normalizeServer(account.server, LibreFmClient.DEFAULT_SERVER),
-            mapOf(
-                "method" to "artist.gettoptags",
-                "artist" to artistName,
-                "user" to account.user,
-            ),
-        ) ?: return emptyList()
-        val body = resp.body ?: return emptyList()
-        if (!resp.successful || "error" in body) return emptyList()
-        val tagEl = body["toptags"]?.jsonObject?.get("tag")
-        GenerateJson.asObjectList(tagEl)
-            .mapNotNull { (it["name"] as? JsonPrimitive)?.content }
-            .mapNotNull { normalizeTagLabel(it, artistName) }
-            .distinct()
-            .take(2)
-    }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyList())
 
     companion object {
         private val noiseTags = setOf(

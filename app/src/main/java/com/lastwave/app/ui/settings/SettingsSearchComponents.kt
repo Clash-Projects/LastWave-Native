@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -35,7 +37,7 @@ import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.FolderOpen
 import com.lastwave.app.ui.jam.LastWaveJamSheet
 import com.lastwave.app.ui.jam.LastWaveJamViewModel
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -125,7 +127,6 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
-import com.lastwave.app.data.local.RecommendationSource
 import com.lastwave.app.ui.player.LyricsOffsetDialog
 import com.lastwave.app.ui.player.LyricsSizeDialog
 import androidx.compose.material.icons.rounded.FormatSize
@@ -174,7 +175,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -272,7 +273,11 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
     if (settingId == null) return 0
     val entry = SettingsSearchIndex.allEntries.firstOrNull { it.id == settingId } ?: return 0
     return when (entry.parentTab) {
-        SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
+        SettingsTab.ROOT -> when (entry.section) {
+            "Services & Add-ons" -> 1
+            "Themes" -> 2
+            else -> 0
+        }
         SettingsTab.INTEGRATIONS -> if (entry.id.startsWith("wear.")) 1 else 0
         SettingsTab.AUDIO -> if (entry.section == "Output & Loudness") 1 else 0
         SettingsTab.APPEARANCE -> when (entry.section) {
@@ -309,8 +314,9 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 internal fun Modifier.settingHighlightGlow(
     isHighlighted: Boolean,
-    shape: Shape = CardOuterShape,
+    shape: Shape? = null,
 ): Modifier = composed {
+    val shape = shape ?: CardOuterShape
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     val primaryColor = MaterialTheme.colorScheme.primary
 
@@ -407,7 +413,7 @@ internal fun SettingsSearchBar(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.focusRequester(focusRequester),
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -500,7 +506,7 @@ internal fun SearchResultCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberPressScale(interactionSource)
+    val scale by rememberPressScale(interactionSource)
     val highlightColor = MaterialTheme.colorScheme.primary
 
     val annotatedTitle = remember(result.entry.title, result.titleMatchedRanges, highlightColor) {
@@ -511,7 +517,7 @@ internal fun SearchResultCard(
         buildHighlightedText(result.entry.subtitle, result.subtitleMatchedRanges, highlightColor)
     }
 
-    Card(
+    SkinCard(
         onClick = onClick,
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -531,7 +537,7 @@ internal fun SearchResultCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = SkinCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(

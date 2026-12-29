@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
@@ -25,7 +27,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun LiquidGlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = SkinCornerShape(24.dp),
     enabled: Boolean = false,
     tintColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
@@ -46,7 +48,7 @@ fun LiquidGlassCard(
         )
     } else Modifier
 
-    Card(
+    SkinCard(
         modifier = modifier.then(clickModifier),
         shape = shape,
         colors = CardDefaults.cardColors(

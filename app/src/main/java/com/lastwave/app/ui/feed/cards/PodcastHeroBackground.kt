@@ -59,7 +59,7 @@ fun PodcastHeroBackground(
         )
 
         // Dark scrim and gradient fade into app background
-        val bgColor = MaterialTheme.colorScheme.background
+        val bgColor = MaterialTheme.colorScheme.background.copy(alpha = 1f)
         Box(
             modifier = Modifier
                 .fillMaxSize()

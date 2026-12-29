@@ -134,6 +134,19 @@ class AppUpdateManagerTest {
     }
 
     @Test
+    fun selectBestAsset_neverSelectsTheWatchApk() {
+        val watchFirst = listOf(
+            ReleaseAsset(name = "LastWave-wear-v5.5.0.apk", downloadUrl = "https://example.com/wear"),
+            ReleaseAsset(name = "LastWave-wear-v5.5.0-vivo-origin.apk", downloadUrl = "https://example.com/wear-vivo"),
+        )
+        listOf(true, false).forEach { vivo ->
+            assertThat(
+                AppUpdateManager.selectBestAsset(watchFirst, isUncompressed = false, sdkInt = 34, isVivoOrigin = vivo),
+            ).isNull()
+        }
+    }
+
+    @Test
     fun selectBestAsset_vivoBuild_withoutVivoApk_selectsNothing() {
         val selected = AppUpdateManager.selectBestAsset(
             assets = sampleAssets,

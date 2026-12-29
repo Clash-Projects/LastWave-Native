@@ -1,9 +1,9 @@
 package com.lastwave.app.ui.playlist
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.generate.GeneratedTrack
-import com.lastwave.app.data.generate.GenerationStatus
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
@@ -65,10 +65,11 @@ class PlaylistReorderRequestsTest {
         every { settings.settings } returns MutableStateFlow(MiscSettings())
         every { exportEvents.failures } returns MutableSharedFlow()
         viewModel = PlaylistViewModel(
-            repository, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true),
-            mockk(relaxed = true), GenerationStatus(), exportEvents, ytPreferences,
+            repository, mockk(relaxed = true), mockk(relaxed = true),
+            mockk(relaxed = true), exportEvents, ytPreferences,
             mockk(relaxed = true), library, mockk(relaxed = true), mockk(relaxed = true),
-            mockk(relaxed = true), mockk(relaxed = true), spotify, settings, mockk(relaxed = true),
+            mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), spotify, settings, mockk(relaxed = true),
+            SavedStateHandle(),
         )
     }
 

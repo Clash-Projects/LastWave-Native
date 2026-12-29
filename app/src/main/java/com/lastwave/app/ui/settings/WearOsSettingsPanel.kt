@@ -1,8 +1,12 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -25,7 +29,7 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            "Install LastWave on your paired Wear OS watch. Music plays on your phone; the watch controls playback.",
+            "Install LastWave on your paired Wear OS watch. Use the watch to control the music on your phone, or play it on the watch itself.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

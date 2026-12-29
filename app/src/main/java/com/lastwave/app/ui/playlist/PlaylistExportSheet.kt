@@ -50,7 +50,7 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.Delete
@@ -84,7 +84,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -126,8 +126,7 @@ import java.util.Locale
 /**
  * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
- * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * rendering, export bottom sheet (CSV/M3U/M3U8) and delete — plus the shared track context
  * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
@@ -139,6 +138,8 @@ internal fun ExportBottomSheet(
     onSaveM3u: () -> Unit,
     onShareCsv: () -> Unit,
     onShareM3u: () -> Unit,
+    onSaveM3u8: () -> Unit,
+    onShareM3u8: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(ExportFormat.CSV) }
 
@@ -159,10 +160,17 @@ internal fun ExportBottomSheet(
                 )
                 ExpressiveSegmentedOptionRow(
                     selected = selected == ExportFormat.M3U,
-                    position = GroupPosition.BOTTOM,
+                    position = GroupPosition.MIDDLE,
                     title = "M3U",
                     subtitle = stringResource(R.string.pl_format_m3u_desc),
                     onClick = { selected = ExportFormat.M3U },
+                )
+                ExpressiveSegmentedOptionRow(
+                    selected = selected == ExportFormat.M3U8,
+                    position = GroupPosition.BOTTOM,
+                    title = "M3U8",
+                    subtitle = stringResource(R.string.pl_format_m3u8_desc),
+                    onClick = { selected = ExportFormat.M3U8 },
                 )
             }
 
@@ -175,14 +183,26 @@ internal fun ExportBottomSheet(
                     Text(stringResource(R.string.common_cancel))
                 }
                 FilledTonalButton(
-                    onClick = { if (selected == ExportFormat.CSV) onSaveCsv() else onSaveM3u() },
+                    onClick = {
+                        when (selected) {
+                            ExportFormat.CSV -> onSaveCsv()
+                            ExportFormat.M3U -> onSaveM3u()
+                            ExportFormat.M3U8 -> onSaveM3u8()
+                        }
+                    },
                     shape = CircleShape,
                     modifier = Modifier.weight(1f).height(48.dp),
                 ) {
                     Text(stringResource(R.string.common_save), fontWeight = FontWeight.Bold)
                 }
-                androidx.compose.material3.Button(
-                    onClick = { if (selected == ExportFormat.CSV) onShareCsv() else onShareM3u() },
+                com.lastwave.app.ui.theme.ThemedButton(
+                    onClick = {
+                        when (selected) {
+                            ExportFormat.CSV -> onShareCsv()
+                            ExportFormat.M3U -> onShareM3u()
+                            ExportFormat.M3U8 -> onShareM3u8()
+                        }
+                    },
                     shape = CircleShape,
                     modifier = Modifier.weight(1f).height(48.dp),
                 ) {

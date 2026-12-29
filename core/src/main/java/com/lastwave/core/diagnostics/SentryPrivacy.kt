@@ -21,21 +21,36 @@ object SentryPrivacy {
     /** Registers the filters on every outgoing event, transaction, breadcrumb and log. */
     fun install(options: SentryOptions) {
         options.setBeforeSend { event, _ ->
+            if (event.getTag("playback.recovered") == "true") return@setBeforeSend null
+            event.serverName = null
             scrubBase(event)
             event.message?.let { message ->
                 message.formatted = scrub(message.formatted)
                 message.message = scrub(message.message)
+                message.params = message.params?.mapNotNull(::scrub)
             }
-            event.exceptions?.forEach { it.value = scrub(it.value) }
+            event.exceptions?.forEach { exception ->
+                exception.value = scrub(exception.value)
+                exception.stacktrace?.frames?.forEach { it.vars = null }
+            }
+            event.threads?.forEach { thread ->
+                thread.name = scrub(thread.name)
+                thread.stacktrace?.frames?.forEach { it.vars = null }
+            }
+            event.extras = event.extras?.mapValues { (_, value) ->
+                (value as? String)?.let(::scrub) ?: value
+            }
             event
         }
         options.setBeforeSendTransaction { transaction, _ ->
+            transaction.serverName = null
             scrubBase(transaction)
             transaction.spans.forEach { span -> span.data?.let(::scrubMap) }
             transaction
         }
         options.setBeforeBreadcrumb { breadcrumb, _ ->
             breadcrumb.message = scrub(breadcrumb.message)
+            breadcrumb.data.keys.removeAll { it == "http.query" || it == "http.fragment" }
             scrubMap(breadcrumb.data)
             breadcrumb
         }
@@ -52,6 +67,7 @@ object SentryPrivacy {
         }
         event.breadcrumbs?.forEach { crumb ->
             crumb.message = scrub(crumb.message)
+            crumb.data.keys.removeAll { it == "http.query" || it == "http.fragment" }
             scrubMap(crumb.data)
         }
     }

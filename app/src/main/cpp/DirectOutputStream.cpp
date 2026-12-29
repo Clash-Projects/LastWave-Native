@@ -215,10 +215,12 @@ std::int32_t DirectOutputStream::open(std::int32_t sampleRate,
     try {
         oboe::AudioStreamBuilder builder;
         configureBuilder(builder, channelCount);
+        // Shared, not raw: after a disconnect Oboe calls onErrorAfterClose() from a
+        // detached thread, which close() does not wait for.
         builder.setSampleRate(sampleRate)
             ->setFormat(format)
-            ->setDataCallback(this)
-            ->setErrorCallback(this);
+            ->setDataCallback(shared_from_this())
+            ->setErrorCallback(shared_from_this());
         std::shared_ptr<oboe::AudioStream> opened;
         const auto result = builder.openStream(opened);
         if (result != oboe::Result::OK || opened == nullptr) {

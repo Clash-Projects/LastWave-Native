@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.playlist
 
+import androidx.compose.runtime.ReadOnlyComposable
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,16 +48,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -74,20 +73,20 @@ import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
+import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -110,6 +109,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
@@ -133,8 +133,7 @@ import java.util.Locale
 /**
  * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
- * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * rendering, export bottom sheet (CSV/M3U) and delete — plus the shared track context
  * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
@@ -154,6 +153,8 @@ private val GENERATED_MODES = setOf(
     "similar-tracks", "similar-artists", "tag", "never-heard", "library", "radio"
 )
 
+@Composable
+@ReadOnlyComposable
 private fun heroPillShape(
     index: Int,
     count: Int,
@@ -162,14 +163,14 @@ private fun heroPillShape(
     val outer = 24.dp
     val inner = 6.dp
     if (count == 1) {
-        return RoundedCornerShape(
+        return SkinCornerShape(
             topStart = outer,
             topEnd = outer,
             bottomStart = if (hasItemsBelow) inner else outer,
             bottomEnd = if (hasItemsBelow) inner else outer,
         )
     }
-    return RoundedCornerShape(
+    return SkinCornerShape(
         topStart = if (index == 0) outer else inner,
         topEnd = if (index == count - 1) outer else inner,
         bottomStart = if (index == 0 && !hasItemsBelow) outer else inner,
@@ -177,10 +178,12 @@ private fun heroPillShape(
     )
 }
 
+@Composable
+@ReadOnlyComposable
 private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 24.dp
     val inner = 6.dp
-    return RoundedCornerShape(
+    return SkinCornerShape(
         topStart = if (index == 0) outer else inner,
         bottomStart = if (index == 0) outer else inner,
         topEnd = if (index == count - 1) outer else inner,
@@ -193,12 +196,12 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
 fun PlaylistScreen(
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit = {},
-    onOpenGenerator: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
 
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val offlinePlaylists by viewModel.offlinePlaylists.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -218,9 +221,14 @@ fun PlaylistScreen(
         }
         coverPickerPlaylistId = null
     }
+    // M3U8 export goes through the system document picker so the user picks
+    // where the file lands; prepareM3u8Export supplies the suggested name.
+    val m3u8ExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("audio/x-mpegurl")) { uri ->
+        viewModel.completeM3u8Export(uri)
+    }
 
     // Re-reads from Room whenever this tab regains visibility — this is how
-    // a playlist just saved by Generate shows up here without polling.
+    // a playlist just saved elsewhere shows up here without polling.
     LifecycleResumeEffect(Unit) {
         viewModel.load()
         onPauseOrDispose { }
@@ -229,6 +237,8 @@ fun PlaylistScreen(
     var menuTarget by remember { mutableStateOf<Pair<Long, GeneratedTrack>?>(null) }
     var selectedPlaylists by remember { mutableStateOf(setOf<Long>()) }
     var showMultipleDeleteConfirm by remember { mutableStateOf(false) }
+    var renamingOfflinePlaylist by remember { mutableStateOf<LocalOfflineRepository.OfflinePlaylist?>(null) }
+    var deletingOfflinePlaylist by remember { mutableStateOf<LocalOfflineRepository.OfflinePlaylist?>(null) }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -243,10 +253,13 @@ fun PlaylistScreen(
                 subtitle = if (selectedPlaylists.isNotEmpty()) {
                     stringResource(R.string.pl_select_more_hint)
                 } else {
-                    val totalPlaylistsCount = state.playlists.size + (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0)
+                    val totalPlaylistsCount = state.playlists.size +
+                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0) +
+                        offlinePlaylists.size
                     // A playlist whose remote count is still unknown adds 0 rather than hiding the whole total.
                     val totalTracks = state.playlists.sumOf { it.remoteTrackCount ?: it.tracks.size } +
-                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0)
+                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0) +
+                        offlinePlaylists.sumOf { it.trackUrls.size }
                     stringResource(R.string.pl_count_tracks, totalPlaylistsCount, totalTracks)
                 },
                 actions = {
@@ -273,7 +286,7 @@ fun PlaylistScreen(
                         Box {
                             Surface(
                                 onClick = { sortMenuExpanded = true },
-                                shape = RoundedCornerShape(50),
+                                shape = SkinCornerShape(50),
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 tonalElevation = 1.dp,
                                 modifier = Modifier.heightIn(min = 34.dp),
@@ -300,7 +313,7 @@ fun PlaylistScreen(
                             DropdownMenu(
                                 expanded = sortMenuExpanded,
                                 onDismissRequest = { sortMenuExpanded = false },
-                                shape = RoundedCornerShape(22.dp),
+                                shape = SkinCornerShape(22.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 tonalElevation = 4.dp,
                                 shadowElevation = 10.dp,
@@ -388,7 +401,7 @@ fun PlaylistScreen(
                 }
             }
 
-            // Search Bar + Generator button matching Downloads tab design
+            // Search bar matching Downloads tab design
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -417,7 +430,7 @@ fun PlaylistScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -428,26 +441,6 @@ fun PlaylistScreen(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                 )
-
-                FilledTonalButton(
-                    onClick = onOpenGenerator,
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 52.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = textContext.getString(R.string.nav_generator),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        textContext.getString(R.string.nav_generator),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
             }
 
             val localSongsPlaylist = remember(state.playlists, searchQuery, selectedFilter) {
@@ -489,6 +482,22 @@ fun PlaylistScreen(
                 }
             }
 
+            val localSongsPlaylistRecord = remember(state.playlists) {
+                state.playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }
+            }
+            val localTracksByNormUrl = remember(localSongsPlaylistRecord) {
+                localSongsPlaylistRecord?.tracks
+                    ?.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
+                    .orEmpty()
+            }
+            val filteredOfflinePlaylists = remember(offlinePlaylists, searchQuery, selectedFilter) {
+                if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED) {
+                    offlinePlaylists.filter { pl ->
+                        searchQuery.isBlank() || pl.name.contains(searchQuery, ignoreCase = true)
+                    }
+                } else emptyList()
+            }
+
             val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
             // Downloads lives here now (it left the Home/Stats headers): always
@@ -499,7 +508,7 @@ fun PlaylistScreen(
 
             val hasHeroRow = localSongsPlaylist != null || showDownloadsCard
             val heroCardCount = (if (localSongsPlaylist != null) 1 else 0) + (if (showDownloadsCard) 1 else 0)
-            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size
+            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size + filteredOfflinePlaylists.size
             val hasItemsBelow = totalPlaylistCount > 0
 
             Box(
@@ -508,9 +517,9 @@ fun PlaylistScreen(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
                 when {
-                    state.isLoading && state.playlists.isEmpty() && !state.isGenerating -> LoadingState()
-                    !hasHeroRow && filteredPlaylists.isEmpty() && !state.isGenerating &&
-                        effectiveSpotify.isEmpty() -> EmptyState()
+                    state.isLoading && state.playlists.isEmpty() -> LoadingState()
+                    !hasHeroRow && filteredPlaylists.isEmpty() &&
+                        effectiveSpotify.isEmpty() && filteredOfflinePlaylists.isEmpty() -> EmptyState()
                     else -> LazyColumn(
                         // Keep the header gap fixed instead of scrolling extra top padding away.
                         contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
@@ -519,7 +528,7 @@ fun PlaylistScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
-                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                            .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {
@@ -570,12 +579,6 @@ fun PlaylistScreen(
                             }
                         }
 
-                        if (state.isGenerating) {
-                            item(key = "generationProgress", contentType = "generationProgress") {
-                                com.lastwave.app.ui.common.GenerationProgressCard(message = state.generatingMessage)
-                            }
-                        }
-
                         if (state.justSavedBannerVisible) {
                             item(key = "banner") {
                                 LaunchedEffect(state.justSavedBannerVisible) {
@@ -583,7 +586,7 @@ fun PlaylistScreen(
                                     viewModel.dismissJustSavedBanner()
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
@@ -631,7 +634,6 @@ fun PlaylistScreen(
                                     playlist = playlist,
                                     isNewest = isNewest,
                                     position = playlistGroupPosition(globalIndex),
-                                    isRegenerating = state.regeneratingId == playlist.id,
                                     currentTrack = playbackState.current,
                                     isPlaying = playbackState.isPlaying,
                                     playbackSource = playbackState.sourceLabel,
@@ -647,11 +649,6 @@ fun PlaylistScreen(
                                     onEditCover = { coverEditorPlaylistId = playlist.id },
                                     onTogglePin = { viewModel.togglePinned(playlist.id) },
                                     onDownload = { viewModel.downloadPlaylist(playlist.id) },
-                                    onRegenerate = {
-                                        viewModel.regenerate(playlist.id) { newId ->
-                                            onOpenPlaylist(newId)
-                                        }
-                                    },
                                     onDelete = { viewModel.requestDelete(playlist.id) },
                                     onMakeLocal = { viewModel.makeLocal(playlist.id) },
                                     onPlay = {
@@ -666,6 +663,32 @@ fun PlaylistScreen(
                                         selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
                                     },
                                 )
+                            }
+                        }
+
+                        if (filteredOfflinePlaylists.isNotEmpty()) {
+                            itemsIndexed(
+                                items = filteredOfflinePlaylists,
+                                key = { _, pl -> "offline_pl_${pl.id}" },
+                            ) { index, offlinePl ->
+                                val globalIndex = effectiveSpotify.size + filteredPlaylists.size + index
+                                val firstTrack = offlinePl.trackUrls.firstNotNullOfOrNull {
+                                    localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
+                                }
+                                Box(Modifier.animateItem()) {
+                                    OfflinePlaylistCard(
+                                        playlist = offlinePl,
+                                        firstTrack = firstTrack,
+                                        position = playlistGroupPosition(globalIndex),
+                                        onClick = {
+                                            localSongsPlaylistRecord?.id?.let { localId ->
+                                                viewModel.openOfflinePlaylist(localId, offlinePl.id)
+                                            }
+                                        },
+                                        onRename = { renamingOfflinePlaylist = offlinePl },
+                                        onDelete = { deletingOfflinePlaylist = offlinePl },
+                                    )
+                                }
                             }
                         }
                     }
@@ -719,6 +742,14 @@ fun PlaylistScreen(
             onSaveM3u = { viewModel.exportSave(id, ExportFormat.M3U) },
             onShareCsv = { viewModel.exportShare(id, ExportFormat.CSV) },
             onShareM3u = { viewModel.exportShare(id, ExportFormat.M3U) },
+            onSaveM3u8 = {
+                viewModel.prepareM3u8Export(id)?.let { filename ->
+                    if (!com.lastwave.app.ui.common.launchSafely(m3u8ExportLauncher, filename, context)) {
+                        viewModel.cancelPendingM3u8Export()
+                    }
+                }
+            },
+            onShareM3u8 = { viewModel.exportShare(id, ExportFormat.M3U8) },
         )
     }
 
@@ -833,6 +864,53 @@ fun PlaylistScreen(
             title = { Text(stringResource(R.string.pl_scrobble_auth_title)) },
             text = { Text(stringResource(R.string.pl_scrobble_auth_text)) },
             confirmButton = { TextButton(onClick = viewModel::dismissDeleteScrobbleAuthRequired) { Text(stringResource(R.string.pl_scrobble_auth_ok)) } },
+        )
+    }
+
+    renamingOfflinePlaylist?.let { target ->
+        var title by remember(target.id) { mutableStateOf(target.name) }
+        AlertDialog(
+            onDismissRequest = { renamingOfflinePlaylist = null },
+            title = { Text(stringResource(R.string.local_rename_playlist)) },
+            text = {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text(stringResource(R.string.pl_name_label)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.renameOfflinePlaylist(target.id, title)
+                        renamingOfflinePlaylist = null
+                    },
+                    enabled = title.isNotBlank(),
+                ) { Text(stringResource(R.string.common_rename)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renamingOfflinePlaylist = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
+
+    deletingOfflinePlaylist?.let { target ->
+        AlertDialog(
+            onDismissRequest = { deletingOfflinePlaylist = null },
+            title = { Text(stringResource(R.string.local_delete_playlist)) },
+            text = { Text(stringResource(R.string.pl_delete_undone)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.deleteOfflinePlaylist(target.id)
+                        deletingOfflinePlaylist = null
+                    },
+                ) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deletingOfflinePlaylist = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
         )
     }
 

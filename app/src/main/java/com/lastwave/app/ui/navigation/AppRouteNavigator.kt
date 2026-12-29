@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.navigation
 
+import com.lastwave.app.ui.shell.MainTab
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,6 +16,9 @@ import javax.inject.Singleton
 class AppRouteNavigator @Inject constructor() {
     private val _pendingRoute = MutableStateFlow<String?>(null)
     val pendingRoute: StateFlow<String?> = _pendingRoute.asStateFlow()
+
+    /** Asks Home to come back with this tab showing. */
+    internal val tabRequests = MutableSharedFlow<MainTab>(extraBufferCapacity = 1)
 
     fun navigateTo(route: String) {
         if (route.isNotBlank()) {

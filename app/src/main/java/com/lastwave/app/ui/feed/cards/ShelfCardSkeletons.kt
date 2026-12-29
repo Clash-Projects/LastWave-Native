@@ -4,6 +4,7 @@
  */
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.rememberAmbientFloat
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.infiniteRepeatable
@@ -45,7 +46,7 @@ private fun rememberShimmerPulse(): State<Float> {
 @Composable
 private fun Modifier.shimmer(pulse: State<Float>, radius: Dp): Modifier {
     val color = MaterialTheme.colorScheme.surfaceContainerHigh
-    return this.clip(RoundedCornerShape(radius))
+    return this.clip(SkinCornerShape(radius))
         .drawBehind { drawRect(color.copy(alpha = 0.7f * pulse.value + 0.3f)) }
 }
 

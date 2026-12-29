@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android inheemse haptics"</string>
     <string name="profile_settings_sub" formatted="false">"Toepassingsvoorkeure en oudio-opsies"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Keur in jou blaaier goed. Jy kan enige tyd ontkoppel - Statistieke werk steeds plaaslik."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Vra eers vir Spotify, voor Apple Music, Tidal en gemeenskapkunswerk"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Vra eers vir Spotify, voor Apple Music en gemeenskapkunswerk"</string>
     <string name="player_audio_controls" formatted="false">"Oudiokontroles"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Speel soortgelyke liedjies outomaties"</string>

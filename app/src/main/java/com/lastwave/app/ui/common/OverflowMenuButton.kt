@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.material.icons.rounded.MoreHoriz
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -7,8 +10,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,6 +37,19 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalIosTheme.current) {
+        FilledTonalIconButton(
+            onClick = onClick,
+            modifier = modifier.size(48.dp).padding(8.dp),
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.075f),
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
+        ) {
+            Icon(Icons.Rounded.MoreHoriz, contentDescription = "More options", modifier = Modifier.size(20.dp))
+        }
+        return
+    }
     val darkThemeTone = lerp(
         MaterialTheme.colorScheme.surfaceContainerHigh,
         MaterialTheme.colorScheme.primaryContainer,
@@ -42,8 +58,8 @@ fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(
-            shape = RoundedCornerShape(12.dp),
-            pressedShape = RoundedCornerShape(8.dp),
+            shape = SkinCornerShape(12.dp),
+            pressedShape = SkinCornerShape(8.dp),
         ),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
             containerColor = darkThemeTone,

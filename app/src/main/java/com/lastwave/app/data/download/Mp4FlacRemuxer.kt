@@ -49,6 +49,10 @@ internal object Mp4FlacRemuxer {
         SPATIAL_BOXES.any { indexOfAscii(moov, it, 0) >= 0 }
     } == true
 
+    /** True only when the sample entry says AAC; false when unsure. */
+    fun isMp4Aac(input: File): Boolean = !isMp4Spatial(input) && !isMp4Flac(input) &&
+        readMoov(input)?.let { indexOfAscii(it, "mp4a", 0) >= 0 } == true
+
     private fun readMoov(input: File): ByteArray? {
         if (!input.isFile || input.length() <= 0L) return null
         return runCatching {

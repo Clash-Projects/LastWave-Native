@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android native haptics"</string>
     <string name="profile_settings_sub" formatted="false">"App preferences and audio options"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Approve in your browser. You can disconnect anytime — Stats keep working locally."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Ask Spotify first, before Apple Music, Tidal and community artwork"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Ask Spotify first, before Apple Music and community artwork"</string>
     <string name="player_audio_controls" formatted="false">"Audio controls"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autoplay similar songs"</string>

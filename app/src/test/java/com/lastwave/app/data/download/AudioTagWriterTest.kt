@@ -42,6 +42,9 @@ class AudioTagWriterTest {
             artworkBytes = sampleArtwork,
             lyrics = "[00:01.00]Is this the real life?",
             year = "1975",
+            genre = "Rock",
+            trackNumber = 11,
+            date = "1975-10-31",
         )
 
         assertThat(id3Bytes.size).isGreaterThan(10)
@@ -56,8 +59,36 @@ class AudioTagWriterTest {
         assertThat(str).contains("TPE1")
         assertThat(str).contains("TALB")
         assertThat(str).contains("TYER")
+        assertThat(str).contains("TDAT")
+        assertThat(str).contains("TCON")
+        assertThat(str).contains("TRCK")
         assertThat(str).contains("USLT")
         assertThat(str).contains("APIC")
+        // Frame bodies are UTF-16LE with BOM in ID3v2.3.
+        assertThat(containsBytes(id3Bytes, utf16WithBom("1975"))).isTrue()
+        assertThat(containsBytes(id3Bytes, utf16WithBom("3110"))).isTrue()
+        assertThat(containsBytes(id3Bytes, utf16WithBom("Rock"))).isTrue()
+        assertThat(containsBytes(id3Bytes, utf16WithBom("11"))).isTrue()
+    }
+
+    @Test
+    fun buildId3v2Tag_withoutFullDate_writesYearAndOmitsInvalidFields() {
+        val id3Bytes = writer.buildId3v2Tag(
+            title = "Song",
+            artist = "Artist",
+            album = null,
+            artworkBytes = null,
+            year = "2016",
+            trackNumber = 0,
+            genre = "   ",
+        )
+
+        val str = String(id3Bytes, StandardCharsets.ISO_8859_1)
+        assertThat(str).contains("TYER")
+        assertThat(containsBytes(id3Bytes, utf16WithBom("2016"))).isTrue()
+        assertThat(str).doesNotContain("TDAT")
+        assertThat(str).doesNotContain("TCON")
+        assertThat(str).doesNotContain("TRCK")
     }
 
     @Test
@@ -83,6 +114,9 @@ class AudioTagWriterTest {
             artworkUrl = null,
             lyrics = "I'm tryna put you in the worst mood",
             year = "2016",
+            genre = "R&B/Soul",
+            trackNumber = 2,
+            date = "2016-11-25",
         )
 
         assertThat(success).isTrue()
@@ -93,7 +127,10 @@ class AudioTagWriterTest {
         assertThat(taggedStr).contains("TITLE=Starboy")
         assertThat(taggedStr).contains("ARTIST=The Weeknd")
         assertThat(taggedStr).contains("ALBUM=Starboy")
-        assertThat(taggedStr).contains("DATE=2016")
+        assertThat(taggedStr).contains("DATE=2016-11-25")
+        assertThat(taggedStr).contains("YEAR=2016")
+        assertThat(taggedStr).contains("GENRE=R&B/Soul")
+        assertThat(taggedStr).contains("TRACKNUMBER=2")
     }
 
     @Test
@@ -167,6 +204,9 @@ class AudioTagWriterTest {
             artworkUrl = null,
             lyrics = "I said, ooh, I'm blinded by the lights",
             year = "2020",
+            genre = "Pop",
+            trackNumber = 7,
+            date = "2020-03-20",
         )
 
         assertThat(success).isTrue()
@@ -179,7 +219,124 @@ class AudioTagWriterTest {
         assertThat(taggedStr).contains("\u00A9ART")
         assertThat(taggedStr).contains("\u00A9alb")
         assertThat(taggedStr).contains("\u00A9day")
+        assertThat(taggedStr).contains("\u00A9gen")
         assertThat(taggedStr).contains("\u00A9lyr")
         assertThat(taggedStr).contains("ilst")
+        assertThat(taggedStr).contains("2020-03-20")
+        assertThat(taggedStr).contains("Pop")
+        val trknIndex = taggedStr.indexOf("trkn")
+        assertThat(trknIndex).isAtLeast(0)
+        // After the atom name: data box size, "data", type, locale, then the 8-byte track payload.
+        val payload = taggedBytes.copyOfRange(trknIndex + 20, trknIndex + 28)
+        assertThat(payload).isEqualTo(byteArrayOf(0, 0, 0, 7, 0, 0, 0, 0))
+    }
+
+    @Test
+    fun embedMetadata_intoWebm_writesGenreTrackNumberAndDateTags() {
+        val webmFile = tempFolder.newFile("test.webm")
+        // EBML header and an unknown-size Segment, which is how WebM streams are laid out.
+        val ebmlHeader = byteArrayOf(0x1A, 0x45, 0xDF.toByte(), 0xA3.toByte(), 0x80.toByte())
+        val segment = byteArrayOf(0x18, 0x53, 0x80.toByte(), 0x67, 0x01) + ByteArray(7) { 0xFF.toByte() }
+        webmFile.writeBytes(ebmlHeader + segment)
+
+        val success = writer.embedMetadata(
+            audioFile = webmFile,
+            title = "Levitating",
+            artist = "Dua Lipa",
+            album = "Future Nostalgia",
+            artworkUrl = null,
+            lyrics = null,
+            genre = "Pop",
+            trackNumber = 4,
+            date = "2020-03-27",
+        )
+
+        assertThat(success).isTrue()
+        val taggedStr = String(webmFile.readBytes(), StandardCharsets.UTF_8)
+        assertThat(taggedStr).contains("TITLE")
+        assertThat(taggedStr).contains("Levitating")
+        assertThat(taggedStr).contains("GENRE")
+        assertThat(taggedStr).contains("Pop")
+        assertThat(taggedStr).contains("PART_NUMBER")
+        assertThat(taggedStr).contains("2020-03-27")
+    }
+
+    @Test
+    fun embedMetadata_intoOggOpus_writesVorbisCommentTags() {
+        val opusFile = tempFolder.newFile("test.opus")
+        val opusHead = "OpusHead".toByteArray(StandardCharsets.US_ASCII) +
+            byteArrayOf(0x01, 0x02, 0x00, 0x00, 0x80.toByte(), 0xBB.toByte(), 0x00, 0x00, 0x00, 0x00, 0x00)
+        val emptyOpusTags = "OpusTags".toByteArray(StandardCharsets.US_ASCII) +
+            byteArrayOf(0, 0, 0, 0) + byteArrayOf(0, 0, 0, 0)
+        val out = ByteArrayOutputStream()
+        out.write(oggPage(headerType = 0x02, sequence = 0, packet = opusHead))
+        out.write(oggPage(headerType = 0x00, sequence = 1, packet = emptyOpusTags))
+        opusFile.writeBytes(out.toByteArray())
+
+        val success = writer.embedMetadata(
+            audioFile = opusFile,
+            title = "As It Was",
+            artist = "Harry Styles",
+            album = "Harry's House",
+            artworkUrl = null,
+            lyrics = null,
+            genre = "Pop",
+            trackNumber = 1,
+            date = "2022-04-01",
+        )
+
+        assertThat(success).isTrue()
+        val taggedBytes = opusFile.readBytes()
+        assertThat(String(taggedBytes.copyOfRange(0, 4), StandardCharsets.US_ASCII)).isEqualTo("OggS")
+        val taggedStr = String(taggedBytes, StandardCharsets.UTF_8)
+        assertThat(taggedStr).contains("OpusTags")
+        assertThat(taggedStr).contains("TITLE=As It Was")
+        assertThat(taggedStr).contains("DATE=2022-04-01")
+        assertThat(taggedStr).contains("YEAR=2022")
+        assertThat(taggedStr).contains("GENRE=Pop")
+        assertThat(taggedStr).contains("TRACKNUMBER=1")
+    }
+
+    private fun oggPage(headerType: Int, sequence: Int, packet: ByteArray): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write("OggS".toByteArray(StandardCharsets.US_ASCII))
+        out.write(0) // stream structure version
+        out.write(headerType)
+        out.write(ByteArray(8)) // granule position
+        out.write(byteArrayOf(1, 0, 0, 0)) // serial number
+        out.write(byteArrayOf(sequence.toByte(), 0, 0, 0))
+        out.write(ByteArray(4)) // CRC (not verified by the writer's page reader)
+        out.write(1) // one lacing value
+        out.write(packet.size)
+        out.write(packet)
+        return out.toByteArray()
+    }
+
+    private fun utf16WithBom(text: String): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write(0xFF)
+        out.write(0xFE)
+        text.forEach { ch ->
+            out.write(ch.code and 0xFF)
+            out.write((ch.code shr 8) and 0xFF)
+        }
+        return out.toByteArray()
+    }
+
+    private fun containsBytes(haystack: ByteArray, needle: ByteArray): Boolean {
+        if (needle.isEmpty()) return true
+        var start = 0
+        while (start + needle.size <= haystack.size) {
+            var matched = true
+            for (index in needle.indices) {
+                if (haystack[start + index] != needle[index]) {
+                    matched = false
+                    break
+                }
+            }
+            if (matched) return true
+            start++
+        }
+        return false
     }
 }

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -66,10 +68,10 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
@@ -277,14 +279,7 @@ internal fun HomeShelfCard(
                 content = {
                     itemsIndexed(
                         shelf.items,
-                        key = { _, item ->
-                            when (item) {
-                                is HomeShelfItem.Track -> "t_${item.track.videoId}"
-                                is HomeShelfItem.Playlist -> "p_${item.playlist.id}"
-                                is HomeShelfItem.PodcastEpisode -> "e_${item.videoId}"
-                                is HomeShelfItem.PodcastShow -> "s_${item.browseId}"
-                            }
-                        },
+                        key = { index, _ -> uniqueShelfItemKey(shelf.items, index) },
                         contentType = { _, item -> item::class.java.simpleName },
                     ) { _, shelfItem ->
                         Box(Modifier.animateItem()) {
@@ -435,7 +430,7 @@ internal fun PodcastGuestEmptyState(
         )
         Button(
             onClick = onLoginClick,
-            shape = RoundedCornerShape(20.dp),
+            shape = SkinCornerShape(20.dp),
         ) {
             Text("Log in to YouTube Music")
         }
@@ -509,7 +504,7 @@ internal fun SpotlightHeroCard(
         end = Offset(Float.POSITIVE_INFINITY, Float.POSITIVE_INFINITY),
     )
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = SkinCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 2.dp,
         modifier = Modifier
@@ -767,7 +762,7 @@ internal fun ArtistAvatarCard(
 @Composable
 internal fun HomeContainerSection(
     modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(0.dp),
+    shape: androidx.compose.ui.graphics.Shape = SkinCornerShape(0.dp),
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     Surface(
@@ -822,8 +817,8 @@ internal fun FeedSectionHeader(
         ) {
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, letterSpacing = (-0.4).sp),
-                fontWeight = FontWeight.ExtraBold,
+                style = if (LocalIosTheme.current) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium.copy(fontSize = 20.sp, letterSpacing = (-0.4).sp),
+                fontWeight = if (LocalIosTheme.current) MaterialTheme.typography.titleLarge.fontWeight else FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -846,7 +841,7 @@ internal fun FeedSectionHeader(
         if (onAddToQueueClick != null) {
             ExpressiveAddToQueueButton(
                 onClick = onAddToQueueClick,
-                contentDescription = stringResource(R.string.feed_add_queue_title_cd, title),
+                contentDescription = stringResource(R.string.feed_play_next_title_cd, title),
             )
         } else if (onShuffleClick != null) {
             ExpressiveShuffleButton(
@@ -876,4 +871,17 @@ internal fun FeedSectionHeader(
             }
         }
     }
+}
+
+/** Lazy keys must be unique: a shelf can list the same video twice, which crashed the row. */
+internal fun uniqueShelfItemKey(items: List<HomeShelfItem>, index: Int): String {
+    val key = shelfItemKey(items[index])
+    return if (items.indexOfFirst { shelfItemKey(it) == key } == index) key else "${key}#$index"
+}
+
+private fun shelfItemKey(item: HomeShelfItem): String = when (item) {
+    is HomeShelfItem.Track -> "t_${item.track.videoId}"
+    is HomeShelfItem.Playlist -> "p_${item.playlist.id}"
+    is HomeShelfItem.PodcastEpisode -> "e_${item.videoId}"
+    is HomeShelfItem.PodcastShow -> "s_${item.browseId}"
 }

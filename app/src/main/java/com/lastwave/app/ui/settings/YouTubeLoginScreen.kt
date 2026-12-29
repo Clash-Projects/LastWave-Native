@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -25,16 +27,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Key
-import androidx.compose.material3.Button
+import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -86,10 +88,9 @@ fun YouTubeLoginScreen(
         if (state.connectedName != null || state.verifying) return@LaunchedEffect
         while (true) {
             val currentUrl = activeWebView?.url
-            val isAtTarget = currentUrl?.contains("music.youtube.com") == true
-            if (isAtTarget) {
-                val cookies = readYouTubeCookies()
-                if (hasSessionTokens(cookies)) {
+            if (com.lastwave.app.data.ytmusic.YtMusicAuthManager.isMusicYouTubeUrl(currentUrl)) {
+                val cookies = com.lastwave.app.data.ytmusic.YtMusicAuthManager.readYouTubeSessionCookies()
+                if (com.lastwave.app.data.ytmusic.YtMusicAuthManager.hasRequiredSessionTokens(cookies)) {
                     val current = viewModel.uiState.value
                     if (!current.verifying && current.connectedName == null) {
                         viewModel.attemptConnect(cookies)
@@ -179,38 +180,31 @@ fun YouTubeLoginScreen(
                                 return true
                             }
 
-                            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
-                                super.doUpdateVisitedHistory(view, url, isReload)
+                            private fun tryAutoConnect(url: String?) {
                                 val current = viewModel.uiState.value
                                 if (current.verifying || current.connectedName != null) return
-                                CookieManager.getInstance().flush()
-                                val cookies = readYouTubeCookies()
-                                if (hasSessionTokens(cookies)) {
+                                // Wait until Google's redirect chain lands on music.youtube.com before capturing cookies.
+                                if (!com.lastwave.app.data.ytmusic.YtMusicAuthManager.isMusicYouTubeUrl(url)) return
+                                val cookies = com.lastwave.app.data.ytmusic.YtMusicAuthManager.readYouTubeSessionCookies()
+                                if (com.lastwave.app.data.ytmusic.YtMusicAuthManager.hasRequiredSessionTokens(cookies)) {
                                     viewModel.attemptConnect(cookies)
                                 }
                             }
 
+                            override fun doUpdateVisitedHistory(view: WebView?, url: String?, isReload: Boolean) {
+                                super.doUpdateVisitedHistory(view, url, isReload)
+                                tryAutoConnect(url)
+                            }
+
                             override fun onPageCommitVisible(view: WebView?, url: String?) {
                                 super.onPageCommitVisible(view, url)
-                                CookieManager.getInstance().flush()
-                                val current = viewModel.uiState.value
-                                if (current.verifying || current.connectedName != null) return
-                                val cookies = readYouTubeCookies()
-                                if (hasSessionTokens(cookies)) {
-                                    viewModel.attemptConnect(cookies)
-                                }
+                                tryAutoConnect(url)
                             }
 
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 super.onPageFinished(view, url)
                                 loadProgressVisible = false
-                                CookieManager.getInstance().flush()
-                                val current = viewModel.uiState.value
-                                if (current.verifying || current.connectedName != null) return
-                                val cookies = readYouTubeCookies()
-                                if (hasSessionTokens(cookies)) {
-                                    viewModel.attemptConnect(cookies)
-                                }
+                                tryAutoConnect(url)
                             }
                         }
                             loadUrl(LOGIN_URL)
@@ -231,8 +225,8 @@ fun YouTubeLoginScreen(
             )
 
             if (webViewError != null) {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
+                SkinCard(
+                    shape = SkinCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 ) {
@@ -251,8 +245,8 @@ fun YouTubeLoginScreen(
                 exit = fadeOut(),
                 modifier = Modifier.align(Alignment.Center).padding(24.dp),
             ) {
-                Card(
-                    shape = RoundedCornerShape(24.dp),
+                SkinCard(
+                    shape = SkinCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 ) {
@@ -352,7 +346,10 @@ fun YouTubeLoginScreen(
                     }
                     Button(
                         onClick = {
-                            viewModel.attemptConnect(readYouTubeCookies())
+                            viewModel.attemptConnect(
+                                com.lastwave.app.data.ytmusic.YtMusicAuthManager.readYouTubeSessionCookies(),
+                                fromWebView = true,
+                            )
                         },
                         enabled = webViewError == null && !state.verifying && state.connectedName == null,
                         shape = CircleShape,
@@ -396,40 +393,3 @@ fun YouTubeLoginScreen(
 
 private const val LOGIN_URL =
     "https://accounts.google.com/ServiceLogin?service=youtube&uilel=3&passive=true&continue=https%3A%2F%2Fwww.youtube.com%2Fsignin%3Faction_handle_signin%3Dtrue%26app%3Ddesktop%26hl%3Den%26next%3Dhttps%253A%252F%252Fmusic.youtube.com%252F&hl=en"
-
-private fun hasSessionTokens(cookies: String?): Boolean {
-    if (cookies.isNullOrBlank()) return false
-    val hasSapisid = cookies.contains("SAPISID=") || cookies.contains("__Secure-3PAPISID=")
-    val hasSid = cookies.contains("SID=") || cookies.contains("__Secure-3PSID=")
-    return hasSapisid && hasSid
-}
-
-private fun readYouTubeCookies(): String? = try {
-    val cm = CookieManager.getInstance()
-    cm.flush()
-    val domains = listOf(
-        "https://music.youtube.com",
-        "https://www.youtube.com",
-        "https://accounts.google.com",
-        "https://youtube.com",
-    )
-    val cookieMap = mutableMapOf<String, String>()
-    for (domain in domains) {
-        val raw = cm.getCookie(domain) ?: continue
-        for (part in raw.split(';')) {
-            val idx = part.indexOf('=')
-            if (idx > 0) {
-                val name = part.substring(0, idx).trim()
-                val value = part.substring(idx + 1).trim()
-                if (name.isNotBlank() && value.isNotBlank()) {
-                    cookieMap[name] = value
-                }
-            }
-        }
-    }
-    if (cookieMap.isEmpty()) null else cookieMap.entries.joinToString("; ") { "${it.key}=${it.value}" }
-} catch (error: Exception) {
-    null
-} catch (error: LinkageError) {
-    null
-}

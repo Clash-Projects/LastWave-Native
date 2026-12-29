@@ -3,7 +3,16 @@ package com.lastwave.app.playback
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.math.sqrt
+
+/** How the two songs' levels move across a crossfade. Sound modules choose one by its name in lower case. */
+enum class CrossfadeShape {
+    /** Equal power: as loud in the middle as at the ends. */
+    SMOOTH,
+    /** The old song is gone before the new one starts. */
+    DIP,
+    /** The new song is all in before the old one starts to go. */
+    OVERLAP,
+}
 
 /**
  * Gain law for the two-player blend.
@@ -30,26 +39,33 @@ internal object CrossfadeCurve {
     const val MIN_OVERLAP_MS = 250L
 
     /** Outgoing fader at [progress] (0 = full, 1 = silent). */
-    fun outgoingGain(progress: Float): Float =
-        cos(progress.coerceIn(0f, 1f) * HALF_PI)
+    fun outgoingGain(progress: Float, shape: CrossfadeShape = CrossfadeShape.SMOOTH): Float = when (shape) {
+        CrossfadeShape.SMOOTH -> cos(progress.coerceIn(0f, 1f) * HALF_PI)
+        CrossfadeShape.DIP -> outgoingGain(progress * 2f)
+        CrossfadeShape.OVERLAP -> outgoingGain(progress * 2f - 1f)
+    }
 
     /** Incoming fader at [progress] (0 = silent, 1 = full). */
-    fun incomingGain(progress: Float): Float =
-        sin(progress.coerceIn(0f, 1f) * HALF_PI)
+    fun incomingGain(progress: Float, shape: CrossfadeShape = CrossfadeShape.SMOOTH): Float = when (shape) {
+        CrossfadeShape.SMOOTH -> sin(progress.coerceIn(0f, 1f) * HALF_PI)
+        CrossfadeShape.DIP -> incomingGain(progress * 2f - 1f)
+        CrossfadeShape.OVERLAP -> incomingGain(progress * 2f)
+    }
 
     /**
      * A single trim applied to both decks while they overlap.
      *
      * Equal-power gains sum to 1.41 at the midpoint in amplitude, so two loud
      * masters peaking on the same beat pass full scale and are clipped into a
-     * crackle. `1/sqrt(in + out)` holds the worst case at 1.19 instead, at a
-     * cost of at most 1.5 dB through the middle of the blend. Outside the
-     * overlap the sum is already 1, so the trim is exactly 1 and the blend
-     * starts and ends at the user's real level.
+     * crackle, plainly heard on Bluetooth, where no speaker limiter follows.
+     * `1/(in + out)` keeps the worst case at full scale, at a cost of at most
+     * 3 dB through the middle of the blend. Outside the overlap the sum is
+     * already 1, so the trim is exactly 1 and the blend starts and ends at the
+     * user's real level.
      */
     fun headroom(incomingGain: Float, outgoingGain: Float): Float {
         val sum = incomingGain.coerceIn(0f, 1f) + outgoingGain.coerceIn(0f, 1f)
-        return if (sum <= 1f) 1f else 1f / sqrt(sum)
+        return if (sum <= 1f) 1f else 1f / sum
     }
 
     private val HALF_PI = (PI / 2.0).toFloat()

@@ -47,8 +47,9 @@ internal fun youTubeStyleTitle(title: String): String = title
  * Reads the track list of a Spotify playlist and matches it to playable YouTube Music tracks.
  *
  * Supports both:
- * 1. Direct Web API query when authenticated with Spotify account credentials (unlimited track count, private/account playlists).
- * 2. Public embed page scraping fallback: `https://open.spotify.com/embed/playlist/<id>` reading `__NEXT_DATA__`.
+ * 1. The connected Spotify account (private/account playlists too).
+ * 2. The public embed page, `https://open.spotify.com/embed/playlist/<id>`: its guest token reads the whole
+ *    playlist, and its `__NEXT_DATA__` (about 100 tracks) is the last resort.
  */
 @Singleton
 class SpotifyPlaylistImporter @Inject constructor(
@@ -106,8 +107,8 @@ class SpotifyPlaylistImporter @Inject constructor(
     }
 
     /**
-     * Downloads playlist metadata and tracks. Uses authenticated Spotify Web API when available,
-     * otherwise falls back to public embed page scraping.
+     * Downloads playlist metadata and every track, as the connected account when there is one,
+     * otherwise as the guest the public embed page is served to.
      */
     suspend fun fetchPlaylist(urlOrId: String): ExternalPlaylistResult = withContext(Dispatchers.IO) {
         var input = urlOrId.trim()
@@ -132,10 +133,9 @@ class SpotifyPlaylistImporter @Inject constructor(
             }
             Log.w(TAG, "Authenticated fetch returned no tracks for $id; using public embed fallback")
         } else {
-            Log.w(TAG, "No Spotify personal token; using public embed fallback (max ~100 tracks)")
+            Log.i(TAG, "No Spotify personal token; reading $id as a guest")
         }
 
-        // Fallback to public embed page scraping
         val request = Request.Builder()
             .url("$EMBED_BASE$id")
             .header("User-Agent", DESKTOP_USER_AGENT)
@@ -148,83 +148,97 @@ class SpotifyPlaylistImporter @Inject constructor(
             }
             response.body?.string().orEmpty()
         }
-        parseEmbedPage(html)
+        // The page itself lists about 100 tracks; the guest token inside it reads them all.
+        GUEST_TOKEN.find(unescapeHtml(html))?.groupValues?.get(1)
+            ?.let { fetchViaPathfinder(id, it, clientToken = null) }
+            ?: parseEmbedPage(html)
     }
 
     private suspend fun fetchViaPathfinder(id: String, token: String, clientToken: String?): ExternalPlaylistResult? {
-        val rows = mutableListOf<ExternalTrackRow>()
-        var title = "Spotify Playlist"
-        var author: String? = null
-        var artworkUrl: String? = null
-        var offset = 0
-        var totalCount = Int.MAX_VALUE
-        var pages = 0
-
-        while (offset < totalCount && pages < MAX_PAGES) {
-            pages++
-            val variables = """{"uri":"spotify:playlist:$id","offset":$offset,"limit":100,"enableWatchFeedEntrypoint":false}"""
-            // A first-page failure falls back to the public embed page; a later one
-            // must not quietly cut the playlist short.
-            val body = pathfinderGet("fetchPlaylist", variables, HASH_FETCH_PLAYLIST, token, clientToken)
-                ?: if (pages == 1) return null else throw stoppedAfter(rows.size, totalCount)
-            if (body.isBlank()) break
-
-            val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: break
-            val playlist = root["data"]?.jsonObject?.get("playlistV2")?.jsonObject ?: break
-
-            if (pages == 1) {
-                title = playlist["name"]?.jsonPrimitive?.contentOrNull ?: title
-                author = playlist["ownerV2"]?.jsonObject?.get("data")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull
-                artworkUrl = playlist["images"]?.jsonObject?.get("items")?.jsonArray?.firstOrNull()
-                    ?.jsonObject?.get("sources")?.jsonArray?.firstOrNull()
-                    ?.jsonObject?.get("url")?.jsonPrimitive?.contentOrNull
-            }
-
-            val content = playlist["content"]?.jsonObject
-            totalCount = content?.get("totalCount")?.jsonPrimitive?.intOrNull ?: 0
-            val items = content?.get("items")?.jsonArray.orEmpty()
-            if (items.isEmpty()) break
-
-            for (itemElem in items) {
-                val itemObj = itemElem as? JsonObject ?: continue
-                val trackData = itemObj["itemV2"]?.jsonObject?.get("data")?.jsonObject
-                    ?: (itemObj["track"] as? JsonObject)
-                    ?: continue
-                val name = trackData["name"]?.jsonPrimitive?.contentOrNull?.clean() ?: continue
-                if (name.isBlank()) continue
-                val artists = trackData["artists"]?.jsonObject?.get("items")?.jsonArray?.mapNotNull { art ->
-                    (art as? JsonObject)?.get("profile")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                        ?: (art as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                }?.joinToString(", ").orEmpty()
-                val album = trackData["albumOfTrack"]?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                    ?: (trackData["album"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                rows += ExternalTrackRow(
-                    title = name,
-                    artist = artists,
-                    album = album,
-                )
-            }
-
-            offset += items.size
-            Log.d(TAG, "playlist page $pages: ${rows.size}/$totalCount rows")
-        }
-
-        if (rows.isEmpty()) return null
-        return buildResult(title, author, artworkUrl, rows)
+        var details: JsonObject? = null
+        val rows = readAllRows(
+            operation = "fetchPlaylist",
+            hash = HASH_FETCH_PLAYLIST,
+            token = token,
+            clientToken = clientToken,
+            variables = { offset ->
+                """{"uri":"spotify:playlist:$id","offset":$offset,"limit":100,"enableWatchFeedEntrypoint":false}"""
+            },
+            section = { data ->
+                val playlist = data["playlistV2"] as? JsonObject
+                if (details == null) details = playlist
+                playlist?.get("content") as? JsonObject
+            },
+        )
+        val playlist = details
+        if (rows.isNullOrEmpty() || playlist == null) return null
+        return ExternalPlaylistResult(
+            source = ExternalPlaylistSource.SPOTIFY,
+            title = playlist.text("name") ?: "Spotify Playlist",
+            author = playlist.child("ownerV2")?.child("data")?.text("name"),
+            artworkUrl = playlist.child("images")?.firstItem("items")?.firstItem("sources")?.text("url"),
+            rows = rows,
+        )
     }
 
-    private fun buildResult(
-        title: String,
-        author: String?,
-        artworkUrl: String?,
-        rows: List<ExternalTrackRow>,
-    ) = ExternalPlaylistResult(
-        source = ExternalPlaylistSource.SPOTIFY,
-        title = title,
-        author = author,
-        artworkUrl = artworkUrl,
-        rows = rows,
-    )
+    /**
+     * Every song of a paged Spotify list, or null when its first page can't be read.
+     * A later page that stays unreadable or empty throws: a list must never be quietly cut short.
+     */
+    private suspend fun readAllRows(
+        operation: String,
+        hash: String,
+        token: String,
+        clientToken: String?,
+        variables: (offset: Int) -> String,
+        section: (data: JsonObject) -> JsonObject?,
+    ): List<ExternalTrackRow>? {
+        val rows = mutableListOf<ExternalTrackRow>()
+        var offset = 0
+        var total = Int.MAX_VALUE
+        while (offset < total) {
+            var items: JsonArray? = null
+            for (attempt in 1..PAGE_ATTEMPTS) {
+                val body = pathfinderGet(operation, variables(offset), hash, token, clientToken) ?: break
+                val page = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+                    ?.child("data")?.let(section)
+                val pageTotal = (page?.get("totalCount") as? JsonPrimitive)?.intOrNull
+                val pageItems = page?.get("items") as? JsonArray
+                if (pageTotal != null && pageItems != null && (pageItems.isNotEmpty() || offset >= pageTotal)) {
+                    total = pageTotal
+                    items = pageItems
+                    break
+                }
+                Log.w(TAG, "$operation page at $offset was unusable (attempt $attempt/$PAGE_ATTEMPTS)")
+                if (attempt < PAGE_ATTEMPTS) delay(1000L * attempt)
+            }
+            if (items == null) {
+                if (offset == 0) return null
+                throw IOException("Spotify stopped answering after $offset of $total tracks. Try again in a moment.")
+            }
+            items.mapNotNullTo(rows, ::trackRow)
+            offset += items.size
+            Log.d(TAG, "$operation: $offset/$total")
+        }
+        return rows
+    }
+
+    private fun trackRow(item: JsonElement): ExternalTrackRow? {
+        val entry = item as? JsonObject ?: return null
+        val track = entry.child("itemV2")?.child("data")
+            ?: entry.child("track")?.child("data")
+            ?: entry.child("track")
+            ?: return null
+        val name = track.text("name")?.clean()?.takeIf(String::isNotBlank) ?: return null
+        return ExternalTrackRow(
+            title = name,
+            artist = (track.child("artists")?.get("items") as? JsonArray).orEmpty().mapNotNull {
+                val artist = it as? JsonObject
+                (artist?.child("profile")?.text("name") ?: artist?.text("name"))?.clean()
+            }.joinToString(", "),
+            album = (track.child("albumOfTrack")?.text("name") ?: track.child("album")?.text("name"))?.clean(),
+        )
+    }
 
     /**
      * Single hardened Pathfinder GET: retries transient failures (IO errors, 429, 5xx)
@@ -288,10 +302,15 @@ class SpotifyPlaylistImporter @Inject constructor(
         val token = spotifyAuthRepository.getPersonalToken() ?: return@withContext emptyList()
         val clientToken = spotifyAuthRepository.getClientToken()
         try {
-            val variables = """{"filters":["Playlists"],"order":null,"textFilter":null,"features":[],"limit":50,"offset":0,"flatten":false,"expandedFolders":[],"folderUri":null,"includeFoldersWhenFlattening":true}"""
-            val body = pathfinderGet("libraryV3", variables, HASH_LIBRARY_V3, token, clientToken)
-                ?: return@withContext emptyList()
-            val playlists = parseUserPlaylists(body)
+            val found = mutableListOf<SpotifyUserPlaylist>()
+            var offset = 0
+            do {
+                val variables = """{"filters":["Playlists"],"order":null,"textFilter":null,"features":[],"limit":$LIBRARY_PAGE_SIZE,"offset":$offset,"flatten":false,"expandedFolders":[],"folderUri":null,"includeFoldersWhenFlattening":true}"""
+                val body = pathfinderGet("libraryV3", variables, HASH_LIBRARY_V3, token, clientToken) ?: break
+                found += parseUserPlaylists(body)
+                offset += LIBRARY_PAGE_SIZE
+            } while (offset < parseLibraryTotalCount(body))
+            val playlists = found.distinctBy { it.id }
             if (playlists.none { it.trackCount == null }) return@withContext playlists
 
             val semaphore = Semaphore(USER_PLAYLIST_COUNT_CONCURRENCY)
@@ -374,6 +393,11 @@ class SpotifyPlaylistImporter @Inject constructor(
         }
     }
 
+    /** Library entries (playlists and folders) on all pages; 0 when Spotify doesn't say. */
+    private fun parseLibraryTotalCount(body: String): Int =
+        (runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull()
+            ?.child("data")?.child("me")?.child("libraryV3")?.get("totalCount") as? JsonPrimitive)?.intOrNull ?: 0
+
     private fun extractLibraryPlaylistCount(plData: JsonObject): Int? =
         plData["content"]?.jsonObject?.get("totalCount")?.jsonPrimitive?.intOrNull
             ?: plData["tracks"]?.jsonObject?.get("totalCount")?.jsonPrimitive?.intOrNull
@@ -403,48 +427,14 @@ class SpotifyPlaylistImporter @Inject constructor(
             ?: throw IllegalStateException("Spotify account is not connected.")
         val clientToken = spotifyAuthRepository.getClientToken()
 
-        val rows = mutableListOf<ExternalTrackRow>()
-        var offset = 0
-        var totalCount = Int.MAX_VALUE
-        var pages = 0
-
-        while (offset < totalCount && pages < MAX_PAGES) {
-            pages++
-            val variables = """{"offset":$offset,"limit":50}"""
-            val body = pathfinderGet("fetchLibraryTracks", variables, HASH_FETCH_LIBRARY_TRACKS, token, clientToken)
-                ?: if (pages == 1) break else throw stoppedAfter(rows.size, totalCount)
-
-            val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: break
-            val tracksObj = root["data"]?.jsonObject?.get("me")?.jsonObject
-                ?.get("library")?.jsonObject?.get("tracks")?.jsonObject ?: break
-
-            totalCount = tracksObj["totalCount"]?.jsonPrimitive?.intOrNull ?: 0
-            val items = tracksObj["items"]?.jsonArray.orEmpty()
-            if (items.isEmpty()) break
-
-            for (item in items) {
-                val itemObj = item as? JsonObject ?: continue
-                val trackObj = (itemObj["track"] as? JsonObject)?.get("data") as? JsonObject
-                    ?: itemObj["track"] as? JsonObject
-                    ?: continue
-                val name = trackObj["name"]?.jsonPrimitive?.contentOrNull?.clean() ?: continue
-                if (name.isBlank()) continue
-                val artists = trackObj["artists"]?.jsonObject?.get("items")?.jsonArray?.mapNotNull { art ->
-                    (art as? JsonObject)?.get("profile")?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                        ?: (art as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                }?.joinToString(", ").orEmpty()
-                val album = trackObj["albumOfTrack"]?.jsonObject?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                    ?: (trackObj["album"] as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull?.clean()
-                rows += ExternalTrackRow(
-                    title = name,
-                    artist = artists,
-                    album = album,
-                )
-            }
-
-            offset += items.size
-            Log.d(TAG, "liked page $pages: ${rows.size}/$totalCount rows")
-        }
+        val rows = readAllRows(
+            operation = "fetchLibraryTracks",
+            hash = HASH_FETCH_LIBRARY_TRACKS,
+            token = token,
+            clientToken = clientToken,
+            variables = { offset -> """{"offset":$offset,"limit":50}""" },
+            section = { data -> data.child("me")?.child("library")?.child("tracks") },
+        ).orEmpty()
 
         ExternalPlaylistResult(
             source = ExternalPlaylistSource.SPOTIFY,
@@ -501,6 +491,7 @@ class SpotifyPlaylistImporter @Inject constructor(
                                 album = row.album ?: match.album,
                                 artworkUrl = match.artworkUrl,
                                 url = "https://music.youtube.com/watch?v=${match.videoId}",
+                                isExplicit = match.isExplicit,
                             )
                         }
                     } catch (e: CancellationException) {
@@ -522,9 +513,6 @@ class SpotifyPlaylistImporter @Inject constructor(
         )
     }
 
-    private fun stoppedAfter(read: Int, total: Int) =
-        IOException("Spotify stopped answering after $read of $total tracks. Try again in a moment.")
-
     /** Depth-first walk over the parsed JSON tree, visiting every object once. */
     private fun walk(root: JsonElement, visit: (JsonObject) -> Unit) {
         val pending = mutableListOf(root)
@@ -543,6 +531,10 @@ class SpotifyPlaylistImporter @Inject constructor(
     /** String value of [key], or null when absent, null or not a primitive. */
     private fun JsonObject.text(key: String): String? =
         (get(key) as? JsonPrimitive)?.contentOrNull
+
+    private fun JsonObject.child(key: String): JsonObject? = get(key) as? JsonObject
+
+    private fun JsonObject.firstItem(key: String): JsonObject? = (get(key) as? JsonArray)?.firstOrNull() as? JsonObject
 
     /** Collapses non-breaking spaces (Spotify pads artist lists with them) and trims. */
     private fun String.clean(): String = replace('\u00a0', ' ').trim()
@@ -585,8 +577,8 @@ class SpotifyPlaylistImporter @Inject constructor(
         const val HASH_LIBRARY_V3 = "390c78e5b951029bad359785e69b07b536a509c581cbcd0aded5e5067f187455"
         const val HASH_FETCH_LIBRARY_TRACKS = "087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240"
 
-        /** Safety stop only (20 000 liked songs at 50 a page); the loop ends on totalCount. */
-        const val MAX_PAGES = 400
+        const val LIBRARY_PAGE_SIZE = 50
+        const val PAGE_ATTEMPTS = 3
         const val PATHFINDER_ATTEMPTS = 4
         const val USER_PLAYLIST_COUNT_CONCURRENCY = 6
 
@@ -595,6 +587,7 @@ class SpotifyPlaylistImporter @Inject constructor(
         const val SPOTIFY_PLAYLIST_URI = "spotify:playlist:"
         const val DESKTOP_USER_AGENT =
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+        val GUEST_TOKEN = Regex(""""accessToken":"([^"]+)"""")
         val NEXT_DATA = Regex(
             """<script[^>]*\bid=["']__NEXT_DATA__["'][^>]*>(.*?)</script>""",
             RegexOption.DOT_MATCHES_ALL,

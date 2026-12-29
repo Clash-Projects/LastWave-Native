@@ -16,7 +16,7 @@ class AndroidAutoNowPlayingTest {
     fun lyricFollowsThePosition() {
         assertThat(lyricLineAt(lines, 500)).isNull()
         assertThat(lyricLineAt(lines, 1_000)).isEqualTo("First line")
-        assertThat(lyricLineAt(lines, 4_500)).isNull()
+        assertThat(lyricLineAt(lines, 4_500)).isEqualTo("♪")
         assertThat(lyricLineAt(lines, 60_000)).isEqualTo("Second line")
         assertThat(lyricLineAt(emptyList(), 1_000)).isNull()
     }

@@ -253,7 +253,7 @@ private data class RowsKey(
 class HomeViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
     private val localStatsRepository: com.lastwave.app.data.repository.LocalStatsRepository,
-    private val tasteProfileProvider: com.lastwave.app.data.generate.TasteProfileProvider,
+    private val genresRepository: com.lastwave.app.data.generate.GenresRepository,
     private val sessionPreferences: SessionPreferences,
     private val themeRepository: ThemeRepository,
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
@@ -694,12 +694,11 @@ class HomeViewModel @Inject constructor(
         return true
     }
 
-    /** Genre chips from the taste profile (Last.fm tags or chart defaults for
-     *  guests). Never fails the Stats screen — empty means hide the row. */
+    /** Genre chips from the listener's own genre stats. Never fails the Stats screen — empty means hide the row. */
     private fun preloadLocalTags() {
         if (_uiState.value.statsSource == HomeStatsSource.LOCAL) return
         statsScope.launch(Dispatchers.IO) {
-            val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
+            val tags = runCatching { genresRepository.fetchGenreStats("overall").map { it.name } }
                 .getOrDefault(emptyList()).take(8)
             currentCoroutineContext().ensureActive()
             if (activeExtra == null) _uiState.update { it.copy(topTags = tags) }
@@ -707,7 +706,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Podium meta for a connected Last.fm account: top artists + albums for
-     *  [username] plus own taste tags. Each fetch fails
+     *  [username] plus own genre stats. Each fetch fails
      *  independently so one flaky call never clears the others. */
     private fun preloadTopMeta(username: String, period: String = "overall") {
         statsScope.launch(Dispatchers.IO) {
@@ -733,7 +732,7 @@ class HomeViewModel @Inject constructor(
             return
         }
         statsScope.launch(Dispatchers.IO) {
-            val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
+            val tags = runCatching { genresRepository.fetchGenreStats("overall").map { it.name } }
                 .getOrDefault(emptyList()).take(8)
             currentCoroutineContext().ensureActive()
             if (activeExtra == null) _uiState.update { it.copy(topTags = tags) }

@@ -177,6 +177,10 @@ fun AudioManager.mixerRateHz(): Int = runCatching {
     AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC)
 }.getOrDefault(0)
 
+// Compiled once: evaluateSignalPath runs on the main thread at every player state change.
+private val LABEL_BIT_DEPTH_REGEX =
+    Regex("""(?:^|[^\d])(16|24|32)\s*(?:[-_]bit)?\s*[/]""", RegexOption.IGNORE_CASE)
+
 fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
     val checks = mutableListOf<PathCheck>()
 
@@ -185,7 +189,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
     // rate rather than failing gold as "unknown".
     val src = i.sourceRateHz?.takeIf { it > 0 }
         ?: i.appOutputRateHz.takeIf { it > 0 && i.usbExclusiveActive }
-    val labelBitDepth = Regex("""(?:^|[^\d])(16|24|32)\s*(?:[-_]bit)?\s*[/]""", RegexOption.IGNORE_CASE)
+    val labelBitDepth = LABEL_BIT_DEPTH_REGEX
         .find(i.sourceLabel)?.groupValues?.getOrNull(1)?.toIntOrNull()
     val rawBitDepth = labelBitDepth ?: i.sourceBitDepth?.takeIf { it > 0 }
     val bitDepth = when {

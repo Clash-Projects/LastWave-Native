@@ -25,7 +25,9 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS }
+enum class SearchTab { TRACKS, VIDEOS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS }
+
+internal data class SearchPage(val results: List<SearchResultItem>, val continuation: String? = null)
 
 @Immutable
 data class SearchResultItem(
@@ -40,10 +42,25 @@ data class SearchResultItem(
     val durationMs: Long? = null,
     val showId: String? = null,
     val trackNumber: Int? = null,
+    val isExplicit: Boolean = false,
+    val isVideo: Boolean = false,
+)
+
+internal fun YouTubeMusicTrack.toSearchResult(isVideo: Boolean = false) = SearchResultItem(
+    name = title,
+    artist = artist,
+    url = if (isVideo) "https://music.youtube.com/watch?v=$videoId" else "",
+    artworkUrl = artworkUrl,
+    subtitle = album,
+    videoId = videoId,
+    entityId = videoId,
+    durationMs = durationSeconds?.takeIf { it > 0 }?.times(1_000L),
+    isExplicit = isExplicit,
+    isVideo = isVideo,
 )
 
 /**
- * Account-free YouTube Music search for songs, artists, albums and playlists,
+ * Account-free YouTube Music search for songs, videos, artists, albums and playlists,
  * plus instant offline search across indexed device audio and offline playlists.
  */
 @Singleton
@@ -86,27 +103,24 @@ class SearchRepository @Inject constructor(
         emptyList()
     }
 
-    suspend fun search(tab: SearchTab, query: String): List<SearchResultItem> {
+    suspend fun search(tab: SearchTab, query: String): List<SearchResultItem> = searchPage(tab, query).results
+
+    internal suspend fun searchPage(tab: SearchTab, query: String, continuation: String? = null): SearchPage {
         val trimmed = query.trim()
-        if (trimmed.isBlank()) return emptyList()
+        if (trimmed.isBlank()) return SearchPage(emptyList())
         val cacheKey = "${tab.name}:${trimmed.lowercase()}"
-        if (tab != SearchTab.LOCAL) {
+        if (tab != SearchTab.LOCAL && tab != SearchTab.VIDEOS) {
             synchronized(cacheLock) {
-                searchCache[cacheKey]?.let { return it }
+                searchCache[cacheKey]?.let { return SearchPage(it) }
             }
         }
 
         val results = when (tab) {
-            SearchTab.TRACKS -> innerTube.searchSongs(trimmed).map { track ->
-                SearchResultItem(
-                    name = track.title,
-                    artist = track.artist,
-                    artworkUrl = track.artworkUrl,
-                    subtitle = track.album,
-                    videoId = track.videoId,
-                    entityId = track.videoId,
-                    durationMs = track.durationSeconds?.takeIf { it > 0 }?.times(1_000L),
-                )
+            SearchTab.TRACKS -> innerTube.searchSongs(trimmed).map { it.toSearchResult() }
+            SearchTab.VIDEOS -> {
+                // The list-only cache cannot restore a search continuation.
+                val (tracks, next) = innerTube.searchVideoPage(trimmed, continuation)
+                return SearchPage(tracks.map { it.toSearchResult(isVideo = true) }, next)
             }
             SearchTab.LOCAL -> searchLocal(trimmed)
             SearchTab.ARTISTS -> innerTube.searchArtists(trimmed).map { artist ->
@@ -163,7 +177,7 @@ class SearchRepository @Inject constructor(
                 searchCache[cacheKey] = results
             }
         }
-        return results
+        return SearchPage(results)
     }
 
     private suspend fun searchLocal(query: String): List<SearchResultItem> {
@@ -261,6 +275,7 @@ class SearchRepository @Inject constructor(
                     artworkUrl = track.artworkUrl,
                     album = track.album,
                     url = "https://music.youtube.com/watch?v=${track.videoId}",
+                    isExplicit = track.isExplicit,
                 )
             }
 
@@ -299,10 +314,14 @@ class SearchRepository @Inject constructor(
         .replace(NON_TITLE_CHARACTER, "")
 
     private companion object {
-        val TITLE_VARIANT = Regex(
-            """\s*[\[(][^)\]]*\b(?:official|video|audio|lyrics?|cover|karaoke|remaster(?:ed)?|live|version|edit|mix|slowed|reverb)[^)\]]*[])]""",
-            RegexOption.IGNORE_CASE,
-        )
-        val NON_TITLE_CHARACTER = Regex("[^\\p{L}\\p{N}]+")
+        // Compiled on first use: eager ICU regex compiles ran inside Hilt injection of the
+        // playback service on the main thread, stalling low-end phones.
+        val TITLE_VARIANT by lazy(LazyThreadSafetyMode.PUBLICATION) {
+            Regex(
+                """\s*[\[(][^)\]]*\b(?:official|video|audio|lyrics?|cover|karaoke|remaster(?:ed)?|live|version|edit|mix|slowed|reverb)[^)\]]*[])]""",
+                RegexOption.IGNORE_CASE,
+            )
+        }
+        val NON_TITLE_CHARACTER by lazy(LazyThreadSafetyMode.PUBLICATION) { Regex("[^\\p{L}\\p{N}]+") }
     }
 }

@@ -43,7 +43,8 @@ class JamPlaybackSync @Inject constructor(
         private val YOUTUBE_ID_REGEX = Regex("^[a-zA-Z0-9_-]{11}$")
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    // Not .immediate: first emissions must not run inline inside the injecting caller's main-thread frame.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private var quietUntilMs = 0L
     private var lastBroadcastTrackId: String? = null
@@ -83,7 +84,7 @@ class JamPlaybackSync @Inject constructor(
             combine(
                 musicPlayer.state
                     .map { st ->
-                        st.queue.drop(st.currentIndex + 1).take(5).map { t ->
+                        st.queue.asSequence().drop(st.currentIndex + 1).take(5).map { t ->
                             TrackInfoPayload(
                                 id = t.videoId?.takeIf { it.isNotBlank() } ?: t.title,
                                 title = t.title,
@@ -92,7 +93,7 @@ class JamPlaybackSync @Inject constructor(
                                 artworkUrl = t.artworkUrl,
                                 durationMs = t.durationMs,
                             )
-                        }
+                        }.toList()
                     }
                     .distinctUntilChanged(),
                 jamRepository.sessionState

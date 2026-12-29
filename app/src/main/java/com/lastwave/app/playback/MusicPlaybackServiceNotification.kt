@@ -38,6 +38,7 @@ import androidx.media.VolumeProviderCompat
 import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import com.lastwave.app.BuildConfig
 import com.lastwave.app.MainShellActivity
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
@@ -52,7 +53,6 @@ import com.lastwave.app.playback.resolve.MetadataLog
 
 import com.lastwave.app.widget.ActiveMediaSessionHolder
 import com.lastwave.app.widget.WidgetUpdater
-import com.lastwave.app.widget.wave.WavePlaylistShortcut
 import com.lastwave.app.widget.wave.WaveWidgetActions
 import com.lastwave.app.widget.wave.WaveWidgetActionReceiver
 import com.lastwave.app.widget.wave.WaveWidgetUpdater
@@ -115,7 +115,10 @@ internal fun MusicPlaybackService.cancelNotificationOrdered() {
             val currentPending = pendingNotification.get()
             val ownsActiveNotification = lastNotifiedOwnerId == ownerId || lastNotifiedOwnerId == 0L
             if (currentPending == null && ownsActiveNotification && (isServiceDestroyed || !isPlaybackForeground)) {
-                runCatching { appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+                runCatching {
+                    appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+                    MediaControlDiagnostics.event("notification-cancelled owner=$ownerId")
+                }
                 lastNotifiedOwnerId = 0L
             }
         }
@@ -149,6 +152,13 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         if (isServiceDestroyed) return
         val track = state.current
         if (track == null) {
+            // A synced desktop is briefly empty while it restarts, and Android would not let this
+            // service return to the foreground from the background once the song is back.
+            if (state.isDesktopSync && isPlaybackForeground) {
+                promoteForPlayback(forceForeground = true)
+                notificationSignature = ""
+                return
+            }
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)
@@ -194,6 +204,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
                 runCatching {
                     lastNotifiedOwnerId = ownerId
                     appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next.notification)
+                    MediaControlDiagnostics.event("notification-posted owner=$ownerId actions=${next.notification.actions?.size ?: 0} flags=${next.notification.flags}")
                 }.onFailure { error ->
                     // Some OEMs throw from notify() for transient binder failures;
                     // clearing signature allows subsequent state emissions to retry.
@@ -228,6 +239,7 @@ internal fun MusicPlaybackService.requestArtwork(track: PlayableTrack?) {
         val key = com.lastwave.app.data.artwork.ArtworkNormalizer.cacheKey(track.title, track.artist)
         val cached = artworkRepository.resolved.value[key]?.takeIf(String::isNotBlank)
         if (cached != null) {
+            PlaybackDiagnostics.event("Artwork", "notif-cache-hit vid=${track.videoId ?: "none"} local=${track.artworkUrl?.startsWith("file://") == true}")
             fetchArtwork(cached)
             return
         }
@@ -291,17 +303,20 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
 
         artworkJob = scope.launch {
             val expectedUrl = cleanUrl
-            val result = kotlinx.coroutines.withContext(Dispatchers.IO) {
-                imageLoader.execute(
+            val bitmap = kotlinx.coroutines.withContext(Dispatchers.IO) {
+                val res = imageLoader.execute(
                     ImageRequest.Builder(this@fetchArtwork)
                         .data(expectedUrl)
                         .size(512)
                         .allowHardware(false)
                         .build(),
                 )
+                (res as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }?.also { bmp ->
+                    runCatching { prewarmNotificationArtwork(bmp) }
+                }
             }
             if (expectedUrl != artworkUrl) return@launch
-            artworkBitmap = (result as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }
+            artworkBitmap = bitmap
             val state = musicPlayer.state.value
             publishSystemState(state)
             publishNotification(state, force = true)
@@ -312,27 +327,63 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
     }
 
 
-internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent =
-    cachedOpenAppPendingIntent ?: PendingIntent.getActivity(
-        this,
-        0,
-        // ColorOS opens the activity from the MediaSession's sessionActivity
-        // when the user taps the artwork in its expanded control-center
-        // player. Target the declared activity directly instead of the
-        // launcher alias, and explicitly bring the app task to the foreground.
-        ((if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
-            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
-        ) packageManager.getLeanbackLaunchIntentForPackage(packageName)?.putExtra("tv_now_playing", true) else null)
-        ?: Intent(this, MainShellActivity::class.java)).addFlags(
-            Intent.FLAG_ACTIVITY_NEW_TASK or
-                Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                Intent.FLAG_ACTIVITY_SINGLE_TOP,
-        ),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    ).also { cachedOpenAppPendingIntent = it }
+// Process-wide caches survive service restarts so recreation avoids repeating
+// AMS Binder IPCs for PendingIntents and re-rendering default palette cards.
+private val openAppIntentLock = Any()
+@Volatile private var cachedOpenAppPendingIntent: PendingIntent? = null
+private val cachedServiceActions = java.util.concurrent.ConcurrentHashMap<String, PendingIntent>()
+private val cachedGlassBackgrounds = object : LinkedHashMap<String, Bitmap>(4, 0.75f, true) {
+    override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Bitmap>?): Boolean = size > 4
+}
+
+internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent {
+    cachedOpenAppPendingIntent?.let { return it }
+    return synchronized(openAppIntentLock) {
+        cachedOpenAppPendingIntent?.let { return it }
+        val ctx = applicationContext
+        PendingIntent.getActivity(
+            ctx,
+            0,
+            // ColorOS opens the activity from the MediaSession's sessionActivity
+            // when the user taps the artwork in its expanded control-center
+            // player. Target the declared activity directly instead of the
+            // launcher alias, and explicitly bring the app task to the foreground.
+            ((if (ctx.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
+                android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+            ) ctx.packageManager.getLeanbackLaunchIntentForPackage(ctx.packageName)?.putExtra("tv_now_playing", true) else null)
+            ?: Intent(ctx, MainShellActivity::class.java)).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP,
+            ),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        ).also { cachedOpenAppPendingIntent = it }
+    }
+}
 
 internal fun MusicPlaybackService.useSystemMediaStyle(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isChineseOemSkin()
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isChineseOemSkin() ||
+            RejectedNotificationLayout.isRejected(this)
+
+/**
+ * After an in-app update, SystemUI on Android 10 and 11 can keep the old version's resources, fail
+ * to draw our layout and crash the app each time playback starts (LASTWAVE-ANDROID-57R). Once that
+ * has happened, this version sticks to the system's own media notification.
+ */
+internal object RejectedNotificationLayout {
+    private const val KEY = "rejected_in_version"
+    private fun prefs(context: Context) = context.getSharedPreferences("notification_layout", Context.MODE_PRIVATE)
+
+    fun isRejected(context: Context): Boolean = prefs(context).getInt(KEY, 0) == BuildConfig.VERSION_CODE
+
+    /** Called while the process is dying, so it must reach the disk before returning. */
+    @android.annotation.SuppressLint("ApplySharedPref")
+    fun recordIfRejected(context: Context, error: Throwable) {
+        if (error.message?.contains("Couldn't inflate contentViews") == true) {
+            prefs(context).edit().putInt(KEY, BuildConfig.VERSION_CODE).commit()
+        }
+    }
+}
 
     /** Heavily-skinned ROMs whose lockscreen/panel only honor standard MediaStyle. */
 internal fun MusicPlaybackService.isChineseOemSkin(): Boolean {
@@ -372,6 +423,7 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             @Suppress("DEPRECATION") Notification.Builder(this)
         }
 
+        val largeIcon = scaledBitmap(art, 384)
         // System-rendered MediaStyle path. Used on Android 13+ (SystemUI /
         // Samsung One UI host the player natively and reject custom
         // RemoteViews) and on Chinese-OEM skins (Vivo/OriginOS, OPPO/ColorOS,
@@ -395,7 +447,6 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
                 .setContentText(state.current?.artist ?: "Music player")
                 .setSubText(state.current?.album)
                 .setContentIntent(openAppPendingIntent())
-                .setLargeIcon(scaledBitmap(art, 384))
                 .setOnlyAlertOnce(true)
                 .setOngoing(state.isPlaying)
                 .setShowWhen(false)
@@ -410,6 +461,8 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
                 .addAction(Notification.Action.Builder(repeatIcon, repeatLabel, serviceAction(ACTION_TOGGLE_REPEAT, 6)).build())
                 .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", serviceAction(ACTION_STOP, 4)).build())
                 .apply {
+                    // Android 17's Notification.Builder.setLargeIcon calls Bitmap.isShared() without a null check.
+                    if (largeIcon != null) setLargeIcon(largeIcon)
                     // setColorized is API 26+; calling it on Android 7.x throws
                     // NoSuchMethodError the moment playback posts its notification.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setColorized(true)
@@ -461,7 +514,6 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             .setContentText(state.current?.artist ?: "Music player")
             .setSubText(state.current?.album)
             .setContentIntent(openAppPendingIntent())
-            .setLargeIcon(scaledBitmap(art, 384))
             .setOnlyAlertOnce(true)
             .setOngoing(state.isPlaying)
             .setShowWhen(false)
@@ -479,6 +531,7 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             .addAction(Notification.Action.Builder(repeatIcon, repeatLabel, serviceAction(ACTION_TOGGLE_REPEAT, 6)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", serviceAction(ACTION_STOP, 4)).build())
             .apply {
+                if (largeIcon != null) setLargeIcon(largeIcon)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setColorized(true)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -499,7 +552,8 @@ internal fun MusicPlaybackService.notificationRemoteViews(
         setImageViewBitmap(R.id.notification_background, glassBackground(widthDp, heightDp, palette))
         // Expanded art is shown at 96dp (288px @3x); compact at 54dp where
         // 192px is already sharp. Two sizes keep the Binder parcel small.
-        if (art != null) setImageViewBitmap(R.id.notification_artwork, scaledBitmap(art, if (expanded) 288 else 192))
+        val notificationArt = scaledBitmap(art, if (expanded) 288 else 192)
+        if (notificationArt != null) setImageViewBitmap(R.id.notification_artwork, notificationArt)
         else setImageViewResource(R.id.notification_artwork, R.mipmap.ic_launcher)
         setTextViewText(R.id.notification_title, state.current?.title ?: "LastWave")
         setTextViewText(R.id.notification_artist, state.current?.artist ?: "Music player")
@@ -563,7 +617,6 @@ internal fun MusicPlaybackService.glassBackground(widthDp: Int, heightDp: Int, p
         }
         return renderGlassBackground(width, height, palette).also { rendered ->
             synchronized(cachedGlassBackgrounds) {
-                if (cachedGlassBackgrounds.size >= 4) cachedGlassBackgrounds.clear()
                 cachedGlassBackgrounds[key] = rendered
             }
         }
@@ -612,26 +665,42 @@ private fun renderGlassBackground(width: Int, height: Int, palette: Notification
         return bitmap
     }
 
-internal fun MusicPlaybackService.scaledBitmap(source: Bitmap?, maxEdge: Int): Bitmap? {
+// Notification rebuilds repeat for the same artwork; scale once per source and edge, prewarmed off main.
+private val scaledArtworkCache = HashMap<Int, Pair<Bitmap, Bitmap>>()
+
+internal fun prewarmNotificationArtwork(source: Bitmap) {
+    intArrayOf(384, 288, 192).forEach { scaledBitmap(source, it) }
+}
+
+internal fun scaledBitmap(source: Bitmap?, maxEdge: Int): Bitmap? {
         if (source == null || source.isRecycled || source.width <= 0 || source.height <= 0) return null
         val largest = maxOf(source.width, source.height)
         if (largest <= maxEdge) return source
+        synchronized(scaledArtworkCache) {
+            scaledArtworkCache[maxEdge]?.takeIf { it.first === source && !it.second.isRecycled }
+                ?.let { return it.second }
+        }
         val scale = maxEdge.toFloat() / largest
-        return Bitmap.createScaledBitmap(
+        val scaled = Bitmap.createScaledBitmap(
             source,
             (source.width * scale).toInt().coerceAtLeast(1),
             (source.height * scale).toInt().coerceAtLeast(1),
             true,
         )
+        synchronized(scaledArtworkCache) { scaledArtworkCache[maxEdge] = source to scaled }
+        return scaled
     }
 
 internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int): PendingIntent =
-    cachedServiceActions[action] ?: PendingIntent.getService(
-        this,
-        requestCode,
-        Intent(this, MusicPlaybackService::class.java).setAction(action),
-        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    ).also { cachedServiceActions.putIfAbsent(action, it) }
+    cachedServiceActions.computeIfAbsent(action) {
+        val ctx = applicationContext
+        PendingIntent.getService(
+            ctx,
+            requestCode,
+            Intent(ctx, MusicPlaybackService::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+    }
 
 @Volatile private var notificationChannelEnsured = false
 @Volatile private var legacyChannelsDeleted = false

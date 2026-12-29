@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skin_set_title">Theme settings</string>
+    <string name="skin_set_reset_title">Reset this theme\'s settings?</string>
+    <string name="skin_set_picture_failed">This picture can\'t be used</string>
+</resources>

@@ -106,4 +106,54 @@ class PlaybackSessionRecoveryTest {
         assertThat(state.current?.title).isEqualTo("Restored Song")
         assertThat(state.positionMs).isEqualTo(30000L)
     }
+
+    @Test
+    fun `explicit mix flag survives persisted session round trip`() {
+        val track = PlayableTrack(title = "Mix Seed", artist = "Artist A", videoId = "vid1")
+        val session = PersistedPlaybackSession(
+            queue = listOf(track),
+            currentIndex = 0,
+            positionMs = 0L,
+            sourceLabel = "Mix Seed Mix",
+            isEndlessQueue = true,
+            isExplicitMix = true,
+        )
+
+        val encoded = json.encodeToString(PersistedPlaybackSession.serializer(), session)
+        val decoded = json.decodeFromString(PersistedPlaybackSession.serializer(), encoded)
+
+        assertThat(decoded.isExplicitMix).isTrue()
+        assertThat(decoded.isEndlessQueue).isTrue()
+    }
+
+    @Test
+    fun `song and video sharing an id keep independent modes through Media3 and session restore`() {
+        val song = PlayableTrack(title = "Edit", artist = "Channel", videoId = "sameVideoId")
+        val video = song.copy(startInVideoMode = true)
+        val item = video.toMediaItem().withManualQueueId(42L)
+        assertThat(item.localConfiguration?.uri?.getBooleanQueryParameter("startInVideoMode", false)).isTrue()
+        val session = PersistedPlaybackSession(
+            queue = listOf(song.toMediaItem().toPlayableTrack(), item.toPlayableTrack()).map { it.persistable() },
+            currentIndex = 1,
+            positionMs = 45_000L,
+        )
+        val encoded = json.encodeToString(PersistedPlaybackSession.serializer(), session)
+        val restored = json.decodeFromString(PersistedPlaybackSession.serializer(), encoded)
+
+        assertThat(restored.queue.map { it.startInVideoMode }).containsExactly(false, true).inOrder()
+        assertThat(restored.queue[1].videoId).isEqualTo(song.videoId)
+        assertThat(restored.queue[1].mediaType).isEqualTo(MediaType.SONG)
+    }
+
+    @Test
+    fun `manual queue id is attached only to tagged media items and keeps track metadata`() {
+        val track = PlayableTrack(title = "Song B", artist = "Artist B", videoId = "vidB")
+        val plain = track.toMediaItem()
+        val queued = track.toMediaItem().withManualQueueId(42L)
+
+        assertThat(plain.manualQueueId()).isNull()
+        assertThat(queued.manualQueueId()).isEqualTo(42L)
+        assertThat(queued.toPlayableTrack().title).isEqualTo("Song B")
+        assertThat(queued.toPlayableTrack().videoId).isEqualTo("vidB")
+    }
 }

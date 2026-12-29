@@ -990,6 +990,10 @@ internal suspend fun InnerTubeMusicApi.resolveDirectClientStream(
                 delay(DEFERRED_PROBE_DELAY_MS)
                 // Cool the client down so the player's error retry resolves a fresh URL.
                 if (!probeStream(first, "deferred-probe")) {
+                    com.lastwave.app.playback.PlaybackDiagnostics.event(
+                        "Stream",
+                        "deferred-probe-fail vid=$videoId client=${first.clientProfile} itag=${first.itag}",
+                    )
                     invalidateCache(videoId)
                     reportPlaybackFailure(videoId, first)
                 }
@@ -1209,12 +1213,8 @@ internal fun InnerTubeMusicApi.pruneStreamCache() {
     }
 
 internal suspend fun InnerTubeMusicApi.preWarmPlaybackImpl() {
-        val config = runCatching { getWebConfig() }.getOrNull()
-        val visitor = config?.visitorData?.takeIf { isValidVisitorData(it) } ?: FALLBACK_TOKEN_SESSION
-        // BotGuard builds its WebView on the main thread (~85 ms on the OnePlus Pad);
-        // started 0.8 s after launch it landed in the feed's first frames.
-        delay(BOTGUARD_PREWARM_DELAY_MS)
-        runCatching { BotGuardTokenGenerator.preWarm(visitor) }
+        // Only warm visitorData/web config on IO; initializing WebView on cold start
+        // triggered Chromium init ANRs (LASTWAVE-ANDROID-109 / LASTWAVE-ANDROID-1ME).
+        // BotGuardTokenGenerator.mintToken() creates the WebView lazily when needed.
+        runCatching { getWebConfig() }
     }
-
-private const val BOTGUARD_PREWARM_DELAY_MS = 6_000L

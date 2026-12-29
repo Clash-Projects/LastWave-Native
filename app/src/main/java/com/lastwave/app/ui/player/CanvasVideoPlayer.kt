@@ -20,10 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.media3.common.C
@@ -176,7 +176,7 @@ fun CanvasVideoPlayer(
             modifier = Modifier
                 .fillMaxSize()
                 .clipToBounds()
-                .alpha(alpha),
+                .graphicsLayer { this.alpha = alpha },
             factory = { viewContext ->
                 TextureView(viewContext).apply {
                     layoutParams = FrameLayout.LayoutParams(
@@ -217,7 +217,7 @@ fun CanvasVideoPlayer(
  * its own aspect ratio and fills the view, cropping the overflow evenly
  * (the TextureView equivalent of ContentScale.Crop).
  */
-private fun applyCenterCrop(view: TextureView, videoAspect: Float) {
+internal fun applyCenterCrop(view: TextureView, videoAspect: Float) {
     val viewW = view.width.toFloat()
     val viewH = view.height.toFloat()
     if (viewW <= 0f || viewH <= 0f || videoAspect <= 0f) return

@@ -15,6 +15,7 @@ interface WearPhoneEndpoint {
     suspend fun playlistPage(request: WearPlaylistTracksRequest): WearPlaylistTracksResponse
     suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse)
     suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload
+    suspend fun like(request: WearLikeRequest): WearLikeState
     suspend fun command(command: PlaybackCommand)
     suspend fun send(nodeId: String, path: String, payload: String)
 }
@@ -54,6 +55,8 @@ internal class WearPhoneRequests(private val endpoint: WearPhoneEndpoint) {
                 }
                 endpoint.send(nodeId, WearableProtocol.PATH_LYRICS_RESPONSE, json.encodeToString(payload))
             }
+            WearableProtocol.PATH_LIKE_REQUEST -> endpoint.send(nodeId, WearableProtocol.PATH_LIKE_RESPONSE,
+                json.encodeToString(endpoint.like(json.decodeFromString<WearLikeRequest>(raw))))
             WearableProtocol.PATH_PING -> endpoint.send(nodeId, WearableProtocol.PATH_PING_ACK, "")
         }
     }

@@ -60,6 +60,23 @@ object AudioHeaderInspector {
         }.getOrNull()
     }
 
+    /** MIME type of the audio inside a file: AAC, Dolby, FLAC and ALAC all share the .m4a extension. */
+    fun audioTrackMime(context: Context, uri: Uri): String? {
+        val extractor = android.media.MediaExtractor()
+        return try {
+            extractor.setDataSource(context, uri, null)
+            (0 until extractor.trackCount)
+                .firstNotNullOfOrNull { track ->
+                    extractor.getTrackFormat(track).getString(android.media.MediaFormat.KEY_MIME)
+                        ?.lowercase()?.takeIf { it.startsWith("audio/") }
+                }
+        } catch (_: Exception) {
+            null
+        } finally {
+            extractor.release()
+        }
+    }
+
     /**
      * Unified local audio probe used by both stream resolution and notification/UI
      * badge publishing. Combines container-header facts with `MediaMetadataRetriever`
@@ -149,8 +166,11 @@ object AudioHeaderInspector {
             if (fileDurationMs == null) fileDurationMs = header.durationMs?.takeIf { it > 0L }
         }
 
-        val m = effectiveMime.lowercase()
-        val isAlac = header?.containerLabel == "ALAC" || decodedLower.endsWith(".alac")
+        val containerMime = effectiveMime.lowercase()
+        val isMp4 = containerMime.contains("mp4") || containerMime.contains("m4a") ||
+            decodedLower.endsWith(".m4a") || decodedLower.endsWith(".mp4")
+        val m = (if (header == null && isMp4) audioTrackMime(context, uri) else null) ?: containerMime
+        val isAlac = header?.containerLabel == "ALAC" || m.contains("alac") || decodedLower.endsWith(".alac")
         val isAiff = header?.containerLabel == "AIFF" || m.contains("aiff") ||
             decodedLower.endsWith(".aiff") || decodedLower.endsWith(".aif") || decodedLower.endsWith(".aifc")
         val isWav = header?.containerLabel == "WAV" || m.contains("wav") ||
@@ -165,9 +185,9 @@ object AudioHeaderInspector {
             else -> "FLAC"
         }
         val resolvedBadge = when {
-            m.contains("eac3") || m.contains("ec-3") || m.contains("ac3") || m.contains("ac-3") ||
-                decodedLower.endsWith(".ac3") || decodedLower.endsWith(".ec3") || decodedLower.endsWith(".eac3") -> "DOLBY"
-            m.contains("ac4") || decodedLower.endsWith(".ac4") -> "DOLBY AC-4"
+            m.contains("eac3") || m.contains("ec-3") || m.contains("ac4") ||
+                decodedLower.endsWith(".ec3") || decodedLower.endsWith(".eac3") || decodedLower.endsWith(".ac4") -> "DOLBY ATMOS"
+            m.contains("ac3") || m.contains("ac-3") || decodedLower.endsWith(".ac3") -> "DOLBY"
             isLossless -> {
                 val d = bitDepth?.takeIf { it > 0 }
                 val r = samplingRateKHz?.takeIf { it > 0.0 }

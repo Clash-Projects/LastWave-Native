@@ -36,7 +36,9 @@ internal fun OldSyncedLyricsProgressHost(
     player: MusicPlayer,
     lyricsOffsetMs: Long = 0L,
     subLines: List<String?>? = null,
+    secondarySubLines: List<String?>? = null,
     subReveal: () -> Float = { 0f },
+    secondarySubReveal: () -> Float = subReveal,
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     modifier: Modifier = Modifier,
@@ -64,8 +66,10 @@ internal fun OldSyncedLyricsProgressHost(
     // exactly on the next line boundary, so focus still moves on time.
     // Word-synced lyrics keep the per-frame clock for the karaoke wipe.
     val stage = remember(lines) { buildLyricsStage(lines) }
-    val lineSyncedOnly = remember(stage) {
-        stage.items.none { it is LyricLineGroup && it.isWordSynced }
+    val hasRomanization = subLines?.any { !it.isNullOrBlank() } == true ||
+        (displayMode.showsRomanization && lines.any { !it.transliteration.isNullOrBlank() })
+    val lineSyncedOnly = remember(stage, hasRomanization) {
+        stage.items.none { it is LyricLineGroup && it.isWordSynced } && !hasRomanization
     }
     // Under the shade or in the background nothing is seen: just follow the samples.
     val clockActive = state.isPlaying && rememberPlayerWindowActive()
@@ -134,7 +138,9 @@ internal fun OldSyncedLyricsProgressHost(
             player.seekTo((lineTimeMs - lyricsOffsetMs).coerceAtLeast(0L))
         },
         subLines = subLines,
+        secondarySubLines = secondarySubLines,
         subReveal = subReveal,
+        secondarySubReveal = secondarySubReveal,
         subLineStyle = subLineStyle,
         displayMode = displayMode,
         lyricsStyle = LyricsStyle.DEFAULT,

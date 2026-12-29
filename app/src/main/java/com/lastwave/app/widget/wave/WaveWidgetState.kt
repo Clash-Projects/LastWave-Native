@@ -1,6 +1,7 @@
 package com.lastwave.app.widget.wave
 
 import android.content.Context
+import com.lastwave.app.R
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.serialization.Serializable
@@ -24,7 +25,14 @@ data class WaveQueueTrack(
 data class WavePlaylistShortcut(
     val id: String,
     val title: String,
-)
+) {
+    fun label(context: Context): String = when (id) {
+        WaveWidgetActions.PLAYLIST_LIKED -> context.getString(R.string.wave_widget_playlist_liked)
+        WaveWidgetActions.PLAYLIST_RECENT -> context.getString(R.string.wave_widget_playlist_recent)
+        WaveWidgetActions.PLAYLIST_MOST_PLAYED -> context.getString(R.string.wave_widget_playlist_most_played)
+        else -> title
+    }
+}
 
 /** One durable snapshot shared by every Wave widget size. */
 @Serializable
@@ -42,26 +50,35 @@ data class WaveWidgetState(
     val repeatMode: Int = 0,
     val nextTracks: List<WaveQueueTrack> = emptyList(),
     val recentTracks: List<WaveQueueTrack> = emptyList(),
-    val playlists: List<WavePlaylistShortcut> = defaultShortcuts(),
     val updatedAtEpochMs: Long = 0L,
+    val speed: Float = 1f,
 ) {
     val hasTrack: Boolean get() = trackId.isNotBlank() && title.isNotBlank()
 
-    fun progressAt(nowEpochMs: Long = System.currentTimeMillis()): Float {
-        if (durationMs <= 0L) return 0f
+    fun positionAt(nowEpochMs: Long = System.currentTimeMillis()): Long {
         val elapsed = if (isPlaying && updatedAtEpochMs > 0L) {
-            (nowEpochMs - updatedAtEpochMs).coerceAtLeast(0L)
+            ((nowEpochMs - updatedAtEpochMs).coerceAtLeast(0L) * speed).toLong()
         } else {
             0L
         }
-        return ((positionMs + elapsed).coerceIn(0L, durationMs).toDouble() / durationMs.toDouble())
-            .toFloat()
-            .coerceIn(0f, 1f)
+        return if (durationMs > 0L) (positionMs + elapsed).coerceIn(0L, durationMs) else positionMs + elapsed
     }
+
+    fun progressAt(nowEpochMs: Long = System.currentTimeMillis()): Float =
+        if (durationMs <= 0L) 0f else (positionAt(nowEpochMs).toDouble() / durationMs).toFloat()
+
+    fun withPlaying(playing: Boolean, nowEpochMs: Long = System.currentTimeMillis()): WaveWidgetState =
+        if (playing == isPlaying) this
+        else copy(positionMs = positionAt(nowEpochMs), isPlaying = playing, updatedAtEpochMs = nowEpochMs)
+
+    /** Ignored once another song is showing: a like can finish saving after a skip. */
+    fun withLike(likedTrackId: String, liked: Boolean): WaveWidgetState =
+        if (likedTrackId == trackId) copy(isLiked = liked) else this
 
     companion object {
         internal const val STORE = "lastwave_wave_widget"
         private const val STATE_KEY = "state_v1"
+        private const val SHORTCUT_KEY = "shortcut_"
         private val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
@@ -72,6 +89,19 @@ data class WaveWidgetState(
             WavePlaylistShortcut(WaveWidgetActions.PLAYLIST_RECENT, "Recent"),
             WavePlaylistShortcut(WaveWidgetActions.PLAYLIST_MOST_PLAYED, "Most played"),
         )
+
+        /** The playlist chosen for one Library widget; Liked songs until the user picks another. */
+        fun shortcut(context: Context, appWidgetId: Int): WavePlaylistShortcut = runCatching {
+            context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
+                .getString(SHORTCUT_KEY + appWidgetId, null)
+                ?.let { json.decodeFromString<WavePlaylistShortcut>(it) }
+        }.getOrNull() ?: defaultShortcuts().first()
+
+        fun saveShortcut(context: Context, appWidgetId: Int, shortcut: WavePlaylistShortcut?) {
+            context.getSharedPreferences(STORE, Context.MODE_PRIVATE).edit()
+                .putString(SHORTCUT_KEY + appWidgetId, shortcut?.let { json.encodeToString(it) })
+                .apply()
+        }
 
         fun read(context: Context): WaveWidgetState = runCatching {
             val encoded = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
@@ -92,11 +122,9 @@ data class WaveWidgetState(
             isLiked: Boolean,
             artworkUri: String? = playerState.current?.artworkUrl,
             artworkPath: String? = null,
-            playlists: List<WavePlaylistShortcut> = defaultShortcuts(),
             nowEpochMs: Long = System.currentTimeMillis(),
         ): WaveWidgetState {
             val current = playerState.current ?: return WaveWidgetState(
-                playlists = playlists.withDefaults(),
                 updatedAtEpochMs = nowEpochMs,
             )
             val currentIndex = playerState.currentIndex.takeIf { it in playerState.queue.indices }
@@ -126,8 +154,8 @@ data class WaveWidgetState(
                         artworkUri = artworkUri?.takeIf(String::isNotBlank) ?: current.artworkUrl,
                     ),
                 ),
-                playlists = playlists.withDefaults(),
                 updatedAtEpochMs = nowEpochMs,
+                speed = playerState.speed,
             ).sanitized()
         }
     }
@@ -220,12 +248,6 @@ private fun WaveQueueTrack.sameRecentTrack(other: WaveQueueTrack): Boolean {
         artist.trim().equals(other.artist.trim(), ignoreCase = true)
 }
 
-private fun List<WavePlaylistShortcut>.withDefaults(): List<WavePlaylistShortcut> =
-    (WaveWidgetState.defaultShortcuts() + this)
-        .filter { it.id.isNotBlank() && it.title.isNotBlank() }
-        .distinctBy { it.id }
-        .take(8)
-
 private fun WaveWidgetState.sanitized(): WaveWidgetState = copy(
     title = title.trim(),
     artist = artist.trim(),
@@ -238,5 +260,4 @@ private fun WaveWidgetState.sanitized(): WaveWidgetState = copy(
         .distinctBy { it.queueIndex }
         .take(4),
     recentTracks = recentTracks.sanitizedRecentTracks(),
-    playlists = playlists.withDefaults(),
 )

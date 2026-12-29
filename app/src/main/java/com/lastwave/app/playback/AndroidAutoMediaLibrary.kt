@@ -366,9 +366,8 @@ class AndroidAutoMediaLibrary @Inject constructor(
         MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
     )
 
-    private fun appIconUri(): Uri = Uri.parse(
-        "android.resource://${context.packageName}/${com.lastwave.app.R.drawable.ic_car_attribution}",
-    )
+    private fun appIconUri(): Uri =
+        com.lastwave.app.playback.auto.AndroidAutoItems.iconUri(context, com.lastwave.app.R.drawable.ic_car_attribution)
 
     private fun trackCountLabel(count: Int) = if (count == 1) "1 track" else "$count tracks"
 

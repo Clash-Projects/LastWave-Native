@@ -90,9 +90,17 @@ class AndroidAutoServiceTest {
         assertEquals("auto:root", browser.root)
         assertTrue(browser.extras?.getBoolean("android.media.browse.SEARCH_SUPPORTED") == true)
         val tabs = children(browser, browser.root)
-        assertEquals(listOf("auto:recent", "auto:library", "auto:speed-dial", "auto:podcasts"), tabs.map { it.mediaId })
-        assertTrue(tabs.all { it.isBrowsable && !it.description.title.isNullOrBlank() &&
-            !it.description.subtitle.isNullOrBlank() && it.description.iconUri != null })
+        assertEquals(listOf("auto:home", "auto:library", "auto:history"), tabs.map { it.mediaId }.take(3))
+        assertTrue(tabs.size <= 4)
+        assertTrue(tabs.all { it.isBrowsable && !it.description.title.isNullOrBlank() })
+        // Google's media screen looks icons up by name and crashes on a numeric address.
+        (tabs + children(browser, "auto:library")).mapNotNull { it.description.iconUri }
+            .filter { it.scheme == "android.resource" }.also { assertTrue(it.isNotEmpty()) }
+            .forEach { uri ->
+                val (type, name) = uri.pathSegments
+                @Suppress("DiscouragedApi")
+                assertTrue("No icon at $uri", context.resources.getIdentifier(name, type, uri.authority) != 0)
+            }
         assertTrue(children(browser, "auto:unknown").isEmpty())
         assertTrue(children(browser, browser.root, page = Int.MAX_VALUE).isEmpty())
     }
@@ -110,13 +118,14 @@ class AndroidAutoServiceTest {
     fun offlinePlaybackQueueAndControllerStateSurviveReconnect() {
         seedOfflineAudio()
         val browser = connect()
-        val tracks = children(browser, "auto:downloads")
-        assertEquals(2, tracks.size)
-        val first = children(browser, "auto:downloads", size = 1).single()
-        val second = children(browser, "auto:downloads", page = 1, size = 1).single()
-        assertNotEquals(first.mediaId, second.mediaId)
-        assertEquals(tracks.map { it.mediaId }, listOf(first.mediaId, second.mediaId))
-        assertTrue(children(browser, "auto:downloads", page = 2, size = 1).isEmpty())
+        val rows = children(browser, "auto:downloads")
+        assertEquals(listOf("auto:play:auto:downloads", "auto:shuffle:auto:downloads"), rows.take(2).map { it.mediaId })
+        assertEquals(4, rows.size)
+        val paged = (0..3).map { children(browser, "auto:downloads", page = it, size = 1).single() }
+        assertEquals(rows.map { it.mediaId }, paged.map { it.mediaId })
+        assertTrue(children(browser, "auto:downloads", page = 4, size = 1).isEmpty())
+        val first = rows[2]
+        assertNotEquals(first.mediaId, rows[3].mediaId)
         val controls = controllerFor(browser).transportControls
         controls.playFromMediaId(requireNotNull(first.mediaId), null)
         awaitState("Offline track did not start") {
@@ -130,7 +139,7 @@ class AndroidAutoServiceTest {
         assertTrue(requireNotNull(controller?.playbackState).actions and PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM != 0L)
 
         val custom = requireNotNull(controller?.playbackState).customActions
-        assertTrue("Cars support at most four custom controls", custom.size <= 4)
+        assertTrue("The car screen has one row of five for custom controls", custom.size <= 5)
         assertTrue(custom.all { it.icon != 0 && it.name.isNotBlank() })
         assertTrue(custom.any { it.action == "com.lastwave.app.playback.LIKE" })
         controls.setRating(RatingCompat.newHeartRating(true))
@@ -158,6 +167,8 @@ class AndroidAutoServiceTest {
         awaitState("Queue selection did not reach the player") {
             controller?.metadata?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) == queue[1].description.title.toString()
         }
+        // Still paused from before until the picked song starts.
+        awaitState("The picked song did not start") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PLAYING }
         controls.pause()
         awaitState("Second track did not pause") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
         val token = browser.sessionToken

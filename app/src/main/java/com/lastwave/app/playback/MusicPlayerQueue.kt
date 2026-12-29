@@ -91,7 +91,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -213,6 +212,26 @@ internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Bool
         player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
     }
 
+private fun replaceMediaItemPreservingShuffleOn(target: ExoPlayer, index: Int, targetItem: MediaItem) {
+    if (!target.shuffleModeEnabled || target.currentTimeline.isEmpty) {
+        target.replaceMediaItem(index, targetItem)
+        return
+    }
+    val timeline = target.currentTimeline
+    val count = target.mediaItemCount
+    val order = mutableListOf<Int>()
+    var cursor = timeline.getFirstWindowIndex(true)
+    var guard = 0
+    while (cursor != C.INDEX_UNSET && guard++ < count + 1) {
+        order.add(cursor)
+        cursor = timeline.getNextWindowIndex(cursor, Player.REPEAT_MODE_OFF, true)
+    }
+    target.replaceMediaItem(index, targetItem)
+    if (order.size == count && index in order) {
+        target.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
+    }
+}
+
     /**
      * In ExoPlayer, replaceMediaItem() internally removes and re-inserts the
      * item into ShuffleOrder at a completely random position (using
@@ -223,32 +242,19 @@ internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Bool
     @MainThread
 internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem: MediaItem) {
         if (index !in 0 until player.mediaItemCount) return
+        val targetItem = player.getMediaItemAt(index).manualQueueId()?.let { id ->
+            if (mediaItem.manualQueueId() == null) mediaItem.withManualQueueId(id) else mediaItem
+        } ?: mediaItem
         // Replacing an item the renderers already read into resets the playing song; name the caller.
         PlaybackDiagnostics.event(
             "Queue",
             "replace index=$index playing=${player.currentMediaItemIndex}@${player.currentPosition}ms " +
                 "buffered=${player.bufferedPosition}ms by=${Throwable().stackTrace.getOrNull(1)?.let { "${it.className.substringAfterLast('.')}.${it.methodName}" }}",
         )
-        if (!player.shuffleModeEnabled || player.currentTimeline.isEmpty) {
-            player.replaceMediaItem(index, mediaItem)
-        } else {
-            val timeline = player.currentTimeline
-            val count = player.mediaItemCount
-            val order = mutableListOf<Int>()
-            var cursor = timeline.getFirstWindowIndex(true)
-            var guard = 0
-            while (cursor != C.INDEX_UNSET && guard++ < count + 1) {
-                order.add(cursor)
-                cursor = timeline.getNextWindowIndex(cursor, Player.REPEAT_MODE_OFF, true)
-            }
-            player.replaceMediaItem(index, mediaItem)
-            if (order.size == count && index in order) {
-                player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
-            }
-        }
-        val standby = secondaryPlayer
-        if (standby != null && crossfadeStandbyArmed && index in 0 until standby.mediaItemCount) {
-            standby.replaceMediaItem(index, mediaItem)
+        replaceMediaItemPreservingShuffleOn(player, index, targetItem)
+        val standby = currentStandby()
+        if (standby != null && standby !== player && crossfadeStandbyArmed && index in 0 until standby.mediaItemCount) {
+            replaceMediaItemPreservingShuffleOn(standby, index, targetItem)
         }
     }
 
@@ -597,6 +603,7 @@ internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String, h
             player.seekToDefaultPosition(index)
         }
         resetRenderWatchdog()
+        reclaimUsbBeforePlay()
         if (player.playbackState == Player.STATE_IDLE) {
             PlaybackStartupLog.prepareStart()
             player.prepare()
@@ -691,6 +698,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int, heldPositionMs: Lon
             it.copy(
                 current = track,
                 currentIndex = index,
+                currentQueueEntryId = player.getMediaItemAt(index).manualQueueId(),
                 positionMs = heldPositionMs ?: 0L,
                 bufferedPositionMs = 0L,
                 durationMs = track.durationMs ?: findKnownDuration(track) ?: 0L,

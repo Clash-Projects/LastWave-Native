@@ -23,12 +23,19 @@ import android.os.Build
  */
 object ExitReasonReader {
 
+    private const val TAG = "ExitReasonReader"
     private const val PREFS_NAME = "diagnostics"
     private const val KEY_LAST_EXIT_MILLIS = "last_exit_timestamp"
     private const val MAX_HISTORY = 10
 
-    /** Records any abnormal exit since the last check. Safe to call on every launch. */
-    fun recordHistoricalExits(context: Context) {
+    /**
+     * Records any abnormal exit since the last check. Safe to call on every launch.
+     *
+     * [routineIdleSession] says the session that just died was idle in the
+     * background, which makes Android's low-memory reclaim of it the routine end
+     * the marker path already stopped filing as a crash.
+     */
+    fun recordHistoricalExits(context: Context, routineIdleSession: Boolean = false) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
 
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
@@ -44,17 +51,41 @@ object ExitReasonReader {
         history.asSequence()
             .filter { it.timestamp > handledUpTo }
             .filter { typeFor(it.reason) != null }
+            // A skin's code crashing in its sandbox is not the app crashing.
+            .filter { ":skin" !in it.processName }
             .sortedBy { it.timestamp }
             .forEach { exit ->
-                CrashRecorder.record(
-                    type = typeFor(exit.reason)!!,
-                    detail = describe(exit),
-                )
+                // The marker describes the newest exit: that is the session that
+                // just died. Older entries keep their records either way.
+                if (
+                    isRoutineIdleReclaim(
+                        routineIdleSession = routineIdleSession,
+                        isNewestExit = exit.timestamp == newest,
+                        isLowMemory = exit.reason == ApplicationExitInfo.REASON_LOW_MEMORY,
+                    )
+                ) {
+                    AppLog.i(TAG, "Previous session ended on a low-memory reclaim while idle; not filed as a crash")
+                } else {
+                    CrashRecorder.record(
+                        type = typeFor(exit.reason)!!,
+                        detail = describe(exit),
+                    )
+                }
             }
 
         if (newest > handledUpTo) {
             prefs.edit().putLong(KEY_LAST_EXIT_MILLIS, newest).apply()
         }
+    }
+
+    /** Android's own words for the exit recorded at [timestamp], such as "Broadcast of Intent { ... }". */
+    fun systemReasonAt(context: Context, timestamp: Long): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return null
+        return runCatching { manager.getHistoricalProcessExitReasons(context.packageName, 0, 0) }
+            .getOrNull()
+            ?.firstOrNull { it.timestamp == timestamp }
+            ?.description
     }
 
     /** Maps an exit reason to a [CrashType], or null when it was a normal exit. */

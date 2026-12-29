@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"הפטיקה מקורית של אנדרואיד"</string>
     <string name="profile_settings_sub" formatted="false">"העדפות אפליקציה ואפשרויות שמע"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"אשר בדפדפן שלך. אתה יכול להתנתק בכל עת - הנתונים הסטטיסטיים ממשיכים לעבוד באופן מקומי."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"שאל את Spotify תחילה, לפני יצירות אמנות של Apple Music, Tidal וקהילה"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"שאל את Spotify תחילה, לפני יצירות אמנות של Apple Music וקהילה"</string>
     <string name="player_audio_controls" formatted="false">"בקרות אודיו"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"הפעלה אוטומטית של שירים דומים"</string>

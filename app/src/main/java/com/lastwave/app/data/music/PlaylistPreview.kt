@@ -49,7 +49,7 @@ internal fun parsePlaylistPreview(root: JsonElement): PlaylistPreview? {
         }
         columns.flatMap { it.array("runs").orEmpty() }.mapNotNull { it.string("text")?.trim() }
             .firstOrNull { it.endsWith(" plays") }?.let { plays[videoId] = it }
-        songs += YouTubeMusicTrack(videoId = videoId, title = title, artist = artist, artworkUrl = thumbnail)
+        songs += YouTubeMusicTrack(videoId = videoId, title = title, artist = artist, artworkUrl = thumbnail, isExplicit = isExplicit(row))
     }
     val count = listOfNotNull(header?.obj("secondSubtitle"), header?.obj("subtitle"))
         .flatMap { it.array("runs").orEmpty() }.mapNotNull { it.string("text") }

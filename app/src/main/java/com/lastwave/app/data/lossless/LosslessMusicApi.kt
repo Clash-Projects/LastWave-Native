@@ -30,6 +30,7 @@ import org.json.JSONObject
 import java.net.URLEncoder
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -83,6 +84,7 @@ private data class TidalCandidateItem(
     val audioQuality: String = "",
     val bitDepth: Int? = null,
     val directStreamUrl: String? = null,
+    val isExplicit: Boolean? = null,
 ) {
     fun isHiResFlagged(): Boolean =
         (bitDepth ?: 0) > 16 ||
@@ -115,6 +117,17 @@ class LosslessMusicApi @Inject constructor(
         .build()
 
     private val raceAttemptIds = AtomicLong(0)
+
+    /** One client per addon, so its manifest, searches and streams are shared by prefetch and play. */
+    private val addonClients = ConcurrentHashMap<String, AddonClient>()
+
+    private suspend fun addonClientFor(baseUrl: String): AddonClient {
+        val name = settingsPreferences.settings.first().enabledHttpAddons
+            .firstOrNull { AddonClient.normalizeBase(it.url) == baseUrl }?.name.orEmpty()
+        return addonClients.getOrPut("$baseUrl|$name") {
+            AddonClient(baseUrl, resolutionClient, nativeSecrets = nativeSecrets, configuredDisplayName = name)
+        }
+    }
 
     @Volatile
     private var cachedCredentials: BackendCredentials? = null
@@ -493,6 +506,11 @@ class LosslessMusicApi @Inject constructor(
         private val ATMOS_VERSION_MARKER = Regex(
             """(?i)[\[(]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial|360(?:\s*reality\s*audio)?|sony\s+360|mpeg-?\s*h)\s*[\])]|\s*[-–—]\s*(?:dolby\s+atmos|dolby|atmos|spatial\s+audio|spatial)\s*$""",
         )
+        private val EXPLICIT_VERSION_MARKER = Regex("""(?i)\bexplicit(?:\s+version)?\b""")
+        private val CLEAN_VERSION_MARKER = Regex("""(?i)[\[(]\s*clean(?:\s+version)?\s*[\])]|\s*[-–—]\s*clean(?:\s+version)?\s*$""")
+        // Exceeds MATCH_SCORE_MARGIN so orderCandidates() won't float a clean hi-res
+        // edition ahead of the explicit master.
+        private const val EXPLICIT_MATCH_BONUS = 150
 
         fun extractCoreTitle(title: String): String {
             return title
@@ -745,6 +763,7 @@ class LosslessMusicApi @Inject constructor(
 
     fun invalidateCredentialsCache() {
         cachedCredentials = null
+        addonClients.clear()
         consecutiveFailures = 0
         failureCooldownUntilMs = 0L
     }
@@ -1045,7 +1064,7 @@ class LosslessMusicApi @Inject constructor(
             val key = "${creds.baseUrl}|${plan.qualityParam}|${plan.isAtmosPreferred}|${targetSeconds ?: 0}|$query"
             val fresh = synchronized(warmedSearchKeys) { warmedSearchKeys.put(key, Unit) == null }
             if (!fresh) continue
-            val client = AddonClient(creds.baseUrl, resolutionClient, nativeSecrets = nativeSecrets)
+            val client = addonClientFor(creds.baseUrl)
             val result = try {
                 currentCoroutineContext().ensureActive()
                 client.search(query, plan.qualityParam, plan.isAtmosPreferred, warmTarget)
@@ -1112,6 +1131,7 @@ class LosslessMusicApi @Inject constructor(
                     audioQuality = track.audioQuality,
                     bitDepth = track.bitDepth,
                     directStreamUrl = track.directStreamUrl,
+                    isExplicit = track.explicitFlag,
                 )
             }
             .mapNotNull { item ->
@@ -1184,14 +1204,7 @@ class LosslessMusicApi @Inject constructor(
         isDownload: Boolean = false,
         noteFailures: Boolean = true,
     ): LosslessAudioStream? {
-        val configuredAddonName = settingsPreferences.settings.first().enabledHttpAddons
-            .firstOrNull { AddonClient.normalizeBase(it.url) == addonBaseUrl }?.name.orEmpty()
-        val addonClient = AddonClient(
-            addonBaseUrl,
-            resolutionClient,
-            nativeSecrets = nativeSecrets,
-            configuredDisplayName = configuredAddonName,
-        )
+        val addonClient = addonClientFor(addonBaseUrl)
         val plan = addonSearchPlan(title, artist, expectedAlbum, preferredQuality)
         val queries = plan.queries
         val isAtmosPreferred = plan.isAtmosPreferred
@@ -1201,13 +1214,12 @@ class LosslessMusicApi @Inject constructor(
         var candidatePositions: Map<String, Int> = emptyMap()
         for (query in queries) {
             currentCoroutineContext().ensureActive()
-            val searchResult = addonClient.search(query, qualityParam, isAtmosPreferred)
+            val searchResult = addonClient.search(query, qualityParam, isAtmosPreferred, fresh = excludedUrls.isNotEmpty())
             val searchError = searchResult.exceptionOrNull()
             if (searchError != null) {
-                val isDefinitive = searchError.message?.contains("HTTP 429") == true ||
-                    isNetworkException(searchError)
-                if (isDefinitive) {
-                    Log.w(TAG, "resolveFromAddon: Addon unreachable/limited for query '$query' (${searchError.message}); falling back")
+                // A 429 was already waited out once; it costs this query, not the addon.
+                if (isNetworkException(searchError)) {
+                    Log.w(TAG, "resolveFromAddon: Addon unreachable for query '$query' (${searchError.message}); falling back")
                     if (noteFailures) noteBackendFailure()
                     return null
                 }
@@ -1264,7 +1276,7 @@ class LosslessMusicApi @Inject constructor(
             for (candidate in targetCandidates.take(tierBudget)) {
                 currentCoroutineContext().ensureActive()
                 val trackId = candidate.rawAddonId.ifBlank { candidate.id.toString() }
-                var streamResult = fetchCandidateStream(addonClient, trackId, q, wantAtmos, isDownload)
+                var streamResult = fetchCandidateStream(addonClient, trackId, q, wantAtmos, isDownload, fresh = excludedUrls.isNotEmpty())
                 var streamError = streamResult.exceptionOrNull()
                 if (streamError != null && isDownload && !wantAtmos) {
                     // Addons or proxies occasionally reject download intent/UA (403/429/etc.)
@@ -1273,14 +1285,12 @@ class LosslessMusicApi @Inject constructor(
                         TAG,
                         "resolveFromAddon: download intent failed for '$trackId' q=$q (${streamError.message}); retrying with stream intent",
                     )
-                    streamResult = fetchCandidateStream(addonClient, trackId, q, wantAtmos, isDownload = false)
+                    streamResult = fetchCandidateStream(addonClient, trackId, q, wantAtmos, isDownload = false, fresh = excludedUrls.isNotEmpty())
                     streamError = streamResult.exceptionOrNull()
                 }
                 if (streamError != null) {
-                    val isDefinitive = streamError.message?.contains("HTTP 429") == true ||
-                        isNetworkException(streamError)
-                    if (isDefinitive) {
-                        Log.w(TAG, "resolveFromAddon: Addon stream unreachable/limited for track '$trackId' (${streamError.message}); falling back")
+                    if (isNetworkException(streamError)) {
+                        Log.w(TAG, "resolveFromAddon: Addon stream unreachable for track '$trackId' (${streamError.message}); falling back")
                         if (noteFailures) noteBackendFailure()
                         return null
                     }
@@ -1327,10 +1337,14 @@ class LosslessMusicApi @Inject constructor(
                 // Atmos is a property of the STREAM (audioMode flag or spatial
                 // URL), never of the request: a stereo fallback for an Atmos
                 // preference must be labeled (and badged) as what it is.
-                val isStreamAtmos = stream?.isDolbyAtmos == true ||
-                    (stream?.audioMode?.contains("ATMOS", ignoreCase = true) == true) ||
-                    isAtmosCodec(stream?.codec) ||
-                    isAtmosStreamUrl(rawUrl)
+                // The flag often describes the song, not these bytes, so a manifest that names a stereo codec wins.
+                val manifestCodec = manifestCodecOf(rawUrl)?.lowercase().orEmpty()
+                val isStreamAtmos = !manifestCodec.contains("flac") && !manifestCodec.contains("mp4a") && (
+                    stream?.isDolbyAtmos == true ||
+                        (stream?.audioMode?.contains("ATMOS", ignoreCase = true) == true) ||
+                        isAtmosCodec(stream?.codec) ||
+                        isAtmosStreamUrl(rawUrl)
+                    )
 
                 // Atmos isolation: a hi-res/CD/320 request must never come home
                 // as Dolby (the URL check above misses manifests whose
@@ -1345,12 +1359,11 @@ class LosslessMusicApi @Inject constructor(
                 val streamSampleRate = stream?.sampleRate ?: 0.0
                 val rawSampleRate = if (streamSampleRate > 1000.0) streamSampleRate else if (streamSampleRate > 0.0) streamSampleRate * 1000.0 else 44100.0
                 val effectiveSampleRate = manifestSampleRate?.toDouble() ?: rawSampleRate
-                val streamCodec = stream?.codec.orEmpty().lowercase()
+                val streamCodec = manifestCodec.ifBlank { stream?.codec.orEmpty().lowercase() }
                 val isLossyCodec = streamCodec.contains("mp4a") || streamCodec.contains("aac") || streamCodec.contains("mp3") || streamCodec.contains("opus")
                 val rawUrlPath = rawUrl.substringBefore('?').lowercase()
-                val manifestCodec = manifestCodecOf(rawUrl)?.lowercase().orEmpty()
                 val explicitLosslessStream = !isLossyCodec && (
-                    streamCodec.contains("flac") || manifestCodec.contains("flac") ||
+                    streamCodec.contains("flac") ||
                         rawUrlPath.endsWith(".flac") || (stream?.bitDepth ?: candidate.bitDepth ?: 0) > 16 ||
                         effectiveSampleRate > 48_000.0
                     )
@@ -1362,6 +1375,12 @@ class LosslessMusicApi @Inject constructor(
                         stream?.audioQuality.equals("low", ignoreCase = true) ||
                         q == "high" || q == "low"
                     )
+
+                // No Dolby for this song: AAC here must not beat the lossless tiers below.
+                if (wantAtmos && !isStreamAtmos && isLossyStream) {
+                    Log.i(TAG, "resolveFromAddon: candidate $trackId answered atmos with $streamCodec; trying the next candidate")
+                    continue
+                }
 
                 val isHiResFlagged = !isLossyStream && (candidate.isHiResFlagged() ||
                     stream?.quality?.contains("HI_RES", ignoreCase = true) == true ||
@@ -1496,14 +1515,15 @@ class LosslessMusicApi @Inject constructor(
         quality: String,
         wantAtmos: Boolean,
         isDownload: Boolean,
+        fresh: Boolean,
     ): Result<AddonStream> {
-        var result = addonClient.stream(trackId, quality, wantAtmos, isDownload = isDownload)
+        var result = addonClient.stream(trackId, quality, wantAtmos, isDownload = isDownload, fresh = fresh)
         result.exceptionOrNull()?.let { first ->
             val retryable = first.message?.contains("HTTP 429") != true &&
                 (first.message?.contains("HTTP 5") == true || isNetworkException(first))
             if (retryable) {
                 delay(150)
-                result = addonClient.stream(trackId, quality, wantAtmos, isDownload = isDownload)
+                result = addonClient.stream(trackId, quality, wantAtmos, isDownload = isDownload, fresh = fresh)
             }
         }
         return result
@@ -1668,7 +1688,26 @@ class LosslessMusicApi @Inject constructor(
         }
         durationDifference?.let { score += (maxDurationDifference - it) * 5 }
         if (softVersionOnly) score -= SOFT_VERSION_PENALTY
+
+        // Prefer explicit editions by default (and clean only when explicitly requested)
+        // without rejecting the other edition when it is the only one available.
+        val targetExplicit = explicitPreference(title, expectedAlbum.orEmpty(), flag = null)
+        val candidateExplicit = explicitPreference(item.title, item.albumTitle, item.isExplicit)
+        val wantClean = targetExplicit == false
+        if (candidateExplicit != null) {
+            score += if ((candidateExplicit == false) == wantClean) EXPLICIT_MATCH_BONUS else -EXPLICIT_MATCH_BONUS
+        }
         return score
+    }
+
+    private fun explicitPreference(title: String, album: String, flag: Boolean?): Boolean? {
+        if (flag != null) return flag
+        val text = "$title $album"
+        return when {
+            EXPLICIT_VERSION_MARKER.containsMatchIn(text) -> true
+            CLEAN_VERSION_MARKER.containsMatchIn(title) || CLEAN_VERSION_MARKER.containsMatchIn(album) -> false
+            else -> null
+        }
     }
 
     private fun extractLanguages(raw: String): Set<String> {

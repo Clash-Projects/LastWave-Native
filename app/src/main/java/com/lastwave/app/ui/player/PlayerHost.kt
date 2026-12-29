@@ -2,12 +2,13 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.data.skin.SkinPart
+import com.lastwave.app.ui.theme.SkinPartTheme
 import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.ui.support.SupportPromptHost
 import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
-import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
@@ -26,6 +27,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.common.PredictiveBackStyle
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -53,6 +55,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.layout.boundsInRoot
@@ -212,6 +215,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -221,9 +225,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -270,6 +273,7 @@ import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.hasActiveSleepTimer
 import com.lastwave.app.playback.PlaybackChromeState
 import com.lastwave.app.playback.formatSampleRateKHz
 import com.lastwave.app.playback.withoutProgress
@@ -280,12 +284,9 @@ import com.lastwave.app.playback.PlaybackProgressState
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.playback.toGeneratedTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
@@ -299,6 +300,7 @@ import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.LocalLiquidTabsNavBar
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LiquidGlassSurface
@@ -360,6 +362,9 @@ val LocalBottomNavSlot = androidx.compose.runtime.staticCompositionLocalOf<andro
     error("LocalBottomNavSlot not provided")
 }
 
+/** Lets a screen hide the mini player and bottom dock while it owns the bottom edge (e.g. keyboard search). */
+val LocalBottomChromeHidden = staticCompositionLocalOf<MutableState<Boolean>> { mutableStateOf(false) }
+
 /** App-wide collapsed + maximized player layered over every navigation route. */
 @Composable
 fun PlayerHost(
@@ -390,6 +395,10 @@ fun PlayerHost(
     val playbackState by viewModel.player.stateWithoutProgress.collectAsStateWithLifecycle()
     val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
+    com.lastwave.app.ui.skin.SkinSoundOnChange(
+        expanded,
+        if (expanded) com.lastwave.app.data.skin.SkinSound.OPEN else com.lastwave.app.data.skin.SkinSound.CLOSE,
+    )
     var currentTab by rememberSaveable { mutableStateOf(FullPlayerTab.NOW_PLAYING) }
     // Lyrics shown inline on Now Playing. Kept beside currentTab, not as a tab,
     // so the regular lyrics tab returns to it on back.
@@ -432,6 +441,25 @@ fun PlayerHost(
             playlistTrack = track
         }
     }
+    val syncedVideoVm: SyncedVideoViewModel = hiltViewModel()
+    LaunchedEffect(viewModel, syncedVideoVm) {
+        viewModel.fullPlayerState
+            .distinctUntilChangedBy { Triple(it.currentIndex, it.current, it.currentQueueEntryId) }
+            .collect { syncedVideoVm.onTrackChanged(it) }
+    }
+    LaunchedEffect(viewModel, syncedVideoVm, expandPlayer) {
+        viewModel.player.explicitPlays.collect { requested ->
+            val snapshot = viewModel.player.state.value
+            val current = snapshot.current ?: return@collect
+            if (current.videoEntry() != requested.videoEntry()) return@collect
+            syncedVideoVm.onTrackChanged(snapshot, explicitPlay = true)
+            if (current.startInVideoMode) {
+                currentTab = FullPlayerTab.NOW_PLAYING
+                playerLyrics = false
+                expandPlayer()
+            }
+        }
+    }
     val trackKey = state.current?.let { it.videoId ?: "${it.artist}|${it.title}" }
     LaunchedEffect(trackKey) {
         if (trackKey == null) {
@@ -450,12 +478,6 @@ fun PlayerHost(
     }
     LaunchedEffect(Unit) {
         viewModel.navEvents.collect {
-            expanded = false
-            currentTab = FullPlayerTab.NOW_PLAYING
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.mixLauncher.requests.collect {
             expanded = false
             currentTab = FullPlayerTab.NOW_PLAYING
         }
@@ -482,7 +504,11 @@ fun PlayerHost(
             }
         }
     }
-    val miniPlayerInUse = state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
+    // A skin that draws the mini player needs the bar it is drawn on.
+    val buttonPlayer = settings.buttonNowPlayingEnabled && com.lastwave.app.ui.skin.LocalSkin.current?.mini == null
+    // A screen can ask the chrome to step aside while it owns the bottom edge (e.g. keyboard search).
+    val bottomChromeHidden = remember { mutableStateOf(false) }
+    val miniPlayerInUse = state.current != null && !buttonPlayer && !hideMiniPlayer && !bottomChromeHidden.value
     val miniPlayerVisible = miniPlayerInUse && !expanded
 
     // Sibling pattern: ONE backdrop capturing feed content,
@@ -498,33 +524,80 @@ fun PlayerHost(
     // The player slides smoothly from the bottom over the content like a native
     // sheet with spring physics (matching PixelMusic), while the page behind
     // receives a clean dimming scrim without blur or zoom distortions.
-    val playerExpansion = remember { Animatable(if (expanded && state.current != null) 1f else 0f) }
-    val expansionTarget = if (expanded && state.current != null) 1f else 0f
+    val playerOpen = expanded && state.current != null
+    val playerExpansion = remember { Animatable(if (playerOpen) 1f else 0f) }
+    val expansionTarget = if (playerOpen) 1f else 0f
+    var isPlayerDragging by remember { mutableStateOf(false) }
+    var isSheetDismissDragging by remember { mutableStateOf(false) }
+    var hostHeightPx by remember { mutableFloatStateOf(0f) }
+    val pendingReleaseVelocity = remember { floatArrayOf(0f) }
+    val dragScope = rememberCoroutineScope()
+    val dismissFlingThresholdPx = with(LocalDensity.current) { 650.dp.toPx() }
+    val onDismissDragStart = remember {
+        {
+            isSheetDismissDragging = true
+        }
+    }
+    val onDismissDragDelta = remember {
+        { dyPx: Float ->
+            val height = hostHeightPx.coerceAtLeast(1f)
+            val next = (playerExpansion.value - dyPx / height).coerceIn(0f, 1f)
+            dragScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                playerExpansion.snapTo(next)
+            }
+            next
+        }
+    }
+    val onDismissDragEnd = remember(dismissFlingThresholdPx) {
+        { velocityYPx: Float, completed: Boolean ->
+            val current = playerExpansion.value
+            val shouldCollapse = completed && (
+                velocityYPx > dismissFlingThresholdPx ||
+                    (velocityYPx >= -dismissFlingThresholdPx && current < 0.72f)
+                )
+            val height = hostHeightPx.coerceAtLeast(1f)
+            pendingReleaseVelocity[0] = if (completed) (-velocityYPx / height).coerceIn(-8f, 8f) else 0f
+            isSheetDismissDragging = false
+            if (shouldCollapse) {
+                expanded = false
+            }
+        }
+    }
     // The full player is heavy to compose. Mount it (invisible, expansion still 0) and let it
     // finish its first composition/measure before the spring starts, so that cost lands before
     // the animation instead of inside its first frames (the open stutter/freeze).
-    var playerMounted by remember { mutableStateOf(expanded && state.current != null) }
-    LaunchedEffect(expansionTarget) {
+    var playerMounted by remember { mutableStateOf(playerOpen) }
+    LaunchedEffect(expansionTarget, isSheetDismissDragging) {
+        if (isSheetDismissDragging) return@LaunchedEffect
+        val initialVelocity = pendingReleaseVelocity[0]
+        pendingReleaseVelocity[0] = 0f
         if (expansionTarget == 1f) {
             if (!playerMounted) {
                 playerMounted = true
-                withFrameNanos { }
                 withFrameNanos { }
             }
         }
         playerExpansion.animateTo(
             targetValue = expansionTarget,
             animationSpec = if (expansionTarget == 1f) PlayerSheetOpenSpec else PlayerSheetCloseSpec,
+            initialVelocity = initialVelocity,
         )
         if (expansionTarget == 0f) playerMounted = false
     }
 
-    var isPlayerDragging by remember { mutableStateOf(false) }
+    var playerPredictiveProgress by remember { mutableFloatStateOf(0f) }
     val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
     val playerSettled by remember { derivedStateOf { playerExpansion.value >= 1f } }
-    val contentCovered by remember { derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging } }
+    val contentCovered by remember {
+        derivedStateOf {
+            playerExpansion.value >= 1f &&
+                !isPlayerDragging &&
+                !isSheetDismissDragging &&
+                playerPredictiveProgress <= 0f
+        }
+    }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
-    val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
+    val showBottomNav by remember { derivedStateOf { (state.current == null || playerExpansion.value < 0.625f) && !bottomChromeHidden.value } }
     // Mini player rides above the growing card for the first half of the morph.
     val miniOnTop by remember { derivedStateOf { playerExpansion.value > 0f && playerExpansion.value < 0.5f } }
 
@@ -554,9 +627,12 @@ fun PlayerHost(
             )
         }
     }
+    val skinNav = com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar
     val miniBottomPadding = if (hasBottomNavigation) {
         when {
-            material3NavigationEnabled -> 84.dp
+            skinNav != null -> skinNav.clearance.dp
+            LocalLiquidTabsNavBar.current -> 84.dp
+            material3NavigationEnabled || (com.lastwave.app.ui.theme.LocalIosTheme.current && !LocalLiquidGlass.current) -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
         }
@@ -576,13 +652,17 @@ fun PlayerHost(
             0.dp
         },
         LocalBottomNavSlot provides bottomNavSlot,
+        LocalBottomChromeHidden provides bottomChromeHidden,
         LocalChromeCollapse provides chromeCollapse,
         LocalLiquidGlassBackdrop provides (if (miniGlass) miniBackdrop else null),
     ) {
         Box(
             Modifier
                 .fillMaxSize()
-                .onGloballyPositioned { hostOrigin = it.boundsInRoot().topLeft },
+                .onGloballyPositioned { coords ->
+                    hostOrigin = coords.boundsInRoot().topLeft
+                    hostHeightPx = coords.size.height.toFloat()
+                },
         ) {
             Box(
                 Modifier
@@ -595,7 +675,9 @@ fun PlayerHost(
             ) {
                 Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
                     com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { !contentCovered }) {
-                        content()
+                        com.lastwave.app.ui.common.BackDispatchGate(suppressed = playerOpen) {
+                            content()
+                        }
                     }
                 }
             }
@@ -604,7 +686,9 @@ fun PlayerHost(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        alpha = if (contentCovered) 0f else 0.45f * playerExpansion.value.coerceIn(0f, 1f)
+                        alpha = if (contentCovered) 0f else {
+                            0.45f * playerExpansion.value.coerceIn(0f, 1f) * (1f - 0.55f * playerPredictiveProgress)
+                        }
                         compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
                     .background(Color.Black),
@@ -639,7 +723,7 @@ fun PlayerHost(
                             // Follow the morphing card's top edge as it rises.
                             translationY = -(miniCardBounds?.top ?: 0f) * p
                         }
-                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress)
+                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress, besidePill = skinNav?.mergeMini != true)
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
@@ -650,15 +734,16 @@ fun PlayerHost(
             }
 
             // Sleep Timer Overlay Button (shown whenever timer is active, regardless of mini-player or button mode)
-            if (!expanded && playbackState.sleepTimerRemainingMs != null) {
+            if (!expanded && playbackState.hasActiveSleepTimer) {
                 DraggableSleepTimerOverlay(
                     sleepTimerRemainingMs = playbackState.sleepTimerRemainingMs,
+                    sleepTimerMode = playbackState.sleepTimerMode,
                     onCycleTimer = { viewModel.player.cycleSleepTimer() },
                     onCloseTimer = { viewModel.player.setSleepTimerMinutes(0) },
                 )
             }
             val currentTrack = state.current
-            if (currentTrack != null && !expanded && settings.buttonNowPlayingEnabled) {
+            if (currentTrack != null && !expanded && buttonPlayer) {
                 DraggableNowPlayingButton(
                     track = currentTrack,
                     progressState = viewModel.miniProgressState,
@@ -697,8 +782,13 @@ fun PlayerHost(
                             translationY = top
                             // Pre-mount frames (p == 0): composed and measured, but not drawn over the mini player.
                             alpha = if (p == 0f) 0f else 1f
-                            shape = PlayerMorphShape(left, right, bottom - top, androidx.compose.ui.util.lerp(startRadius, 0f, p))
-                            clip = p < 1f
+                            val morphing = p < 0.998f
+                            shape = if (morphing) {
+                                PlayerMorphShape(left, right, bottom - top, androidx.compose.ui.util.lerp(startRadius, 0f, p))
+                            } else {
+                                RectangleShape
+                            }
+                            clip = morphing
                         }
                         .drawBehind {
                             // Solid card surface visible until the full player fades in.
@@ -718,9 +808,19 @@ fun PlayerHost(
                                 translationY = androidx.compose.ui.util.lerp(settlePx, 0f, contentAlpha)
                             },
                     ) {
+                        // Inline Player Lyrics uses plain BackHandler (no predictive gesture).
+                        BackHandler(enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics) {
+                            playerLyrics = false
+                        }
                         PredictiveBackScreen(
-                            enabled = expanded && state.current != null && currentTab == FullPlayerTab.NOW_PLAYING,
-                            // The player's only back handler: leave Player Lyrics first, then close.
+                            enabled = playerOpen && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics,
+                            backgroundColor = Color.Transparent,
+                            cardBackgroundColor = MaterialTheme.colorScheme.surface,
+                            resetKey = playerOpen to playerLyrics,
+                            animateCommitExit = false,
+                            style = PredictiveBackStyle.VerticalSlide,
+                            onProgress = { playerPredictiveProgress = it },
+                            // The player's only back handler: leave Player Lyrics first, then slide down into miniplayer.
                             onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
                         ) {
                             ExpandedPlayer(
@@ -732,10 +832,15 @@ fun PlayerHost(
                                 onRetryLyrics = viewModel::retryLyrics,
                                 onCollapse = { expanded = false },
                                 onOpenArtist = { artist ->
-                                    expanded = false
-                                    viewModel.openArtist(artist)
+                                    if (!com.lastwave.app.util.ArtistHelper.isUnknownArtist(artist)) {
+                                        expanded = false
+                                        viewModel.openArtist(artist)
+                                    }
                                 },
                                 onDragStatusChange = { isPlayerDragging = it },
+                                onDismissDragStart = onDismissDragStart,
+                                onDismissDragDelta = onDismissDragDelta,
+                                onDismissDragEnd = onDismissDragEnd,
                                 isOpen = expanded,
                             )
                         }
@@ -744,6 +849,11 @@ fun PlayerHost(
             }
 
             com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showBottomNav }) {
+                val bottomNavReveal by androidx.compose.animation.core.animateFloatAsState(
+                    targetValue = if (hasBottomNavigation && showBottomNav) 1f else 0f,
+                    animationSpec = ExpressiveMotion.effectsFast(),
+                    label = "bottomNavReveal",
+                )
                 Box(
                     Modifier
                         .fillMaxSize()
@@ -758,9 +868,9 @@ fun PlayerHost(
                         .graphicsLayer {
                             val p = if (state.current == null) 1f else (1f - playerExpansion.value * 1.6f).coerceIn(0f, 1f)
                             val e = if (state.current == null) 0f else playerExpansion.value.coerceIn(0f, 1f)
-                            alpha = p
-                            // Nav bar sinks off the bottom as the player card grows.
-                            translationY = e * 96.dp.toPx()
+                            alpha = p * bottomNavReveal
+                            // Nav bar sinks off the bottom as the player card grows, and rises gently when returning to Home.
+                            translationY = e * 96.dp.toPx() + (1f - bottomNavReveal) * 12.dp.toPx()
                         },
                 ) {
                     CompositionLocalProvider(LocalMd3NavBar provides material3NavigationEnabled) {
@@ -816,7 +926,37 @@ internal fun ExpandedPlayer(
     onCollapse: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onDragStatusChange: (Boolean) -> Unit = {},
+    onDismissDragStart: (() -> Unit)? = null,
+    onDismissDragDelta: ((Float) -> Float)? = null,
+    onDismissDragEnd: ((Float, Boolean) -> Unit)? = null,
     isOpen: Boolean = true,
+) {
+    // LastWave's own player opens lyrics inside Now Playing, not as the tab.
+    val lyricsOpen = currentTab == FullPlayerTab.LYRICS || (currentTab == FullPlayerTab.NOW_PLAYING && playerLyrics)
+    SkinPartTheme(if (lyricsOpen) SkinPart.LYRICS else SkinPart.PLAYER) {
+        ExpandedPlayerPages(
+            viewModel, currentTab, onTabChange, playerLyrics, onPlayerLyricsChange, lyricsOpen, onRetryLyrics, onCollapse, onOpenArtist,
+            onDragStatusChange, onDismissDragStart, onDismissDragDelta, onDismissDragEnd, isOpen,
+        )
+    }
+}
+
+@Composable
+private fun ExpandedPlayerPages(
+    viewModel: PlayerViewModel,
+    currentTab: FullPlayerTab,
+    onTabChange: (FullPlayerTab) -> Unit,
+    playerLyrics: Boolean,
+    onPlayerLyricsChange: (Boolean) -> Unit,
+    lyricsOpen: Boolean,
+    onRetryLyrics: () -> Unit,
+    onCollapse: () -> Unit,
+    onOpenArtist: (String) -> Unit,
+    onDragStatusChange: (Boolean) -> Unit,
+    onDismissDragStart: (() -> Unit)?,
+    onDismissDragDelta: ((Float) -> Float)?,
+    onDismissDragEnd: ((Float, Boolean) -> Unit)?,
+    isOpen: Boolean,
 ) {
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
@@ -825,11 +965,89 @@ internal fun ExpandedPlayer(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val likedTrackKeys by viewModel.likedTrackKeys.collectAsStateWithLifecycle()
     val currentTrack = state.current
-    // Same test Liked Songs storage uses: normalized title|artist OR YouTube id.
-    val isLiked = currentTrack != null &&
-        currentTrack.toGeneratedTrack().isLikedIn(likedTrackKeys)
+    val isLiked = currentTrack != null && viewModel.isLiked(currentTrack, likedTrackKeys)
     val youTubeLiked by viewModel.youTubeLiked.collectAsStateWithLifecycle()
     val lyricsOffsetMs by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
+    // A skin's own pages; any it leaves out stay LastWave's.
+    val skin = com.lastwave.app.ui.skin.LocalSkin.current
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val skinPlayer = remember(skin, landscape) { skin?.player?.turned(landscape) }
+    // Custom player pages can omit the video surface altogether.
+    if (skin != null && skinPlayer != null && currentTrack?.startInVideoMode != true &&
+        currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics
+    ) {
+        com.lastwave.app.ui.skin.SkinPlayerScreen(
+            skin = skin,
+            spec = skinPlayer,
+            state = state,
+            progressState = viewModel.progressState,
+            player = viewModel.player,
+            isLiked = isLiked,
+            onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },
+            onOpenLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+            onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
+            onCollapse = onCollapse,
+            isOpen = isOpen,
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
+            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
+        )
+        return
+    }
+    val skinLyrics = skin?.theme?.lyrics
+    if (skin != null && skinLyrics != null && lyricsOpen) {
+        com.lastwave.app.ui.skin.SkinTerminalLyrics(
+            skin = skin,
+            spec = skinLyrics,
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
+            progressState = viewModel.progressState,
+            state = state,
+            player = viewModel.player,
+            onClose = {
+                onPlayerLyricsChange(false)
+                onTabChange(FullPlayerTab.NOW_PLAYING)
+            },
+        )
+        return
+    }
+    val lyricsLook = skin?.theme?.lyricsLook
+    if (skin != null && lyricsLook != null && lyricsOpen) {
+        com.lastwave.app.ui.skin.SkinLyricsPage(
+            skin = skin,
+            look = lyricsLook,
+            lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
+            progressState = viewModel.progressState,
+            state = state,
+            player = viewModel.player,
+            isOpen = isOpen,
+            onClose = {
+                onPlayerLyricsChange(false)
+                onTabChange(FullPlayerTab.NOW_PLAYING)
+            },
+        )
+        return
+    }
+    val queueLook = skin?.theme?.queueLook
+    if (skin != null && queueLook != null && currentTab == FullPlayerTab.QUEUE) {
+        com.lastwave.app.ui.skin.SkinQueuePage(
+            skin = skin,
+            look = queueLook,
+            state = state,
+            player = viewModel.player,
+            onClose = { onTabChange(FullPlayerTab.NOW_PLAYING) },
+        )
+        return
+    }
+    val skinQueue = skin?.theme?.queue
+    if (skin != null && skinQueue != null && currentTab == FullPlayerTab.QUEUE) {
+        com.lastwave.app.ui.skin.SkinTreeQueue(
+            skin = skin,
+            spec = skinQueue,
+            state = state,
+            player = viewModel.player,
+            onClose = { onTabChange(FullPlayerTab.NOW_PLAYING) },
+        )
+        return
+    }
     FullPlayer(
         state = state,
         progressState = viewModel.progressState,
@@ -845,6 +1063,7 @@ internal fun ExpandedPlayer(
         nowPlayingMediaGlassEnabled = settings.nowPlayingMediaGlassEnabled,
         nowPlayingDesign = settings.nowPlayingDesign,
         musicVideoFullBleed = settings.musicVideoFullBleed,
+        showSongVideoSwitch = settings.showSongVideoSwitch,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,
         nowPlayingMonetColorHex = settings.nowPlayingMonetColorHex,
         rotatingBackgroundEnabled = settings.rotatingBackgroundEnabled,
@@ -857,6 +1076,7 @@ internal fun ExpandedPlayer(
         onSetLyricsCentered = viewModel::setLyricsCentered,
         lyricsButtonsAutoHideSeconds = settings.lyricsButtonsAutoHideSeconds,
         translationLanguage = settings.translationLanguage,
+        alwaysRomanizeLyrics = settings.alwaysRomanizeLyrics,
         nowPlayingMiniLyricsEnabled = settings.nowPlayingMiniLyricsEnabled,
         canvas = canvas,
         canvasEnabled = settings.canvasEnabled,
@@ -871,11 +1091,14 @@ internal fun ExpandedPlayer(
         onOpenArtist = onOpenArtist,
         isLiked = isLiked,
         // One saved state drives the heart and YouTube sync.
-        onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },
+        onToggleLiked = { onResult -> currentTrack?.let { viewModel.toggleLiked(it, onResult) } },
         onDoubleTapLike = { currentTrack?.let(viewModel::like) },
         youTubeLiked = youTubeLiked,
         onToggleYouTubeLike = { currentTrack?.let(viewModel::toggleYouTubeLike) },
         onDragStatusChange = onDragStatusChange,
+        onDismissDragStart = onDismissDragStart,
+        onDismissDragDelta = onDismissDragDelta,
+        onDismissDragEnd = onDismissDragEnd,
         isOpen = isOpen,
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,

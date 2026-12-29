@@ -473,8 +473,12 @@ object BotGuardTokenGenerator {
                 // natively inside libwebviewchromium a few seconds into a song.
                 mainHandler.post {
                     runCatching { webView.stopLoading() }
+                    runCatching { webView.onPause() }
                     runCatching { webView.removeJavascriptInterface(JS_BRIDGE) }
-                    runCatching { webView.loadUrl("about:blank") }
+                    // Android 7.x Chromium can ANR (>5s) in AwContents.loadUrl during teardown.
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        runCatching { webView.loadUrl("about:blank") }
+                    }
                     mainHandler.postDelayed({ runCatching { webView.destroy() } }, WEBVIEW_DESTROY_DELAY_MS)
                 }
             }

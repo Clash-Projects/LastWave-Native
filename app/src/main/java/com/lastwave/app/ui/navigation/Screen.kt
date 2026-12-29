@@ -13,7 +13,6 @@ sealed class Screen(val route: String) {
 
     // Bottom-nav swipeable tabs (Home module wires these + the pager together)
     data object Home : Screen("home")
-    data object Create : Screen("create")
     data object Playlist : Screen("playlist")
 
     // Pushed screens, slide-in from the right (matches PAGE_TRANSITIONS in nav.js)
@@ -29,6 +28,10 @@ sealed class Screen(val route: String) {
     data object Storage : Screen("storage")
     data object Downloads : Screen("downloads")
     data object ProviderModules : Screen("provider_modules")
+    data object Marketplace : Screen("marketplace")
+    data object SkinPage : Screen("skin_page/{id}") {
+        fun createRoute(id: String) = "skin_page/${encodeArg(id)}"
+    }
     data object HomeSections : Screen("home_sections")
     data object ExcludedSongs : Screen("excluded_songs")
     data object YouTubeImport : Screen("youtube_import")
@@ -49,8 +52,10 @@ sealed class Screen(val route: String) {
     data object FeedPlaylistDetail : Screen("feed_playlist/{playlistId}") {
         fun createRoute(playlistId: String) = "feed_playlist/${encodeArg(playlistId)}"
     }
-    data object PlaylistDetail : Screen("playlist_detail/{playlistId}") {
-        fun createRoute(playlistId: Long) = "playlist_detail/$playlistId"
+    data object PlaylistDetail : Screen("playlist_detail/{playlistId}?offlineId={offlineId}") {
+        fun createRoute(playlistId: Long, offlinePlaylistId: String? = null) =
+            if (offlinePlaylistId.isNullOrBlank()) "playlist_detail/$playlistId"
+            else "playlist_detail/$playlistId?offlineId=${encodeArg(offlinePlaylistId)}"
     }
     data object ArtistDetail : Screen("artist_detail/{artistName}?browseId={browseId}") {
         fun createRoute(artistName: String, browseId: String? = null): String {

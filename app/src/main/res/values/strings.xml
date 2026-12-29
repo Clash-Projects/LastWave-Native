@@ -3,18 +3,20 @@
     <string name="app_name" translatable="false">LastWave</string>
     <string name="widget_name">LastWave Player</string>
     <string name="widget_description">Artwork, track details and playback controls for every media app</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
-    <string name="widget_obsidian_description">Frosted obsidian glass player with translucent depth and crystal rim</string>
 
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Full-cover player with like, previous, play, next and shuffle; resize between 3×1 and 4×1</string>
     <string name="wave_widget_glass_name">LastWave Glass · 2×2</string>
-    <string name="wave_widget_glass_description">A fixed square glass player with cover colors, progress and playback controls</string>
+    <string name="wave_widget_glass_description">A glass player with cover colors, progress and playback controls</string>
     <string name="wave_widget_circular_name">LastWave Wave Circular · 2×2</string>
-    <string name="wave_widget_circular_description">A fixed circular cover with a wave ring and previous, play and next controls</string>
+    <string name="wave_widget_circular_description">A circular cover with a wave ring and previous, play and next controls</string>
     <string name="wave_widget_library_name">LastWave Library Grid</string>
     <string name="wave_widget_library_description">Now playing, four recent tracks and quick access; resize between 3×2 and 4×2</string>
+    <string name="wave_widget_lyrics_name">LastWave Karaoke</string>
+    <string name="wave_widget_lyrics_description">Lyrics that light up word by word beside the cover; tap them for the playback controls</string>
+    <string name="wave_widget_lyrics_preview_now">Every light is <font color="#80FFFFFF">singing now</font></string>
+    <string name="wave_widget_lyrics_preview_next">And the city hums along</string>
     <string name="wave_widget_recently_played">Recently played</string>
     <string name="wave_widget_coming_next">Coming next</string>
     <string name="wave_widget_no_up_next">Queue is empty</string>
@@ -49,8 +51,6 @@
     <string name="nav_feed">Feed</string>
     <string name="nav_stats">Stats</string>
     <string name="nav_playlists">Library</string>
-    <string name="nav_create_playlist">Create / Generate Playlist</string>
-    <string name="nav_generator">Generator</string>
     <string name="update_available">Update Available</string>
     <string name="update">Update</string>
     <string name="dismiss_update">Dismiss update</string>
@@ -117,6 +117,8 @@
     <string name="app_icon_white_sub">White logo with black strip lines</string>
     <string name="app_icon_black">Obsidian Black</string>
     <string name="app_icon_black_sub">Black logo with white strip lines</string>
+    <string name="settings_ios_theme">iOS theme</string>
+    <string name="settings_ios_theme_sub">Cupertino icons, glass switches and grouped controls</string>
     <string name="settings_lastwave_theme">LastWave Signature Theme</string>
     <string name="settings_lastwave_theme_sub">Bespoke logo palette • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED Mode</string>
@@ -131,12 +133,14 @@
     <string name="settings_dynamic_color_sub">Use your wallpaper\'s colors</string>
     <string name="settings_dynamic_now_playing">Dynamic Now Playing</string>
     <string name="settings_dynamic_now_playing_sub">Match player artwork</string>
-    <string name="settings_app_font">Use Application Font</string>
+    <string name="settings_app_font">App Font</string>
     <string name="settings_app_font_sub">A custom look across the whole app</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Makes all text thicker, lyrics included</string>
     <string name="settings_collapsing_nav_bar">Collapsing Navigation Bar</string>
     <string name="settings_collapsing_nav_bar_sub">Shrink the bar to a tab icon and dock the mini player beside it while scrolling</string>
+    <string name="settings_predictive_back">Predictive Back Gestures</string>
+    <string name="settings_predictive_back_sub">Slide screens interactively while swiping back; turn off for classic slide transitions</string>
     <string name="settings_section_accent">Accent</string>
     <string name="settings_section_customization">Customization</string>
 
@@ -165,6 +169,8 @@
     <string name="settings_liquid_glass_sub">iOS-style translucent materials across the app</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
     <string name="settings_md3_nav_bar_sub">Enable modern floating dock navigation instead of classic bottom tabs</string>
+    <string name="settings_liquid_tabs_nav_bar">Liquid Tabs Navigation Bar</string>
+    <string name="settings_liquid_tabs_nav_bar_sub">Floating refractive liquid glass tab bar with a draggable lens</string>
     <string name="settings_hide_nav_tabs">Hide Navigation Tabs</string>
     <string name="settings_hide_nav_tabs_sub">Completely hide navigation tabs and switch between screens using swipe gestures only</string>
     <string name="settings_ui_haptics">Haptic Feedback</string>
@@ -175,6 +181,8 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_song_video_switch">Song / Video switch</string>
+    <string name="settings_song_video_switch_sub">Show the switch at the top of Now Playing</string>
     <string name="settings_mini_player_timeline">Mini player timeline</string>
     <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
     <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
@@ -202,8 +210,11 @@
     <string name="settings_studio_clarity">Studio Master Clarity</string>
     <string name="settings_studio_clarity_on">Crystal-clear open sound • airy detail • deep clean separation</string>
     <string name="settings_studio_clarity_off">Original unshaped output</string>
+    <string name="settings_spatialisation">Spatialisation</string>
+    <string name="settings_spatialisation_on">Music opens up around you • voices stay in front</string>
+    <string name="settings_spatialisation_off">Plain stereo • turning this on turns Bit-Perfect off</string>
     <string name="settings_canvas_enabled">Animated Album Canvas</string>
-    <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music, Tidal and community</string>
+    <string name="settings_canvas_enabled_sub">Stream motion artwork loops from Apple Music and community</string>
     <string name="settings_canvas_full_bleed">Full Screen Artwork</string>
     <string name="settings_canvas_full_bleed_sub">Full screen edge-to-edge artwork for static and animated tracks</string>
     <string name="settings_canvas_gradient_blur">Gradient blur on canvas</string>
@@ -334,6 +345,10 @@
     <string name="home_section_greeting_sub">Daily greeting and current date</string>
     <string name="home_section_infinite_radio_title">Infinite radio</string>
     <string name="home_section_infinite_radio_sub">Instant radio based on your taste</string>
+    <string name="home_section_chips_title">Genre and mood chips</string>
+    <string name="home_section_chips_sub">The row above the greeting</string>
+    <string name="feed_quick_dial">Quick Dial</string>
+    <string name="home_section_quick_dial_sub">Songs you replay and like</string>
     <string name="home_section_quick_tiles_title">Quick access</string>
     <string name="home_section_quick_tiles_sub">Shortcut tiles</string>
     <string name="home_section_taste_strip_title">My genres</string>
@@ -497,6 +512,7 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Long-press ⋮⋮ to rearrange</string>
     <string name="queue_drag_hint">Drag to reorder</string>
+    <string name="queue_save_title">Save queue as playlist</string>
     <string name="queue_clear_title">Clear queue?</string>
     <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
     <string name="desc_shuffle">Shuffle</string>
@@ -527,6 +543,7 @@
     <string name="local_forget_folder">Forget this folder</string>
     <string name="local_choose_folder">Choose a folder</string>
     <string name="local_rescan">Rescan</string>
+    <string name="local_fast_scroll_cd">Fast scroll through local songs</string>
     <string name="local_scanning">Searching… %1$d files found</string>
     <string name="local_copying">Indexing %1$d/%2$d — %3$s</string>
     <string name="local_report_space">Not enough free space.</string>
@@ -550,6 +567,7 @@
     <string name="local_sort_added">Added order</string>
     <string name="local_sort_format">Format</string>
     <string name="local_search_hint">Search songs, albums, artists, folders…</string>
+    <string name="local_search_close_cd">Close search</string>
     <string name="local_view_grid_cd">Grid view</string>
     <string name="local_view_list_cd">List view</string>
     <string name="local_autoscan_title">Scan device audio automatically</string>
@@ -698,6 +716,8 @@
     <string name="menu_custom_timer">Custom Timer</string>
     <string name="menu_timer_off">Off</string>
     <string name="menu_timer_minutes">%1$d minutes</string>
+    <string name="menu_timer_end_of_track">End of track</string>
+    <string name="menu_timer_end_of_track_short">End</string>
     <string name="menu_add_queue">Add to queue</string>
     <string name="menu_open_lastfm">Open in Last.fm</string>
     <string name="menu_copy_link">Copy link</string>
@@ -786,7 +806,6 @@
     <string name="pl_create_cd">Create custom playlist</string>
     <string name="pl_sort_cd">Sort playlists</string>
     <string name="pl_sort_label">Sort</string>
-    <string name="pl_empty_hint">Head to Generate to create your first mix.</string>
     <string name="pl_pinned_cd">Pinned</string>
     <string name="pl_yt_tracks">%1$d tracks</string>
     <string name="pl_yt_connected">Connected account</string>
@@ -795,10 +814,9 @@
     <string name="pl_options_cd">Playlist options</string>
     <string name="pl_pin">Pin</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Regenerate</string>
-    <string name="pl_regenerating">Regenerating…</string>
     <string name="pl_format_csv_desc">Spreadsheet-compatible</string>
     <string name="pl_format_m3u_desc">Media-player playlist file</string>
+    <string name="pl_format_m3u8_desc">Local files only, saved where you choose</string>
 
     <!-- Playlist detail -->
     <string name="pd_search_hint">Search in playlist</string>
@@ -823,7 +841,6 @@
     <string name="pd_reorder_hint">Switch to Custom order to rearrange</string>
     <string name="playlist_rearrange_songs">Rearrange songs</string>
     <string name="playlist_rearrange_clear_search">Clear search to rearrange songs</string>
-    <string name="pd_building">Building a fresh playlist…</string>
     <string name="pd_sort_custom">Custom order</string>
     <string name="pd_sort_date">Date added</string>
     <string name="pd_sort_name">Name</string>
@@ -839,7 +856,6 @@
     <string name="pd_reorder_unlocked_cd">Reorder unlocked</string>
     <string name="pd_pin_top">Pin to top</string>
     <string name="pd_unpin">Unpin playlist</string>
-    <string name="pd_regenerate_playlist">Regenerate playlist</string>
     <string name="pd_sync_yt">Sync to YouTube Music</string>
     <string name="pd_syncing_yt">Syncing to YouTube Music</string>
     <string name="pd_delete_item">Delete playlist</string>
@@ -899,6 +915,7 @@
     <string name="feed_open_artist_cd">Open %1$s</string>
     <string name="feed_artist_radio">Artist radio</string>
     <string name="feed_shuffle_title_cd">Shuffle %1$s</string>
+    <string name="feed_play_next_title_cd">Play %1$s next</string>
     <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
     <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Search music</string>
@@ -911,52 +928,7 @@
     <string name="home_play">Play</string>
     <string name="home_mix">Mix</string>
 
-    <!-- Generate -->
-    <string name="gen_mode_top">Top Tracks</string>
-    <string name="gen_mode_top_desc">Your most played tracks of all time</string>
-    <string name="gen_mode_recent">Recent Tracks</string>
-    <string name="gen_mode_recent_desc">What you\'ve been listening to lately</string>
-    <string name="gen_mode_song_radio">Song Radio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music radio from any song</string>
-    <string name="gen_mode_sim_artists">Similar Artists</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-first artist discovery</string>
-    <string name="gen_mode_tag">By Tag / Genre</string>
-    <string name="gen_mode_tag_desc">YouTube-first genre picks</string>
-    <string name="gen_mode_mix">My Mix</string>
-    <string name="gen_mode_mix_desc">Your taste, mixes &amp; local favorites</string>
-    <string name="gen_mode_reco">My Recommendation</string>
-    <string name="gen_mode_reco_desc">35 YouTube-first discoveries</string>
-    <string name="gen_mode_never">Never Heard</string>
-    <string name="gen_mode_never_desc">Fresh discoveries you\'ve never listened to before</string>
-    <string name="gen_mode_library">My Library</string>
-    <string name="gen_mode_library_desc">Re-discover the sounds of your past</string>
-    <string name="gen_period_all">All Time</string>
-    <string name="gen_period_12mo">12 Months</string>
-    <string name="gen_period_6mo">6 Months</string>
-    <string name="gen_period_3mo">3 Months</string>
-    <string name="gen_period_1mo">1 Month</string>
-    <string name="gen_period_7d">7 Days</string>
-    <string name="gen_options">Options</string>
-    <string name="gen_hint_recent">Uses your most recent scrobbles</string>
-    <string name="gen_hint_mix">Top tracks, recent plays, deep cuts and accountless YouTube radio.</string>
-    <string name="gen_hint_reco">%1$d dual-engine tracks, respecting your exclusions</string>
-    <string name="gen_hint_never">Fresh discoveries tailored to your taste, strictly excluding songs you\'ve heard before across listening history, library, and likes.</string>
-    <string name="gen_track_count">Track count: %1$d</string>
-    <string name="gen_track_count_fixed">Track count: %1$d (fixed)</string>
-    <string name="gen_build_radio">Build Song Radio</string>
-    <string name="gen_generate">Generate Playlist</string>
-    <string name="gen_dismiss">Dismiss</string>
-    <string name="gen_period_label">Time Period</string>
-    <string name="gen_tag_label">Genre or Tag</string>
-    <string name="gen_tag_hint">e.g. rock, lofi, jazz…</string>
-    <string name="gen_seed_track">Seed Track</string>
-    <string name="gen_seed_track_desc">Pick any song; its accountless YouTube radio is blended with Last.fm similarity.</string>
-    <string name="gen_track_name_hint">Track name…</string>
-    <string name="gen_search">Search</string>
-    <string name="gen_seed_artist">Seed Artist</string>
-    <string name="gen_artist_name_hint">Artist name…</string>
-    <string name="gen_load_top_tracks">Load My Top Tracks</string>
-    <string name="gen_load_top_artists">Load My Top Artists</string>
+    <string name="login_dismiss">Dismiss</string>
 
     <!-- Search -->
     <string name="search_cd">Search</string>
@@ -967,6 +939,9 @@
     <string name="search_hint_yt">Search YouTube Music…</string>
     <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Tracks</string>
+    <string name="search_tab_videos">Videos</string>
+    <string name="search_top_video">TOP VIDEO</string>
+    <string name="search_video_error">Could not load videos</string>
     <string name="search_tab_local">Local</string>
     <string name="search_tab_podcasts">Podcasts</string>
     <string name="search_tab_artists">Artists</string>
@@ -998,6 +973,7 @@
     <string name="add_dup_add_missing">Add missing</string>
     <string name="add_create_title">Create playlist</string>
     <string name="add_create_and_add">Create &amp; Add</string>
+    <string name="player_song">Song</string>
     <string name="player_play_pause_cd">Play or pause</string>
     <string name="player_create_cd">Create Playlist</string>
     <string name="player_lyrics_offset_cd">Lyrics sync offset</string>
@@ -1215,6 +1191,7 @@
     <string name="set_cat_about">About &amp; System</string>
     <string name="set_cat_about_sub">App language, Updates, Community, Diagnostics, Source code</string>
     <string name="set_dlq_suffix">Lossless &amp; YouTube</string>
+    <string name="battery_restricted_warning">Music will stop in the background. Set App info → Battery to Unrestricted.</string>
     <string name="set_battery_restricted">Restricted • Tap to exempt from Samsung Device Care / sleeping apps</string>
     <string name="set_clarity_bypass">Clarity Spatial Bypass</string>
     <string name="set_lyrics_offset_title">Lyrics sync offset</string>
@@ -1228,6 +1205,9 @@
     <string name="set_translation_language_app">App language</string>
     <string name="set_translation_language_follows">Follows the app language</string>
     <string name="set_translation_language_desc">The language the translate button on the Lyrics screen turns songs into.</string>
+    <string name="set_always_romanize_title">Always romanize lyrics</string>
+    <string name="set_always_romanize_on">Automatically show romanized lyrics when available</string>
+    <string name="set_always_romanize_off">Turn on romanization manually for each song</string>
     <string name="ly_translate_cd">Translate lyrics</string>
     <string name="ly_romanize_cd">Romanize lyrics</string>
     <string name="ly_show_original_cd">Show original lyrics</string>
@@ -1243,6 +1223,8 @@
     <string name="set_excl_count">%1$d songs excluded</string>
     <string name="set_lyrics_wbw">Word-by-word lyrics</string>
     <string name="set_lyrics_wbw_sub">Turn off to use LRCLIB line-by-line lyrics</string>
+    <string name="set_lyrics_estimated_wbw">Estimated word-by-word</string>
+    <string name="set_lyrics_estimated_wbw_sub">Estimate word timing for line-synced lyrics</string>
     <string name="set_lyrics_off">Off</string>
     <string name="set_offset_off">Off • highlight follows the audio exactly</string>
     <string name="set_offset_value">%1$s%2$d ms • + shows lyrics early, − delays them</string>
@@ -1354,6 +1336,15 @@
     <string name="alb_empty">No tracks listed for this album right now — try again later.</string>
     <string name="alb_load_fail">Failed to load album details</string>
     <string name="alb_save_fail">Couldn\'t save album. Try again.</string>
+    <string name="alb_download">Download album</string>
+    <string name="alb_downloaded">Album downloaded</string>
+    <string name="alb_downloading_cd">Downloading album</string>
+    <string name="alb_cancel_downloads">Cancel album downloads</string>
+    <string name="alb_downloading_progress">Downloading %1$d of %2$d songs</string>
+    <string name="alb_download_all_saved">All songs already downloaded</string>
+    <string name="alb_download_already_running">Album download is already in progress</string>
+    <string name="alb_download_cancelled">Cancelled %1$d downloads</string>
+    <string name="alb_download_none_active">No active album downloads</string>
 
     <!-- New releases -->
     <string name="nr_title">New releases</string>
@@ -1373,7 +1364,6 @@
     <string name="ge_beyond_top">Beyond your top genre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Updating genres</string>
-    <string name="ge_tracks">Your Tracks</string>
     <string name="ge_discover">Discover More</string>
     <string name="ge_no_tracks">No tracks found</string>
 
@@ -1420,10 +1410,72 @@
     <string name="lyshare_color_black">Black</string>
     <string name="lyshare_color_accent">Accent</string>
     <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_max_clip_reached">A clip can be up to 1 minute long</string>
+    <string name="lyshare_kind_card">Card</string>
+    <string name="lyshare_kind_clip">Karaoke clip</string>
+    <string name="lyshare_clip_title">Karaoke clip</string>
+    <string name="lyshare_clip_sound">%1$s with sound</string>
+    <string name="lyshare_clip_silent">%1$s, GIFs have no sound</string>
+    <string name="lyshare_saved_to_movies">Saved to Movies/LastWave</string>
+    <string name="lyshare_clip_failed">Couldn\'t make the clip. Try again, or pick another background.</string>
+    <string name="lyshare_making">%1$d%% · tap to stop</string>
+    <string name="lyshare_format_video">Video</string>
+    <string name="lyshare_format_gif">GIF</string>
+    <string name="lyshare_tab_style">Style</string>
+    <string name="lyshare_tab_backdrop">Background</string>
+    <string name="lyshare_tab_text">Text</string>
+    <string name="lyshare_tab_karaoke">Karaoke</string>
+    <string name="lyshare_tab_more">Layout</string>
+    <string name="lyshare_style_stage">Stage</string>
+    <string name="lyshare_style_player">Player</string>
+    <string name="lyshare_style_vinyl">Vinyl</string>
+    <string name="lyshare_style_poster">Poster</string>
+    <string name="lyshare_style_polaroid">Instant photo</string>
+    <string name="lyshare_style_chat">Chat</string>
+    <string name="lyshare_style_neon">Neon</string>
+    <string name="lyshare_style_film">Film</string>
+    <string name="lyshare_style_quote">Quote</string>
+    <string name="lyshare_style_front_page">Front page</string>
+    <string name="lyshare_style_ticket">Ticket</string>
+    <string name="lyshare_style_receipt">Receipt</string>
+    <string name="lyshare_style_terminal">Terminal</string>
+    <string name="lyshare_shape_story">Story 9:16</string>
+    <string name="lyshare_shape_portrait">Portrait 4:5</string>
+    <string name="lyshare_shape_square">Square 1:1</string>
+    <string name="lyshare_shape_wide">Wide 16:9</string>
+    <string name="lyshare_backdrop_cover">Cover art</string>
+    <string name="lyshare_backdrop_canvas">Canvas</string>
+    <string name="lyshare_backdrop_color">Colour</string>
+    <string name="lyshare_backdrop_photo">Your photo</string>
+    <string name="lyshare_photo_part">Choose part</string>
+    <string name="lyshare_photo_change">Change photo</string>
+    <string name="lyshare_photo_hint">Drag to move, pinch to zoom. What is in the frame becomes the background.</string>
+    <string name="lyshare_photo_zoom">Zoom</string>
+    <string name="lyshare_photo_left">Move left</string>
+    <string name="lyshare_photo_right">Move right</string>
+    <string name="lyshare_photo_failed">Couldn\'t open that photo</string>
+    <string name="lyshare_canvas_none">No canvas for this song</string>
+    <string name="lyshare_canvas_looking">Looking for a canvas…</string>
+    <string name="lyshare_karaoke_fill">Fill</string>
+    <string name="lyshare_karaoke_pop">Pop</string>
+    <string name="lyshare_karaoke_glow">Glow</string>
+    <string name="lyshare_karaoke_marker">Marker</string>
+    <string name="lyshare_karaoke_type">Appear</string>
+    <string name="lyshare_auto">Auto</string>
+    <string name="lyshare_align_start">Left</string>
+    <string name="lyshare_align_center">Centre</string>
+    <string name="lyshare_align_end">Right</string>
+    <string name="lyshare_blur">Blur</string>
+    <string name="lyshare_dim">Dim</string>
+    <string name="lyshare_size">Size</string>
+    <string name="lyshare_show_cover">Cover</string>
+    <string name="lyshare_show_title">Song and artist</string>
+    <string name="lyshare_show_logo">LastWave logo</string>
+    <string name="lyshare_classic_note">Song and Lyrics cards only change their colour. Pick another style for more options.</string>
+    <string name="lyshare_line_timed_note">These lyrics are timed by line, so each line lights up whole.</string>
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Generating Playlist</string>
     <string name="disc_error_title">Something went wrong</string>
     <string name="disc_empty_title">No recommendations yet</string>
     <string name="disc_empty_hint">Listen to more music on Last.fm, then pull to refresh.</string>
@@ -1565,6 +1617,7 @@
     <string name="spotify_playlists_section_title">Spotify</string>
     <string name="spotify_liked_songs_title">Liked Songs</string>
     <string name="spotify_liked_songs_sub">Your Spotify likes</string>
+    <string name="player_best_part">Best part</string>
     <string name="recognize_music">Identify music</string>
     <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">Hold your phone near the music</string>
@@ -1585,4 +1638,6 @@
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
+    <string name="settings_predictive_back_blur_sub">Soften the outgoing page while swiping back on supported devices</string>
 </resources>

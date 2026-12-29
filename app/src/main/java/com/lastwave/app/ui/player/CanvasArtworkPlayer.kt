@@ -151,7 +151,11 @@ fun CanvasArtworkPlayer(
         activeUrl = canvas.url
     }
 
-    LaunchedEffect(activeUrl) {
+    // Defer ExoPlayer prepare() while the player sheet is still morphing open so hardware
+    // video decoding and TextureView allocation don't compete with the transition frames.
+    var preparedUrl by remember(canvas) { mutableStateOf<String?>(null) }
+    LaunchedEffect(activeUrl, pausedForTransition) {
+        if (preparedUrl == activeUrl || pausedForTransition) return@LaunchedEffect
         frameRendered = false
         videoAspect = 0f
         notifyAspect(0f)
@@ -160,6 +164,7 @@ fun CanvasArtworkPlayer(
         detectMimeType(activeUrl)?.let { mime -> mediaBuilder.setMimeType(mime) }
         exoPlayer.setMediaItem(mediaBuilder.build())
         exoPlayer.prepare()
+        preparedUrl = activeUrl
     }
 
     // Paused music or the shade over the player: stop decoding the Canvas video too.
