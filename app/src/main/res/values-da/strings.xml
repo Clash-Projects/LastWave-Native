@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Flydende Glas</string>
     <string name="settings_liquid_glass_sub">iOS-stil gennemsigtige materialer på tværs af appen</string>
     <string name="settings_md3_nav_bar">Materiale 3 Navigationsbjælke</string>
-    <string name="settings_md3_nav_bar_sub">Aktiver moderne flydende dock navigation i stedet for klassiske bund faner</string>
     <string name="settings_hide_nav_tabs">Skjul Navigationsfaneblade</string>
     <string name="settings_hide_nav_tabs_sub">Helt skjule navigationsfaner og skifte mellem skærme kun ved hjælp af strygebevægelser</string>
     <string name="settings_ui_haptics">Haptisk Feedback</string>
