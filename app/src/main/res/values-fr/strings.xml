@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Verre liquide</string>
     <string name="settings_liquid_glass_sub">Matériaux translucides style iOS dans l\'app</string>
     <string name="settings_md3_nav_bar">Material 3 Barre de navigation</string>
-    <string name="settings_md3_nav_bar_sub">Utilisez la navigation inférieure classique sur toute la largeur au lieu du quai flottant</string>
     <string name="settings_hide_nav_tabs">Masquer les onglets de navigation</string>
     <string name="settings_hide_nav_tabs_sub">Masquer complètement les onglets de navigation et basculer entre les écrans en utilisant uniquement les gestes de balayage</string>
     <string name="settings_ui_haptics">Retour haptique</string>
