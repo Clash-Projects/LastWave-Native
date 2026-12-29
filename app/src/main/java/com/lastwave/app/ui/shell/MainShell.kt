@@ -460,6 +460,7 @@ fun MainShell(
                         com.lastwave.app.ui.skin.SkinScreen(MainTab.FEED.name.lowercase()) { home() }
                     }),
                     backgroundColor = Color.Transparent,
+                    cardBackgroundColor = backgroundColor.copy(alpha = 1f),
                     resetKey = pagerState.currentPage,
                     onBack = {
                         if (previewingHome) {
@@ -653,6 +654,7 @@ fun MainShell(
     if (showAccountMenu) {
         ModalBottomSheet(
             onDismissRequest = { showAccountMenu = false },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -820,7 +822,7 @@ fun MainShell(
                     modifier = Modifier.fillMaxWidth().pressScale(settingsPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -857,7 +859,7 @@ fun MainShell(
                     modifier = Modifier.fillMaxWidth().pressScale(jamPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -894,7 +896,7 @@ fun MainShell(
                     modifier = Modifier.fillMaxWidth().pressScale(statsPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(
@@ -938,7 +940,7 @@ fun MainShell(
                     modifier = Modifier.fillMaxWidth().semantics { selected = casting }.pressScale(castPress, 0.985f),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = if (ios) 12.dp else 14.dp),
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(

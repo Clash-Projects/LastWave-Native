@@ -196,6 +196,8 @@ class FeedRepository @Inject constructor(
     fun getCachedFeed(): FeedData? =
         cached?.takeIf { it.second.ytAccountScopeKey == ytAuth.connection.value.accountScopeKey() }?.second
 
+    fun cachedFeedTimestamp(): Long = diskFile.lastModified()
+
     fun clearAccountCache() {
         cached = null
         runCatching { diskFile.delete() }

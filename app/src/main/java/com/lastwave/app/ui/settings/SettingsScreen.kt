@@ -2821,6 +2821,18 @@ fun SettingsScreen(
 
                     SettingsTab.DATA_BACKUP -> {
                         item {
+                            Row {
+                                TextButton(onClick = {
+                                    context.startActivity(android.content.Intent(context, com.lastwave.app.SettingsFileActivity::class.java)
+                                        .setAction(com.lastwave.app.SettingsFileActivity.EXPORT))
+                                }) { Text("Export / Share Settings") }
+                                TextButton(onClick = {
+                                    context.startActivity(android.content.Intent(context, com.lastwave.app.SettingsFileActivity::class.java)
+                                        .setAction(com.lastwave.app.SettingsFileActivity.IMPORT))
+                                }) { Text("Import Settings") }
+                            }
+                        }
+                        item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_storage))
                                 SettingsGroup(rowCount = 1) { _, position ->

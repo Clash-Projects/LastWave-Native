@@ -41,6 +41,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -228,6 +229,10 @@ class FeedViewModel @Inject constructor(
     private var previousYtScopeKey: String? = null
 
     init {
+        viewModelScope.launch {
+            ytAuth.connection.map { it.photoUrl?.takeIf { _ -> it.isConnected } }
+                .distinctUntilChanged().collect { photo -> _uiState.update { it.copy(avatarUrl = photo) } }
+        }
         loadDiscovery()
         loadTopGenres()
         viewModelScope.launch {
@@ -241,9 +246,11 @@ class FeedViewModel @Inject constructor(
         }
         viewModelScope.launch {
             ytAuth.awaitLoadedConnection()
-            combine(ytAuth.connection, sessionPreferences.session) { connection, session ->
+            combine(ytAuth.connection, sessionPreferences.session.filter { it.isLoaded }) { connection, session ->
                 connection to session.username
-            }.distinctUntilChanged().collect { (connection, username) ->
+            }.distinctUntilChanged { old, new ->
+                old.first.channelScopeKey() == new.first.channelScopeKey() && old.second == new.second
+            }.collect { (connection, username) ->
                 feedJob?.cancel()
                 chipJob?.cancel()
                 loadMoreJob?.cancel()
@@ -292,7 +299,8 @@ class FeedViewModel @Inject constructor(
                         }
                     }
                 }
-                loadFeed()
+                lastLoadedMillis = repository.cachedFeedTimestamp()
+                if (cached == null || System.currentTimeMillis() - lastLoadedMillis > STALE_AFTER_MILLIS) loadFeed()
             }
         }
     }
@@ -1032,7 +1040,7 @@ class FeedViewModel @Inject constructor(
     )
 
     private companion object {
-        const val STALE_AFTER_MILLIS = 90_000L
+        const val STALE_AFTER_MILLIS = 6 * 60 * 60 * 1_000L
     }
 }
 
