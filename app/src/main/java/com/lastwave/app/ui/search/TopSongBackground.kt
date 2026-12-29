@@ -60,10 +60,15 @@ internal fun Modifier.topSongBackground(
     val resolved by remember(key, artworkViewModel) {
         artworkViewModel.resolved.map { it[key] }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[key])
-    val coverUrl = item.artworkUrl?.takeIf { it.startsWith("file://") }
-        ?: resolved?.takeIf(ArtworkNormalizer::isRealImage)
-        ?: item.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
-    var tint by remember(key) { mutableStateOf<Color?>(coverUrl?.let(topSongTints::get)) }
+    val coverUrl = if (item.isVideo) {
+        item.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
+            ?: item.videoId?.let { "https://i.ytimg.com/vi/$it/mqdefault.jpg" }
+    } else {
+        item.artworkUrl?.takeIf { it.startsWith("file://") }
+            ?: resolved?.takeIf(ArtworkNormalizer::isRealImage)
+            ?: item.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
+    }
+    var tint by remember(coverUrl) { mutableStateOf<Color?>(coverUrl?.let(topSongTints::get)) }
     LaunchedEffect(coverUrl) {
         if (coverUrl == null) return@LaunchedEffect
         topSongTints.get(coverUrl)?.let { tint = it; return@LaunchedEffect }

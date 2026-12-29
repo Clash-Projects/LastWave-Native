@@ -508,19 +508,15 @@ internal fun MiniPlayer(
     val density = LocalDensity.current
     val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
-    val shape = if ((!ios || isGlass) && edgeToEdge && !isTablet) SkinCornerShape(topStart = 32.dp, topEnd = 32.dp) else SkinCornerShape(100)
-    val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
-        modifier.fillMaxWidth()
-    } else {
-        modifier
-            .windowInsetsPadding(
-                WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-            )
-            .padding(horizontal = (skinMini?.margin ?: 14f).dp)
-            .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
-            .widthIn(max = 680.dp)
-            .fillMaxWidth()
-    }
+    val shape = SkinCornerShape(100)
+    val positionedModifier = modifier
+        .windowInsetsPadding(
+            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
+        )
+        .padding(horizontal = (skinMini?.margin ?: 14f).dp)
+        .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
+        .widthIn(max = 680.dp)
+        .fillMaxWidth()
     Box(
         modifier = positionedModifier
             .then(
@@ -650,15 +646,7 @@ internal fun MiniPlayer(
                 )
                 .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
-                Column(
-                    modifier = if (edgeToEdge && isGlass) {
-                        Modifier.windowInsetsPadding(
-                            WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                        )
-                    } else {
-                        Modifier
-                    },
-                ) {
+                Column {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
                             .collapseVerticalPadding(if (ios) 4.dp else 6.dp, 2.5.dp, compactProgress),
