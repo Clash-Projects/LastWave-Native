@@ -72,6 +72,7 @@ fun SkinModalBottomSheet(
             shape = sheetShape,
             containerColor = when {
                 source != null -> Color.Transparent
+                containerColor == Color.Transparent -> Color.Transparent
                 panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.oledPanel
                 else -> panel?.surface?.toColor() ?: containerColor
             },
@@ -80,7 +81,13 @@ fun SkinModalBottomSheet(
             dragHandle = when {
                 panel != null -> sheetTop(panel, sheetShape, dragHandle)
                 source == null || dragHandle == null -> dragHandle
-                else -> { { Box(Modifier.fillMaxWidth().floatingGlass(sheetShape, source), contentAlignment = Alignment.Center) { dragHandle() } } }
+                else -> {
+                    {
+                        Box(Modifier.fillMaxWidth().floatingGlass(sheetShape, source), contentAlignment = Alignment.Center) {
+                            dragHandle()
+                        }
+                    }
+                }
             },
             contentWindowInsets = contentWindowInsets,
         ) {

@@ -440,7 +440,7 @@ fun MainShell(
             modifier = Modifier.fillMaxSize()
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(
-                if (useKyantLiquidTabs && glassCapable) {
+                if (useKyantLiquidTabs && navigationBackdrop != null && glassCapable) {
                     Modifier.layerBackdropCompat(navigationBackdrop)
                 } else {
                     Modifier.liquidGlassSource(if (navGlass) navigationBackdrop else null)
@@ -613,7 +613,7 @@ fun MainShell(
                             if (!skinNav.mergeMini || com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance.current == 0.dp) {
                                 SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress))
                             }
-                        } else if (useKyantLiquidTabs) {
+                        } else if (useKyantLiquidTabs && navigationBackdrop != null) {
                             LiquidBottomTabsBar(
                                 compact = navigationStyle == NavigationStyle.COMPACT_LIQUID,
                                 backdrop = navigationBackdrop,

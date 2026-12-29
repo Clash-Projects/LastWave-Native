@@ -1104,7 +1104,7 @@ internal fun Modifier.floatingGlass(
             colorControls(brightness = 0f, contrast = 1f, saturation = 1.12f)
             blur(18.dp.toPx())
             val edge = 5.dp.toPx().coerceAtMost(size.minDimension / 4f)
-            if (edge > 0f) lens(edge, edge * 0.6f, depthEffect = false, chromaticAberration = false)
+            if (shape != androidx.compose.ui.graphics.RectangleShape && edge > 0f) lens(edge, edge * 0.6f, depthEffect = false, chromaticAberration = false)
         },
         onDrawSurface = { drawRect(tint) },
     )

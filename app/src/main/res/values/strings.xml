@@ -168,7 +168,7 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">iOS-style translucent materials across the app</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
-    <string name="settings_md3_nav_bar_sub">Enable modern floating dock navigation instead of classic bottom tabs</string>
+    <string name="settings_md3_nav_bar_sub">Use a compact dock, including when Liquid Tabs is active</string>
     <string name="settings_liquid_tabs_nav_bar">Liquid Tabs Navigation Bar</string>
     <string name="settings_liquid_tabs_nav_bar_sub">Floating refractive liquid glass tab bar with a draggable lens</string>
     <string name="settings_hide_nav_tabs">Hide Navigation Tabs</string>
@@ -1639,7 +1639,7 @@
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
     <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
-    <string name="settings_predictive_back_blur_sub">Soften the outgoing page while swiping back on supported devices</string>
+    <string name="settings_predictive_back_blur_sub">Soften the previous screen as you swipe back on supported devices</string>
     <string name="font_import">Import local font…</string>
     <string name="font_import_hint">Choose a TTF or OTF you have permission to use. Stored only on this device.</string>
     <string name="font_import_error">Could not load this font. Choose a valid TTF or OTF up to 16 MB.</string>

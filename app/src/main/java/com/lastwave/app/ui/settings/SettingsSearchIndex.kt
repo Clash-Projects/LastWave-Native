@@ -752,7 +752,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.predictive_back_blur",
                     title = "Predictive back gesture blur",
-                    subtitle = "Soften the outgoing page while swiping back on supported devices",
+                    subtitle = "Soften the previous screen as you swipe back on supported devices",
                     keywords = listOf("blur", "gesture", "back animation", "swipe", "predictive back"),
                     icon = Icons.Rounded.BlurOn,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
@@ -814,7 +814,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.md3_nav_bar",
                     title = "Material 3 Navigation Bar",
-                    subtitle = "Compact floating dock with a label beside the selected icon",
+                    subtitle = "Use a compact dock, including when Liquid Tabs is active",
                     keywords = listOf(
                         "md3", "material 3", "navigation bar", "bottom bar", "nav bar",
                         "dock", "floating dock", "full width nav"
