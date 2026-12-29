@@ -69,6 +69,15 @@ class PlaylistReorderRequestsTest {
             mockk(relaxed = true), exportEvents, ytPreferences,
             mockk(relaxed = true), library, mockk(relaxed = true), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), spotify, settings, mockk(relaxed = true),
+            mockk(relaxed = true) {
+                every { albums } returns MutableStateFlow(emptyList())
+                every { artists } returns MutableStateFlow(emptyList())
+            },
+            mockk(relaxed = true),
+            mockk(relaxed = true) {
+                every { connection } returns MutableStateFlow(com.lastwave.app.data.ytmusic.YtConnection.DISCONNECTED)
+            },
+            mockk(relaxed = true),
             SavedStateHandle(),
         )
     }

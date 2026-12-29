@@ -83,6 +83,15 @@ class PlaylistMoveTracksTest {
         spotifyPreferences = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),
         likedSongsManager = likedSongsManager,
+        savedLibraryCollections = mockk(relaxed = true) {
+            every { albums } returns MutableStateFlow(emptyList())
+            every { artists } returns MutableStateFlow(emptyList())
+        },
+        innerTubeMusicApi = mockk(relaxed = true),
+        ytMusicAuthManager = mockk(relaxed = true) {
+            every { connection } returns MutableStateFlow(com.lastwave.app.data.ytmusic.YtConnection.DISCONNECTED)
+        },
+        artistAlbumNavigator = mockk(relaxed = true),
         savedStateHandle = SavedStateHandle(),
     ).also { created += it }
 
