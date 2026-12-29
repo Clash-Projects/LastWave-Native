@@ -91,8 +91,8 @@ class IosThemeTest {
             .isEqualTo(R.drawable.ic_cupertino_collection)
         assertThat(cupertinoSymbol(Icons.Rounded.Leaderboard.name.substringAfterLast('.'), navigationTab = true))
             .isEqualTo(R.drawable.ic_cupertino_statistics)
-        assertThat(cupertinoSymbol("SkipNext")).isEqualTo(R.drawable.ic_cupertino_play_skip_forward)
-        assertThat(cupertinoSymbol("SkipPrevious")).isEqualTo(R.drawable.ic_cupertino_play_skip_back)
+        assertThat(cupertinoSymbol("SkipNext")).isEqualTo(R.drawable.ic_cupertino_play_forward)
+        assertThat(cupertinoSymbol("SkipPrevious")).isEqualTo(R.drawable.ic_cupertino_play_back)
         assertThat(cupertinoSymbol("HiResLossless")).isNull()
     }
 

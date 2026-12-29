@@ -43,6 +43,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "BubbleChart" -> R.drawable.ic_cupertino_ellipse_outline
     "BugReport" -> R.drawable.ic_cupertino_bug
     "CalendarMonth", "DateRange" -> R.drawable.ic_cupertino_calendar_outline
+    "Campaign" -> R.drawable.ic_cupertino_notifications
     "Casino" -> R.drawable.ic_cupertino_dice_outline
     "Cast", "CastConnected" -> R.drawable.ic_cupertino_cast
     "Category" -> R.drawable.ic_cupertino_shapes_outline
@@ -123,6 +124,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "MyLocation" -> R.drawable.ic_cupertino_locate_outline
     "NewReleases" -> R.drawable.ic_cupertino_ribbon_outline
     "NotificationsActive" -> R.drawable.ic_cupertino_notifications
+    "Notifications" -> R.drawable.ic_cupertino_notifications_outline
     "OpenInNew" -> R.drawable.ic_cupertino_open
     "Pause" -> R.drawable.ic_cupertino_pause_bars
     "Payments" -> R.drawable.ic_cupertino_card_outline
@@ -134,7 +136,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Podcasts" -> R.drawable.ic_cupertino_mic_circle_outline
     "PushPin" -> R.drawable.ic_cupertino_pin_outline
     "QueueMusic" -> if (navigationTab) R.drawable.ic_cupertino_collection else R.drawable.ic_cupertino_musical_notes
-    "QueuePlayNext" -> R.drawable.ic_cupertino_play_skip_forward_outline
+    "QueuePlayNext" -> R.drawable.ic_cupertino_queue_plus
     "Radio", "SurroundSound" -> R.drawable.ic_cupertino_radio_outline
     "Refresh" -> R.drawable.ic_cupertino_refresh
     "Repeat" -> R.drawable.ic_cupertino_repeat_outline
@@ -154,8 +156,8 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Settings" -> R.drawable.ic_cupertino_settings
     "Shuffle" -> R.drawable.ic_cupertino_shuffle_outline
     "SignalCellularAlt" -> R.drawable.ic_cupertino_signal
-    "SkipNext" -> R.drawable.ic_cupertino_play_skip_forward
-    "SkipPrevious" -> R.drawable.ic_cupertino_play_skip_back
+    "SkipNext" -> R.drawable.ic_cupertino_play_forward
+    "SkipPrevious" -> R.drawable.ic_cupertino_play_back
     "SmartDisplay" -> R.drawable.ic_cupertino_videocam_outline
     "Sort" -> R.drawable.ic_cupertino_filter_outline
     "SpeakerPhone", "StayCurrentPortrait" -> R.drawable.ic_cupertino_phone_portrait_outline
@@ -219,6 +221,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "ViewCarousel" -> R.drawable.ic_cupertino_layers_outline
     "ViewQuilt" -> R.drawable.ic_cupertino_grid_outline
     "Wallpaper" -> R.drawable.ic_cupertino_image_outline
+    "Warning" -> R.drawable.ic_cupertino_error
     "Waves" -> R.drawable.ic_cupertino_waveform
     "Widgets" -> R.drawable.ic_cupertino_apps_outline
     else -> null // Custom quality, service and skin artwork.
