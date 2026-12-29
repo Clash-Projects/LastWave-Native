@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.data.download.DownloadProgress
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
@@ -26,12 +27,13 @@ import org.robolectric.annotation.Config
 class DownloadsEntryTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test fun libraryTapShowsActualDownloadTabsEvenWhenLibraryIsEmpty() {
+    @Test fun libraryTapShowsEmptyStateThenTabsWhenDownloadStarts() {
         val downloads = mockk<DownloadsViewModel>()
         every { downloads.downloadedTracks } returns MutableStateFlow(emptyList())
         every { downloads.downloadedAlbums } returns MutableStateFlow(emptyList())
         every { downloads.downloadedArtists } returns MutableStateFlow(emptyList())
-        every { downloads.activeDownloads } returns MutableStateFlow(emptyMap())
+        val active = MutableStateFlow(emptyMap<String, DownloadProgress>())
+        every { downloads.activeDownloads } returns active
         every { downloads.downloadLyrics } returns MutableStateFlow(false)
         every { downloads.totalBytes } returns MutableStateFlow(0L)
         every { downloads.songSort } returns MutableStateFlow(SongSortOption.RECENT)
@@ -54,6 +56,10 @@ class DownloadsEntryTest {
             }
         }
         compose.onNodeWithText("Downloads").performClick()
+        compose.onNodeWithText("No Downloaded Songs", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnIdle {
+            active.value = mapOf("key" to DownloadProgress("key", "Example", "Test", progressPercent = 45))
+        }
         compose.onNodeWithText("Songs (0)", useUnmergedTree = true).assertIsDisplayed()
     }
 }
