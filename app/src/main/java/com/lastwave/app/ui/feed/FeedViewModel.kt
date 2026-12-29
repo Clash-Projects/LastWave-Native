@@ -654,7 +654,10 @@ class FeedViewModel @Inject constructor(
                         val native = updateStale(current.feedData.nativeShelves)
                         val pages = updateStale(current.pagedShelves)
                         val existingKeys = (native + pages).map(::shelfFingerprint).toSet()
+                        // The feed load may have fetched this page, and more, while it was on its way.
+                        val superseded = current.defaultContinuationToken != token
                         val newShelves = returned.filter { shelfFingerprint(it) !in existingKeys }
+                            .let { if (superseded) it.missingFrom(native) else it }
                         current.copy(
                             isLoadingMore = false,
                             feedData = current.feedData.copy(nativeShelves = native),
@@ -663,7 +666,7 @@ class FeedViewModel @Inject constructor(
                                 it.copy(nativeShelves = mergeFeedShelves(it.nativeShelves, returned))
                             },
                             freshPagedShelfTitles = current.freshPagedShelfTitles + byTitle.keys,
-                            defaultContinuationToken = nextPage.continuationToken,
+                            defaultContinuationToken = if (superseded) current.defaultContinuationToken else nextPage.continuationToken,
                         )
                     }
                 }

@@ -44,6 +44,11 @@ internal fun feedNewReleases(feed: FeedData): List<YouTubePlaylistSummary> {
     return (feed.newReleases + fromYt).distinctBy { it.id.ifBlank { it.title } }
 }
 
+internal fun List<HomeShelf>.missingFrom(shown: List<HomeShelf>): List<HomeShelf> {
+    val titles = shown.mapTo(HashSet()) { it.title.trim().lowercase() }
+    return filter { it.title.trim().lowercase() !in titles }
+}
+
 /**
  * Keeps the screen steady while a refresh is still arriving. Once it is [complete], YTM's shelves
  * are exactly the ones it sent, in its order: keeping the missing ones showed the same songs all day.
@@ -64,10 +69,7 @@ internal fun retainFeedSections(
     val nativeShelves = when {
         sent.isEmpty() -> previous.nativeShelves
         complete -> sent
-        else -> {
-            val sentTitles = sent.mapTo(HashSet()) { it.title.trim().lowercase() }
-            sent + previous.nativeShelves.filter { it.title.trim().lowercase() !in sentTitles }
-        }
+        else -> sent + previous.nativeShelves.missingFrom(sent)
     }
     // Pages scrolled in under other first shelves belong to an older Home.
     val keepPages = !complete || nativeShelves == previous.nativeShelves
@@ -88,5 +90,7 @@ internal fun retainFeedSections(
         freshFinds = fresh.freshFinds.ifEmpty { previous.freshFinds },
         podcastShows = fresh.podcastShows.ifEmpty { previous.podcastShows },
         podcastShelfTitle = if (fresh.podcastShows.isEmpty()) previous.podcastShelfTitle else fresh.podcastShelfTitle,
-    ) to if (keepPages) pagedShelves else emptyList()
+        // Scrolling and the feed load can both fetch page two: a page the feed now holds is not kept,
+        // and with no page left paging resumes after the feed's last one.
+    ) to if (keepPages) pagedShelves.missingFrom(nativeShelves) else emptyList()
 }

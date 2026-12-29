@@ -284,6 +284,51 @@ class FeedViewModelChipsAndPaginationTest {
         assertThat(vm.uiState.value.defaultContinuationToken).isEqualTo("after")
     }
 
+    private fun feedLoadsPageTwoItself(scrollFinishesFirst: Boolean) {
+        val pages = (1..3).map { createShelf("Page $it", "video$it") }
+        val sendLoaded = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val scrolled = CompletableDeferred<Unit>()
+        val loaded = FeedData(nativeShelves = pages, homeContinuationToken = "after three")
+        coEvery { feedRepository.loadFeed(any(), any()) } coAnswers {
+            val onUpdate = secondArg<(FeedData) -> Unit>()
+            onUpdate(FeedData(nativeShelves = pages.take(1), homeContinuationToken = "two"))
+            sendLoaded.await()
+            onUpdate(loaded)
+            finish.await()
+            loaded
+        }
+        coEvery { innerTube.fetchHomeContinuation("two") } coAnswers {
+            scrolled.await()
+            HomePage(shelves = listOf(pages[1]), continuationToken = "three")
+        }
+
+        val vm = createViewModel()
+        vm.loadMoreHomeShelves()
+        if (scrollFinishesFirst) {
+            scrolled.complete(Unit)
+            waitFor { vm.uiState.value.defaultContinuationToken == "three" }
+            sendLoaded.complete(Unit)
+        } else {
+            sendLoaded.complete(Unit)
+            waitFor { vm.uiState.value.defaultContinuationToken == "after three" }
+            scrolled.complete(Unit)
+            waitFor { !vm.uiState.value.isLoadingMore }
+        }
+        finish.complete(Unit)
+        waitFor { !vm.uiState.value.isFeedUpdating }
+
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactlyElementsIn(pages).inOrder()
+        assertThat(vm.uiState.value.pagedShelves).isEmpty()
+        assertThat(vm.uiState.value.defaultContinuationToken).isEqualTo("after three")
+    }
+
+    @Test
+    fun aPageScrolledInBeforeTheFeedLoadsItIsNotRepeated() = feedLoadsPageTwoItself(scrollFinishesFirst = true)
+
+    @Test
+    fun aPageScrolledInAfterTheFeedLoadsItDoesNotRewindPaging() = feedLoadsPageTwoItself(scrollFinishesFirst = false)
+
     @Test
     fun refreshReplacesShelvesAndPagesWithTheOnesYtmSends() {
         val first = createShelf("First", "first")

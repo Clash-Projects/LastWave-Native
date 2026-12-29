@@ -52,11 +52,26 @@ class FeedSectionOrderTest {
 
         val (arriving, keptPages) = retainFeedSections(old, listOf(oldPage), fresh, complete = false)
         assertThat(arriving.nativeShelves).containsExactly(updatedPage, newShelf, first).inOrder()
-        assertThat(keptPages).containsExactly(oldPage)
+        assertThat(keptPages).isEmpty()
 
         val (visible, pages) = retainFeedSections(arriving, keptPages, fresh)
         assertThat(visible.nativeShelves).containsExactly(updatedPage, newShelf).inOrder()
         assertThat(pages).isEmpty()
+    }
+
+    @Test
+    fun aScrolledPageTheFeedAlsoLoadedIsShownOnce() {
+        val pages = (1..5).map { shelf("Page $it", "video$it") }
+        val firstPaint = FeedData(nativeShelves = pages.take(1))
+        val loaded = FeedData(nativeShelves = pages.take(4))
+
+        val (arriving, beyond) = retainFeedSections(firstPaint, listOf(pages[1], pages[4]), loaded, complete = false)
+        assertThat(arriving.nativeShelves).containsExactlyElementsIn(pages.take(4)).inOrder()
+        assertThat(beyond).containsExactly(pages[4])
+
+        val (visible, kept) = retainFeedSections(arriving, beyond, loaded)
+        assertThat(visible.nativeShelves).containsExactlyElementsIn(pages.take(4)).inOrder()
+        assertThat(kept).containsExactly(pages[4])
     }
 
     @Test
