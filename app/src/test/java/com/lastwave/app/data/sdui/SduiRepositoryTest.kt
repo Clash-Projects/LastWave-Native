@@ -3,7 +3,14 @@ package com.lastwave.app.data.sdui
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.network.NetworkMonitor
+import java.util.Collections
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
@@ -24,7 +31,7 @@ class SduiRepositoryTest {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("").body(body.toResponseBody()).build()
         }.build()
-        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context))
+        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context), NetworkMonitor(context))
     }
 
     @Test
@@ -55,7 +62,24 @@ class SduiRepositoryTest {
         assertThat(repository(SIGNED).openPreview("../live.bin")).isNull()
     }
 
+    @Test
+    fun `an announced version is fetched by name, without waiting for the next poll`() = runBlocking {
+        val asked = Collections.synchronizedList(mutableListOf<String>())
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val url = chain.request().url
+            asked += url.encodedPath + url.encodedQuery?.let { "?$it" }.orEmpty()
+            val body = if (url.encodedPath == "/v1/events") ":\n\ndata: $VERSION\n\n" else SIGNED
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("").body(body.toResponseBody()).build()
+        }.build()
+        val repository = SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context), NetworkMonitor(context))
+        val running = launch(Dispatchers.Default) { repository.keepFresh() }
+        withTimeout(10_000L) { repository.shown("settings", phone).first { it.isNotEmpty() } }
+        running.cancelAndJoin()
+        assertThat(asked).contains("/v1/live.bin?v=$VERSION")
+    }
+
     private companion object {
+        const val VERSION = "0123456789abcdef01234567"
         const val SIGNED = """{"payload":"{\"schema\":1,\"poll\":1800,\"campaigns\":[{\"id\":\"c_test\",\"rev\":0,\"minSchema\":1,\"surface\":\"settings\",\"root\":{\"type\":\"text\",\"text\":\"Hi\"}}]}","sig":"MEUCIQDNzVtWRJSDPgJZXCtZ16zdLXn8HZPlFg0nbBdDBbkkMwIgAdo3gSWTJlxVN6HocluakS+4sU6pi4a2c1oClyOQo8A="}"""
     }
 }

@@ -1,30 +1,37 @@
 package com.lastwave.app.data.sdui
 
 import android.content.Context
-import android.os.SystemClock
 import android.util.AtomicFile
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.network.NetworkMonitor
 import com.lastwave.app.diagnostics.AppLog
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.util.Collections
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -42,14 +49,18 @@ class SduiRepository @Inject constructor(
     private val client: dagger.Lazy<OkHttpClient>,
     private val metrics: SduiMetrics,
     private val guard: SduiGuard,
+    private val network: NetworkMonitor,
 ) {
     private val prefs by lazy { context.getSharedPreferences(SDUI_PREFS, Context.MODE_PRIVATE) }
     private val file by lazy { AtomicFile(File(context.noBackupFilesDir, "sdui.json")) }
     private val http by lazy { client.get().newBuilder().cache(null).callTimeout(15, TimeUnit.SECONDS).build() }
+    /** The change stream stays open; the server writes to it at least every 50 seconds. */
+    private val streaming by lazy { http.newBuilder().callTimeout(0, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).build() }
     private val state = MutableStateFlow(SduiState())
     private val restoring = Mutex()
     private var restored = false
-    private var retryAt = 0L
+    private val checking = Mutex()
+    private val refreshes = MutableStateFlow(0)
 
     /** Entrances that already played since the app started. */
     val played: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
@@ -73,26 +84,88 @@ class SduiRepository @Inject constructor(
     fun now(): Long = System.currentTimeMillis() + state.value.clockOffset
 
     /** Runs while the app is on screen. Returns only when cancelled. */
-    suspend fun keepFresh() = withContext(Dispatchers.IO) {
-        guarded("restore") { restore() }
-        guarded("schedule") { SduiReportWorker.schedule(context) }
-        // The first seconds belong to startup and Home.
-        delay(3000L)
-        while (true) {
-            val sinceCheck = System.currentTimeMillis() - state.value.checkedAt
-            if (SystemClock.elapsedRealtime() >= retryAt && sinceCheck !in 0 until state.value.document.pollSeconds * 1000) {
-                // Counted as failed until it worked, so a struggling server is left alone for a while.
-                retryAt = SystemClock.elapsedRealtime() + RETRY_MS
-                guarded("check") {
-                    check()
-                    retryAt = 0L
+    suspend fun keepFresh() {
+        withContext(Dispatchers.IO) {
+            guarded("restore") { restore() }
+            guarded("schedule") { SduiReportWorker.schedule(context) }
+            launch {
+                // The first seconds belong to startup and Home.
+                delay(3000L)
+                while (true) {
+                    guarded("report") {
+                        metrics.opened()
+                        metrics.send(client.get())
+                    }
+                    delay(60_000L)
                 }
             }
-            guarded("report") {
-                metrics.opened()
-                metrics.send(client.get())
+            delay(1000L)
+            // Another network or a pulled refresh starts over at once, with no waiting left from before.
+            combine(network.activeRoute.map { it.network }.distinctUntilChanged(), refreshes) { _, _ -> }
+                .collectLatest { follow() }
+        }
+    }
+
+    /** Asks the server again now. Does nothing while the app is off screen; coming back asks anyway. */
+    fun refresh() = refreshes.update { it + 1 }
+
+    /** The server says when something changed. Without that stream, the phone asks once a minute. */
+    private suspend fun follow() = coroutineScope {
+        val connected = AtomicBoolean()
+        launch {
+            var wait = FIRST_RETRY_MS
+            while (true) {
+                guarded("stream") {
+                    listen { version ->
+                        sync(version)
+                        connected.set(true)
+                        wait = FIRST_RETRY_MS
+                    }
+                }
+                connected.set(false)
+                // Spread out, so a restarted server is not met by every phone in the same second.
+                delay(wait + Random.nextLong(wait))
+                wait = (wait * 2).coerceAtMost(MAX_RETRY_MS)
             }
-            delay(60_000L)
+        }
+        delay(STREAM_GRACE_MS)
+        while (true) {
+            if (!connected.get()) guarded("check") { check() }
+            delay(POLL_MS + Random.nextLong(POLL_MS / 4))
+        }
+    }
+
+    /** Calls [onVersion] with the current version of the document, now and after every change. */
+    private suspend fun listen(onVersion: suspend (String) -> Unit) = coroutineScope {
+        val call = streaming.newCall(request("/v1/events").header("Accept-Encoding", "identity").build())
+        val reader = launch {
+            call.execute().use { response ->
+                check(response.isSuccessful) { "HTTP ${response.code}" }
+                val source = checkNotNull(response.body).source()
+                while (true) {
+                    val line = source.readUtf8Line() ?: break
+                    val version = line.removePrefix("data: ")
+                    if (version != line && VERSION.matches(version)) onVersion(version)
+                }
+            }
+        }
+        // A blocked read does not notice cancellation; closing the call ends it.
+        try {
+            reader.join()
+        } finally {
+            call.cancel()
+        }
+    }
+
+    private suspend fun sync(version: String) {
+        if (state.value.checkedAt > 0L && prefs.getString(ETAG, null)?.contains(version) == true) {
+            val now = System.currentTimeMillis()
+            prefs.edit().putLong(CHECKED, now).apply()
+            state.update { it.copy(checkedAt = now) }
+        } else {
+            // Every open app was told at the same moment.
+            delay(Random.nextLong(SPREAD_MS))
+            check(version)
         }
     }
 
@@ -131,8 +204,9 @@ class SduiRepository @Inject constructor(
         state.update { it.copy(document = document, checkedAt = prefs.getLong(CHECKED, 0L)) }
     }
 
-    private suspend fun check() = runInterruptible {
-        val request = request("/v1/live.bin")
+    /** [version] puts the announced version in the address, so the edge cache cannot answer with an older one. */
+    private suspend fun check(version: String? = null) = checking.withLock { runInterruptible {
+        val request = request("/v1/live.bin" + version?.let { "?v=$it" }.orEmpty())
         // Only trust the tag when the document it belongs to was restored.
         if (state.value.checkedAt > 0L) prefs.getString(ETAG, null)?.let { request.header("If-None-Match", it) }
         http.newCall(request.build()).execute().use { response ->
@@ -159,7 +233,7 @@ class SduiRepository @Inject constructor(
                 .apply { if (document != null) putString(ETAG, response.header("ETag")) }.apply()
             state.update { it.copy(document = document ?: it.document, checkedAt = now, clockOffset = offset) }
         }
-    }
+    } }
 
     private fun request(path: String) =
         Request.Builder().url(SDUI_HOST + path).header("User-Agent", "LastWave/${BuildConfig.VERSION_NAME}")
@@ -174,7 +248,12 @@ class SduiRepository @Inject constructor(
     }
 
     private companion object {
-        val RETRY_MS = TimeUnit.MINUTES.toMillis(10)
+        const val FIRST_RETRY_MS = 1_000L
+        val MAX_RETRY_MS = TimeUnit.MINUTES.toMillis(5)
+        const val STREAM_GRACE_MS = 3_000L
+        const val POLL_MS = 60_000L
+        const val SPREAD_MS = 300L
+        val VERSION = Regex("[0-9a-f]{24}")
         val CLOCK_SLACK_MS = TimeUnit.MINUTES.toMillis(2)
         const val MAX_BYTES = 4L * 1024 * 1024
         const val ETAG = "etag"
