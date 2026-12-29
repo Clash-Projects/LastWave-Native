@@ -23,6 +23,8 @@ data class SduiCampaign(
     val tablet: SduiNode?,
     /** Opened by its author: always shown and never counted. */
     val preview: Boolean = false,
+    /** Closing it only lasts until the next day. */
+    val returnsDaily: Boolean = false,
 ) {
     val key: String get() = "$id:$rev"
 }

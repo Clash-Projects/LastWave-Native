@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "poll": 1800,
+  "campaigns": [
+    {
+      "id": "c_guide",
+      "rev": 1,
+      "minSchema": 1,
+      "surface": "home",
+      "priority": 60,
+      "startsAt": 1893760200000,
+      "endsAt": 1893954600000,
+      "dismissible": true,
+      "root": {
+        "type": "canvas",
+        "id": "Card",
+        "aspect": 2,
+        "maxWidth": 640,
+        "align": "center",
+        "radius": 28,
+        "background": {
+          "gradient": [
+            "#141B3D",
+            "#3D2C8D",
+            "#916BBF"
+          ],
+          "angle": 120
+        },
+        "label": "Friday mixes are ready. Open Discover.",
+        "action": {
+          "type": "open",
+          "route": "discover"
+        },
+        "children": [
+          {
+            "type": "image",
+            "id": "Record",
+            "src": "/m/3b2d827eba9977b59c3de92a31334afe.svg",
+            "label": "A spinning record",
+            "fit": "contain",
+            "x": 62,
+            "y": 22,
+            "w": 34,
+            "h": 68,
+            "enter": {
+              "type": "scale",
+              "duration": 500
+            },
+            "loop": {
+              "type": "spin",
+              "duration": 4000
+            }
+          },
+          {
+            "type": "text",
+            "id": "Eyebrow",
+            "text": "EVERY FRIDAY",
+            "style": "labelMedium",
+            "letterSpacing": 1.5,
+            "color": "#FFFFFFB3",
+            "x": 7,
+            "y": 13,
+            "w": 60
+          },
+          {
+            "type": "text",
+            "id": "Headline",
+            "text": {
+              "default": "Fresh mixes are in",
+              "hi": "नए मिक्स आ गए"
+            },
+            "style": "headlineMedium",
+            "fontWeight": 800,
+            "color": "#FFFFFF",
+            "maxLines": 2,
+            "lineHeight": 1.1,
+            "x": 7,
+            "y": 24,
+            "w": 56,
+            "enter": {
+              "type": "slideUp",
+              "duration": 450
+            }
+          },
+          {
+            "type": "button",
+            "id": "Button",
+            "text": "Listen",
+            "icon": "play",
+            "color": "#FFFFFF",
+            "textColor": "#24186B",
+            "x": 7,
+            "y": 68,
+            "w": 34,
+            "action": {
+              "type": "open",
+              "route": "discover"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
