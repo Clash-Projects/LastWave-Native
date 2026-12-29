@@ -1,8 +1,6 @@
 package com.lastwave.app.ui.settings
 
 import com.lastwave.app.ui.theme.LocalFontFile
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
@@ -54,8 +52,6 @@ import androidx.compose.ui.text.withStyle
 import com.lastwave.app.ui.common.HeaderActionIcon
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -470,21 +466,7 @@ internal fun AppFontSelectorCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val localFamily = LocalFontFile.family()
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) scope.launch {
-            try {
-                LocalFontFile.install(context.applicationContext, uri)
-                onSelectFont(AppFont.LOCAL)
-            } catch (cancel: kotlinx.coroutines.CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                android.widget.Toast.makeText(context, R.string.font_import_error, android.widget.Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
+    val localFamily = if (currentFont == AppFont.LOCAL) LocalFontFile.family() else null
     var expanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
@@ -567,18 +549,6 @@ internal fun AppFontSelectorCard(
                 .widthIn(min = 240.dp, max = 320.dp)
                 .heightIn(max = 420.dp),
         ) {
-            DropdownMenuItem(
-                text = {
-                    Column {
-                        Text(stringResource(R.string.font_import))
-                        Text(stringResource(R.string.font_import_hint), style = MaterialTheme.typography.bodySmall)
-                    }
-                },
-                onClick = {
-                    expanded = false
-                    picker.launch(arrayOf("font/*", "application/octet-stream", "application/x-font-ttf", "application/x-font-opentype"))
-                },
-            )
             AppFont.entries.forEach { font ->
                 if (font == AppFont.LOCAL && localFamily == null) return@forEach
                 val isSelected = font == currentFont

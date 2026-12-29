@@ -107,7 +107,7 @@ class IosThemeTest {
         assertThat(ios.headlineMedium.fontWeight?.weight).isEqualTo(720)
         assertThat(ios.titleMedium.fontFamily).isEqualTo(ios.bodyMedium.fontFamily)
         assertThat(ios.headlineLarge.fontFamily).isNotEqualTo(ios.bodyMedium.fontFamily)
-        assertThat(ios.labelLarge.fontFamily).isNotEqualTo(ios.bodyMedium.fontFamily)
+        assertThat(ios.labelLarge.fontFamily).isEqualTo(ios.bodyMedium.fontFamily)
         assertThat(appTypography(font, bold = true, iosTheme = true).headlineLarge.fontWeight?.weight).isEqualTo(880)
         assertThat(appTypography(font, bold = false, iosTheme = false)).isSameInstanceAs(material)
         for (custom in listOf(AppFont.SYSTEM, AppFont.INTER)) {
@@ -147,6 +147,19 @@ class IosThemeTest {
         }
     }
 
+    @Test fun selectorsSeparateFloatingRowsInBothThemesAndBlackLevels() {
+        val light = lightColorScheme()
+        val dark = androidx.compose.material3.darkColorScheme()
+        for (scheme in listOf(light, dark, dark.amoledLayers(), light.iosSurfaces(false, false),
+            dark.iosSurfaces(true, false), dark.iosSurfaces(true, true).amoledLayers())) {
+            val panel = if (scheme.background == Color.Black) scheme.oledPanel else scheme.surfaceContainerLow
+            assertThat(scheme.floatingSegment).isNotEqualTo(panel)
+            val ink = scheme.onSurface.luminance()
+            val fill = scheme.floatingSegment.luminance()
+            assertThat((maxOf(ink, fill) + 0.05f) / (minOf(ink, fill) + 0.05f)).isGreaterThan(4.5f)
+        }
+    }
+
     @Test fun widgetTargetsTheActivityForEachLauncherAlias() {
         for (icon in AppIcon.entries) {
             assertThat(AppIconManager.launchActivity(icon).name)
@@ -163,6 +176,23 @@ class IosThemeTest {
         assertThat(navigationStyle(true, false, true)).isEqualTo(NavigationStyle.COMPACT_LIQUID)
         assertThat(compactTabsWidth(600.dp, 3)).isEqualTo(304.dp)
         assertThat(compactTabsWidth(280.dp, 3)).isEqualTo(280.dp)
+    }
+
+    @Test fun songTipIsCappedAcrossRecreationAndDismissStopsFutureOffers() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        try {
+            val store = PreferenceDataStoreFactory.create(scope = scope) { File(files.root, "tips.preferences_pb") }
+            fun reopened() = SettingsPreferences(store, io.mockk.mockk<android.content.Context>(relaxed = true))
+            repeat(5) { assertThat(reopened().claimPlayNextTip()).isTrue() }
+            assertThat(reopened().claimPlayNextTip()).isFalse()
+            val fresh = PreferenceDataStoreFactory.create(scope = scope) { File(files.root, "dismiss.preferences_pb") }
+            val prefs = SettingsPreferences(fresh, io.mockk.mockk<android.content.Context>(relaxed = true))
+            assertThat(prefs.claimPlayNextTip()).isTrue()
+            prefs.dismissPlayNextTip()
+            assertThat(prefs.claimPlayNextTip()).isFalse()
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+        }
     }
 
     @Test fun localFontPlaybackAndNavigationSurviveReopening() = runBlocking {

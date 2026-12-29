@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.floatingSegment
 import androidx.compose.material.icons.rounded.PlayArrow
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -604,7 +605,7 @@ private fun SeekbarStyleLiveCard(
     val containerColor = if (selected) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.20f)
     } else {
-        MaterialTheme.colorScheme.surfaceContainer
+        MaterialTheme.colorScheme.floatingSegment
     }
 
     Column(

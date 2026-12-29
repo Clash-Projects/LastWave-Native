@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.floatingSegment
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -90,6 +91,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
     onStartMix: ((String, String) -> Unit)?,
     onRefreshArtwork: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
+    deleteLocalFile: Boolean,
     onRemoveFromQueue: (() -> Unit)?,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
@@ -197,7 +199,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
                     add {
-                        MenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), enabled = !dismissing) {
+                        MenuActionRow(com.lastwave.app.ui.theme.addQueueIcon(Icons.AutoMirrored.Rounded.QueueMusic), stringResource(R.string.menu_add_queue), enabled = !dismissing) {
                             musicPlayer.addToQueue(playable)
                             dismissMenu()
                         }
@@ -320,7 +322,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
                     if (onRemoveFromPlaylist != null) add {
-                        MenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Delete, stringResource(if (deleteLocalFile) R.string.common_delete else R.string.menu_remove_from_playlist), danger = true, enabled = !dismissing) {
                             onRemoveFromPlaylist()
                             dismissMenu()
                         }
@@ -425,7 +427,7 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
         onClick = onClick,
         enabled = enabled,
         shape = SkinCornerShape(iconCorner),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.floatingSegment,
         interactionSource = interactionSource,
         modifier = modifier.fillMaxHeight().expressivePressScale(interactionSource, targetScale = 0.98f),
     ) {
@@ -487,7 +489,7 @@ private fun MenuActionGrid(actions: List<@Composable () -> Unit>, maxColumns: In
             val rowItems = rows[i]
             if (columns == 1 || rowItems.size == 1) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = MaterialTheme.colorScheme.floatingSegment,
                     shape = groupShape(position),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -500,14 +502,14 @@ private fun MenuActionGrid(actions: List<@Composable () -> Unit>, maxColumns: In
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = MaterialTheme.colorScheme.floatingSegment,
                         shape = gridLeftShape(position),
                         modifier = Modifier.weight(1f),
                     ) {
                         rowItems[0]()
                     }
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        color = MaterialTheme.colorScheme.floatingSegment,
                         shape = gridRightShape(position),
                         modifier = Modifier.weight(1f),
                     ) {

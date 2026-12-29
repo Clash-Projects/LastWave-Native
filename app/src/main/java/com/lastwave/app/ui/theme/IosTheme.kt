@@ -67,3 +67,9 @@ internal val ColorScheme.oledPanel: Color
 
 internal val ColorScheme.segmentSurface: Color
     get() = if (background == Color.Black) surfaceContainerHigh else surfaceContainerLow
+
+// Sheet rows need their own elevation even where iOS maps both low surfaces to white.
+internal val ColorScheme.floatingSegment: Color
+    get() = if (background == Color.Black) surfaceContainerHigh
+    else onSurface.copy(alpha = if (onSurface.red > surface.red) 0.115f else 0.085f)
+        .compositeOver(surfaceContainerLow)

@@ -211,6 +211,7 @@ fun FeedScreen(
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
     feedTapEvents: SharedFlow<Unit>? = null,
+    tipEligible: Boolean = false,
     viewModel: FeedViewModel = hiltViewModel(),
     artistAlbumNavigator: ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeFeed>().navigator,
 ) {
@@ -1815,7 +1816,9 @@ fun FeedScreen(
         },
         onBack = { viewModel.selectChip(null) },
     ) {
-        FeedPage(state, listState)
+        HomePlayNextTip(viewModel, tipEligible && !listState.isScrollInProgress) {
+            FeedPage(state, listState)
+        }
     }
 
     menuTrack?.let { track ->

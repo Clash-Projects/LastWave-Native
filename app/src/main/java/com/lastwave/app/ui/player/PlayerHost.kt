@@ -337,6 +337,7 @@ enum class FullPlayerTab {
     QUEUE
 }
 
+internal val LocalPlayerOpen = compositionLocalOf { false }
 val LocalMusicPlayer = staticCompositionLocalOf<MusicPlayer> {
     error("MusicPlayer is only available inside PlayerHost")
 }
@@ -692,6 +693,7 @@ fun PlayerHost(
     SupportPromptHost(artworkVisible = expanded && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
+        LocalPlayerOpen provides playerOpen,
         LocalAddToPlaylist provides requestAddToPlaylist,
         LocalPlayerViewModel provides viewModel,
         LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,

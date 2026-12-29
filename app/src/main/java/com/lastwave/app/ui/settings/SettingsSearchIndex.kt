@@ -868,7 +868,7 @@ object SettingsSearchIndex {
                     title = "App Font",
                     subtitle = "Choose a font with live preview, including iOS style",
                     keywords = listOf(
-                        "font", "typeface", "typography", "text style", "custom font", "app font", "import font", "local font", "ttf", "otf",
+                        "font", "typeface", "typography", "text style", "app font",
                         "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
                         "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
                         "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",

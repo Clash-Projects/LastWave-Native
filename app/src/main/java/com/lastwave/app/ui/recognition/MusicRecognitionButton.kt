@@ -245,7 +245,7 @@ private fun RecognitionSheet(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             RecognitionActionTile(
-                                icon = Icons.Rounded.QueueMusic,
+                                icon = com.lastwave.app.ui.theme.addQueueIcon(Icons.Rounded.QueueMusic),
                                 label = stringResource(R.string.menu_add_queue),
                                 modifier = Modifier.weight(1f),
                                 onClick = { onAddToQueue(song) },

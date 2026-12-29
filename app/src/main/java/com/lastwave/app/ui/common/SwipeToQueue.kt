@@ -150,7 +150,8 @@ internal fun Modifier.trackClicks(
             }
         }
     }
-    return trackGestures(playNext, interactionSource, indication, role, onLongClick, onClick)
+    val anchor = if (playNext != null) com.lastwave.app.ui.feed.LocalSongTipAnchor.current else null
+    return then(anchor?.invoke() ?: Modifier).trackGestures(playNext, interactionSource, indication, role, onLongClick, onClick)
 }
 
 @Composable

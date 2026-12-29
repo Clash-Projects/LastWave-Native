@@ -14,6 +14,17 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class LaunchIconTest {
+    @Test fun onlyColdLauncherCanContinueTheSystemMark() {
+        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(launcher, false, true)).isTrue()
+        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(launcher, false, false)).isFalse()
+        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(launcher, true, true)).isFalse()
+        val widget = AppIconManager.openIntent(RuntimeEnvironment.getApplication())
+        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(widget, false, true)).isFalse()
+        assertThat(com.lastwave.app.ui.common.splashGlyphSize(600f, 600f, 144f)).isEqualTo(144f)
+        assertThat(com.lastwave.app.ui.common.splashGlyphSize(224f, 256f, 144f)).isEqualTo(112f)
+    }
+
     @Test fun widgetAndLaunchersUseTheSingleTaskWithOneConsistentSystemSplash() {
         val app = RuntimeEnvironment.getApplication()
         val intent = AppIconManager.openIntent(app)

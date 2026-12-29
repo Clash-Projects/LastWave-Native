@@ -176,7 +176,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -495,7 +495,7 @@ enum class SettingsTab(
         subtitleRes = R.string.settings_lyrics_settings_sub,
         title = "Lyrics",
         subtitle = "Provider, style, sync offset, text size and display",
-        icon = Icons.Rounded.Lyrics,
+        icon = Icons.Rounded.FormatQuote,
     ),
     NOW_PLAYING(
         titleRes = R.string.settings_now_playing_title,
@@ -1774,7 +1774,7 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.Rounded.Lyrics,
+                                icon = Icons.Rounded.FormatQuote,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_lyrics_settings),

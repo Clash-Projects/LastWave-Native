@@ -292,7 +292,8 @@ internal fun InfiniteRadioHero(
     val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
     val ios = LocalIosTheme.current
     val palette = MaterialTheme.colorScheme
-    val heroTint = if (ios && com.lastwave.app.ui.skin.skinAllowsCoverTint()) {
+    val dark = com.lastwave.app.ui.theme.LocalIsDarkTheme.current
+    val heroTint = if ((ios || !dark) && com.lastwave.app.ui.skin.skinAllowsCoverTint()) {
         com.lastwave.app.ui.feed.cards.rememberCommunityPlaylistTint("home:infinite-radio", heroArt)
     } else null
     val heroShape = SkinCornerShape(
@@ -310,8 +311,8 @@ internal fun InfiniteRadioHero(
             .padding(horizontal = 8.dp)
             .padding(bottom = 3.dp),
     ) {
-        val heroBackground = if (ios && heroTint != null) {
-            Modifier.background(Brush.linearGradient(listOf(palette.surfaceContainerLow, androidx.compose.ui.graphics.lerp(palette.surfaceContainerLow, heroTint, 0.26f))))
+        val heroBackground = if (heroTint != null) {
+            Modifier.background(Brush.linearGradient(listOf(palette.surfaceContainerLow, androidx.compose.ui.graphics.lerp(palette.surfaceContainerLow, heroTint, if (dark) 0.26f else 0.12f))))
         } else Modifier
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().then(heroBackground).heightIn(min = if (ios) 216.dp else 0.dp),
@@ -336,13 +337,13 @@ internal fun InfiniteRadioHero(
                     contentScale = ContentScale.Crop,
                     // Paint alpha, not Modifier.alpha: a layer alpha re-rendered the
                     // full-width card offscreen on every frame Home was drawn.
-                    alpha = 0.38f,
+                    alpha = if (dark) 0.38f else 0.10f,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(212.dp),
                 )
             }
-            if (!ios) Box(
+            if (!ios && dark) Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(212.dp)

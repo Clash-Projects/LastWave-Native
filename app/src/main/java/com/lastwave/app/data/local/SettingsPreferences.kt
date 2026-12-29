@@ -559,7 +559,24 @@ class SettingsPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     @ApplicationContext private val appContext: Context,
 ) {
+    internal suspend fun claimPlayNextTip(): Boolean {
+        var claimed = false
+        dataStore.edit { prefs ->
+            val seen = prefs[Keys.PLAY_NEXT_TIPS] ?: 0
+            if (seen < PLAY_NEXT_TIP_LIMIT) {
+                prefs[Keys.PLAY_NEXT_TIPS] = seen + 1
+                claimed = true
+            }
+        }
+        return claimed
+    }
+
+    internal suspend fun dismissPlayNextTip() {
+        dataStore.edit { it[Keys.PLAY_NEXT_TIPS] = PLAY_NEXT_TIP_LIMIT }
+    }
+
     private object Keys {
+        val PLAY_NEXT_TIPS = intPreferencesKey("lw_play_next_tip_impressions")
         val DYNAMIC_NOW_PLAYING = booleanPreferencesKey("lw_dynamic_now_playing")
         val USE_CUSTOM_FONT = booleanPreferencesKey("lw_use_custom_font")
         val APP_FONT = stringPreferencesKey("lw_app_font")
@@ -1634,3 +1651,5 @@ class SettingsPreferences @Inject constructor(
         else -> null
     }
 }
+
+private const val PLAY_NEXT_TIP_LIMIT = 5
