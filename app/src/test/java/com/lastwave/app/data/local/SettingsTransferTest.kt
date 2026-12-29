@@ -29,8 +29,14 @@ class SettingsTransferTest {
         assertFalse(exported.contains("secret"))
         assertFalse(exported.contains("private endpoint"))
         val target = Store()
+        target.edit {
+            it[stringPreferencesKey("lw_app_font")] = "old font"
+            it[stringPreferencesKey("session_key")] = "receiver secret"
+        }
         SettingsTransfer(target, androidx.test.core.app.ApplicationProvider.getApplicationContext()).apply(exported)
         assertEquals(true, target.data.value[booleanPreferencesKey("lw_dynamic_now_playing")])
+        assertNull(target.data.value[stringPreferencesKey("lw_app_font")])
+        assertEquals("receiver secret", target.data.value[stringPreferencesKey("session_key")])
     }
 
     @Test fun invalidTypeDoesNotPartiallyApply() = runTest {

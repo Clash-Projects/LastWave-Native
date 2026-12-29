@@ -38,6 +38,9 @@ class SettingsTransfer @Inject constructor(
         val values = validate(text)
         listOf(store, autoMix).forEach { destination ->
         destination.edit { prefs ->
+            // Missing entries represent defaults in the sender's setup.
+            prefs.asMap().keys.filter { it.name in types && isAutoMix(it.name) == (destination === autoMix) }
+                .forEach { prefs.remove(it) }
             values.keys().forEach { key ->
                 if (key in types && isAutoMix(key) == (destination === autoMix)) {
                     val value = decode(key, values.get(key))
