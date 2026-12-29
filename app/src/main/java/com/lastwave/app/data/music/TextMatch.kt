@@ -279,6 +279,14 @@ internal object TextMatch {
         // clean version is available (was 250, smaller than other bonuses).
         score -= unexpectedVariants.size * 600
         score -= (versionNames(title) - tokens(candidate.title)).size * 250
+        // baseTitle drops "(Hindi Version)", so without this every dub of a song scores alike.
+        val candidateContext = "${candidate.title} ${candidate.album.orEmpty()}"
+        val wantedLanguages = SongLanguage.of(title)
+        if (wantedLanguages.isEmpty()) {
+            if (SongLanguage.named(candidateContext).isNotEmpty()) score -= 300
+        } else if (SongLanguage.of(candidateContext).any(wantedLanguages::contains)) {
+            score += 400
+        }
         if (wantedArtist.isNotBlank()) {
             val artistContains = candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist)
             val titleContainsArtist = candidateTitle.contains(wantedArtist)

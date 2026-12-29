@@ -301,22 +301,20 @@ fun HomeScreen(
                 // doc comment on `rows` for why this used to jank on every
                 // Last.fm poll tick when it ran inline here instead.
                 val rows by viewModel.rows.collectAsStateWithLifecycle()
-                val playbackQueue = remember(rows) {
-                    rows.mapNotNull { row ->
-                        (row as? HomeRow.Track)?.track?.let { track ->
+                val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
+                // Scrobbles are history, not a playlist: a tap starts YTM's radio for that song.
+                // Queueing the rows replayed everything heard over the last days.
+                val playRow: (Int) -> Unit = { rowIndex ->
+                    (rows.getOrNull(rowIndex) as? HomeRow.Track)?.track?.let { track ->
+                        musicPlayer.play(
                             com.lastwave.app.playback.PlayableTrack(
                                 title = track.name,
                                 artist = track.artist,
                                 artworkUrl = track.artworkUrl,
                                 videoId = track.videoId,
-                            )
-                        }
-                    }
-                }
-                val playbackIndexByRow = remember(rows) {
-                    var nextPlaybackIndex = 0
-                    IntArray(rows.size) { rowIndex ->
-                        if (rows[rowIndex] is HomeRow.Track) nextPlaybackIndex++ else -1
+                            ),
+                            sourceLabel = "Home",
+                        )
                     }
                 }
                 // Content keys without the row index. Suffixing the index made
@@ -343,7 +341,6 @@ fun HomeScreen(
                         if (n == 0) base else "${base}#$n"
                     }
                 }
-                val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
                 // Long-press (deep press) on a track row opens the mini tray;
                 // the 3-dot button keeps opening the full menu sheet.
                 var miniTrayRowIndex by remember { mutableStateOf<Int?>(null) }
@@ -401,13 +398,7 @@ fun HomeScreen(
                                     is HomeRow.Track -> TrackRow(
                                         track = row.track,
                                         badge = row.badge,
-                                        onClick = {
-                                            musicPlayer.playQueue(
-                                                tracks = playbackQueue,
-                                                startIndex = playbackIndexByRow.getOrElse(rowIndex) { 0 },
-                                                sourceLabel = "Home",
-                                            )
-                                        },
+                                        onClick = { playRow(rowIndex) },
                                         onLongClick = { miniTrayRowIndex = rowIndex },
                                         onMenuClick = { menuTrack = row.track },
                                     )
@@ -456,13 +447,7 @@ fun HomeScreen(
                                     artist = trayRow.track.artist,
                                     artworkUrl = trayRow.track.artworkUrl,
                                     sourceLabel = "Home",
-                                    onPlay = {
-                                        musicPlayer.playQueue(
-                                            tracks = playbackQueue,
-                                            startIndex = playbackIndexByRow.getOrElse(trayIndex) { 0 },
-                                            sourceLabel = "Home",
-                                        )
-                                    },
+                                    onPlay = { playRow(trayIndex) },
                                 ),
                                 onDismiss = { miniTrayRowIndex = null },
                             )

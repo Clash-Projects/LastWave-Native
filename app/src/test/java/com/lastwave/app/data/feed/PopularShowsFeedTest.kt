@@ -109,6 +109,23 @@ class PopularShowsFeedTest {
     }
 
     @Test
+    fun quickPicksComeFromYtmsLaterPageInItsOrder() = runBlocking {
+        fun songs(prefix: String) = (1..6).map { YouTubeMusicTrack("$prefix$it", "$prefix song $it", "$prefix artist") }
+        val again = HomeShelf("Listen again", items = songs("old").map { HomeShelfItem.Track(it) })
+        val picks = HomeShelf("Quick picks", items = songs("new").map { HomeShelfItem.Track(it) })
+        coEvery { innerTube.fetchHomePage() } returns HomePage(shelves = listOf(again), continuationToken = "two")
+        coEvery { innerTube.fetchHomeSongs() } returns songs("old")
+        coEvery { innerTube.fetchHomeContinuation("two") } returns HomePage(shelves = listOf(picks), continuationToken = "three")
+        coEvery { innerTube.fetchHomeContinuation("three") } throws java.io.IOException("offline")
+
+        val feed = createRepository().loadFeed("test_user")
+
+        assertThat(feed.quickPicks).containsExactlyElementsIn(songs("new")).inOrder()
+        assertThat(feed.nativeShelves).containsExactly(again, picks).inOrder()
+        assertThat(feed.homeContinuationToken).isEqualTo("three")
+    }
+
+    @Test
     fun refreshEmitsFreshHomePageWithoutWaitingForOtherSources() = runBlocking {
         val oldShelf = HomeShelf("Old", items = listOf(HomeShelfItem.Track(YouTubeMusicTrack("old", "Old", "Artist"))))
         val newShelf = HomeShelf("New", items = listOf(HomeShelfItem.Track(YouTubeMusicTrack("new", "New", "Artist"))))

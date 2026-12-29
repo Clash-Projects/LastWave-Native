@@ -1644,14 +1644,14 @@ class InnerTubeMusicApi @Inject constructor(
         val finalResults = candidates
             .distinctBy { it.videoId }
             .filter { it.videoId.isNotBlank() }
-            .sortedWith(
-                compareByDescending<YouTubeMusicTrack> {
-                    val isYtMusicThumb = it.artworkUrl?.let { url ->
-                        (url.contains("googleusercontent.com") || url.contains("ggpht.com")) && !url.contains("ytimg.com")
-                    } ?: false
-                    (if (isYtMusicThumb) 2 else 0) + (if (!it.album.isNullOrBlank()) 1 else 0)
+            .let { tracks ->
+                // YTM already ranked the Songs filter: re-sorting sank new songs whose row has no
+                // album yet. Only the unfiltered fallback mixes in videos that need demoting.
+                if (filtered.isNotEmpty()) tracks else tracks.sortedByDescending {
+                    (if (com.lastwave.app.data.artwork.ArtworkNormalizer.isYtMusicThumbnail(it.artworkUrl)) 2 else 0) +
+                        (if (!it.album.isNullOrBlank()) 1 else 0)
                 }
-            )
+            }
             .take(limit)
         if (prefetchStreams) finalResults.take(2).forEach { prefetchStream(it.videoId) }
         finalResults

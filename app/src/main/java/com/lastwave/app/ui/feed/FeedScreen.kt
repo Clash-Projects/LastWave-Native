@@ -150,6 +150,8 @@ import com.lastwave.app.data.feed.FeedSpotlight
 import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
+import com.lastwave.app.data.feed.withoutDialSongs
+import com.lastwave.app.data.feed.ytmQuickPicksShelf
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
 import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
@@ -214,7 +216,15 @@ fun FeedScreen(
     viewModel: FeedViewModel = hiltViewModel(),
     artistAlbumNavigator: ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeFeed>().navigator,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadedState by viewModel.uiState.collectAsStateWithLifecycle()
+    val hiddenSections by viewModel.hiddenHomeSections.collectAsStateWithLifecycle()
+    fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
+    val showSynthetic = !loadedState.isChipActive
+    val quickDial = if (showSynthetic && isSectionVisible(HomeSection.QUICK_DIAL)) {
+        viewModel.quickDial.collectAsStateWithLifecycle().value
+    } else emptyList()
+    val feedBelowDial = remember(loadedState.feedData, quickDial) { loadedState.feedData.withoutDialSongs(quickDial) }
+    val state = remember(loadedState, feedBelowDial) { loadedState.copy(feedData = feedBelowDial) }
     val musicRecommendations = remember(state.chipShelves) {
         state.chipShelves.asSequence()
             .flatMap { it.items.asSequence() }
@@ -238,7 +248,6 @@ fun FeedScreen(
     // Long-press (deep press) mini tray â€” 3-dot buttons keep the full sheet.
     var miniTrayTrack by remember { mutableStateOf<TrackMiniTrayData?>(null) }
     // Sections hidden via Settings â†’ Home sections.
-    val hiddenSections by viewModel.hiddenHomeSections.collectAsStateWithLifecycle()
     val ytHidden by viewModel.ytMusicHiddenSections.collectAsStateWithLifecycle()
     val ytOrder by viewModel.ytMusicSectionsOrder.collectAsStateWithLifecycle()
     val homeSectionsOrder by viewModel.homeSectionsOrder.collectAsStateWithLifecycle()
@@ -247,7 +256,6 @@ fun FeedScreen(
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
-    fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
     val allHiddenIds = remember(hiddenSections, ytHidden) {
         hiddenSections + ytHidden.map { "yt:$it" }.toSet()
     }
@@ -255,10 +263,6 @@ fun FeedScreen(
         areAllHomeSectionsHidden(allHiddenIds)
     }
     val snackbarHostState = remember { SnackbarHostState() }
-    val showSynthetic = !state.isChipActive
-    val quickDial = if (showSynthetic && isSectionVisible(HomeSection.QUICK_DIAL)) {
-        viewModel.quickDial.collectAsStateWithLifecycle().value
-    } else emptyList()
     val hasFeedContent = state.isChipActive || state.feedData.hasContent || quickDial.isNotEmpty()
     val listState = rememberLazyListState()
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
@@ -563,9 +567,7 @@ fun FeedScreen(
                 }
 
                 val ytQuickPicksShelf = remember(state.feedData.nativeShelves) {
-                    state.feedData.nativeShelves.firstOrNull {
-                        it.title.contains("quick pick", ignoreCase = true) || it.title.contains("picked for you", ignoreCase = true)
-                    }
+                    ytmQuickPicksShelf(state.feedData.nativeShelves)
                 }
                 val combinedQuickPicks = remember(state.feedData.quickPicks, ytQuickPicksShelf) {
                     feedQuickPicks(state.feedData)
@@ -723,7 +725,13 @@ fun FeedScreen(
                         }
                     }
                     val winners = winnerByShelf.values.toHashSet()
-                    val sections = available.filter { key -> !key.startsWith("yt:") || key in winners }
+                    val shown = available.filter { key -> !key.startsWith("yt:") || key in winners }
+                    // Pinning a section stores the default order too, so compare without the pins.
+                    val userOrdered = homeSectionsOrder.isNotEmpty() &&
+                        homeSectionsOrder - pinnedHomeSections != DEFAULT_SECTION_ORDER - pinnedHomeSections
+                    val sections = if (userOrdered) shown else inYtmOrder(shown, pinnedHomeSections) { key ->
+                        remainingNativeShelves.indexOf(ytShelf(key))
+                    }
                     sections to winners.associateWith { key -> ytShelf(key)!! }
                 }
 
@@ -903,7 +911,7 @@ fun FeedScreen(
                                     isExplicit = track.isExplicit,
                                     subtitle = track.artist,
                                     position = groupPositionFor(index, musicRecommendations.size),
-                                    onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
+                                    onClick = { viewModel.playTrack(track, "Music") },
                                     onLongClick = { miniTrayTrack = trackTray(track, "Music", viewModel::playTrack) },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 1.5.dp),
@@ -978,7 +986,7 @@ fun FeedScreen(
                                 QuickDial(
                                     tracks = quickDial,
                                     title = title,
-                                    onPlay = { index -> musicPlayer.playQueue(quickDial, index, sourceLabel = title) },
+                                    onPlay = { index -> quickDial.getOrNull(index)?.let { musicPlayer.play(it, sourceLabel = title) } },
                                     onHeaderLongClick = { sectionMenuTarget = "quick_dial" to title },
                                     shape = if (dialAtTop) SkinCornerShape(28.dp) else getContainerShape("quick_dial"),
                                 )
@@ -1154,19 +1162,16 @@ fun FeedScreen(
                                                 }
                                             } else FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(discoveryTracks) { index, track ->
+                                                    items(discoveryTracks) { track ->
                                                         val playable = track.toPlayableTrack()
                                                         FeedMediaCard(
-                                                            queueTrack = { track.toPlayableTrack() },
+                                                            queueTrack = { playable },
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
                                                             fallbackIcon = Icons.Rounded.Explore,
                                                             badgeText = "DISCOVER",
-                                                            onClick = {
-                                                                val queue = discoveryTracks.map { it.toPlayableTrack() }
-                                                                musicPlayer.playDiscoverQueue(queue, index)
-                                                            },
+                                                            onClick = { musicPlayer.play(playable, sourceLabel = "Discover") },
                                                             onLongClick = {
                                                                 miniTrayTrack = TrackMiniTrayData(
                                                                     title = track.name,
@@ -1174,16 +1179,10 @@ fun FeedScreen(
                                                                     artworkUrl = track.artworkUrl,
                                                                     sourceLabel = "Discover",
                                                                     videoId = track.youtubeVideoIdOrNull(),
-                                                                    onPlay = {
-                                                                        val queue = discoveryTracks.map { it.toPlayableTrack() }
-                                                                        musicPlayer.playDiscoverQueue(queue, index)
-                                                                    },
+                                                                    onPlay = { musicPlayer.play(playable, sourceLabel = "Discover") },
                                                                 )
                                                             },
-                                                            onPlayClick = {
-                                                                val queue = discoveryTracks.map { it.toPlayableTrack() }
-                                                                musicPlayer.playDiscoverQueue(queue, index)
-                                                            },
+                                                            onPlayClick = { musicPlayer.play(playable, sourceLabel = "Discover") },
                                                         )
                                                     }
                                                 },
@@ -1244,12 +1243,7 @@ fun FeedScreen(
                                                 currentPlayingVideoId = playbackState.current?.videoId,
                                                 isPlaying = playbackState.isPlaying,
                                                 onTrackClick = { index ->
-                                                    val track = sectionTracks.getOrNull(index)
-                                                    if (track != null) {
-                                                        viewModel.playTrack(track, "Quick Picks")
-                                                    } else {
-                                                        viewModel.playTracksQueue(sectionTracks, index, "Quick Picks")
-                                                    }
+                                                    sectionTracks.getOrNull(index)?.let { viewModel.playTrack(it, "Quick Picks") }
                                                 },
                                                 onMenuClick = { menuTrack = it },
                                                 onLongClick = { track, index ->
@@ -1366,17 +1360,17 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.jumpBackIn) { index, track ->
+                                                    items(state.feedData.jumpBackIn) { track ->
                                                         RecentTrackCard(
                                                             track = track,
-                                                            onClick = { viewModel.playRecentQueue(state.feedData.jumpBackIn, index) },
+                                                            onClick = { viewModel.playRecentTrack(track) },
                                                             onLongClick = {
                                                                 miniTrayTrack = TrackMiniTrayData(
                                                                     title = track.name,
                                                                     artist = track.artist.displayName,
                                                                     artworkUrl = track.artworkUrl,
                                                                     sourceLabel = "Home",
-                                                                    onPlay = { viewModel.playRecentQueue(state.feedData.jumpBackIn, index) },
+                                                                    onPlay = { viewModel.playRecentTrack(track) },
                                                                 )
                                                             },
                                                         )
@@ -1487,24 +1481,24 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.heavyRotation) { index, track ->
+                                                    items(state.feedData.heavyRotation) { track ->
                                                         FeedMediaCard(
                                                             queueTrack = { track.toPlayableTrack() },
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
                                                             fallbackIcon = Icons.Rounded.MusicNote,
-                                                            onClick = { viewModel.playGeneratedQueue(state.feedData.heavyRotation, index, "Heavy Rotation") },
+                                                            onClick = { viewModel.playGeneratedTrack(track, "Heavy Rotation") },
                                                             onLongClick = {
                                                                 miniTrayTrack = TrackMiniTrayData(
                                                                     title = track.name,
                                                                     artist = track.artist,
                                                                     artworkUrl = track.artworkUrl,
                                                                     sourceLabel = "Home",
-                                                                    onPlay = { viewModel.playGeneratedQueue(state.feedData.heavyRotation, index, "Heavy Rotation") },
+                                                                    onPlay = { viewModel.playGeneratedTrack(track, "Heavy Rotation") },
                                                                 )
                                                             },
-                                                            onPlayClick = { viewModel.playGeneratedQueue(state.feedData.heavyRotation, index, "Heavy Rotation") },
+                                                            onPlayClick = { viewModel.playGeneratedTrack(track, "Heavy Rotation") },
                                                         )
                                                     }
                                                 },

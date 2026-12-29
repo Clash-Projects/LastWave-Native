@@ -294,9 +294,10 @@ class LrclibLyricsApi @Inject constructor(
             return tags
         }
 
-        /** True only when both titles describe the same recording version. */
+        /** True only when both titles describe the same recording version, in the same language. */
         fun sameVersion(requestTitle: String, candidateTitle: String): Boolean =
-            versionTags(requestTitle) == versionTags(candidateTitle)
+            versionTags(requestTitle) == versionTags(candidateTitle) &&
+                !com.lastwave.app.data.music.SongLanguage.conflict(requestTitle, candidateTitle)
 
         fun isSimilar(s1: String, s2: String): Boolean {
             val a = s1.trim().lowercase()

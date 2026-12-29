@@ -284,8 +284,53 @@ class FeedViewModelChipsAndPaginationTest {
         assertThat(vm.uiState.value.defaultContinuationToken).isEqualTo("after")
     }
 
+    private fun feedLoadsPageTwoItself(scrollFinishesFirst: Boolean) {
+        val pages = (1..3).map { createShelf("Page $it", "video$it") }
+        val sendLoaded = CompletableDeferred<Unit>()
+        val finish = CompletableDeferred<Unit>()
+        val scrolled = CompletableDeferred<Unit>()
+        val loaded = FeedData(nativeShelves = pages, homeContinuationToken = "after three")
+        coEvery { feedRepository.loadFeed(any(), any()) } coAnswers {
+            val onUpdate = secondArg<(FeedData) -> Unit>()
+            onUpdate(FeedData(nativeShelves = pages.take(1), homeContinuationToken = "two"))
+            sendLoaded.await()
+            onUpdate(loaded)
+            finish.await()
+            loaded
+        }
+        coEvery { innerTube.fetchHomeContinuation("two") } coAnswers {
+            scrolled.await()
+            HomePage(shelves = listOf(pages[1]), continuationToken = "three")
+        }
+
+        val vm = createViewModel()
+        vm.loadMoreHomeShelves()
+        if (scrollFinishesFirst) {
+            scrolled.complete(Unit)
+            waitFor { vm.uiState.value.defaultContinuationToken == "three" }
+            sendLoaded.complete(Unit)
+        } else {
+            sendLoaded.complete(Unit)
+            waitFor { vm.uiState.value.defaultContinuationToken == "after three" }
+            scrolled.complete(Unit)
+            waitFor { !vm.uiState.value.isLoadingMore }
+        }
+        finish.complete(Unit)
+        waitFor { !vm.uiState.value.isFeedUpdating }
+
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactlyElementsIn(pages).inOrder()
+        assertThat(vm.uiState.value.pagedShelves).isEmpty()
+        assertThat(vm.uiState.value.defaultContinuationToken).isEqualTo("after three")
+    }
+
     @Test
-    fun refreshKeepsPagedShelvesAndUpdatesThemWithoutChangingTheirPositions() {
+    fun aPageScrolledInBeforeTheFeedLoadsItIsNotRepeated() = feedLoadsPageTwoItself(scrollFinishesFirst = true)
+
+    @Test
+    fun aPageScrolledInAfterTheFeedLoadsItDoesNotRewindPaging() = feedLoadsPageTwoItself(scrollFinishesFirst = false)
+
+    @Test
+    fun refreshReplacesShelvesAndPagesWithTheOnesYtmSends() {
         val first = createShelf("First", "first")
         val page = createShelf("Paged", "old")
         val updatedPage = createShelf("Paged", "updated")
@@ -304,13 +349,13 @@ class FeedViewModelChipsAndPaginationTest {
         coEvery { feedRepository.loadFeed(any(), any()) } returns refreshed
         vm.refresh()
 
-        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(first)
-        assertThat(vm.uiState.value.pagedShelves).containsExactly(updatedPage, added).inOrder()
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(updatedPage, added).inOrder()
+        assertThat(vm.uiState.value.pagedShelves).isEmpty()
         assertThat(vm.uiState.value.defaultContinuationToken).isEqualTo("fresh")
     }
 
     @Test
-    fun refreshKeepsRemovedShelvesInPlaceAfterTheFinalFeedArrives() {
+    fun refreshDropsRemovedShelvesOnlyWhenTheFinalFeedArrives() {
         val first = createShelf("First", "first")
         val second = createShelf("Second", "second")
         val added = createShelf("New", "new")
@@ -328,10 +373,10 @@ class FeedViewModelChipsAndPaginationTest {
         val vm = createViewModel()
         vm.refresh()
         allowUpdate.complete(Unit)
-        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(first, second, added).inOrder()
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(second, added, first).inOrder()
 
         finalResult.complete(partial)
-        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(first, second, added).inOrder()
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(second, added).inOrder()
         assertThat(vm.uiState.value.lastCompletedFeed).isEqualTo(partial)
     }
 
@@ -381,7 +426,7 @@ class FeedViewModelChipsAndPaginationTest {
 
         allowUpdate.complete(Unit)
         assertThat(vm.uiState.value.feedData.nativeShelves)
-            .containsExactlyElementsIn(cached.nativeShelves + fresh.nativeShelves).inOrder()
+            .containsExactlyElementsIn(fresh.nativeShelves + cached.nativeShelves).inOrder()
         assertThat(vm.uiState.value.isRefreshIndicatorVisible).isFalse()
         assertThat(vm.uiState.value.isRefreshing).isTrue()
         assertThat(vm.uiState.value.isFeedUpdating).isTrue()
