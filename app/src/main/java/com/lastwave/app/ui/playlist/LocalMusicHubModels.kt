@@ -237,6 +237,16 @@ class LocalMusicHubViewModel @Inject constructor(
             confirmedDelete(url, Uri.parse(uri))
     }
 
+    /** Used by the TV app, which only the TV workflow compiles. */
+    fun removeTracksFromLibrary(tracks: List<GeneratedTrack>) {
+        if (tracks.isEmpty()) return
+        viewModelScope.launch {
+            val urls = tracks.map(GeneratedTrack::url)
+            library.removeTracks(urls)
+            offlineRepository.removeTracks(urls)
+        }
+    }
+
     fun playTracks(
         tracks: List<GeneratedTrack>,
         startIndex: Int,
