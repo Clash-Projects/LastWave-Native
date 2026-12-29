@@ -272,7 +272,7 @@ internal object SkinPagesParser {
                 SkinSource.RECENT, SkinSource.LIKED, SkinSource.DOWNLOADS, SkinSource.LOCAL, SkinSource.TOP, SkinSource.QUEUE, SkinSource.FEED,
             )
             SkinPageBlockType.PLAYLISTS -> listOf(SkinSource.LIBRARY, SkinSource.FEED)
-            else -> listOf(SkinSource.TOP, SkinSource.FEED)
+            else -> listOf(SkinSource.TOP, SkinSource.LIBRARY, SkinSource.FEED)
         }
         val own = when {
             page == SkinReplace.SEARCH -> listOf(SkinSource.RESULTS)

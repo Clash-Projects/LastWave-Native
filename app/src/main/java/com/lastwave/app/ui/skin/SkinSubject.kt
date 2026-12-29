@@ -22,6 +22,14 @@ import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.playlist.PlaylistViewModel
 import kotlinx.coroutines.flow.first
 
+/** Save/unsave (album) or follow/unfollow (artist) state for a skin page header or banner. */
+internal class SkinSaveAction(
+    val saved: Boolean,
+    val saving: Boolean = false,
+    val isArtist: Boolean = false,
+    val onToggle: () -> Unit,
+)
+
 /** The open album, artist or playlist, as a skin's page sees it. */
 internal class SkinSubject(
     val title: String,
@@ -37,6 +45,8 @@ internal class SkinSubject(
     val artistRoute: String? = null,
     /** What the player says the music comes from, as on LastWave's own page. */
     val label: String = title,
+    /** Save/follow toggle when the open item is an album or artist. */
+    val saveAction: SkinSaveAction? = null,
 ) {
     val songs: List<SkinTile> = tracks.map(PlayableTrack::toTile)
 }
@@ -54,8 +64,9 @@ internal sealed interface SkinSubjectState {
 internal fun albumSubject(title: String, artist: String, browseId: String?): SkinSubjectState {
     val viewModel: AlbumViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val saveState by viewModel.saveUiState.collectAsStateWithLifecycle()
     LaunchedEffect(title, artist, browseId) { viewModel.loadAlbum(title, artist, browseId) }
-    return remember(state) {
+    return remember(state, saveState) {
         when (val now = state) {
             AlbumUiState.Loading -> SkinSubjectState.Loading
             is AlbumUiState.Error -> SkinSubjectState.Failed
@@ -71,6 +82,12 @@ internal fun albumSubject(title: String, artist: String, browseId: String?): Ski
                         albums = otherAlbums.map { it.toTile(this.artist) },
                         artistRoute = this.artist.takeIf(String::isNotBlank)?.let { Screen.ArtistDetail.createRoute(it, artistBrowseId) },
                         label = "${this.title} — ${this.artist}",
+                        saveAction = SkinSaveAction(
+                            saved = saveState.savedToLibrary,
+                            saving = saveState.isSaving,
+                            isArtist = false,
+                            onToggle = viewModel::saveToLibrary,
+                        ),
                     ),
                 )
             }
@@ -82,8 +99,9 @@ internal fun albumSubject(title: String, artist: String, browseId: String?): Ski
 internal fun artistSubject(name: String, browseId: String?): SkinSubjectState {
     val viewModel: ArtistViewModel = hiltViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val isFollowed by viewModel.isFollowed.collectAsStateWithLifecycle()
     LaunchedEffect(name, browseId) { viewModel.loadArtist(name, browseId) }
-    return remember(state) {
+    return remember(state, isFollowed) {
         when (val now = state) {
             ArtistUiState.Loading -> SkinSubjectState.Loading
             is ArtistUiState.Error -> SkinSubjectState.Failed
@@ -101,6 +119,11 @@ internal fun artistSubject(name: String, browseId: String?): SkinSubjectState {
                         artists = data.similarArtists.map {
                             SkinTile(it.name, it.subtitle.orEmpty(), artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name, it.browseId))
                         },
+                        saveAction = SkinSaveAction(
+                            saved = isFollowed,
+                            isArtist = true,
+                            onToggle = viewModel::toggleFollow,
+                        ),
                     ),
                 )
             }

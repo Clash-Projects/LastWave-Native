@@ -32,6 +32,8 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Explore
@@ -52,6 +54,7 @@ import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
+import com.lastwave.app.ui.theme.ThemedFilledTonalIconButton as FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.ui.theme.ThemedIcon as Icon
@@ -406,16 +409,46 @@ private fun SkinSubjectHeader(subject: SkinSubject, block: SkinPageBlock, scope:
         if (subject.details.isNotBlank()) {
             Text(subject.details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = align)
         }
-        if (subject.tracks.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { scope.go(SkinPageGo(SkinRoute.PLAY)) }) {
-                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                Text(stringResource(R.string.skin_page_play), Modifier.padding(start = 8.dp))
+        val save = subject.saveAction
+        if (subject.tracks.isNotEmpty() || save != null) Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (subject.tracks.isNotEmpty()) {
+                Button(onClick = { scope.go(SkinPageGo(SkinRoute.PLAY)) }) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                    Text(stringResource(R.string.skin_page_play), Modifier.padding(start = 8.dp))
+                }
+                FilledTonalButton(onClick = { scope.go(SkinPageGo(SkinRoute.SHUFFLE)) }) {
+                    Icon(Icons.Rounded.Shuffle, contentDescription = null)
+                    Text(stringResource(R.string.desc_shuffle), Modifier.padding(start = 8.dp))
+                }
             }
-            FilledTonalButton(onClick = { scope.go(SkinPageGo(SkinRoute.SHUFFLE)) }) {
-                Icon(Icons.Rounded.Shuffle, contentDescription = null)
-                Text(stringResource(R.string.desc_shuffle), Modifier.padding(start = 8.dp))
+            if (save != null) {
+                SkinSaveButton(save, enabled = !save.saving && (save.isArtist || subject.tracks.isNotEmpty()))
             }
         }
+    }
+}
+
+@Composable
+internal fun SkinSaveButton(save: SkinSaveAction, enabled: Boolean = true) {
+    val label = stringResource(
+        when {
+            save.isArtist && save.saved -> R.string.art_following_cd
+            save.isArtist -> R.string.art_follow_cd
+            save.saved -> R.string.alb_saved_cd
+            else -> R.string.alb_save_cd
+        },
+    )
+    FilledTonalIconButton(
+        onClick = save.onToggle,
+        enabled = enabled && !save.saving,
+    ) {
+        Icon(
+            if (save.saved) Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
+            contentDescription = label,
+        )
     }
 }
 
