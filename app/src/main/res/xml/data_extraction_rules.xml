@@ -2,8 +2,10 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
+        <exclude domain="sharedpref" path="sdui_counts.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
+        <exclude domain="sharedpref" path="sdui_counts.xml" />
     </device-transfer>
 </data-extraction-rules>
