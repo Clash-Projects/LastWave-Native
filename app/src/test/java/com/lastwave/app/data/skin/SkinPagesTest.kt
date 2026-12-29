@@ -102,4 +102,19 @@ class SkinPagesTest {
         assertThat(skin.pageFor(SkinReplace.LIBRARY)).isNull()
         assertThat(skin.copy(pagesOn = false).pageFor(SkinReplace.HOME)).isNull()
     }
+
+    @Test
+    fun `announcements sit under the search bar, or above the first music`() {
+        fun at(types: String) = announcementIndex(types.split(' ').map { SkinPageBlock(SkinPageBlockType.valueOf(it)) })
+        assertThat(at("SHADER SEARCH ROW SPEEDDIAL SONGS")).isEqualTo(2)
+        assertThat(at("SHADER HEADING ROW SPEEDDIAL SONGS")).isEqualTo(3)
+        assertThat(at("PICTURE FEED SEARCH")).isEqualTo(1)
+        assertThat(at("ALBUMS")).isEqualTo(0)
+        assertThat(at("PICTURE TEXT")).isEqualTo(2)
+        val nested = listOf(
+            SkinPageBlock(SkinPageBlockType.ROW, children = listOf(SkinPageBlock(SkinPageBlockType.SEARCH))),
+            SkinPageBlock(SkinPageBlockType.CARD, children = listOf(SkinPageBlock(SkinPageBlockType.SONGS))),
+        )
+        assertThat(announcementIndex(nested)).isEqualTo(1)
+    }
 }

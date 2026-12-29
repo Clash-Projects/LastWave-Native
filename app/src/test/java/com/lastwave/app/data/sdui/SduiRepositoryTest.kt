@@ -1,0 +1,61 @@
+package com.lastwave.app.data.sdui
+
+import android.app.Application
+import androidx.test.core.app.ApplicationProvider
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** Runs the app's own network path against an answer our server signed. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class SduiRepositoryTest {
+    private val context = ApplicationProvider.getApplicationContext<Application>()
+    private val phone = SduiDevice(version = 45, sdk = 34, tablet = false, language = "en")
+
+    private fun repository(body: String, code: Int = 200): SduiRepository {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("").body(body.toResponseBody()).build()
+        }.build()
+        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context))
+    }
+
+    @Test
+    fun `a preview made by the server shows on its surface`() = runBlocking {
+        val repository = repository(SIGNED)
+        assertThat(repository.openPreview("abcdefghjk")).isEqualTo("settings")
+        val shown = repository.shownNow("settings", phone).single()
+        assertThat(shown.preview).isTrue()
+        assertThat(repository.homePreviews.tryReceive().isSuccess).isFalse()
+        repository.hide(shown)
+        assertThat(repository.shownNow("settings", phone)).isEmpty()
+    }
+
+    @Test
+    fun `a campaign is blocked once the app died twice while showing it`() = runBlocking {
+        val campaign = repository(SIGNED).apply { openPreview("abcdefghjk") }.shownNow("settings", phone)
+        // A new guard is a new start of the app; nothing ever told the old one that all went well.
+        assertThat(SduiGuard(context).arm(campaign)).isEqualTo(campaign)
+        assertThat(SduiGuard(context).arm(campaign)).isEqualTo(campaign)
+        assertThat(SduiGuard(context).blocked()).containsExactly(campaign.single().key)
+        assertThat(SduiGuard(context).arm(campaign)).isEmpty()
+    }
+
+    @Test
+    fun `an altered, expired or malformed preview changes nothing`() = runBlocking {
+        assertThat(repository(SIGNED.replace("Hi", "Ho")).openPreview("abcdefghjk")).isNull()
+        assertThat(repository("{}", code = 404).openPreview("abcdefghjk")).isNull()
+        assertThat(repository(SIGNED).openPreview("../live.bin")).isNull()
+    }
+
+    private companion object {
+        const val SIGNED = """{"payload":"{\"schema\":1,\"poll\":1800,\"campaigns\":[{\"id\":\"c_test\",\"rev\":0,\"minSchema\":1,\"surface\":\"settings\",\"root\":{\"type\":\"text\",\"text\":\"Hi\"}}]}","sig":"MEUCIQDNzVtWRJSDPgJZXCtZ16zdLXn8HZPlFg0nbBdDBbkkMwIgAdo3gSWTJlxVN6HocluakS+4sU6pi4a2c1oClyOQo8A="}"""
+    }
+}

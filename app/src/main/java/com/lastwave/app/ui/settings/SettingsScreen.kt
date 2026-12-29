@@ -270,6 +270,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Hub
+import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
@@ -863,6 +864,8 @@ fun SettingsScreen(
                 when (tab) {
                     null, SettingsTab.ROOT -> {
                         item {
+                            // Not an item of its own: search results scroll to sections by position.
+                            SduiSlot("settings", PaddingValues(bottom = 12.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(textContext.getString(R.string.set_collaboration_and_social))
                                 SettingsGroup(rowCount = 2) { index, position ->
@@ -2975,7 +2978,8 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.errorContainer,
                                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
                                 title = stringResource(R.string.settings_crash_reporting),
-                                subtitle = stringResource(R.string.settings_crash_reporting_sub),
+                                subtitle = stringResource(R.string.settings_crash_reporting_sub) + "\n" + stringResource(R.string.settings_usage_statistics_note),
+                                subtitleLines = 6,
                                 checked = crashReporting,
                                 onCheckedChange = { enabled ->
                                     crashReporting = enabled

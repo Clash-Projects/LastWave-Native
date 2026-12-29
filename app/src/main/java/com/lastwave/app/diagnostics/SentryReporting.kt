@@ -147,7 +147,12 @@ object SentryReporting {
 
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
-        if (enabled) start(context) else Sentry.close()
+        if (enabled) {
+            start(context)
+        } else {
+            Sentry.close()
+            com.lastwave.app.data.sdui.SduiMetrics.forget(context)
+        }
     }
 }
 

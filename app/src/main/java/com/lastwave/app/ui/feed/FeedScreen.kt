@@ -67,6 +67,8 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
+import com.lastwave.app.ui.sdui.OnHomePreview
+import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -264,6 +266,11 @@ fun FeedScreen(
         if (!state.isRefreshing) {
             isFeedTapRefreshing = false
         }
+    }
+
+    OnHomePreview {
+        if (state.selectedChip != null) viewModel.selectChip(null)
+        listState.scrollToItem(0)
     }
 
     LaunchedEffect(feedTapEvents) {
@@ -955,6 +962,10 @@ fun FeedScreen(
                                     formattedDate = formattedDate,
                                 )
                             }
+                        }
+                        // Always in the list, so a campaign that arrives late grows in place instead of jumping in.
+                        item(key = "sdui_home", contentType = "sdui_home") {
+                            SduiSlot("home", PaddingValues(start = 8.dp, end = 8.dp, bottom = 4.dp))
                         }
 
                         fun quickDialItem() {

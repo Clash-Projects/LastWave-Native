@@ -207,11 +207,14 @@ class MusicPlayer @Inject constructor(
     private val ytMusicAuthManager: YtMusicAuthManager,
     private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,
+    private val usage: dagger.Lazy<com.lastwave.app.data.sdui.SduiMetrics>,
 ) {
 
     private var localListenTrack: String? = null
     private var localListenedMs = 0L
     private var localListenPositionMs = 0L
+    private var usagePositionMs = 0L
+    private var usageTickMs = 0L
     private var localListenTickMs = 0L
 
     private class VpnYoutubeLoginRequiredException(message: String) : java.io.IOException(message)
@@ -2532,6 +2535,11 @@ class MusicPlayer @Inject constructor(
                         if (playhead != _state.value.positionMs) {
                             _state.update { it.copy(positionMs = playhead) }
                         }
+                        // Counted here because exclusive USB playback never reaches the branch below.
+                        val usageNow = SystemClock.elapsedRealtime()
+                        if (playingNow) usage.get().listened(listeningProgressIncrement(usagePositionMs, playhead, usageNow - usageTickMs))
+                        usagePositionMs = playhead
+                        usageTickMs = usageNow
                     }
                     if (!isCasting && exclusiveUsbOutput.isActive()) {
                         // Never touch ExoPlayer here. Its playback thread holds

@@ -65,6 +65,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
 
+    @Inject
+    lateinit var sdui: dagger.Lazy<com.lastwave.app.data.sdui.SduiRepository>
+
     private val launchIcon by lazy { AppIconManager.currentIcon(this) }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -187,6 +190,11 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { musicPlayer.get().desktop.keepSynced() }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                sdui.get().keepFresh()
+            }
         }
 
         setContent {
@@ -409,6 +417,16 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         if (isJamDeepLink) {
             val code = uri?.getQueryParameter("code")
             runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
+            return
+        }
+        if (uri?.scheme == "lastwave" && uri.host == "sdui") {
+            val code = uri.getQueryParameter("preview").orEmpty()
+            lifecycleScope.launch {
+                when (sdui.get().openPreview(code)) {
+                    "home" -> appRouteNavigator.get().tabRequests.emit(com.lastwave.app.ui.shell.MainTab.FEED)
+                    "settings" -> appRouteNavigator.get().navigateTo(Screen.Settings.route)
+                }
+            }
             return
         }
         val isDownloadsTarget = intent.action == com.lastwave.app.data.download.TrackDownloadManager.ACTION_VIEW_DOWNLOADS ||

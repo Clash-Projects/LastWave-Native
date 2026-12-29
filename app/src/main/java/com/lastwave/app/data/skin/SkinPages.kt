@@ -135,6 +135,19 @@ fun SkinAppPage.visibleBlocks(skin: Skin): List<SkinPageBlock> {
     return blocks.mapNotNull(::visible).takeIf { list -> list.any { !it.type.isFiller } } ?: emptyList()
 }
 
+/**
+ * Where the app's own announcements go among a Home page's [blocks]: under its search bar, or above its
+ * first music when that comes sooner, so every skin shows them without having to know about them.
+ */
+internal fun announcementIndex(blocks: List<SkinPageBlock>): Int {
+    fun SkinPageBlock.has(test: (SkinPageBlockType) -> Boolean): Boolean = test(type) || children.any { it.has(test) }
+    val music = blocks.indexOfFirst { block -> block.has { it.isList || it in MusicBlocks } }.takeIf { it >= 0 } ?: blocks.size
+    val search = blocks.indexOfFirst { block -> block.has { it == SkinPageBlockType.SEARCH } }
+    return if (search in 0 until music) search + 1 else music
+}
+
+private val MusicBlocks = setOf(SkinPageBlockType.SPEEDDIAL, SkinPageBlockType.FEED, SkinPageBlockType.EXPLORE)
+
 internal object SkinPagesParser {
     private const val MAX_PAGES = 12
     private const val MAX_BLOCKS = 60
