@@ -58,15 +58,12 @@ class SduiMetrics @Inject constructor(@ApplicationContext private val context: C
     /** Playback moved on by [ms]. Written in half-minute steps, the player calls this many times a second. */
     @Synchronized
     fun listened(ms: Long) {
-        unsaved += ms
+        // Checked before adding, so time played while opted out is never counted later.
+        unsaved = if (allowed()) unsaved + ms else 0L
         if (unsaved < SAVE_STEP_MS) return
-        if (allowed()) {
-            val key = "$DAY${today()}"
-            prefs.edit().putLong(key, prefs.getLong(key, 0L) + unsaved / 1000).apply()
-            unsaved %= 1000
-        } else {
-            unsaved = 0L
-        }
+        val key = "$DAY${today()}"
+        prefs.edit().putLong(key, prefs.getLong(key, 0L) + unsaved / 1000).apply()
+        unsaved %= 1000
     }
 
     /** Seen by the user. Counts once a day. */
@@ -148,7 +145,7 @@ class SduiMetrics @Inject constructor(@ApplicationContext private val context: C
 
     private fun allowed(): Boolean {
         val on = SentryReporting.isEnabled(context)
-        if (!on && prefs.all.isNotEmpty()) prefs.edit().clear().apply()
+        if (!on && prefs.all.isNotEmpty()) forget(context)
         return on
     }
 
@@ -157,17 +154,20 @@ class SduiMetrics @Inject constructor(@ApplicationContext private val context: C
 
     private fun today() = Math.floorDiv(now(), TimeUnit.DAYS.toMillis(1))
 
-    private companion object {
-        const val DAY = "day|"
-        const val EVENT = "event|"
-        const val SEEN = "seen|"
-        const val BATCH = "batch"
-        const val SENT = "sent_at"
-        const val KEEP_DAYS = 30
-        const val MAX_EVENTS = 100
-        const val SAVE_STEP_MS = 30_000L
-        val GAP_MS = TimeUnit.HOURS.toMillis(20)
-        val RETRY_MS = TimeUnit.MINUTES.toMillis(10)
+    companion object {
+        /** Drops everything waiting to be sent. Called the moment the user opts out. */
+        fun forget(context: Context) = context.getSharedPreferences("sdui_counts", Context.MODE_PRIVATE).edit().clear().apply()
+
+        private const val DAY = "day|"
+        private const val EVENT = "event|"
+        private const val SEEN = "seen|"
+        private const val BATCH = "batch"
+        private const val SENT = "sent_at"
+        private const val KEEP_DAYS = 30
+        private const val MAX_EVENTS = 100
+        private const val SAVE_STEP_MS = 30_000L
+        private val GAP_MS = TimeUnit.HOURS.toMillis(20)
+        private val RETRY_MS = TimeUnit.MINUTES.toMillis(10)
     }
 }
 

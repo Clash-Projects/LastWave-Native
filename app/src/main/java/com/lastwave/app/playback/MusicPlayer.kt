@@ -213,6 +213,8 @@ class MusicPlayer @Inject constructor(
     private var localListenTrack: String? = null
     private var localListenedMs = 0L
     private var localListenPositionMs = 0L
+    private var usagePositionMs = 0L
+    private var usageTickMs = 0L
     private var localListenTickMs = 0L
 
     private class VpnYoutubeLoginRequiredException(message: String) : java.io.IOException(message)
@@ -2533,6 +2535,11 @@ class MusicPlayer @Inject constructor(
                         if (playhead != _state.value.positionMs) {
                             _state.update { it.copy(positionMs = playhead) }
                         }
+                        // Counted here because exclusive USB playback never reaches the branch below.
+                        val usageNow = SystemClock.elapsedRealtime()
+                        if (playingNow) usage.get().listened(listeningProgressIncrement(usagePositionMs, playhead, usageNow - usageTickMs))
+                        usagePositionMs = playhead
+                        usageTickMs = usageNow
                     }
                     if (!isCasting && exclusiveUsbOutput.isActive()) {
                         // Never touch ExoPlayer here. Its playback thread holds
@@ -2796,9 +2803,7 @@ class MusicPlayer @Inject constructor(
                         localListenTrack = listenKey
                         localListenedMs = 0L
                     } else if (previous.isPlaying && localListenTickMs > 0L) {
-                        val heard = listeningProgressIncrement(localListenPositionMs, pos, tickerNow - localListenTickMs)
-                        localListenedMs += heard
-                        usage.get().listened(heard)
+                        localListenedMs += listeningProgressIncrement(localListenPositionMs, pos, tickerNow - localListenTickMs)
                     }
                     localListenPositionMs = pos
                     localListenTickMs = tickerNow

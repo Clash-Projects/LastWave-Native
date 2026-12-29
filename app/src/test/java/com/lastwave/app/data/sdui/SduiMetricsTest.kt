@@ -57,10 +57,15 @@ class SduiMetricsTest {
     fun `opting out sends nothing and forgets what was counted`() = runBlocking<Unit> {
         val metrics = SduiMetrics(context).apply { opened(); listened(95_000) }
         SentryReporting.setEnabled(context, false)
-        metrics.listened(95_000)
+        // Gone at once, so switching back on before the next report cannot send it.
+        assertThat(prefs.all).isEmpty()
+        metrics.listened(20_000)
         metrics.opened()
         metrics.send(client)
         assertThat(sent).isEmpty()
+        assertThat(prefs.all).isEmpty()
+        SentryReporting.setEnabled(context, true)
+        metrics.listened(20_000)
         assertThat(prefs.all).isEmpty()
     }
 }
