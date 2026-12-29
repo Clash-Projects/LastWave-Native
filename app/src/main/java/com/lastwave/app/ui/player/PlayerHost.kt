@@ -657,7 +657,7 @@ fun PlayerHost(
     val glassMorphStartColor = remember(isDark) {
         if (isDark) Color.Black.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.34f)
     }
-    val glassMorphEndColor = MaterialTheme.colorScheme.surface
+    val morphEndColor = MaterialTheme.colorScheme.surface
 
     val bottomNavSlot = remember { mutableStateOf<BottomNavigationContent>({ _ -> }) }
     // Off: progress stays at 0, which is the classic full bar + full mini player layout.
@@ -766,9 +766,9 @@ fun PlayerHost(
                             miniCardBounds = rootBounds.translate(-hostOrigin)
                         }
                     },
-                    onExpandDragStart = if (miniGlass) onExpandDragStart else null,
-                    onExpandDragDelta = if (miniGlass) onExpandDragDelta else null,
-                    onExpandDragEnd = if (miniGlass) onExpandDragEnd else null,
+                    onExpandDragStart = onExpandDragStart,
+                    onExpandDragDelta = onExpandDragDelta,
+                    onExpandDragEnd = onExpandDragEnd,
                     compactProgress = chromeCollapse.progress,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -847,14 +847,10 @@ fun PlayerHost(
                             clip = morphing
                         }
                         .drawBehind {
-                            // Blend from the translucent glass tint into the full player surface in Liquid Glass mode.
+                            // Blend smoothly from the mini-player's starting surface/glass tint into the full player surface.
                             if (!playerSettled) {
-                                val color = if (miniGlass) {
-                                    lerp(glassMorphStartColor, glassMorphEndColor, playerExpansion.value.coerceIn(0f, 1f))
-                                } else {
-                                    morphCardColor
-                                }
-                                drawRect(color)
+                                val startColor = if (miniGlass) glassMorphStartColor else morphCardColor
+                                drawRect(lerp(startColor, morphEndColor, playerExpansion.value.coerceIn(0f, 1f)))
                             }
                         },
                 ) {
