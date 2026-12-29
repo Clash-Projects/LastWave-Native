@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">iOS-stílusú áttetsző felületek az egész alkalmazásban</string>
     <string name="settings_md3_nav_bar">Material 3 navigációs sáv</string>
-    <string name="settings_md3_nav_bar_sub">Modern lebegő dokkos navigáció engedélyezése a klasszikus alsó fülek helyett</string>
     <string name="settings_hide_nav_tabs">Navigációs fülek elrejtése</string>
     <string name="settings_hide_nav_tabs_sub">Navigációs fülek teljes elrejtése és képernyőváltás kizárólag csúsztatással</string>
     <string name="settings_ui_haptics">Haptikus visszajelzés</string>
