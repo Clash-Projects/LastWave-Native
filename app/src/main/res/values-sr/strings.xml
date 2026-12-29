@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">Провидни материјали у iOS стилу кроз целу апликацију</string>
     <string name="settings_md3_nav_bar">Material 3 трака за навигацију</string>
+    <string name="settings_md3_nav_bar_sub">Омогућите модерну плутајућу док навигацију уместо класичних доњих картица</string>
     <string name="settings_hide_nav_tabs">Сакриј картице за навигацију</string>
     <string name="settings_hide_nav_tabs_sub">Потпуно сакријте картице за навигацију и пребацујте се између екрана само покретима превлачења</string>
     <string name="settings_ui_haptics">Хаптички одзив</string>
@@ -680,7 +681,6 @@
     <string name="artist_sort_recent">Recent</string>
     <string name="artist_sort_known">Songs that I know</string>
     <string name="pl_filter_all">All</string>
-    <string name="pl_filter_generated">Generated</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Imported</string>
