@@ -42,6 +42,16 @@ class SduiStateTest {
     }
 
     @Test
+    fun `one closed for the day returns at the next midnight`() {
+        val midnight = SduiState.tomorrow(now)
+        assertThat(midnight - now).isIn(com.google.common.collect.Range.openClosed(0L, 25 * hour))
+        val closed = state(campaign("a")).copy(snoozed = mapOf("a" to midnight))
+        assertThat(closed.ids()).isEmpty()
+        assertThat(closed.nextChange(now)).isEqualTo(midnight - now)
+        assertThat(closed.ids(at = midnight)).containsExactly("a")
+    }
+
+    @Test
     fun `nothing shows after three days without the server`() {
         assertThat(state(campaign("a")).ids(at = now + 71 * hour)).containsExactly("a")
         assertThat(state(campaign("a")).ids(at = now + 73 * hour)).isEmpty()

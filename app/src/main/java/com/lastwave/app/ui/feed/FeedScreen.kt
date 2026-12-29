@@ -68,6 +68,7 @@ import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
 import com.lastwave.app.ui.sdui.OnHomePreview
+import com.lastwave.app.ui.sdui.SduiRefresh
 import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
@@ -272,6 +273,8 @@ fun FeedScreen(
             isFeedTapRefreshing = false
         }
     }
+
+    SduiRefresh(state.isRefreshing)
 
     OnHomePreview {
         if (state.selectedChip != null) viewModel.selectChip(null)

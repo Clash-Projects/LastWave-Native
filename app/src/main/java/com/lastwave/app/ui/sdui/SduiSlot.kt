@@ -101,7 +101,7 @@ class SduiViewModel @Inject constructor(
                 "update" -> updates.checkForUpdate(isSilent = false)
             }
         }
-        if (action.dismiss || campaign.hideAfterClick) campaigns.hide(campaign)
+        if (action.dismiss || campaign.hideAfterClick) campaigns.hide(campaign, forGood = campaign.hideAfterClick)
     }
 }
 
@@ -128,13 +128,15 @@ fun SduiSlot(surface: String, padding: PaddingValues, viewModel: SduiViewModel =
             shown = shown.filter { it in wanted }
             return@LaunchedEffect
         }
+        // Read once: when this is cancelled, `wanted` already holds the next list, and these would stay armed.
+        val drawing = wanted
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
-                shown = viewModel.guard.arm(wanted)
+                shown = viewModel.guard.arm(drawing)
                 delay(5000L)
                 viewModel.guard.survived(shown)
             } finally {
-                viewModel.guard.release(wanted)
+                viewModel.guard.release(drawing)
             }
         }
     }
@@ -156,6 +158,12 @@ fun SduiSlot(surface: String, padding: PaddingValues, viewModel: SduiViewModel =
             list.forEach { campaign -> key(campaign.key) { Campaign(campaign, device, viewModel) } }
         }
     }
+}
+
+/** A refresh of the page also asks for the newest campaigns. */
+@Composable
+fun SduiRefresh(refreshing: Boolean, viewModel: SduiViewModel = hiltViewModel()) {
+    LaunchedEffect(refreshing) { if (refreshing) viewModel.campaigns.refresh() }
 }
 
 /** Runs [reveal] when a Home preview was opened, which may be scrolled away or behind a filter. */
