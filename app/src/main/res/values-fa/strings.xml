@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">شیشه مایع</string>
     <string name="settings_liquid_glass_sub">متریال‌های نیمه‌شفاف به سبک iOS در سراسر برنامه</string>
     <string name="settings_md3_nav_bar">نوار ناوبری Material 3</string>
-    <string name="settings_md3_nav_bar_sub">فعال‌سازی ناوبری داک شناور مدرن به جای زبانه‌های پایین کلاسیک</string>
     <string name="settings_hide_nav_tabs">پنهان کردن زبانه‌های ناوبری</string>
     <string name="settings_hide_nav_tabs_sub">پنهان کردن کامل زبانه‌های ناوبری و جابه‌جایی بین صفحه‌ها فقط با ژست‌های کشیدن</string>
     <string name="settings_ui_haptics">بازخورد لمسی</string>
