@@ -172,14 +172,7 @@ class FeedRepository @Inject constructor(
         },
         offlineLibrary.likedUrls,
     ) { (likes, local), likedUrls ->
-        QuickDialLibrary(
-            likes = likes,
-            localByKey = local.associateBy { it.key },
-            offlineLikes = local.asSequence()
-                .filter { LocalOfflineRepository.normalizeUrl(it.url) in likedUrls }
-                .take(QUICK_DIAL_LIMIT * 2)
-                .toList(),
-        )
+        buildQuickDialLibrary(likes, local, likedUrls)
     }
 
     @Volatile private var cached: Pair<String, FeedData>? = null

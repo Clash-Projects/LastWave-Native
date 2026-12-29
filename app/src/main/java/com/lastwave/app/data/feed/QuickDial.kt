@@ -2,6 +2,7 @@ package com.lastwave.app.data.feed
 
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.db.SongPlayStatsEntity
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PureRadioQueue.normalizedSongKey
@@ -14,6 +15,25 @@ internal data class QuickDialLibrary(
     val localByKey: Map<String, GeneratedTrack> = emptyMap(),
     val offlineLikes: List<GeneratedTrack> = emptyList(),
 )
+
+internal fun buildQuickDialLibrary(
+    likes: List<GeneratedTrack>,
+    local: List<GeneratedTrack>,
+    likedUrls: Set<String>,
+): QuickDialLibrary {
+    fun GeneratedTrack.isOfflineLike() = LocalOfflineRepository.normalizeUrl(url) in likedUrls
+
+    val localByKey = mutableMapOf<String, GeneratedTrack>()
+    val offlineLikes = mutableListOf<GeneratedTrack>()
+    for (track in local) {
+        val liked = track.isOfflineLike()
+        val key = track.key
+        // History can select a song beyond the offline candidate limit. Prefer its liked file, last wins on ties.
+        if (liked || localByKey[key]?.isOfflineLike() != true) localByKey[key] = track
+        if (liked && offlineLikes.size < QUICK_DIAL_LIMIT * 2) offlineLikes += track
+    }
+    return QuickDialLibrary(likes, localByKey, offlineLikes)
+}
 
 internal fun quickDialTracks(
     plays: List<SongPlayStatsEntity>,
