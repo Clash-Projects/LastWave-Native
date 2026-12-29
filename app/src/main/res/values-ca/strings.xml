@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">Materials translúcids d\'estil iOS a tota l\'aplicació</string>
     <string name="settings_md3_nav_bar">Barra de navegació Material 3</string>
+    <string name="settings_md3_nav_bar_sub">Activa la navegació moderna amb barra flotant en lloc de les pestanyes inferiors clàssiques</string>
     <string name="settings_hide_nav_tabs">Amaga les pestanyes de navegació</string>
     <string name="settings_hide_nav_tabs_sub">Amaga completament les pestanyes de navegació i canvia de pantalla només amb gestos de lliscament</string>
     <string name="settings_ui_haptics">Resposta hàptica</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Recents</string>
     <string name="artist_sort_known">Cançons que conec</string>
     <string name="pl_filter_all">Totes</string>
-    <string name="pl_filter_generated">Generades</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importades</string>
