@@ -128,13 +128,15 @@ fun SduiSlot(surface: String, padding: PaddingValues, viewModel: SduiViewModel =
             shown = shown.filter { it in wanted }
             return@LaunchedEffect
         }
+        // Read once: when this is cancelled, `wanted` already holds the next list, and these would stay armed.
+        val drawing = wanted
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             try {
-                shown = viewModel.guard.arm(wanted)
+                shown = viewModel.guard.arm(drawing)
                 delay(5000L)
                 viewModel.guard.survived(shown)
             } finally {
-                viewModel.guard.release(wanted)
+                viewModel.guard.release(drawing)
             }
         }
     }
