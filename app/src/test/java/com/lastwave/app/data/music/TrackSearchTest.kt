@@ -59,6 +59,19 @@ class TrackSearchTest {
     }
 
     @Test
+    fun dubsOfOneSongAreDifferentReleases() {
+        val hindi = YouTubeMusicTrack("hi", "Srivalli (Hindi Version)", "Sid Sriram")
+        assertEquals(
+            listOf("hi", "ta"),
+            merged(
+                listOf(hindi),
+                row("ta", "OMV", "Srivalli (Tamil Version)", "Sid Sriram"),
+                row("hi2", "OMV", "Srivalli (Hindi Version)", "Sid Sriram"),
+            ),
+        )
+    }
+
+    @Test
     fun fanUploadsEpisodesAndVideoTwinsStayOut() {
         assertEquals(
             listOf("song1", "song2"),

@@ -23,10 +23,12 @@ import kotlinx.serialization.json.jsonPrimitive
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private val SOUNDTRACK_MARKER = Regex("(?i)\\b(?:soundtrack|ost|motion picture)\\b")
+
 /**
  * The search result that is really [title] by [artist]. Same-named albums are common ("Greatest
- * Hits"), so the artist decides first; an uncredited one must at least carry the same title, since
- * soundtracks are listed under the composer while the song names its singer.
+ * Hits"), so the artist must agree. Only a soundtrack or compilation may differ: those are listed
+ * under the composer or "Various Artists" while the song names its singer.
  */
 internal fun pickAlbumMatch(
     results: List<YouTubeMusicEntity>,
@@ -34,7 +36,7 @@ internal fun pickAlbumMatch(
     artist: String,
 ): YouTubeMusicEntity? {
     fun core(name: String) = TextMatch.normalize(TextMatch.baseTitle(name))
-    fun credited(album: YouTubeMusicEntity) = artist.isBlank() ||
+    fun credited(album: YouTubeMusicEntity) = artist.isBlank() || artist.equals("Various Artists", ignoreCase = true) ||
         meaningfulArtistMatch(album.artist ?: album.subtitle.orEmpty(), artist)
     fun sameName(album: YouTubeMusicEntity) = album.name.equals(title, ignoreCase = true) ||
         TextMatch.normalize(title).let { it.isNotBlank() && it == TextMatch.normalize(album.name) }
@@ -42,7 +44,10 @@ internal fun pickAlbumMatch(
     val candidates = results.filterNot { SongLanguage.conflict(title, it.name) }
     return candidates.firstOrNull { sameName(it) && credited(it) }
         ?: candidates.firstOrNull { credited(it) && TextMatch.isSafeTitleMatch(it.name, title, artist) }
-        ?: candidates.firstOrNull { sameName(it) || (core(title).isNotBlank() && core(it.name) == core(title)) }
+        ?: candidates.firstOrNull {
+            (SOUNDTRACK_MARKER.containsMatchIn("$title ${it.name}") || it.artist.equals("Various Artists", ignoreCase = true)) &&
+                core(title).isNotBlank() && core(it.name) == core(title)
+        }
 }
 
 @Singleton

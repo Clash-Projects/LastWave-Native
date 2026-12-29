@@ -23,6 +23,13 @@ class AlbumMatchTest {
     }
 
     @Test
+    fun sameNamedAlbumByAnotherArtistIsNeverOpened() {
+        val results = listOf(album("abba", "Greatest Hits", "ABBA"))
+        assertNull(pickAlbumMatch(results, "Greatest Hits", "Queen"))
+        assertEquals("va", pickAlbumMatch(listOf(album("va", "Sairat", "Various Artists")), "Sairat", "Ajay Gogavale")?.browseId)
+    }
+
+    @Test
     fun soundtrackListedUnderItsComposerIsFound() {
         val results = listOf(album("ok", "Brahmastra (Original Motion Picture Soundtrack)", "Pritam"))
         assertEquals("ok", pickAlbumMatch(results, "Brahmastra", "Arijit Singh")?.browseId)

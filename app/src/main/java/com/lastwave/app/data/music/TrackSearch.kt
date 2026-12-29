@@ -57,10 +57,12 @@ internal fun InnerTubeMusicApi.mergeTopResults(
     songs: List<YouTubeMusicTrack>,
     root: JsonElement,
 ): List<YouTubeMusicTrack> {
-    fun songKey(track: YouTubeMusicTrack) = Triple(
+    // baseTitle drops "(Hindi Version)": the language keeps one dub from hiding another.
+    fun songKey(track: YouTubeMusicTrack) = listOf(
         TextMatch.normalize(TextMatch.baseTitle(track.title)),
         TextMatch.tokens(track.artist),
         TextMatch.takes(track.title),
+        SongLanguage.named(track.title),
     )
     fun isOfficial(renderer: JsonObject?) =
         renderer?.let { findString(it, "musicVideoType") } in OFFICIAL_RELEASE_TYPES
