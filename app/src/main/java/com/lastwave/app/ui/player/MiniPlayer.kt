@@ -449,6 +449,10 @@ internal fun MiniPlayer(
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+    /** Optional continuous upward-drag tracking hooks (used when Liquid Glass is enabled). */
+    onExpandDragStart: (() -> Unit)? = null,
+    onExpandDragDelta: ((dyPx: Float) -> Float)? = null,
+    onExpandDragEnd: ((velocityYPx: Float, completed: Boolean) -> Unit)? = null,
     /** 0 = full card, 1 = slim card docked beside the collapsed nav pill. Read in layout/draw only. */
     compactProgress: () -> Float = { 0f },
     modifier: Modifier = Modifier,
@@ -484,6 +488,9 @@ internal fun MiniPlayer(
         { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); rawOnClose() }
     }
     val latestOnExpand by rememberUpdatedState(onExpand)
+    val latestOnExpandDragStart by rememberUpdatedState(onExpandDragStart)
+    val latestOnExpandDragDelta by rememberUpdatedState(onExpandDragDelta)
+    val latestOnExpandDragEnd by rememberUpdatedState(onExpandDragEnd)
     val latestOnPrevious by rememberUpdatedState(onPrevious)
     val latestOnNext by rememberUpdatedState(onNext)
     val latestOnClose by rememberUpdatedState(onClose)
@@ -517,24 +524,30 @@ internal fun MiniPlayer(
         .padding(bottom = if (isTablet && edgeToEdge) 14.dp else bottomPadding)
         .widthIn(max = 680.dp)
         .fillMaxWidth()
+    val boxCoords = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     Box(
         modifier = positionedModifier
-            .then(
+            .onGloballyPositioned { coords ->
+                boxCoords[0] = coords
                 if (onCardBounds != null) {
-                    Modifier.onGloballyPositioned { onCardBounds(it.boundsInRoot()) }
-                } else {
-                    Modifier
-                },
-            )
+                    onCardBounds(coords.boundsInRoot())
+                }
+            }
             .pointerInput(track.videoId, track.title, swipeThresholds) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val velocityTracker = VelocityTracker()
+                    val rootVelocityTracker = VelocityTracker()
                     velocityTracker.addPointerInputChange(down)
+                    var lastRootY = boxCoords[0]?.takeIf { it.isAttached }?.localToRoot(down.position)?.y
+                    if (lastRootY != null) {
+                        rootVelocityTracker.addPosition(down.uptimeMillis, Offset(0f, lastRootY))
+                    }
                     val touchSlop = viewConfiguration.touchSlop
                     var totalDx = 0f
                     var totalDy = 0f
                     var lockedAxis: MiniPlayerDragAxis? = null
+                    var isExpandDragging = false
                     var currentX = 0f
                     var currentY = 0f
                     var completed = false
@@ -549,6 +562,16 @@ internal fun MiniPlayer(
                             }
                             velocityTracker.addPointerInputChange(change)
                             val delta = change.positionChange()
+                            val curRootY = boxCoords[0]?.takeIf { it.isAttached }?.localToRoot(change.position)?.y
+                            val rootDeltaY = if (curRootY != null && lastRootY != null) {
+                                curRootY - lastRootY
+                            } else {
+                                delta.y
+                            }
+                            if (curRootY != null) {
+                                lastRootY = curRootY
+                                rootVelocityTracker.addPosition(change.uptimeMillis, Offset(0f, curRootY))
+                            }
                             if (lockedAxis == null) {
                                 totalDx += delta.x
                                 totalDy += delta.y
@@ -557,8 +580,18 @@ internal fun MiniPlayer(
                                     lockedAxis = axis
                                     when (axis) {
                                         MiniPlayerDragAxis.VERTICAL -> {
-                                            currentY = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
-                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                            val expandDelta = latestOnExpandDragDelta
+                                            if (totalDy < 0f && expandDelta != null) {
+                                                // Continuous finger-tracking expansion in root coordinates so
+                                                // the rising card's own translation never feeds back into delta.
+                                                isExpandDragging = true
+                                                latestOnExpandDragStart?.invoke()
+                                                val startDy = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
+                                                expandDelta(startDy)
+                                            } else {
+                                                currentY = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
+                                                dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                            }
                                         }
                                         MiniPlayerDragAxis.HORIZONTAL -> {
                                             currentX = totalDx - sign(totalDx) * minOf(abs(totalDx), touchSlop)
@@ -571,8 +604,12 @@ internal fun MiniPlayer(
                                 change.consume()
                                 when (lockedAxis) {
                                     MiniPlayerDragAxis.VERTICAL -> {
-                                        currentY += delta.y
-                                        dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                        if (isExpandDragging) {
+                                            latestOnExpandDragDelta?.invoke(rootDeltaY)
+                                        } else {
+                                            currentY += delta.y
+                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                        }
                                     }
                                     MiniPlayerDragAxis.HORIZONTAL -> {
                                         currentX += delta.x
@@ -582,26 +619,31 @@ internal fun MiniPlayer(
                             }
                         }
                     } finally {
-                        if (completed && lockedAxis != null) {
-                            val velocity = velocityTracker.calculateVelocity()
-                            when (
-                                resolveMiniPlayerSwipe(
-                                    axis = lockedAxis,
-                                    dragX = currentX,
-                                    dragY = currentY,
-                                    velocityY = velocity.y,
-                                    thresholds = swipeThresholds,
-                                )
-                            ) {
-                                MiniPlayerSwipeAction.DISMISS -> latestOnClose()
-                                MiniPlayerSwipeAction.EXPAND -> latestOnExpand()
-                                MiniPlayerSwipeAction.NEXT -> latestOnNext()
-                                MiniPlayerSwipeAction.PREVIOUS -> latestOnPrevious()
-                                MiniPlayerSwipeAction.NONE -> Unit
+                        if (isExpandDragging) {
+                            val rootVelY = if (completed) rootVelocityTracker.calculateVelocity().y else 0f
+                            latestOnExpandDragEnd?.invoke(rootVelY, completed)
+                        } else {
+                            if (completed && lockedAxis != null) {
+                                val velocity = velocityTracker.calculateVelocity()
+                                when (
+                                    resolveMiniPlayerSwipe(
+                                        axis = lockedAxis,
+                                        dragX = currentX,
+                                        dragY = currentY,
+                                        velocityY = velocity.y,
+                                        thresholds = swipeThresholds,
+                                    )
+                                ) {
+                                    MiniPlayerSwipeAction.DISMISS -> latestOnClose()
+                                    MiniPlayerSwipeAction.EXPAND -> latestOnExpand()
+                                    MiniPlayerSwipeAction.NEXT -> latestOnNext()
+                                    MiniPlayerSwipeAction.PREVIOUS -> latestOnPrevious()
+                                    MiniPlayerSwipeAction.NONE -> Unit
+                                }
                             }
-                        }
-                        if (lockedAxis != null) {
-                            settleDrag()
+                            if (lockedAxis != null) {
+                                settleDrag()
+                            }
                         }
                     }
                 }
