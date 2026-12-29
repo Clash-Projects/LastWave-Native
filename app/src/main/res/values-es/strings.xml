@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Cristal líquido</string>
     <string name="settings_liquid_glass_sub">Materiales translúcidos estilo iOS en la app</string>
     <string name="settings_md3_nav_bar">Barra de navegación estilo Material 3</string>
+    <string name="settings_md3_nav_bar_sub">Utilice la navegación inferior clásica de ancho completo en lugar del muelle flotante</string>
     <string name="settings_hide_nav_tabs">Ocultar pestañas de navegación</string>
     <string name="settings_hide_nav_tabs_sub">Oculta por completo las pestañas de navegación y cambia de pantalla solo con gestos de deslizamiento</string>
     <string name="settings_ui_haptics">Respuesta háptica</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Recientes</string>
     <string name="artist_sort_known">Canciones que conozco</string>
     <string name="pl_filter_all">Todo</string>
-    <string name="pl_filter_generated">Generado</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importados</string>
