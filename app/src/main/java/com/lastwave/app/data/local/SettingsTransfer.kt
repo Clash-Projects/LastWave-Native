@@ -166,8 +166,6 @@ class SettingsTransfer @Inject constructor(
         "lw_prefer_lossless_streaming" to "boolean",
         "lw_prefer_provider_modules" to "boolean",
         "lw_primary_artist_only" to "boolean",
-        "lw_quick_playlist_counts" to "string",
-        "lw_quick_playlist_id" to "long",
         "lw_recommendation_source" to "string",
         "lw_reverb_amount" to "float",
         "lw_reverb_enabled" to "boolean",

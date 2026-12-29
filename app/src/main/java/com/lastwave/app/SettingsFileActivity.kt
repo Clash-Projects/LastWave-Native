@@ -13,6 +13,8 @@ import androidx.lifecycle.lifecycleScope
 import com.lastwave.app.data.local.SettingsTransfer
 import com.lastwave.app.data.skin.SkinStore
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -23,13 +25,18 @@ import javax.inject.Inject
 class SettingsFileActivity : ComponentActivity() {
     @Inject lateinit var settings: SettingsTransfer
     @Inject lateinit var skins: SkinStore
+    private var pendingUri: String? = null
     private val picker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) finish() else open(uri)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null) { finish(); return }
+        if (savedInstanceState != null) {
+            pendingUri = savedInstanceState.getString("pendingUri")
+            pendingUri?.let { open(Uri.parse(it)) }
+            return
+        }
         when (intent.action) {
             EXPORT -> lifecycleScope.launch {
                 try {
@@ -45,7 +52,7 @@ class SettingsFileActivity : ComponentActivity() {
                         clipData = android.content.ClipData.newRawUri("Settings", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }, "Share settings"))
-                } catch (e: Exception) { error(e) }
+                } catch (e: Exception) { currentCoroutineContext().ensureActive(); error(e) }
                 finally { finish() }
             }
             IMPORT -> picker.launch(arrayOf("*/*"))
@@ -53,7 +60,13 @@ class SettingsFileActivity : ComponentActivity() {
         }
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("pendingUri", pendingUri)
+        super.onSaveInstanceState(outState)
+    }
+
     private fun open(uri: Uri) = lifecycleScope.launch {
+        pendingUri = uri.toString()
         try {
             val file = withContext(Dispatchers.IO) {
                 val name = contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
@@ -96,12 +109,12 @@ class SettingsFileActivity : ComponentActivity() {
                                 if (text != null) settings.apply(text) else skins.import(Uri.fromFile(file))
                                 Toast.makeText(this@SettingsFileActivity, "Imported", Toast.LENGTH_SHORT).show()
                                 startActivity(Intent(this@SettingsFileActivity, MainShellActivity::class.java))
-                            } catch (e: Exception) { error(e) }
-                            finally { file.delete(); finish() }
+                            } catch (e: Exception) { currentCoroutineContext().ensureActive(); error(e) }
+                            finally { file.delete(); if (!isChangingConfigurations) finish() }
                         }
                     }.show()
             } catch (e: Exception) { file.delete(); throw e }
-        } catch (e: Exception) { error(e); finish() }
+        } catch (e: Exception) { currentCoroutineContext().ensureActive(); error(e); finish() }
     }
 
     private fun error(e: Exception) {

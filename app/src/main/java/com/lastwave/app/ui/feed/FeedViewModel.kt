@@ -239,7 +239,7 @@ class FeedViewModel @Inject constructor(
             // The podcast shelf is part of the feed, so flipping the setting
             // has to re-run the feed: the cached copy still holds the shelf.
             settingsPreferences.settings
-                .map { it.podcastsEnabled }
+                .map { it.podcastsEnabled to it.recommendationSource }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { loadFeed() }
@@ -404,7 +404,7 @@ class FeedViewModel @Inject constructor(
                 val username = sessionPreferences.session.value.username.takeIf(String::isNotBlank)
                 val data = repository.loadFeed(username) { update ->
                     ensureActive()
-                    if (ytAuth.connection.value == connection &&
+                    if (ytAuth.connection.value.channelScopeKey() == connection.channelScopeKey() &&
                         sessionPreferences.session.value.username.takeIf(String::isNotBlank) == username
                     ) {
                         _uiState.update {
@@ -420,7 +420,7 @@ class FeedViewModel @Inject constructor(
                     }
                 }
                 ensureActive()
-                if (ytAuth.connection.value != connection ||
+                if (ytAuth.connection.value.channelScopeKey() != connection.channelScopeKey() ||
                     sessionPreferences.session.value.username.takeIf(String::isNotBlank) != username
                 ) return@launch
                 _uiState.update {
