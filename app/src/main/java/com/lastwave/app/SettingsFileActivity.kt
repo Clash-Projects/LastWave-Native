@@ -32,7 +32,7 @@ class SettingsFileActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && intent.action != EXPORT) {
             pendingUri = savedInstanceState.getString("pendingUri")
             pendingUri?.let { open(Uri.parse(it)) }
             return
