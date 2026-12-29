@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -31,9 +33,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.PlayableTrack
@@ -47,13 +55,15 @@ import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.feed.cards.CardArtwork
-import com.lastwave.app.ui.feed.cards.CardTitle
 import com.lastwave.app.ui.feed.cards.cardPressable
 import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.PlayingWaveBars
+import com.lastwave.app.ui.skin.SkinCornerShape
 
 private const val COLUMNS = 3
 private const val PAGE_SIZE = COLUMNS * 3
+private val TILE_GAP = 4.dp
+private val TILE_CORNER = 6.dp
 
 @Composable
 internal fun QuickDial(
@@ -81,9 +91,9 @@ internal fun QuickDial(
         ) { page ->
             val start = page * PAGE_SIZE
             val count = minOf(PAGE_SIZE, tracks.size - start)
-            Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(TILE_GAP)) {
                 for (row in 0 until count step COLUMNS) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TILE_GAP)) {
                         repeat(COLUMNS) { column ->
                             val index = start + row + column
                             val track = tracks.getOrNull(index)
@@ -168,28 +178,44 @@ internal fun QuickDial(
 
 @Composable
 private fun DialTile(track: PlayableTrack, playing: Boolean, modifier: Modifier) {
-    Column(
-        modifier = modifier.semantics { contentDescription = "${track.title}, ${track.artist}" },
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+    Box(
+        modifier
+            .aspectRatio(1f)
+            .clip(SkinCornerShape(TILE_CORNER))
+            .semantics { contentDescription = "${track.title}, ${track.artist}" },
     ) {
-        Box {
-            DialArtwork(track, Modifier.fillMaxWidth().aspectRatio(1f))
-            if (playing) {
-                PlayingWaveBars(Modifier.align(Alignment.BottomEnd).padding(4.dp).size(28.dp, 20.dp))
+        DialArtwork(track, Modifier.fillMaxSize(), TILE_CORNER)
+        Box(
+            Modifier.align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))))
+                .padding(start = 8.dp, end = 8.dp, top = 20.dp, bottom = 6.dp),
+        ) {
+            ExplicitTitle(track.isExplicit, tagColor = Color.White) {
+                Text(
+                    track.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
-        ExplicitTitle(track.isExplicit) { CardTitle(track.title) }
+        if (playing) {
+            PlayingWaveBars(Modifier.align(Alignment.TopEnd).padding(4.dp).size(28.dp, 20.dp))
+        }
     }
 }
 
 @Composable
-private fun DialArtwork(track: PlayableTrack, modifier: Modifier) {
+private fun DialArtwork(track: PlayableTrack, modifier: Modifier, cornerRadius: Dp = 12.dp) {
     CardArtwork(
         title = track.title,
         subtitle = track.artist,
         artworkUrl = track.artworkUrl,
         fallbackIcon = Icons.Rounded.MusicNote,
-        cornerRadius = 12.dp,
+        cornerRadius = cornerRadius,
         modifier = modifier,
     )
 }
