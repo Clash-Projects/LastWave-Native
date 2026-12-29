@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Tekuté sklo</string>
     <string name="settings_liquid_glass_sub">Průsvitné materiály ve stylu iOS po celé aplikaci</string>
     <string name="settings_md3_nav_bar">Materiál 3 navigační lišta</string>
-    <string name="settings_md3_nav_bar_sub">Povolit moderní navigaci plovoucího doku namísto klasických spodních panelů</string>
     <string name="settings_hide_nav_tabs">Skrýt navigační panely</string>
     <string name="settings_hide_nav_tabs_sub">Zcela skrýt navigační panely a přepínat mezi obrazovkami pouze pomocí gesta přejetím</string>
     <string name="settings_ui_haptics">Hmatová zpětná vazba</string>
