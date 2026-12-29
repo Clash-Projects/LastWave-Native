@@ -454,13 +454,13 @@ internal fun QueuePanel(
                     "Up next",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 if (state.queue.isNotEmpty()) {
                     Text(
                         "${state.currentIndex.coerceAtLeast(0) + 1} playing",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.70f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f),
                     )
                 }
                 if (state.isEndlessQueue) {
@@ -471,13 +471,13 @@ internal fun QueuePanel(
                         Icon(
                             imageVector = Icons.Rounded.AllInclusive,
                             contentDescription = "Unlimited queue",
-                            tint = Color.White.copy(alpha = 0.55f),
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
                             "Unlimited",
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.55f),
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                         )
                     }
                 }

@@ -3,8 +3,6 @@ package com.lastwave.app.ui.playlist
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.settings.toPlayableTrack
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.awaitAll
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
@@ -112,9 +110,11 @@ class PlaylistViewModel @Inject constructor(
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
 
     /** Songs saved for offline, for Library's Downloads card. */
-    val downloadedCount: StateFlow<Int> = trackDownloadManager.downloadedTrackDao.getAll()
-        .map { it.size }
-        .catch { emit(0) }
+    private val downloads = trackDownloadManager.downloadedTrackDao.getAll()
+        .catch { emit(emptyList()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val downloadedCount: StateFlow<Int> = downloads
+        .map { it.orEmpty().size }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     /** Offline-only playlists created from local/downloaded audio files. */
@@ -135,12 +135,13 @@ class PlaylistViewModel @Inject constructor(
         viewModelScope.launch { localOfflineRepository.deletePlaylist(playlistId) }
     }
 
-    private var shuffleJob: kotlinx.coroutines.Job? = null
+    private val shuffle = LibraryShuffle(viewModelScope)
+    private val spotifyShuffle = java.util.concurrent.ConcurrentHashMap<String, List<PlayableTrack>>()
+    @Volatile private var warming: kotlinx.coroutines.Job? = null
 
     fun shuffleLibrary(context: android.content.Context, player: com.lastwave.app.playback.MusicPlayer) {
-        shuffleJob?.cancel()
-        shuffleJob = viewModelScope.launch {
-            val tracks = try {
+        shuffle.start(load = {
+            try {
                 withContext(kotlinx.coroutines.Dispatchers.IO) { librarySongs(context) }
             } catch (cancel: CancellationException) {
                 throw cancel
@@ -148,7 +149,7 @@ class PlaylistViewModel @Inject constructor(
                 android.util.Log.w("PlaylistViewModel", "Cannot load library shuffle", error)
                 emptyList()
             }
-            currentCoroutineContext().ensureActive()
+        }) { tracks ->
             val index = libraryStartIndex(tracks, player.state.value.current)
             if (index < 0) {
                 _uiState.update { it.copy(toastMessage = context.getString(com.lastwave.app.R.string.library_shuffle_empty)) }
@@ -159,54 +160,76 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
-    private suspend fun librarySongs(context: android.content.Context): List<PlayableTrack> = coroutineScope {
+    private suspend fun librarySongs(context: android.content.Context): List<PlayableTrack> {
         val network = context.getSystemService(android.net.ConnectivityManager::class.java)
         val online = network?.getNetworkCapabilities(network.activeNetwork)
             ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         val snapshot = _uiState.value
-        // Resolve account playlists independently from the visible sort, search and chips.
-        // Spotify provides metadata. The normal player resolves it lazily as songs play.
-        val limiter = kotlinx.coroutines.sync.Semaphore(3)
-        val providers = mutableListOf<suspend () -> List<PlayableTrack>>()
+        val pool = LibraryPool()
+        val saved = downloads.value ?: trackDownloadManager.downloadedTrackDao.getAll().first()
+        pool.add(saved.size) { saved[it].toPlayableTrack() }
+        val local = if (snapshot.isLoading && snapshot.playlists.isEmpty()) playlistRepository.getAll()
+            else snapshot.playlists
+        for (playlist in local) {
+            if (!playlist.isYouTubeOnly) pool.add(playlist.tracks.size) { playlist.tracks[it].toPlayableTrack() }
+        }
+        val cold = mutableListOf<suspend () -> List<PlayableTrack>>()
         if (online) {
-            ytMusicLibraryManager.playlists.value.forEach { playlist ->
-                providers.add {
-                    val detail = ytMusicLibraryManager.shuffleDetail(playlist.id) ?: playlist
-                    detail.tracks.map { it.toPlayableTrack() }
+            for (playlist in ytMusicLibraryManager.playlists.value) {
+                currentCoroutineContext().ensureActive()
+                val tracks = ytMusicLibraryManager.cachedShuffleDetail(playlist.id)?.tracks ?: playlist.tracks
+                pool.add(tracks.size) { tracks[it].toPlayableTrack() }
+                if (tracks.isEmpty()) cold.add {
+                    ytMusicLibraryManager.loadDetail(playlist.id)?.tracks.orEmpty().map { it.toPlayableTrack() }
                 }
             }
-            if (snapshot.isSpotifySyncEnabled) snapshot.spotifyPlaylists.forEach { playlist ->
-                providers.add {
+            if (snapshot.isSpotifySyncEnabled) for (playlist in snapshot.spotifyPlaylists) {
+                val cached = spotifyShuffle[playlist.id]
+                if (cached != null) pool.add(cached.size, cached::get)
+                else cold.add {
                     val result = if (playlist.id == "liked") spotifyPlaylistImporter.fetchLikedSongs()
                         else spotifyPlaylistImporter.fetchPlaylist(playlist.id)
-                    result.rows.map { PlayableTrack(it.title, it.artist, it.album) }
+                    currentCoroutineContext().ensureActive()
+                    result.rows.map { PlayableTrack(it.title, it.artist, it.album) }.also {
+                        if (it.isNotEmpty() && _uiState.value.isSpotifySyncEnabled) spotifyShuffle[playlist.id] = it
+                    }
                 }
             }
         }
-        val remote = providers.map { load ->
-            async {
-                limiter.withPermit {
-                    try { load() }
-                    catch (cancel: CancellationException) { throw cancel }
-                    catch (_: Exception) { emptyList() }
-                }
+        val job = currentCoroutineContext()
+        val sampled = libraryCandidates(pool, online) { url ->
+            job.ensureActive()
+            when {
+                url.startsWith("/") -> java.io.File(url).canRead()
+                url.startsWith("file://") -> Uri.parse(url).path?.let { java.io.File(it).canRead() } == true
+                else -> runCatching {
+                    context.contentResolver.openFileDescriptor(Uri.parse(url), "r")?.use { true } == true
+                }.getOrDefault(false)
             }
         }
-        val downloaded = trackDownloadManager.downloadedTrackDao.getAll().first().map { it.toPlayableTrack() }
-        val local = playlistRepository.getAll().flatMap { playlist -> playlist.tracks.map { it.toPlayableTrack() } }
-        val candidates = downloaded + local + remote.awaitAll().flatten()
-        val readable = mutableMapOf<String, Boolean>()
-        libraryCandidates(candidates, online) { url ->
-            readable.getOrPut(url) {
-                when {
-                    url.startsWith("/") -> java.io.File(url).canRead()
-                    url.startsWith("file://") -> Uri.parse(url).path?.let { java.io.File(it).canRead() } == true
-                    else -> runCatching {
-                        context.contentResolver.openFileDescriptor(Uri.parse(url), "r")?.use { true } == true
-                    }.getOrDefault(false)
-                }
-            }
+        // No account-wide sync on tap. Warm one random uncached source for future taps.
+        // A cloud-only library needs the first playable response before it can start.
+        if (cold.isEmpty()) return sampled
+        suspend fun fetch(load: suspend () -> List<PlayableTrack>) = try {
+            load()
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            emptyList<PlayableTrack>()
         }
+        if (sampled.isNotEmpty()) {
+            if (warming?.isActive != true) warming = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                fetch(cold.random())
+            }
+            return sampled
+        }
+        for (load in cold.shuffled()) {
+            currentCoroutineContext().ensureActive()
+            val tracks = fetch(load)
+            val remote = LibraryPool().apply { add(tracks.size, tracks::get) }
+            val sample = libraryCandidates(remote, online = true) { false }
+            if (sample.isNotEmpty()) return sample
+        }
+        return emptyList()
     }
 
     private val trackMoveVersions = mutableMapOf<Long, Long>()
@@ -268,6 +291,8 @@ class PlaylistViewModel @Inject constructor(
                 if (active) {
                     loadSpotifyPlaylists()
                 } else {
+                    warming?.cancel()
+                    spotifyShuffle.clear()
                     _uiState.update { it.copy(spotifyPlaylists = emptyList(), isSpotifyLoading = false) }
                 }
             }

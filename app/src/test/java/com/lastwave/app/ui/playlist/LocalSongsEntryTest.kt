@@ -72,12 +72,13 @@ class LocalSongsEntryTest {
             compose.runOnIdle {
                 scan.value = LocalMusicLibrary.ImportState.Idle
                 songs.value = songs.value.copy(tracks = (1..40).map {
-                    GeneratedTrack(name = "Track $it", artist = "Test", url = "/Music/$it.mp3", durationMs = 180000L)
+                    GeneratedTrack(name = "Track $it", artist = "Test", url = "/Music/${if (it == 2) 1 else it}.mp3", durationMs = 180000L)
                 })
             }
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(12)
-            compose.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
-            compose.onNodeWithText("Track 1", useUnmergedTree = true).assertIsDisplayed()
+            compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(12)
+            compose.onAllNodesWithText("Track ", substring = true, useUnmergedTree = true).onFirst().assertIsDisplayed()
+            compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
+            compose.onNodeWithText("Device songs").assertIsDisplayed()
         } finally {
             model.viewModelScope.cancel()
         }

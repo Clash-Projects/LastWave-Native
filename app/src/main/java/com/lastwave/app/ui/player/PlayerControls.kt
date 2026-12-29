@@ -572,8 +572,12 @@ internal fun PlayerModeButton(
     val glassActive = useGlass && isLiquidGlassBackdropSupported() && LocalLiquidGlassBackdrop.current != null
     val translucent = isTranslucent || glassActive
     val tonalSurface = LocalMonetUtilitySurface.current
+    val selectedTone = if (active && com.lastwave.app.ui.skin.LocalSkin.current == null) {
+        selectedUtility(tonalSurface, LocalIosTheme.current, LocalIosSolidUtility.current)
+    } else null
     val container by animateColorAsState(
-        if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        if (selectedTone != null) selectedTone.fill
+        else if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
         else if (active && tonalSurface != null) androidx.compose.ui.graphics.lerp(
             tonalSurface, MaterialTheme.colorScheme.primary, 0.28f,
         )
@@ -583,7 +587,8 @@ internal fun PlayerModeButton(
         label = "modeContainer",
     )
     val content by animateColorAsState(
-        if (active && translucent) MaterialTheme.colorScheme.primary
+        if (selectedTone != null) selectedTone.ink
+        else if (active && translucent) MaterialTheme.colorScheme.primary
         else if (active && tonalSurface != null) MaterialTheme.colorScheme.onSurface
         else if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
     )
@@ -611,7 +616,9 @@ internal fun PlayerModeButton(
                 stateDescription = description
             },
     ) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        // The glass layer is drawn above Surface's color. Tint that layer too.
+        val veil = if (glassActive && selectedTone != null) container.copy(alpha = 0.88f) else Color.Transparent
+        Box(Modifier.fillMaxSize().background(veil), contentAlignment = Alignment.Center) {
             Icon(icon, description, Modifier.size(iconSize))
             if (active) {
                 Box(

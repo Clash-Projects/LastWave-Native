@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingGlass
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.consumeWindowInsets
 import com.lastwave.app.ui.theme.LocalIosTheme
@@ -989,6 +990,7 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
+        LocalIosSolidUtility provides solidBackgroundVisible,
         LocalMonetUtilitySurface provides when {
             monetColorsBackgroundVisible -> monetColorsSurface
             solidBackgroundVisible && LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null -> solidSurface
@@ -2491,6 +2493,13 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.QUEUE -> {
+                            // The persistent player header remains above the queue. The source
+                            // contains only the artwork and background, never the queue itself.
+                            val queueShape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)
+                            val queueColor = MaterialTheme.colorScheme.surfaceContainer
+                            val queueSurface = if (fullGlass && playerBackdrop != null) {
+                                Modifier.floatingGlass(queueShape, playerBackdrop, queueColor)
+                            } else Modifier.background(queueColor, queueShape)
                             val queuePullDown = remember(swipeThreshold) {
                                 object : NestedScrollConnection {
                                     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -2543,6 +2552,7 @@ internal fun FullPlayer(
                                     bottomPadding = tabBottomInset,
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .then(queueSurface)
                                         .nestedScroll(queuePullDown)
                                         .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
                                         .padding(horizontal = 12.dp),

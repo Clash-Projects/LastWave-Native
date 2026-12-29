@@ -6,14 +6,14 @@
     <!-- Desktop-style launcher icon foreground (black bars) scaled to fit within adaptive icon 66dp circular safe zone. -->
     <path
         android:fillColor="#000000"
-        android:pathData="M29.43,43.52 A3.58,3.58 0 0 1 36.59,43.52 L36.59,68.59 A3.58,3.58 0 0 1 29.43,68.59 Z" />
+        android:pathData="M32.28,46.56 A4.08,4.08 0 0 1 40.43,46.56 L40.43,62.06 A4.08,4.08 0 0 1 32.28,62.06 Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M43.75,31.62 A3.67,3.67 0 0 1 51.10,31.62 L51.10,77.07 A3.67,3.67 0 0 1 43.75,77.07 Z" />
+        android:pathData="M44.04,33.90 A4.11,4.11 0 0 1 52.26,33.90 L52.26,73.66 A4.11,4.11 0 0 1 44.04,73.66 Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M57.91,35.53 A3.74,3.74 0 0 1 65.39,35.53 L65.39,72.43 A3.74,3.74 0 0 1 57.91,72.43 Z" />
+        android:pathData="M55.87,38.69 A4.11,4.11 0 0 1 64.08,38.69 L64.08,69.49 A4.11,4.11 0 0 1 55.87,69.49 Z" />
     <path
         android:fillColor="#000000"
-        android:pathData="M71.47,41.87 A3.74,3.74 0 0 1 78.94,41.87 L78.94,66.06 A3.74,3.74 0 0 1 71.47,66.06 Z" />
+        android:pathData="M67.63,46.60 A4.11,4.11 0 0 1 75.84,46.60 L75.84,62.03 A4.11,4.11 0 0 1 67.63,62.03 Z" />
 </vector>
