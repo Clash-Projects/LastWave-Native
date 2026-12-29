@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Жидкое стекло</string>
     <string name="settings_liquid_glass_sub">Полупрозрачные материалы в стиле iOS</string>
     <string name="settings_md3_nav_bar">Material 3 Панель навигации</string>
-    <string name="settings_md3_nav_bar_sub">Используйте классическую нижнюю навигацию во всю ширину вместо плавающей дока.</string>
     <string name="settings_hide_nav_tabs">Скрыть вкладки навигации</string>
     <string name="settings_hide_nav_tabs_sub">Полностью скрывать вкладки навигации и переключаться между экранами только свайпом</string>
     <string name="settings_ui_haptics">Отзыв</string>
