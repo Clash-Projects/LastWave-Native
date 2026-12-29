@@ -1,0 +1,270 @@
+{
+ "name": "Every element",
+ "surface": "home",
+ "priority": 0,
+ "startsAt": null,
+ "endsAt": 1893456000000,
+ "dismissible": true,
+ "hideAfterClick": false,
+ "target": {
+  "minVersion": 1,
+  "maxVersion": 1000000,
+  "minSdk": 24,
+  "form": "phone",
+  "languages": [
+   "en",
+   "hi"
+  ],
+  "percent": 10
+ },
+ "root": {
+  "type": "column",
+  "gap": 10,
+  "items": "center",
+  "justify": "start",
+  "padding": [
+   16,
+   14,
+   16,
+   14
+  ],
+  "radius": 28,
+  "background": {
+   "light": "#FFF4E8",
+   "dark": "#2A2018"
+  },
+  "border": {
+   "width": 1,
+   "color": "outlineVariant"
+  },
+  "children": [
+   {
+    "type": "text",
+    "text": {
+     "default": "**Hello** there",
+     "hi": "**नमस्ते**"
+    },
+    "rich": true,
+    "style": "titleLarge",
+    "size": 22,
+    "fontWeight": 600,
+    "color": "primary/80",
+    "textAlign": "center",
+    "maxLines": 2,
+    "lineHeight": 1.2,
+    "letterSpacing": 0.2,
+    "italic": false,
+    "underline": false,
+    "width": "fill",
+    "enter": {
+     "type": "scale",
+     "delay": 50,
+     "duration": 300
+    }
+   },
+   {
+    "type": "divider",
+    "color": "outline",
+    "thickness": 2,
+    "margin": 4
+   },
+   {
+    "type": "row",
+    "gap": 8,
+    "justify": "between",
+    "items": "center",
+    "width": "fill",
+    "children": [
+     {
+      "type": "icon",
+      "name": "star",
+      "size": 28,
+      "color": "tertiary",
+      "loop": {
+       "type": "spin",
+       "duration": 4000
+      },
+      "action": {
+       "type": "copy",
+       "text": "LASTWAVE"
+      }
+     },
+     {
+      "type": "spacer",
+      "weight": 1
+     },
+     {
+      "type": "button",
+      "text": "Share",
+      "variant": "outlined",
+      "icon": "share",
+      "action": {
+       "type": "share",
+       "text": "https://github.com/Clash-Projects/LastWave-Native"
+      }
+     },
+     {
+      "type": "button",
+      "text": "Close",
+      "variant": "text",
+      "action": {
+       "type": "dismiss"
+      }
+     }
+    ]
+   },
+   {
+    "type": "row",
+    "scroll": true,
+    "gap": 8,
+    "width": "fill",
+    "children": [
+     {
+      "type": "button",
+      "text": "Artist",
+      "variant": "tonal",
+      "action": {
+       "type": "open",
+       "route": "artist",
+       "name": "AC/DC"
+      }
+     },
+     {
+      "type": "button",
+      "text": "Website",
+      "color": "secondary",
+      "textColor": "onSecondary",
+      "action": {
+       "type": "url",
+       "url": "https://github.com/Clash-Projects",
+       "dismiss": true
+      }
+     },
+     {
+      "type": "button",
+      "text": "Update",
+      "action": {
+       "type": "update"
+      }
+     }
+    ]
+   },
+   {
+    "type": "image",
+    "src": "/m/00000000000000000000000000000000.svg",
+    "darkSrc": "/m/00000000000000000000000000000001.webp",
+    "aspect": 3,
+    "maxWidth": 300,
+    "fit": "contain",
+    "tint": "primary",
+    "label": "Logo",
+    "align": "center",
+    "when": {
+     "form": "phone",
+     "theme": "dark"
+    }
+   },
+   {
+    "type": "progress",
+    "value": 0.6,
+    "color": "primary",
+    "track": "surfaceContainerHighest",
+    "height": 8
+   },
+   {
+    "type": "countdown",
+    "to": 1830297600000,
+    "done": "Done",
+    "style": "titleMedium",
+    "size": 18,
+    "fontWeight": 700,
+    "color": "error",
+    "textAlign": "center",
+    "width": "wrap"
+   },
+   {
+    "type": "carousel",
+    "height": 90,
+    "autoplay": 4000,
+    "dots": true,
+    "children": [
+     {
+      "type": "box",
+      "background": "surfaceContainer",
+      "radius": 16,
+      "height": "fill",
+      "children": [
+       {
+        "type": "text",
+        "text": "One",
+        "position": "center"
+       }
+      ]
+     },
+     {
+      "type": "box",
+      "background": "surfaceContainerHigh",
+      "radius": 16,
+      "height": "fill",
+      "children": [
+       {
+        "type": "text",
+        "text": "Two",
+        "position": "bottomEnd",
+        "padding": 8
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "canvas",
+    "aspect": 3,
+    "radius": 16,
+    "background": "tertiaryContainer",
+    "children": [
+     {
+      "type": "text",
+      "text": "Free",
+      "x": 10,
+      "y": 20,
+      "w": 40,
+      "h": 40,
+      "rotate": -8,
+      "opacity": 0.8,
+      "enter": {
+       "type": "slideStart"
+      }
+     },
+     {
+      "type": "icon",
+      "name": "rocket",
+      "x": 60,
+      "y": 20,
+      "w": 20,
+      "loop": {
+       "type": "pulse"
+      }
+     }
+    ]
+   },
+   {
+    "type": "html",
+    "height": 60,
+    "html": "<b style=\"color:var(--primary)\">HTML</b>",
+    "fallback": {
+     "type": "text",
+     "text": "HTML"
+    }
+   }
+  ]
+ },
+ "tablet": {
+  "type": "text",
+  "text": "Tablet layout",
+  "style": "headlineSmall",
+  "padding": 24,
+  "background": "primary",
+  "radius": 28
+ }
+}

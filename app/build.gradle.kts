@@ -518,6 +518,8 @@ dependencies {
 
     implementation(libs.datastore.preferences)
     implementation(libs.coil.compose)
+    implementation(libs.coil.gif)
+    implementation(libs.coil.svg)
     // Lyrics sync uses the in-house reference implementation
     // (mirrors Metrolist/SimpMusic start-based active-index + per-frame
     // position, no external karaoke canvas). No gradle lyrics library.
