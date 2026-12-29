@@ -241,9 +241,12 @@ class LocalMusicHubViewModel @Inject constructor(
     fun removeTracksFromLibrary(tracks: List<GeneratedTrack>) {
         if (tracks.isEmpty()) return
         viewModelScope.launch {
-            val urls = tracks.map(GeneratedTrack::url)
-            library.removeTracks(urls)
-            offlineRepository.removeTracks(urls)
+            // Leaving the screen midway would drop the songs but keep their likes and playlist rows.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                val urls = tracks.map(GeneratedTrack::url)
+                library.removeTracks(urls)
+                offlineRepository.removeTracks(urls)
+            }
         }
     }
 
