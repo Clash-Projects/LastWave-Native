@@ -300,7 +300,7 @@ class FeedRepository @Inject constructor(
 
         // Home comes in short pages, and YTM's own picks are usually on the second one: the first
         // is "Listen again" and other songs heard before. Pages already in survive a slow one.
-        val morePages = java.util.Collections.synchronizedList(mutableListOf<HomePage>())
+        val morePages = java.util.concurrent.CopyOnWriteArrayList<HomePage>()
         val morePagesDef = async(Dispatchers.IO) {
             var token = homePageDef.await().continuationToken
             repeat(EXTRA_HOME_PAGES) {
@@ -496,7 +496,7 @@ class FeedRepository @Inject constructor(
         val discoveryTracks = discoveryBatches.flatten().distinctBy { it.videoId }
 
         withTimeoutOrNull(HOME_PAGES_WAIT_MS) { morePagesDef.await() } ?: morePagesDef.cancel()
-        val laterPages = synchronized(morePages) { morePages.toList() }
+        val laterPages = morePages.toList()
         val nativeShelves = (firstShelves + laterPages.flatMap { it.shelves })
             .distinctBy { it.title.trim().lowercase() to it.items.firstOrNull() }
         val homeContinuationToken = (laterPages.lastOrNull() ?: homePage).continuationToken
