@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">Ilova bo‘ylab iOS uslubidagi yarim shaffof materiallar</string>
     <string name="settings_md3_nav_bar">Material 3 navigatsiya paneli</string>
-    <string name="settings_md3_nav_bar_sub">Klassik pastki yorliqlar o‘rniga zamonaviy suzuvchi dock navigatsiyasini yoqish</string>
     <string name="settings_hide_nav_tabs">Navigatsiya yorliqlarini yashirish</string>
     <string name="settings_hide_nav_tabs_sub">Navigatsiya yorliqlarini butunlay yashirish va ekranlar orasida faqat surish ishoralari bilan almashish</string>
     <string name="settings_ui_haptics">Taktil javob</string>
