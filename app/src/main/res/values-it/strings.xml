@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Vetro liquido</string>
     <string name="settings_liquid_glass_sub">Materiali traslucidi in stile iOS in tutta l\'app</string>
     <string name="settings_md3_nav_bar">Barra di navigazione Material 3</string>
-    <string name="settings_md3_nav_bar_sub">Usa la barra inferiore classica a tutta larghezza invece del dock flottante</string>
     <string name="settings_hide_nav_tabs">Nascondi le schede di navigazione</string>
     <string name="settings_hide_nav_tabs_sub">Nasconde del tutto le schede e si passa da una schermata all\'altra solo con lo scorrimento</string>
     <string name="settings_ui_haptics">Risposta aptica</string>
