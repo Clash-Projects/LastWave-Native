@@ -25,6 +25,8 @@ class SduiStateTest {
         val settings = state(*Array(3) { campaign("$it", priority = it, surface = "settings") })
         assertThat(settings.ids("settings")).containsExactly("2", "1").inOrder()
         assertThat(state(campaign("a"), campaign("b", priority = 80)).copy(hidden = setOf("b")).ids()).containsExactly("a")
+        // One that killed the app must not keep the only place on Home.
+        assertThat(state(campaign("a"), campaign("b", priority = 80).copy(rev = 7)).copy(blocked = setOf(campaign("b").copy(rev = 7).key)).ids()).containsExactly("a")
         assertThat(state(campaign("a")).ids("somewhere")).isEmpty()
     }
 

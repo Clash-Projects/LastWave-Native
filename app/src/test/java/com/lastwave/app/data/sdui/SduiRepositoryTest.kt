@@ -24,7 +24,7 @@ class SduiRepositoryTest {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("").body(body.toResponseBody()).build()
         }.build()
-        return SduiRepository(context, { client }, SduiMetrics(context))
+        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context))
     }
 
     @Test
@@ -33,8 +33,19 @@ class SduiRepositoryTest {
         assertThat(repository.openPreview("abcdefghjk")).isEqualTo("settings")
         val shown = repository.shownNow("settings", phone).single()
         assertThat(shown.preview).isTrue()
+        assertThat(repository.homePreviews.tryReceive().isSuccess).isFalse()
         repository.hide(shown)
         assertThat(repository.shownNow("settings", phone)).isEmpty()
+    }
+
+    @Test
+    fun `a campaign is blocked once the app died twice while showing it`() = runBlocking {
+        val campaign = repository(SIGNED).apply { openPreview("abcdefghjk") }.shownNow("settings", phone)
+        // A new guard is a new start of the app; nothing ever told the old one that all went well.
+        assertThat(SduiGuard(context).arm(campaign)).isEqualTo(campaign)
+        assertThat(SduiGuard(context).arm(campaign)).isEqualTo(campaign)
+        assertThat(SduiGuard(context).blocked()).containsExactly(campaign.single().key)
+        assertThat(SduiGuard(context).arm(campaign)).isEmpty()
     }
 
     @Test

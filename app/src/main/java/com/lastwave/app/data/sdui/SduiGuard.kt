@@ -22,6 +22,9 @@ class SduiGuard @Inject constructor(@ApplicationContext private val context: Con
     /** Survived earlier since the app started, so it can be drawn without waiting. */
     fun isSafe(campaign: SduiCampaign) = campaign.key in safe
 
+    /** Keys of the campaigns this phone never draws again. Only a new start of the app adds to them. */
+    fun blocked(): Set<String> = runCatching { synchronized(this) { settle(); keys(BLOCKED) } }.getOrDefault(emptySet())
+
     /** The campaigns that may be drawn. Returns once they are on record. */
     suspend fun arm(campaigns: List<SduiCampaign>): List<SduiCampaign> = withContext(Dispatchers.IO) {
         runCatching {

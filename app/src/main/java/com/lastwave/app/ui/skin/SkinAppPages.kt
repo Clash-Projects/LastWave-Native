@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Palette
 import com.lastwave.app.ui.theme.ThemedIcon as Icon
@@ -73,6 +74,7 @@ import com.lastwave.app.ui.search.SearchStatus
 import com.lastwave.app.ui.search.SearchUiState
 import com.lastwave.app.ui.search.SearchViewModel
 import com.lastwave.app.ui.search.toPlayableTrack
+import com.lastwave.app.ui.sdui.OnHomePreview
 import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import com.lastwave.app.widget.wave.WaveWidgetNavigation
@@ -231,6 +233,8 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
     val tiles = blocks.mapIndexed { at, block -> key(at, block) { skinTiles(block, scope) } }
 
     val announcements = remember(blocks) { if (page.replace == SkinReplace.HOME) announcementIndex(blocks) else -1 }
+    val listState = rememberLazyListState()
+    if (page.replace == SkinReplace.HOME) OnHomePreview { listState.scrollToItem(0) }
 
     // An edge-to-edge page lets a picture-like first block run under the status bar; anything else keeps clear of it.
     val bleed = page.edge && blocks.firstOrNull()?.type in BleedBlocks
@@ -239,6 +243,7 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
             SkinPageBackground(scope)
             LazyColumn(
                 modifier = Modifier.fillMaxSize().adaptiveContentWidth().align(Alignment.TopCenter),
+                state = listState,
                 // Past the corner button too, so it never sits on the last row for good.
                 contentPadding = PaddingValues(top = if (bleed) 0.dp else top + 8.dp, bottom = bottom + 64.dp),
             ) {

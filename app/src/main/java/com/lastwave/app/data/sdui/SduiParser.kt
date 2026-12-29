@@ -141,7 +141,7 @@ object SduiParser {
             h = o.number("h", 1f, 200f),
             action = action(o["action"]),
             enter = motion(o["enter"], 350, 50f, 3000f),
-            loop = motion(o["loop"], 2000, 400f, 60_000f),
+            accent = motion(o["loop"], 2000, 400f, 60_000f),
             form = condition?.string("form"),
             theme = condition?.string("theme"),
             label = o.text("label"),

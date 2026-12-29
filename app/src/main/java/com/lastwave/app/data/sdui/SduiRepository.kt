@@ -16,6 +16,7 @@ import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -40,6 +41,7 @@ class SduiRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     client: dagger.Lazy<OkHttpClient>,
     private val metrics: SduiMetrics,
+    private val guard: SduiGuard,
 ) {
     private val prefs by lazy { context.getSharedPreferences(SDUI_PREFS, Context.MODE_PRIVATE) }
     private val file by lazy { AtomicFile(File(context.noBackupFilesDir, "sdui.json")) }
@@ -51,6 +53,9 @@ class SduiRepository @Inject constructor(
 
     /** Entrances that already played since the app started. */
     val played: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    /** Home previews opened and not yet brought into view. */
+    val homePreviews = Channel<Unit>(Channel.CONFLATED)
 
     fun shownNow(surface: String, device: SduiDevice) = state.value.shown(surface, device, System.currentTimeMillis())
 
@@ -109,6 +114,7 @@ class SduiRepository @Inject constructor(
                 // A new revision each time, so the entrance plays and the crash guard starts over.
                 ?.copy(preview = true, rev = System.currentTimeMillis())
             if (campaign != null) state.update { it.copy(preview = campaign) }
+            if (campaign?.surface == "home") homePreviews.trySend(Unit)
             campaign?.surface
         }
     }
@@ -118,7 +124,7 @@ class SduiRepository @Inject constructor(
         restored = true
         val seed = prefs.getString(SEED, null) ?: UUID.randomUUID().toString().also { prefs.edit().putString(SEED, it).apply() }
         val hidden = prefs.getStringSet(HIDDEN, null).orEmpty().toSet()
-        state.update { it.copy(seed = seed, hidden = hidden, clockOffset = prefs.getLong(OFFSET, 0L)) }
+        state.update { it.copy(seed = seed, hidden = hidden, blocked = guard.blocked(), clockOffset = prefs.getLong(OFFSET, 0L)) }
         if (!file.baseFile.exists()) return@withLock
         val document = SduiSeal.open(file.readFully().decodeToString(), KEY)?.let(SduiParser::document) ?: return@withLock
         state.update { it.copy(document = document, checkedAt = prefs.getLong(CHECKED, 0L)) }

@@ -11,6 +11,8 @@ data class SduiState(
     val clockOffset: Long = 0L,
     /** Campaigns the user closed or finished with. */
     val hidden: Set<String> = emptySet(),
+    /** Keys of the campaigns that killed the app; dropped early so the next best one takes their place. */
+    val blocked: Set<String> = emptySet(),
     /** Random per install and never sent; spreads `percent` rollouts. */
     val seed: String = "",
     val preview: SduiCampaign? = null,
@@ -18,7 +20,7 @@ data class SduiState(
     /** The campaigns to show, best first. */
     fun shown(surface: String, device: SduiDevice, now: Long): List<SduiCampaign> {
         val live = if (now - checkedAt !in -STALE_MS..STALE_MS) emptyList() else document.campaigns.filter {
-            it.surface == surface && it.id !in hidden && it.runsAt(now + clockOffset) && it.target.matches(device) &&
+            it.surface == surface && it.id !in hidden && it.key !in blocked && it.runsAt(now + clockOffset) && it.target.matches(device) &&
                 bucket(it.id) < it.target.percent
         }.sortedByDescending { it.priority }.take(LIMIT[surface] ?: 1)
         return listOfNotNull(preview?.takeIf { it.surface == surface }) + live

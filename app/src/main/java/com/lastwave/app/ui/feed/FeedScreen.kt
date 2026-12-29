@@ -67,6 +67,7 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
+import com.lastwave.app.ui.sdui.OnHomePreview
 import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
@@ -265,6 +266,11 @@ fun FeedScreen(
         if (!state.isRefreshing) {
             isFeedTapRefreshing = false
         }
+    }
+
+    OnHomePreview {
+        if (state.selectedChip != null) viewModel.selectChip(null)
+        listState.scrollToItem(0)
     }
 
     LaunchedEffect(feedTapEvents) {

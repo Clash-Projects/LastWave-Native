@@ -100,7 +100,7 @@ data class SduiLook(
     val h: Float? = null,
     val action: SduiAction? = null,
     val enter: SduiMotion? = null,
-    val loop: SduiMotion? = null,
+    val accent: SduiMotion? = null,
     val form: String? = null,
     val theme: String? = null,
     val label: SduiText? = null,

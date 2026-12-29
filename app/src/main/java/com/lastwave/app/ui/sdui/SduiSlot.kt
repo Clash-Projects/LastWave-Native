@@ -30,6 +30,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,6 +156,13 @@ fun SduiSlot(surface: String, padding: PaddingValues, viewModel: SduiViewModel =
             list.forEach { campaign -> key(campaign.key) { Campaign(campaign, device, viewModel) } }
         }
     }
+}
+
+/** Runs [reveal] when a Home preview was opened, which may be scrolled away or behind a filter. */
+@Composable
+fun OnHomePreview(viewModel: SduiViewModel = hiltViewModel(), reveal: suspend () -> Unit) {
+    val current by rememberUpdatedState(reveal)
+    LaunchedEffect(Unit) { for (opened in viewModel.campaigns.homePreviews) current() }
 }
 
 @Composable
