@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Płynne szkło</string>
     <string name="settings_liquid_glass_sub">Przezroczyste materiały w stylu iOS w całej aplikacji</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
-    <string name="settings_md3_nav_bar_sub">Włącz nowoczesną pływającą nawigację w doku zamiast klasycznych dolnych zakładek</string>
     <string name="settings_hide_nav_tabs">Ukryj zakładki nawigacyjne</string>
     <string name="settings_hide_nav_tabs_sub">Całkowicie ukryj zakładki nawigacyjne i przełączaj pomiędzy ekranami tylko za pomocą gestów przesuwania</string>
     <string name="settings_ui_haptics">Opinie Haptic</string>
