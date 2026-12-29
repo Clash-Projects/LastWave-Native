@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Vidro líquido</string>
     <string name="settings_liquid_glass_sub">Materiais translúcidos estilo iOS no app</string>
     <string name="settings_md3_nav_bar">Material 3 Barra de navegação</string>
-    <string name="settings_md3_nav_bar_sub">Use a navegação inferior clássica de largura total em vez da doca flutuante</string>
     <string name="settings_liquid_tabs_nav_bar">Barra de Navegação com efeito líquido</string>
     <string name="settings_liquid_tabs_nav_bar_sub">Barra de guia de vidro líquido refrativo flutuante com uma lente deslocável</string>
     <string name="settings_hide_nav_tabs">Ocultar abas de navegação</string>
