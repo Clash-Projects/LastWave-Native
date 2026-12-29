@@ -50,6 +50,7 @@ import com.lastwave.app.data.skin.SkinListLayout
 import com.lastwave.app.data.skin.SkinReplace
 import com.lastwave.app.data.skin.SkinRoute
 import com.lastwave.app.data.skin.SkinSource
+import com.lastwave.app.data.skin.announcementIndex
 import com.lastwave.app.data.skin.pageFor
 import com.lastwave.app.data.skin.visibleBlocks
 import com.lastwave.app.playback.MusicPlayer
@@ -72,6 +73,7 @@ import com.lastwave.app.ui.search.SearchStatus
 import com.lastwave.app.ui.search.SearchUiState
 import com.lastwave.app.ui.search.SearchViewModel
 import com.lastwave.app.ui.search.toPlayableTrack
+import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import com.lastwave.app.widget.wave.WaveWidgetNavigation
 
@@ -228,6 +230,8 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
     // Read here, not inside the list: each song of a long list is then its own lazy row.
     val tiles = blocks.mapIndexed { at, block -> key(at, block) { skinTiles(block, scope) } }
 
+    val announcements = remember(blocks) { if (page.replace == SkinReplace.HOME) announcementIndex(blocks) else -1 }
+
     // An edge-to-edge page lets a picture-like first block run under the status bar; anything else keeps clear of it.
     val bleed = page.edge && blocks.firstOrNull()?.type in BleedBlocks
     val content: @Composable (Dp) -> Unit = { top ->
@@ -238,7 +242,12 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
                 // Past the corner button too, so it never sits on the last row for good.
                 contentPadding = PaddingValues(top = if (bleed) 0.dp else top + 8.dp, bottom = bottom + 64.dp),
             ) {
+                // The margins the page gives its own blocks.
+                fun announce(at: Int) {
+                    if (at == announcements) item(key = "sdui_home") { SduiSlot("home", PaddingValues(horizontal = 16.dp, vertical = 6.dp)) }
+                }
                 blocks.forEachIndexed { at, block ->
+                    announce(at)
                     val list = tiles[at].orEmpty()
                     when {
                         bleed && at == 0 -> item { SkinPageBlockView(block, scope) }
@@ -256,6 +265,7 @@ private fun SkinAppPageView(skin: Skin, page: SkinAppPage, state: SkinSubjectSta
                         else -> item { SkinPageBlockView(block, scope, inset = 16.dp) }
                     }
                 }
+                announce(blocks.size)
                 val lists = blocks.indices.filter { blocks[it].type.isList }
                 when {
                     state == SkinSubjectState.Loading -> item {
