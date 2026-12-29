@@ -160,6 +160,12 @@ fun SduiSlot(surface: String, padding: PaddingValues, viewModel: SduiViewModel =
     }
 }
 
+/** A refresh of the page also asks for the newest campaigns. */
+@Composable
+fun SduiRefresh(refreshing: Boolean, viewModel: SduiViewModel = hiltViewModel()) {
+    LaunchedEffect(refreshing) { if (refreshing) viewModel.campaigns.refresh() }
+}
+
 /** Runs [reveal] when a Home preview was opened, which may be scrolled away or behind a filter. */
 @Composable
 fun OnHomePreview(viewModel: SduiViewModel = hiltViewModel(), reveal: suspend () -> Unit) {
