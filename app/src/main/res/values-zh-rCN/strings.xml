@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">液态玻璃</string>
     <string name="settings_liquid_glass_sub">全应用 iOS 风格半透明材质</string>
     <string name="settings_md3_nav_bar">Material 3 导航栏</string>
-    <string name="settings_md3_nav_bar_sub">使用经典的全角底部导航而不是浮动底座</string>
     <string name="settings_hide_nav_tabs">隐藏导航标签</string>
     <string name="settings_hide_nav_tabs_sub">完全隐藏底部导航栏，仅通过滑动手势在各屏幕间切换</string>
     <string name="settings_ui_haptics">触觉反馈</string>
