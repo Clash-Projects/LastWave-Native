@@ -27,7 +27,7 @@ internal fun IosHeaderButton(onClick: () -> Unit, content: @Composable () -> Uni
     Surface(
         onClick = onClick,
         interactionSource = source,
-        modifier = Modifier.size(48.dp).pressScale(source, 0.88f),
+        modifier = Modifier.size(48.dp).padding(4.dp).pressScale(source, 0.88f),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shape = CircleShape,

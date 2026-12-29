@@ -1640,4 +1640,7 @@
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
     <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
     <string name="settings_predictive_back_blur_sub">Soften the outgoing page while swiping back on supported devices</string>
+    <string name="font_import">Import local font…</string>
+    <string name="font_import_hint">Choose a TTF or OTF you have permission to use. Stored only on this device.</string>
+    <string name="font_import_error">Could not load this font. Choose a valid TTF or OTF up to 16 MB.</string>
 </resources>

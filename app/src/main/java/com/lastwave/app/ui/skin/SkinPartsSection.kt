@@ -5,7 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Palette
@@ -40,14 +40,16 @@ internal val SkinPart.label: Int
 /** What each part of the app wears, and which of the app's own settings the skins on set. */
 internal fun LazyListScope.skinParts(skins: SkinSet, onPart: (SkinPart) -> Unit) {
     item(key = "header/parts") { SkinSectionHeader(stringResource(R.string.skin_parts_section)) }
-    items(SkinPart.entries, key = { "part/${it.name}" }) { part ->
-        ListItem(
-            modifier = Modifier.fillMaxWidth().clickable { onPart(part) },
-            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-            headlineContent = { Text(stringResource(part.label)) },
-            supportingContent = { Text(skins[part]?.name ?: stringResource(R.string.skin_default)) },
-            trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
-        )
+    itemsIndexed(SkinPart.entries, key = { _, part -> "part/${part.name}" }) { index, part ->
+        MarketSegment(index, SkinPart.entries.size) {
+            ListItem(
+                modifier = Modifier.fillMaxWidth().clickable { onPart(part) },
+                colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
+                headlineContent = { Text(stringResource(part.label)) },
+                supportingContent = { Text(skins[part]?.name ?: stringResource(R.string.skin_default)) },
+                trailingContent = { Icon(Icons.Rounded.ChevronRight, contentDescription = null) },
+            )
+        }
     }
     val looks = skins.looks
     if (looks.isNotEmpty()) {

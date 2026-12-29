@@ -981,6 +981,7 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
+        LocalMonetUtilitySurface provides if (monetColorsBackgroundVisible) monetColorsSurface else null,
         LocalPlayerButtonContainer provides if (!isControlsTranslucent) solidButtonContainerColor else null,
         LocalPlayerButtonContent provides if (!isControlsTranslucent) solidButtonContentColor else null,
         LocalCanvasMotionSource provides if (canvasMotionVisible || isFullBleedVideo) canvasMotionSource else null,
@@ -1700,152 +1701,7 @@ internal fun FullPlayer(
                     label = "playerTabContent",
                 ) { tab ->
                     Box(Modifier.padding(bottom = if (tab == FullPlayerTab.QUEUE) 0.dp else tabBottomInset)) {
-                    when (tab) {
-                        FullPlayerTab.LYRICS -> {
-                            BackHandler(enabled = isOpen && currentTab == FullPlayerTab.LYRICS) {
-                                if (lyricsFullscreen) {
-                                    lyricsFullscreen = false
-                                } else {
-                                    onTabChange(FullPlayerTab.NOW_PLAYING)
-                                }
-                            }
-                            // Landscape: lyrics beside the same art pane as Now Playing, fullscreen too.
-                            // Tablet fullscreen lyrics span a wide screen; side-staged rows
-                            // read as ragged, so they are always centred there.
-                            val tabletFullscreen = isTablet && lyricsFullscreen
-                            CompositionLocalProvider(
-                                LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
-                            ) {
-                            Row(Modifier.fillMaxSize()) {
-                                if (isTabletLandscape) {
-                                    LandscapeArtworkPane(
-                                        track = track,
-                                        state = state,
-                                        player = player,
-                                        canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
-                                        resolvedArtworkUrl = resolvedAmbientUrl,
-                                        onDoubleTapLike = onArtworkLike,
-                                        dismissPaused = dismissPaused,
-                                        swipeThreshold = swipeThreshold,
-                                        isVideoActive = isVideoActive,
-                                        onCloseVideo = { changeVideoMode(false) },
-                                        onEnterFullscreen = { isVideoFullscreen = true },
-                                        fullBleed = canvasFullBleedEnabled,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                }
-                                ModernLyricsPanel(
-                                    state = state,
-                                    player = player,
-                                    lyricsState = lyricsState,
-                                    lyricsProviderStatuses = lyricsProviderStatuses,
-                                    onProbeLyricsProviders = onProbeLyricsProviders,
-                                    progressState = progressState,
-                                    seekbarStyle = seekbarStyle,
-                                    wavySeekbarEnabled = wavySeekbarEnabled,
-                                    lyricsStyle = lyricsStyle,
-                                    onLyricsStyleChange = onSetLyricsStyle ?: {},
-                                    lyricsOffsetMs = lyricsOffsetMs,
-                                    lyricsFontScale = lyricsFontScale,
-                                    onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
-                                    controlsAutoHideSeconds = lyricsButtonsAutoHideSeconds,
-                                    controlsVisibleState = lyricsControlsVisible,
-                                    onControlsVisibleChange = { lyricsControlsVisible = it },
-                                    translationLanguage = translationLanguage,
-                                    alwaysRomanizeLyrics = alwaysRomanizeLyrics,
-                                    onRetry = onRetryLyrics,
-                                    onSelectLyricsProvider = onSelectLyricsProvider,
-                                    onTryAnotherLyricsSource = onTryAnotherLyricsSource,
-                                    // Full Screen cycles: Player Lyrics -> lyrics -> full screen -> back
-                                    // to Player Lyrics. The two-column landscape has no Player Lyrics,
-                                    // so it lands on its Now Playing.
-                                    onToggleFullscreen = {
-                                        if (lyricsFullscreen) {
-                                            if (!isTabletLandscape) onPlayerLyricsChange(true)
-                                            onTabChange(FullPlayerTab.NOW_PLAYING)
-                                        } else {
-                                            lyricsFullscreen = true
-                                        }
-                                    },
-                                    isFullscreen = lyricsFullscreen,
-                                    onOpenLyricsOffset = { showLyricsOffsetDialog = true },
-                                    primaryColor = ambientColor,
-                                    secondaryColor = ambientColor,
-                                    tertiaryColor = ambientColor,
-                                    resolvedArtworkUrl = resolvedAmbientUrl,
-                                    modifier = if (isTabletLandscape) {
-                                        Modifier
-                                            .weight(1.15f)
-                                            .fillMaxHeight()
-                                    } else {
-                                        Modifier
-                                            .fillMaxSize()
-                                            .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
-                                    },
-                                )
-                                }
-                            }
-                        }
-
-                        FullPlayerTab.QUEUE -> {
-                            val queuePullDown = remember(swipeThreshold) {
-                                object : NestedScrollConnection {
-                                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                                        if (source == NestedScrollSource.UserInput && available.y < 0f && dismissDragY > 0f) {
-                                            val next = (dismissDragY + available.y).coerceAtLeast(0f)
-                                            val consumedY = next - dismissDragY
-                                            dismissDragY = next
-                                            return Offset(0f, consumedY)
-                                        }
-                                        return Offset.Zero
-                                    }
-
-                                    override fun onPostScroll(
-                                        consumed: Offset,
-                                        available: Offset,
-                                        source: NestedScrollSource,
-                                    ): Offset {
-                                        if (source == NestedScrollSource.UserInput && available.y > 0f) {
-                                            isDismissDragging = true
-                                            dismissDragY = (dismissDragY + available.y).coerceAtLeast(0f)
-                                            return Offset(0f, available.y)
-                                        }
-                                        return Offset.Zero
-                                    }
-
-                                    override suspend fun onPreFling(available: Velocity): Velocity {
-                                        if (dismissDragY > 0f) {
-                                            isDismissDragging = false
-                                            if (dismissDragY > swipeThreshold) {
-                                                onTabChange(FullPlayerTab.NOW_PLAYING)
-                                            }
-                                            dismissDragY = 0f
-                                            return available
-                                        }
-                                        return Velocity.Zero
-                                    }
-                                }
-                            }
-                            PredictiveBackScreen(
-                                enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
-                                backgroundColor = Color.Transparent,
-                                resetKey = currentTab,
-                                onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
-                            ) {
-                                QueuePanel(
-                                    state,
-                                    player,
-                                    bottomPadding = tabBottomInset,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .nestedScroll(queuePullDown)
-                                        .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
-                                        .padding(horizontal = 12.dp),
-                                )
-                            }
-                        }
-
-                        FullPlayerTab.NOW_PLAYING -> {
+                    val nowPlaying: @Composable () -> Unit = {
                             if (isTabletLandscape) {
                                 FullPlayerLandscape(
                                     track = track,
@@ -2525,6 +2381,154 @@ internal fun FullPlayer(
                                 }
                             }
                         }
+                    when (tab) {
+                        FullPlayerTab.LYRICS -> {
+                            BackHandler(enabled = isOpen && currentTab == FullPlayerTab.LYRICS) {
+                                if (lyricsFullscreen) {
+                                    lyricsFullscreen = false
+                                } else {
+                                    onTabChange(FullPlayerTab.NOW_PLAYING)
+                                }
+                            }
+                            // Landscape: lyrics beside the same art pane as Now Playing, fullscreen too.
+                            // Tablet fullscreen lyrics span a wide screen; side-staged rows
+                            // read as ragged, so they are always centred there.
+                            val tabletFullscreen = isTablet && lyricsFullscreen
+                            CompositionLocalProvider(
+                                LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
+                            ) {
+                            Row(Modifier.fillMaxSize()) {
+                                if (isTabletLandscape) {
+                                    LandscapeArtworkPane(
+                                        track = track,
+                                        state = state,
+                                        player = player,
+                                        canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
+                                        resolvedArtworkUrl = resolvedAmbientUrl,
+                                        onDoubleTapLike = onArtworkLike,
+                                        dismissPaused = dismissPaused,
+                                        swipeThreshold = swipeThreshold,
+                                        isVideoActive = isVideoActive,
+                                        onCloseVideo = { changeVideoMode(false) },
+                                        onEnterFullscreen = { isVideoFullscreen = true },
+                                        fullBleed = canvasFullBleedEnabled,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                }
+                                ModernLyricsPanel(
+                                    state = state,
+                                    player = player,
+                                    lyricsState = lyricsState,
+                                    lyricsProviderStatuses = lyricsProviderStatuses,
+                                    onProbeLyricsProviders = onProbeLyricsProviders,
+                                    progressState = progressState,
+                                    seekbarStyle = seekbarStyle,
+                                    wavySeekbarEnabled = wavySeekbarEnabled,
+                                    lyricsStyle = lyricsStyle,
+                                    onLyricsStyleChange = onSetLyricsStyle ?: {},
+                                    lyricsOffsetMs = lyricsOffsetMs,
+                                    lyricsFontScale = lyricsFontScale,
+                                    onLyricsFontScaleChange = onSetLyricsFontScale ?: {},
+                                    controlsAutoHideSeconds = lyricsButtonsAutoHideSeconds,
+                                    controlsVisibleState = lyricsControlsVisible,
+                                    onControlsVisibleChange = { lyricsControlsVisible = it },
+                                    translationLanguage = translationLanguage,
+                                    alwaysRomanizeLyrics = alwaysRomanizeLyrics,
+                                    onRetry = onRetryLyrics,
+                                    onSelectLyricsProvider = onSelectLyricsProvider,
+                                    onTryAnotherLyricsSource = onTryAnotherLyricsSource,
+                                    // Full Screen cycles: Player Lyrics -> lyrics -> full screen -> back
+                                    // to Player Lyrics. The two-column landscape has no Player Lyrics,
+                                    // so it lands on its Now Playing.
+                                    onToggleFullscreen = {
+                                        if (lyricsFullscreen) {
+                                            if (!isTabletLandscape) onPlayerLyricsChange(true)
+                                            onTabChange(FullPlayerTab.NOW_PLAYING)
+                                        } else {
+                                            lyricsFullscreen = true
+                                        }
+                                    },
+                                    isFullscreen = lyricsFullscreen,
+                                    onOpenLyricsOffset = { showLyricsOffsetDialog = true },
+                                    primaryColor = ambientColor,
+                                    secondaryColor = ambientColor,
+                                    tertiaryColor = ambientColor,
+                                    resolvedArtworkUrl = resolvedAmbientUrl,
+                                    modifier = if (isTabletLandscape) {
+                                        Modifier
+                                            .weight(1.15f)
+                                            .fillMaxHeight()
+                                    } else {
+                                        Modifier
+                                            .fillMaxSize()
+                                            .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
+                                    },
+                                )
+                                }
+                            }
+                        }
+
+                        FullPlayerTab.QUEUE -> {
+                            val queuePullDown = remember(swipeThreshold) {
+                                object : NestedScrollConnection {
+                                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                        if (source == NestedScrollSource.UserInput && available.y < 0f && dismissDragY > 0f) {
+                                            val next = (dismissDragY + available.y).coerceAtLeast(0f)
+                                            val consumedY = next - dismissDragY
+                                            dismissDragY = next
+                                            return Offset(0f, consumedY)
+                                        }
+                                        return Offset.Zero
+                                    }
+
+                                    override fun onPostScroll(
+                                        consumed: Offset,
+                                        available: Offset,
+                                        source: NestedScrollSource,
+                                    ): Offset {
+                                        if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                                            isDismissDragging = true
+                                            dismissDragY = (dismissDragY + available.y).coerceAtLeast(0f)
+                                            return Offset(0f, available.y)
+                                        }
+                                        return Offset.Zero
+                                    }
+
+                                    override suspend fun onPreFling(available: Velocity): Velocity {
+                                        if (dismissDragY > 0f) {
+                                            isDismissDragging = false
+                                            if (dismissDragY > swipeThreshold) {
+                                                onTabChange(FullPlayerTab.NOW_PLAYING)
+                                            }
+                                            dismissDragY = 0f
+                                            return available
+                                        }
+                                        return Velocity.Zero
+                                    }
+                                }
+                            }
+                            PredictiveBackScreen(
+                                enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
+                                backgroundColor = Color.Transparent,
+                                resetKey = currentTab,
+                                cardBackgroundColor = MaterialTheme.colorScheme.surface,
+                                preview = { Box(Modifier.padding(bottom = tabBottomInset)) { nowPlaying() } },
+                                onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
+                            ) {
+                                QueuePanel(
+                                    state,
+                                    player,
+                                    bottomPadding = tabBottomInset,
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .nestedScroll(queuePullDown)
+                                        .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
+                                        .padding(horizontal = 12.dp),
+                                )
+                            }
+                        }
+
+                        FullPlayerTab.NOW_PLAYING -> nowPlaying()
                     }
                     }
                 }

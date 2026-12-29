@@ -3,7 +3,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Keep the circle inside Android's splash mask; the same glyph viewport is measured in LaunchBrandHost. -->
+    <!-- Keep the circle inside Android's splash mask for every launcher alias. -->
     <path
         android:fillColor="@color/ic_launcher_background"
         android:pathData="M54,23 A31,31 0 1 1 54,85 A31,31 0 1 1 54,23 Z" />

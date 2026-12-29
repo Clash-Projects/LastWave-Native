@@ -251,12 +251,8 @@ fun DownloadsScreen(
 
     val totalSizeText = formatBytes(totalBytes ?: 0L)
 
-    PredictiveBackScreen(
-        enabled = subViewStack.size > 1,
-        backgroundColor = if (subViewStack.size > 1) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
-        resetKey = subViewStack.size,
-        onBack = { popSubView() },
-    ) {
+    @Composable
+    fun DownloadsPage(currentSubView: DownloadSubView, preview: Boolean) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
@@ -644,7 +640,7 @@ fun DownloadsScreen(
                         }
                     }
 
-                    if (artistTracks.isEmpty() && tracks.isNotEmpty()) {
+                    if (!preview && artistTracks.isEmpty() && tracks.isNotEmpty()) {
                         LaunchedEffect(Unit) {
                             popSubView()
                         }
@@ -675,7 +671,7 @@ fun DownloadsScreen(
                         }
                     }
 
-                    if (albumTracks.isEmpty() && tracks.isNotEmpty()) {
+                    if (!preview && albumTracks.isEmpty() && tracks.isNotEmpty()) {
                         LaunchedEffect(Unit) {
                             popSubView()
                         }
@@ -697,6 +693,18 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+
+    val parent = subViewStack.getOrNull(subViewStack.lastIndex - 1)
+    PredictiveBackScreen(
+        enabled = parent != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = subViewStack.size,
+        preview = { if (parent != null) DownloadsPage(parent, preview = true) },
+        onBack = { popSubView() },
+    ) {
+        DownloadsPage(currentSubView, preview = false)
     }
 
     // Delete single track dialog

@@ -314,68 +314,6 @@ fun LocalMusicHub(
     }
 
     val search = remember(searchQuery) { LocalMusicSearch(searchQuery) }
-    val displayedSongs = remember(
-        addedOrder,
-        playlist.tracks,
-        currentDetailTracks,
-        detailRoute,
-        sortMode,
-        sortAscending,
-        search,
-    ) {
-        val base = if (detailRoute != null) currentDetailTracks else playlist.tracks
-        val filtered = if (search.isEmpty) base else base.filter(search::matches)
-        val preservePlaylistOrder = detailRoute is LocalDetailRoute.OfflinePlaylistDetail &&
-            sortMode == LocalSortMode.ADDED &&
-            sortAscending
-        if (preservePlaylistOrder) {
-            filtered
-        } else if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail && sortMode == LocalSortMode.ADDED && !sortAscending) {
-            filtered.reversed()
-        } else if (detailRoute is LocalDetailRoute.Album && sortMode == LocalSortMode.TITLE && sortAscending) {
-            // Albums default nicely by disc + track number when user hasn't picked a custom sort override
-            filtered.sortedWith(
-                compareBy<GeneratedTrack>(
-                    { it.discNumber ?: Int.MAX_VALUE },
-                    { it.trackNumber ?: Int.MAX_VALUE },
-                    { it.name.lowercase() },
-                ),
-            )
-        } else {
-            sortLocalTracks(filtered, sortMode, sortAscending, addedOrder)
-        }
-    }
-
-    // Each list is only read by its own tab: typing a search refiltered and
-    // resorted all three on every keystroke, two of them never shown.
-    fun shows(tab: LocalHubTab) = detailRoute == null && activeTab == tab
-
-    val filteredAlbums = remember(albumGroups, search, sortAscending, sortMode, shows(LocalHubTab.ALBUMS)) {
-        if (!shows(LocalHubTab.ALBUMS)) return@remember emptyList<LocalAlbumGroup>()
-        val matched = if (search.isEmpty) albumGroups else albumGroups.filter { search.matches(it.title, it.artist) }
-        val sorted = when (sortMode) {
-            LocalSortMode.ARTIST -> matched.sortedBy { it.artist.lowercase() }
-            else -> matched.sortedBy { it.title.lowercase() }
-        }
-        if (sortAscending) sorted else sorted.reversed()
-    }
-
-    val filteredArtists = remember(artistGroups, search, sortAscending, shows(LocalHubTab.ARTISTS)) {
-        if (!shows(LocalHubTab.ARTISTS)) return@remember emptyList<LocalArtistGroup>()
-        val matched = if (search.isEmpty) artistGroups else artistGroups.filter { search.matches(it.name) }
-        val sorted = matched.sortedBy { it.name.lowercase() }
-        if (sortAscending) sorted else sorted.reversed()
-    }
-
-    val filteredFolders = remember(folderGroups, search, shows(LocalHubTab.FOLDERS)) {
-        if (!shows(LocalHubTab.FOLDERS)) return@remember emptyList<LocalFolderGroup>()
-        if (search.isEmpty) folderGroups else folderGroups.filter { search.matches(it.title, it.subtitle) }
-    }
-
-    val filteredOfflinePlaylists = remember(offlinePlaylists, search) {
-        if (search.isEmpty) offlinePlaylists else offlinePlaylists.filter { search.matches(it.name) }
-    }
-
     val activeDetailOfflinePlaylist = remember(detailRoute, offlinePlaylists) {
         val id = (detailRoute as? LocalDetailRoute.OfflinePlaylistDetail)?.playlistId ?: return@remember null
         offlinePlaylists.firstOrNull { it.id == id }
@@ -384,23 +322,6 @@ fun LocalMusicHub(
     LaunchedEffect(detailRoute, activeDetailOfflinePlaylist, offlinePlaylists) {
         if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail && activeDetailOfflinePlaylist == null) {
             detailRoute = null
-        }
-    }
-
-    val detailTitle = when (val route = detailRoute) {
-        is LocalDetailRoute.Album -> route.title
-        is LocalDetailRoute.Artist -> route.name
-        is LocalDetailRoute.Folder -> route.title
-        LocalDetailRoute.OfflineLikes -> stringResource(R.string.local_offline_likes)
-        is LocalDetailRoute.OfflinePlaylistDetail -> activeDetailOfflinePlaylist?.name ?: stringResource(R.string.local_offline_playlists)
-        null -> playlist.title
-    }
-
-    val sourceLabel = if (detailRoute == null) playlist.title else detailTitle
-
-    val showScrolledHeader by remember {
-        derivedStateOf {
-            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 140
         }
     }
 
@@ -476,14 +397,91 @@ fun LocalMusicHub(
         }
     }
 
-    PredictiveBackScreen(
-        enabled = !selectionActive && !isSearchActive && detailRoute != null,
-        backgroundColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        resetKey = detailRoute,
-        // Overview and detail share a single list, so keep the parent from sliding off to a blank surface.
-        animateCommitExit = false,
-        onBack = { detailRoute = null },
+    val selectedTitle = when (val route = detailRoute) {
+        is LocalDetailRoute.Album -> route.title
+        is LocalDetailRoute.Artist -> route.name
+        is LocalDetailRoute.Folder -> route.title
+        LocalDetailRoute.OfflineLikes -> stringResource(R.string.local_offline_likes)
+        is LocalDetailRoute.OfflinePlaylistDetail -> activeDetailOfflinePlaylist?.name ?: stringResource(R.string.local_offline_playlists)
+        null -> playlist.title
+    }
+
+    val sourceLabel = selectedTitle
+
+    fun exitDetail() { detailRoute = null }
+
+    @Composable
+    fun LibraryPage(detailRoute: LocalDetailRoute?, listState: androidx.compose.foundation.lazy.LazyListState) {
+    val detailTitle = if (detailRoute == null) playlist.title else selectedTitle
+    val sourceLabel = detailTitle
+    val displayedSongs = remember(
+        addedOrder,
+        playlist.tracks,
+        currentDetailTracks,
+        detailRoute,
+        sortMode,
+        sortAscending,
+        search,
     ) {
+        val base = if (detailRoute != null) currentDetailTracks else playlist.tracks
+        val filtered = if (search.isEmpty) base else base.filter(search::matches)
+        val preservePlaylistOrder = detailRoute is LocalDetailRoute.OfflinePlaylistDetail &&
+            sortMode == LocalSortMode.ADDED &&
+            sortAscending
+        if (preservePlaylistOrder) {
+            filtered
+        } else if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail && sortMode == LocalSortMode.ADDED && !sortAscending) {
+            filtered.reversed()
+        } else if (detailRoute is LocalDetailRoute.Album && sortMode == LocalSortMode.TITLE && sortAscending) {
+            // Albums default nicely by disc + track number when user hasn't picked a custom sort override
+            filtered.sortedWith(
+                compareBy<GeneratedTrack>(
+                    { it.discNumber ?: Int.MAX_VALUE },
+                    { it.trackNumber ?: Int.MAX_VALUE },
+                    { it.name.lowercase() },
+                ),
+            )
+        } else {
+            sortLocalTracks(filtered, sortMode, sortAscending, addedOrder)
+        }
+    }
+
+    // Each list is only read by its own tab: typing a search refiltered and
+    // resorted all three on every keystroke, two of them never shown.
+    fun shows(tab: LocalHubTab) = detailRoute == null && activeTab == tab
+
+    val filteredAlbums = remember(albumGroups, search, sortAscending, sortMode, shows(LocalHubTab.ALBUMS)) {
+        if (!shows(LocalHubTab.ALBUMS)) return@remember emptyList<LocalAlbumGroup>()
+        val matched = if (search.isEmpty) albumGroups else albumGroups.filter { search.matches(it.title, it.artist) }
+        val sorted = when (sortMode) {
+            LocalSortMode.ARTIST -> matched.sortedBy { it.artist.lowercase() }
+            else -> matched.sortedBy { it.title.lowercase() }
+        }
+        if (sortAscending) sorted else sorted.reversed()
+    }
+
+    val filteredArtists = remember(artistGroups, search, sortAscending, shows(LocalHubTab.ARTISTS)) {
+        if (!shows(LocalHubTab.ARTISTS)) return@remember emptyList<LocalArtistGroup>()
+        val matched = if (search.isEmpty) artistGroups else artistGroups.filter { search.matches(it.name) }
+        val sorted = matched.sortedBy { it.name.lowercase() }
+        if (sortAscending) sorted else sorted.reversed()
+    }
+
+    val filteredFolders = remember(folderGroups, search, shows(LocalHubTab.FOLDERS)) {
+        if (!shows(LocalHubTab.FOLDERS)) return@remember emptyList<LocalFolderGroup>()
+        if (search.isEmpty) folderGroups else folderGroups.filter { search.matches(it.title, it.subtitle) }
+    }
+
+    val filteredOfflinePlaylists = remember(offlinePlaylists, search) {
+        if (search.isEmpty) offlinePlaylists else offlinePlaylists.filter { search.matches(it.name) }
+    }
+
+    val showScrolledHeader by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 140
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -1276,7 +1274,7 @@ fun LocalMusicHub(
                         when {
                             selectionActive -> selectedUrls = emptySet()
                             isSearchActive -> closeSearch()
-                            detailRoute != null -> detailRoute = null
+                            detailRoute != null -> exitDetail()
                             else -> onBack()
                         }
                     },
@@ -1434,6 +1432,17 @@ fun LocalMusicHub(
             }
         }
     }
+    }
+
+    PredictiveBackScreen(
+        enabled = !selectionActive && !isSearchActive && detailRoute != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = detailRoute,
+        preview = { LibraryPage(null, rememberLazyListState()) },
+        onBack = ::exitDetail,
+    ) {
+        LibraryPage(detailRoute, listState)
     }
 
     // Track Context Menu Sheet

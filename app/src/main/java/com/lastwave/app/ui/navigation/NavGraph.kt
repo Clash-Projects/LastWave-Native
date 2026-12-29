@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.navigation
 
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NamedNavArgument
+import androidx.compose.runtime.DisposableEffect
+import com.lastwave.app.ui.common.BackPreview
+import com.lastwave.app.ui.common.destinationBlur
+import com.lastwave.app.ui.common.LocalBackPreview
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
@@ -316,6 +322,7 @@ fun LastWaveNavHost(
             RootNavHost(
                 navController,
                 isPredictiveCommitted = { navPredictiveCommitted || settingsPredictiveCommitted },
+                progress = { navPredictiveProgress },
             )
         }
     } }
@@ -344,7 +351,7 @@ private fun KeptShell(
             shellParallax.animateTo(target, ExpressiveMotion.pageSlideFloatSpec())
         }
     }
-    val showShell by remember {
+    val showShell by remember(isPredictiveRevealed) {
         derivedStateOf {
             currentEntry.value?.id == entry.id ||
                 visibleEntries.value.any { it.id == entry.id } ||
@@ -355,6 +362,7 @@ private fun KeptShell(
         // Still measured while covered, so coming back only re-places it; the read sits in
         // placement so a flip never recomposes Home.
         Modifier.fillMaxSize()
+            .destinationBlur { if (isPredictiveRevealed()) predictiveProgress() else 0f }
             .graphicsLayer {
                 val p = predictiveProgress().coerceIn(0f, 1f)
                 val isRevealedByPredictive = p > 0f &&
@@ -374,6 +382,7 @@ private fun KeptShell(
             }
         },
     ) {
+        BackDispatchGate(suppressed = !isShellCurrent) {
         entry.LocalOwnersProvider(stateHolder) {
             // A skin that reorders or hides tabs changes what every page index means, so the shell starts over.
             key(com.lastwave.app.ui.skin.LocalSkin.current?.chrome?.navBar?.tabs?.joinToString { it.name }) {
@@ -422,6 +431,7 @@ private fun KeptShell(
             )
             }
         }
+        }
     }
 }
 
@@ -455,7 +465,7 @@ private fun KeptSettings(
             else -> settingsSlide.animateTo(-1f, ExpressiveMotion.pageSlideFloatSpec())
         }
     }
-    val showSettings by remember {
+    val showSettings by remember(isSettingsCurrent, inVisibleEntries, isExitingToMainShell, isPredictiveRevealed) {
         derivedStateOf {
             (isSettingsCurrent || inVisibleEntries || isPredictiveRevealed()) &&
                 !(isExitingToMainShell && isSelfPredictiveCommitted())
@@ -463,6 +473,7 @@ private fun KeptSettings(
     }
     Box(
         Modifier.fillMaxSize()
+            .destinationBlur { if (isPredictiveRevealed()) predictiveProgress() else 0f }
             .graphicsLayer {
                 val p = predictiveProgress().coerceIn(0f, 1f)
                 val childRevealsSettings = p > 0f &&
@@ -522,22 +533,19 @@ private fun KeptSettings(
     }
 }
 
-@Composable
-private fun predictiveBackBg(navController: NavController): Color {
-    // Latch the underlying route when this destination enters so popping does not flip
-    // backgroundColor from Transparent to opaque background for a frame over KeptShell/KeptSettings.
-    val prev = remember { navController.previousBackStackEntry?.destination?.route }
-    return if (prev == Screen.MainShell.route || prev == Screen.Settings.route) {
-        Color.Transparent
-    } else {
-        MaterialTheme.colorScheme.background
+internal fun previewEntryId(current: String?, previous: String?, route: String?, progress: Float): String? =
+    previous?.takeIf {
+        progress > 0f && current != null && current != previous && route != null &&
+            route != Screen.MainShell.route && route != Screen.Settings.route && route != Screen.Splash.route
     }
-}
+
+private typealias RouteBody = @Composable (NavBackStackEntry) -> Unit
 
 @Composable
 private fun RootNavHost(
     navController: NavHostController,
     isPredictiveCommitted: () -> Boolean = { false },
+    progress: () -> Float,
 ) {
     val skinTheme = com.lastwave.app.ui.skin.LocalSkin.current?.theme
     val skinEnter = com.lastwave.app.ui.skin.SkinTransitions.enter(skinTheme)
@@ -546,6 +554,43 @@ private fun RootNavHost(
         navController.currentBackStackEntryAsState().value?.destination?.route,
         com.lastwave.app.data.skin.SkinSound.SCREEN,
     )
+    // Navigation 2.7 disposes pushed content after its exit transition. Register the same
+    // body for previews, with the previous entry’s arguments, ViewModels and saved scroll state.
+    val bodies = remember(navController) { mutableMapOf<String, RouteBody>() }
+    val pages = rememberSaveableStateHolder()
+    val previewOwners = rememberSaveableStateHolder()
+    fun NavGraphBuilder.page(
+        route: String,
+        arguments: List<NamedNavArgument> = emptyList(),
+        content: RouteBody,
+    ) {
+        bodies[route] = content
+        composable(route, arguments = arguments) { entry ->
+            pages.SaveableStateProvider(entry.id) { content(entry) }
+            DisposableEffect(entry) {
+                onDispose {
+                    if (entry.lifecycle.currentState == Lifecycle.State.DESTROYED) pages.removeState(entry.id)
+                }
+            }
+        }
+    }
+    val dragging by remember(progress) { derivedStateOf { progress() > 0f } }
+    val current by navController.currentBackStackEntryAsState()
+    if (dragging && !isPredictiveCommitted()) {
+        val previous = navController.previousBackStackEntry
+        val route = previous?.destination?.route
+        val id = previewEntryId(current?.id, previous?.id, route, 1f)
+        val body = route?.let(bodies::get)
+        if (id != null && previous != null && body != null && navController.visibleEntries.value.none { it.id == id }) {
+            key(id) {
+                BackPreview(progress) {
+                    previous.LocalOwnersProvider(previewOwners) {
+                        pages.SaveableStateProvider(id) { body(previous) }
+                    }
+                }
+            }
+        }
+    }
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
@@ -573,7 +618,7 @@ private fun RootNavHost(
     ) {
 
         // Wait for stored account and addon settings to avoid flashing Login.
-        composable(Screen.Splash.route) {
+        page(Screen.Splash.route) {
             val gateViewModel: LaunchGateViewModel = hiltViewModel()
             val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
 
@@ -590,14 +635,14 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.Login.route) {
+        page(Screen.Login.route) {
             val authViewModel: AuthViewModel = hiltViewModel()
             val gateViewModel: LaunchGateViewModel = hiltViewModel()
             val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
             val webAuthState by authViewModel.webAuthState.collectAsStateWithLifecycle()
 
             // YouTube sign-in pops back here before forwarding to MainShell.
-            LaunchedEffect(gateTarget, webAuthState) {
+            if (!LocalBackPreview.current) LaunchedEffect(gateTarget, webAuthState) {
                 if (gateTarget == LaunchGateViewModel.GateTarget.MainShell &&
                     webAuthState == com.lastwave.app.ui.auth.WebAuthState.Idle
                 ) {
@@ -634,7 +679,7 @@ private fun RootNavHost(
         // clear session) return all the way to Login.
         // Drawn by LastWaveNavHost underneath, so it survives pushes.
         // Keep full size so NavHost never shrinks its animated clip box to 0x0 at TopStart.
-        composable(Screen.MainShell.route) {
+        page(Screen.MainShell.route) {
             Box(Modifier.fillMaxSize())
         }
 
@@ -646,16 +691,16 @@ private fun RootNavHost(
         // onBack (its toolbar back button) still pops directly; the wrap
         // only adds the gesture-driven path, it doesn't replace the
         // button's.
-        composable(Screen.Genres.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Genres.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 GenresScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }
 
-        composable(Screen.ListeningStats.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.ListeningStats.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.stats.ListeningStatsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
@@ -664,23 +709,23 @@ private fun RootNavHost(
 
         // Drawn by KeptSettings underneath RootNavHost so routes pushed from Settings
         // (Provider Modules, Jam, Desktop remote, Downloads, etc.) reveal it on predictive back.
-        composable(Screen.Settings.route) {
+        page(Screen.Settings.route) {
             Box(Modifier.fillMaxSize())
         }
 
-        composable(Screen.DesktopRemote.route) { backStackEntry ->
+        page(Screen.DesktopRemote.route) { backStackEntry ->
             val onBack: () -> Unit = { navController.safePopBackStack(backStackEntry) }
             PredictiveBackScreen(
                 onBack = onBack,
-                backgroundColor = predictiveBackBg(navController),
+                backgroundColor = Color.Transparent,
                 cardBackgroundColor = MaterialTheme.colorScheme.background,
             ) {
                 com.lastwave.app.ui.companion.CompanionScreen(onBack = onBack)
             }
         }
 
-      composable(Screen.SpotifyLogin.route) { backStackEntry ->
-      PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+      page(Screen.SpotifyLogin.route) { backStackEntry ->
+      PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
       com.lastwave.app.ui.settings.SpotifyLoginScreen(
       onBack = { navController.safePopBackStack(backStackEntry) },
       onConnected = { navController.safePopBackStack(backStackEntry) },
@@ -688,8 +733,8 @@ private fun RootNavHost(
       }
       }
 
-      composable(Screen.SpotifyTokenImport.route) { backStackEntry ->
-      PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+      page(Screen.SpotifyTokenImport.route) { backStackEntry ->
+      PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
       com.lastwave.app.ui.settings.SpotifyLoginScreen(
       onBack = { navController.safePopBackStack(backStackEntry) },
       onConnected = { navController.safePopBackStack(backStackEntry) },
@@ -698,7 +743,7 @@ private fun RootNavHost(
       }
       }
 
-        composable(
+        page(
             route = Screen.Jam.route,
             arguments = listOf(
                 androidx.navigation.navArgument("code") {
@@ -710,7 +755,7 @@ private fun RootNavHost(
         ) { backStackEntry ->
             val code = backStackEntry.arguments?.getString("code")
             val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
-            androidx.compose.runtime.LaunchedEffect(code) {
+            if (!LocalBackPreview.current) androidx.compose.runtime.LaunchedEffect(code) {
                 if (!code.isNullOrBlank()) {
                     jamViewModel.setPendingCode(code)
                 }
@@ -718,13 +763,13 @@ private fun RootNavHost(
             com.lastwave.app.ui.jam.JamScreen(
                 viewModel = jamViewModel,
                 onBack = { navController.safePopBackStack(backStackEntry) },
-                predictiveBackBackgroundColor = predictiveBackBg(navController),
+                predictiveBackBackgroundColor = Color.Transparent,
                 predictiveBackCardBackgroundColor = MaterialTheme.colorScheme.background,
             )
         }
 
-        composable(Screen.YouTubeImport.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.YouTubeImport.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.YouTubePlaylistImportScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onImportSuccess = {
@@ -734,8 +779,8 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.YouTubeLogin.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.YouTubeLogin.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.YouTubeLoginScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onConnected = { navController.safePopBackStack(backStackEntry) },
@@ -743,8 +788,8 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.ExternalPlaylistImport.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.ExternalPlaylistImport.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.ExternalPlaylistImportScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onImportSuccess = {
@@ -757,14 +802,14 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.Downloads.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Downloads.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.DownloadsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
-        composable(Screen.Storage.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Storage.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.StorageScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
@@ -772,39 +817,39 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.ProviderModules.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.ProviderModules.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.ModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
-        composable(Screen.Marketplace.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Marketplace.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.skin.MarketplaceScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
-        composable(Screen.SkinPage.route) { backStackEntry ->
+        page(Screen.SkinPage.route) { backStackEntry ->
             val id = backStackEntry.arguments?.getString("id").orEmpty()
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.skin.SkinOwnPage(id, onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
-        composable(Screen.HomeSections.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.HomeSections.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.HomeSectionsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
-        composable(Screen.ExcludedSongs.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.ExcludedSongs.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.ExcludedSongsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
 
-        composable(
+        page(
             route = Screen.Search.route,
             arguments = listOf(
                 androidx.navigation.navArgument("q") {
@@ -813,7 +858,7 @@ private fun RootNavHost(
                 },
             ),
         ) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 SkinPageSlot(SkinReplace.SEARCH, onBack = { navController.safePopBackStack(backStackEntry) }) { SearchScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenArtist = { name, browseId ->
@@ -829,29 +874,29 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.Discover.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Discover.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 DiscoverScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 
-        composable(Screen.NewReleases.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.NewReleases.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.newreleases.NewReleasesScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }
 
-        composable(com.lastwave.app.ui.moods.MoodsRoutes.GROUPS) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(com.lastwave.app.ui.moods.MoodsRoutes.GROUPS) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.moods.MoodsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }
 
-        composable(
+        page(
             route = com.lastwave.app.ui.moods.MoodsRoutes.CATEGORY,
             arguments = listOf("browseId", "params", "title").map { name ->
                 androidx.navigation.navArgument(name) {
@@ -860,7 +905,7 @@ private fun RootNavHost(
                 }
             },
         ) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.moods.MoodsCategoryScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenPlaylist = { playlistId ->
@@ -873,8 +918,8 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.Podcasts.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Podcasts.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.podcast.PodcastsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
                     onOpenShow = { showId ->
@@ -884,7 +929,7 @@ private fun RootNavHost(
             }
         }
 
-        composable(
+        page(
             route = Screen.PodcastShow.route,
             arguments = listOf(
                 androidx.navigation.navArgument("showId") {
@@ -893,7 +938,7 @@ private fun RootNavHost(
             ),
         ) { backStackEntry ->
             val showId = backStackEntry.arguments?.getString("showId").orEmpty()
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.podcast.PodcastShowScreen(
                     showId = showId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
@@ -901,7 +946,7 @@ private fun RootNavHost(
             }
         }
 
-        composable(
+        page(
             route = Screen.FeedPlaylistDetail.route,
             arguments = listOf(
                 androidx.navigation.navArgument("playlistId") {
@@ -910,7 +955,7 @@ private fun RootNavHost(
             ),
         ) { backStackEntry ->
             val playlistId = backStackEntry.arguments?.getString("playlistId").orEmpty()
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 SkinPageSlot(SkinReplace.PLAYLIST, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.feedPlaylistSubject(playlistId) }) {
                 com.lastwave.app.ui.feed.FeedPlaylistDetailScreen(
                     playlistId = playlistId,
@@ -920,7 +965,7 @@ private fun RootNavHost(
             }
         }
 
-        composable(
+        page(
             route = Screen.PlaylistDetail.route,
             arguments = listOf(
                 androidx.navigation.navArgument("playlistId") {
@@ -933,9 +978,9 @@ private fun RootNavHost(
                 },
             ),
         ) { backStackEntry ->
-            val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@composable
+            val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@page
             val offlineId = backStackEntry.arguments?.getString("offlineId")
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 SkinPageSlot(SkinReplace.PLAYLIST, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.playlistSubject(playlistId) }) {
                 com.lastwave.app.ui.playlist.PlaylistDetailScreen(
                     playlistId = playlistId,
@@ -945,7 +990,7 @@ private fun RootNavHost(
             }
         }
 
-        composable(
+        page(
             route = Screen.ArtistDetail.route,
             arguments = listOf(
                 androidx.navigation.navArgument("artistName") { type = androidx.navigation.NavType.StringType },
@@ -957,7 +1002,7 @@ private fun RootNavHost(
         ) { backStackEntry ->
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 SkinPageSlot(SkinReplace.ARTIST, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.artistSubject(artistName, browseId) }) {
                 com.lastwave.app.ui.artist.ArtistDetailScreen(
                     artistName = artistName,
@@ -973,7 +1018,7 @@ private fun RootNavHost(
             }
         }
 
-        composable(
+        page(
             route = Screen.AlbumDetail.route,
             arguments = listOf(
                 androidx.navigation.navArgument("albumTitle") { type = androidx.navigation.NavType.StringType },
@@ -990,7 +1035,7 @@ private fun RootNavHost(
             val albumTitle = backStackEntry.arguments?.getString("albumTitle").orEmpty()
             val artistName = backStackEntry.arguments?.getString("artistName").orEmpty()
             val browseId = backStackEntry.arguments?.getString("browseId")?.takeIf(String::isNotBlank)
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 SkinPageSlot(SkinReplace.ALBUM, { navController.safePopBackStack(backStackEntry) }, { com.lastwave.app.ui.skin.albumSubject(albumTitle, artistName, browseId) }) {
                 com.lastwave.app.ui.album.AlbumDetailScreen(
                     albumTitle = albumTitle,
@@ -1007,8 +1052,8 @@ private fun RootNavHost(
             }
         }
 
-        composable(Screen.Wrapped.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+        page(Screen.Wrapped.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = Color.Transparent, cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.wrapped.WrappedRoute(
                     onClose = { navController.safePopBackStack(backStackEntry) },
                 )

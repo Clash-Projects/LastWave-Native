@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.destinationBlur
 import androidx.compose.material.icons.rounded.BrandingWatermark
 import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Article
@@ -1625,7 +1626,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.theme_mode"),
                             ) }
                             1 -> SettingsToggleCard(
-                                icon = Icons.Rounded.StayCurrentPortrait,
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_cupertino_logo_apple),
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_ios_theme),
@@ -1642,7 +1643,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.app_icon"),
                             )
                             3 -> SkinLocked("lastWaveTheme") { SettingsToggleCard(
-                                icon = Icons.Rounded.BrandingWatermark,
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_logo),
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_lastwave_theme),
@@ -1698,12 +1699,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_md3_nav_bar),
                                 subtitle = stringResource(R.string.settings_md3_nav_bar_sub),
                                 checked = theme?.md3NavBar ?: false,
-                                onCheckedChange = { enabled ->
-                                    if (enabled && (theme?.liquidTabsNavBar == true)) {
-                                        viewModel.setLiquidTabsNavBar(false)
-                                    }
-                                    viewModel.setMd3NavBar(enabled)
-                                },
+                                onCheckedChange = viewModel::setMd3NavBar,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             ) }
@@ -1714,12 +1710,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_liquid_tabs_nav_bar),
                                 subtitle = stringResource(R.string.settings_liquid_tabs_nav_bar_sub),
                                 checked = theme?.liquidTabsNavBar ?: false,
-                                onCheckedChange = { enabled ->
-                                    if (enabled && (theme?.md3NavBar == true)) {
-                                        viewModel.setMd3NavBar(false)
-                                    }
-                                    viewModel.setLiquidTabsNavBar(enabled)
-                                },
+                                onCheckedChange = viewModel::setLiquidTabsNavBar,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
                             ) }
@@ -2165,7 +2156,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = textContext.getString(R.string.set_player_design),
-                                subtitle = textContext.getString(R.string.set_clarity_row, (misc.nowPlayingDesign.title).toString(), (misc.nowPlayingDesign.subtitle).toString()),
+                                subtitle = textContext.getString(R.string.set_clarity_row, (misc.nowPlayingDesign.resolved(theme?.iosTheme == true).title).toString(), (misc.nowPlayingDesign.resolved(theme?.iosTheme == true).subtitle).toString()),
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
                             ) }
@@ -3197,6 +3188,7 @@ fun SettingsScreen(
             if (innerBackEnabled || innerPredictiveProgress > 0f) {
                 Box(
                     Modifier.fillMaxSize()
+                        .destinationBlur { innerPredictiveProgress }
                         .graphicsLayer {
                             val p = innerPredictiveProgress.coerceIn(0f, 1f)
                             translationX = if (p > 0f) -size.width * 0.25f * (1f - p) else 0f
@@ -3536,7 +3528,7 @@ fun SettingsScreen(
 
     if (showNowPlayingDesignDialog) {
         NowPlayingDesignDialog(
-            current = misc.nowPlayingDesign,
+            current = misc.nowPlayingDesign.resolved(theme?.iosTheme == true),
             onSelect = {
                 viewModel.setNowPlayingDesign(it)
                 showNowPlayingDesignDialog = false

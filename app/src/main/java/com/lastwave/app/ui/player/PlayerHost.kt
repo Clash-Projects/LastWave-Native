@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.destinationBlur
 import com.lastwave.app.data.skin.SkinPart
 import com.lastwave.app.ui.theme.SkinPartTheme
 import com.lastwave.app.data.local.SeekbarStyle
@@ -631,7 +632,7 @@ fun PlayerHost(
     val miniBottomPadding = if (hasBottomNavigation) {
         when {
             skinNav != null -> skinNav.clearance.dp
-            LocalLiquidTabsNavBar.current -> 84.dp
+            LocalLiquidTabsNavBar.current || LocalLiquidGlass.current -> 84.dp
             material3NavigationEnabled || (com.lastwave.app.ui.theme.LocalIosTheme.current && !LocalLiquidGlass.current) -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
@@ -667,6 +668,7 @@ fun PlayerHost(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .destinationBlur { playerPredictiveProgress }
                     .drawWithContent {
                         // Under the opaque full player the shell is invisible, but drawing it anyway
                         // re-rendered the whole feed every frame.

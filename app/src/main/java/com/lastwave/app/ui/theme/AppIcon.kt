@@ -37,7 +37,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Bedtime", "DarkMode" -> R.drawable.ic_cupertino_moon
     "Block" -> R.drawable.ic_cupertino_ban_outline
     "Bolt" -> R.drawable.ic_cupertino_flash_outline
-    "BookmarkAdd" -> R.drawable.ic_cupertino_bookmark_outline
+    "BookmarkAdd" -> R.drawable.ic_cupertino_bookmark
     "BrightnessAuto", "LightMode", "WbSunny" -> R.drawable.ic_cupertino_sunny_outline
     "BubbleChart" -> R.drawable.ic_cupertino_ellipse_outline
     "BugReport" -> R.drawable.ic_cupertino_bug
@@ -49,13 +49,13 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "CheckCircle" -> R.drawable.ic_cupertino_check_circle
     "Checklist" -> R.drawable.ic_cupertino_list_circle_outline
     "Clear", "Close" -> R.drawable.ic_cupertino_close_outline
-    "Cloud" -> R.drawable.ic_cupertino_cloud_outline
+    "Cloud" -> R.drawable.ic_cupertino_cloud
     "CloudDownload" -> R.drawable.ic_cupertino_cloud_download_outline
     "CloudOff" -> R.drawable.ic_cupertino_cloud_offline_outline
     "CloudSync", "Sync" -> R.drawable.ic_cupertino_sync_outline
     "Code" -> R.drawable.ic_cupertino_code
     "Coffee" -> R.drawable.ic_cupertino_cafe_outline
-    "Palette" -> R.drawable.ic_cupertino_color_palette_outline
+    "Palette" -> R.drawable.ic_cupertino_color_palette
     "Colorize" -> R.drawable.ic_cupertino_color_wand_outline
     "Devices" -> R.drawable.ic_cupertino_phone_portrait
     "Computer" -> R.drawable.ic_cupertino_desktop_outline
@@ -100,6 +100,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "HighQuality" -> R.drawable.ic_cupertino_hd
     "History" -> R.drawable.ic_cupertino_restore
     "Home" -> R.drawable.ic_cupertino_home
+    "HomeOutline" -> R.drawable.ic_cupertino_home_outline
     "Hub" -> R.drawable.ic_cupertino_git_network_outline
     "Image" -> R.drawable.ic_cupertino_image_outline
     "Info" -> R.drawable.ic_cupertino_info
@@ -120,7 +121,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "MusicOff", "VolumeMute" -> R.drawable.ic_cupertino_volume_off_outline
     "MyLocation" -> R.drawable.ic_cupertino_locate_outline
     "NewReleases" -> R.drawable.ic_cupertino_ribbon_outline
-    "NotificationsActive" -> R.drawable.ic_cupertino_notifications_outline
+    "NotificationsActive" -> R.drawable.ic_cupertino_notifications
     "OpenInNew" -> R.drawable.ic_cupertino_open
     "Pause" -> R.drawable.ic_cupertino_pause_bars
     "Payments" -> R.drawable.ic_cupertino_card_outline
@@ -169,7 +170,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "SwitchAccount" -> R.drawable.ic_cupertino_people_circle_outline
     "SyncDisabled" -> R.drawable.ic_cupertino_sync_circle_outline
     "ThumbDown" -> R.drawable.ic_cupertino_thumbs_down_outline
-    "ThumbUp" -> R.drawable.ic_cupertino_thumbs_up_outline
+    "ThumbUp" -> R.drawable.ic_cupertino_thumbs_up
     "Timer" -> R.drawable.ic_cupertino_alarm
     "TrendingUp" -> R.drawable.ic_cupertino_trending_up_outline
     "TuneOutline" -> R.drawable.ic_cupertino_tune_outline
@@ -194,7 +195,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "ColorLens" -> R.drawable.ic_cupertino_color_filter_outline
     "Cookie" -> R.drawable.ic_cupertino_shield_outline
     "DataUsage" -> R.drawable.ic_cupertino_data_usage
-    "DownloadForOffline" -> R.drawable.ic_cupertino_arrow_down_circle_outline
+    "DownloadForOffline" -> R.drawable.ic_cupertino_arrow_down_circle
     "FormatAlignCenter" -> R.drawable.ic_cupertino_align_center
     "Forum" -> R.drawable.ic_cupertino_chatbubbles_outline
     "Gradient" -> R.drawable.ic_cupertino_partly_sunny_outline
@@ -236,6 +237,7 @@ internal fun ThemedIcon(
     }
     val name = imageVector.name.substringAfterLast('.')
     val symbol = when {
+        tabSelected == false && name == "Home" -> "HomeOutline"
         name == "Tune" && imageVector.name.contains("Outlined") -> "TuneOutline"
         else -> name
     }
@@ -244,7 +246,15 @@ internal fun ThemedIcon(
         Icon(imageVector, contentDescription, modifier, tint)
         return
     }
-    val optical = if (tabSelected == null) modifier else {
+    val optical = if (tabSelected == null) {
+        // The larger insets on the 512-unit line icons make them look light at 24dp.
+        val factor = when (symbol) {
+            "Search", "MoreVert", "MoreHoriz", "SkipNext", "SkipPrevious", "ThumbUp" -> 1f
+            "Settings", "Tune", "Cloud", "Palette", "Download", "NotificationsActive" -> 1.09f
+            else -> 1.04f
+        }
+        modifier.graphicsLayer { scaleX = factor; scaleY = factor }
+    } else {
         val scale = animateFloatAsState(
             if (tabSelected) 1.08f else 1f,
             spring(dampingRatio = 0.60f, stiffness = 380f),

@@ -259,7 +259,7 @@ fun HeaderActionIcon(
     onClick: () -> Unit,
 ) {
     if (LocalIosTheme.current) {
-        IosHeaderButton(onClick) { Icon(icon, contentDescription) }
+        IosHeaderButton(onClick) { Icon(icon, contentDescription, Modifier.size(22.dp)) }
         return
     }
     val isGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()

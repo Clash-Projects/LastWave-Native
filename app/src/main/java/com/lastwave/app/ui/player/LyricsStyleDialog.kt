@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.floatingBackdrop
+import com.lastwave.app.ui.theme.floatingGlass
+import com.lastwave.app.ui.theme.oledPanel
+import androidx.compose.ui.graphics.Color
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,13 +48,20 @@ fun LyricsStyleDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        val source = floatingBackdrop()
+        val panel = SkinCornerShape(28.dp)
+        val scheme = MaterialTheme.colorScheme
         Surface(
-            shape = SkinCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
+            shape = panel,
+            color = when {
+                source != null -> Color.Transparent
+                scheme.background == Color.Black -> scheme.oledPanel
+                else -> scheme.surfaceContainerHigh
+            },
+            tonalElevation = 0.dp,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
-                .padding(vertical = 16.dp),
+                .padding(vertical = 16.dp).floatingGlass(panel, source),
         ) {
             Column(
                 modifier = Modifier

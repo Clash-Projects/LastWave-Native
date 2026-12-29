@@ -311,11 +311,6 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
         animationSpec = ExpressiveMotion.spatialFast(),
         label = "sortPillCorner",
     )
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (menuOpen) 180f else 0f,
-        animationSpec = ExpressiveMotion.spatialFast(),
-        label = "sortPillArrow",
-    )
     Row(
         modifier = Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -348,12 +343,6 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                     modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        iconForSortMode(sortMode),
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
                     Text(
                         sortModeLabel(sortMode),
                         style = MaterialTheme.typography.labelLarge,
@@ -361,13 +350,6 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    com.lastwave.app.ui.skin.SkinDropdownChevron(
-                        open = menuOpen,
-                        icon = Icons.Rounded.ExpandMore,
-                        size = 15.dp,
-                        modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
                     )
                 }
             }

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.common.BackDispatchGate
+import com.lastwave.app.ui.theme.segmentSurface
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -8,7 +10,6 @@ import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.pressScale
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
-import android.os.Build
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -150,7 +151,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.ui.common.AmbientAnimationsGate
 import com.lastwave.app.ui.common.ExpressiveMotion
-import com.lastwave.app.ui.common.launchBrandVisible
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.feed.FeedScreen
@@ -188,8 +188,6 @@ import com.lastwave.app.ui.theme.liquidGlassSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
-import io.github.fletchmckee.liquid.liquefiable
-import io.github.fletchmckee.liquid.rememberLiquidState
 import javax.inject.Inject
 
 /** Thin bridge exposing AppUpdateManager's live update state to MainShell */
@@ -297,13 +295,12 @@ fun MainShell(
         }
     }
 
-    val launching = launchBrandVisible()
     val currentSettings = settings
     val shouldShowJoinSupport = currentSettings != null &&
         !currentSettings.hasDismissedJoinSupportPrompt &&
         !joinSupportDismissedThisSession
 
-    if (shouldShowJoinSupport && !launching) {
+    if (shouldShowJoinSupport) {
         JoinSupportDialog(
             onDismiss = {
                 mainShellViewModel.setDismissedJoinSupportPrompt(true)
@@ -319,7 +316,7 @@ fun MainShell(
         !currentSettings.suppressYouTubeLoginPrompt &&
         !promptDismissedThisSession
 
-    if (shouldShowLoginPrompt && !launching) {
+    if (shouldShowLoginPrompt) {
         var dontShowAgain by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = {
@@ -392,19 +389,12 @@ fun MainShell(
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
-    val liquidTabsNavBar = LocalLiquidTabsNavBar.current
-    val useKyantLiquidTabs = liquidTabsNavBar && !hideNavTabs && skinNav == null
-    val useLiquidNavigation = !useKyantLiquidTabs && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalLiquidGlass.current && !hideNavTabs && skinNav == null
-    val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
-    // Only one renderer records the pager for navigation. The bar is hosted by
-    // PlayerHost as a sibling, never below its own liquefiable source.
-    val navigationBackdrop = if (!useLiquidNavigation) {
-        rememberLayerBackdrop {
-            drawRect(backgroundColor)
-            drawContent()
-        }
-    } else null
+    val navigationStyle = navigationStyle(LocalMd3NavBar.current, LocalLiquidTabsNavBar.current, LocalLiquidGlass.current)
+    val useKyantLiquidTabs = navigationStyle.liquid && !hideNavTabs && skinNav == null
+    val navigationBackdrop = rememberLayerBackdrop {
+        drawRect(backgroundColor)
+        drawContent()
+    }
     val navGlass = isLiquidGlassBackdropSupported()
     val glassCapable = isDeviceGlassCapable()
     val chromeCollapse = LocalChromeCollapse.current
@@ -414,6 +404,26 @@ fun MainShell(
 
     Box(Modifier.fillMaxSize()) {
         val feedIndex = tabs.indexOf(MainTab.FEED)
+        // Move the live Home tab under the tab being dismissed. Merely retaining an
+        // adjacent pager page leaves it placed a full viewport outside the clip.
+        var previewingHome by remember { mutableStateOf(false) }
+        val homeBody by androidx.compose.runtime.rememberUpdatedState<@Composable () -> Unit> {
+            com.lastwave.app.ui.skin.SkinPageSlot(com.lastwave.app.data.skin.SkinReplace.HOME) { FeedScreen(
+                onOpenSettings = { showAccountMenu = true },
+                onOpenSearch = onOpenSearch,
+                onOpenDiscover = onOpenDiscover,
+                onOpenGenres = onOpenGenres,
+                onOpenPlaylist = onOpenPlaylist,
+                onOpenFeedPlaylist = onOpenFeedPlaylist,
+                onOpenNewReleases = onOpenNewReleases,
+                onOpenDownloads = onOpenDownloads,
+                onOpenPodcasts = onOpenPodcasts,
+                onOpenPodcastShow = onOpenPodcastShow,
+                onOpenYouTubeLogin = onOpenYouTubeLogin,
+                feedTapEvents = feedTapEvents,
+            ) }
+        }
+        val home = remember { androidx.compose.runtime.movableContentOf { homeBody() } }
         // Warm adjacent tabs after the launch frame, then retain them. Waiting for
         // the first tap to compose both made the dock's selection visibly stall.
         var warmedTabCount by remember { mutableIntStateOf(0) }
@@ -430,11 +440,7 @@ fun MainShell(
             modifier = Modifier.fillMaxSize()
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(
-                if (navigationLiquidState != null) {
-                    // Kept attached while KeptShell is offscreen to avoid tearing down and
-                    // recomposing the entire pager whenever Settings or a sub-route pushes/pops.
-                    Modifier.liquefiable(navigationLiquidState).background(backgroundColor)
-                } else if (useKyantLiquidTabs && navigationBackdrop != null && glassCapable) {
+                if (useKyantLiquidTabs && glassCapable) {
                     Modifier.layerBackdropCompat(navigationBackdrop)
                 } else {
                     Modifier.liquidGlassSource(if (navGlass) navigationBackdrop else null)
@@ -443,33 +449,31 @@ fun MainShell(
         ) { page ->
             // derivedStateOf: reading currentPage directly recomposed every
             // page's whole tab each time it flipped halfway through a swipe.
-            val isCurrent by remember(page) { derivedStateOf { page == pagerState.currentPage } }
+            val currentPage by remember(page) { derivedStateOf { page == pagerState.currentPage } }
             val pageShown by remember(page) {
                 derivedStateOf { page == pagerState.currentPage || pagerState.isScrollInProgress }
             }
             AmbientAnimationsGate(visible = { pageShown && isCurrent() }) {
+                BackDispatchGate(suppressed = !currentPage) {
                 PredictiveBackScreen(
-                    enabled = isCurrent && tabs[page] != MainTab.FEED,
+                    enabled = currentPage && tabs[page] != MainTab.FEED,
+                    onProgress = { if (page != feedIndex) previewingHome = it > 0f },
+                    preview = if (page == feedIndex || !previewingHome) null else ({
+                        com.lastwave.app.ui.skin.SkinScreen(MainTab.FEED.name.lowercase()) { home() }
+                    }),
                     backgroundColor = Color.Transparent,
                     resetKey = pagerState.currentPage,
-                    onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },
+                    onBack = {
+                        if (previewingHome) {
+                            previewingHome = false
+                            selectedTabIndex = feedIndex
+                            pagerState.requestScrollToPage(feedIndex)
+                        } else scope.launch { pagerState.animateScrollToPage(feedIndex) }
+                    },
                     tab = tabs[page].name.lowercase(),
                 ) {
                     when (tabs[page]) {
-                        MainTab.FEED -> com.lastwave.app.ui.skin.SkinPageSlot(com.lastwave.app.data.skin.SkinReplace.HOME) { FeedScreen(
-                            onOpenSettings = { showAccountMenu = true },
-                            onOpenSearch = onOpenSearch,
-                            onOpenDiscover = onOpenDiscover,
-                            onOpenGenres = onOpenGenres,
-                            onOpenPlaylist = onOpenPlaylist,
-                            onOpenFeedPlaylist = onOpenFeedPlaylist,
-                            onOpenNewReleases = onOpenNewReleases,
-                            onOpenDownloads = onOpenDownloads,
-                            onOpenPodcasts = onOpenPodcasts,
-                            onOpenPodcastShow = onOpenPodcastShow,
-                            onOpenYouTubeLogin = onOpenYouTubeLogin,
-                            feedTapEvents = feedTapEvents,
-                        ) }
+                        MainTab.FEED -> if (!previewingHome) home()
                         MainTab.STATS -> HomeScreen(
                             onOpenSettings = { showAccountMenu = true },
                             onOpenSearch = onOpenSearch,
@@ -485,13 +489,13 @@ fun MainShell(
                         ) }
                     }
                 }
+                }
             }
         }
 
         // The update prompt is the app-wide dialog (ui/update/AppUpdateDialog), opened on launch.
 
         val bottomNavSlot = com.lastwave.app.ui.player.LocalBottomNavSlot.current
-        val md3NavBar = LocalMd3NavBar.current
         val clearance = com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance.current
         val isMiniPlayerActive = clearance > 0.dp
         val systemBottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
@@ -560,15 +564,6 @@ fun MainShell(
             }
         }
 
-        val tabLabels = tabs.map { stringResource(it.labelRes) }
-        val liquidItems = remember(tabs, tabLabels) {
-            tabs.mapIndexed { idx, tab ->
-                LiquidNavigationItem(
-                    label = tabLabels[idx],
-                    icon = tab.icon(),
-                )
-            }
-        }
         val currentIsCurrent by androidx.compose.runtime.rememberUpdatedState(isCurrent)
         val currentOpenPage by androidx.compose.runtime.rememberUpdatedState { page: com.lastwave.app.data.skin.SkinNavPage ->
             when (page) {
@@ -579,15 +574,14 @@ fun MainShell(
         }
         androidx.compose.runtime.DisposableEffect(
             navigationBackdrop,
-            navigationLiquidState,
+            navigationStyle,
             tabs,
             hideNavTabs,
             useKyantLiquidTabs,
-            liquidItems,
             skin,
         ) {
             if (!hideNavTabs) {
-                bottomNavSlot.value = { material3NavigationEnabled ->
+                bottomNavSlot.value = { _ ->
                     // Placement follows the current destination so the dock returns
                     // immediately when a detail screen starts closing.
                     val collapse = LocalChromeCollapse.current
@@ -619,29 +613,15 @@ fun MainShell(
                             if (!skinNav.mergeMini || com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance.current == 0.dp) {
                                 SkinNavPill(skin, skinNav, tabs[currentSelectedIndex], expand, navigationBackdrop, Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress))
                             }
-                        } else if (useKyantLiquidTabs && navigationBackdrop != null) {
+                        } else if (useKyantLiquidTabs) {
                             LiquidBottomTabsBar(
+                                compact = navigationStyle == NavigationStyle.COMPACT_LIQUID,
                                 backdrop = navigationBackdrop,
                                 tabs = tabs,
                                 selectedIndex = currentSelectedIndex,
                                 onSelect = currentOnLiquidSelect,
                                 onScrubSelect = currentOnScrubSelect,
                                 modifier = barModifier,
-                                collapseProgress = collapseProgress,
-                            )
-                        } else if (navigationLiquidState != null) {
-                            LiquidNavigationBar(
-                                liquidState = navigationLiquidState,
-                                items = liquidItems,
-                                selectedIndex = currentSelectedIndex,
-                                onSelect = currentOnLiquidSelect,
-                                onScrubSelect = currentOnScrubSelect,
-                                modifier = barModifier,
-                                style = if (material3NavigationEnabled) {
-                                    LiquidNavigationStyle.Material3
-                                } else {
-                                    LiquidNavigationStyle.Tabs
-                                },
                                 collapseProgress = collapseProgress,
                             )
                         } else {
@@ -838,7 +818,7 @@ fun MainShell(
                         onOpenSettings()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.TOP),
-                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier.fillMaxWidth().pressScale(settingsPress, 0.985f),
                 ) {
                     Row(
@@ -875,7 +855,7 @@ fun MainShell(
                         showJamSheet = true
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier.fillMaxWidth().pressScale(jamPress, 0.985f),
                 ) {
                     Row(
@@ -912,7 +892,7 @@ fun MainShell(
                         onOpenListeningStats()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier.fillMaxWidth().pressScale(statsPress, 0.985f),
                 ) {
                     Row(
@@ -956,7 +936,7 @@ fun MainShell(
                         else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
-                    color = if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
                     modifier = Modifier.fillMaxWidth().semantics { selected = casting }.pressScale(castPress, 0.985f),
                 ) {
                     Row(

@@ -143,11 +143,15 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
 }
 
 enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
+    IOS("ios", "iOS", "Open controls with filled transport symbols"),
     CLASSIC("classic", "Classic", "Wide play button with round skip buttons"),
     ORBIT("orbit", "Orbit", "Circular playback buttons with a bold center"),
     MOSAIC("mosaic", "Mosaic", "Asymmetric rounded playback buttons"),
     FOCUS("focus", "Focus", "Compact tonal playback buttons"),
     GALLERY("gallery", "Gallery", "Soft square playback buttons");
+
+    fun visibleIn(iosTheme: Boolean) = this != IOS || iosTheme
+    fun resolved(iosTheme: Boolean) = if (visibleIn(iosTheme)) this else CLASSIC
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC

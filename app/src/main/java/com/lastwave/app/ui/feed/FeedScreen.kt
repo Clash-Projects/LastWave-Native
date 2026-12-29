@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.feed
 
-import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -348,6 +347,8 @@ fun FeedScreen(
             if (result == SnackbarResult.ActionPerformed) viewModel.refresh()
         }
     }
+    @Composable
+    fun FeedPage(state: FeedUiState, listState: androidx.compose.foundation.lazy.LazyListState) {
     val isPodcastsActive = state.selectedChip?.title.equals("Podcasts", ignoreCase = true)
     val podcastHeroScrollOffset by remember(listState) {
         derivedStateOf {
@@ -360,12 +361,6 @@ fun FeedScreen(
         }
     }
 
-    PredictiveBackScreen(
-        enabled = state.selectedChip != null,
-        backgroundColor = Color.Transparent,
-        resetKey = state.selectedChip,
-        onBack = { viewModel.selectChip(null) },
-    ) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -1772,7 +1767,7 @@ fun FeedScreen(
                         label = stringResource(R.string.settings),
                         onClick = onOpenSettings,
                     ) {
-                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(if (LocalIosTheme.current) 48.dp else 38.dp))
+                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
                     }
                 },
             )
@@ -1804,6 +1799,19 @@ fun FeedScreen(
     }
     }
 
+
+    PredictiveBackScreen(
+        enabled = state.selectedChip != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = state.selectedChip,
+        preview = {
+            FeedPage(state.copy(selectedChip = null, chipShelves = emptyList(), isChipLoading = false), rememberLazyListState())
+        },
+        onBack = { viewModel.selectChip(null) },
+    ) {
+        FeedPage(state, listState)
+    }
 
     menuTrack?.let { track ->
         TrackContextMenuSheet(

@@ -640,7 +640,7 @@ internal fun MiniPlayer(
         } else if (isGlass || ios) {
             Surface(
                 shape = shape,
-                color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
+                color = if (isGlass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerLow,
                 tonalElevation = 0.dp,
                 shadowElevation = if (isGlass) 0.dp else 10.dp,
                 modifier = Modifier.fillMaxWidth().then(

@@ -868,7 +868,7 @@ object SettingsSearchIndex {
                     title = "App Font",
                     subtitle = "Choose a font with live preview, including iOS style",
                     keywords = listOf(
-                        "font", "typeface", "typography", "text style", "custom font", "app font",
+                        "font", "typeface", "typography", "text style", "custom font", "app font", "import font", "local font", "ttf", "otf",
                         "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
                         "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
                         "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
@@ -1054,7 +1054,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.now_playing_design",
                     title = "Playback Button Style",
-                    subtitle = "Classic, Orbit, Mosaic, Focus and Gallery experimental players",
+                    subtitle = "iOS, Classic, Orbit, Mosaic, Focus and Gallery playback controls",
                     keywords = listOf("design", "player screen", "layout", "orbit", "mosaic", "focus", "gallery", "material you"),
                     icon = Icons.Rounded.ViewQuilt,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

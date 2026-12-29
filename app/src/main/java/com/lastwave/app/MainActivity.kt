@@ -11,11 +11,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -26,8 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkCellular
-import com.lastwave.app.ui.common.LaunchBrandHost
-import com.lastwave.app.ui.common.launchBrandVisible
 import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,7 +39,6 @@ import com.lastwave.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-private val firstLauncherStart = java.util.concurrent.atomic.AtomicBoolean(true)
 
 // Last.fm redirects its Custom Tab to this Activity after approval.
 @AndroidEntryPoint
@@ -71,7 +65,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
 
-    private var launchSplash by mutableStateOf<SplashScreenViewProvider?>(null)
     private val launchIcon by lazy { AppIconManager.currentIcon(this) }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -158,16 +151,12 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        val animateBrand = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN &&
-            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true && firstLauncherStart.compareAndSet(true, false)
-        if (animateBrand) {
-            runCatching {
-                splashScreen?.setOnExitAnimationListener { provider ->
-                    launchSplash = provider
-                }
-            }.onFailure {
-                android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it)
-            }
+        // Android owns the only launch image. Let the gate resolve before the first
+        // draw, but never hold a restored task or block startup on a slow account read.
+        var waitingForRoute = savedInstanceState == null
+        val deadline = android.os.SystemClock.uptimeMillis() + 1200L
+        splashScreen?.setKeepOnScreenCondition {
+            waitingForRoute && android.os.SystemClock.uptimeMillis() < deadline
         }
         runCatching {
             enableEdgeToEdge(
@@ -239,26 +228,18 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
                     ) {
-                        LaunchBrandHost(
-                            splash = launchSplash,
-                            animateBrand = animateBrand,
-                            appIcon = launchIcon,
-                            hasHeader = currentRoute == Screen.MainShell.route,
+                        val ready = currentRoute != null && currentRoute != Screen.Splash.route
+                        androidx.compose.runtime.SideEffect { if (ready) waitingForRoute = false }
+                        PlayerHost(
+                            hasBottomNavigation = hasBottomNavigation,
+                            material3NavigationEnabled = themeState.md3NavBar,
+                            hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
+                            webContentScreen = isWebLoginScreen,
                         ) {
-                            PlayerHost(
-                                hasBottomNavigation = hasBottomNavigation,
-                                material3NavigationEnabled = themeState.md3NavBar,
-                                hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
-                                webContentScreen = isWebLoginScreen,
-                            ) {
-                                LastWaveNavHost(navController)
-                            }
-                            // Dialog windows would cover the splash even above the overlay.
-                            if (!launchBrandVisible()) {
-                                com.lastwave.app.ui.update.AppUpdateDialogHost()
-                            }
-                            com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = !launchBrandVisible())
+                            LastWaveNavHost(navController)
                         }
+                        if (ready) com.lastwave.app.ui.update.AppUpdateDialogHost()
+                        com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = ready)
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.material.icons.rounded.PlayArrow
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -983,7 +984,8 @@ internal fun NowPlayingDesignDialog(
     onDismiss: () -> Unit,
 ) {
     val textContext = LocalContext.current
-    val designs = com.lastwave.app.data.local.NowPlayingDesign.entries
+    val ios = com.lastwave.app.ui.theme.LocalIosTheme.current
+    val designs = com.lastwave.app.data.local.NowPlayingDesign.entries.filter { it.visibleIn(ios) }
 
     ExpressiveModalSheet(
         title = textContext.getString(R.string.set_player_design),
@@ -994,6 +996,7 @@ internal fun NowPlayingDesignDialog(
         ExpressiveSegmentedGroup {
             designs.forEachIndexed { index, design ->
                 val designIcon = when (design) {
+                    com.lastwave.app.data.local.NowPlayingDesign.IOS -> Icons.Rounded.PlayArrow
                     com.lastwave.app.data.local.NowPlayingDesign.CLASSIC -> Icons.Rounded.PlayCircle
                     com.lastwave.app.data.local.NowPlayingDesign.ORBIT -> Icons.Rounded.FilterTiltShift
                     com.lastwave.app.data.local.NowPlayingDesign.MOSAIC -> Icons.Rounded.Dashboard

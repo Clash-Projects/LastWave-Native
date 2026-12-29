@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.segmentSurface
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.iosPressScale
 import com.lastwave.app.ui.theme.GlassSwitch
@@ -725,7 +726,7 @@ private fun IosPreferenceRow(
         when {
             highlighted -> colors.primaryContainer
             pressed -> colors.surfaceContainerHigh
-            else -> colors.surfaceContainerLow
+            else -> colors.segmentSurface
         },
         label = "switchRow",
     )
@@ -770,7 +771,7 @@ private fun IosPreferenceRow(
                         onClick?.invoke()
                     }
                 },
-                onLongClick = if (details == null || (checked == null && detailDescription == null)) null else ({
+                onLongClick = if (details == null) null else ({
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     if (checked != null) details(SettingDetailInfo(title, subtitle, checked))
                     else details(SettingDetailInfo(title, detailDescription.orEmpty(), value = subtitle))
@@ -784,8 +785,8 @@ private fun IosPreferenceRow(
         ) {
             leading(ink)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = if (danger) colors.error else colors.onSurface)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = if (danger) colors.error else colors.onSurface)
+                Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 progress?.let { ImportProgressBar(it, Modifier.padding(top = 6.dp)) }
             }
             if (checked != null) {

@@ -1,10 +1,18 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.navigation.previewEntryId
+import com.lastwave.app.ui.navigation.Screen
+import com.lastwave.app.ui.common.previewBlurStep
+import com.lastwave.app.ui.shell.navigationStyle
+import com.lastwave.app.ui.shell.NavigationStyle
+import com.lastwave.app.ui.shell.compactTabsWidth
+import com.lastwave.app.data.local.NowPlayingDesign
+import com.lastwave.app.data.local.SettingsPreferences
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.darkColorScheme
 import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.data.local.AppIconManager
-import com.lastwave.app.ui.common.splashGlyphSize
 import com.lastwave.app.data.local.AppFont
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.rounded.Leaderboard
@@ -139,14 +147,56 @@ class IosThemeTest {
         }
     }
 
-    @Test fun widgetTargetsTheSelectedTaskAndGlyphNeverExceedsSystemSize() {
+    @Test fun widgetTargetsTheActivityForEachLauncherAlias() {
         for (icon in AppIcon.entries) {
             assertThat(AppIconManager.launchActivity(icon).name)
                 .isEqualTo(icon.componentName.replace("MainActivity", "MainShellActivity"))
         }
-        assertThat(splashGlyphSize(432f, 432f, 144f)).isEqualTo(144f)
-        assertThat(splashGlyphSize(168f, 192f, 144f)).isEqualTo(84f)
-        assertThat(splashGlyphSize(0f, 0f, 144f)).isEqualTo(144f)
+    }
+
+    @Test fun compactTabsKeepTheirOwnGeometryAndAllCombinationsRemainSelectable() {
+        assertThat(navigationStyle(false, false, false)).isEqualTo(NavigationStyle.DEFAULT)
+        assertThat(navigationStyle(true, false, false)).isEqualTo(NavigationStyle.MATERIAL)
+        assertThat(navigationStyle(false, true, false)).isEqualTo(NavigationStyle.LIQUID)
+        assertThat(navigationStyle(true, true, false)).isEqualTo(NavigationStyle.COMPACT_LIQUID)
+        assertThat(navigationStyle(false, false, true)).isEqualTo(NavigationStyle.LIQUID)
+        assertThat(navigationStyle(true, false, true)).isEqualTo(NavigationStyle.COMPACT_LIQUID)
+        assertThat(compactTabsWidth(600.dp, 3)).isEqualTo(304.dp)
+        assertThat(compactTabsWidth(280.dp, 3)).isEqualTo(280.dp)
+    }
+
+    @Test fun localFontPlaybackAndNavigationSurviveReopening() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        try {
+            val store = PreferenceDataStoreFactory.create(scope = scope) { File(files.root, "new.preferences_pb") }
+            val theme = ThemePreferences(store)
+            theme.setLiquidTabsNavBar(true)
+            theme.setMd3NavBar(true)
+            val prefs = SettingsPreferences(store, io.mockk.mockk<android.content.Context>(relaxed = true))
+            prefs.setAppFont(AppFont.LOCAL)
+            prefs.setNowPlayingDesign(NowPlayingDesign.IOS)
+            val saved = SettingsPreferences(store, io.mockk.mockk<android.content.Context>(relaxed = true)).settings.first()
+            assertThat(saved.appFont).isEqualTo(AppFont.LOCAL)
+            assertThat(saved.nowPlayingDesign.resolved(false)).isEqualTo(NowPlayingDesign.CLASSIC)
+            assertThat(saved.nowPlayingDesign.resolved(true)).isEqualTo(NowPlayingDesign.IOS)
+            assertThat(NowPlayingDesign.fromId("classic").resolved(true)).isEqualTo(NowPlayingDesign.CLASSIC)
+            assertThat(theme.prefs.first().md3NavBar).isTrue()
+            assertThat(theme.prefs.first().liquidTabsNavBar).isTrue()
+            theme.setLiquidTabsNavBar(false)
+            assertThat(theme.prefs.first().md3NavBar).isTrue()
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+        }
+    }
+
+    @Test fun destinationIsThePreviousEntryEvenWithRepeatedRoutesAndClearsOnCancel() {
+        assertThat(previewEntryId("two", "one", "album", 0.6f)).isEqualTo("one")
+        assertThat(previewEntryId("two", "two", "album", 0.6f)).isNull()
+        assertThat(previewEntryId("two", "one", "album", 0f)).isNull()
+        assertThat(previewEntryId("two", "one", Screen.MainShell.route, 0.6f)).isNull()
+        assertThat(previewEntryId("two", "one", Screen.Settings.route, 0.6f)).isNull()
+        assertThat(listOf(0f, .25f, .5f, .25f, 0f, 1f).map(::previewBlurStep))
+            .containsExactly(0, 12, 24, 12, 0, 0).inOrder()
     }
 
     @Test fun switchStretchesOnContactAndAtMidpointAndSettlesAtRest() {

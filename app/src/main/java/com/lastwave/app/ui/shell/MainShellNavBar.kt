@@ -122,7 +122,7 @@ object FloatingNavDefaults {
         val basePadding = when {
             hideNav -> 16.dp
             skinNav != null -> skinNav.clearance.dp
-            LocalLiquidTabsNavBar.current -> 84.dp
+            LocalLiquidTabsNavBar.current || LocalLiquidGlass.current -> 84.dp
             LocalMd3NavBar.current -> ContentBottomPadding
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
@@ -431,7 +431,7 @@ internal fun FloatingNavBar(
             Surface(
                 shape = DockShape,
                 color = liquidGlassContainerColor(
-                    if (ios) MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+                    if (ios) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh,
                     enabled = liquidGlass,
                     backdrop = backdrop,
                 ),

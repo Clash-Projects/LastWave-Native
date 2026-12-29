@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.skin
 
+import com.lastwave.app.ui.theme.oledPanel
 import com.lastwave.app.ui.theme.floatingBackdrop
 import com.lastwave.app.ui.theme.floatingGlass
 import androidx.compose.foundation.layout.Column
@@ -70,13 +71,17 @@ fun SkinModalBottomSheet(
             sheetState = sheetState,
             shape = sheetShape,
             containerColor = when {
-                source != null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.68f)
-                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.surfaceContainerHigh
+                source != null -> Color.Transparent
+                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.oledPanel
                 else -> panel?.surface?.toColor() ?: containerColor
             },
             contentColor = panel?.readableInk()?.toColor() ?: contentColor,
             scrimColor = panel?.dim?.let { Color.Black.copy(alpha = it) } ?: scrimColor,
-            dragHandle = if (panel == null) dragHandle else sheetTop(panel, sheetShape, dragHandle),
+            dragHandle = when {
+                panel != null -> sheetTop(panel, sheetShape, dragHandle)
+                source == null || dragHandle == null -> dragHandle
+                else -> { { Box(Modifier.fillMaxWidth().floatingGlass(sheetShape, source), contentAlignment = Alignment.Center) { dragHandle() } } }
+            },
             contentWindowInsets = contentWindowInsets,
         ) {
             // Material positions the sheet inside its modifier. Attach the lens here
@@ -112,8 +117,8 @@ fun SkinDropdownMenu(
             modifier = modifier.floatingGlass(menuShape, source),
             shape = menuShape,
             containerColor = when {
-                source != null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
-                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.surfaceContainerHigh
+                source != null -> Color.Transparent
+                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.oledPanel
                 else -> panel?.surface?.toColor() ?: containerColor
             },
             tonalElevation = if (source == null) tonalElevation else 0.dp,
@@ -149,7 +154,7 @@ fun SkinAlertDialog(
             title = title,
             text = text,
             shape = dialogShape,
-            containerColor = if (source != null) Color.Transparent else panel?.surface?.toColor() ?: containerColor,
+            containerColor = if (source != null) Color.Transparent else panel?.surface?.toColor() ?: if (MaterialTheme.colorScheme.background == Color.Black) MaterialTheme.colorScheme.oledPanel else containerColor,
         )
     }
 }

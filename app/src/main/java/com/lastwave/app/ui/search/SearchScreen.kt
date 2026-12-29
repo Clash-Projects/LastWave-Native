@@ -206,12 +206,12 @@ fun SearchScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    if (!com.lastwave.app.ui.common.LocalBackPreview.current) LaunchedEffect(Unit) {
         focusRequester.requestFocus()
         keyboardController?.show()
     }
 
-    DisposableEffect(Unit) {
+    if (!com.lastwave.app.ui.common.LocalBackPreview.current) DisposableEffect(Unit) {
         onDispose {
             keyboardController?.hide()
             focusManager.clearFocus()
