@@ -36,7 +36,7 @@ fun rememberAmbientFloat(
     animationSpec: InfiniteRepeatableSpec<Float>,
     label: String,
 ): State<Float> {
-    if (!LocalAmbientAnimationsActive.current) return remember { mutableFloatStateOf(initialValue) }
+    if (!LocalAmbientAnimationsActive.current || !com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion) return remember { mutableFloatStateOf(initialValue) }
     return rememberInfiniteTransition(label).animateFloat(initialValue, targetValue, animationSpec, label)
 }
 

@@ -154,7 +154,7 @@ internal fun LoadingState() {
 }
 
 @Composable
-internal fun EmptyState() {
+internal fun EmptyState(message: String = stringResource(R.string.pl_empty)) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Surface(shape = ExpressivePillShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(96.dp)) {
@@ -163,7 +163,7 @@ internal fun EmptyState() {
                 }
             }
             Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.pl_empty), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
+            Text(message, style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface)
         }
     }
 }

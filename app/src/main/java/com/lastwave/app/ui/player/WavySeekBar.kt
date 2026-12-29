@@ -84,7 +84,7 @@ internal fun WavyProgressTrack(
     // draws the static pose. Each run starts from that pose, so resuming glides.
     val waveClockSeconds = remember { mutableFloatStateOf(0f) }
     val wavesActive = isPlaying && !dragging &&
-        LocalAmbientAnimationsActive.current && rememberPlayerWindowActive()
+        LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion && rememberPlayerWindowActive()
     LaunchedEffect(wavesActive) {
         waveClockSeconds.floatValue = 0f
         if (!wavesActive) return@LaunchedEffect

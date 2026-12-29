@@ -111,6 +111,7 @@ private fun rememberSkinnedScheme(themeState: ThemeUiState, skin: Skin?): Skinne
 /** Everything a skin changes about whatever is drawn in it, whether that is the app or one part of it. */
 @Composable
 private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedScheme, content: @Composable () -> Unit) {
+    val policy = RenderingPolicy.forMode(themeState.performanceMode)
     val outline = skin?.theme?.outline ?: 0f
     val cardOutline = remember(outline, scheme) { if (outline > 0f) BorderStroke(outline.dp, scheme.colors.outline) else null }
     val skinFont = rememberSkinFont(skin, skin?.theme?.font)
@@ -118,7 +119,7 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
     val cornerFactor = skin?.theme?.cornerFactor() ?: 1f
     MaterialExpressiveTheme(
         colorScheme = scheme.colors,
-        motionScheme = MotionScheme.expressive(),
+        motionScheme = if (policy.decorativeMotion) MotionScheme.expressive() else MotionScheme.standard(),
         typography = appTypography(themeState.appFont, themeState.useBoldFont, themeState.iosTheme).let { base -> family?.let(base::withFontFamily) ?: base },
         shapes = skin?.theme?.shapes() ?: if (themeState.iosTheme) IosShapes else LastWaveShapes,
     ) {
@@ -132,7 +133,8 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
         CompositionLocalProvider(
             LocalIndication provides indication,
             LocalIosTheme provides themeState.iosTheme,
-            LocalLiquidGlass provides (themeState.liquidGlass && skin?.theme?.glass != false),
+            LocalRenderingPolicy provides policy,
+            LocalLiquidGlass provides (policy.liveGlass && themeState.liquidGlass && skin?.theme?.glass != false),
             LocalIsDarkTheme provides scheme.isDark,
             LocalSkin provides skin,
             LocalSkinOutline provides cardOutline,
@@ -232,12 +234,12 @@ fun LastWaveTheme(
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
                 LocalMd3NavBar provides themeState.md3NavBar,
-                LocalLiquidTabsNavBar provides themeState.liquidTabsNavBar,
+                LocalLiquidTabsNavBar provides (themeState.liquidTabsNavBar && !themeState.performanceMode),
                 LocalHideNavTabs provides (themeState.hideNavTabs && skin?.chrome?.navBar == null),
                 LocalAppFont provides themeState.appFont,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 com.lastwave.app.ui.common.LocalPredictiveBackEnabled provides themeState.predictiveBackGestures,
-                com.lastwave.app.ui.common.LocalPredictiveBackBlur provides themeState.predictiveBackBlur,
+                com.lastwave.app.ui.common.LocalPredictiveBackBlur provides (themeState.predictiveBackBlur && !themeState.performanceMode),
                 LocalThemeState provides themeState,
                 LocalSkins provides skins,
                 LocalSkinSounds provides rememberSkinSounds(skin),

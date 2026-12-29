@@ -271,27 +271,33 @@ fun HomeScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            ExpressiveHeader(
-                title = stringResource(R.string.nav_stats),
-                backdrop = backdrop,
-                bottomContent = if (backdrop != null) {
-                    {
-                        Column(Modifier.adaptiveContentWidth(maxWidth = 860.dp).align(Alignment.CenterHorizontally)) {
-                            StatsSummary()
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { ListHeading() }
+            Column {
+                ExpressiveHeader(
+                    title = stringResource(R.string.nav_stats),
+                    backdrop = backdrop,
+                    actions = {
+                        HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
+                        HeaderActionButton(
+                            label = stringResource(R.string.settings),
+                            onClick = onOpenSettings,
+                        ) {
+                            ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
                         }
-                    }
-                } else null,
-                actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    HeaderActionButton(
-                        label = stringResource(R.string.settings),
-                        onClick = onOpenSettings,
+                    },
+                )
+                if (backdrop != null) {
+                    Column(
+                        Modifier.align(Alignment.CenterHorizontally).adaptiveContentWidth(maxWidth = 860.dp)
+                            .fillMaxWidth().background(MaterialTheme.colorScheme.background).safeHorizontalContentPadding(),
                     ) {
-                        ProfileAvatar(avatarUrl = avatarUrl, modifier = Modifier.size(38.dp))
+                        StatsSummary()
+                        Column(
+                            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                                .background(MaterialTheme.colorScheme.surfaceContainer, ListContainerShape),
+                        ) { ListHeading() }
                     }
-                },
-            )
+                }
+            }
         },
     ) { scaffoldPadding ->
         if (uiState.isLoading) {

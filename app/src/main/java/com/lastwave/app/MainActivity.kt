@@ -157,7 +157,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        val animate = shouldAnimateLaunch(intent, savedInstanceState != null, firstActivity.getAndSet(false))
+        val animate = shouldAnimateLaunch(intent, savedInstanceState != null)
         val pending = androidx.compose.runtime.mutableStateOf(animate && splashScreen != null)
         val handoff = androidx.compose.runtime.mutableStateOf<androidx.core.splashscreen.SplashScreenViewProvider?>(null)
         if (pending.value) {
@@ -168,7 +168,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     pending.value = false
                 }
             }.onFailure { pending.value = false }
-            // Some OEMs omit the callback. Never replay the mark over an already visible app.
+            // Some OEMs omit the callback. The first Compose frame already holds the mark.
             window.decorView.postDelayed({ pending.value = false }, 2500L)
         }
         var waitingForRoute = savedInstanceState == null
@@ -254,6 +254,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         val ready = currentRoute != null && currentRoute != Screen.Splash.route
                         androidx.compose.runtime.SideEffect { if (ready) waitingForRoute = false }
                         LaunchBrandHost(
+                            animate = animate,
                             splash = handoff.value,
                             pending = pending.value,
                             onHandoff = { handoff.value = null },
@@ -535,5 +536,3 @@ class MainShellActivityBlack : MainShellActivity()
 /** Legacy alias class retained for backwards compatibility with any explicit intents. */
 @AndroidEntryPoint
 class MainActivity : MainShellActivity()
-
-private val firstActivity = java.util.concurrent.atomic.AtomicBoolean(true)

@@ -63,6 +63,7 @@ data class ThemePrefs(
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val iosTheme: Boolean = false,
+    val performanceMode: Boolean = false,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
 )
 
@@ -76,6 +77,7 @@ class ThemePreferences @Inject constructor(
         val ACCENT_LIGHT = stringPreferencesKey("lw_accentLight")
         val ACCENT_MODE = stringPreferencesKey("lw_accentMode")
         val AMOLED = booleanPreferencesKey("lw_amoled")
+        val PERFORMANCE_MODE = booleanPreferencesKey("lw_performance_mode")
         val IOS_THEME = booleanPreferencesKey("lw_ios_theme")
         val LIQUID_GLASS = booleanPreferencesKey("lw_liquidGlass")
         val MD3_NAV_BAR = booleanPreferencesKey("lw_md3NavBar")
@@ -99,6 +101,7 @@ class ThemePreferences @Inject constructor(
                 accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#5ADBBC",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
                 amoled = p.readSafely(Keys.AMOLED) ?: false,
+                performanceMode = p.readSafely(Keys.PERFORMANCE_MODE) ?: false,
                 iosTheme = p.readSafely(Keys.IOS_THEME) ?: false,
                 liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: false,
                 md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
@@ -168,6 +171,10 @@ class ThemePreferences @Inject constructor(
 
     suspend fun setAmoled(enabled: Boolean) {
         dataStore.edit { it[Keys.AMOLED] = enabled }
+    }
+
+    suspend fun setPerformanceMode(enabled: Boolean) {
+        dataStore.edit { it[Keys.PERFORMANCE_MODE] = enabled }
     }
 
     suspend fun setIosTheme(enabled: Boolean) {

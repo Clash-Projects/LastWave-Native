@@ -690,6 +690,7 @@ class SettingsViewModel @Inject constructor(
     fun setAppIcon(icon: AppIcon) = launchSettingsAction("update app icon") { themeRepository.setAppIcon(icon) }
     fun setAmoled(enabled: Boolean) = launchSettingsAction("update AMOLED mode") { themeRepository.setAmoled(enabled) }
     fun setLegacyColors(enabled: Boolean) = launchSettingsAction("update legacy colors") { themeRepository.setLegacyColors(enabled) }
+    fun setPerformanceMode(enabled: Boolean) = launchSettingsAction("update performance mode") { themeRepository.setPerformanceMode(enabled) }
     fun setIosTheme(enabled: Boolean) = launchSettingsAction("update iOS theme") { themeRepository.setIosTheme(enabled) }
     fun setLiquidGlass(enabled: Boolean) = launchSettingsAction("update Liquid Glass") { themeRepository.setLiquidGlass(enabled) }
     fun setMd3NavBar(enabled: Boolean) = launchSettingsAction("update MD3 Navigation Bar") { themeRepository.setMd3NavBar(enabled) }

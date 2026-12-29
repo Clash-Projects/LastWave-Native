@@ -188,7 +188,7 @@ internal fun PlayerLikeAnimation(
         }
     }
 
-    val ambientActive = LocalAmbientAnimationsActive.current
+    val ambientActive = LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
     val reduceMotion = rememberPlayerReduceMotion()
     val unlikeActive = isOpen && ambientActive && !reduceMotion
     val initialUnlikeTrigger = remember(trackKey) { motion.unlikeTrigger }

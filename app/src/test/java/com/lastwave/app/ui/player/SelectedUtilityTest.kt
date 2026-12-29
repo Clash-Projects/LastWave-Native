@@ -6,23 +6,21 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class SelectedUtilityTest {
-    @Test fun monetTracksTheCurrentArtworkWithoutChangingHue() {
-        for (surface in listOf(Color(0xFF42213B), Color(0xFF123F40), Color(0xFF262B40))) {
-            val selected = selectedUtility(surface, ios = false, solid = false)!!
-            assertThat(selected.fill.red).isWithin(0.005f).of(surface.red * 0.8f)
-            assertThat(selected.fill.green).isWithin(0.005f).of(surface.green * 0.8f)
-            assertThat(selected.fill.blue).isWithin(0.005f).of(surface.blue * 0.8f)
-            assertThat(contrast(selected.fill, selected.ink)).isAtLeast(4.5f)
-            assertThat(selectedUtility(surface, ios = true, solid = false)).isNull()
-            assertThat(selectedUtility(surface, ios = false, solid = true)).isNull()
-        }
-    }
-
-    @Test fun iosSelectionStandsOutFromTheSurfaceAndItsSymbol() {
-        for (surface in listOf(Color.Black, Color(0xFF4D3244), Color(0xFF14425A), Color.White)) {
-            val selected = selectedUtility(surface, ios = true, solid = true)!!
-            assertThat(contrast(selected.fill, surface)).isAtLeast(3f)
-            assertThat(contrast(selected.fill, selected.ink)).isAtLeast(4.5f)
+    @Test fun followsTheRenderedBottomToneIncludingFullBleedArtwork() {
+        for ((surface, accent) in listOf(
+            Color(0xFF213F2A) to Color(0xFFA7DA97),
+            Color(0xFF481A41) to Color(0xFFE3A4CE),
+            Color(0xFF18274D) to Color(0xFF91C2FC),
+        )) {
+            val monet = selectedUtility(surface, accent, ios = false, solid = false, monetDark = true)!!
+            assertThat(monet.fill).isEqualTo(surface)
+            val solid = selectedUtility(surface, accent, ios = true, solid = true, monetDark = false)!!
+            assertThat(solid.fill).isEqualTo(androidx.compose.ui.graphics.lerp(surface, accent, 0.32f))
+            assertThat(contrast(solid.fill, surface)).isGreaterThan(1.5f)
+            for (tone in listOf(monet, solid)) assertThat(contrast(tone.fill, tone.ink)).isAtLeast(4.5f)
+            assertThat(selectedUtility(surface, accent, false, true, false)).isNull()
+            assertThat(selectedUtility(surface, accent, true, false, true)).isNull()
+            assertThat(selectedUtility(surface, accent, true, false, false)).isNull()
         }
     }
 

@@ -165,6 +165,8 @@
     <string name="video_quality_title">Select Video Quality</string>
     <string name="video_quality_auto">Auto</string>
     <string name="video_quality_auto_recommended">Auto (Recommended)</string>
+    <string name="settings_performance_mode">Performance Mode</string>
+    <string name="settings_performance_mode_sub">Reduce live blur, animated artwork and decorative effects. Turn off to restore your appearance settings.</string>
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">iOS-style translucent materials across the app</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
@@ -804,6 +806,8 @@
     <string name="pl_scrobble_auth_title">Not Available</string>
     <string name="pl_scrobble_auth_text">Deleting scrobbles needs a Last.fm session key, which this sign-in method (API key + username) doesn\'t obtain.</string>
     <string name="pl_scrobble_auth_ok">OK</string>
+    <string name="pl_empty_albums">No saved albums yet</string>
+    <string name="pl_empty_artists">No followed artists yet</string>
     <string name="pl_empty">No playlists yet</string>
     <string name="pl_download_all">Download all songs</string>
     <string name="pl_make_local">Make available locally</string>

@@ -1620,7 +1620,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 12) { index, position ->
+                    SettingsGroup(rowCount = 13) { index, position ->
                         when (index) {
                             0 -> SkinLocked("themeMode", card = false) { ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
@@ -1695,7 +1695,18 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_glass"),
                             ) }
-                            7 -> SkinLocked("floatingNavBar") { SettingsToggleCard(
+                            7 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Bolt,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_performance_mode),
+                                subtitle = stringResource(R.string.settings_performance_mode_sub),
+                                checked = theme?.performanceMode ?: false,
+                                onCheckedChange = viewModel::setPerformanceMode,
+                                position = position,
+                                isHighlighted = highlightedSettingId == "appearance.performance_mode",
+                            )
+                            8 -> SkinLocked("floatingNavBar") { SettingsToggleCard(
                                 icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1706,7 +1717,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             ) }
-                            8 -> SkinLocked("liquidTabs") { SettingsToggleCard(
+                            9 -> SkinLocked("liquidTabs") { SettingsToggleCard(
                                 icon = Icons.Rounded.ViewCarousel,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1717,7 +1728,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
                             ) }
-                            9 -> SkinLocked("hideNavTabs") { SettingsToggleCard(
+                            10 -> SkinLocked("hideNavTabs") { SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1728,13 +1739,13 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             ) }
-                            10 -> SkinLocked("appFont", card = false) { AppFontSelectorCard(
+                            11 -> SkinLocked("appFont", card = false) { AppFontSelectorCard(
                                 currentFont = misc.appFont,
                                 onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             ) }
-                            11 -> SettingsToggleCard(
+                            12 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,

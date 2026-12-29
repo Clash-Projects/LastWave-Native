@@ -19,6 +19,7 @@ import com.lastwave.app.data.local.db.SongPlayStatsEntity
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
 import com.lastwave.app.data.playlist.PlaylistRepository
+import com.lastwave.app.data.playlist.SavedLibraryCollections
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.skin.SkinPageBlockType
@@ -69,6 +70,7 @@ data class SkinArtistPick(val name: String, val artworkUrl: String?, val tracks:
 @HiltViewModel
 class SkinPagesViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
+    private val savedLibraryCollections: SavedLibraryCollections,
     private val ytLibrary: YtMusicLibraryManager,
     private val downloads: DownloadedTrackDao,
     private val plays: SongPlayStatsDao,
@@ -138,11 +140,26 @@ class SkinPagesViewModel @Inject constructor(
             val titles = local.mapTo(HashSet()) { it.title.lowercase() }
             (local + remote.filterNot { it.title.lowercase() in titles }).map(SavedPlaylist::toTile)
         }
-        SkinPageBlockType.ARTISTS -> stats.map { stats ->
-            stats.topArtists.map { SkinTile(it.name, artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name)) }
+        SkinPageBlockType.ARTISTS -> if (source == SkinSource.LIBRARY) {
+            savedLibraryCollections.artists.map { artists ->
+                artists.map { SkinTile(it.name, artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name, it.browseId)) }
+            }
+        } else {
+            stats.map { stats ->
+                stats.topArtists.map { SkinTile(it.name, artworkUrl = it.artworkUrl, route = Screen.ArtistDetail.createRoute(it.name)) }
+            }
         }
-        else -> stats.map { stats ->
-            stats.topAlbums.map { albumTile(it.name, it.artist, it.artworkUrl) }
+        else -> if (source == SkinSource.LIBRARY) {
+            savedLibraryCollections.albums.map { albums ->
+                albums.map {
+                    val subtitle = listOfNotNull(it.artist.takeIf(String::isNotBlank), it.year?.takeIf(String::isNotBlank)).joinToString(" • ")
+                    albumTile(it.title, it.artist, it.artworkUrl, it.browseId, subtitle = subtitle)
+                }
+            }
+        } else {
+            stats.map { stats ->
+                stats.topAlbums.map { albumTile(it.name, it.artist, it.artworkUrl) }
+            }
         }
     }.map { it.take(limit) }
         .catch { error ->

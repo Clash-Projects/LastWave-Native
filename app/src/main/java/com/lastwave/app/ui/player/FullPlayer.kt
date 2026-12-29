@@ -435,7 +435,8 @@ internal fun FullPlayer(
     )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
-    val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
+    val motion = com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
+    val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current && motion
     val reduceMotion = rememberPlayerReduceMotion()
     val unlikeOverlayActive = isOpen && ambientActive && !reduceMotion
     val trackKey = lyricsTrackKey(track)
@@ -981,7 +982,11 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
-        LocalIosSolidUtility provides solidBackgroundVisible,
+        // The full-bleed hero covers the top. The utility rail still sits over the
+        // same bottom scrim even when the header uses white artwork controls.
+        LocalSelectedUtility provides if (com.lastwave.app.ui.skin.LocalSkin.current == null && !mediaBackgroundVisible) {
+            selectedUtility(controlSurface, activePaletteScheme.primary, LocalIosTheme.current, isSolidBg, isMonetColorsBg)
+        } else null,
         LocalMonetUtilitySurface provides when {
             monetColorsBackgroundVisible -> monetColorsSurface
             solidBackgroundVisible && LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null -> solidSurface
@@ -1454,6 +1459,16 @@ internal fun FullPlayer(
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
             val queueOpen = currentTab == FullPlayerTab.QUEUE
+            // One edge-to-edge surface behind the title, controls and rows. The captured
+            // artwork layer above is a sibling, so the queue never samples its own blur.
+            if (queueOpen) {
+                val surface = if (hasTonalControls) controlSurface else playerScheme.surfaceContainer
+                Box(Modifier.matchParentSize().then(
+                    if (fullGlass && playerBackdrop != null) {
+                        Modifier.floatingGlass(androidx.compose.ui.graphics.RectangleShape, playerBackdrop, surface)
+                    } else Modifier.background(surface),
+                ))
+            }
             val queueInsets = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
                 .union(WindowInsets.navigationBarsIgnoringVisibility)
             val bottomInset = (if (queueOpen) queueInsets else WindowInsets.safeDrawing)
@@ -1691,6 +1706,7 @@ internal fun FullPlayer(
                             }
                         ),
                     transitionSpec = {
+                        if (!motion) return@AnimatedContent fadeIn(tween(95)) togetherWith fadeOut(tween(95))
                         // Matched fade durations keep both layers visible
                         // throughout the crossfade so the background never
                         // flashes through between cover and canvas/lyrics.
@@ -2503,13 +2519,6 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.QUEUE -> {
-                            // The persistent player header remains above the queue. The source
-                            // contains only the artwork and background, never the queue itself.
-                            val queueShape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)
-                            val queueColor = MaterialTheme.colorScheme.surfaceContainer
-                            val queueSurface = if (fullGlass && playerBackdrop != null) {
-                                Modifier.floatingGlass(queueShape, playerBackdrop, queueColor)
-                            } else Modifier.background(queueColor, queueShape)
                             val queuePullDown = remember(swipeThreshold) {
                                 object : NestedScrollConnection {
                                     override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
@@ -2562,7 +2571,6 @@ internal fun FullPlayer(
                                     bottomPadding = tabBottomInset,
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .then(queueSurface)
                                         .nestedScroll(queuePullDown)
                                         .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
                                         .padding(horizontal = 12.dp),

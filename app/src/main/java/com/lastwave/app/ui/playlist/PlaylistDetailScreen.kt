@@ -401,13 +401,6 @@ fun PlaylistDetailScreen(
         }
         if (draggingKey == null) dragOrder = null
     }
-    val scrollOffset by remember {
-        derivedStateOf {
-            if (listState.firstVisibleItemIndex == 0) {
-                listState.firstVisibleItemScrollOffset.toFloat()
-            } else 600f
-        }
-    }
     val showScrolledHeader by remember {
         derivedStateOf {
             listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 240
@@ -419,40 +412,10 @@ fun PlaylistDetailScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background),
     ) {
-        // 1. Full-Bleed Cover Art Background at Top with smooth parallax physics
-        if (com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT) Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(440.dp)
-                .graphicsLayer {
-                    translationY = -scrollOffset * 0.45f
-                    alpha = (1f - (scrollOffset / 520f)).coerceIn(0.1f, 1f)
-                    val zoom = 1f + (-scrollOffset.coerceAtMost(0f) / 600f)
-                    scaleX = zoom
-                    scaleY = zoom
-                },
-        ) {
-            PlaylistCover(
-                playlist = playlist,
-                modifier = Modifier.fillMaxSize(),
-                cornerRadius = 0.dp,
-            )
-            // Multi-stop cinematic dark gradient overlay
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to Color.Black.copy(alpha = 0.55f),
-                                0.30f to Color.Black.copy(alpha = 0.20f),
-                                0.60f to Color.Black.copy(alpha = 0.55f),
-                                0.85f to MaterialTheme.colorScheme.background.copy(alpha = 0.90f),
-                                1.0f to MaterialTheme.colorScheme.background,
-                            ),
-                        ),
-                    ),
-            )
+        if (com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT) {
+            PlaylistHeroBackdrop(listState) {
+                PlaylistCover(playlist = playlist, modifier = Modifier.fillMaxSize(), cornerRadius = 0.dp)
+            }
         }
 
         LazyColumn(
@@ -1504,4 +1467,47 @@ private fun NativeTrackRow(
             }
         },
     )
+}
+
+@Composable
+internal fun PlaylistHeroBackdrop(
+    listState: androidx.compose.foundation.lazy.LazyListState,
+    local: Boolean = false,
+    cover: @Composable () -> Unit,
+) {
+    val motion = com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
+    val scrim = if (local) MaterialTheme.colorScheme.background else Color.Black
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(440.dp)
+            .graphicsLayer {
+                val scrollOffset = if (!motion) 0f else if (listState.firstVisibleItemIndex == 0) {
+                    listState.firstVisibleItemScrollOffset.toFloat()
+                } else 600f
+                translationY = -scrollOffset * 0.45f
+                alpha = (1f - (scrollOffset / 520f)).coerceIn(0.1f, 1f)
+                val zoom = 1f + (-scrollOffset.coerceAtMost(0f) / 600f)
+                scaleX = zoom
+                scaleY = zoom
+            },
+    ) {
+        cover()
+        // Multi-stop cinematic dark gradient overlay
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0.0f to scrim.copy(alpha = 0.55f),
+                            0.30f to scrim.copy(alpha = if (local) 0.55f else 0.20f),
+                            0.60f to scrim.copy(alpha = if (local) 0.72f else 0.55f),
+                            0.85f to MaterialTheme.colorScheme.background.copy(alpha = 0.90f),
+                            1.0f to MaterialTheme.colorScheme.background,
+                        ),
+                    ),
+                ),
+        )
+    }
 }

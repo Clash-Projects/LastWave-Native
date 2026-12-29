@@ -501,20 +501,36 @@ fun LocalMusicHub(
             .background(MaterialTheme.colorScheme.background)
             .then(if (searchVisible) Modifier.imePadding() else Modifier),
     ) {
-        // Subtle ambient top tint using Material primary glow
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(260.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
-                            MaterialTheme.colorScheme.background,
+        val cover = remember(playlist.tracks, playlist.customCoverUri) {
+            localHeroCover(playlist.customCoverUri, playlist.tracks)
+        }
+        val showCover = cover != null && detailRoute == null && search.isEmpty &&
+            com.lastwave.app.ui.skin.skinDetailLayout() == com.lastwave.app.data.skin.SkinDetailLayout.DEFAULT
+        if (showCover) {
+            PlaylistHeroBackdrop(listState, local = true) {
+                coil.compose.AsyncImage(
+                    model = cover,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+        } else {
+            // Subtle ambient top tint using Material primary glow
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(260.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.28f),
+                                MaterialTheme.colorScheme.background,
+                            ),
                         ),
                     ),
-                ),
-        )
+            )
+        }
 
         val bottomInset = if (searchAboveKeyboard) 0.dp else FloatingNavDefaults.contentBottomPadding()
         val bottomClearance = bottomInset + when {
@@ -532,7 +548,8 @@ fun LocalMusicHub(
             contentPadding = PaddingValues(
                 start = 16.dp,
                 end = 16.dp,
-                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+                    if (showCover) com.lastwave.app.ui.skin.skinDetailHeroGap() else 64.dp,
                 bottom = bottomClearance,
             ),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
@@ -676,7 +693,7 @@ fun LocalMusicHub(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         FilledTonalIconButton(
@@ -1719,3 +1736,9 @@ private fun LocalSearchBar(query: String, onQueryChange: (String) -> Unit, onClo
         keyboard?.show()
     }
 }
+
+// Only already-indexed covers. Never ask an online artwork resolver about private filenames.
+internal fun localHeroCover(custom: String?, tracks: List<GeneratedTrack>): String? =
+    (sequenceOf(custom) + tracks.asSequence().map { it.artworkUrl }).filterNotNull().firstOrNull {
+        it.startsWith("content://") || it.startsWith("file://") || it.startsWith("/")
+    }

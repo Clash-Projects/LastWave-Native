@@ -683,7 +683,7 @@ fun PlayerHost(
         when {
             skinNav != null -> skinNav.clearance.dp
             LocalLiquidTabsNavBar.current || LocalLiquidGlass.current -> 84.dp
-            material3NavigationEnabled || (com.lastwave.app.ui.theme.LocalIosTheme.current && !LocalLiquidGlass.current) -> 84.dp
+            material3NavigationEnabled -> 84.dp
             !LocalLiquidGlass.current -> 94.dp
             else -> 80.dp
         }
@@ -1028,7 +1028,8 @@ private fun ExpandedPlayerPages(
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
     val lyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
     val lyricsProviderStatuses by viewModel.lyricsProviderStatuses.collectAsStateWithLifecycle()
-    val canvas by viewModel.canvasState.collectAsStateWithLifecycle()
+    val policy = com.lastwave.app.ui.theme.LocalRenderingPolicy.current
+    val canvas = if (policy.animatedArt) viewModel.canvasState.collectAsStateWithLifecycle().value else null
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val likedTrackKeys by viewModel.likedTrackKeys.collectAsStateWithLifecycle()
     val currentTrack = state.current
@@ -1056,7 +1057,7 @@ private fun ExpandedPlayerPages(
             onCollapse = onCollapse,
             isOpen = isOpen,
             lyrics = com.lastwave.app.ui.skin.SkinLyricsSource(lyricsState, lyricsOffsetMs, settings.translationLanguage, settings.lyricsFontScale),
-            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, settings.canvasEnabled, settings.canvasOverCellular),
+            media = com.lastwave.app.ui.skin.SkinMediaInputs(canvas, policy.animatedArt && settings.canvasEnabled, settings.canvasOverCellular),
         )
         return
     }
@@ -1133,7 +1134,7 @@ private fun ExpandedPlayerPages(
         showSongVideoSwitch = settings.showSongVideoSwitch,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,
         nowPlayingMonetColorHex = settings.nowPlayingMonetColorHex,
-        rotatingBackgroundEnabled = settings.rotatingBackgroundEnabled,
+        rotatingBackgroundEnabled = policy.animatedArt && settings.rotatingBackgroundEnabled,
         fluidBeatSyncEnabled = settings.fluidBeatSyncEnabled,
         lyricsOffsetMs = lyricsOffsetMs,
         onSetLyricsOffsetMs = viewModel::setLyricsOffsetMs,
@@ -1146,9 +1147,9 @@ private fun ExpandedPlayerPages(
         alwaysRomanizeLyrics = settings.alwaysRomanizeLyrics,
         nowPlayingMiniLyricsEnabled = settings.nowPlayingMiniLyricsEnabled,
         canvas = canvas,
-        canvasEnabled = settings.canvasEnabled,
+        canvasEnabled = policy.animatedArt && settings.canvasEnabled,
         canvasFullBleedEnabled = settings.canvasFullBleed,
-        canvasGradientBlurEnabled = settings.canvasGradientBlurEnabled,
+        canvasGradientBlurEnabled = policy.liveGlass && settings.canvasGradientBlurEnabled,
         currentTab = currentTab,
         onTabChange = onTabChange,
         playerLyrics = playerLyrics,

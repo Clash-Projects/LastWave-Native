@@ -143,7 +143,9 @@ typealias Backdrop = Backdrop
 @Composable
 fun rememberLayerBackdrop(
     onDraw: androidx.compose.ui.graphics.drawscope.ContentDrawScope.() -> Unit = { drawContent() },
-): LayerBackdrop? = com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)
+): LayerBackdrop? = if (LocalRenderingPolicy.current.liveGlass) {
+    com.kyant.backdrop.backdrops.rememberLayerBackdrop(onDraw = onDraw)
+} else null
 
 /** Marks a composable as the source layer that sibling glass surfaces refract. */
 fun Modifier.layerBackdropCompat(backdrop: LayerBackdrop): Modifier = this.nativeBackdrop(backdrop)
@@ -398,6 +400,7 @@ fun LiquidGlassSurface(
 
 @Composable
 fun isDeviceGlassCapable(): Boolean {
+    if (!LocalRenderingPolicy.current.liveGlass) return false
     val view = LocalView.current
     if (view.isInEditMode) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false

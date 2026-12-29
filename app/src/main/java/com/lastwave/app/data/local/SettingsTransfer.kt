@@ -124,6 +124,7 @@ class SettingsTransfer @Inject constructor(
         "lw_hideNavTabs" to "boolean",
         "lw_home_sections_defaults_v2_applied" to "boolean",
         "lw_home_sections_order" to "string",
+        "lw_performance_mode" to "boolean",
         "lw_ios_theme" to "boolean",
         "lw_jam_display_name" to "string",
         "lw_jam_room_mode" to "string",
