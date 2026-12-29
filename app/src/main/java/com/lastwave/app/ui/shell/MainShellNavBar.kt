@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -64,6 +65,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -72,6 +74,7 @@ import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,8 +99,6 @@ import com.lastwave.app.ui.theme.LocalLiquidTabsNavBar
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.liquidGlassChrome
-import com.lastwave.app.ui.theme.GlassEdge
-import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.LayerBackdrop
 
@@ -193,17 +194,12 @@ internal fun FloatingNavBar(
                 isLtr = isLtr,
             )
         }
+        // Corner-based so the glass lens takes the same morphing outline as the surface.
         val activeCapsuleShape = remember(collapseProgress) {
-            androidx.compose.foundation.shape.GenericShape { size, _ ->
-                val t = computeNavCollapseFrame(collapseProgress()).shrinkFraction
-                val r = (minOf(size.width, size.height) * 0.5f) * t
-                addRoundRect(
-                    androidx.compose.ui.geometry.RoundRect(
-                        rect = Rect(0f, 0f, size.width, size.height),
-                        cornerRadius = CornerRadius(r, r),
-                    ),
-                )
-            }
+            RoundedCornerShape(object : CornerSize {
+                override fun toPx(shapeSize: Size, density: Density) =
+                    shapeSize.minDimension * 0.5f * computeNavCollapseFrame(collapseProgress()).shrinkFraction
+            })
         }
         Box(
             modifier = modifier
@@ -232,19 +228,13 @@ internal fun FloatingNavBar(
                     .then(
                         if (liquidGlass) {
                             Modifier.liquidGlassChrome(
-                                RoundedCornerShape(0.dp),
+                                activeCapsuleShape,
                                 liquidGlass,
                                 LiquidGlassPreset.BottomNavigation,
                                 backdrop,
                                 interactionSource = dockInteraction,
+                                highlight = null,
                             )
-                        } else {
-                            Modifier
-                        },
-                    )
-                    .then(
-                        if (liquidGlass) {
-                            Modifier.hideGlassEdgeRim(GlassEdge.Bottom, navContainerColor)
                         } else {
                             Modifier
                         },
