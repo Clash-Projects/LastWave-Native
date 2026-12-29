@@ -530,10 +530,46 @@ fun PlayerHost(
     val expansionTarget = if (playerOpen) 1f else 0f
     var isPlayerDragging by remember { mutableStateOf(false) }
     var isSheetDismissDragging by remember { mutableStateOf(false) }
+    var isSheetExpandDragging by remember { mutableStateOf(false) }
     var hostHeightPx by remember { mutableFloatStateOf(0f) }
     val pendingReleaseVelocity = remember { floatArrayOf(0f) }
     val dragScope = rememberCoroutineScope()
     val dismissFlingThresholdPx = with(LocalDensity.current) { 650.dp.toPx() }
+    val expandFlingThresholdPx = with(LocalDensity.current) { 250.dp.toPx() }
+    val onExpandDragStart = remember {
+        {
+            isSheetExpandDragging = true
+        }
+    }
+    val onExpandDragDelta = remember {
+        { dyPx: Float ->
+            val height = hostHeightPx.coerceAtLeast(1f)
+            val next = (playerExpansion.value - dyPx / height).coerceIn(0f, 1f)
+            dragScope.launch(start = CoroutineStart.UNDISPATCHED) {
+                playerExpansion.snapTo(next)
+            }
+            next
+        }
+    }
+    val onExpandDragEnd = remember(expandFlingThresholdPx, focusManager, keyboardController) {
+        { velocityYPx: Float, completed: Boolean ->
+            val current = playerExpansion.value
+            val shouldExpand = completed && (
+                velocityYPx < -expandFlingThresholdPx ||
+                    (velocityYPx <= expandFlingThresholdPx && current >= 0.40f)
+                )
+            val height = hostHeightPx.coerceAtLeast(1f)
+            pendingReleaseVelocity[0] = if (completed) (-velocityYPx / height).coerceIn(-8f, 8f) else 0f
+            isSheetExpandDragging = false
+            if (shouldExpand) {
+                focusManager.clearFocus(force = true)
+                keyboardController?.hide()
+                expanded = true
+            } else {
+                expanded = false
+            }
+        }
+    }
     val onDismissDragStart = remember {
         {
             isSheetDismissDragging = true
@@ -568,8 +604,13 @@ fun PlayerHost(
     // finish its first composition/measure before the spring starts, so that cost lands before
     // the animation instead of inside its first frames (the open stutter/freeze).
     var playerMounted by remember { mutableStateOf(playerOpen) }
-    LaunchedEffect(expansionTarget, isSheetDismissDragging) {
-        if (isSheetDismissDragging) return@LaunchedEffect
+    LaunchedEffect(expansionTarget, isSheetDismissDragging, isSheetExpandDragging) {
+        if (isSheetDismissDragging || isSheetExpandDragging) {
+            if (isSheetExpandDragging && !playerMounted) {
+                playerMounted = true
+            }
+            return@LaunchedEffect
+        }
         val initialVelocity = pendingReleaseVelocity[0]
         pendingReleaseVelocity[0] = 0f
         if (expansionTarget == 1f) {
@@ -594,10 +635,13 @@ fun PlayerHost(
             playerExpansion.value >= 1f &&
                 !isPlayerDragging &&
                 !isSheetDismissDragging &&
+                !isSheetExpandDragging &&
                 playerPredictiveProgress <= 0f
         }
     }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
+    // Keep the mini player placed while an upward drag is active so its pointerInput isn't cancelled at 0.45f.
+    val placeMiniPlayer by remember { derivedStateOf { showMiniPlayer || isSheetExpandDragging } }
     val showBottomNav by remember { derivedStateOf { (state.current == null || playerExpansion.value < 0.625f) && !bottomChromeHidden.value } }
     // Mini player rides above the growing card for the first half of the morph.
     val miniOnTop by remember { derivedStateOf { playerExpansion.value > 0f && playerExpansion.value < 0.5f } }
@@ -608,6 +652,11 @@ fun PlayerHost(
     var hostOrigin by remember { mutableStateOf(Offset.Zero) }
     var miniCardBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val morphCardColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val isDark = LocalIsDarkTheme.current
+    val glassMorphStartColor = remember(isDark) {
+        if (isDark) Color.Black.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.34f)
+    }
+    val glassMorphEndColor = MaterialTheme.colorScheme.surface
 
     val bottomNavSlot = remember { mutableStateOf<BottomNavigationContent>({ _ -> }) }
     // Off: progress stays at 0, which is the classic full bar + full mini player layout.
@@ -715,6 +764,9 @@ fun PlayerHost(
                             miniCardBounds = rootBounds.translate(-hostOrigin)
                         }
                     },
+                    onExpandDragStart = if (miniGlass) onExpandDragStart else null,
+                    onExpandDragDelta = if (miniGlass) onExpandDragDelta else null,
+                    onExpandDragEnd = if (miniGlass) onExpandDragEnd else null,
                     compactProgress = chromeCollapse.progress,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -729,7 +781,7 @@ fun PlayerHost(
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (showMiniPlayer) placeable.place(0, 0)
+                                if (placeMiniPlayer) placeable.place(0, 0)
                             }
                         },
                 )
@@ -793,13 +845,24 @@ fun PlayerHost(
                             clip = morphing
                         }
                         .drawBehind {
-                            // Solid card surface visible until the full player fades in.
-                            if (!playerSettled) drawRect(morphCardColor)
+                            // Blend from the translucent glass tint into the full player surface in Liquid Glass mode.
+                            if (!playerSettled) {
+                                val color = if (miniGlass) {
+                                    lerp(glassMorphStartColor, glassMorphEndColor, playerExpansion.value.coerceIn(0f, 1f))
+                                } else {
+                                    morphCardColor
+                                }
+                                drawRect(color)
+                            }
                         },
                 ) {
                     Box(
                         Modifier
                             .fillMaxSize()
+                            .drawWithContent {
+                                // Skip drawing heavy video/4K canvas content while the sheet is still below its fade-in threshold.
+                                if (playerExpansion.value > 0.25f) drawContent()
+                            }
                             .graphicsLayer {
                                 val p = playerExpansion.value.coerceIn(0f, 1f)
                                 // Full player: invisible until 25% expanded, opaque at 100%,

@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -165,6 +166,7 @@ fun DownloadsScreen(
     val playbackState by musicPlayer.chromeState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableStateOf(DownloadTab.SONGS) }
+    val songsListState = rememberLazyListState()
     var subViewStack by remember { mutableStateOf(listOf<DownloadSubView>(DownloadSubView.Root)) }
     val currentSubView = subViewStack.last()
 
@@ -505,7 +507,12 @@ fun DownloadsScreen(
                         // Segmented tabs: Songs | Artists | Albums
                         DownloadTabBar(
                             selectedTab = selectedTab,
-                            onTabSelected = { selectedTab = it },
+                            onTabSelected = { tab ->
+                                if (selectedTab != tab) {
+                                    selectedTab = tab
+                                    songsListState.requestScrollToItem(0)
+                                }
+                            },
                             songCount = tracks.size,
                             artistCount = artists.size,
                             albumCount = albums.size,
@@ -526,9 +533,15 @@ fun DownloadsScreen(
                             // Previously: onAlbumSortChange = { albumSort = it },
                             onAlbumSortChange = viewModel::setAlbumSort,
                             filterLossless = filterLosslessOnly,
-                            onToggleLossless = { filterLosslessOnly = !filterLosslessOnly },
+                            onToggleLossless = {
+                                filterLosslessOnly = !filterLosslessOnly
+                                songsListState.requestScrollToItem(0)
+                            },
                             filterLyrics = filterLyricsOnly,
-                            onToggleLyrics = { filterLyricsOnly = !filterLyricsOnly },
+                            onToggleLyrics = {
+                                filterLyricsOnly = !filterLyricsOnly
+                                songsListState.requestScrollToItem(0)
+                            },
                         )
 
                         when (selectedTab) {
@@ -572,6 +585,7 @@ fun DownloadsScreen(
                                     onCancelDownload = { viewModel.cancelDownload(it) },
                                     onOpenFileManager = { viewModel.openInFileManager() },
                                     onChangeFolder = { showFolderDialog = true },
+                                    listState = songsListState,
                                 )
                             }
                             DownloadTab.ARTISTS -> {

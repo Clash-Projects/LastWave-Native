@@ -613,7 +613,7 @@ fun MainShell(
                             }
                         } else if (useKyantLiquidTabs && navigationBackdrop != null) {
                             LiquidBottomTabsBar(
-                                compact = navigationStyle == NavigationStyle.COMPACT_LIQUID,
+                                compact = true,
                                 backdrop = navigationBackdrop,
                                 tabs = tabs,
                                 selectedIndex = currentSelectedIndex,
