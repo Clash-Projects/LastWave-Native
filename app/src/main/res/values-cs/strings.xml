@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Tekuté sklo</string>
     <string name="settings_liquid_glass_sub">Průsvitné materiály ve stylu iOS po celé aplikaci</string>
     <string name="settings_md3_nav_bar">Materiál 3 navigační lišta</string>
+    <string name="settings_md3_nav_bar_sub">Povolit moderní navigaci plovoucího doku namísto klasických spodních panelů</string>
     <string name="settings_hide_nav_tabs">Skrýt navigační panely</string>
     <string name="settings_hide_nav_tabs_sub">Zcela skrýt navigační panely a přepínat mezi obrazovkami pouze pomocí gesta přejetím</string>
     <string name="settings_ui_haptics">Hmatová zpětná vazba</string>
@@ -681,7 +682,6 @@
     <string name="artist_sort_recent">Nedávné</string>
     <string name="artist_sort_known">Skladby, které znám</string>
     <string name="pl_filter_all">Vše</string>
-    <string name="pl_filter_generated">Vygenerováno</string>
     <string name="pl_filter_ytmusic">YT Hudba</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importováno</string>
