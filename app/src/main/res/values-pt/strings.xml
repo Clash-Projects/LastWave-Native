@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Vidro Líquido</string>
     <string name="settings_liquid_glass_sub">Materiais translúcidos estilo iOS em todo o aplicativo</string>
     <string name="settings_md3_nav_bar">Barra de Navegação Material 3</string>
+    <string name="settings_md3_nav_bar_sub">Ativar a navegação flutuante moderna ao invés das abas clássicas do dock</string>
     <string name="settings_hide_nav_tabs">Ocultar abas de navegação</string>
     <string name="settings_hide_nav_tabs_sub">Ocultar completamente as guias de navegação e alternar entre as telas apenas usando gestos de deslize</string>
     <string name="settings_ui_haptics">Retorno tátil</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Recente</string>
     <string name="artist_sort_known">Músicas que eu conheço</string>
     <string name="pl_filter_all">TODOS</string>
-    <string name="pl_filter_generated">Gerado</string>
     <string name="pl_filter_ytmusic">Música YT</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importado</string>
