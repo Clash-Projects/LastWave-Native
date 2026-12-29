@@ -681,7 +681,6 @@
     <string name="artist_sort_recent">Onlangs</string>
     <string name="artist_sort_known">Liedjies wat ek ken</string>
     <string name="pl_filter_all">Alles</string>
-    <string name="pl_filter_generated">Gegenereer</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Ingevoer</string>

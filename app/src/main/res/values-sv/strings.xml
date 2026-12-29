@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Senaste</string>
     <string name="artist_sort_known">Låtar som jag känner till</string>
     <string name="pl_filter_all">Alla</string>
-    <string name="pl_filter_generated">Genererad</string>
     <string name="pl_filter_ytmusic">YT Musik</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importerad</string>

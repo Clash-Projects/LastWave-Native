@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">हाल के</string>
     <string name="artist_sort_known">गाने जो मुझे पता हैं</string>
     <string name="pl_filter_all">सभी</string>
-    <string name="pl_filter_generated">जेनरेट की गई</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">आयातित</string>

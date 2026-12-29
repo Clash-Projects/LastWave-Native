@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">En yeni</string>
     <string name="artist_sort_known">Bildiğim şarkılar</string>
     <string name="pl_filter_all">Tümü</string>
-    <string name="pl_filter_generated">Oluşturulan</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">İçe aktarılan</string>

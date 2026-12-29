@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Viimeisimmät</string>
     <string name="artist_sort_known">Kappaleet joista tiedän</string>
     <string name="pl_filter_all">Kaikki</string>
-    <string name="pl_filter_generated">Luotu</string>
     <string name="pl_filter_ytmusic">YT Musiikki</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Tuotu</string>

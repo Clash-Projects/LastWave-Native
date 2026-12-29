@@ -679,7 +679,6 @@
     <string name="artist_sort_recent">最近播放</string>
     <string name="artist_sort_known">我熟悉的歌曲</string>
     <string name="pl_filter_all">全部</string>
-    <string name="pl_filter_generated">自动生成</string>
     <string name="pl_filter_ytmusic">YouTube Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">已导入</string>

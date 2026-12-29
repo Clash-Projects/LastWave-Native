@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Legutóbbi</string>
     <string name="artist_sort_known">Dalok, amiket ismerek</string>
     <string name="pl_filter_all">Mind</string>
-    <string name="pl_filter_generated">Generált</string>
     <string name="pl_filter_ytmusic">YT zene</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importált</string>

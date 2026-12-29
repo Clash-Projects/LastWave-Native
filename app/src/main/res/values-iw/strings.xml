@@ -681,7 +681,6 @@
     <string name="artist_sort_recent">לאחרונה</string>
     <string name="artist_sort_known">שירים שאני מכיר</string>
     <string name="pl_filter_all">הכל</string>
-    <string name="pl_filter_generated">נוצר</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">מיובא</string>
