@@ -10,6 +10,7 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.music.searchTracks
 import com.lastwave.app.data.repository.RelatedGraphRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -72,8 +73,8 @@ class SearchRepository @Inject constructor(
     private val localOfflineRepository: LocalOfflineRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
-    private val searchCache = object : LinkedHashMap<String, List<SearchResultItem>>(80, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<SearchResultItem>>?): Boolean {
+    private val searchCache = object : LinkedHashMap<String, Pair<Long, List<SearchResultItem>>>(80, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Pair<Long, List<SearchResultItem>>>?): Boolean {
             return size > 80
         }
     }
@@ -111,12 +112,14 @@ class SearchRepository @Inject constructor(
         val cacheKey = "${tab.name}:${trimmed.lowercase()}"
         if (tab != SearchTab.LOCAL && tab != SearchTab.VIDEOS) {
             synchronized(cacheLock) {
-                searchCache[cacheKey]?.let { return SearchPage(it) }
+                searchCache[cacheKey]
+                    ?.takeIf { (savedAt, _) -> System.currentTimeMillis() - savedAt in 0..SEARCH_CACHE_TTL_MS }
+                    ?.let { (_, cached) -> return SearchPage(cached) }
             }
         }
 
         val results = when (tab) {
-            SearchTab.TRACKS -> innerTube.searchSongs(trimmed).map { it.toSearchResult() }
+            SearchTab.TRACKS -> innerTube.searchTracks(trimmed).map { it.toSearchResult() }
             SearchTab.VIDEOS -> {
                 // The list-only cache cannot restore a search continuation.
                 val (tracks, next) = innerTube.searchVideoPage(trimmed, continuation)
@@ -174,7 +177,7 @@ class SearchRepository @Inject constructor(
 
         if (tab != SearchTab.LOCAL && results.isNotEmpty()) {
             synchronized(cacheLock) {
-                searchCache[cacheKey] = results
+                searchCache[cacheKey] = System.currentTimeMillis() to results
             }
         }
         return SearchPage(results)
@@ -314,6 +317,9 @@ class SearchRepository @Inject constructor(
         .replace(NON_TITLE_CHARACTER, "")
 
     private companion object {
+        /** The process can live for days, and a song released meanwhile must still show up. */
+        const val SEARCH_CACHE_TTL_MS = 10 * 60_000L
+
         // Compiled on first use: eager ICU regex compiles ran inside Hilt injection of the
         // playback service on the main thread, stalling low-end phones.
         val TITLE_VARIANT by lazy(LazyThreadSafetyMode.PUBLICATION) {
