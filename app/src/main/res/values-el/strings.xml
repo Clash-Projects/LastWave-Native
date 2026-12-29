@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Υγρό Γυαλί</string>
     <string name="settings_liquid_glass_sub">iOS-στυλ ημιδιαφανή υλικά σε όλη την εφαρμογή</string>
     <string name="settings_md3_nav_bar">Υλικό 3 Μπάρα Πλοήγησης</string>
-    <string name="settings_md3_nav_bar_sub">Ενεργοποίηση σύγχρονης πλωτής πλοήγησης μπάρας αντί για κλασικές κάτω καρτέλες</string>
     <string name="settings_hide_nav_tabs">Απόκρυψη Καρτελών Πλοήγησης</string>
     <string name="settings_hide_nav_tabs_sub">Πλήρης απόκρυψη καρτελών πλοήγησης και εναλλαγή μεταξύ οθονών χρησιμοποιώντας χειρονομίες σάρωσης μόνο</string>
     <string name="settings_ui_haptics">Απτική Ανατροφοδότηση</string>
