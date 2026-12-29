@@ -580,12 +580,13 @@ internal fun FullPlayer(
     }
     var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
     val showHeader = !lyricsFullscreen &&
+        currentTab != FullPlayerTab.QUEUE &&
         (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
         (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
     val hiddenSystemBars = when {
         !isOpen -> 0
         lyricsFullscreen || videoFullscreenActive -> WindowInsetsCompat.Type.systemBars()
-        !showHeader -> WindowInsetsCompat.Type.statusBars()
+        !showHeader && currentTab != FullPlayerTab.QUEUE -> WindowInsetsCompat.Type.statusBars()
         else -> 0
     }
     val view = LocalView.current
@@ -2569,6 +2570,8 @@ internal fun FullPlayer(
                                     state,
                                     player,
                                     bottomPadding = tabBottomInset,
+                                    onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
+                                    sourceLabel = state.sourceLabel,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .nestedScroll(queuePullDown)
