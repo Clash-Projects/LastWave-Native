@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Flytande glas</string>
     <string name="settings_liquid_glass_sub">Genomskinligt material i iOS-stil över hela appen</string>
     <string name="settings_md3_nav_bar">Material 3 Navigationsfält</string>
-    <string name="settings_md3_nav_bar_sub">Aktivera modern flytande docknavigering istället för klassiska underflikar</string>
     <string name="settings_hide_nav_tabs">Dölj navigeringsflikar</string>
     <string name="settings_hide_nav_tabs_sub">Dölj helt navigeringsflikar och växla mellan skärmar med hjälp av svepgester</string>
     <string name="settings_ui_haptics">Haptisk feedback</string>
