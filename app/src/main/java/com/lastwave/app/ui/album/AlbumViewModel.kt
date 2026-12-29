@@ -63,6 +63,8 @@ class AlbumViewModel @Inject constructor(
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     private val repository: AlbumRepository,
     private val playlistRepository: PlaylistRepository,
+    private val savedLibraryCollections: com.lastwave.app.data.playlist.SavedLibraryCollections,
+    private val innerTubeMusicApi: com.lastwave.app.data.music.InnerTubeMusicApi,
     private val musicPlayer: MusicPlayer,
     private val settingsPreferences: SettingsPreferences,
     private val trackDownloadManager: TrackDownloadManager,
@@ -384,39 +386,56 @@ class AlbumViewModel @Inject constructor(
      *  a previously saved album must reopen as saved, never offer a
      *  duplicate. Yields while a save is in flight (that flow owns state). */
     private suspend fun refreshSavedState(data: AlbumPageData) {
-        if (_saveUiState.value.isSaving || _saveUiState.value.savedToLibrary) return
+        if (_saveUiState.value.isSaving) return
         val title = data.title.ifBlank { return }
+        if (savedLibraryCollections.isAlbumSaved(title, data.artist, currentBrowseId ?: data.browseId)) {
+            _saveUiState.value = AlbumSaveUiState(savedToLibrary = true)
+            return
+        }
         val copy = runCatching { playlistRepository.findByTitle(title) }.getOrNull()
         if (copy != null && isAlbumCopy(copy, data.tracks.map { it.toGeneratedTrack() })) {
             _saveUiState.value = AlbumSaveUiState(savedToLibrary = true)
         }
     }
 
-    /** One-tap save of the whole album to the library (issue #79) — the
-     *  album equivalent of the feed playlist detail's "Save to library".
-     *  Idempotent: an already-saved album just flips to saved, so a
-     *  progressive tracklist can never stack same-title duplicates. */
+    /** Toggles saving the album in Library (local store + YouTube Music when signed in). */
     fun saveToLibrary() {
         val data = (_uiState.value as? AlbumUiState.Success)?.data ?: return
-        if (data.tracks.isEmpty() || _saveUiState.value.isSaving || _saveUiState.value.savedToLibrary) return
-        _saveUiState.value = AlbumSaveUiState(isSaving = true)
+        if (data.tracks.isEmpty() || _saveUiState.value.isSaving) return
+        val browseId = currentBrowseId ?: data.browseId
+        val currentlySaved = _saveUiState.value.savedToLibrary ||
+            savedLibraryCollections.isAlbumSaved(data.title, data.artist, browseId)
+        val wantSaved = !currentlySaved
+        _saveUiState.value = AlbumSaveUiState(isSaving = true, savedToLibrary = currentlySaved)
         viewModelScope.launch {
             try {
-                val tracks = data.tracks.map { it.toGeneratedTrack() }
-                val existing = runCatching { playlistRepository.findByTitle(data.title) }.getOrNull()
-                if (existing == null || !isAlbumCopy(existing, tracks)) {
-                    playlistRepository.save(
+                val id = com.lastwave.app.data.playlist.SavedLibraryCollections.albumKey(data.title, data.artist, browseId)
+                val playlistId = data.playlistId
+                    ?: browseId.takeIf { it.isNotBlank() }?.let { runCatching { innerTubeMusicApi.fetchAlbumPlaylistId(it) }.getOrNull() }
+                val ytSynced = if (!playlistId.isNullOrBlank()) {
+                    runCatching { innerTubeMusicApi.setAlbumSaved(playlistId, saved = wantSaved) }.getOrDefault(false)
+                } else false
+                if (wantSaved) {
+                    savedLibraryCollections.saveAlbum(
                         title = data.title.ifBlank { "Album" },
-                        subtitle = "${data.artist.ifBlank { "YouTube Music" }} • ${tracks.size} tracks",
-                        mode = "custom",
-                        tracks = tracks,
+                        artist = data.artist,
+                        artworkUrl = data.artworkUrl,
+                        browseId = browseId,
+                        playlistId = playlistId,
+                        year = data.releaseYear,
+                        fromYouTube = ytSynced,
                     )
+                } else {
+                    savedLibraryCollections.removeAlbum(id)
                 }
-                _saveUiState.value = AlbumSaveUiState(savedToLibrary = true)
+                _saveUiState.value = AlbumSaveUiState(savedToLibrary = wantSaved)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                _saveUiState.value = AlbumSaveUiState(saveError = appContext.getString(com.lastwave.app.R.string.alb_save_fail))
+                _saveUiState.value = AlbumSaveUiState(
+                    savedToLibrary = currentlySaved,
+                    saveError = appContext.getString(com.lastwave.app.R.string.alb_save_fail),
+                )
             }
         }
     }

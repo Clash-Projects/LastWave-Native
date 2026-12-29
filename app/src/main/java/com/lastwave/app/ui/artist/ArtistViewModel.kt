@@ -53,6 +53,8 @@ class ArtistViewModel @Inject constructor(
     private val songPlayStatsDao: SongPlayStatsDao,
     private val downloadedTrackDao: DownloadedTrackDao,
     val trackLikeController: TrackLikeController,
+    private val savedLibraryCollections: com.lastwave.app.data.playlist.SavedLibraryCollections,
+    private val innerTubeMusicApi: com.lastwave.app.data.music.InnerTubeMusicApi,
 ) : ViewModel() {
 
     val settings: StateFlow<MiscSettings> = settingsPreferences.settings
@@ -89,10 +91,37 @@ class ArtistViewModel @Inject constructor(
     private val _artistCanvas = MutableStateFlow<CanvasArtwork?>(null)
     val artistCanvas: StateFlow<CanvasArtwork?> = _artistCanvas.asStateFlow()
 
+    private val _isFollowed = MutableStateFlow(false)
+    val isFollowed: StateFlow<Boolean> = _isFollowed.asStateFlow()
+
     private var currentArtistName: String = ""
     private var currentBrowseId: String? = null
     private var loadJob: Job? = null
     private var canvasJob: Job? = null
+
+    fun toggleFollow() {
+        val data = (_uiState.value as? ArtistUiState.Success)?.data ?: return
+        val name = data.name.ifBlank { currentArtistName }.ifBlank { return }
+        val browseId = (data.browseId.ifBlank { currentBrowseId.orEmpty() }).takeIf { it.isNotBlank() }
+        val id = com.lastwave.app.data.playlist.SavedLibraryCollections.artistKey(name, browseId)
+        val wantFollow = !savedLibraryCollections.isArtistSaved(name, browseId)
+        _isFollowed.value = wantFollow
+        viewModelScope.launch {
+            val ytSynced = if (browseId?.startsWith("UC") == true) {
+                runCatching { innerTubeMusicApi.setArtistSubscribed(browseId, subscribed = wantFollow) }.getOrDefault(false)
+            } else false
+            if (wantFollow) {
+                savedLibraryCollections.saveArtist(
+                    name = name,
+                    artworkUrl = data.artworkUrl,
+                    browseId = browseId,
+                    fromYouTube = ytSynced,
+                )
+            } else {
+                savedLibraryCollections.removeArtist(id)
+            }
+        }
+    }
 
     fun loadArtist(artistName: String, browseId: String? = null) {
         val cached = (_uiState.value as? ArtistUiState.Success)?.data
@@ -102,6 +131,7 @@ class ArtistViewModel @Inject constructor(
         }
         currentArtistName = artistName
         currentBrowseId = browseId
+        _isFollowed.value = savedLibraryCollections.isArtistSaved(artistName, browseId)
 
         canvasJob?.cancel()
         canvasJob = viewModelScope.launch {
@@ -127,6 +157,7 @@ class ArtistViewModel @Inject constructor(
                 }
                 coroutineContext.ensureActive()
                 _uiState.value = ArtistUiState.Success(data)
+                _isFollowed.value = savedLibraryCollections.isArtistSaved(data.name, data.browseId.ifBlank { browseId })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
