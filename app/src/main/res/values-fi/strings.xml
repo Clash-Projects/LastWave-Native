@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Nestemäinen Lasi</string>
     <string name="settings_liquid_glass_sub">iOS-tyylisiä läpikuultavia materiaaleja sovelluksessa</string>
     <string name="settings_md3_nav_bar">Materiaali 3 Navigointipalkki</string>
+    <string name="settings_md3_nav_bar_sub">Ota käyttöön moderni kelluva telakka navigointi klassisen alhaalla olevien välilehtien sijaan</string>
     <string name="settings_hide_nav_tabs">Piilota Navigointivälilehdet</string>
     <string name="settings_hide_nav_tabs_sub">Piilota navigointivälilehdet kokonaan ja vaihda näyttöjen välillä käyttämällä vain pyyhkäisyeleitä</string>
     <string name="settings_ui_haptics">Haptinen Palaute</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Viimeisimmät</string>
     <string name="artist_sort_known">Kappaleet joista tiedän</string>
     <string name="pl_filter_all">Kaikki</string>
-    <string name="pl_filter_generated">Luotu</string>
     <string name="pl_filter_ytmusic">YT Musiikki</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Tuotu</string>
