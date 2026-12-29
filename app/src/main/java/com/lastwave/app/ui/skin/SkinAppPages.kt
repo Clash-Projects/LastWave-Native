@@ -196,6 +196,9 @@ internal class SkinPageScope(
             block.source == SkinSource.QUEUE -> player.seekToQueueItem(index)
             // Like the Search page: the song starts, with similar ones after it.
             block.source == SkinSource.RESULTS -> player.play(track, sourceLabel = "Search")
+            // History and suggestions are no playlist: as on Home, the song starts its own radio.
+            block.source == SkinSource.RECENT || block.source == SkinSource.TOP || block.source == SkinSource.FEED ->
+                player.play(track, sourceLabel = block.text.ifBlank { page.title }.ifBlank { "LastWave" })
             else -> {
                 val tracks = tiles.mapNotNull { it.track }
                 player.playQueue(

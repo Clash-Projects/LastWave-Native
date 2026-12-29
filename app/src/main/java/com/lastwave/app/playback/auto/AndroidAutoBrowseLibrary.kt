@@ -412,8 +412,10 @@ class AndroidAutoBrowseLibrary @Inject constructor(
             is PlayRequest.Track -> {
                 val index = collection?.tracks?.indexOfFirst { AutoBrowseContract.identity(it) == request.identity } ?: -1
                 val track = collection?.tracks?.getOrNull(index)
-                // A searched song starts its own mix, as on the phone, instead of queueing other versions of itself.
-                if (track != null && request.source.startsWith(SEARCH) && track.mediaType != MediaType.PODCAST_EPISODE) {
+                // As on the phone, a song from search, history or a Home shelf starts its own mix
+                // instead of queueing the row it was in. Playlists, albums and downloads stay whole.
+                val ownMix = request.source == HISTORY_ID || request.source.startsWith(SEARCH) || request.source.startsWith(SHELF)
+                if (track != null && ownMix && track.mediaType != MediaType.PODCAST_EPISODE) {
                     playSong(track, collection?.title.orEmpty(), player).also { playingSource = request.source }
                 } else play(request.source, collection, index, player)
             }

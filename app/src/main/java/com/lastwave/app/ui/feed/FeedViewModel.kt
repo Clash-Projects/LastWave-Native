@@ -758,6 +758,10 @@ class FeedViewModel @Inject constructor(
         )
     }
 
+    /**
+     * One tapped song starts YTM's radio for that song. Queueing the row it sits in
+     * replayed days-old history and drifted into whatever else that row held.
+     */
     fun playTrack(track: YouTubeMusicTrack, sourceLabel: String = "Feed") {
         musicPlayer.play(track.toPlayableTrack(), sourceLabel = sourceLabel, startRadio = true)
     }
@@ -817,27 +821,11 @@ class FeedViewModel @Inject constructor(
         }
     }
 
-    fun playRecentQueue(tracks: List<RecentTrack>, startIndex: Int = 0) {
-        if (tracks.isEmpty()) return
-        val playable = tracks.map { it.toRecentPlayableTrack() }
-        musicPlayer.playQueue(
-            playable,
-            startIndex = startIndex.coerceIn(0, playable.lastIndex.coerceAtLeast(0)),
-            sourceLabel = "Jump Back In",
-            enableRadioContinuation = true,
-        )
-    }
+    fun playRecentTrack(track: RecentTrack) =
+        musicPlayer.play(track.toRecentPlayableTrack(), sourceLabel = "Jump Back In")
 
-    fun playGeneratedQueue(tracks: List<GeneratedTrack>, startIndex: Int = 0, sourceLabel: String = "Heavy Rotation") {
-        if (tracks.isEmpty()) return
-        val playable = tracks.map { it.toFeedPlayableTrack() }
-        musicPlayer.playQueue(
-            playable,
-            startIndex = startIndex.coerceIn(0, playable.lastIndex.coerceAtLeast(0)),
-            sourceLabel = sourceLabel,
-            enableRadioContinuation = true,
-        )
-    }
+    fun playGeneratedTrack(track: GeneratedTrack, sourceLabel: String) =
+        musicPlayer.play(track.toFeedPlayableTrack(), sourceLabel = sourceLabel)
 
     private suspend fun filterRecommendedSongs(tracks: List<YouTubeMusicTrack>): List<YouTubeMusicTrack> {
         val excluded = discoverRepository.recommendationExclusionKeys()

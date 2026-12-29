@@ -5819,7 +5819,9 @@ class MusicPlayer @Inject constructor(
         }
         // Songs queued from Last.fm, Spotify or local files often have no video id; look one up so radio can still continue.
         val seedTrack = candidateTrack ?: currentQueue.lastOrNull()?.let { last ->
-            retryRadioRequest(times = 1) { innerTube.findBestMatchOrNull(last.title, last.artist, prefetchStreams = false) }
+            retryRadioRequest(times = 1) {
+                innerTube.findBestMatchOrNull(last.title, last.artist, prefetchStreams = false, expectedDurationMs = last.durationMs)
+            }
                 ?.videoId?.takeIf { it.isNotBlank() }?.let { last.copy(videoId = it) }
         }
         val seedVideoId = seedTrack?.videoId
@@ -5907,7 +5909,9 @@ class MusicPlayer @Inject constructor(
                     if (expectedGeneration != playRequestGeneration.get() || !radioQueueActive) return@withLock
 
                     val seedVideoId = seed.videoId?.takeIf(String::isNotBlank)
-                        ?: innerTube.findBestMatchOrNull(seed.title, seed.artist, prefetchStreams = false)?.videoId
+                        ?: innerTube.findBestMatchOrNull(
+                            seed.title, seed.artist, prefetchStreams = false, expectedDurationMs = seed.durationMs,
+                        )?.videoId
 
                     if (seedVideoId != null) {
                         radioUsedSeeds.add(seedVideoId)
