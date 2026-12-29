@@ -169,10 +169,16 @@ class SduiRepository @Inject constructor(
         }
     }
 
-    fun hide(campaign: SduiCampaign) {
+    /** Closes a campaign: until tomorrow when it says it returns daily, unless [forGood]. */
+    fun hide(campaign: SduiCampaign, forGood: Boolean = false) {
         if (campaign.preview) return state.update { it.copy(preview = null) }
-        state.update { it.copy(hidden = it.hidden + campaign.id) }
-        prefs.edit().putStringSet(HIDDEN, state.value.hidden).apply()
+        if (campaign.returnsDaily && !forGood) {
+            state.update { it.copy(snoozed = it.snoozed + (campaign.id to SduiState.tomorrow(System.currentTimeMillis()))) }
+            prefs.edit().putStringSet(SNOOZED, state.value.snoozed.map { "${it.key}=${it.value}" }.toSet()).apply()
+        } else {
+            state.update { it.copy(hidden = it.hidden + campaign.id) }
+            prefs.edit().putStringSet(HIDDEN, state.value.hidden).apply()
+        }
     }
 
     /** Shows a draft on this phone until the app closes. Returns its surface, or null when the code is no good. */
@@ -198,7 +204,11 @@ class SduiRepository @Inject constructor(
         restored = true
         val seed = prefs.getString(SEED, null) ?: UUID.randomUUID().toString().also { prefs.edit().putString(SEED, it).apply() }
         val hidden = prefs.getStringSet(HIDDEN, null).orEmpty().toSet()
-        state.update { it.copy(seed = seed, hidden = hidden, blocked = guard.blocked(), clockOffset = prefs.getLong(OFFSET, 0L)) }
+        val now = System.currentTimeMillis()
+        val snoozed = prefs.getStringSet(SNOOZED, null).orEmpty()
+            .associate { it.substringBeforeLast('=') to (it.substringAfterLast('=').toLongOrNull() ?: 0L) }
+            .filterValues { it > now }
+        state.update { it.copy(seed = seed, hidden = hidden, snoozed = snoozed, blocked = guard.blocked(), clockOffset = prefs.getLong(OFFSET, 0L)) }
         if (!file.baseFile.exists()) return@withLock
         val document = SduiSeal.open(file.readFully().decodeToString(), KEY)?.let(SduiParser::document) ?: return@withLock
         state.update { it.copy(document = document, checkedAt = prefs.getLong(CHECKED, 0L)) }
@@ -260,6 +270,7 @@ class SduiRepository @Inject constructor(
         const val CHECKED = "checked_at"
         const val OFFSET = "clock_offset"
         const val HIDDEN = "hidden"
+        const val SNOOZED = "snoozed"
         const val SEED = "seed"
         val CODE = Regex("[a-z2-9]{10}")
 

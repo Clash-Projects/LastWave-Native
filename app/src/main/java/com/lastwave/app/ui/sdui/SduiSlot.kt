@@ -101,7 +101,7 @@ class SduiViewModel @Inject constructor(
                 "update" -> updates.checkForUpdate(isSilent = false)
             }
         }
-        if (action.dismiss || campaign.hideAfterClick) campaigns.hide(campaign)
+        if (action.dismiss || campaign.hideAfterClick) campaigns.hide(campaign, forGood = campaign.hideAfterClick)
     }
 }
 

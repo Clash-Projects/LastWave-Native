@@ -42,6 +42,7 @@ object SduiParser {
             endsAt = o.long("endsAt"),
             dismissible = o.flag("dismissible"),
             hideAfterClick = o.flag("hideAfterClick"),
+            returnsDaily = o.flag("returnsDaily"),
             target = if (target == null) SduiTarget() else SduiTarget(
                 minVersion = target.long("minVersion")?.toInt() ?: 0,
                 maxVersion = target.long("maxVersion")?.toInt() ?: Int.MAX_VALUE,
