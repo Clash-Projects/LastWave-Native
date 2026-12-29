@@ -159,7 +159,6 @@
 অ্যাপ জুড়ে</string>
     <string name="settings_liquid_glass_sub">iOS-শৈলীর স্বচ্ছ উপকরণ</string>
     <string name="settings_md3_nav_bar">উপাদান 3 নেভিগেশন বার</string>
-    <string name="settings_md3_nav_bar_sub">ক্লাসিক নীচের ট্যাবের পরিবর্তে আধুনিক ভাসমান ডক নেভিগেশন সক্ষম করুন</string>
     <string name="settings_liquid_tabs_nav_bar">লিকুইড ট্যাবস নেভিগেশন বার</string>
     <string name="settings_liquid_tabs_nav_bar_sub">ড্র্যাগ করা যায় এমন লেন্সসহ ভাসমান রিফ্র্যাক্টিভ লিকুইড গ্লাস ট্যাব বার</string>
     <string name="settings_hide_nav_tabs">নেভিগেশন ট্যাব লুকান</string>
