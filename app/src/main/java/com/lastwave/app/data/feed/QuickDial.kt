@@ -6,6 +6,7 @@ import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PureRadioQueue.normalizedSongKey
 import com.lastwave.app.playback.toPlayableTrack
+import kotlin.math.pow
 
 internal const val QUICK_DIAL_LIMIT = 27
 
@@ -28,13 +29,14 @@ internal fun quickDialTracks(
     val saved = library.likes.map { it.toPlayableTrack() }
     val known = (saved + history + favorites).associateBy { it.videoId }
 
-    // A month without a listen halves the weight of an otherwise identical song.
+    // Halves with every month unheard, and counts ten plays at most: a song that was on repeat
+    // last year otherwise outranks everything played this week for good.
     fun SongPlayStatsEntity.score(): Double {
         val age = (now - lastPlayedAtMillis).coerceAtLeast(0L) / 86_400_000.0
-        return (1.0 + playCount) / (1.0 + skipCount) / (1.0 + age / 30)
+        return (1.0 + playCount.coerceAtMost(10)) / (1.0 + skipCount) * 0.5.pow(age / 30)
     }
 
-    val repeatPlays = plays.sortedWith(
+    fun List<SongPlayStatsEntity>.ranked() = sortedWith(
         compareByDescending<SongPlayStatsEntity> { it.score() }
             .thenByDescending { it.lastPlayedAtMillis }
             .thenBy { it.trackKey },
@@ -48,29 +50,41 @@ internal fun quickDialTracks(
         PlayableTrack(
             title = play.title, artist = play.artist, videoId = play.videoId, artworkUrl = play.artworkUrl,
         )
-    }.iterator()
+    }
+
+    // One listen is no favourite: those songs only fill the slots nothing else wants.
+    val (repeated, single) = plays.partition { it.playCount > 1 }
+    val singleIds = single.mapNotNullTo(HashSet()) { it.videoId }
+    val singleKeys = single.mapTo(HashSet()) { normalizedSongKey(it.title, it.artist) }
+    val (heardOnce, accountHistory) = history.partition {
+        it.videoId in singleIds || normalizedSongKey(it.title, it.artist) in singleKeys
+    }
 
     // Give repeat plays more slots, while leaving room for likes and account history on page one.
     val offline = library.offlineLikes.map { it.toPlayableTrack() }
+    val repeatPlays = repeated.ranked().iterator()
     val sources = listOf(
-        repeatPlays, history.iterator(), repeatPlays, saved.iterator(),
-        repeatPlays, favorites.iterator(), offline.iterator(),
+        repeatPlays, saved.iterator(), repeatPlays, favorites.iterator(),
+        repeatPlays, accountHistory.iterator(), offline.iterator(),
     )
+    val fillers = listOf((heardOnce + single.ranked()).iterator())
     val keys = mutableSetOf<String>()
     val ids = mutableSetOf<String>()
     return buildList {
-        while (sources.any { it.hasNext() }) {
-            for (source in sources) {
-                while (source.hasNext()) {
-                    val track = source.next()
-                    val id = track.videoId
-                    val key = normalizedSongKey(track.title, track.artist)
-                    if (track.title.isBlank() || track.artist.isBlank() || key in excluded || key in keys) continue
-                    if (!id.isNullOrBlank() && !ids.add(id)) continue
-                    keys.add(key)
-                    add(library.localByKey[key]?.toPlayableTrack() ?: track)
-                    if (size == QUICK_DIAL_LIMIT) return@buildList
-                    break
+        for (group in listOf(sources, fillers)) {
+            while (group.any { it.hasNext() }) {
+                for (source in group) {
+                    while (source.hasNext()) {
+                        val track = source.next()
+                        val id = track.videoId
+                        val key = normalizedSongKey(track.title, track.artist)
+                        if (track.title.isBlank() || track.artist.isBlank() || key in excluded || key in keys) continue
+                        if (!id.isNullOrBlank() && !ids.add(id)) continue
+                        keys.add(key)
+                        add(library.localByKey[key]?.toPlayableTrack() ?: track)
+                        if (size == QUICK_DIAL_LIMIT) return@buildList
+                        break
+                    }
                 }
             }
         }
