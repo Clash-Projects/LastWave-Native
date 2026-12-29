@@ -6,20 +6,24 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Videocam
+import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.common.ExpressiveMotion
 import android.view.TextureView
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -32,7 +36,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
@@ -186,36 +189,32 @@ internal fun SongVideoPillSwitcher(
     modifier: Modifier = Modifier,
 ) {
     val shape = SkinCornerShape(50)
-    Row(
-        modifier = modifier.width(160.dp).height(48.dp).clip(shape)
-            .background(containerColor).selectableGroup(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(2) { index ->
-            val video = index == 1
-            val selected = isVideoActive == video
-            val highlight by animateFloatAsState(
-                targetValue = if (selected) 0.2f else 0f,
-                animationSpec = ExpressiveMotion.effectsDefault(),
-                label = "videoMode",
-            )
-            Box(
-                modifier = Modifier.weight(1f).height(48.dp)
-                    .selectable(selected, role = Role.RadioButton) {
-                        if (!selected) onModeChange(video)
-                    }
-                    .padding(4.dp)
-                    .background(contentColor.copy(alpha = highlight), shape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(if (video) R.string.player_video else R.string.player_song),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = contentColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    val thumbOffset by animateDpAsState(
+        targetValue = if (isVideoActive) 52.dp else 4.dp,
+        animationSpec = ExpressiveMotion.spatialSpring(),
+        label = "videoModeThumb",
+    )
+    Box(modifier.size(width = 96.dp, height = 48.dp), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.fillMaxWidth().height(40.dp).background(containerColor, shape))
+        Box(Modifier.offset(x = thumbOffset).size(width = 40.dp, height = 32.dp).background(MaterialTheme.colorScheme.primary, shape))
+        Row(Modifier.selectableGroup()) {
+            repeat(2) { index ->
+                val video = index == 1
+                val selected = isVideoActive == video
+                Box(
+                    modifier = Modifier.size(48.dp).clip(shape)
+                        .selectable(selected, role = Role.RadioButton) {
+                            if (!selected) onModeChange(video)
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (video) Icons.Rounded.Videocam else Icons.Rounded.GraphicEq,
+                        contentDescription = stringResource(if (video) R.string.player_video else R.string.player_song),
+                        tint = if (selected) MaterialTheme.colorScheme.onPrimary else contentColor.copy(alpha = 0.75f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
