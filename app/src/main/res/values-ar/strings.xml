@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">زجاج سائل</string>
     <string name="settings_liquid_glass_sub">خامات شفافة بأسلوب iOS في التطبيق</string>
     <string name="settings_md3_nav_bar">Material 3 شريط التنقل</string>
-    <string name="settings_md3_nav_bar_sub">استخدم التنقل السفلي الكلاسيكي بالعرض الكامل بدلاً من الرصيف العائم</string>
     <string name="settings_hide_nav_tabs">إخفاء علامات تبويب التنقل</string>
     <string name="settings_hide_nav_tabs_sub">إخفاء علامات تبويب التنقل بالكامل والتبديل بين الشاشات بإيماءات السحب فقط</string>
     <string name="settings_ui_haptics">الاستجابة اللمسية</string>
