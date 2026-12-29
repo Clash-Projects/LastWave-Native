@@ -290,18 +290,14 @@ import com.lastwave.app.playback.isSpatialAudioCodec
 import com.lastwave.app.playback.qualityBadgeLabel
 import com.lastwave.app.playback.SignalPathReport
 import com.lastwave.app.playback.PlaybackProgressState
-import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toGeneratedTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.support.SupportPromptArtwork
@@ -312,6 +308,7 @@ import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LiquidGlassSurface
@@ -327,20 +324,16 @@ import com.lastwave.app.ui.theme.Backdrop
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.scale
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.withContext
 import java.nio.IntBuffer
 import kotlin.time.Duration.Companion.seconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 
 @Composable
@@ -569,6 +562,11 @@ internal fun FullPlayerLandscape(
 
             Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
 
+            val inlineIosBadge = seekbarStyle != SeekbarStyle.WAVEFORM &&
+                seekbarStyle != SeekbarStyle.WAVY &&
+                !wavySeekbarEnabled &&
+                LocalIosTheme.current &&
+                com.lastwave.app.ui.skin.LocalSkin.current == null
             SeekBar(
                 progressState = resolvedProgressState,
                 isPlaying = state.isPlaying,
@@ -582,19 +580,33 @@ internal fun FullPlayerLandscape(
                 secondaryColor = ambientColor,
                 tertiaryColor = ambientColor,
                 telemetry = state.deckBlendTelemetry,
+                centerBadge = if (inlineIosBadge) {
+                    {
+                        AppleMusicQualityBadge(
+                            state = state,
+                            signalPathFlow = player.signalPath,
+                            isTranslucent = overlayControls,
+                            autoMixUi = autoMixUi,
+                            progressState = progressState,
+                            onClick = onOpenSignalPath,
+                        )
+                    }
+                } else null,
             )
 
-            Spacer(Modifier.height(0.dp))
+            if (!inlineIosBadge) {
+                Spacer(Modifier.height(0.dp))
 
-            AppleMusicQualityBadge(
-                state = state,
-                signalPathFlow = player.signalPath,
-                isTranslucent = overlayControls,
-                autoMixUi = autoMixUi,
-                progressState = progressState,
-                onClick = onOpenSignalPath,
-                modifier = Modifier.offset(y = (-2).dp),
-            )
+                AppleMusicQualityBadge(
+                    state = state,
+                    signalPathFlow = player.signalPath,
+                    isTranslucent = overlayControls,
+                    autoMixUi = autoMixUi,
+                    progressState = progressState,
+                    onClick = onOpenSignalPath,
+                    modifier = Modifier.offset(y = (-2).dp),
+                )
+            }
             Spacer(Modifier.height(if (short) 4.dp else if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = overlayControls, design = nowPlayingDesign)

@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Seneste</string>
     <string name="artist_sort_known">Sange som jeg kender</string>
     <string name="pl_filter_all">Alle</string>
-    <string name="pl_filter_generated">Genereret</string>
     <string name="pl_filter_ytmusic">YT Musik</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importeret</string>

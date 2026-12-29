@@ -682,7 +682,6 @@
     <string name="artist_sort_recent">Nedávné</string>
     <string name="artist_sort_known">Skladby, které znám</string>
     <string name="pl_filter_all">Vše</string>
-    <string name="pl_filter_generated">Vygenerováno</string>
     <string name="pl_filter_ytmusic">YT Hudba</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importováno</string>

@@ -679,7 +679,6 @@
     <string name="artist_sort_recent">Terbaru</string>
     <string name="artist_sort_known">Lagu yang saya kenal</string>
     <string name="pl_filter_all">Semua</string>
-    <string name="pl_filter_generated">Dibuat otomatis</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Diimpor</string>

@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Recents</string>
     <string name="artist_sort_known">Cançons que conec</string>
     <string name="pl_filter_all">Totes</string>
-    <string name="pl_filter_generated">Generades</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importades</string>

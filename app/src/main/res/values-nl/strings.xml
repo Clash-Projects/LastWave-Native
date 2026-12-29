@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Recentelijk</string>
     <string name="artist_sort_known">Nummers die ik ken</string>
     <string name="pl_filter_all">Allemaal</string>
-    <string name="pl_filter_generated">Gegenereerd</string>
     <string name="pl_filter_ytmusic">YT muziek</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Geïmporteerd</string>

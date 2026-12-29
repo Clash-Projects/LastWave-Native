@@ -682,7 +682,6 @@
     <string name="artist_sort_recent">Недавні</string>
     <string name="artist_sort_known">Пісні, які я знаю</string>
     <string name="pl_filter_all">Всі</string>
-    <string name="pl_filter_generated">Згенеровано</string>
     <string name="pl_filter_ytmusic">YT музика</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Імпортовано</string>

@@ -70,8 +70,17 @@ fun qualityBadgeLabel(state: MusicPlayerState): String {
 }
 
 /** The whole badge: the tier and, where it says more, the format. */
-internal fun qualityBadgeText(title: String, label: String): String =
-    if (label.isBlank() || label.equals(title, ignoreCase = true) || label.equals("AUDIO", ignoreCase = true)) title else "$title \u2022 $label"
+internal fun qualityBadgeText(title: String, label: String): String {
+    if (label.isBlank() || label.equals(title, ignoreCase = true) ||
+        title.contains(label, ignoreCase = true) || label.equals("AUDIO", ignoreCase = true)
+    ) return title
+    val detail = if (label.startsWith("$title ", ignoreCase = true)) {
+        label.substring(title.length).trim()
+    } else {
+        label
+    }
+    return if (detail.isBlank()) title else "$title \u2022 $detail"
+}
 
 /** The song's own format, also while two songs overlap. */
 internal fun songQualityLabel(state: MusicPlayerState): String =

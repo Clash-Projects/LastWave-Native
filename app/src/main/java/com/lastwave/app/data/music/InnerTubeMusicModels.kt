@@ -407,6 +407,8 @@ internal const val YOUTUBE_API = "https://www.youtube.com/youtubei/v1"
 internal const val MUSIC_VIDEO_TYPE_OMV = "MUSIC_VIDEO_TYPE_OMV"
 internal val VIDEO_ID_PATTERN = Regex("[A-Za-z0-9_-]{11}")
 internal const val LIBRARY_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
+internal const val LIBRARY_ALBUMS_BROWSE_ID = "FEmusic_liked_albums"
+internal const val LIBRARY_ARTISTS_BROWSE_ID = "FEmusic_library_corpus_artists"
 internal const val YT_HISTORY_BROWSE_ID = "FEmusic_history"
 internal const val YT_LIKED_BROWSE_ID = "VLLM"
 

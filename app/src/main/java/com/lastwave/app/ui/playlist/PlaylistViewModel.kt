@@ -103,8 +103,97 @@ class PlaylistViewModel @Inject constructor(
     private val spotifyPreferences: SpotifyPreferences,
     private val settingsPreferences: SettingsPreferences,
     private val likedSongsManager: com.lastwave.app.data.playlist.LikedSongsManager,
+    private val savedLibraryCollections: com.lastwave.app.data.playlist.SavedLibraryCollections,
+    private val innerTubeMusicApi: com.lastwave.app.data.music.InnerTubeMusicApi,
+    private val ytMusicAuthManager: com.lastwave.app.data.ytmusic.YtMusicAuthManager,
+    private val artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator,
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
+
+    val savedAlbums: StateFlow<List<com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum>> =
+        savedLibraryCollections.albums
+    val savedArtists: StateFlow<List<com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist>> =
+        savedLibraryCollections.artists
+
+    fun openSavedAlbum(album: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum) {
+        artistAlbumNavigator.openAlbum(album.title, album.artist, album.browseId)
+    }
+
+    fun openSavedArtist(artist: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist) {
+        artistAlbumNavigator.openArtist(artist.name, artist.browseId)
+    }
+
+    fun removeSavedAlbum(album: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum) {
+        viewModelScope.launch {
+            savedLibraryCollections.removeAlbum(album.id)
+            if (album.fromYouTube && ytMusicAuthManager.connection.value.isConnected) {
+                val playlistId = album.playlistId
+                    ?: album.browseId?.let { runCatching { innerTubeMusicApi.fetchAlbumPlaylistId(it) }.getOrNull() }
+                if (!playlistId.isNullOrBlank()) {
+                    runCatching { innerTubeMusicApi.setAlbumSaved(playlistId, saved = false) }
+                }
+            }
+        }
+    }
+
+    fun removeSavedArtist(artist: com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist) {
+        viewModelScope.launch {
+            savedLibraryCollections.removeArtist(artist.id)
+            val browseId = artist.browseId
+            if (artist.fromYouTube && ytMusicAuthManager.connection.value.isConnected && browseId?.startsWith("UC") == true) {
+                runCatching { innerTubeMusicApi.setArtistSubscribed(browseId, subscribed = false) }
+            }
+        }
+    }
+
+    private fun refreshYouTubeCollections() {
+        val account = ytMusicAuthManager.connection.value
+        if (!account.isConnected) return
+        viewModelScope.launch {
+            val albumsResult = runCatching { innerTubeMusicApi.fetchLibraryAlbumsResult(account) }.getOrNull()
+            when (albumsResult) {
+                is com.lastwave.app.data.music.YtFetchResult.Success -> {
+                    val mapped = albumsResult.data.map { item ->
+                        com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum(
+                            id = com.lastwave.app.data.playlist.SavedLibraryCollections.albumKey(item.title, item.type.orEmpty(), item.browseId),
+                            title = item.title,
+                            artist = item.type.orEmpty(),
+                            artworkUrl = item.artworkUrl,
+                            browseId = item.browseId,
+                            year = item.year,
+                            fromYouTube = true,
+                        )
+                    }
+                    savedLibraryCollections.replaceYouTubeAlbums(mapped)
+                }
+                is com.lastwave.app.data.music.YtFetchResult.Empty -> {
+                    savedLibraryCollections.replaceYouTubeAlbums(emptyList())
+                }
+                else -> Unit
+            }
+        }
+        viewModelScope.launch {
+            val artistsResult = runCatching { innerTubeMusicApi.fetchLibraryArtistsResult(account) }.getOrNull()
+            when (artistsResult) {
+                is com.lastwave.app.data.music.YtFetchResult.Success -> {
+                    val mapped = artistsResult.data.map { item ->
+                        com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist(
+                            id = com.lastwave.app.data.playlist.SavedLibraryCollections.artistKey(item.name, item.browseId),
+                            name = item.name,
+                            artworkUrl = item.artworkUrl,
+                            browseId = item.browseId,
+                            fromYouTube = true,
+                        )
+                    }
+                    savedLibraryCollections.replaceYouTubeArtists(mapped)
+                }
+                is com.lastwave.app.data.music.YtFetchResult.Empty -> {
+                    savedLibraryCollections.replaceYouTubeArtists(emptyList())
+                }
+                else -> Unit
+            }
+        }
+    }
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
@@ -430,6 +519,7 @@ class PlaylistViewModel @Inject constructor(
                     }
                 }
             }
+            refreshYouTubeCollections()
             try {
                 ytMusicLibraryManager.refresh()
             } catch (cancellation: CancellationException) {

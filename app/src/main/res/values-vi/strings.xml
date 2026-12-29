@@ -679,7 +679,6 @@
     <string name="artist_sort_recent">Gần đây</string>
     <string name="artist_sort_known">Bài hát tôi biết</string>
     <string name="pl_filter_all">Tất cả</string>
-    <string name="pl_filter_generated">Đã tạo</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Đã nhập</string>
