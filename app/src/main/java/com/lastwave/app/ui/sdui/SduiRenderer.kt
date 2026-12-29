@@ -40,6 +40,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -114,7 +115,6 @@ private enum class Inside { COLUMN, ROW, SCROLL, BOX, CANVAS }
 
 /** The width a canvas is designed for. */
 private val ARTBOARD = 360.dp
-private const val LOOP_ROUNDS = 3
 private val EnterEasing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 
 /** Draws a layout. */
@@ -258,33 +258,30 @@ private fun Modifier.sized(look: SduiLook, content: SduiContent, inside: Inside)
 @Composable
 private fun Modifier.motion(look: SduiLook, context: SduiContext): Modifier {
     val enter = look.enter
-    val loop = look.loop
-    if (enter == null && loop == null && look.opacity == 1f && look.rotate == 0f) return this
+    val accent = look.accent
+    if (enter == null && accent == null && look.opacity == 1f && look.rotate == 0f) return this
     val entered = remember { Animatable(if (enter != null && context.play) 0f else 1f) }
     // Waits for the tab to be on screen, or nobody would see it.
     if (enter != null && LocalAmbientAnimationsActive.current) LaunchedEffect(Unit) {
         entered.animateTo(1f, tween(enter.duration, enter.delay, EnterEasing))
     }
-    val spin = loop?.type == "spin"
+    val spin = accent?.type == "spin"
     val phase = remember { Animatable(0f) }
-    // Draws the eye when the campaign first shows, then rests: an endless one redraws every frame.
-    val rounds = remember { intArrayOf(if (context.play) LOOP_ROUNDS else 0) }
-    if (loop != null && LocalAmbientAnimationsActive.current) LaunchedEffect(loop) {
-        while (rounds[0] > 0) {
-            phase.snapTo(0f)
-            if (spin) phase.animateTo(1f, tween(loop.duration, easing = LinearEasing))
-            else for (target in listOf(1f, 0f)) phase.animateTo(target, tween(loop.duration / 2, easing = FastOutSlowInEasing))
-            // Counted once complete, so an interrupted round replays instead of freezing halfway.
-            rounds[0]--
-        }
+    // Played once, when the campaign first shows. Counted when complete, so an interrupted one starts over.
+    var accented by remember { mutableStateOf(!context.play) }
+    if (accent != null && !accented && LocalAmbientAnimationsActive.current) LaunchedEffect(Unit) {
+        phase.snapTo(0f)
+        if (spin) phase.animateTo(1f, tween(accent.duration, easing = LinearEasing))
+        else for (target in listOf(1f, 0f)) phase.animateTo(target, tween(accent.duration / 2, easing = FastOutSlowInEasing))
+        accented = true
     }
     val forward = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     return graphicsLayer {
         val left = 1f - entered.value
         val p = phase.value
-        alpha = look.opacity * (1f - left) * if (loop?.type == "blink") 1f - 0.65f * p else 1f
+        alpha = look.opacity * (1f - left) * if (accent?.type == "blink") 1f - 0.65f * p else 1f
         rotationZ = look.rotate + if (spin) 360f * p else 0f
-        val scale = (if (enter?.type == "scale") 1f - 0.15f * left else 1f) * if (loop?.type == "pulse") 1f + 0.06f * p else 1f
+        val scale = (if (enter?.type == "scale") 1f - 0.15f * left else 1f) * if (accent?.type == "pulse") 1f + 0.06f * p else 1f
         scaleX = scale
         scaleY = scale
         val travel = 24.dp.toPx() * left
@@ -294,7 +291,7 @@ private fun Modifier.motion(look: SduiLook, context: SduiContext): Modifier {
             "slideStart" -> translationX = -travel * forward
             "slideEnd" -> translationX = travel * forward
         }
-        if (loop?.type == "float") translationY -= 6.dp.toPx() * p
+        if (accent?.type == "float") translationY -= 6.dp.toPx() * p
     }
 }
 
