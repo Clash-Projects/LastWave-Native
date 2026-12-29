@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Vloeibaar Glas</string>
     <string name="settings_liquid_glass_sub">Transparante iOS-stijl materialen over de app</string>
     <string name="settings_md3_nav_bar">Materiaal 3 navigatiebalk</string>
+    <string name="settings_md3_nav_bar_sub">Schakel moderne zwevende dock navigatie in in plaats van klassieke onderste tabbladen</string>
     <string name="settings_hide_nav_tabs">Verberg Navigatie Tabbladen</string>
     <string name="settings_hide_nav_tabs_sub">Verberg navigatie tabbladen en schakel tussen schermen met alleen veeggebaren</string>
     <string name="settings_ui_haptics">Haptische feedback</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Recentelijk</string>
     <string name="artist_sort_known">Nummers die ik ken</string>
     <string name="pl_filter_all">Allemaal</string>
-    <string name="pl_filter_generated">Gegenereerd</string>
     <string name="pl_filter_ytmusic">YT muziek</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Geïmporteerd</string>
