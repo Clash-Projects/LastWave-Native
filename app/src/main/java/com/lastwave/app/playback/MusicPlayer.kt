@@ -207,6 +207,7 @@ class MusicPlayer @Inject constructor(
     private val ytMusicAuthManager: YtMusicAuthManager,
     private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,
+    private val usage: dagger.Lazy<com.lastwave.app.data.sdui.SduiMetrics>,
 ) {
 
     private var localListenTrack: String? = null
@@ -2795,7 +2796,9 @@ class MusicPlayer @Inject constructor(
                         localListenTrack = listenKey
                         localListenedMs = 0L
                     } else if (previous.isPlaying && localListenTickMs > 0L) {
-                        localListenedMs += listeningProgressIncrement(localListenPositionMs, pos, tickerNow - localListenTickMs)
+                        val heard = listeningProgressIncrement(localListenPositionMs, pos, tickerNow - localListenTickMs)
+                        localListenedMs += heard
+                        usage.get().listened(heard)
                     }
                     localListenPositionMs = pos
                     localListenTickMs = tickerNow
