@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum
+import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Scaffold
 import com.lastwave.app.ui.theme.rememberBackdrop
 import com.lastwave.app.ui.theme.liquidGlassSource
@@ -141,7 +146,7 @@ import java.util.Locale
  * capability set, matching the original's playlist.js menu exactly).
  */
 
-private enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: Int) {
+internal enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: Int) {
     ALL(R.string.pl_filter_all),
     LIKED(R.string.wave_widget_playlist_liked),
     ALBUMS(R.string.pl_filter_albums),
@@ -149,7 +154,13 @@ private enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: I
     YTMUSIC(R.string.pl_filter_ytmusic),
     SPOTIFY(R.string.pl_filter_spotify),
     IMPORTED(R.string.pl_filter_imported),
-    PINNED(R.string.pl_filter_pinned),
+    PINNED(R.string.pl_filter_pinned);
+
+    fun albums(items: List<SavedLibraryAlbum>, query: String) = if (this != ALBUMS) emptyList() else
+        items.filter { query.isBlank() || it.title.contains(query, true) || it.artist.contains(query, true) }
+
+    fun artists(items: List<SavedLibraryArtist>, query: String) = if (this != ARTISTS) emptyList() else
+        items.filter { query.isBlank() || it.name.contains(query, true) }
 }
 
 @Composable
@@ -248,41 +259,50 @@ fun PlaylistScreen(
         @Composable
         fun LibraryFilters() {
             val filterEntries = PlaylistFilter.entries
+            val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp).padding(top = 6.dp)
+                    .clip(SkinCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 6.dp, bottom = 2.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    .padding(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                filterEntries.forEach { filter ->
+                filterEntries.forEachIndexed { index, filter ->
                     val isSelected = selectedFilter == filter
-                    Surface(
-                        onClick = {
+                    val shapes = when (index) {
+                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                        filterEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                    }
+                    FilledTonalToggleButton(
+                        checked = isSelected,
+                        onCheckedChange = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             if (selectedFilter != filter) {
                                 selectedFilter = filter
                                 listState.requestScrollToItem(0)
                             }
                         },
-                        shape = SkinCornerShape(50),
-                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.height(34.dp),
+                        shapes = shapes,
+                        colors = filterColors,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.height(38.dp),
                     ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = stringResource(filter.labelRes),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                maxLines = 1,
-                            )
-                        }
+                        Text(
+                            text = stringResource(filter.labelRes),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1,
+                        )
                     }
                 }
             }
@@ -336,6 +356,13 @@ fun PlaylistScreen(
             }
         }
 
+        val filteredAlbums = remember(savedAlbums, searchQuery, selectedFilter) {
+            selectedFilter.albums(savedAlbums, searchQuery)
+        }
+        val filteredArtists = remember(savedArtists, searchQuery, selectedFilter) {
+            selectedFilter.artists(savedArtists, searchQuery)
+        }
+
         Scaffold(
             modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 860.dp).align(Alignment.TopCenter),
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -345,10 +372,11 @@ fun PlaylistScreen(
                     var sortMenuExpanded by remember { mutableStateOf(false) }
                     ExpressiveHeader(
                         backdrop = backdrop,
-                        bottomContent = if (backdrop != null) { { LibraryFilters() } } else null,
                         title = if (selectedPlaylists.isNotEmpty()) stringResource(R.string.pl_selected_count, selectedPlaylists.size) else stringResource(R.string.pl_title),
                         subtitle = if (selectedPlaylists.isNotEmpty()) {
                             stringResource(R.string.pl_select_more_hint)
+                        } else if (selectedFilter == PlaylistFilter.ALBUMS || selectedFilter == PlaylistFilter.ARTISTS) {
+                            stringResource(selectedFilter.labelRes) + " (" + (filteredAlbums.size + filteredArtists.size) + ")"
                         } else {
                             val totalPlaylistsCount = state.playlists.size +
                                 (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0) +
@@ -453,7 +481,8 @@ fun PlaylistScreen(
                             }
                         },
                     )
-                    if (backdrop == null) LibraryFilters()
+                    // Opaque controls are siblings of the title pane. Keep the list under both.
+                    Column(Modifier.background(MaterialTheme.colorScheme.background)) { LibraryFilters() }
                 }
             },
         ) { headerPadding ->
@@ -512,24 +541,6 @@ fun PlaylistScreen(
                 } else emptyList()
             }
 
-            val filteredAlbums = remember(savedAlbums, searchQuery, selectedFilter) {
-                if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.ALBUMS) {
-                    savedAlbums.filter { album ->
-                        searchQuery.isBlank() ||
-                            album.title.contains(searchQuery, ignoreCase = true) ||
-                            album.artist.contains(searchQuery, ignoreCase = true)
-                    }
-                } else emptyList()
-            }
-
-            val filteredArtists = remember(savedArtists, searchQuery, selectedFilter) {
-                if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.ARTISTS) {
-                    savedArtists.filter { artist ->
-                        searchQuery.isBlank() || artist.name.contains(searchQuery, ignoreCase = true)
-                    }
-                } else emptyList()
-            }
-
             val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
             // Downloads lives here now (it left the Home/Stats headers): always
@@ -538,6 +549,7 @@ fun PlaylistScreen(
                 "downloads".contains(searchQuery.trim(), ignoreCase = true)) &&
                 (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED)
 
+            val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size + filteredOfflinePlaylists.size
             val hasHeroRow = localSongsPlaylist != null || showDownloadsCard
             val heroCardCount = (if (localSongsPlaylist != null) 1 else 0) + (if (showDownloadsCard) 1 else 0)
 
@@ -549,10 +561,18 @@ fun PlaylistScreen(
                     .liquidGlassSource(backdrop),
             ) {
                 when {
-                    state.isLoading && state.playlists.isEmpty() -> LoadingState()
+                    state.isLoading && state.playlists.isEmpty() &&
+                        selectedFilter != PlaylistFilter.ALBUMS && selectedFilter != PlaylistFilter.ARTISTS -> LoadingState()
                     !hasHeroRow && filteredPlaylists.isEmpty() &&
                         effectiveSpotify.isEmpty() && filteredOfflinePlaylists.isEmpty() &&
-                        filteredAlbums.isEmpty() && filteredArtists.isEmpty() -> EmptyState()
+                        filteredAlbums.isEmpty() && filteredArtists.isEmpty() -> EmptyState(
+                            when {
+                                searchQuery.isNotBlank() -> stringResource(R.string.search_no_results, searchQuery)
+                                selectedFilter == PlaylistFilter.ALBUMS -> stringResource(R.string.pl_empty_albums)
+                                selectedFilter == PlaylistFilter.ARTISTS -> stringResource(R.string.pl_empty_artists)
+                                else -> stringResource(R.string.pl_empty)
+                            },
+                        )
                     else -> LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(
@@ -583,7 +603,7 @@ fun PlaylistScreen(
                                                     shape = heroPillShape(
                                                         index = 0,
                                                         count = heroCardCount,
-                                                        hasItemsBelow = false,
+                                                        hasItemsBelow = totalPlaylistCount > 0,
                                                     ),
                                                     onClick = { onOpenPlaylist(localSongsPlaylist.id) },
                                                     onPlay = {
@@ -604,7 +624,7 @@ fun PlaylistScreen(
                                                     shape = heroPillShape(
                                                         index = if (localSongsPlaylist != null) 1 else 0,
                                                         count = heroCardCount,
-                                                        hasItemsBelow = false,
+                                                        hasItemsBelow = totalPlaylistCount > 0,
                                                     ),
                                                     onClick = onOpenDownloads,
                                                 )
@@ -636,121 +656,97 @@ fun PlaylistScreen(
                             }
                         }
 
-                        val playlistsSectionSize = effectiveSpotify.size + filteredPlaylists.size + filteredOfflinePlaylists.size
-                        val nonEmptySections = (if (playlistsSectionSize > 0) 1 else 0) +
-                            (if (filteredAlbums.isNotEmpty()) 1 else 0) +
-                            (if (filteredArtists.isNotEmpty()) 1 else 0)
-                        val showSectionHeaders = selectedFilter == PlaylistFilter.ALL && (nonEmptySections > 1 || hasHeroRow)
+                        fun playlistGroupPosition(index: Int) =
+                            libraryRowPosition(index, totalPlaylistCount, hasHeroRow)
 
-                        if (playlistsSectionSize > 0) {
-                            if (showSectionHeaders) {
-                                item(key = "header_playlists", contentType = "section_header") {
-                                    LibrarySectionHeader(
-                                        title = stringResource(R.string.pl_section_playlists),
-                                        count = playlistsSectionSize,
-                                        topPadding = if (hasHeroRow) 12.dp else 4.dp,
+                        if (effectiveSpotify.isNotEmpty()) {
+                            itemsIndexed(
+                                items = effectiveSpotify,
+                                key = { _, pl -> "sp_${pl.id}" },
+                            ) { index, pl ->
+                                Box(Modifier.animateItem()) {
+                                    SpotifyPlaylistCard(
+                                        playlist = pl,
+                                        position = playlistGroupPosition(index),
+                                        onClick = {
+                                            val routeId = if (pl.id == "liked") "sp_liked" else "sp_${pl.id}"
+                                            onOpenFeedPlaylist(routeId)
+                                        },
                                     )
                                 }
                             }
+                        }
 
-                            if (effectiveSpotify.isNotEmpty()) {
-                                itemsIndexed(
-                                    items = effectiveSpotify,
-                                    key = { _, pl -> "sp_${pl.id}" },
-                                ) { index, pl ->
-                                    Box(Modifier.animateItem()) {
-                                        SpotifyPlaylistCard(
-                                            playlist = pl,
-                                            position = com.lastwave.app.ui.common.groupPositionFor(index, playlistsSectionSize),
-                                            onClick = {
-                                                val routeId = if (pl.id == "liked") "sp_liked" else "sp_${pl.id}"
-                                                onOpenFeedPlaylist(routeId)
-                                            },
+                        itemsIndexed(
+                            items = filteredPlaylists,
+                            key = { _, playlist -> "pl_${playlist.id}_${playlist.remotePlaylistId ?: "local"}" },
+                        ) { index, playlist ->
+                            val isNewest = playlist.id == state.newestId
+                            val globalIndex = effectiveSpotify.size + index
+                            Box(Modifier.animateItem()) {
+                                PlaylistCard(
+                                    playlist = playlist,
+                                    isNewest = isNewest,
+                                    position = playlistGroupPosition(globalIndex),
+                                    currentTrack = playbackState.current,
+                                    isPlaying = playbackState.isPlaying,
+                                    playbackSource = playbackState.sourceLabel,
+                                    onClick = {
+                                        if (selectedPlaylists.isNotEmpty()) {
+                                            selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
+                                        } else {
+                                            onOpenPlaylist(playlist.id)
+                                        }
+                                    },
+                                    onExport = { viewModel.openExportSheet(playlist.id) },
+                                    onRename = { viewModel.requestRename(playlist.id) },
+                                    onEditCover = { coverEditorPlaylistId = playlist.id },
+                                    onTogglePin = { viewModel.togglePinned(playlist.id) },
+                                    onDownload = { viewModel.downloadPlaylist(playlist.id) },
+                                    onDelete = { viewModel.requestDelete(playlist.id) },
+                                    onMakeLocal = { viewModel.makeLocal(playlist.id) },
+                                    onPlay = {
+                                        musicPlayer.playQueue(
+                                            playlist.tracks.map(GeneratedTrack::toPlayableTrack),
+                                            startIndex = 0,
+                                            sourceLabel = playlist.title,
                                         )
-                                    }
-                                }
+                                    },
+                                    isSelected = selectedPlaylists.contains(playlist.id),
+                                    onLongClick = {
+                                        selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
+                                    },
+                                )
                             }
+                        }
 
+                        if (filteredOfflinePlaylists.isNotEmpty()) {
                             itemsIndexed(
-                                items = filteredPlaylists,
-                                key = { _, playlist -> "pl_${playlist.id}_${playlist.remotePlaylistId ?: "local"}" },
-                            ) { index, playlist ->
-                                val isNewest = playlist.id == state.newestId
-                                val sectionIndex = effectiveSpotify.size + index
+                                items = filteredOfflinePlaylists,
+                                key = { _, pl -> "offline_pl_${pl.id}" },
+                            ) { index, offlinePl ->
+                                val globalIndex = effectiveSpotify.size + filteredPlaylists.size + index
+                                val firstTrack = offlinePl.trackUrls.firstNotNullOfOrNull {
+                                    localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
+                                }
                                 Box(Modifier.animateItem()) {
-                                    PlaylistCard(
-                                        playlist = playlist,
-                                        isNewest = isNewest,
-                                        position = com.lastwave.app.ui.common.groupPositionFor(sectionIndex, playlistsSectionSize),
-                                        currentTrack = playbackState.current,
-                                        isPlaying = playbackState.isPlaying,
-                                        playbackSource = playbackState.sourceLabel,
+                                    OfflinePlaylistCard(
+                                        playlist = offlinePl,
+                                        firstTrack = firstTrack,
+                                        position = playlistGroupPosition(globalIndex),
                                         onClick = {
-                                            if (selectedPlaylists.isNotEmpty()) {
-                                                selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
-                                            } else {
-                                                onOpenPlaylist(playlist.id)
+                                            localSongsPlaylistRecord?.id?.let { localId ->
+                                                viewModel.openOfflinePlaylist(localId, offlinePl.id)
                                             }
                                         },
-                                        onExport = { viewModel.openExportSheet(playlist.id) },
-                                        onRename = { viewModel.requestRename(playlist.id) },
-                                        onEditCover = { coverEditorPlaylistId = playlist.id },
-                                        onTogglePin = { viewModel.togglePinned(playlist.id) },
-                                        onDownload = { viewModel.downloadPlaylist(playlist.id) },
-                                        onDelete = { viewModel.requestDelete(playlist.id) },
-                                        onMakeLocal = { viewModel.makeLocal(playlist.id) },
-                                        onPlay = {
-                                            musicPlayer.playQueue(
-                                                playlist.tracks.map(GeneratedTrack::toPlayableTrack),
-                                                startIndex = 0,
-                                                sourceLabel = playlist.title,
-                                            )
-                                        },
-                                        isSelected = selectedPlaylists.contains(playlist.id),
-                                        onLongClick = {
-                                            selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
-                                        },
+                                        onRename = { renamingOfflinePlaylist = offlinePl },
+                                        onDelete = { deletingOfflinePlaylist = offlinePl },
                                     )
-                                }
-                            }
-
-                            if (filteredOfflinePlaylists.isNotEmpty()) {
-                                itemsIndexed(
-                                    items = filteredOfflinePlaylists,
-                                    key = { _, pl -> "offline_pl_${pl.id}" },
-                                ) { index, offlinePl ->
-                                    val sectionIndex = effectiveSpotify.size + filteredPlaylists.size + index
-                                    val firstTrack = offlinePl.trackUrls.firstNotNullOfOrNull {
-                                        localTracksByNormUrl[LocalOfflineRepository.normalizeUrl(it)]
-                                    }
-                                    Box(Modifier.animateItem()) {
-                                        OfflinePlaylistCard(
-                                            playlist = offlinePl,
-                                            firstTrack = firstTrack,
-                                            position = com.lastwave.app.ui.common.groupPositionFor(sectionIndex, playlistsSectionSize),
-                                            onClick = {
-                                                localSongsPlaylistRecord?.id?.let { localId ->
-                                                    viewModel.openOfflinePlaylist(localId, offlinePl.id)
-                                                }
-                                            },
-                                            onRename = { renamingOfflinePlaylist = offlinePl },
-                                            onDelete = { deletingOfflinePlaylist = offlinePl },
-                                        )
-                                    }
                                 }
                             }
                         }
 
                         if (filteredAlbums.isNotEmpty()) {
-                            if (showSectionHeaders) {
-                                item(key = "header_albums", contentType = "section_header") {
-                                    LibrarySectionHeader(
-                                        title = stringResource(R.string.pl_filter_albums),
-                                        count = filteredAlbums.size,
-                                        topPadding = 12.dp,
-                                    )
-                                }
-                            }
                             itemsIndexed(
                                 items = filteredAlbums,
                                 key = { _, album -> "saved_album_${album.id}" },
@@ -767,15 +763,6 @@ fun PlaylistScreen(
                         }
 
                         if (filteredArtists.isNotEmpty()) {
-                            if (showSectionHeaders) {
-                                item(key = "header_artists", contentType = "section_header") {
-                                    LibrarySectionHeader(
-                                        title = stringResource(R.string.pl_filter_artists),
-                                        count = filteredArtists.size,
-                                        topPadding = 12.dp,
-                                    )
-                                }
-                            }
                             itemsIndexed(
                                 items = filteredArtists,
                                 key = { _, artist -> "saved_artist_${artist.id}" },
@@ -1026,32 +1013,9 @@ fun PlaylistScreen(
     }
 }
 
-@Composable
-private fun LibrarySectionHeader(
-    title: String,
-    count: Int,
-    topPadding: androidx.compose.ui.unit.Dp,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 6.dp, end = 6.dp, top = topPadding, bottom = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-        )
-    }
-}
+internal fun libraryRowPosition(index: Int, count: Int, hasHeroRow: Boolean): GroupPosition =
+    if (hasHeroRow) com.lastwave.app.ui.common.groupPositionFor(index + 1, count + 1)
+    else com.lastwave.app.ui.common.groupPositionFor(index, count)
 
 private fun SavedPlaylist.matchesPlaylistSearch(query: String): Boolean =
     query.isBlank() ||

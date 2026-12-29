@@ -572,12 +572,9 @@ internal fun PlayerModeButton(
     val glassActive = useGlass && isLiquidGlassBackdropSupported() && LocalLiquidGlassBackdrop.current != null
     val translucent = isTranslucent || glassActive
     val tonalSurface = LocalMonetUtilitySurface.current
-    val selectedTone = if (active && com.lastwave.app.ui.skin.LocalSkin.current == null) {
-        selectedUtility(tonalSurface, LocalIosTheme.current, LocalIosSolidUtility.current)
-    } else null
+    val selectedTone = if (active) LocalSelectedUtility.current else null
     val container by animateColorAsState(
-        if (selectedTone != null) selectedTone.fill
-        else if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        selectedTone?.fill ?: if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
         else if (active && tonalSurface != null) androidx.compose.ui.graphics.lerp(
             tonalSurface, MaterialTheme.colorScheme.primary, 0.28f,
         )
@@ -587,8 +584,7 @@ internal fun PlayerModeButton(
         label = "modeContainer",
     )
     val content by animateColorAsState(
-        if (selectedTone != null) selectedTone.ink
-        else if (active && translucent) MaterialTheme.colorScheme.primary
+        selectedTone?.ink ?: if (active && translucent) MaterialTheme.colorScheme.primary
         else if (active && tonalSurface != null) MaterialTheme.colorScheme.onSurface
         else if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
     )
@@ -602,8 +598,8 @@ internal fun PlayerModeButton(
         onClick = hapticClick(haptic, onClick),
         interactionSource = interaction,
         shape = shape,
-        color = container,
-        contentColor = content,
+        color = selectedTone?.fill ?: container,
+        contentColor = selectedTone?.ink ?: content,
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = modifier
@@ -617,13 +613,13 @@ internal fun PlayerModeButton(
             },
     ) {
         // The glass layer is drawn above Surface's color. Tint that layer too.
-        val veil = if (glassActive && selectedTone != null) container.copy(alpha = 0.88f) else Color.Transparent
+        val veil = if (glassActive && selectedTone != null) selectedTone.fill else Color.Transparent
         Box(Modifier.fillMaxSize().background(veil), contentAlignment = Alignment.Center) {
             Icon(icon, description, Modifier.size(iconSize))
             if (active) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
-                        .size(4.dp).background(content, CircleShape),
+                        .size(4.dp).background(selectedTone?.ink ?: content, CircleShape),
                 )
             }
         }
@@ -654,6 +650,7 @@ internal fun PlayerUtilityControls(
     }
     val railColor = when {
         translucent || ios -> Color.Transparent
+        LocalSelectedUtility.current != null -> colors.surfaceContainerLowest
         monet != null -> monet
         else -> colors.surfaceContainerLow
     }

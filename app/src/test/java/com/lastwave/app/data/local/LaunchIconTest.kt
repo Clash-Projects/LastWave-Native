@@ -1,5 +1,6 @@
 package com.lastwave.app.data.local
 
+import com.lastwave.app.ui.common.shouldAnimateLaunch
 import android.app.Application
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -14,13 +15,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class LaunchIconTest {
-    @Test fun onlyColdLauncherCanContinueTheSystemMark() {
-        val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(launcher, false, true)).isTrue()
-        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(launcher, false, false)).isFalse()
-        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(launcher, true, true)).isFalse()
-        val widget = AppIconManager.openIntent(RuntimeEnvironment.getApplication())
-        assertThat(com.lastwave.app.ui.common.shouldAnimateLaunch(widget, false, true)).isFalse()
+    @Test fun newLauncherTasksCanAnimateAgainButRestoresAndWidgetsCannot() {
+        val app = RuntimeEnvironment.getApplication()
+        for (icon in AppIcon.entries) {
+            val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClassName(app, icon.componentName)
+            assertThat(shouldAnimateLaunch(launcher, false)).isTrue()
+            assertThat(shouldAnimateLaunch(launcher, true)).isFalse()
+            assertThat(shouldAnimateLaunch(Intent(launcher).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY), false)).isFalse()
+            assertThat(shouldAnimateLaunch(Intent(launcher).addFlags(Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT), false)).isFalse()
+            assertThat(shouldAnimateLaunch(launcher, false)).isTrue()
+        }
+        assertThat(shouldAnimateLaunch(AppIconManager.openIntent(app), false)).isFalse()
+        assertThat(shouldAnimateLaunch(Intent(Intent.ACTION_VIEW), false)).isFalse()
         assertThat(com.lastwave.app.ui.common.splashGlyphSize(600f, 600f, 144f, 34)).isEqualTo(144f)
         assertThat(com.lastwave.app.ui.common.splashGlyphSize(192f, 192f, 144f, 31)).isEqualTo(144f)
         assertThat(com.lastwave.app.ui.common.splashGlyphSize(224f, 256f, 144f, 30)).isEqualTo(112f)

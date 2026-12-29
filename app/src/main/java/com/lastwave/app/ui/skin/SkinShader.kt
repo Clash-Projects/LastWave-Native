@@ -216,7 +216,7 @@ internal fun rememberProgram(skin: Skin, ref: SkinShaderRef): SkinShaderProgram?
 internal fun rememberUniformValues(skin: Skin, program: SkinShaderProgram, ref: SkinShaderRef, live: Boolean): UniformValues {
     val names = program.uniforms.keys
     val page = if (live) LocalSkinShaderInputs.current else null
-    val active = live && page?.active != false && LocalAmbientAnimationsActive.current
+    val active = live && page?.active != false && LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
     val time = if (live && ref.animated && "time" in names) rememberShaderSeconds(skin, ref, active) else null
     val beat = if (live && ref.beat) LocalSkinBeat.current else null
     if (beat != null && Bands.any { it in names }) {

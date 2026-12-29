@@ -548,6 +548,7 @@ private fun RootNavHost(
     progress: () -> Float,
 ) {
     val skinTheme = com.lastwave.app.ui.skin.LocalSkin.current?.theme
+    val transitions = com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
     val skinEnter = com.lastwave.app.ui.skin.SkinTransitions.enter(skinTheme)
     val skinExit = com.lastwave.app.ui.skin.SkinTransitions.exit(skinTheme)
     com.lastwave.app.ui.skin.SkinSoundOnChange(
@@ -596,22 +597,22 @@ private fun RootNavHost(
         startDestination = Screen.Splash.route,
         modifier = Modifier.fillMaxSize(),
         enterTransition = {
-            if (initialState.destination.route == Screen.Splash.route) EnterTransition.None
+            if (!transitions || initialState.destination.route == Screen.Splash.route) EnterTransition.None
             else skinEnter ?: ExpressiveMotion.forwardEnter()
         },
         exitTransition = {
-            if (initialState.destination.route == Screen.Splash.route) ExitTransition.None
+            if (!transitions || initialState.destination.route == Screen.Splash.route) ExitTransition.None
             else skinExit ?: ExpressiveMotion.forwardExit()
         },
         popEnterTransition = {
-            if (isPredictiveCommitted()) {
+            if (!transitions || isPredictiveCommitted()) {
                 EnterTransition.None
             } else {
                 skinEnter ?: ExpressiveMotion.backEnter()
             }
         },
         popExitTransition = {
-            if (isPredictiveCommitted()) {
+            if (!transitions || isPredictiveCommitted()) {
                 ExitTransition.None
             } else {
                 skinExit ?: ExpressiveMotion.backExit()

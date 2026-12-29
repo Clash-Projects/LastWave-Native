@@ -339,10 +339,63 @@ internal fun SectionLabel(text: String) {
     )
 }
 
+// Settings-only filled variants from the same MIT Ionicons set as the outline symbols.
+// Keep the original renderer for official marks, service artwork and line-only actions.
+@androidx.annotation.DrawableRes
+internal fun filledSettingsSymbol(name: String): Int? = when (name) {
+    "Devices" -> R.drawable.ic_cupertino_settings_device
+    "Group", "People" -> R.drawable.ic_cupertino_people
+    "Computer" -> R.drawable.ic_cupertino_desktop
+    "Extension" -> R.drawable.ic_cupertino_extension_puzzle
+    "Hub" -> R.drawable.ic_cupertino_git_network
+    "Storefront" -> R.drawable.ic_cupertino_storefront
+    "Backup", "CloudUpload" -> R.drawable.ic_cupertino_cloud_upload
+    "CloudDownload" -> R.drawable.ic_cupertino_cloud_download
+    "GraphicEq" -> R.drawable.ic_cupertino_pulse
+    "Info" -> R.drawable.ic_cupertino_information_circle
+    "Bolt" -> R.drawable.ic_cupertino_flash
+    "Apps" -> R.drawable.ic_cupertino_apps
+    "ViewCarousel" -> R.drawable.ic_cupertino_layers
+    "ViewQuilt" -> R.drawable.ic_cupertino_grid
+    "Wallpaper" -> R.drawable.ic_cupertino_image
+    "PhotoLibrary" -> R.drawable.ic_cupertino_images
+    "LightMode" -> R.drawable.ic_cupertino_sunny
+    "VisibilityOff" -> R.drawable.ic_cupertino_eye_off
+    "Visibility" -> R.drawable.ic_cupertino_eye
+    "Memory" -> R.drawable.ic_cupertino_hardware_chip
+    "Storage" -> R.drawable.ic_cupertino_server
+    "Mic" -> R.drawable.ic_cupertino_mic
+    "VolumeUp" -> R.drawable.ic_cupertino_volume_high
+    "VolumeDown" -> R.drawable.ic_cupertino_volume_low
+    "VolumeOff" -> R.drawable.ic_cupertino_volume_mute
+    "Article" -> R.drawable.ic_cupertino_document_text
+    "Opacity" -> R.drawable.ic_cupertino_water
+    "Gradient" -> R.drawable.ic_cupertino_partly_sunny
+    "Send" -> R.drawable.ic_cupertino_paper_plane
+    "Videocam" -> R.drawable.ic_cupertino_videocam
+    "VideoLibrary" -> R.drawable.ic_cupertino_film
+    "FolderOpen" -> R.drawable.ic_cupertino_folder_open
+    "BarChart" -> R.drawable.ic_cupertino_bar_chart
+    "SwitchAccount" -> R.drawable.ic_cupertino_people_circle
+    "PlaylistAdd" -> R.drawable.ic_cupertino_add_circle
+    "Downloading" -> R.drawable.ic_cupertino_arrow_down_circle
+    "Album" -> R.drawable.ic_cupertino_disc
+    "FilterTiltShift" -> R.drawable.ic_cupertino_aperture
+    "HourglassEmpty" -> R.drawable.ic_cupertino_hourglass
+    else -> null
+}
+
+@Composable
+private fun SettingsSymbol(icon: ImageVector, modifier: Modifier, tint: Color) {
+    val filled = filledSettingsSymbol(icon.name.substringAfterLast('.'))
+    if (filled != null) Icon(painterResource(filled), null, modifier, tint)
+    else Icon(icon, null, modifier, tint)
+}
+
 @Composable
 internal fun IconBadge(icon: ImageVector, container: Color, tint: Color, modifier: Modifier = Modifier) {
     if (LocalIosTheme.current) {
-        Icon(icon, null, modifier.size(24.dp), MaterialTheme.colorScheme.primary)
+        SettingsSymbol(icon, modifier.size(24.dp), MaterialTheme.colorScheme.primary)
         return
     }
     Box(
@@ -528,7 +581,7 @@ internal fun SettingsToggleCard(
         IosPreferenceRow(
             title, subtitle, position, enabled, isHighlighted, checked = checked,
             onToggle = onCheckedChange, subtitleLines = subtitleLines,
-            leading = { tint -> Icon(icon, null, Modifier.size(24.dp), tint) },
+            leading = { tint -> SettingsSymbol(icon, Modifier.size(24.dp), tint) },
         )
         return
     }
@@ -637,7 +690,7 @@ internal fun SettingsActionCard(
         IosPreferenceRow(
             title, subtitle, position, enabled, isHighlighted, danger = danger, onClick = onClick,
             detailDescription = detailDescription, progress = progress,
-            leading = { tint -> Icon(icon, null, Modifier.size(24.dp), tint) },
+            leading = { tint -> SettingsSymbol(icon, Modifier.size(24.dp), tint) },
         )
         return
     }

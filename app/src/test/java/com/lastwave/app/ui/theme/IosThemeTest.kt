@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.ui.settings.filledSettingsSymbol
+import com.lastwave.app.ui.shell.flatNavigation
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.navigation.previewEntryId
 import com.lastwave.app.ui.navigation.Screen
@@ -74,6 +76,55 @@ class IosThemeTest {
             prefs.setIosTheme(false)
         }
         withPreferences { assertThat(it.prefs.first()).isEqualTo(original) }
+    }
+
+    @Test fun performanceModePreservesAppearanceOnDiskAndRestoresEffects() = runBlocking {
+        val original = withPreferences { prefs ->
+            assertThat(prefs.prefs.first().performanceMode).isFalse()
+            prefs.setIosTheme(true)
+            prefs.setLiquidGlass(true)
+            prefs.setLiquidTabsNavBar(true)
+            prefs.setMd3NavBar(true)
+            prefs.setPredictiveBackBlur(true)
+            val saved = prefs.prefs.first()
+            prefs.setPerformanceMode(true)
+            saved
+        }
+        withPreferences { prefs ->
+            val state = prefs.prefs.first()
+            assertThat(state).isEqualTo(original.copy(performanceMode = true))
+            val policy = RenderingPolicy.forMode(state.performanceMode)
+            assertThat(policy.liveGlass || policy.animatedArt || policy.decorativeMotion).isFalse()
+            prefs.setPerformanceMode(false)
+        }
+        withPreferences { prefs ->
+            val state = prefs.prefs.first()
+            assertThat(state).isEqualTo(original)
+            val policy = RenderingPolicy.forMode(state.performanceMode)
+            assertThat(policy.liveGlass && policy.animatedArt && policy.decorativeMotion).isTrue()
+        }
+        val entry = FuzzyMatcher.search("Performance Mode", SettingsSearchIndex.allEntries).first().entry
+        assertThat(entry.id).isEqualTo("appearance.performance_mode")
+        assertThat(getTargetSectionIndex(entry.id)).isEqualTo(0)
+    }
+
+    @Test fun iosUsesTheFlatBarOnlyWithAllThreeStyleSwitchesOff() {
+        for (mask in 0..7) {
+            val material = mask and 1 != 0
+            val tabs = mask and 2 != 0
+            val glass = mask and 4 != 0
+            assertThat(flatNavigation(true, material, tabs, glass)).isEqualTo(mask == 0)
+            assertThat(flatNavigation(false, material, tabs, glass)).isEqualTo(!material)
+            assertThat(navigationStyle(material, tabs, glass).liquid).isEqualTo(tabs || glass)
+        }
+    }
+
+    @Test fun settingsOnlySymbolsAreDistinctAndKeepBrandFallback() {
+        val names = listOf("Group", "Computer", "Extension", "Hub", "Devices", "Storefront", "GraphicEq", "Backup")
+        val glyphs = names.mapNotNull(::filledSettingsSymbol)
+        assertThat(glyphs.distinct()).hasSize(names.size)
+        assertThat(filledSettingsSymbol("Group")).isNotEqualTo(cupertinoSymbol("Group"))
+        assertThat(filledSettingsSymbol("LastWave")).isNull()
     }
 
     @Test fun searchableInFirstAppearanceGroup() {

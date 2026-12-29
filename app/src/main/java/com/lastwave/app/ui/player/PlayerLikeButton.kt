@@ -55,7 +55,7 @@ internal fun PlayerLikeButton(
     val solidContainer = LocalPlayerButtonContainer.current
     val solidContent = LocalPlayerButtonContent.current
     val likeMotion = LocalPlayerLikeMotion.current
-    val ambientActive = LocalAmbientAnimationsActive.current
+    val ambientActive = LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion
     val reduceMotion = rememberPlayerReduceMotion()
     val overlayHandlesUnlike = likeMotion != null && ambientActive && !reduceMotion
     val interaction = remember { MutableInteractionSource() }

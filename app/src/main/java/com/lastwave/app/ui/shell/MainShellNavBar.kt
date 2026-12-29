@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
@@ -136,6 +138,9 @@ object FloatingNavDefaults {
 
 private val DockShape: CornerBasedShape @Composable @ReadOnlyComposable get() = SkinCornerShape(32.dp)
 
+internal fun flatNavigation(ios: Boolean, material: Boolean, tabs: Boolean, glass: Boolean) =
+    !material && (!ios || (!tabs && !glass))
+
 private fun <T> navSpring() = ExpressiveMotion.spatialSpring<T>()
 
 @Composable
@@ -159,9 +164,8 @@ internal fun FloatingNavBar(
     val dockInteraction = remember { MutableInteractionSource() }
     val glassNavBounds = remember { mutableStateMapOf<Int, Rect>() }
 
-    // In iOS mode use the same collapsible capsule geometry for both preferences.
-    // Classic tabs spread across the available width. The compact dock hugs its items.
-    if (!md3NavBar && !ios) {
+    // Liquid tabs are normally rendered by MainShell. Preserve their fallback dock.
+    if (flatNavigation(ios, md3NavBar, LocalLiquidTabsNavBar.current, liquidGlass)) {
         val barHeightDp = if (liquidGlass) 66.dp else 80.dp
         val barHeightPx = with(density) { barHeightDp.toPx() }
         val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
@@ -263,6 +267,7 @@ internal fun FloatingNavBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, tab ->
+                        val interaction = remember(index) { MutableInteractionSource() }
                         val onClick = { onSelect(index) }
                         val selected = selectedIndex == index
                         val indicatorColor by animateColorAsState(
@@ -297,9 +302,11 @@ internal fun FloatingNavBar(
                                         alpha = computeNavCollapseFrame(collapseProgress()).otherTabsAlpha
                                     }
                                 }
-                                .clickable(
-                                    interactionSource = remember(index) { MutableInteractionSource() },
-                                    indication = androidx.compose.material3.ripple(bounded = false, radius = 32.dp),
+                                .selectable(
+                                    selected = selected,
+                                    role = Role.Tab,
+                                    interactionSource = interaction,
+                                    indication = null,
                                     onClick = onClick,
                                 ),
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -320,6 +327,10 @@ internal fun FloatingNavBar(
                                     },
                                 contentAlignment = Alignment.Center,
                             ) {
+                                Box(
+                                    Modifier.matchParentSize().clip(CircleShape)
+                                        .indication(interaction, androidx.compose.material3.ripple(bounded = false)),
+                                )
                                 Icon(
                                     imageVector = tab.icon(),
                                     tabSelected = selected,

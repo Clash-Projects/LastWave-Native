@@ -347,6 +347,7 @@ class PlayerViewModel @Inject constructor(
     private val lyricsRepository: LyricsRepository,
     private val canvasRepository: com.lastwave.app.data.canvas.CanvasRepository,
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
+    themePreferences: com.lastwave.app.data.local.ThemePreferences,
     val navigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator,
     val genreExplorer: com.lastwave.app.ui.genres.GenreExplorer,
     private val ytMusicLibraryManager: com.lastwave.app.data.ytmusic.YtMusicLibraryManager,
@@ -550,7 +551,10 @@ class PlayerViewModel @Inject constructor(
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
                 settingsPreferences.settings.map { it.canvasEnabled to it.canvasOverCellular }.distinctUntilChanged(),
-            ) { track, (enabled, cellular) -> Triple(track, enabled, cellular) }.collect { (track, enabled, cellular) ->
+                themePreferences.prefs.map { it.performanceMode }.distinctUntilChanged(),
+            ) { track, (enabled, cellular), performance ->
+                Triple(track, enabled && com.lastwave.app.ui.theme.RenderingPolicy.forMode(performance).animatedArt, cellular)
+            }.collect { (track, enabled, cellular) ->
                 val key = track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|$enabled|$cellular" }
                 if (key != currentCanvasTrackKey) {
                     currentCanvasTrackKey = key

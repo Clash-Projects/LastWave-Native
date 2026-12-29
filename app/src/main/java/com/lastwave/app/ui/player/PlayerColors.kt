@@ -13,27 +13,21 @@ internal val LocalPlayerButtonContent = compositionLocalOf<Color?> { null }
 
 internal val LocalMonetUtilitySurface = compositionLocalOf<Color?> { null }
 
-internal val LocalIosSolidUtility = compositionLocalOf { false }
+internal val LocalSelectedUtility = compositionLocalOf<SelectedUtility?> { null }
 
 internal data class SelectedUtility(val fill: Color, val ink: Color)
 
-internal fun selectedUtility(surface: Color?, ios: Boolean, solid: Boolean): SelectedUtility? {
-    if (surface == null) return null
-    return when {
-        ios && solid -> {
-            val dark = surface.luminance() < 0.18f
-            val ink = if (dark) Color.Black else Color.White
-            val light = if (dark) 0.64f else 0f
-            SelectedUtility(Color(
-                red = surface.red * 0.36f + light,
-                green = surface.green * 0.36f + light,
-                blue = surface.blue * 0.36f + light,
-            ), ink)
-        }
-        // Dark Monet. Scale the current shade equally across channels to retain its hue.
-        !ios && !solid -> SelectedUtility(
-            Color(surface.red * 0.8f, surface.green * 0.8f, surface.blue * 0.8f), Color.White,
-        )
-        else -> null
+internal fun selectedUtility(
+    surface: Color,
+    accent: Color,
+    ios: Boolean,
+    solid: Boolean,
+    monetDark: Boolean,
+): SelectedUtility? {
+    val fill = when {
+        !ios && monetDark -> surface
+        ios && solid -> androidx.compose.ui.graphics.lerp(surface, accent, 0.32f)
+        else -> return null
     }
+    return SelectedUtility(fill, if (fill.luminance() > 0.179f) Color.Black else Color.White)
 }

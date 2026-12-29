@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import android.content.Intent
 import android.os.Build
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.core.Animatable
@@ -112,9 +113,10 @@ internal fun LastWaveBrand() {
     }
 }
 
-internal fun shouldAnimateLaunch(intent: android.content.Intent?, restored: Boolean, first: Boolean) =
-    first && !restored && intent?.action == android.content.Intent.ACTION_MAIN &&
-        intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER)
+// Evaluated once per onCreate. A new task can start in an existing process.
+internal fun shouldAnimateLaunch(intent: Intent?, restored: Boolean) =
+    !restored && intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER) &&
+        intent.flags and (Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY or Intent.FLAG_ACTIVITY_BROUGHT_TO_FRONT) == 0
 
 internal fun splashGlyphSize(width: Float, height: Float, limit: Float, sdk: Int): Float {
     // Android 12+ fits the vector's inner 2/3 inside the masked icon view.
@@ -135,6 +137,7 @@ private fun flightFraction(progress: Float) =
 
 @Composable
 internal fun LaunchBrandHost(
+    animate: Boolean,
     splash: SplashScreenViewProvider?,
     pending: Boolean,
     onHandoff: () -> Unit,
@@ -142,7 +145,7 @@ internal fun LaunchBrandHost(
     hasHeader: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val visible = remember { mutableStateOf(pending || splash != null) }
+    val visible = remember { mutableStateOf(animate) }
     val launch = remember { LaunchBrandState(visible) }
     val progress = remember { Animatable(0f) }
     val background = MaterialTheme.colorScheme.background
@@ -169,8 +172,8 @@ internal fun LaunchBrandHost(
     DisposableEffect(splash) {
         val provider = splash
         if (provider != null && visible.value && progress.value == 0f) {
-            val icon = provider.iconView
-            if (icon.width > 0 && icon.height > 0) {
+            val icon = runCatching { provider.iconView }.getOrNull()
+            if (icon != null && icon.width > 0 && icon.height > 0 && icon.scaleX > 0 && icon.scaleY > 0) {
                 val location = IntArray(2)
                 icon.getLocationInWindow(location)
                 val glyphSize = splashGlyphSize(icon.width * icon.scaleX, icon.height * icon.scaleY, initialGlyphSize, Build.VERSION.SDK_INT)
@@ -189,11 +192,6 @@ internal fun LaunchBrandHost(
     }
     LaunchedEffect(pending, splash != null) {
         if (pending || !visible.value) return@LaunchedEffect
-        if (splash == null || initialBounds == null) {
-            visible.value = false
-            onHandoff()
-            return@LaunchedEffect
-        }
         try {
             // Draw the measured glyph under the platform view before removing that view.
             withFrameNanos { }
@@ -212,7 +210,7 @@ internal fun LaunchBrandHost(
     CompositionLocalProvider(LocalLaunchBrand provides launch) {
         Box(Modifier.fillMaxSize()) {
             content()
-            if (visible.value && initialBounds != null) {
+            if (visible.value) {
                 Box(
                     Modifier.fillMaxSize()
                         .drawBehind {
@@ -231,6 +229,14 @@ internal fun LaunchBrandHost(
                     Box(
                         Modifier.align(Alignment.Center).size(192.dp).onGloballyPositioned {
                             val bounds = Rect(it.positionInWindow(), it.size.toSize())
+                            // The platform may report an empty icon or skip the exit callback.
+                            // Match its normalized viewport from the first frame in either case.
+                            if (initialBounds == null) {
+                                initialBounds = Rect(
+                                    bounds.center - Offset(initialGlyphSize / 2f, initialGlyphSize / 2f),
+                                    Size(initialGlyphSize, initialGlyphSize),
+                                )
+                            }
                             sourceBounds = Rect(
                                 bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
                                 bounds.size / 2f,

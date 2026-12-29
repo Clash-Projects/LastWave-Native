@@ -464,7 +464,7 @@ internal fun SpotlightPager(items: List<FeedSpotlight>, card: @Composable (FeedS
     val reduceMotion = remember {
         android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
-    val active = resumed && LocalAmbientAnimationsActive.current && !dragged && !touching && !reduceMotion
+    val active = resumed && LocalAmbientAnimationsActive.current && com.lastwave.app.ui.theme.LocalRenderingPolicy.current.decorativeMotion && !dragged && !touching && !reduceMotion
     // Off-screen cards leave the lazy list, which cancels this effect. Keyed on the settled page
     // so a manual swipe restarts the 5s timer.
     LaunchedEffect(active, pagerState.settledPage) {

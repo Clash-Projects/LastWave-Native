@@ -72,9 +72,11 @@ class LocalSongsEntryTest {
             compose.runOnIdle {
                 scan.value = LocalMusicLibrary.ImportState.Idle
                 songs.value = songs.value.copy(tracks = (1..40).map {
-                    GeneratedTrack(name = "Track $it", artist = "Test", url = "/Music/${if (it == 2) 1 else it}.mp3", durationMs = 180000L)
+                    GeneratedTrack(name = "Track $it", artist = "Test", url = "/Music/${if (it == 2) 1 else it}.mp3", durationMs = 180000L,
+                        artworkUrl = if (it == 1) "file:///Music/art.jpg" else null)
                 })
             }
+            compose.onNodeWithContentDescription("Grid view").assertIsDisplayed()
             compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(12)
             compose.onAllNodesWithText("Track ", substring = true, useUnmergedTree = true).onFirst().assertIsDisplayed()
             compose.onAllNodes(hasScrollToIndexAction()).onFirst().performScrollToIndex(0)
