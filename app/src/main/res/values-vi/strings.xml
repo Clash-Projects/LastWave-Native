@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Chất Lỏng Kính</string>
     <string name="settings_liquid_glass_sub">Chất liệu trong mờ kiểu iOS trên toàn ứng dụng</string>
     <string name="settings_md3_nav_bar">Thanh điều hướng Material 3</string>
-    <string name="settings_md3_nav_bar_sub">Bật dock nổi hiện đại thay cho các tab dưới cùng truyền thống</string>
     <string name="settings_hide_nav_tabs">Ẩn các tab điều hướng</string>
     <string name="settings_hide_nav_tabs_sub">Ẩn hoàn toàn các tab điều hướng và chỉ chuyển màn hình bằng cử chỉ vuốt</string>
     <string name="settings_ui_haptics">Phản hồi rung</string>
