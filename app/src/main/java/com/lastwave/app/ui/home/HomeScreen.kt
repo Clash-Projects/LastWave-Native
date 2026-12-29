@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
@@ -187,11 +190,98 @@ fun HomeScreen(
 
     var menuTrack by remember { mutableStateOf<HomeTrack?>(null) }
 
+    // Hoisted so the stats header can tell when the list is back at its top.
+    val listState = rememberLazyListState()
+    val statsCollapse = rememberStatsHeaderCollapse()
+    val statsScrollConnection = remember(statsCollapse, listState) { statsCollapse.connection(listState) }
+    val backdrop = if (!uiState.isLoading && isLiquidGlassBackdropSupported()) {
+        rememberBackdrop(MaterialTheme.colorScheme.background)
+    } else null
+
+    @Composable
+    fun StatsSummary() {
+        HeaderRow(
+            displayUsername = when {
+                uiState.username.isNotBlank() -> uiState.username
+                uiState.isLocalStatsMode -> "On this device"
+                else -> uiState.username
+            },
+            viewModel = viewModel,
+        )
+        val stats = uiState.stats
+        if (stats != null) {
+            // Honest label: local Room aggregates are plays, not global scrobbles.
+            val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
+            // Banner and card condense into one row as the list scrolls up,
+            // and open again when the list is scrolled back to its top.
+            CollapsingStatsHeader(
+                state = statsCollapse,
+                listState = listState,
+                expanded = {
+                    Column {
+                        StatsCard(
+                            scrobbles = stats.scrobbles,
+                            trackCount = stats.trackCount,
+                            artistCount = stats.artistCount,
+                            albumCount = stats.albumCount,
+                            headlineLabel = headlineLabel,
+                            onOpenGenres = onOpenGenres,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
+                        )
+                    }
+                },
+                compact = {
+                    StatsCompactRow(
+                        scrobbles = stats.scrobbles,
+                        trackCount = stats.trackCount,
+                        artistCount = stats.artistCount,
+                        albumCount = stats.albumCount,
+                        headlineLabel = headlineLabel,
+                        onExpand = statsCollapse::expand,
+                        onOpenGenres = onOpenGenres,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                },
+            )
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+
+    @Composable
+    fun ListHeading() {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
+            MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
+        }
+
+        if (uiState.extraService != null || uiState.statsSource == HomeStatsSource.LOCAL) {
+            val message = uiState.error ?: uiState.notice
+            if (message != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(message, style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    if (uiState.error != null) TextButton(onClick = viewModel::refresh) { Text("Retry") }
+                }
+            }
+        }
+    }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ExpressiveHeader(
                 title = stringResource(R.string.nav_stats),
+                backdrop = backdrop,
+                bottomContent = if (backdrop != null) {
+                    {
+                        Column(Modifier.adaptiveContentWidth(maxWidth = 860.dp).align(Alignment.CenterHorizontally)) {
+                            StatsSummary()
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { ListHeading() }
+                        }
+                    }
+                } else null,
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     HeaderActionButton(
@@ -217,12 +307,9 @@ fun HomeScreen(
             return@Scaffold
         }
 
-        // Hoisted so the stats header can tell when the list is back at its top.
-        val listState = rememberLazyListState()
-        val statsCollapse = rememberStatsHeaderCollapse()
-        val statsScrollConnection = remember(statsCollapse, listState) { statsCollapse.connection(listState) }
         Box(
-            modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
+            modifier = Modifier.fillMaxSize()
+                .padding(top = if (backdrop == null) scaffoldPadding.calculateTopPadding() else 0.dp),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
@@ -232,53 +319,7 @@ fun HomeScreen(
                     .safeHorizontalContentPadding()
                     .nestedScroll(statsScrollConnection),
             ) {
-            HeaderRow(
-                displayUsername = when {
-                    uiState.username.isNotBlank() -> uiState.username
-                    uiState.isLocalStatsMode -> "On this device"
-                    else -> uiState.username
-                },
-                viewModel = viewModel,
-            )
-            val stats = uiState.stats
-            if (stats != null) {
-                // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
-                // Banner and card condense into one row as the list scrolls up,
-                // and open again when the list is scrolled back to its top.
-                CollapsingStatsHeader(
-                    state = statsCollapse,
-                    listState = listState,
-                    expanded = {
-                        Column {
-                            StatsCard(
-                                scrobbles = stats.scrobbles,
-                                trackCount = stats.trackCount,
-                                artistCount = stats.artistCount,
-                                albumCount = stats.albumCount,
-                                headlineLabel = headlineLabel,
-                                onOpenGenres = onOpenGenres,
-                                modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 0.dp, bottom = 0.dp),
-                            )
-                        }
-                    },
-                    compact = {
-                        StatsCompactRow(
-                            scrobbles = stats.scrobbles,
-                            trackCount = stats.trackCount,
-                            artistCount = stats.artistCount,
-                            albumCount = stats.albumCount,
-                            headlineLabel = headlineLabel,
-                            onExpand = statsCollapse::expand,
-                            onOpenGenres = onOpenGenres,
-                            modifier = Modifier.padding(horizontal = 16.dp),
-                        )
-                    },
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-
-
+            if (backdrop == null) StatsSummary()
             val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
             PullToRefreshBox(
                 isRefreshing = uiState.isRefreshing,
@@ -288,7 +329,8 @@ fun HomeScreen(
                     androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
                         state = pullState,
                         isRefreshing = uiState.isRefreshing,
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        modifier = Modifier.align(Alignment.TopCenter)
+                            .padding(top = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp),
                     )
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -352,33 +394,17 @@ fun HomeScreen(
                         .clip(ListContainerShape)
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                 ) {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-                        MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
-                    }
-
-                    if (uiState.extraService != null || uiState.statsSource == HomeStatsSource.LOCAL) {
-                        val message = uiState.error ?: uiState.notice
-                        if (message != null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(message, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                if (uiState.error != null) TextButton(onClick = viewModel::refresh) { Text("Retry") }
-                            }
-                        }
-                    }
+                    if (backdrop == null) ListHeading()
 
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(
                             start = 8.dp,
                             end = 8.dp,
-                            top = 0.dp,
+                            top = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp,
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().liquidGlassSource(backdrop),
                     ) {
                         itemsIndexed(
                             rows,

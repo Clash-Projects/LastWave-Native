@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.swipeLeft
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -28,6 +30,24 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34], application = android.app.Application::class)
 class TrackGestureTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun swipeFromLeftPlaysNextExactlyOnceAndLeavesReverseGestureAlone() {
+        val player = mockk<MusicPlayer>(relaxUnitFun = true)
+        val song = PlayableTrack("Song", "Artist")
+        compose.setContent {
+            CompositionLocalProvider(LocalMusicPlayer provides player) {
+                Box(Modifier.fillMaxSize().testTag("song").swipeToQueue { song })
+            }
+        }
+        val row = compose.onNodeWithTag("song")
+        row.performTouchInput { swipeLeft() }
+        compose.waitForIdle()
+        verify(exactly = 0) { player.playNext(any<PlayableTrack>()) }
+        row.performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        verify(exactly = 1) { player.playNext(song) }
+        verify(exactly = 0) { player.queueAfterCurrent(any()) }
+    }
 
     @Test fun doubleTapUsesCurrentRecordingExactlyOnceAndDoesNotStartPlayback() {
         val player = mockk<MusicPlayer>(relaxUnitFun = true)

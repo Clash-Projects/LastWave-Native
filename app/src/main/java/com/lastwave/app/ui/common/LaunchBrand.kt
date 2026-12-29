@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import android.os.Build
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -71,7 +73,7 @@ internal fun launchBrandVisible(): Boolean = LocalLaunchBrand.current?.visible?.
 @Composable
 private fun LastWaveLogo(modifier: Modifier = Modifier) {
     Icon(
-        painter = painterResource(R.drawable.ic_launcher_logo),
+        painter = painterResource(R.drawable.ic_header_logo),
         contentDescription = null,
         tint = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
@@ -114,8 +116,12 @@ internal fun shouldAnimateLaunch(intent: android.content.Intent?, restored: Bool
     first && !restored && intent?.action == android.content.Intent.ACTION_MAIN &&
         intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER)
 
-internal fun splashGlyphSize(width: Float, height: Float, limit: Float): Float =
-    minOf(width, height).takeIf { it > 0f && it.isFinite() }?.let { minOf(it / 2f, limit) } ?: limit
+internal fun splashGlyphSize(width: Float, height: Float, limit: Float, sdk: Int): Float {
+    // Android 12+ fits the vector's inner 2/3 inside the masked icon view.
+    val viewport = if (sdk >= 31) 1.5f else 1f
+    val side = minOf(width, height)
+    return if (side > 0f && side.isFinite()) minOf(side * viewport / 2f, limit) else limit
+}
 
 private const val MorphDuration = 300
 private const val FlightDuration = 650
@@ -145,7 +151,9 @@ internal fun LaunchBrandHost(
     val iconForeground = colorResource(appIcon.foregroundRes)
     val headerForeground = MaterialTheme.colorScheme.onSurface
     val glyph = painterResource(appIcon.logoRes)
+    val landingGlyph = painterResource(R.drawable.ic_header_logo)
     val glyphLayer = rememberGraphicsLayer()
+    val landingLayer = rememberGraphicsLayer()
     val splashIconSize = dimensionResource(androidx.core.splashscreen.R.dimen.splashscreen_icon_size_no_background)
     val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() / 2f }
     val home by rememberUpdatedState(hasHeader)
@@ -165,9 +173,7 @@ internal fun LaunchBrandHost(
             if (icon.width > 0 && icon.height > 0) {
                 val location = IntArray(2)
                 icon.getLocationInWindow(location)
-                // The system view already includes the platform mask and OEM scaling.
-                // Keep the same square, half-viewport glyph for every launcher variant.
-                val glyphSize = splashGlyphSize(icon.width * icon.scaleX, icon.height * icon.scaleY, initialGlyphSize)
+                val glyphSize = splashGlyphSize(icon.width * icon.scaleX, icon.height * icon.scaleY, initialGlyphSize, Build.VERSION.SDK_INT)
                 val center = Offset(
                     location[0] + icon.width * icon.scaleX / 2f,
                     location[1] + icon.height * icon.scaleY / 2f,
@@ -275,13 +281,32 @@ internal fun LaunchBrandHost(
                                 }
                             }.drawWithCache {
                                 glyphLayer.record(this, layoutDirection, size.toIntSize()) {
-                                    with(glyph) { draw(size) }
+                                    // Only the splash normalizes the custom marks' smaller ink bounds.
+                                    // Match ic_splash_logo_* while keeping the launcher vectors intact.
+                                    withTransform({
+                                        if (appIcon != AppIcon.DEFAULT) {
+                                            translate(-size.width * 0.736f / 108f, size.height * 0.984f / 108f)
+                                            scale(1.086f, 1.086f)
+                                        }
+                                    }) { with(glyph) { draw(size) } }
+                                }
+                                landingLayer.record(this, layoutDirection, size.toIntSize()) {
+                                    with(landingGlyph) { draw(size) }
                                 }
                                 onDrawBehind {
                                     glyphLayer.colorFilter = ColorFilter.tint(
                                         lerp(iconForeground, headerForeground, morphFraction(progress.value)),
                                     )
+                                    val landing = if (landOnHeader) {
+                                        ((flightFraction(progress.value) - 0.8f) * 5f).coerceIn(0f, 1f)
+                                    } else 0f
+                                    glyphLayer.alpha = 1f - landing
                                     drawLayer(glyphLayer)
+                                    if (landing > 0f) {
+                                        landingLayer.alpha = landing
+                                        landingLayer.colorFilter = ColorFilter.tint(headerForeground)
+                                        drawLayer(landingLayer)
+                                    }
                                 }
                             },
                         )

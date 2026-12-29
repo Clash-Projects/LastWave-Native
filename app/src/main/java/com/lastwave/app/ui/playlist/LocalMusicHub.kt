@@ -6,6 +6,9 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.data.localmusic.DeleteResult
 import com.lastwave.app.ui.theme.headerLiquidGlass
 import androidx.compose.ui.draw.drawWithContent
@@ -446,6 +449,16 @@ fun LocalMusicHub(
         }
     }
 
+    // Restored playlists can contain the same MediaStore URI more than once.
+    val songKeys = remember(displayedSongs) {
+        val occurrences = mutableMapOf<String, Int>()
+        displayedSongs.map { song ->
+            val n = occurrences[song.url] ?: 0
+            occurrences[song.url] = n + 1
+            "${n}_${song.url}"
+        }
+    }
+
     // Each list is only read by its own tab: typing a search refiltered and
     // resorted all three on every keystroke, two of them never shown.
     fun shows(tab: LocalHubTab) = detailRoute == null && activeTab == tab
@@ -508,6 +521,11 @@ fun LocalMusicHub(
             selectionActive || isSearchActive -> 84.dp
             else -> 12.dp
         }
+        // Sample a sibling only. The player backdrop captures this entire screen,
+        // including the actions, so sampling it here would create a RenderNode cycle.
+        val backdrop = if (isLiquidGlassBackdropSupported()) {
+            rememberBackdrop(MaterialTheme.colorScheme.background)
+        } else null
         val indicator = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
         LazyColumn(
             state = listState,
@@ -522,6 +540,7 @@ fun LocalMusicHub(
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .fillMaxSize()
                 .align(Alignment.TopCenter)
+                .liquidGlassSource(backdrop)
                 .drawWithContent {
                     drawContent()
                     val layout = listState.layoutInfo
@@ -785,7 +804,7 @@ fun LocalMusicHub(
                     } else {
                         itemsIndexed(
                             items = displayedSongs,
-                            key = { index, t -> if (t.url.isNotBlank()) "detail_${t.url}" else "detail_${t.name}_${t.artist}_$index" },
+                            key = { index, _ -> "detail_${songKeys[index]}" },
                             contentType = { _, _ -> "local_track_row" },
                         ) { index, track ->
                             val trackPlaying = playbackState.isPlaying &&
@@ -846,7 +865,7 @@ fun LocalMusicHub(
                     } else {
                         itemsIndexed(
                             items = displayedSongs,
-                            key = { index, t -> if (t.url.isNotBlank()) "song_${t.url}" else "song_${t.name}_${t.artist}_$index" },
+                            key = { index, _ -> "song_${songKeys[index]}" },
                             contentType = { _, _ -> "local_track_row" },
                         ) { index, track ->
                             val trackPlaying = playbackState.isPlaying &&
@@ -1299,10 +1318,9 @@ fun LocalMusicHub(
                     Spacer(Modifier.weight(1f))
                 }
 
-                val backdrop = com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop.current
                 val actions = when {
                     selectionActive -> Modifier
-                    backdrop != null && com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported() ->
+                    backdrop != null ->
                         Modifier.headerLiquidGlass(backdrop, ExpressivePillShape)
                     else -> Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, ExpressivePillShape)
                 }

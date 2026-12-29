@@ -53,7 +53,7 @@ private const val TriggerFraction = 0.22f
 private const val MaxFraction = 0.4f
 
 /**
- * Swipe a track row to the right to queue it after the current song; null turns the gesture off.
+ * Swipe a track row to the right to play it next, ahead of queued songs; null turns the gesture off.
  * Only rightward drags are claimed, so leftward ones still reach a surrounding pager.
  */
 @Composable
@@ -94,8 +94,8 @@ fun Modifier.swipeToQueue(track: (() -> PlayableTrack)?): Modifier {
                     armed = nowArmed
                 }
                 if (released && armed) {
-                    player.queueAfterCurrent(latestTrack())
-                    Toast.makeText(context, context.getString(R.string.feed_added_to_queue_toast, 1), Toast.LENGTH_SHORT).show()
+                    player.playNext(latestTrack())
+                    Toast.makeText(context, context.getString(R.string.pl_value_queued_next, "1"), Toast.LENGTH_SHORT).show()
                 }
                 settling = scope.launch { animate(offset, 0f) { value, _ -> offset = value.coerceAtLeast(0f) } }
             }
