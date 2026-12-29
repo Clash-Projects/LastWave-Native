@@ -209,6 +209,7 @@ internal fun SkinArtistBanner(block: SkinPageBlock, scope: SkinPageScope, modifi
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
+            subject?.saveAction?.let { SkinSaveButton(it) }
             if (tracks.isNotEmpty()) FilledIconButton(onClick = { scope.player.playQueue(tracks, sourceLabel = subject?.label ?: name) }) {
                 Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.skin_page_play))
             }
