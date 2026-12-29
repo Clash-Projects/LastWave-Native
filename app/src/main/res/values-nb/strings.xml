@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Væske glass</string>
     <string name="settings_liquid_glass_sub">iOS-stil gjennomskinnelig materiale over appen</string>
     <string name="settings_md3_nav_bar">Material 3 navigasjonsfelt</string>
-    <string name="settings_md3_nav_bar_sub">Aktiver moderne flytende dock navigasjon istedenfor klassiske bunnfaner</string>
     <string name="settings_hide_nav_tabs">Skjul navigasjonsfaner</string>
     <string name="settings_hide_nav_tabs_sub">Skjul navigasjonssidemerkene helt og skift mellom skjermer med kun sveipebevegelser</string>
     <string name="settings_ui_haptics">Haptisk tilbakemelding</string>
