@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Sıvı Cam</string>
     <string name="settings_liquid_glass_sub">Uygulamada iOS tarzı yarı saydam malzemeler</string>
     <string name="settings_md3_nav_bar">Material 3 Gezinme Çubuğu</string>
-    <string name="settings_md3_nav_bar_sub">Yüzer iskele yerine klasik tam genişlikte alt gezinmeyi kullanın</string>
     <string name="settings_hide_nav_tabs">Gezinme Sekmelerini Gizle</string>
     <string name="settings_hide_nav_tabs_sub">Gezinme sekmelerini tamamen gizleyin ve ekranlar arasında yalnızca kaydırma hareketleriyle geçiş yapın</string>
     <string name="settings_ui_haptics">Dokunsal Geri Bildirim</string>
