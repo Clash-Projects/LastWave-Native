@@ -152,6 +152,7 @@
     <string name="settings_liquid_glass">Liquid Glass</string>
     <string name="settings_liquid_glass_sub">Deurskynende materiale in iOS-styl regdeur die toepassing</string>
     <string name="settings_md3_nav_bar">Material 3-navigasiebalk</string>
+    <string name="settings_md3_nav_bar_sub">Aktiveer moderne swewende dok-navigasie in plaas van klassieke onderste oortjies</string>
     <string name="settings_hide_nav_tabs">Versteek navigasie-oortjies</string>
     <string name="settings_hide_nav_tabs_sub">Versteek navigasie-oortjies heeltemal en wissel slegs met veeggebare tussen skerms</string>
     <string name="settings_ui_haptics">Haptiese terugvoer</string>
@@ -680,7 +681,6 @@
     <string name="artist_sort_recent">Onlangs</string>
     <string name="artist_sort_known">Liedjies wat ek ken</string>
     <string name="pl_filter_all">Alles</string>
-    <string name="pl_filter_generated">Gegenereer</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Ingevoer</string>
