@@ -43,6 +43,8 @@ import androidx.compose.material.icons.automirrored.rounded.Sort
 import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Fullscreen
@@ -143,6 +145,7 @@ fun ArtistDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val artistCanvas by viewModel.artistCanvas.collectAsStateWithLifecycle()
+    val isFollowed by viewModel.isFollowed.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
@@ -464,6 +467,25 @@ fun ArtistDetailScreen(
                                             contentDescription = stringResource(R.string.art_radio_cd),
                                             modifier = Modifier.size(22.dp),
                                             tint = MaterialTheme.colorScheme.primary,
+                                        )
+                                    }
+
+                                    FilledTonalIconButton(
+                                        onClick = {
+                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                                            viewModel.toggleFollow()
+                                        },
+                                        shapes = IconButtonDefaults.shapes(),
+                                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                            containerColor = if (isFollowed) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
+                                        ),
+                                        modifier = Modifier.size(48.dp),
+                                    ) {
+                                        Icon(
+                                            if (isFollowed) Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
+                                            contentDescription = stringResource(if (isFollowed) R.string.art_following_cd else R.string.art_follow_cd),
+                                            modifier = Modifier.size(22.dp),
+                                            tint = if (isFollowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
                                         )
                                     }
                                 }

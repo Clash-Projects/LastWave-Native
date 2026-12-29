@@ -909,4 +909,262 @@ internal suspend fun InnerTubeMusicApi.fetchLikedSongsResultImpl(
     result
 }
 
+/** Extracts an album's `OLAK5uy_...` / `PL...` playlistId so it can be saved or unsaved via `like/like`. */
+internal fun InnerTubeMusicApi.extractAlbumPlaylistId(root: JsonObject): String? {
+    val candidates = mutableListOf<String>()
+    val playButtons = mutableListOf<JsonObject>()
+    collectObjects(root, "musicPlayButtonRenderer", playButtons)
+    for (btn in playButtons) {
+        btn.obj("playNavigationEndpoint")?.obj("watchPlaylistEndpoint")?.string("playlistId")
+            ?.let(candidates::add)
+    }
+    val watchEndpoints = mutableListOf<JsonObject>()
+    collectObjects(root, "watchPlaylistEndpoint", watchEndpoints)
+    for (ep in watchEndpoints) {
+        ep.string("playlistId")?.let(candidates::add)
+    }
+    return candidates
+        .map { it.removePrefix("VL").trim() }
+        .firstOrNull { it.startsWith("OLAK") || it.startsWith("PL") }
+}
+
+internal suspend fun InnerTubeMusicApi.fetchAlbumPlaylistIdImpl(browseId: String): String? = withContext(Dispatchers.IO) {
+    if (browseId.isBlank()) return@withContext null
+    val normalized = if (browseId.startsWith("PL") || browseId.startsWith("OLAK")) "VL$browseId" else browseId
+    val root = runCatching {
+        browseRoot(normalized, authenticated = ytAuth.connection.value.isConnected)
+    }.getOrNull() ?: return@withContext null
+    extractAlbumPlaylistId(root)
+}
+
+internal suspend fun InnerTubeMusicApi.setArtistSubscribedImpl(
+    channelId: String,
+    subscribed: Boolean,
+    account: YtConnection = ytAuth.connection.value,
+): Boolean = withContext(Dispatchers.IO) {
+    val cleanId = channelId.trim()
+    if (!cleanId.startsWith("UC") || !account.isConnected || ytAuth.connection.value != account) {
+        return@withContext false
+    }
+    val config = getWebConfig()
+    val endpoint = if (subscribed) "subscription/subscribe" else "subscription/unsubscribe"
+    runCatching {
+        post(
+            url = "$MUSIC_API/$endpoint?key=${config.apiKey}&prettyPrint=false",
+            body = buildJsonObject {
+                put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
+                put("channelIds", JsonArray(listOf(JsonPrimitive(cleanId))))
+            },
+            clientName = "WEB_REMIX",
+            clientVersion = config.clientVersion,
+            userAgent = WEB_USER_AGENT,
+            authenticated = true,
+            authenticatedAccount = account,
+        )
+        true
+    }.onFailure {
+        android.util.Log.w(PLAYLIST_LOG_TAG, "$endpoint failed for $cleanId", it)
+    }.getOrDefault(false)
+}
+
+internal suspend fun InnerTubeMusicApi.setAlbumSavedImpl(
+    playlistId: String,
+    saved: Boolean,
+    account: YtConnection = ytAuth.connection.value,
+): Boolean = withContext(Dispatchers.IO) {
+    val cleanId = playlistId.removePrefix("VL").trim()
+    if (cleanId.isBlank() || !account.isConnected || ytAuth.connection.value != account) {
+        return@withContext false
+    }
+    val config = getWebConfig()
+    val endpoint = if (saved) LIKE_ENDPOINT else REMOVE_LIKE_ENDPOINT
+    runCatching {
+        post(
+            url = "$MUSIC_API/$endpoint?key=${config.apiKey}&prettyPrint=false",
+            body = buildJsonObject {
+                put("context", authenticatedContext("WEB_REMIX", config.clientVersion, config.visitorData, account))
+                put(
+                    "target",
+                    buildJsonObject {
+                        put("playlistId", cleanId)
+                    },
+                )
+            },
+            clientName = "WEB_REMIX",
+            clientVersion = config.clientVersion,
+            userAgent = WEB_USER_AGENT,
+            authenticated = true,
+            authenticatedAccount = account,
+        )
+        true
+    }.onFailure {
+        android.util.Log.w(PLAYLIST_LOG_TAG, "$endpoint failed for album $cleanId", it)
+    }.getOrDefault(false)
+}
+
+internal suspend fun InnerTubeMusicApi.fetchLibraryAlbumsResultImpl(
+    account: YtConnection = ytAuth.connection.value,
+): YtFetchResult<List<com.lastwave.app.data.model.ArtistAlbumItem>> = withContext(Dispatchers.IO) {
+    if (!account.isConnected) {
+        return@withContext YtFetchResult.Failure(
+            YtSyncFailureKind.AUTH_EXPIRED,
+            "Sign in to YouTube Music to view saved albums.",
+        )
+    }
+    val startedAt = SystemClock.elapsedRealtime()
+    val result = try {
+        val root = browseRoot(LIBRARY_ALBUMS_BROWSE_ID, authenticated = true, account = account)
+        if (isLoggedOutResponse(root)) {
+            YtFetchResult.Failure(
+                YtSyncFailureKind.AUTH_EXPIRED,
+                "YouTube Music session expired. Please sign in again.",
+            )
+        } else {
+            val albums = LinkedHashMap<String, com.lastwave.app.data.model.ArtistAlbumItem>()
+            val twoRowItems = mutableListOf<JsonObject>()
+            collectObjects(root, "musicTwoRowItemRenderer", twoRowItems)
+            for (item in twoRowItems) {
+                val title = item.obj("title")?.array("runs")?.joinToString("") { it.asObject()?.string("text").orEmpty() }
+                    ?: item.obj("title")?.string("simpleText")
+                    ?: continue
+                val browseId = (item.obj("navigationEndpoint")?.obj("browseEndpoint")
+                    ?: item.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint"))
+                    ?.string("browseId")
+                    ?.takeIf { it.isNotBlank() && !it.startsWith("UC") }
+                    ?: continue
+                val subtitleRuns = item.obj("subtitle")?.array("runs")?.mapNotNull { it.asObject()?.string("text")?.trim() }
+                    ?.filter { it.isNotBlank() && it != "•" && it != "·" }
+                    .orEmpty()
+                val year = subtitleRuns.firstOrNull { it.matches(com.lastwave.app.util.ArtistHelper.YEAR) }
+                val artist = subtitleRuns.firstOrNull {
+                    !it.matches(com.lastwave.app.util.ArtistHelper.YEAR) &&
+                        com.lastwave.app.util.ArtistHelper.canonicalReleaseType(it) == null
+                }
+                val artworkUrl = (item.obj("thumbnailRenderer")?.obj("musicThumbnailRenderer")?.obj("thumbnail")?.array("thumbnails")
+                    ?: item.obj("thumbnail")?.array("thumbnails"))
+                    ?.lastOrNull()?.asObject()?.string("url")?.highResolutionArtwork()
+                albums.putIfAbsent(
+                    browseId,
+                    com.lastwave.app.data.model.ArtistAlbumItem(
+                        title = title.trim(),
+                        browseId = browseId,
+                        year = year,
+                        type = artist,
+                        artworkUrl = artworkUrl,
+                    ),
+                )
+            }
+            if (albums.isEmpty()) {
+                YtFetchResult.Empty("No saved albums found on this YouTube Music channel.")
+            } else {
+                YtFetchResult.Success(albums.values.toList())
+            }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: InnerTubeMusicApi.InnerTubeHttpException) {
+        val kind = if (e.responseCode == 401 || e.responseCode == 403) YtSyncFailureKind.AUTH_EXPIRED else YtSyncFailureKind.HTTP_ERROR
+        YtFetchResult.Failure(kind, "YouTube Music returned HTTP ${e.responseCode} while loading albums.", httpStatus = e.responseCode)
+    } catch (_: Exception) {
+        YtFetchResult.Failure(YtSyncFailureKind.NETWORK, "Couldn't load YouTube Music albums.")
+    }
+    val (status, outcome, count) = when (result) {
+        is YtFetchResult.Success -> Triple(200, "success", result.data.size)
+        is YtFetchResult.Empty -> Triple(200, "empty", 0)
+        is YtFetchResult.Failure -> Triple(result.httpStatus, result.kind.name.lowercase(), 0)
+    }
+    YtSyncDiagnostics.log("library_albums", status = status, outcome = outcome, count = count, elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+    result
+}
+
+internal suspend fun InnerTubeMusicApi.fetchLibraryArtistsResultImpl(
+    account: YtConnection = ytAuth.connection.value,
+): YtFetchResult<List<com.lastwave.app.data.model.ArtistSummaryItem>> = withContext(Dispatchers.IO) {
+    if (!account.isConnected) {
+        return@withContext YtFetchResult.Failure(
+            YtSyncFailureKind.AUTH_EXPIRED,
+            "Sign in to YouTube Music to view followed artists.",
+        )
+    }
+    val startedAt = SystemClock.elapsedRealtime()
+    val result = try {
+        val root = browseRoot(LIBRARY_ARTISTS_BROWSE_ID, authenticated = true, account = account)
+        if (isLoggedOutResponse(root)) {
+            YtFetchResult.Failure(
+                YtSyncFailureKind.AUTH_EXPIRED,
+                "YouTube Music session expired. Please sign in again.",
+            )
+        } else {
+            val artists = LinkedHashMap<String, com.lastwave.app.data.model.ArtistSummaryItem>()
+            val listItems = mutableListOf<JsonObject>()
+            collectObjects(root, "musicResponsiveListItemRenderer", listItems)
+            for (item in listItems) {
+                val browseId = item.obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")
+                    ?.takeIf { it.startsWith("UC") }
+                    ?: continue
+                val firstColRuns = item.array("flexColumns")?.firstOrNull()?.asObject()
+                    ?.obj("musicResponsiveListItemFlexColumnRenderer")?.obj("text")?.array("runs")
+                val name = firstColRuns?.joinToString("") { it.asObject()?.string("text").orEmpty() }?.trim()
+                    ?.takeIf { it.isNotBlank() } ?: continue
+                val artworkUrl = item.obj("thumbnail")?.obj("musicThumbnailRenderer")?.obj("thumbnail")?.array("thumbnails")
+                    ?.lastOrNull()?.asObject()?.string("url")?.highResolutionArtwork()
+                artists.putIfAbsent(
+                    browseId,
+                    com.lastwave.app.data.model.ArtistSummaryItem(
+                        name = name,
+                        browseId = browseId,
+                        artworkUrl = artworkUrl,
+                    ),
+                )
+            }
+            if (artists.isEmpty()) {
+                val twoRowItems = mutableListOf<JsonObject>()
+                collectObjects(root, "musicTwoRowItemRenderer", twoRowItems)
+                for (item in twoRowItems) {
+                    val browseId = (item.obj("navigationEndpoint")?.obj("browseEndpoint")
+                        ?: item.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint"))
+                        ?.string("browseId")
+                        ?.takeIf { it.startsWith("UC") }
+                        ?: continue
+                    val name = (item.obj("title")?.array("runs")?.joinToString("") { it.asObject()?.string("text").orEmpty() }
+                        ?: item.obj("title")?.string("simpleText"))
+                        ?.trim()
+                        ?.takeIf { it.isNotBlank() } ?: continue
+                    val artworkUrl = (item.obj("thumbnailRenderer")?.obj("musicThumbnailRenderer")?.obj("thumbnail")?.array("thumbnails")
+                        ?: item.obj("thumbnail")?.array("thumbnails"))
+                        ?.lastOrNull()?.asObject()?.string("url")?.highResolutionArtwork()
+                    artists.putIfAbsent(
+                        browseId,
+                        com.lastwave.app.data.model.ArtistSummaryItem(
+                            name = name,
+                            browseId = browseId,
+                            artworkUrl = artworkUrl,
+                        ),
+                    )
+                }
+            }
+            if (artists.isEmpty()) {
+                YtFetchResult.Empty("No followed artists found on this YouTube Music channel.")
+            } else {
+                YtFetchResult.Success(artists.values.toList())
+            }
+        }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: InnerTubeMusicApi.InnerTubeHttpException) {
+        val kind = if (e.responseCode == 401 || e.responseCode == 403) YtSyncFailureKind.AUTH_EXPIRED else YtSyncFailureKind.HTTP_ERROR
+        YtFetchResult.Failure(kind, "YouTube Music returned HTTP ${e.responseCode} while loading artists.", httpStatus = e.responseCode)
+    } catch (_: Exception) {
+        YtFetchResult.Failure(YtSyncFailureKind.NETWORK, "Couldn't load YouTube Music artists.")
+    }
+    val (status, outcome, count) = when (result) {
+        is YtFetchResult.Success -> Triple(200, "success", result.data.size)
+        is YtFetchResult.Empty -> Triple(200, "empty", 0)
+        is YtFetchResult.Failure -> Triple(result.httpStatus, result.kind.name.lowercase(), 0)
+    }
+    YtSyncDiagnostics.log("library_artists", status = status, outcome = outcome, count = count, elapsedMs = SystemClock.elapsedRealtime() - startedAt)
+    result
+}
+
+
 

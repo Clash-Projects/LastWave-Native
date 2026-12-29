@@ -69,7 +69,7 @@ fun Modifier.swipeToQueue(track: (() -> PlayableTrack)?): Modifier {
     val revealed by remember { derivedStateOf { offset > 0f } }
     val icon = when {
         !revealed -> null
-        LocalIosTheme.current -> painterResource(R.drawable.ic_cupertino_play_skip_forward_outline)
+        LocalIosTheme.current -> painterResource(R.drawable.ic_cupertino_queue_plus)
         else -> rememberVectorPainter(Icons.Rounded.QueuePlayNext)
     }
     val colors = MaterialTheme.colorScheme

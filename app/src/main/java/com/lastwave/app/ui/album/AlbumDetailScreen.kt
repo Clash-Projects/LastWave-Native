@@ -371,7 +371,7 @@ fun AlbumDetailScreen(
                                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                             viewModel.saveToLibrary()
                                         },
-                                        enabled = !saveState.isSaving && !saveState.savedToLibrary && data.tracks.isNotEmpty(),
+                                        enabled = !saveState.isSaving && data.tracks.isNotEmpty(),
                                         shapes = IconButtonDefaults.shapes(),
                                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                                             containerColor = if (saveState.savedToLibrary) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.secondaryContainer,
@@ -380,7 +380,7 @@ fun AlbumDetailScreen(
                                     ) {
                                         Icon(
                                             if (saveState.savedToLibrary) Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
-                                            contentDescription = if (saveState.savedToLibrary) "Saved to library" else "Save album to library",
+                                            contentDescription = stringResource(if (saveState.savedToLibrary) R.string.alb_saved_cd else R.string.alb_save_cd),
                                             modifier = Modifier.size(22.dp),
                                             tint = if (saveState.savedToLibrary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
                                         )
