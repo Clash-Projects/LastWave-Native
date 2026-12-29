@@ -38,6 +38,7 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             // these, so they still played whenever no clean upload ranked.
             TextMatch.isSameTake(candidate.title, title, cleanArtist, candidate.artist) &&
                 !TextMatch.isSevereDurationMismatch(expectedDurationMs, candidate.durationSeconds) &&
+                !SongLanguage.conflict(title, "${candidate.title} ${candidate.album.orEmpty()}") &&
             (maxOf(
                 similarity(candidate.title, title),
                 similarity(baseTitle(candidate.title), baseTitle(title)),
@@ -123,17 +124,35 @@ internal fun primaryArtistForMatch(artist: String): String {
     return PRIMARY_ARTIST_SPLIT_REGEX.split(beforeFeat, limit = 2).firstOrNull()?.trim().orEmpty()
 }
 
-private fun meaningfulArtistMatch(candidateArtist: String, wantedArtist: String): Boolean {
+private val CREDIT_SEPARATOR_REGEX = Regex("(?i)\\s*[,&;/•]\\s*|\\s+(?:x|feat\\.?|ft\\.?|featuring|with)\\s+")
+
+/**
+ * One credited name agrees: fully contained in the other side, equal once spaces go ("AR Rahman" /
+ * "A. R. Rahman"), or same first name with a differently spelled surname. A shared surname alone
+ * is somebody else: Arijit Singh is not Sukhwinder Singh.
+ */
+private fun creditsOverlap(a: String, b: String): Boolean {
+    fun names(credit: String) = credit.split(CREDIT_SEPARATOR_REGEX)
+        .map { name -> TextMatch.tokens(name) - ARTIST_STOP_WORDS }
+        .filter { it.isNotEmpty() }
+    val left = names(a)
+    val right = names(b)
+    val leftWords = left.flatten().toSet()
+    val rightWords = right.flatten().toSet()
+    return left.any(rightWords::containsAll) || right.any(leftWords::containsAll) ||
+        left.any { l ->
+            right.any { r ->
+                l.joinToString("") == r.joinToString("") || (l.first().length >= 3 && l.first() == r.first())
+            }
+        }
+}
+
+internal fun meaningfulArtistMatch(candidateArtist: String, wantedArtist: String): Boolean {
     val normC = TextMatch.normalize(candidateArtist)
     val normW = TextMatch.normalize(wantedArtist)
     if (normW.isBlank() || normC.isBlank()) return false
     if (normC.contains(normW) || normW.contains(normC)) return true
-    val cTokens = TextMatch.tokens(candidateArtist).filterNot { it in ARTIST_STOP_WORDS }
-    val wTokens = TextMatch.tokens(wantedArtist).filterNot { it in ARTIST_STOP_WORDS }
-    if (cTokens.isEmpty() || wTokens.isEmpty()) {
-        return TextMatch.similarity(candidateArtist, wantedArtist) >= 35
-    }
-    return TextMatch.similarity(cTokens.joinToString(" "), wTokens.joinToString(" ")) >= 35
+    return creditsOverlap(candidateArtist, wantedArtist)
 }
 
 internal fun candidateSharesArtist(candidate: YouTubeMusicTrack, artist: String): Boolean {
@@ -152,11 +171,11 @@ internal fun candidateSharesArtist(candidate: YouTubeMusicTrack, artist: String)
             return true
         }
     }
-    val artistTokens = TextMatch.tokens(artist)
-        .filterTo(mutableSetOf()) { it.length >= 2 && it !in ARTIST_STOP_WORDS }
-    if (artistTokens.isEmpty()) return false
+    // Uploads often credit the channel and name the artist in the title.
     val hay = TextMatch.tokens("${candidate.artist} ${candidate.title}")
-    return artistTokens.any { it in hay }
+    return artist.split(CREDIT_SEPARATOR_REGEX)
+        .map { TextMatch.tokens(it) - ARTIST_STOP_WORDS }
+        .any { it.isNotEmpty() && hay.containsAll(it) }
 }
 
 internal fun coreSongTitle(title: String, artist: String): String {
@@ -236,7 +255,11 @@ internal suspend fun InnerTubeMusicApi.findDownloadCandidatesImpl(
         if (merged.isEmpty()) return@withContext emptyList()
         val ranked = merged.values.sortedByDescending { matchScore(it, title, cleanArtist) }
         val plausible = ranked.filter { candidate ->
-            TextMatch.isSafeTitleMatch(candidate.title, title, cleanArtist)
+            // Same vetoes as playback: a failed download beats the wrong song saved offline.
+            TextMatch.isSafeTitleMatch(candidate.title, title, cleanArtist) &&
+                TextMatch.isSameTake(candidate.title, title, cleanArtist, candidate.artist) &&
+                !SongLanguage.conflict(title, "${candidate.title} ${candidate.album.orEmpty()}") &&
+                candidateSharesArtist(candidate, cleanArtist)
         }
         plausible.take(limit.coerceIn(1, 10))
     }

@@ -9,6 +9,7 @@ import com.lastwave.app.data.addon.AddonTrack
 import com.lastwave.app.data.addon.AddonStream
 import com.lastwave.app.data.addon.HybridMediaServer
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.music.SongLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -383,16 +384,7 @@ class LosslessMusicApi @Inject constructor(
         // Language markers found in YouTube/Tidal titles and album names.
         // Used to veto same-title different-language matches (bug #2) and to
         // detect ambiguous candidate sets that must fall back to YouTube.
-        private val LANGUAGE_TOKENS = setOf(
-            "telugu", "tamil", "hindi", "kannada", "malayalam", "punjabi",
-            "marathi", "gujarati", "bengali", "bhojpuri", "odia", "oriya",
-            "assamese", "urdu", "sanskrit", "haryanvi", "rajasthani", "nepali",
-            "sinhala", "sinhalese", "english", "spanish", "espanol", "french",
-            "francais", "german", "deutsch", "italian", "italiano", "portuguese",
-            "portugues", "japanese", "korean", "chinese", "mandarin", "cantonese",
-            "arabic", "turkish", "persian", "farsi", "russian", "indonesian",
-            "malay", "thai", "vietnamese", "tagalog", "filipino",
-        )
+        private val LANGUAGE_TOKENS = SongLanguage.TOKENS
         data class TitleParts(
             val words: List<String>,
             val core: String,
@@ -1550,7 +1542,7 @@ class LosslessMusicApi @Inject constructor(
         val expectedAlbumLangs = albumVersionMarkers(expectedAlbum) intersect LANGUAGE_TOKENS
         val wantedVersions = wanted.versions + expectedAlbumLangs
         val rawAlbumMarks = albumVersionMarkers(item.albumTitle)
-        val albumMarks = rawAlbumMarks + (extractLanguages(item.albumTitle) intersect wantedVersions)
+        val albumMarks = rawAlbumMarks + (SongLanguage.of(item.albumTitle) intersect wantedVersions)
         val extraAlbumVariants = rawAlbumMarks - ALBUM_NEUTRAL_VERSION_WORDS
         val effectiveVersions = got.versions + (albumMarks intersect wantedVersions) + extraAlbumVariants
         // A singer's own cut is often catalogued as "Saiyaara Reprise - Female"
@@ -1624,8 +1616,8 @@ class LosslessMusicApi @Inject constructor(
         }
 
         // Bug #2: same title + same artist in another language (Telugu vs Hindi vs Tamil)
-        val expectedLanguages = extractLanguages("$title ${expectedAlbum.orEmpty()}")
-        val candidateLanguages = extractLanguages("${item.title} ${item.albumTitle}")
+        val expectedLanguages = SongLanguage.of("$title ${expectedAlbum.orEmpty()}")
+        val candidateLanguages = SongLanguage.of("${item.title} ${item.albumTitle}")
         if (expectedLanguages.isNotEmpty() && candidateLanguages.isNotEmpty() &&
             expectedLanguages.intersect(candidateLanguages).isEmpty()
         ) {
@@ -1710,39 +1702,6 @@ class LosslessMusicApi @Inject constructor(
         }
     }
 
-    private fun extractLanguages(raw: String): Set<String> {
-        if (raw.isBlank()) return emptySet()
-        val result = mutableSetOf<String>()
-        if (Regex("""\p{Script=Telugu}""").containsMatchIn(raw)) result += "telugu"
-        if (Regex("""\p{Script=Tamil}""").containsMatchIn(raw)) result += "tamil"
-        if (Regex("""\p{Script=Kannada}""").containsMatchIn(raw)) result += "kannada"
-        if (Regex("""\p{Script=Malayalam}""").containsMatchIn(raw)) result += "malayalam"
-        if (Regex("""\p{Script=Gurmukhi}""").containsMatchIn(raw)) result += "punjabi"
-        if (Regex("""\p{Script=Bengali}""").containsMatchIn(raw)) result += "bengali"
-        if (Regex("""\p{Script=Gujarati}""").containsMatchIn(raw)) result += "gujarati"
-        if (Regex("""\p{Script=Devanagari}""").containsMatchIn(raw)) result += "hindi"
-        if (Regex("""\p{Script=Hangul}""").containsMatchIn(raw)) result += "korean"
-        if (Regex("""\p{Script=Hiragana}|\p{Script=Katakana}""").containsMatchIn(raw)) result += "japanese"
-
-        val tokens = normalizeText(raw).split(' ').toSet()
-        for (token in tokens) {
-            when (token) {
-                "panjabi" -> result += "punjabi"
-                "bangla" -> result += "bengali"
-                "espanol" -> result += "spanish"
-                "francais" -> result += "french"
-                "deutsch" -> result += "german"
-                "italiano" -> result += "italian"
-                "portugues" -> result += "portuguese"
-                "farsi" -> result += "persian"
-                "sinhalese" -> result += "sinhala"
-                "filipino" -> result += "tagalog"
-                in LANGUAGE_TOKENS -> result += token
-            }
-        }
-        return result
-    }
-
     internal fun hasAlbumOrContextOverlap(
         wanted: TitleParts,
         got: TitleParts,
@@ -1788,21 +1747,23 @@ class LosslessMusicApi @Inject constructor(
         title: String,
         expectedAlbum: String?,
     ): List<TidalCandidateItem>? {
-        val expectedLanguages = extractLanguages("$title ${expectedAlbum.orEmpty()}")
-        val verifiedLanguages = verified.map { extractLanguages("${it.title} ${it.albumTitle}") }
+        val expectedLanguages = SongLanguage.of("$title ${expectedAlbum.orEmpty()}")
+        val verifiedLanguages = verified.map { SongLanguage.of("${it.title} ${it.albumTitle}") }
         if (expectedLanguages.isNotEmpty()) {
             val matching = verified.filterIndexed { i, _ ->
                 verifiedLanguages[i].intersect(expectedLanguages).isNotEmpty()
             }
             if (matching.isNotEmpty()) return matching
             val matchingAll = allScored.filter {
-                extractLanguages("${it.title} ${it.albumTitle}").intersect(expectedLanguages).isNotEmpty()
+                SongLanguage.of("${it.title} ${it.albumTitle}").intersect(expectedLanguages).isNotEmpty()
             }
             if (matchingAll.isNotEmpty()) return matchingAll
-            return verified
+            // "(Hindi)" was asked for by name and no copy says it is: the untagged one is usually
+            // the film's original language, so leave it to YouTube.
+            return verified.takeIf { SongLanguage.named("$title ${expectedAlbum.orEmpty()}").isEmpty() }
         }
 
-        val allLanguages = allScored.map { extractLanguages("${it.title} ${it.albumTitle}") }
+        val allLanguages = allScored.map { SongLanguage.of("${it.title} ${it.albumTitle}") }
         if (allLanguages.flatten().toSet().size > 1) return null
 
         val hasExplicitAlbumLangTag = allScored.any {

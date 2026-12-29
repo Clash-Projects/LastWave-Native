@@ -42,6 +42,25 @@ class QuickDialTest {
     }
 
     @Test
+    fun songsHeardOnceComeAfterRealFavourites() {
+        val liked = listOf(YouTubeMusicTrack("liked", "Liked", "Artist"))
+        val history = listOf(YouTubeMusicTrack("Once", "Once", "Artist"), YouTubeMusicTrack("web", "Web", "Artist"))
+        val tracks = quickDialTracks(
+            listOf(play("Once", 1), play("Repeat", 3, daysAgo = 10)), QuickDialLibrary(), history, liked, emptySet(), now,
+        )
+
+        assertThat(tracks.map { it.title }).containsExactly("Repeat", "Liked", "Web", "Once").inOrder()
+    }
+
+    @Test
+    fun anOldFavouriteDoesNotOutrankThisWeeksSongsForever() {
+        val plays = listOf(play("Old", 80, daysAgo = 90), play("Now", 4))
+        val tracks = quickDialTracks(plays, QuickDialLibrary(), emptyList(), emptyList(), emptySet(), now)
+
+        assertThat(tracks.map { it.title }).containsExactly("Now", "Old").inOrder()
+    }
+
+    @Test
     fun keepsMetadataAndFiltersDuplicatesAndExclusionsAcrossSources() {
         val song = YouTubeMusicTrack("video", "Song", "Artist", album = "Album", isExplicit = true)
         val tracks = quickDialTracks(

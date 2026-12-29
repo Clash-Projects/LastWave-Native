@@ -119,6 +119,38 @@ class JioSaavnRelaxedMatchingRegressionTest {
     }
 }
 
+/** Every dub of a film song has the same title, singer and length on JioSaavn. */
+class JioSaavnLanguageMatchingTest {
+    private fun score(title: String, expectedAlbum: String?, candidateTitle: String, language: String) =
+        scoreJioSaavnMatch(
+            title, "Sid Sriram", candidateTitle, "Sid Sriram", "Pushpa - The Rise",
+            expectedAlbum, 221, 221, language,
+        )
+
+    @Test
+    fun aNamedLanguageNeverMatchesAnotherDub() {
+        assertNull(score("Srivalli (Hindi)", null, "Srivalli", "tamil"))
+        assertNull(score("Srivalli", "Pushpa - The Rise (Hindi)", "Srivalli", "telugu"))
+        assertNull(score("Srivalli (Hindi)", null, "Srivalli (Tamil)", ""))
+        assertNotNull(score("Srivalli (Tamil)", null, "Srivalli", "tamil"))
+        assertNotNull(score("Srivalli", null, "Srivalli", "telugu"))
+    }
+
+    @Test
+    fun onlyTheRequestedAlbumSettlesAnUnnamedLanguage() {
+        fun pick(album: String?, vararg editions: Pair<String, String>) =
+            editions.toList().inOneLanguage(album, { it.first }, { it.second }).map { it.first }
+
+        val dubs = arrayOf("telugu" to "Pushpa - The Rise", "tamil" to "Pushpa - The Rise")
+        assertTrue(pick("Pushpa - The Rise", *dubs).isEmpty())
+        assertTrue(pick(null, *dubs).isEmpty())
+
+        val remakes = arrayOf("marathi" to "Sairat", "hindi" to "Dhadak")
+        assertTrue(pick("Sairat", *remakes) == listOf("marathi"))
+        assertTrue(pick(null, "hindi" to "Brahmastra", "hindi" to "Party Hits").size == 2)
+    }
+}
+
 /** A wrong JioSaavn song is worse than none: a miss just plays from YouTube. */
 class JioSaavnStrictMatchingTest {
     private fun score(
