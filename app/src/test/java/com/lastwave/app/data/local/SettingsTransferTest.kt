@@ -25,17 +25,17 @@ class SettingsTransferTest {
             it[stringPreferencesKey("session_key")] = "secret"
             it[stringPreferencesKey("lw_http_addons_json")] = "private endpoint"
         }
-        val exported = SettingsTransfer(source).export()
+        val exported = SettingsTransfer(source, androidx.test.core.app.ApplicationProvider.getApplicationContext()).export()
         assertFalse(exported.contains("secret"))
         assertFalse(exported.contains("private endpoint"))
         val target = Store()
-        SettingsTransfer(target).apply(exported)
+        SettingsTransfer(target, androidx.test.core.app.ApplicationProvider.getApplicationContext()).apply(exported)
         assertEquals(true, target.data.value[booleanPreferencesKey("lw_dynamic_now_playing")])
     }
 
     @Test fun invalidTypeDoesNotPartiallyApply() = runTest {
         val store = Store()
-        val transfer = SettingsTransfer(store)
+        val transfer = SettingsTransfer(store, androidx.test.core.app.ApplicationProvider.getApplicationContext())
         val file = JSONObject().put("format", "cplw").put("version", 1)
             .put("settings", JSONObject().put("lw_dynamic_now_playing", "wrong type"))
         try {

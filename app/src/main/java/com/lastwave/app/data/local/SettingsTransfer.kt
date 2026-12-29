@@ -6,11 +6,19 @@ import kotlinx.coroutines.flow.first
 import org.json.JSONObject
 import org.json.JSONArray
 import javax.inject.Inject
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.lastwave.app.playback.automix.api.autoMixDataStore
 
-class SettingsTransfer @Inject constructor(private val store: DataStore<Preferences>) {
+class SettingsTransfer @Inject constructor(
+    private val store: DataStore<Preferences>,
+    @ApplicationContext context: Context,
+) {
+    private val autoMix = context.autoMixDataStore
+    private fun isAutoMix(key: String) = key.startsWith("automix_") || key == "harmonic_flow_enabled"
     suspend fun export(): String {
         val values = JSONObject()
-        store.data.first().asMap().forEach { (key, value) ->
+        (store.data.first().asMap() + autoMix.data.first().asMap()).forEach { (key, value) ->
             if (key.name in types) values.put(key.name, if (value is Set<*>) JSONArray(value.toList()) else value)
         }
         return JSONObject().put("format", "cplw").put("version", 1).put("settings", values).toString(2)
@@ -28,14 +36,16 @@ class SettingsTransfer @Inject constructor(private val store: DataStore<Preferen
 
     suspend fun apply(text: String) {
         val values = validate(text)
-        store.edit { prefs ->
+        listOf(store, autoMix).forEach { destination ->
+        destination.edit { prefs ->
             values.keys().forEach { key ->
-                if (key in types) {
+                if (key in types && isAutoMix(key) == (destination === autoMix)) {
                     val value = decode(key, values.get(key))
                     @Suppress("UNCHECKED_CAST")
                     prefs[stringPreferencesKey(key) as Preferences.Key<Any>] = value
                 }
             }
+        }
         }
     }
 
