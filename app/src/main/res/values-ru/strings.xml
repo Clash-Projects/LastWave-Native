@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Жидкое стекло</string>
     <string name="settings_liquid_glass_sub">Полупрозрачные материалы в стиле iOS</string>
     <string name="settings_md3_nav_bar">Material 3 Панель навигации</string>
+    <string name="settings_md3_nav_bar_sub">Используйте классическую нижнюю навигацию во всю ширину вместо плавающей дока.</string>
     <string name="settings_hide_nav_tabs">Скрыть вкладки навигации</string>
     <string name="settings_hide_nav_tabs_sub">Полностью скрывать вкладки навигации и переключаться между экранами только свайпом</string>
     <string name="settings_ui_haptics">Отзыв</string>
@@ -681,7 +682,6 @@
     <string name="artist_sort_recent">Недавние</string>
     <string name="artist_sort_known">Песни, которые я знаю</string>
     <string name="pl_filter_all">Все</string>
-    <string name="pl_filter_generated">Создано</string>
     <string name="pl_filter_ytmusic">YT Музыка</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Импортировано</string>
