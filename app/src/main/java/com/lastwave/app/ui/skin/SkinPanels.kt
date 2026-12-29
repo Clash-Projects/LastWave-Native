@@ -4,11 +4,15 @@ import com.lastwave.app.ui.theme.oledPanel
 import com.lastwave.app.ui.theme.floatingBackdrop
 import com.lastwave.app.ui.theme.floatingGlass
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.graphics.RectangleShape
 import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SheetValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -64,6 +68,7 @@ fun SkinModalBottomSheet(
     val panel = LocalSkin.current?.chrome?.sheet
     val source = if (panel == null && containerColor != Color.Transparent) floatingBackdrop() else null
     val sheetShape = panel?.corner?.let { RoundedCornerShape(topStart = it.dp, topEnd = it.dp) } ?: shape
+    val scope = rememberCoroutineScope()
     SkinPanelTheme(panel) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -80,23 +85,34 @@ fun SkinModalBottomSheet(
             scrimColor = panel?.dim?.let { Color.Black.copy(alpha = it) } ?: scrimColor,
             dragHandle = when {
                 panel != null -> sheetTop(panel, sheetShape, dragHandle)
-                source == null || dragHandle == null -> dragHandle
-                else -> {
-                    {
-                        Box(Modifier.fillMaxWidth().floatingGlass(sheetShape, source), contentAlignment = Alignment.Center) {
-                            dragHandle()
-                        }
-                    }
-                }
+                source != null -> null
+                else -> dragHandle
             },
-            contentWindowInsets = contentWindowInsets,
+            contentWindowInsets = if (source == null) contentWindowInsets else ({ WindowInsets(0, 0, 0, 0) }),
         ) {
-            // Material positions the sheet inside its modifier. Attach the lens here
-            // so it follows the sheet while the native handle retains its semantics.
-            if (source == null) content() else Column(
-                modifier = Modifier.fillMaxWidth().floatingGlass(if (dragHandle == null) sheetShape else RectangleShape, source),
-                content = content,
-            )
+            if (source == null) {
+                content()
+            } else {
+                // One pane for handle, body and insets: separate panes showed as a hard-edged box.
+                // It sits here because Material moves the sheet inside its own modifier.
+                Column(Modifier.fillMaxWidth().floatingGlass(sheetShape, source).windowInsetsPadding(contentWindowInsets())) {
+                    if (dragHandle != null) {
+                        Box(
+                            Modifier.align(Alignment.CenterHorizontally).clickable {
+                                scope.launch {
+                                    if (sheetState.currentValue == SheetValue.PartiallyExpanded) {
+                                        sheetState.expand()
+                                    } else {
+                                        sheetState.hide()
+                                        onDismissRequest()
+                                    }
+                                }
+                            },
+                        ) { dragHandle() }
+                    }
+                    content()
+                }
+            }
         }
     }
 }
