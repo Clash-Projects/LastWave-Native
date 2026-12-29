@@ -71,6 +71,7 @@ class QueueHeaderScreenshotTest {
                         LocalIosTheme provides ios,
                         LocalIsDarkTheme provides true,
                         LocalLiquidGlass provides true,
+                        LocalAddToPlaylist provides {},
                     ) {
                         FullPlayer(
                             state = MusicPlayerState(
