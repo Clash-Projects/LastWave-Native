@@ -690,7 +690,6 @@
     <string name="artist_sort_recent">সাম্প্রতিক</string>
     <string name="artist_sort_known">গান যা আমি জানি</string>
     <string name="pl_filter_all">সব</string>
-    <string name="pl_filter_generated">জেনারেট হয়েছে</string>
     <string name="pl_filter_ytmusic">YT সঙ্গীত</string>
     <string name="pl_filter_spotify">স্পটিফাই</string>
     <string name="pl_filter_imported">আমদানি করা</string>

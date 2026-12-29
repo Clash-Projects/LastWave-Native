@@ -682,7 +682,6 @@
     <string name="artist_sort_recent">Najnowsze</string>
     <string name="artist_sort_known">Utwory, które znam</string>
     <string name="pl_filter_all">Wszystkie</string>
-    <string name="pl_filter_generated">Wygenerowane</string>
     <string name="pl_filter_ytmusic">Muzyka YT</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Zaimportowano</string>

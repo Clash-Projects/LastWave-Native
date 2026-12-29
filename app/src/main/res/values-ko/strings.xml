@@ -679,7 +679,6 @@
     <string name="artist_sort_recent">최근</string>
     <string name="artist_sort_known">내가 아는 곡</string>
     <string name="pl_filter_all">전체</string>
-    <string name="pl_filter_generated">생성됨</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">가져옴</string>

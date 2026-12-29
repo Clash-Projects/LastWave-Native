@@ -680,7 +680,6 @@
     <string name="artist_sort_recent">Recente</string>
     <string name="artist_sort_known">Músicas que eu conheço</string>
     <string name="pl_filter_all">TODOS</string>
-    <string name="pl_filter_generated">Gerado</string>
     <string name="pl_filter_ytmusic">Música YT</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importado</string>

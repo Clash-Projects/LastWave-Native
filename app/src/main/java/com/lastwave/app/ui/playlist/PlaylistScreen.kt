@@ -146,17 +146,11 @@ private enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: I
     LIKED(R.string.wave_widget_playlist_liked),
     ALBUMS(R.string.pl_filter_albums),
     ARTISTS(R.string.pl_filter_artists),
-    GENERATED(R.string.pl_filter_generated),
     YTMUSIC(R.string.pl_filter_ytmusic),
     SPOTIFY(R.string.pl_filter_spotify),
     IMPORTED(R.string.pl_filter_imported),
     PINNED(R.string.pl_filter_pinned),
 }
-
-private val GENERATED_MODES = setOf(
-    "discover", "generate", "recommendations", "mix", "top", "recent",
-    "similar-tracks", "similar-artists", "tag", "never-heard", "library", "radio"
-)
 
 @Composable
 @ReadOnlyComposable
@@ -479,7 +473,6 @@ fun PlaylistScreen(
                             PlaylistFilter.ALL -> true
                             PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals(textContext.getString(R.string.spotify_liked_songs_title), ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
                             PlaylistFilter.ALBUMS, PlaylistFilter.ARTISTS -> false
-                            PlaylistFilter.GENERATED -> pl.mode in GENERATED_MODES || pl.discoverSignature != null
                             PlaylistFilter.YTMUSIC -> pl.isYouTubeOnly || pl.remotePlaylistId != null
                             PlaylistFilter.SPOTIFY -> false
                             PlaylistFilter.IMPORTED -> pl.mode == "imported" || pl.mode == "custom"

@@ -679,7 +679,6 @@
     <string name="artist_sort_recent">最近のもの</string>
     <string name="artist_sort_known">自分が知っている曲</string>
     <string name="pl_filter_all">すべて</string>
-    <string name="pl_filter_generated">生成済み</string>
     <string name="pl_filter_ytmusic">YT音楽</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">インポートしました</string>

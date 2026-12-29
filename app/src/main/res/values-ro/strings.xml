@@ -681,7 +681,6 @@
     <string name="artist_sort_recent">Recente</string>
     <string name="artist_sort_known">Melodii pe care le cunosc</string>
     <string name="pl_filter_all">Toate</string>
-    <string name="pl_filter_generated">Generat</string>
     <string name="pl_filter_ytmusic">Muzică YT</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importat</string>
