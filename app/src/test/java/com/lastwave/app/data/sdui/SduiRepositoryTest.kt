@@ -87,7 +87,7 @@ class SduiRepositoryTest {
     }
 
     @Test
-    fun `no fallback check queues behind a slow announced download`() = runBlocking {
+    fun `no fallback check queues behind a slow announced download`() = runBlocking<Unit> {
         val asked = Collections.synchronizedList(mutableListOf<String>())
         val repository = live { call ->
             asked += call.request().url.encodedQuery.orEmpty()
