@@ -1,7 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.floatingSegment
 import com.lastwave.app.ui.common.BackDispatchGate
-import com.lastwave.app.ui.theme.segmentSurface
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -298,7 +298,8 @@ fun MainShell(
         !currentSettings.hasDismissedJoinSupportPrompt &&
         !joinSupportDismissedThisSession
 
-    if (shouldShowJoinSupport) {
+    val launching = com.lastwave.app.ui.common.launchBrandVisible()
+    if (shouldShowJoinSupport && !launching) {
         JoinSupportDialog(
             onDismiss = {
                 mainShellViewModel.setDismissedJoinSupportPrompt(true)
@@ -314,7 +315,7 @@ fun MainShell(
         !currentSettings.suppressYouTubeLoginPrompt &&
         !promptDismissedThisSession
 
-    if (shouldShowLoginPrompt) {
+    if (shouldShowLoginPrompt && !launching) {
         var dontShowAgain by remember { mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = {
@@ -419,6 +420,9 @@ fun MainShell(
                 onOpenPodcastShow = onOpenPodcastShow,
                 onOpenYouTubeLogin = onOpenYouTubeLogin,
                 feedTapEvents = feedTapEvents,
+                tipEligible = isCurrent() && !launching && !previewingHome && !showAccountMenu &&
+                    !shouldShowLoginPrompt && !shouldShowJoinSupport && pagerState.settledPage == feedIndex &&
+                    !pagerState.isScrollInProgress,
             ) }
         }
         val home = remember { androidx.compose.runtime.movableContentOf { homeBody() } }
@@ -483,6 +487,7 @@ fun MainShell(
                             avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                         )
                         MainTab.PLAYLISTS -> com.lastwave.app.ui.skin.SkinPageSlot(com.lastwave.app.data.skin.SkinReplace.LIBRARY) { PlaylistScreen(
+                            onOpenDownloads = onOpenDownloads,
                             onOpenPlaylist = onOpenPlaylist,
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                         ) }
@@ -678,9 +683,6 @@ fun MainShell(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
-                    IconButton(onClick = { showAccountMenu = false }) {
-                        Icon(Icons.Rounded.Close, contentDescription = textContext.getString(R.string.common_close))
-                    }
                 }
 
                 Row(
@@ -818,7 +820,7 @@ fun MainShell(
                         onOpenSettings()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.TOP),
-                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = MaterialTheme.colorScheme.floatingSegment,
                     modifier = Modifier.fillMaxWidth().pressScale(settingsPress, 0.985f),
                 ) {
                     Row(
@@ -855,7 +857,7 @@ fun MainShell(
                         showJamSheet = true
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = MaterialTheme.colorScheme.floatingSegment,
                     modifier = Modifier.fillMaxWidth().pressScale(jamPress, 0.985f),
                 ) {
                     Row(
@@ -892,7 +894,7 @@ fun MainShell(
                         onOpenListeningStats()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = MaterialTheme.colorScheme.floatingSegment,
                     modifier = Modifier.fillMaxWidth().pressScale(statsPress, 0.985f),
                 ) {
                     Row(
@@ -936,7 +938,7 @@ fun MainShell(
                         else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
-                    color = if (ios) MaterialTheme.colorScheme.segmentSurface else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    color = MaterialTheme.colorScheme.floatingSegment,
                     modifier = Modifier.fillMaxWidth().semantics { selected = casting }.pressScale(castPress, 0.985f),
                 ) {
                     Row(

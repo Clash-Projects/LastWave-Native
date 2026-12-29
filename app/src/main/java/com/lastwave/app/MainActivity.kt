@@ -1,5 +1,8 @@
 package com.lastwave.app
 
+import com.lastwave.app.ui.common.LaunchBrandHost
+import com.lastwave.app.ui.common.launchBrandVisible
+import com.lastwave.app.ui.common.shouldAnimateLaunch
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -154,8 +157,20 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        // Android owns the only launch image. Let the gate resolve before the first
-        // draw, but never hold a restored task or block startup on a slow account read.
+        val animate = shouldAnimateLaunch(intent, savedInstanceState != null, firstActivity.getAndSet(false))
+        val pending = androidx.compose.runtime.mutableStateOf(animate && splashScreen != null)
+        val handoff = androidx.compose.runtime.mutableStateOf<androidx.core.splashscreen.SplashScreenViewProvider?>(null)
+        if (pending.value) {
+            runCatching {
+                splashScreen?.setOnExitAnimationListener { provider ->
+                    if (pending.value && !isFinishing && !isDestroyed) handoff.value = provider
+                    else provider.remove()
+                    pending.value = false
+                }
+            }.onFailure { pending.value = false }
+            // Some OEMs omit the callback. Never replay the mark over an already visible app.
+            window.decorView.postDelayed({ pending.value = false }, 2500L)
+        }
         var waitingForRoute = savedInstanceState == null
         val deadline = android.os.SystemClock.uptimeMillis() + 1200L
         splashScreen?.setKeepOnScreenCondition {
@@ -238,16 +253,25 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     ) {
                         val ready = currentRoute != null && currentRoute != Screen.Splash.route
                         androidx.compose.runtime.SideEffect { if (ready) waitingForRoute = false }
-                        PlayerHost(
-                            hasBottomNavigation = hasBottomNavigation,
-                            material3NavigationEnabled = themeState.md3NavBar,
-                            hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
-                            webContentScreen = isWebLoginScreen,
+                        LaunchBrandHost(
+                            splash = handoff.value,
+                            pending = pending.value,
+                            onHandoff = { handoff.value = null },
+                            appIcon = launchIcon,
+                            hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
-                            LastWaveNavHost(navController)
+                            PlayerHost(
+                                hasBottomNavigation = hasBottomNavigation,
+                                material3NavigationEnabled = themeState.md3NavBar,
+                                hideMiniPlayer = isJamScreen || isWrappedScreen || currentRoute == Screen.DesktopRemote.route,
+                                webContentScreen = isWebLoginScreen,
+                            ) {
+                                LastWaveNavHost(navController)
+                            }
+                            val interactive = ready && !launchBrandVisible()
+                            if (interactive) com.lastwave.app.ui.update.AppUpdateDialogHost()
+                            com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = interactive)
                         }
-                        if (ready) com.lastwave.app.ui.update.AppUpdateDialogHost()
-                        com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = ready)
                     }
                 }
             }
@@ -511,3 +535,5 @@ class MainShellActivityBlack : MainShellActivity()
 /** Legacy alias class retained for backwards compatibility with any explicit intents. */
 @AndroidEntryPoint
 class MainActivity : MainShellActivity()
+
+private val firstActivity = java.util.concurrent.atomic.AtomicBoolean(true)

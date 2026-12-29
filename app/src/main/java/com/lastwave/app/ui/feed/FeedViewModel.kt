@@ -116,12 +116,19 @@ class FeedViewModel @Inject constructor(
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
 ) : ViewModel() {
 
+    internal suspend fun claimPlayNextTip() = settingsPreferences.claimPlayNextTip()
+
+    internal fun dismissPlayNextTip() {
+        viewModelScope.launch { settingsPreferences.dismissPlayNextTip() }
+    }
+
     val previewQueues: StateFlow<List<com.lastwave.app.data.queue.PreviewQueue>> = combine(
         previewQueueRepository?.previewQueues ?: MutableStateFlow(emptyList()),
         musicPlayer.state.map { state ->
             state.queue.takeIf { it.isNotEmpty() }?.let { tracks ->
                 com.lastwave.app.data.queue.PreviewQueue(
                     id = com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID,
+                    sessionId = state.previewSessionId,
                     title = "Now Playing",
                     timestamp = 0L,
                     tracks = tracks,
@@ -132,7 +139,8 @@ class FeedViewModel @Inject constructor(
         }.distinctUntilChanged(),
     ) { saved, active ->
         if (active == null) saved else listOf(active) + saved.filterNot {
-            com.lastwave.app.data.queue.samePreviewTracks(it.tracks, active.tracks)
+            (active.sessionId.isNotEmpty() && it.sessionId == active.sessionId) ||
+                com.lastwave.app.data.queue.samePreviewTracks(it.tracks, active.tracks)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

@@ -571,8 +571,12 @@ internal fun PlayerModeButton(
     )
     val glassActive = useGlass && isLiquidGlassBackdropSupported() && LocalLiquidGlassBackdrop.current != null
     val translucent = isTranslucent || glassActive
+    val tonalSurface = LocalMonetUtilitySurface.current
     val container by animateColorAsState(
         if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        else if (active && tonalSurface != null) androidx.compose.ui.graphics.lerp(
+            tonalSurface, MaterialTheme.colorScheme.primary, 0.28f,
+        )
         else if (active) MaterialTheme.colorScheme.primaryContainer
         else if (useGlass) liquidGlassContainerColor(background)
         else background,
@@ -580,6 +584,7 @@ internal fun PlayerModeButton(
     )
     val content by animateColorAsState(
         if (active && translucent) MaterialTheme.colorScheme.primary
+        else if (active && tonalSurface != null) MaterialTheme.colorScheme.onSurface
         else if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
     )
     val glassModifier = if (useGlass) {
@@ -647,7 +652,7 @@ internal fun PlayerUtilityControls(
     }
     val segmentColor = when {
         translucent -> pillForeground.copy(alpha = if (ios) 0.09f else 0.14f)
-        monet != null -> androidx.compose.ui.graphics.lerp(monet, colors.surfaceContainerLowest, 0.52f)
+        monet != null -> androidx.compose.ui.graphics.lerp(monet, colors.surfaceContainerLowest, 0.72f)
         ios -> solidContainer ?: colors.surfaceContainerHigh
         else -> solidContainer ?: colors.secondaryContainer
     }

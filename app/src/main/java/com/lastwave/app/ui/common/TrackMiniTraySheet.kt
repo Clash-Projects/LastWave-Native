@@ -210,7 +210,7 @@ fun TrackMiniTraySheet(
                 }
                 // 3. Add to queue
                 add { pos ->
-                    MiniTrayRow(Icons.Rounded.QueueMusic, "Add to queue", position = pos) {
+                    MiniTrayRow(com.lastwave.app.ui.theme.addQueueIcon(Icons.Rounded.QueueMusic), "Add to queue", position = pos) {
                         musicPlayer.addToQueue(playable)
                         onDismiss()
                     }

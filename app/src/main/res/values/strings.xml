@@ -1641,7 +1641,11 @@
     <string name="settings_usage_statistics_note">Also controls usage statistics sent to LastWave: a hashed device ID, app and Android version, listening time, and announcement views and taps</string>
     <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
     <string name="settings_predictive_back_blur_sub">Soften the previous screen as you swipe back on supported devices</string>
-    <string name="font_import">Import local font…</string>
-    <string name="font_import_hint">Choose a TTF or OTF you have permission to use. Stored only on this device.</string>
-    <string name="font_import_error">Could not load this font. Choose a valid TTF or OTF up to 16 MB.</string>
+    <string name="library_shuffle_all">Shuffle library</string>
+    <string name="library_shuffle_empty">No playable songs available in your library.</string>
+    <string name="local_delete_confirm">Permanently delete “%1$s” from this device? This deletes the audio file for all apps and cannot be undone.</string>
+    <string name="local_delete_failed">File missing or access denied. No songs were removed from your library.</string>
+    <string name="local_deleted">Audio file deleted</string>
+    <string name="play_next_tip">Double-tap a song to play it next</string>
+    <string name="play_next_tip_dismiss">Dismiss</string>
 </resources>

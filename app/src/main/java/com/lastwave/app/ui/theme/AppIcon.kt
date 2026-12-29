@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.ui.res.vectorResource
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -88,7 +89,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "Folder" -> R.drawable.ic_cupertino_folder_outline
     "FolderOpen" -> R.drawable.ic_cupertino_folder_open_outline
     "FormatListBulleted" -> R.drawable.ic_cupertino_list_outline
-    "FormatQuote" -> R.drawable.ic_cupertino_chatbox_ellipses_outline
+    "FormatQuote" -> R.drawable.ic_cupertino_lyrics_quote
     "FormatSize", "TextFields" -> R.drawable.ic_cupertino_text_outline
     "Forward10" -> R.drawable.ic_cupertino_forward_10
     "Forward30" -> R.drawable.ic_cupertino_forward_30
@@ -169,7 +170,7 @@ internal fun cupertinoSymbol(name: String, navigationTab: Boolean = false): Int?
     "SwapVert" -> R.drawable.ic_cupertino_swap_vertical_outline
     "SwitchAccount" -> R.drawable.ic_cupertino_people_circle_outline
     "SyncDisabled" -> R.drawable.ic_cupertino_sync_circle_outline
-    "ThumbDown" -> R.drawable.ic_cupertino_thumbs_down_outline
+    "ThumbDown" -> R.drawable.ic_cupertino_thumbs_down
     "ThumbUp" -> R.drawable.ic_cupertino_thumbs_up
     "Timer" -> R.drawable.ic_cupertino_alarm
     "TrendingUp" -> R.drawable.ic_cupertino_trending_up_outline
@@ -249,7 +250,7 @@ internal fun ThemedIcon(
     val optical = if (tabSelected == null) {
         // The larger insets on the 512-unit line icons make them look light at 24dp.
         val factor = when (symbol) {
-            "Search", "MoreVert", "MoreHoriz", "SkipNext", "SkipPrevious", "ThumbUp" -> 1f
+            "Search", "MoreVert", "MoreHoriz", "SkipNext", "SkipPrevious", "ThumbUp", "ThumbDown" -> 1f
             "Settings", "Tune", "Cloud", "Palette", "Download", "NotificationsActive" -> 1.09f
             else -> 1.04f
         }
@@ -276,3 +277,8 @@ internal fun ThemedIcon(
     modifier: Modifier = Modifier,
     tint: Color = LocalContentColor.current,
 ) = Icon(painter, contentDescription, modifier, tint)
+
+// Keep the generic music/list symbol for playlist covers. Only a queue action gets the plus.
+@Composable
+internal fun addQueueIcon(material: ImageVector): ImageVector =
+    if (LocalIosTheme.current) ImageVector.vectorResource(R.drawable.ic_cupertino_queue_plus) else material

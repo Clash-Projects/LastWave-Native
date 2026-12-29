@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -255,10 +256,10 @@ fun DownloadsScreen(
 
     @Composable
     fun DownloadsPage(currentSubView: DownloadSubView, preview: Boolean) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .wrapContentWidth(Alignment.CenterHorizontally)
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
@@ -850,7 +851,6 @@ fun DownloadsScreen(
             onPrimaryOnlyChange = { viewModel.setPrimaryArtistOnly(it) },
         )
     }
-}
 }
 
 /** Lowercases each key once; in a sortedBy selector it ran on every comparison. Same order. */

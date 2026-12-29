@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
@@ -196,6 +197,7 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
 @Composable
 fun PlaylistScreen(
     onOpenPlaylist: (Long) -> Unit = {},
+    onOpenDownloads: () -> Unit,
     onOpenFeedPlaylist: (String) -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
@@ -285,6 +287,76 @@ fun PlaylistScreen(
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.pl_create_cd))
                         }
+                        Box {
+                            Surface(
+                                onClick = { sortMenuExpanded = true },
+                                shape = SkinCornerShape(50),
+                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                tonalElevation = 1.dp,
+                                modifier = Modifier.heightIn(min = 34.dp),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Rounded.Sort,
+                                        contentDescription = stringResource(R.string.pl_sort_cd),
+                                        modifier = Modifier.size(15.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        stringResource(R.string.pl_sort_label),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            DropdownMenu(
+                                expanded = sortMenuExpanded,
+                                onDismissRequest = { sortMenuExpanded = false },
+                                shape = SkinCornerShape(22.dp),
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                tonalElevation = 4.dp,
+                                shadowElevation = 10.dp,
+                                modifier = Modifier.padding(vertical = 4.dp),
+                            ) {
+                                val sortOptions = listOf(
+                                    PlaylistSortMode.DATE_DESC to R.string.pl_sort_newest,
+                                    PlaylistSortMode.DATE_ASC to R.string.pl_sort_oldest,
+                                    PlaylistSortMode.NAME to R.string.pl_sort_name,
+                                    PlaylistSortMode.TRACK_COUNT to R.string.pl_sort_track_count,
+                                )
+                                sortOptions.forEach { (mode, labelRes) ->
+                                    val selected = state.sortMode == mode
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(labelRes),
+                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            )
+                                        },
+                                        trailingIcon = if (selected) {
+                                            {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        } else null,
+                                        onClick = {
+                                            viewModel.setSortMode(mode)
+                                            sortMenuExpanded = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
                     }
                 },
             )
@@ -292,7 +364,7 @@ fun PlaylistScreen(
             // Material 3 Expressive connected toggle button group for playlist filters
             val filterEntries = PlaylistFilter.entries
             val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -302,9 +374,9 @@ fun PlaylistScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp).padding(top = 6.dp)
                     .clip(SkinCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 4.dp),
+                    .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -327,7 +399,7 @@ fun PlaylistScreen(
                         shapes = shapes,
                         colors = filterColors,
                         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        modifier = Modifier.height(38.dp),
                     ) {
                         Text(
                             text = stringResource(filter.labelRes),
@@ -379,70 +451,11 @@ fun PlaylistScreen(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                 )
-                if (selectedPlaylists.isEmpty()) {
-                    Box {
-                        Surface(
-                            onClick = { sortMenuExpanded = true },
-                            shape = SkinCornerShape(50),
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            tonalElevation = 1.dp,
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    Icons.AutoMirrored.Rounded.Sort,
-                                    contentDescription = stringResource(R.string.pl_sort_cd),
-                                    modifier = Modifier.size(22.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        DropdownMenu(
-                            expanded = sortMenuExpanded,
-                            onDismissRequest = { sortMenuExpanded = false },
-                            shape = SkinCornerShape(22.dp),
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            tonalElevation = 4.dp,
-                            shadowElevation = 10.dp,
-                            modifier = Modifier.padding(vertical = 4.dp),
-                        ) {
-                            val sortOptions = listOf(
-                                PlaylistSortMode.DATE_DESC to R.string.pl_sort_newest,
-                                PlaylistSortMode.DATE_ASC to R.string.pl_sort_oldest,
-                                PlaylistSortMode.NAME to R.string.pl_sort_name,
-                                PlaylistSortMode.TRACK_COUNT to R.string.pl_sort_track_count,
-                            )
-                            sortOptions.forEach { (mode, labelRes) ->
-                                val selected = state.sortMode == mode
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            text = stringResource(labelRes),
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        )
-                                    },
-                                    trailingIcon = if (selected) {
-                                        {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Check,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                                modifier = Modifier.size(18.dp),
-                                            )
-                                        }
-                                    } else null,
-                                    onClick = {
-                                        viewModel.setSortMode(mode)
-                                        sortMenuExpanded = false
-                                    },
-                                )
-                            }
-                        }
-                    }
+                FilledTonalIconButton(
+                    onClick = { viewModel.shuffleLibrary(context.applicationContext, musicPlayer) },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(Icons.Rounded.Shuffle, stringResource(R.string.library_shuffle_all))
                 }
             }
 
@@ -574,7 +587,7 @@ fun PlaylistScreen(
                                                         count = heroCardCount,
                                                         hasItemsBelow = hasItemsBelow,
                                                     ),
-                                                    onClick = viewModel::openDownloads,
+                                                    onClick = onOpenDownloads,
                                                 )
                                             }
                                         }

@@ -403,6 +403,10 @@ class YtMusicLibraryManager @Inject constructor(
         refreshDetailFromNetwork(localId, onUpdate)
     }
 
+    // Shuffle needs the complete playlist, not loadDetail's first progressive UI snapshot.
+    internal suspend fun shuffleDetail(localId: Long): SavedPlaylist? =
+        refreshDetailFromNetwork(localId) ?: details[localId] ?: readFromDiskCache(localId)
+
     private suspend fun refreshDetailFromNetwork(
         localId: Long,
         onUpdate: ((SavedPlaylist) -> Unit)? = null,

@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
+import androidx.compose.foundation.layout.consumeWindowInsets
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.common.explicitTitleWidth
@@ -502,7 +504,7 @@ internal fun FullPlayer(
     var videoFullBleedOverride by remember(entry, musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
     val effectiveVideoFullBleed = videoFullBleedOverride ?: musicVideoFullBleed
     var isVideoFullscreen by remember(entry) { mutableStateOf(false) }
-    val videoFullscreenActive = isVideoFullscreen && showSyncedVideo
+    val videoFullscreenActive = isVideoFullscreen && showSyncedVideo && currentTab != FullPlayerTab.QUEUE
     val isFullBleedVideo = showSyncedVideo && effectiveVideoFullBleed && !videoFullscreenActive
     val isVideoActive = showSyncedVideo && !effectiveVideoFullBleed && !videoFullscreenActive
 
@@ -686,17 +688,22 @@ internal fun FullPlayer(
     val context = LocalContext.current
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val artworkKey = remember(track.title, track.artist) { ArtworkNormalizer.cacheKey(track.title, track.artist) }
-    val onlineAmbientUrl by remember(artworkKey) {
-        artworkViewModel.resolved.map { it[artworkKey] }.distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[artworkKey])
+    val onlineAmbientUrl = androidx.compose.runtime.key(artworkKey) {
+        val current by remember(artworkKey) {
+            artworkViewModel.resolved.map { it[artworkKey] }.distinctUntilChanged()
+        }.collectAsStateWithLifecycle(initialValue = artworkViewModel.resolved.value[artworkKey])
+        current
+    }
     // Local songs: the cover embedded in the user's file wins over online art.
     val resolvedAmbientUrl = if (track.artworkUrl?.startsWith("file://") == true) null else onlineAmbientUrl
 
-    var ambientPrimary by remember(track.videoId, track.artworkUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
-    LaunchedEffect(track.videoId, track.artworkUrl, track.title, track.artist, resolvedAmbientUrl) {
-        val url = resolvedAmbientUrl?.takeIf { it.isNotBlank() }
-            ?: ArtworkNormalizer.upscaleYoutubeArtwork(track.artworkUrl)?.takeIf { it.isNotBlank() }
-            ?: return@LaunchedEffect
+    val darkMonet = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_COLORS
+    val cover = ArtworkNormalizer.upscaleYoutubeArtwork(track.artworkUrl)?.takeIf { it.isNotBlank() }
+    // A resolved album image may be shared by several recordings. Prefer this track's own cover.
+    val paletteUrl = if (darkMonet) cover ?: resolvedAmbientUrl else resolvedAmbientUrl ?: cover
+    var ambientPrimary by remember(track.videoId, paletteUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
+    LaunchedEffect(track.videoId, track.title, track.artist, paletteUrl) {
+        val url = paletteUrl?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
         val cached = ambientPaletteCache.get(url)
         if (cached != null) {
             ambientPrimary = cached
@@ -727,7 +734,7 @@ internal fun FullPlayer(
     )
 
     val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
-    val isMonetColorsBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_COLORS
+    val isMonetColorsBg = darkMonet
     val hasTonalControls = isSolidBg || isMonetColorsBg
     val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
 
@@ -744,7 +751,8 @@ internal fun FullPlayer(
     val artworkSeedHex = remember(solidSeed) {
         String.format("#%06X", 0xFFFFFF and solidSeed.toArgb())
     }
-    val monetScheme = remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
+    // Dark tonal surfaces follow the track. Wallpaper/custom belong to Monet Dynamic.
+    val monetScheme = if (isMonetColorsBg) solidScheme else remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
         when (nowPlayingMonetMode) {
             NowPlayingMonetMode.ARTWORK -> Md3SchemeBuilder.buildDarkScheme(
                 hex = artworkSeedHex,
@@ -811,7 +819,7 @@ internal fun FullPlayer(
         label = "playerSolidSurface",
     )
     val monetColorsSurface by animateColorAsState(
-        targetValue = lerp(monetScheme.surfaceContainerLow, monetScheme.primaryContainer, 0.34f),
+        targetValue = lerp(monetScheme.surfaceContainerLow, monetScheme.primaryContainer, 0.54f),
         animationSpec = tween(700),
         label = "playerMonetColorsSurface",
     )
@@ -981,7 +989,11 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
-        LocalMonetUtilitySurface provides if (monetColorsBackgroundVisible) monetColorsSurface else null,
+        LocalMonetUtilitySurface provides when {
+            monetColorsBackgroundVisible -> monetColorsSurface
+            solidBackgroundVisible && LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null -> solidSurface
+            else -> null
+        },
         LocalPlayerButtonContainer provides if (!isControlsTranslucent) solidButtonContainerColor else null,
         LocalPlayerButtonContent provides if (!isControlsTranslucent) solidButtonContentColor else null,
         LocalCanvasMotionSource provides if (canvasMotionVisible || isFullBleedVideo) canvasMotionSource else null,
@@ -1448,17 +1460,27 @@ internal fun FullPlayer(
             Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = playerLyricsScrim.value) })
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
-            val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
+            val queueOpen = currentTab == FullPlayerTab.QUEUE
+            val queueInsets = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+                .union(WindowInsets.navigationBarsIgnoringVisibility)
+            val bottomInset = (if (queueOpen) queueInsets else WindowInsets.safeDrawing)
+                .asPaddingValues().calculateBottomPadding()
             val tabBottomInset = if (showError) 0.dp else bottomInset
             val playerContent: @Composable () -> Unit = {
             Column(
                 Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(
-                        // Keep artwork steady when only the status bar follows the header timeout.
-                        (if (lyricsFullscreen || videoFullscreenActive) WindowInsets.safeDrawing
-                        else WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility))
-                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    .then(
+                        if (queueOpen) {
+                            // This full-window overlay can inherit consumption from the outgoing tab.
+                            // Reserve the real cutout and bar space before measuring either header.
+                            val edges = queueInsets.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)
+                            Modifier.padding(edges.asPaddingValues()).consumeWindowInsets(edges)
+                        } else Modifier.windowInsetsPadding(
+                            (if (lyricsFullscreen || videoFullscreenActive) WindowInsets.safeDrawing
+                            else WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility))
+                                .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                        ),
                     ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
