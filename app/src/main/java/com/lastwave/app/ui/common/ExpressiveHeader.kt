@@ -149,6 +149,7 @@ fun ExpressiveHeader(
             shadowElevation = if (useGlass || isTransparent) 0.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(if (isTransparent) RectangleShape else HeaderShape)
                 .then(
                     if (useGlass && effectiveBackdrop != null) {
                         Modifier.headerLiquidGlass(

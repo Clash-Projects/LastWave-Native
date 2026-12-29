@@ -90,6 +90,18 @@
             android:name="androidx.car.app.TintableAttributionIcon"
             android:resource="@drawable/ic_car_attribution" />
 
+        <activity android:name=".SettingsFileActivity" android:exported="true" android:theme="@style/Theme.LastWave.Splash">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:scheme="file" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.cplw" />
+                <data android:pathPattern=".*\\.lwp" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".MainShellActivity"
             android:exported="true"

@@ -187,7 +187,7 @@ class FeedRepository @Inject constructor(
     private val diskFile = File(context.filesDir, "home_feed.json")
 
     @kotlinx.serialization.Serializable
-    private class DiskFeed(val account: String, val feed: FeedData)
+    private class DiskFeed(val account: String, val feed: FeedData, val cacheKey: String = "")
 
     // The disk key leaves out cookies: they must not be written to a file, and they rotate.
     private fun diskAccount(username: String?, connection: YtConnection) =
@@ -195,6 +195,8 @@ class FeedRepository @Inject constructor(
 
     fun getCachedFeed(): FeedData? =
         cached?.takeIf { it.second.ytAccountScopeKey == ytAuth.connection.value.accountScopeKey() }?.second
+
+    fun cachedFeedTimestamp(): Long = diskFile.lastModified()
 
     fun clearAccountCache() {
         cached = null
@@ -228,12 +230,16 @@ class FeedRepository @Inject constructor(
      * The in-memory feed, else the last one saved to disk. Without the disk copy every cold
      * start showed skeletons until the whole Home load finished (20-35 s on a weak connection).
      */
-    suspend fun getCachedFeed(username: String?, connection: YtConnection): FeedData? =
-        cached?.takeIf { it.first.startsWith("${username.orEmpty()}|${connection.accountScopeKey()}|") }?.second
-            ?: withContext(Dispatchers.IO) {
-                runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
-                    ?.takeIf { it.account == diskAccount(username, connection) }?.feed
-            }
+    suspend fun getCachedFeed(username: String?, connection: YtConnection): FeedData? {
+        val settings = settingsPreferences.settings.first()
+        val key = "${username.orEmpty()}|${connection.accountScopeKey()}|podcasts=${settings.podcastsEnabled}|rec=${settings.recommendationSource.id}"
+        cached?.takeIf { it.first == key }?.second?.let { return it }
+        return withContext(Dispatchers.IO) {
+            runCatching { diskJson.decodeFromString(DiskFeed.serializer(), diskFile.readText()) }.getOrNull()
+                ?.takeIf { it.account == diskAccount(username, connection) && it.cacheKey == key }
+                ?.feed?.also { cached = key to it }
+        }
+    }
 
     suspend fun loadFeed(
         username: String?,
@@ -931,12 +937,12 @@ class FeedRepository @Inject constructor(
             lastUpdatedMillis = System.currentTimeMillis(),
         )
         ensureActive()
-        if (ytAuth.connection.value == connectionPre) {
+        if (ytAuth.connection.value.channelScopeKey() == connectionPre.channelScopeKey()) {
             cached = cacheKey to result
             withContext(Dispatchers.IO) {
                 runCatching {
                     val tmp = File(diskFile.path + ".tmp")
-                    tmp.writeText(diskJson.encodeToString(DiskFeed.serializer(), DiskFeed(diskAccount(username, connectionPre), result)))
+                    tmp.writeText(diskJson.encodeToString(DiskFeed.serializer(), DiskFeed(diskAccount(username, connectionPre), result, cacheKey)))
                     tmp.renameTo(diskFile)
                 }
             }

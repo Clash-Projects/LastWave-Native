@@ -596,10 +596,12 @@ private fun RootNavHost(
         startDestination = Screen.Splash.route,
         modifier = Modifier.fillMaxSize(),
         enterTransition = {
-            skinEnter ?: ExpressiveMotion.forwardEnter()
+            if (initialState.destination.route == Screen.Splash.route) EnterTransition.None
+            else skinEnter ?: ExpressiveMotion.forwardEnter()
         },
         exitTransition = {
-            skinExit ?: ExpressiveMotion.forwardExit()
+            if (initialState.destination.route == Screen.Splash.route) ExitTransition.None
+            else skinExit ?: ExpressiveMotion.forwardExit()
         },
         popEnterTransition = {
             if (isPredictiveCommitted()) {
