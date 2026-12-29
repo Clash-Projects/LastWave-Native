@@ -557,6 +557,10 @@ internal fun MiniPlayer(
                             val change = event.changes.firstOrNull { it.id == down.id } ?: break
                             if (change.isConsumed) break
                             if (!change.pressed) {
+                                val releaseRootY = boxCoords[0]?.takeIf { it.isAttached }?.localToRoot(change.position)?.y
+                                if (releaseRootY != null) {
+                                    rootVelocityTracker.addPosition(change.uptimeMillis, Offset(0f, releaseRootY))
+                                }
                                 completed = true
                                 break
                             }

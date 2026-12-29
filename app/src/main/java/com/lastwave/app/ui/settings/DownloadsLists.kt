@@ -33,9 +33,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -142,10 +144,12 @@ internal fun DownloadedSongsList(
     onCancelDownload: (String) -> Unit,
     onOpenFileManager: () -> Unit,
     onChangeFolder: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val haptic = LocalHapticFeedback.current
 
     LazyColumn(
+        state = listState,
         contentPadding = PaddingValues(
             start = 14.dp,
             end = 14.dp,

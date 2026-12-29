@@ -513,8 +513,7 @@ fun LocalMusicHub(
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
-                // Clear the fast-scroll touch target so row controls stay reachable.
-                end = 48.dp,
+                end = 16.dp,
                 top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 64.dp,
                 bottom = bottomClearance,
             ),
@@ -625,7 +624,10 @@ fun LocalMusicHub(
                         ),
                         onSelect = { tab ->
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                            activeTab = tab
+                            if (activeTab != tab) {
+                                activeTab = tab
+                                listState.requestScrollToItem(0)
+                            }
                         },
                     )
                 }

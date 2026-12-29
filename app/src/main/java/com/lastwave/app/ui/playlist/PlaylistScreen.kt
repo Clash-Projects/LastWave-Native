@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -209,6 +210,7 @@ fun PlaylistScreen(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(PlaylistFilter.ALL) }
+    val listState = rememberLazyListState()
     var coverEditorPlaylistId by remember { mutableStateOf<Long?>(null) }
     var coverPickerPlaylistId by remember { mutableStateOf<Long?>(null) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -317,7 +319,10 @@ fun PlaylistScreen(
                         checked = isSelected,
                         onCheckedChange = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            selectedFilter = filter
+                            if (selectedFilter != filter) {
+                                selectedFilter = filter
+                                listState.requestScrollToItem(0)
+                            }
                         },
                         shapes = shapes,
                         colors = filterColors,
@@ -519,6 +524,7 @@ fun PlaylistScreen(
                     !hasHeroRow && filteredPlaylists.isEmpty() &&
                         effectiveSpotify.isEmpty() && filteredOfflinePlaylists.isEmpty() -> EmptyState()
                     else -> LazyColumn(
+                        state = listState,
                         // Keep the header gap fixed instead of scrolling extra top padding away.
                         contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
