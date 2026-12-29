@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">리퀴드 글래스</string>
     <string name="settings_liquid_glass_sub">앱 전체 iOS 스타일 반투명 머티리얼</string>
     <string name="settings_md3_nav_bar">Material 3 탐색 모음</string>
-    <string name="settings_md3_nav_bar_sub">플로팅 도크 대신 클래식 전체 너비 하단 탐색 사용</string>
     <string name="settings_hide_nav_tabs">탐색 탭 숨기기</string>
     <string name="settings_hide_nav_tabs_sub">탐색 탭을 완전히 숨기고 스와이프 제스처만으로 화면 전환</string>
     <string name="settings_ui_haptics">햅틱 피드백</string>
