@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">液态玻璃</string>
     <string name="settings_liquid_glass_sub">全应用 iOS 风格半透明材质</string>
     <string name="settings_md3_nav_bar">Material 3 导航栏</string>
+    <string name="settings_md3_nav_bar_sub">使用经典的全角底部导航而不是浮动底座</string>
     <string name="settings_hide_nav_tabs">隐藏导航标签</string>
     <string name="settings_hide_nav_tabs_sub">完全隐藏底部导航栏，仅通过滑动手势在各屏幕间切换</string>
     <string name="settings_ui_haptics">触觉反馈</string>
@@ -678,7 +679,6 @@
     <string name="artist_sort_recent">最近播放</string>
     <string name="artist_sort_known">我熟悉的歌曲</string>
     <string name="pl_filter_all">全部</string>
-    <string name="pl_filter_generated">自动生成</string>
     <string name="pl_filter_ytmusic">YouTube Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">已导入</string>
