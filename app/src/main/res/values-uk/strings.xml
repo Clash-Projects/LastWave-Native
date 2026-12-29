@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Гласс Liquid</string>
     <string name="settings_liquid_glass_sub">напівпрозорі матеріали в iOS-style в додатку</string>
     <string name="settings_md3_nav_bar">Панель навігації Material 3</string>
-    <string name="settings_md3_nav_bar_sub">Включити сучасних плаваючих док-панелі замість класичних вкладок внизу</string>
     <string name="settings_hide_nav_tabs">Приховати вкладки навігації</string>
     <string name="settings_hide_nav_tabs_sub">Повністю приховувати вкладки навігації і перемикатися між екранами тільки жестами</string>
     <string name="settings_ui_haptics">Вібрація при натиску</string>
