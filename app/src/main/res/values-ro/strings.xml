@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Sticlă lichidă</string>
     <string name="settings_liquid_glass_sub">Materiale translucide stilul iOS în întreaga aplicație</string>
     <string name="settings_md3_nav_bar">Bară de navigare material 3</string>
-    <string name="settings_md3_nav_bar_sub">Activează navigarea modernă plutitoare dock în locul taburilor clasice de jos</string>
     <string name="settings_hide_nav_tabs">Ascunde filele de navigare</string>
     <string name="settings_hide_nav_tabs_sub">Ascunde complet filele de navigare şi comută între ecrane folosind doar gesturi de glisare</string>
     <string name="settings_ui_haptics">Feedback Haptic</string>
