@@ -117,8 +117,9 @@ class SduiRepository @Inject constructor(
             while (true) {
                 guarded("stream") {
                     listen { version ->
-                        sync(version)
+                        // Before the download: a fallback queued behind a slow one could bring back an older document.
                         connected.set(true)
+                        sync(version)
                         wait = FIRST_RETRY_MS
                     }
                 }

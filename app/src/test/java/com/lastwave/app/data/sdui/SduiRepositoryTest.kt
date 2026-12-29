@@ -4,17 +4,25 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.network.NetworkMonitor
+import java.io.IOException
 import java.util.Collections
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.asResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -76,6 +84,68 @@ class SduiRepositoryTest {
         withTimeout(10_000L) { repository.shown("settings", phone).first { it.isNotEmpty() } }
         running.cancelAndJoin()
         assertThat(asked).contains("/v1/live.bin?v=$VERSION")
+    }
+
+    @Test
+    fun `no fallback check queues behind a slow announced download`() = runBlocking {
+        val asked = Collections.synchronizedList(mutableListOf<String>())
+        val repository = live { call ->
+            asked += call.request().url.encodedQuery.orEmpty()
+            // Longer than the grace the fallback gives the stream.
+            Thread.sleep(4_000L)
+        }
+        val running = launch(Dispatchers.Default) { repository.keepFresh() }
+        withTimeout(10_000L) { repository.shown("settings", phone).first { it.isNotEmpty() } }
+        delay(500L)
+        running.cancelAndJoin()
+        assertThat(asked).containsExactly("v=$VERSION")
+    }
+
+    @Test
+    fun `an open stream is closed before a refresh opens the next, and on the way out`() = runBlocking {
+        val streams = Collections.synchronizedList(mutableListOf<Call>())
+        val closedFirst = Collections.synchronizedList(mutableListOf<Boolean>())
+        val repository = live(onStream = { call ->
+            closedFirst += streams.all { it.isCanceled() }
+            streams += call
+        })
+        val running = launch(Dispatchers.Default) { repository.keepFresh() }
+        withTimeout(10_000L) { while (streams.size < 1) delay(20L) }
+        repository.refresh()
+        withTimeout(10_000L) { while (streams.size < 2) delay(20L) }
+        withTimeout(5_000L) { running.cancelAndJoin() }
+        assertThat(closedFirst).containsExactly(true, true)
+        assertThat(streams.all { it.isCanceled() }).isTrue()
+    }
+
+    /** A server whose event stream announces one version and then stays open until the app closes it. */
+    private fun live(onStream: (Call) -> Unit = {}, onDocument: (Call) -> Unit = {}): SduiRepository {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            val call = chain.call()
+            val body = if (chain.request().url.encodedPath == "/v1/events") {
+                onStream(call)
+                object : Source {
+                    private var announced = false
+                    override fun read(sink: Buffer, byteCount: Long): Long {
+                        if (!announced) {
+                            announced = true
+                            val line = "data: $VERSION\n\n"
+                            sink.writeUtf8(line)
+                            return line.length.toLong()
+                        }
+                        while (!call.isCanceled()) Thread.sleep(20L)
+                        throw IOException("closed")
+                    }
+                    override fun timeout() = Timeout.NONE
+                    override fun close() = Unit
+                }.buffer().asResponseBody()
+            } else {
+                onDocument(call)
+                SIGNED.toResponseBody()
+            }
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("").body(body).build()
+        }.build()
+        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context), NetworkMonitor(context))
     }
 
     private companion object {
