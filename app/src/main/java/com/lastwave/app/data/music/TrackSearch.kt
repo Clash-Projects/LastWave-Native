@@ -72,7 +72,7 @@ internal fun InnerTubeMusicApi.mergeTopResults(
     val seenIds = songs.mapTo(HashSet()) { it.videoId }
     val seenSongs = songs.mapTo(HashSet(), ::songKey)
     fun List<YouTubeMusicTrack>.missing() =
-        filter { it.videoId.isNotBlank() && it.videoId !in seenIds && seenSongs.add(songKey(it)) }
+        filter { it.videoId.isNotBlank() && it.videoId !in seenIds && seenSongs.add(songKey(it)) && seenIds.add(it.videoId) }
 
     val cards = collectObjects(root, listOf("musicCardShelfRenderer"))
     val topResult = cards.filter { isOfficial(it.obj("title")) }.mapNotNull(::parseCardShelfSong).missing()

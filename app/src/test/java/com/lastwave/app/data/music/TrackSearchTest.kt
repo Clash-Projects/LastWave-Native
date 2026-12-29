@@ -72,6 +72,18 @@ class TrackSearchTest {
     }
 
     @Test
+    fun oneVideoCreditedTwoWaysIsListedOnce() {
+        assertEquals(
+            listOf("new", "song1", "song2"),
+            merged(
+                songs,
+                card("new", "OMV", "Brand New", "The Weeknd & Someone"),
+                row("new", "OMV", "Brand New Song", "The Weeknd"),
+            ),
+        )
+    }
+
+    @Test
     fun fanUploadsEpisodesAndVideoTwinsStayOut() {
         assertEquals(
             listOf("song1", "song2"),
