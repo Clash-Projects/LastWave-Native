@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">リキッドガラス</string>
     <string name="settings_liquid_glass_sub">iOS 風の半透明マテリアル</string>
     <string name="settings_md3_nav_bar">Material 3 ナビゲーション バー</string>
+    <string name="settings_md3_nav_bar_sub">フローティング ドックの代わりに従来の全幅の下部ナビゲーションを使用する</string>
     <string name="settings_hide_nav_tabs">ナビゲーションタブを隠す</string>
     <string name="settings_hide_nav_tabs_sub">ナビゲーションタブを完全に非表示にしてスワイプジェスチャーで画面を切り替えます</string>
     <string name="settings_ui_haptics">振動フィードバック</string>
@@ -678,7 +679,6 @@
     <string name="artist_sort_recent">最近のもの</string>
     <string name="artist_sort_known">自分が知っている曲</string>
     <string name="pl_filter_all">すべて</string>
-    <string name="pl_filter_generated">生成済み</string>
     <string name="pl_filter_ytmusic">YT音楽</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">インポートしました</string>
