@@ -3,6 +3,8 @@ package com.lastwave.app.data.jiosaavn
 import android.util.Base64
 import android.util.Log
 import com.lastwave.app.data.lossless.LosslessMusicApi
+import com.lastwave.app.data.music.SongLanguage
+import com.lastwave.app.data.music.TextMatch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,7 +55,14 @@ internal fun scoreJioSaavnMatch(
     expectedAlbum: String?,
     expectedDurationSeconds: Int?,
     candidateDurationSeconds: Int?,
+    candidateLanguage: String = "",
 ): Double? {
+    val wantedLanguages = SongLanguage.of("$wantedTitle ${expectedAlbum.orEmpty()}")
+    val candidateLanguages = SongLanguage.named(candidateLanguage)
+        .ifEmpty { SongLanguage.of("$candidateTitle $candidateAlbum") }
+    if (wantedLanguages.isNotEmpty() && candidateLanguages.isNotEmpty() &&
+        wantedLanguages.none(candidateLanguages::contains)
+    ) return null
     fun norm(raw: String): String =
         Normalizer.normalize(raw, Normalizer.Form.NFKD)
             .replace(Regex("[\\u0300-\\u036f]"), "")
@@ -150,6 +159,24 @@ internal fun scoreJioSaavnMatch(
     return score.takeIf { it >= 36.0 }
 }
 
+/**
+ * JioSaavn lists one film song in every dubbed language with the same title, singer and length
+ * ("Srivalli" in Telugu, Tamil, Kannada and Malayalam). When the matches span languages only the
+ * requested album can tell them apart; if it can't, none is returned and YouTube plays instead.
+ */
+internal fun <T> List<T>.inOneLanguage(
+    wantedAlbum: String?,
+    language: (T) -> String,
+    album: (T) -> String,
+): List<T> {
+    fun languages(matches: List<T>) = matches.flatMapTo(HashSet()) { SongLanguage.named(language(it)) }
+    if (languages(this).size <= 1) return this
+    fun core(raw: String) = TextMatch.normalize(TextMatch.baseTitle(raw))
+    val wanted = core(wantedAlbum.orEmpty())
+    if (wanted.isBlank()) return emptyList()
+    return filter { core(album(it)) == wanted }.takeIf { languages(it).size == 1 }.orEmpty()
+}
+
 @Singleton
 class JioSaavnService @Inject constructor(
     http: OkHttpClient,
@@ -184,16 +211,15 @@ class JioSaavnService @Inject constructor(
             withContext(Dispatchers.IO) {
                 try {
                     val primaryCandidates = searchSongs("$title $artist")
-                    val primaryMatch = primaryCandidates
+                    fun best(candidates: List<JSONObject>) = candidates
                         .mapNotNull { candidate -> scoreCandidate(candidate, title, artist, expectedAlbum, expectedDurationSeconds) }
+                        .inOneLanguage(expectedAlbum, { it.language }, { it.album })
                         .maxByOrNull { it.score }
+                    val primaryMatch = best(primaryCandidates)
                     // Avoid a second catalogue round-trip for a confident match;
                     // only broaden to title-only when the artist query is weak.
                     val match = primaryMatch?.takeIf { it.score >= CONFIDENT_MATCH_SCORE }
-                        ?: (primaryCandidates + searchSongs(title))
-                            .distinctBy { it.optString("id") }
-                            .mapNotNull { candidate -> scoreCandidate(candidate, title, artist, expectedAlbum, expectedDurationSeconds) }
-                            .maxByOrNull { it.score }
+                        ?: best((primaryCandidates + searchSongs(title)).distinctBy { it.optString("id") })
                             ?.takeIf { it.score >= MIN_MATCH_SCORE }
                         ?: return@withContext null
 
@@ -337,6 +363,8 @@ class JioSaavnService @Inject constructor(
         val song: JSONObject,
         val score: Double,
         val durationSeconds: Int?,
+        val language: String,
+        val album: String,
     )
 
     private fun scoreCandidate(
@@ -369,9 +397,9 @@ class JioSaavnService @Inject constructor(
             ?: song.optString("duration").toIntOrNull()
         val score = scoreJioSaavnMatch(
             wantedTitle, wantedArtist, title, artist, album,
-            wantedAlbum, wantedDuration, duration,
+            wantedAlbum, wantedDuration, duration, song.optString("language"),
         ) ?: return null
-        return CandidateMatch(songId, song, score, duration)
+        return CandidateMatch(songId, song, score, duration, song.optString("language"), album)
     }
 
     private fun decodeHtml(value: String): String =
