@@ -32,10 +32,14 @@ data class PreviewQueue(
     val currentIndex: Int = 0,
 )
 
-internal fun samePreviewTracks(first: List<PlayableTrack>, second: List<PlayableTrack>): Boolean =
-    first.size == second.size && first.indices.all { index ->
-        val a = first[index]
-        val b = second[index]
+/**
+ * True when [saved] is [queue], or [queue] before it grew. A radio appends songs all session long;
+ * matching equal lengths only turned every batch into another card for the same queue.
+ */
+internal fun isSamePreviewQueue(saved: List<PlayableTrack>, queue: List<PlayableTrack>): Boolean =
+    saved.size <= queue.size && saved.indices.all { index ->
+        val a = saved[index]
+        val b = queue[index]
         a.mediaType == b.mediaType && normalizedDiscoveryKey(a.title, a.artist) == normalizedDiscoveryKey(b.title, b.artist)
     }
 
@@ -60,7 +64,7 @@ class PreviewQueueRepository @Inject constructor(
             }.onFailure { android.util.Log.w("PreviewQueueRepo", "Failed to load preview queues", it) }
             for (update in updates) {
                 val tracks = update.tracks.take(1500).map { it.persistable() }
-                val existing = _previewQueues.value.firstOrNull { samePreviewTracks(it.tracks, tracks) }
+                val existing = _previewQueues.value.firstOrNull { isSamePreviewQueue(it.tracks, tracks) }
                 val first = tracks.first()
                 val title = update.sourceLabel.takeIf { it.isNotBlank() && it != "LastWave" && it != "Home" }
                     ?: "${first.title} & more"

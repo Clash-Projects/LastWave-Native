@@ -132,7 +132,7 @@ class FeedViewModel @Inject constructor(
         }.distinctUntilChanged(),
     ) { saved, active ->
         if (active == null) saved else listOf(active) + saved.filterNot {
-            com.lastwave.app.data.queue.samePreviewTracks(it.tracks, active.tracks)
+            com.lastwave.app.data.queue.isSamePreviewQueue(it.tracks, active.tracks)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

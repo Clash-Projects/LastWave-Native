@@ -65,6 +65,19 @@ class PreviewQueueRepositoryTest {
     }
 
     @Test
+    fun aRadioThatGrowsStaysOneResumableQueue() = runBlocking<Unit> {
+        val repository = PreviewQueueRepository(context, scope)
+        repository.recordQueue(tracks.take(10), "Song 1", 0)
+        repository.recordQueue(tracks.take(25), "Song 1", 8)
+        repository.recordQueue(tracks, "Song 1", 20)
+        val saved = withTimeout(5_000) {
+            repository.previewQueues.first { queues -> queues.any { it.tracks.size == tracks.size } }
+        }
+        assertThat(saved).hasSize(1)
+        assertThat(saved[0].currentIndex).isEqualTo(20)
+    }
+
+    @Test
     fun resolvedStreamUrlsAreNotSavedInResumableQueues() = runBlocking<Unit> {
         val repository = PreviewQueueRepository(context, scope)
         val remote = tracks.take(2).map { it.copy(playbackUrl = "https://stream.example/expired", playbackMimeType = "audio/mp4") }
