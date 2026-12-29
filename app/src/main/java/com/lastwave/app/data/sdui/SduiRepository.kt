@@ -39,7 +39,7 @@ import okhttp3.Request
 @Singleton
 class SduiRepository @Inject constructor(
     @ApplicationContext private val context: Context,
-    client: dagger.Lazy<OkHttpClient>,
+    private val client: dagger.Lazy<OkHttpClient>,
     private val metrics: SduiMetrics,
     private val guard: SduiGuard,
 ) {
@@ -73,23 +73,24 @@ class SduiRepository @Inject constructor(
     fun now(): Long = System.currentTimeMillis() + state.value.clockOffset
 
     /** Runs while the app is on screen. Returns only when cancelled. */
-    suspend fun keepFresh(tablet: Boolean) = withContext(Dispatchers.IO) {
+    suspend fun keepFresh() = withContext(Dispatchers.IO) {
         guarded("restore") { restore() }
+        guarded("schedule") { SduiReportWorker.schedule(context) }
         // The first seconds belong to startup and Home.
         delay(3000L)
         while (true) {
-            if (SystemClock.elapsedRealtime() >= retryAt) {
-                val sinceCheck = System.currentTimeMillis() - state.value.checkedAt
-                val due = sinceCheck !in 0 until state.value.document.pollSeconds * 1000
-                if (due || metrics.isDue(now())) {
-                    // Counted as failed until it worked, so a struggling server is left alone for a while.
-                    retryAt = SystemClock.elapsedRealtime() + RETRY_MS
-                    guarded("check") {
-                        if (due) check()
-                        metrics.send(http, tablet, now())
-                        retryAt = 0L
-                    }
+            val sinceCheck = System.currentTimeMillis() - state.value.checkedAt
+            if (SystemClock.elapsedRealtime() >= retryAt && sinceCheck !in 0 until state.value.document.pollSeconds * 1000) {
+                // Counted as failed until it worked, so a struggling server is left alone for a while.
+                retryAt = SystemClock.elapsedRealtime() + RETRY_MS
+                guarded("check") {
+                    check()
+                    retryAt = 0L
                 }
+            }
+            guarded("report") {
+                metrics.opened()
+                metrics.send(client.get())
             }
             delay(60_000L)
         }

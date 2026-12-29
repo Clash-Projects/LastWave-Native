@@ -74,7 +74,7 @@ class SduiViewModel @Inject constructor(
     private val navigator: AppRouteNavigator,
     private val updates: AppUpdateManager,
 ) : ViewModel() {
-    fun seen(campaign: SduiCampaign) = metrics.view(campaign, campaigns.now())
+    fun seen(campaign: SduiCampaign) = metrics.view(campaign)
 
     fun close(campaign: SduiCampaign) {
         metrics.count(campaign, "dismiss")

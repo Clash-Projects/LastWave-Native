@@ -193,7 +193,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                sdui.get().keepFresh(tablet = resources.configuration.screenWidthDp >= 600)
+                sdui.get().keepFresh()
             }
         }
 
