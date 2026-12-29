@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">Kaca cair</string>
     <string name="settings_liquid_glass_sub">Material tembus pandang ala iOS di aplikasi</string>
     <string name="settings_md3_nav_bar">Material 3 Bilah Navigasi</string>
-    <string name="settings_md3_nav_bar_sub">Gunakan navigasi bawah klasik dengan lebar penuh alih-alih dok apung</string>
     <string name="settings_hide_nav_tabs">\"Sembunyikan Bar Navigasi\"</string>
     <string name="settings_hide_nav_tabs_sub">\"Sepenuhnya sembunyikan bar navigasi dan pindah antar layar cukup geser saja\"</string>
     <string name="settings_ui_haptics">\"Getaran haptik\"</string>
