@@ -175,8 +175,6 @@ import com.lastwave.app.ui.theme.LocalLiquidTabsNavBar
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.liquidGlassChrome
-import com.lastwave.app.ui.theme.GlassEdge
-import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.LayerBackdrop
 import com.lastwave.app.ui.theme.SquircleShape
