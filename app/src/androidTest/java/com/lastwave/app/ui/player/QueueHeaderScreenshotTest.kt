@@ -10,13 +10,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.lastwave.app.MainShellActivity
+import com.lastwave.app.R
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
@@ -63,14 +70,15 @@ class QueueHeaderScreenshotTest {
             PlayableTrack("Asleep", "Open Ocean"),
         )
         val progress = MutableStateFlow(PlaybackProgressState(durationMs = 210_000L))
-        compose.waitForIdle()
         compose.runOnUiThread {
             compose.activity.setContent {
+                val playerViewModel: PlayerViewModel = hiltViewModel()
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     CompositionLocalProvider(
                         LocalIosTheme provides ios,
                         LocalIsDarkTheme provides true,
                         LocalLiquidGlass provides true,
+                        LocalPlayerViewModel provides playerViewModel,
                         LocalAddToPlaylist provides {},
                     ) {
                         FullPlayer(
@@ -93,7 +101,14 @@ class QueueHeaderScreenshotTest {
                 }
             }
         }
+        compose.waitUntil(5_000L) {
+            runCatching { compose.onNodeWithText("Up next").fetchSemanticsNode(); true }.getOrDefault(false)
+        }
         compose.waitForIdle()
+        compose.onAllNodesWithText("Up next").assertCountEquals(1)
+        compose.onNodeWithContentDescription(context.getString(R.string.player_back_to_player)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(context.getString(R.string.queue_save_title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(output, name).outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)

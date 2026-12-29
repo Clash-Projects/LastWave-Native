@@ -452,9 +452,9 @@ internal fun QueuePanel(
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 10.dp, start = 4.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp, start = 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (onBack != null) {
                 val backColor = MaterialTheme.colorScheme.surfaceContainerHigh
