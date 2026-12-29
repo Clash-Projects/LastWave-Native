@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Flüssigglas</string>
     <string name="settings_liquid_glass_sub">Durchscheinende Materialien im iOS-Stil</string>
     <string name="settings_md3_nav_bar">Material 3 Navigationsleiste</string>
+    <string name="settings_md3_nav_bar_sub">Verwenden Sie die klassische untere Navigation in voller Breite anstelle des Floating Docks</string>
     <string name="settings_hide_nav_tabs">Navigations-Tabs ausblenden</string>
     <string name="settings_hide_nav_tabs_sub">Navigations-Tab komplett ausblenden und zwischen den Bildschirmen nur mit Wischgesten wechseln</string>
     <string name="settings_ui_haptics">Haptisches Feedback</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Neueste</string>
     <string name="artist_sort_known">Lieder die ich kenne</string>
     <string name="pl_filter_all">Alle</string>
-    <string name="pl_filter_generated">Generiert</string>
     <string name="pl_filter_ytmusic">YT Musik</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importiert</string>
