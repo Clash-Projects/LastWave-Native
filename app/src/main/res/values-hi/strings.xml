@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">लिक्विड ग्लास</string>
     <string name="settings_liquid_glass_sub">पूरे ऐप में iOS-शैली पारभासी सामग्री</string>
     <string name="settings_md3_nav_bar">Material 3 नेविगेशन बार</string>
+    <string name="settings_md3_nav_bar_sub">क्लासिक बॉटम टैब्स के बजाय मॉडर्न फ्लोटिंग डॉक नेविगेशन चालू करें</string>
     <string name="settings_hide_nav_tabs">नेविगेशन टैब्स छिपाएं</string>
     <string name="settings_hide_nav_tabs_sub">नेविगेशन टैब्स को पूरी तरह छिपाएं और केवल स्वाइप जेस्चर से स्क्रीन बदलें</string>
     <string name="settings_ui_haptics">हैप्टिक फ़ीडबैक</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">हाल के</string>
     <string name="artist_sort_known">गाने जो मुझे पता हैं</string>
     <string name="pl_filter_all">सभी</string>
-    <string name="pl_filter_generated">जेनरेट की गई</string>
     <string name="pl_filter_ytmusic">YT Music</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">आयातित</string>
