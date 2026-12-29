@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import androidx.compose.foundation.layout.wrapContentWidth
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -37,6 +38,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -165,6 +167,7 @@ fun DownloadsScreen(
     val playbackState by musicPlayer.chromeState.collectAsStateWithLifecycle()
 
     var selectedTab by remember { mutableStateOf(DownloadTab.SONGS) }
+    val songsListState = rememberLazyListState()
     var subViewStack by remember { mutableStateOf(listOf<DownloadSubView>(DownloadSubView.Root)) }
     val currentSubView = subViewStack.last()
 
@@ -251,16 +254,12 @@ fun DownloadsScreen(
 
     val totalSizeText = formatBytes(totalBytes ?: 0L)
 
-    PredictiveBackScreen(
-        enabled = subViewStack.size > 1,
-        backgroundColor = if (subViewStack.size > 1) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
-        resetKey = subViewStack.size,
-        onBack = { popSubView() },
-    ) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    @Composable
+    fun DownloadsPage(currentSubView: DownloadSubView, preview: Boolean) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .wrapContentWidth(Alignment.CenterHorizontally)
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         ) {
@@ -509,7 +508,12 @@ fun DownloadsScreen(
                         // Segmented tabs: Songs | Artists | Albums
                         DownloadTabBar(
                             selectedTab = selectedTab,
-                            onTabSelected = { selectedTab = it },
+                            onTabSelected = { tab ->
+                                if (selectedTab != tab) {
+                                    selectedTab = tab
+                                    songsListState.requestScrollToItem(0)
+                                }
+                            },
                             songCount = tracks.size,
                             artistCount = artists.size,
                             albumCount = albums.size,
@@ -530,9 +534,15 @@ fun DownloadsScreen(
                             // Previously: onAlbumSortChange = { albumSort = it },
                             onAlbumSortChange = viewModel::setAlbumSort,
                             filterLossless = filterLosslessOnly,
-                            onToggleLossless = { filterLosslessOnly = !filterLosslessOnly },
+                            onToggleLossless = {
+                                filterLosslessOnly = !filterLosslessOnly
+                                songsListState.requestScrollToItem(0)
+                            },
                             filterLyrics = filterLyricsOnly,
-                            onToggleLyrics = { filterLyricsOnly = !filterLyricsOnly },
+                            onToggleLyrics = {
+                                filterLyricsOnly = !filterLyricsOnly
+                                songsListState.requestScrollToItem(0)
+                            },
                         )
 
                         when (selectedTab) {
@@ -576,6 +586,7 @@ fun DownloadsScreen(
                                     onCancelDownload = { viewModel.cancelDownload(it) },
                                     onOpenFileManager = { viewModel.openInFileManager() },
                                     onChangeFolder = { showFolderDialog = true },
+                                    listState = songsListState,
                                 )
                             }
                             DownloadTab.ARTISTS -> {
@@ -644,7 +655,7 @@ fun DownloadsScreen(
                         }
                     }
 
-                    if (artistTracks.isEmpty() && tracks.isNotEmpty()) {
+                    if (!preview && artistTracks.isEmpty() && tracks.isNotEmpty()) {
                         LaunchedEffect(Unit) {
                             popSubView()
                         }
@@ -675,7 +686,7 @@ fun DownloadsScreen(
                         }
                     }
 
-                    if (albumTracks.isEmpty() && tracks.isNotEmpty()) {
+                    if (!preview && albumTracks.isEmpty() && tracks.isNotEmpty()) {
                         LaunchedEffect(Unit) {
                             popSubView()
                         }
@@ -697,6 +708,18 @@ fun DownloadsScreen(
                 }
             }
         }
+    }
+
+    val parent = subViewStack.getOrNull(subViewStack.lastIndex - 1)
+    PredictiveBackScreen(
+        enabled = parent != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = subViewStack.size,
+        preview = { if (parent != null) DownloadsPage(parent, preview = true) },
+        onBack = { popSubView() },
+    ) {
+        DownloadsPage(currentSubView, preview = false)
     }
 
     // Delete single track dialog
@@ -828,7 +851,6 @@ fun DownloadsScreen(
             onPrimaryOnlyChange = { viewModel.setPrimaryArtistOnly(it) },
         )
     }
-}
 }
 
 /** Lowercases each key once; in a sortedBy selector it ran on every comparison. Same order. */

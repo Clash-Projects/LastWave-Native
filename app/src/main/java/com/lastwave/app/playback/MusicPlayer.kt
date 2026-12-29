@@ -207,11 +207,14 @@ class MusicPlayer @Inject constructor(
     private val ytMusicAuthManager: YtMusicAuthManager,
     private val loudnessPrefs: LoudnessPrefs,
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,
+    private val usage: dagger.Lazy<com.lastwave.app.data.sdui.SduiMetrics>,
 ) {
 
     private var localListenTrack: String? = null
     private var localListenedMs = 0L
     private var localListenPositionMs = 0L
+    private var usagePositionMs = 0L
+    private var usageTickMs = 0L
     private var localListenTickMs = 0L
 
     private class VpnYoutubeLoginRequiredException(message: String) : java.io.IOException(message)
@@ -2532,6 +2535,11 @@ class MusicPlayer @Inject constructor(
                         if (playhead != _state.value.positionMs) {
                             _state.update { it.copy(positionMs = playhead) }
                         }
+                        // Counted here because exclusive USB playback never reaches the branch below.
+                        val usageNow = SystemClock.elapsedRealtime()
+                        if (playingNow) usage.get().listened(listeningProgressIncrement(usagePositionMs, playhead, usageNow - usageTickMs))
+                        usagePositionMs = playhead
+                        usageTickMs = usageNow
                     }
                     if (!isCasting && exclusiveUsbOutput.isActive()) {
                         // Never touch ExoPlayer here. Its playback thread holds
@@ -3128,6 +3136,7 @@ class MusicPlayer @Inject constructor(
         val radioAllowed = startRadio && autoplaySimilarEnabled && track.mediaType == MediaType.SONG
         radioQueueActive = radioAllowed
         startResolvedQueuePlayback(
+            previewSessionId = java.util.UUID.randomUUID().toString(),
             tracks = listOf(track),
             selectedIndex = 0,
             startPositionMs = startPositionMs,
@@ -3195,6 +3204,7 @@ class MusicPlayer @Inject constructor(
         lastPreloadRetryMs = 0L
         val selectedIndex = startIndex.coerceIn(tracks.indices)
         startResolvedQueuePlayback(
+            previewSessionId = java.util.UUID.randomUUID().toString(),
             tracks = tracks,
             selectedIndex = selectedIndex,
             startPositionMs = startPositionMs.coerceAtLeast(0L),
@@ -3245,6 +3255,7 @@ class MusicPlayer @Inject constructor(
         originalUnshuffledQueue = null
         oneTimeShuffleActive = false
         startResolvedQueuePlayback(
+            previewSessionId = java.util.UUID.randomUUID().toString(),
             tracks = tracks,
             selectedIndex = selectedIndex,
             startPositionMs = 0L,
@@ -3264,6 +3275,7 @@ class MusicPlayer @Inject constructor(
         startShuffled: Boolean = false,
         playWhenReady: Boolean = true,
         preserveExistingQueueOrder: Boolean = false,
+        previewSessionId: String = _state.value.previewSessionId,
     ) {
         if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         if (playWhenReady) onTransportAction()
@@ -3297,7 +3309,7 @@ class MusicPlayer @Inject constructor(
                         oneTimeShuffleActive = false
                     }
                 }
-                _state.value = _state.value.copy(current = selectedTrack, queue = effectiveTracks,
+                _state.value = _state.value.copy(current = selectedTrack, queue = effectiveTracks, previewSessionId = previewSessionId,
                     currentIndex = effectiveIndex, positionMs = startPositionMs,
                     durationMs = selectedTrack.durationMs ?: findKnownDuration(selectedTrack) ?: 0L,
                     sourceLabel = sourceLabel, isEndlessQueue = endlessDiscover,
@@ -3344,7 +3356,7 @@ class MusicPlayer @Inject constructor(
             resetRenderWatchdog()
             _state.update { live -> MusicPlayerState(
                 current = selectedTrack,
-                queue = effectiveTracks,
+                queue = effectiveTracks, previewSessionId = previewSessionId,
                 currentIndex = effectiveIndex,
                 sourceLabel = sourceLabel,
                 isEndlessQueue = endlessDiscover || radioQueueActive,
@@ -10360,6 +10372,7 @@ class MusicPlayer @Inject constructor(
         } else null
 
         val next = MusicPlayerState(
+            previewSessionId = previous.previewSessionId,
             current = current,
             queue = queue,
             currentIndex = player.currentMediaItemIndex.takeIf { player.mediaItemCount > 0 } ?: -1,

@@ -30,6 +30,7 @@ data class PreviewQueue(
     val tracks: List<PlayableTrack>,
     val artworkUrl: String? = null,
     val currentIndex: Int = 0,
+    val sessionId: String = "",
 )
 
 internal fun samePreviewTracks(first: List<PlayableTrack>, second: List<PlayableTrack>): Boolean =
@@ -44,7 +45,7 @@ class PreviewQueueRepository @Inject constructor(
     @ApplicationContext context: Context,
     applicationScope: CoroutineScope,
 ) {
-    private data class Update(val tracks: List<PlayableTrack>, val sourceLabel: String, val currentIndex: Int)
+    private data class Update(val tracks: List<PlayableTrack>, val sourceLabel: String, val currentIndex: Int, val sessionId: String)
     private val updates = Channel<Update>(Channel.UNLIMITED)
     private var lastUpdate: Update? = null
     private val json = Json { ignoreUnknownKeys = true }
@@ -60,12 +61,18 @@ class PreviewQueueRepository @Inject constructor(
             }.onFailure { android.util.Log.w("PreviewQueueRepo", "Failed to load preview queues", it) }
             for (update in updates) {
                 val tracks = update.tracks.take(1500).map { it.persistable() }
-                val existing = _previewQueues.value.firstOrNull { samePreviewTracks(it.tracks, tracks) }
+                // Track identity changes on insert, removal, enrichment, radio growth and shuffle.
+                // Match the live session first. Legacy snapshots and resumed queues can match by order.
+                val existing = _previewQueues.value.firstOrNull {
+                    update.sessionId.isNotEmpty() && it.sessionId == update.sessionId
+                } ?: _previewQueues.value.firstOrNull { samePreviewTracks(it.tracks, tracks) }
+                if (existing == null && tracks.size < 2) continue
                 val first = tracks.first()
                 val title = update.sourceLabel.takeIf { it.isNotBlank() && it != "LastWave" && it != "Home" }
                     ?: "${first.title} & more"
                 val entry = PreviewQueue(
                     id = existing?.id ?: UUID.randomUUID().toString(),
+                    sessionId = update.sessionId,
                     title = title,
                     timestamp = System.currentTimeMillis(),
                     tracks = tracks,
@@ -82,9 +89,9 @@ class PreviewQueueRepository @Inject constructor(
     }
 
     @Synchronized
-    fun recordQueue(tracks: List<PlayableTrack>, sourceLabel: String = "Queue", currentIndex: Int = 0) {
-        if (tracks.size < 2) return
-        val update = Update(tracks, sourceLabel, currentIndex.coerceIn(tracks.indices))
+    fun recordQueue(tracks: List<PlayableTrack>, sourceLabel: String = "Queue", currentIndex: Int = 0, sessionId: String = "") {
+        if (tracks.isEmpty()) return
+        val update = Update(tracks, sourceLabel, currentIndex.coerceIn(tracks.indices), sessionId)
         if (lastUpdate == update) return
         lastUpdate = update
         updates.trySend(update)

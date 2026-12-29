@@ -378,8 +378,8 @@ internal fun PlayerInlineLyrics(
                     val boldFont = LocalUseBoldFont.current
                     val lyricsStyle = LocalLyricsStyleState.current.style
                     val themeSpec = lyricsStyle.rememberPlayerSpec()
-                    val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else lyricsLeadFontFamily(boldFont, appFont)
-                    val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.titleLarge.fontFamily else lyricsBackingFontFamily(boldFont, appFont)
+                    val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else lyricsLeadFontFamily(boldFont, appFont)
+                    val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else lyricsBackingFontFamily(boldFont, appFont)
                     val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * fontScale * themeSpec.fontSizeMultiplier
                     val normalStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, baseSize, appFont, boldFont, lyricsStyle) {
                         currentTextStyle.copy(

@@ -143,11 +143,15 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
 }
 
 enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
+    IOS("ios", "iOS", "Open controls with filled transport symbols"),
     CLASSIC("classic", "Classic", "Wide play button with round skip buttons"),
     ORBIT("orbit", "Orbit", "Circular playback buttons with a bold center"),
     MOSAIC("mosaic", "Mosaic", "Asymmetric rounded playback buttons"),
     FOCUS("focus", "Focus", "Compact tonal playback buttons"),
     GALLERY("gallery", "Gallery", "Soft square playback buttons");
+
+    fun visibleIn(iosTheme: Boolean) = this != IOS || iosTheme
+    fun resolved(iosTheme: Boolean) = if (visibleIn(iosTheme)) this else CLASSIC
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC
@@ -371,7 +375,7 @@ data class MiscSettings(
     val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
-    val hiddenHomeSections: Set<String> = emptySet(),
+    val hiddenHomeSections: Set<String> = DEFAULT_HIDDEN_HOME_SECTIONS,
     /** Titles of YouTube Music shelves the user hid. */
     val ytMusicHiddenSections: Set<String> = emptySet(),
     /** Custom order of YouTube Music shelves. */
@@ -433,17 +437,19 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
         pauseOnBatterySaver = musicHapticsPauseOnBatterySaver,
     )
 
+val DEFAULT_HIDDEN_HOME_SECTIONS: Set<String> = setOf("quick_tiles", "taste_strip")
+
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
     "quick_dial",
     "infinite_radio",
     "quick_tiles",
     "taste_strip",
     "discover_new_music",
-    "preview_queues",
     "quick_picks",
     "because_you_listen_to",
     "fresh_finds",
     "yt:Fresh finds, old favorites",
+    "preview_queues",
     "yt:Listen again",
     "jump_back_in",
     "yt:Forgotten favorites",
@@ -559,7 +565,24 @@ class SettingsPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     @ApplicationContext private val appContext: Context,
 ) {
+    internal suspend fun claimPlayNextTip(): Boolean {
+        var claimed = false
+        dataStore.edit { prefs ->
+            val seen = prefs[Keys.PLAY_NEXT_TIPS] ?: 0
+            if (seen < PLAY_NEXT_TIP_LIMIT) {
+                prefs[Keys.PLAY_NEXT_TIPS] = seen + 1
+                claimed = true
+            }
+        }
+        return claimed
+    }
+
+    internal suspend fun dismissPlayNextTip() {
+        dataStore.edit { it[Keys.PLAY_NEXT_TIPS] = PLAY_NEXT_TIP_LIMIT }
+    }
+
     private object Keys {
+        val PLAY_NEXT_TIPS = intPreferencesKey("lw_play_next_tip_impressions")
         val DYNAMIC_NOW_PLAYING = booleanPreferencesKey("lw_dynamic_now_playing")
         val USE_CUSTOM_FONT = booleanPreferencesKey("lw_use_custom_font")
         val APP_FONT = stringPreferencesKey("lw_app_font")
@@ -643,6 +666,7 @@ class SettingsPreferences @Inject constructor(
         val PINNED_HOME_SECTIONS = stringSetPreferencesKey("lw_pinned_home_sections")
         val SHOW_UNLISTED_HOME_SHELVES = booleanPreferencesKey("lw_show_unlisted_home_shelves")
         val COMPACT_QUICK_ACCESS = booleanPreferencesKey("lw_compact_quick_access")
+        val HOME_SECTIONS_DEFAULTS_V2_APPLIED = booleanPreferencesKey("lw_home_sections_defaults_v2_applied")
         val ADDON_URL = stringPreferencesKey("lw_addon_url")
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
@@ -787,7 +811,7 @@ class SettingsPreferences @Inject constructor(
                 downloadStructure = DownloadFolderStructure.fromId(p.readSafely(Keys.DOWNLOAD_STRUCTURE)),
                 useAlbumArtistForFolders = p.readSafely(Keys.USE_ALBUM_ARTIST_FOLDERS) ?: true,
                 primaryArtistOnly = p.readSafely(Keys.PRIMARY_ARTIST_ONLY) ?: true,
-                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet(),
+                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS,
                 ytMusicHiddenSections = p.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet(),
                 ytMusicSectionsOrder = p.readSafely(Keys.YT_MUSIC_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 homeSectionsOrder = p.readSafely(Keys.HOME_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
@@ -1458,13 +1482,13 @@ class SettingsPreferences @Inject constructor(
     suspend fun setHomeSectionVisible(id: String, visible: Boolean) {
         if (HomeSection.entries.none { it.id == id }) return
         dataStore.edit { prefs ->
-            val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet()
+            val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS
             prefs[Keys.HIDDEN_HOME_SECTIONS] = if (visible) current - id else current + id
         }
     }
 
     suspend fun showAllHomeSections() {
-        dataStore.edit { it.remove(Keys.HIDDEN_HOME_SECTIONS) }
+        dataStore.edit { it[Keys.HIDDEN_HOME_SECTIONS] = emptySet() }
     }
 
     suspend fun saveYtMusicSections(order: List<String>, hidden: Set<String>) {
@@ -1516,7 +1540,7 @@ class SettingsPreferences @Inject constructor(
                 val current = prefs.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet()
                 prefs[Keys.YT_MUSIC_HIDDEN_SECTIONS] = current + ytName
             } else {
-                val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet()
+                val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS
                 prefs[Keys.HIDDEN_HOME_SECTIONS] = current + sectionKey
             }
         }
@@ -1528,6 +1552,19 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setCompactQuickAccess(enabled: Boolean) {
         dataStore.edit { it[Keys.COMPACT_QUICK_ACCESS] = enabled }
+    }
+
+    /** Applies updated Home section defaults once after update; user changes afterward persist. */
+    suspend fun applyHomeSectionDefaultsIfNeeded() {
+        dataStore.edit { prefs ->
+            if (prefs[Keys.HOME_SECTIONS_DEFAULTS_V2_APPLIED] == true) return@edit
+            prefs.remove(Keys.HOME_SECTIONS_ORDER)
+            prefs.remove(Keys.PINNED_HOME_SECTIONS)
+            prefs.remove(Keys.YT_MUSIC_SECTIONS_ORDER)
+            prefs.remove(Keys.YT_MUSIC_HIDDEN_SECTIONS)
+            prefs[Keys.HIDDEN_HOME_SECTIONS] = DEFAULT_HIDDEN_HOME_SECTIONS
+            prefs[Keys.HOME_SECTIONS_DEFAULTS_V2_APPLIED] = true
+        }
     }
 
     suspend fun resetUniversalHomeSections() {
@@ -1634,3 +1671,5 @@ class SettingsPreferences @Inject constructor(
         else -> null
     }
 }
+
+private const val PLAY_NEXT_TIP_LIMIT = 5

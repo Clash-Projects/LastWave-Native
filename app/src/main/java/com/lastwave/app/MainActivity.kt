@@ -1,5 +1,8 @@
 package com.lastwave.app
 
+import com.lastwave.app.ui.common.LaunchBrandHost
+import com.lastwave.app.ui.common.launchBrandVisible
+import com.lastwave.app.ui.common.shouldAnimateLaunch
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -11,11 +14,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -26,8 +26,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkCellular
-import com.lastwave.app.ui.common.LaunchBrandHost
-import com.lastwave.app.ui.common.launchBrandVisible
 import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -44,7 +42,6 @@ import com.lastwave.app.ui.theme.ThemeViewModel
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
-private val firstLauncherStart = java.util.concurrent.atomic.AtomicBoolean(true)
 
 // Last.fm redirects its Custom Tab to this Activity after approval.
 @AndroidEntryPoint
@@ -71,7 +68,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
 
-    private var launchSplash by mutableStateOf<SplashScreenViewProvider?>(null)
+    @Inject
+    lateinit var sdui: dagger.Lazy<com.lastwave.app.data.sdui.SduiRepository>
+
     private val launchIcon by lazy { AppIconManager.currentIcon(this) }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
@@ -158,16 +157,24 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        val animateBrand = savedInstanceState == null && intent?.action == Intent.ACTION_MAIN &&
-            intent?.hasCategory(Intent.CATEGORY_LAUNCHER) == true && firstLauncherStart.compareAndSet(true, false)
-        if (animateBrand) {
+        val animate = shouldAnimateLaunch(intent, savedInstanceState != null, firstActivity.getAndSet(false))
+        val pending = androidx.compose.runtime.mutableStateOf(animate && splashScreen != null)
+        val handoff = androidx.compose.runtime.mutableStateOf<androidx.core.splashscreen.SplashScreenViewProvider?>(null)
+        if (pending.value) {
             runCatching {
                 splashScreen?.setOnExitAnimationListener { provider ->
-                    launchSplash = provider
+                    if (pending.value && !isFinishing && !isDestroyed) handoff.value = provider
+                    else provider.remove()
+                    pending.value = false
                 }
-            }.onFailure {
-                android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it)
-            }
+            }.onFailure { pending.value = false }
+            // Some OEMs omit the callback. Never replay the mark over an already visible app.
+            window.decorView.postDelayed({ pending.value = false }, 2500L)
+        }
+        var waitingForRoute = savedInstanceState == null
+        val deadline = android.os.SystemClock.uptimeMillis() + 1200L
+        splashScreen?.setKeepOnScreenCondition {
+            waitingForRoute && android.os.SystemClock.uptimeMillis() < deadline
         }
         runCatching {
             enableEdgeToEdge(
@@ -198,6 +205,11 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { musicPlayer.get().desktop.keepSynced() }
+        }
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                sdui.get().keepFresh()
+            }
         }
 
         setContent {
@@ -239,9 +251,12 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
                     ) {
+                        val ready = currentRoute != null && currentRoute != Screen.Splash.route
+                        androidx.compose.runtime.SideEffect { if (ready) waitingForRoute = false }
                         LaunchBrandHost(
-                            splash = launchSplash,
-                            animateBrand = animateBrand,
+                            splash = handoff.value,
+                            pending = pending.value,
+                            onHandoff = { handoff.value = null },
                             appIcon = launchIcon,
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
@@ -253,11 +268,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             ) {
                                 LastWaveNavHost(navController)
                             }
-                            // Dialog windows would cover the splash even above the overlay.
-                            if (!launchBrandVisible()) {
-                                com.lastwave.app.ui.update.AppUpdateDialogHost()
-                            }
-                            com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = !launchBrandVisible())
+                            val interactive = ready && !launchBrandVisible()
+                            if (interactive) com.lastwave.app.ui.update.AppUpdateDialogHost()
+                            com.lastwave.app.ui.skin.SkinIntro(com.lastwave.app.ui.skin.LocalSkin.current, ready = interactive)
                         }
                     }
                 }
@@ -430,6 +443,16 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             runCatching { appRouteNavigator.get().navigateTo(Screen.Jam.createRoute(code)) }
             return
         }
+        if (uri?.scheme == "lastwave" && uri.host == "sdui") {
+            val code = uri.getQueryParameter("preview").orEmpty()
+            lifecycleScope.launch {
+                when (sdui.get().openPreview(code)) {
+                    "home" -> appRouteNavigator.get().tabRequests.emit(com.lastwave.app.ui.shell.MainTab.FEED)
+                    "settings" -> appRouteNavigator.get().navigateTo(Screen.Settings.route)
+                }
+            }
+            return
+        }
         val isDownloadsTarget = intent.action == com.lastwave.app.data.download.TrackDownloadManager.ACTION_VIEW_DOWNLOADS ||
             intent.getStringExtra(com.lastwave.app.data.download.TrackDownloadManager.EXTRA_NAVIGATE_TO) == Screen.Downloads.route
         if (isDownloadsTarget) {
@@ -512,3 +535,5 @@ class MainShellActivityBlack : MainShellActivity()
 /** Legacy alias class retained for backwards compatibility with any explicit intents. */
 @AndroidEntryPoint
 class MainActivity : MainShellActivity()
+
+private val firstActivity = java.util.concurrent.atomic.AtomicBoolean(true)

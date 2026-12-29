@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.floatingSegment
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedVisibility
@@ -193,7 +194,7 @@ fun ExpressiveSegmentedOptionRow(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primaryContainer
         } else {
-            if (LocalIosTheme.current) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHigh
+            MaterialTheme.colorScheme.floatingSegment
         },
         animationSpec = ExpressiveMotion.effectsFast(),
         label = "segmentContainer",

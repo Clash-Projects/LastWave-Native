@@ -95,7 +95,7 @@ private fun rememberSkinnedScheme(themeState: ThemeUiState, skin: Skin?): Skinne
     // and froze the full player opening on a new song for ~0.5 s.
     val base = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
     val outline = (skin?.theme?.outline ?: 0f) > 0f
-    val useIosSurfaces = themeState.iosTheme && skin == null && !themeState.isNowPlayingThemed &&
+    val useIosSurfaces = themeState.iosTheme && !(isDark && themeState.amoled) && skin == null && !themeState.isNowPlayingThemed &&
         !themeState.isLastWaveTheme && !themeState.liquidGlass
     return remember(base, skinColors, outline, isDark, useIosSurfaces, themeState.amoled) {
         val colors = when {
@@ -114,11 +114,12 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
     val outline = skin?.theme?.outline ?: 0f
     val cardOutline = remember(outline, scheme) { if (outline > 0f) BorderStroke(outline.dp, scheme.colors.outline) else null }
     val skinFont = rememberSkinFont(skin, skin?.theme?.font)
+    val family = skinFont ?: if (themeState.appFont == AppFont.LOCAL) LocalFontFile.family() else null
     val cornerFactor = skin?.theme?.cornerFactor() ?: 1f
     MaterialExpressiveTheme(
         colorScheme = scheme.colors,
         motionScheme = MotionScheme.expressive(),
-        typography = appTypography(themeState.appFont, themeState.useBoldFont, themeState.iosTheme).let { base -> skinFont?.let(base::withFontFamily) ?: base },
+        typography = appTypography(themeState.appFont, themeState.useBoldFont, themeState.iosTheme).let { base -> family?.let(base::withFontFamily) ?: base },
         shapes = skin?.theme?.shapes() ?: if (themeState.iosTheme) IosShapes else LastWaveShapes,
     ) {
         val indication = if (skin?.theme?.press == SkinPress.FLICKER) {

@@ -752,7 +752,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.predictive_back_blur",
                     title = "Predictive back gesture blur",
-                    subtitle = "Soften the outgoing page while swiping back on supported devices",
+                    subtitle = "Soften the previous screen as you swipe back on supported devices",
                     keywords = listOf("blur", "gesture", "back animation", "swipe", "predictive back"),
                     icon = Icons.Rounded.BlurOn,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
@@ -814,7 +814,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.md3_nav_bar",
                     title = "Material 3 Navigation Bar",
-                    subtitle = "Compact floating dock with a label beside the selected icon",
+                    subtitle = "Use a compact dock, including when Liquid Tabs is active",
                     keywords = listOf(
                         "md3", "material 3", "navigation bar", "bottom bar", "nav bar",
                         "dock", "floating dock", "full width nav"
@@ -868,7 +868,7 @@ object SettingsSearchIndex {
                     title = "App Font",
                     subtitle = "Choose a font with live preview, including iOS style",
                     keywords = listOf(
-                        "font", "typeface", "typography", "text style", "custom font", "app font",
+                        "font", "typeface", "typography", "text style", "app font",
                         "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
                         "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
                         "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
@@ -1054,7 +1054,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.now_playing_design",
                     title = "Playback Button Style",
-                    subtitle = "Classic, Orbit, Mosaic, Focus and Gallery experimental players",
+                    subtitle = "iOS, Classic, Orbit, Mosaic, Focus and Gallery playback controls",
                     keywords = listOf("design", "player screen", "layout", "orbit", "mosaic", "focus", "gallery", "material you"),
                     icon = Icons.Rounded.ViewQuilt,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

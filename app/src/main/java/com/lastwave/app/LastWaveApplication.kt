@@ -113,6 +113,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // the saved icon's alias is enabled. No-op when already correct.
         applicationScope.launch(Dispatchers.IO) {
             runCatching { themeRepository.get().reconcileAppIcon() }
+            runCatching { settingsPreferences.applyHomeSectionDefaultsIfNeeded() }
         }
         // Its own coroutine: it collects for as long as the app lives.
         applicationScope.launch(Dispatchers.IO) { runCatching { skinLookSync.get() }.getOrNull()?.run() }

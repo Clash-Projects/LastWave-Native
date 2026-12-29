@@ -110,6 +110,10 @@ internal fun LastWaveBrand() {
     }
 }
 
+internal fun shouldAnimateLaunch(intent: android.content.Intent?, restored: Boolean, first: Boolean) =
+    first && !restored && intent?.action == android.content.Intent.ACTION_MAIN &&
+        intent.hasCategory(android.content.Intent.CATEGORY_LAUNCHER)
+
 internal fun splashGlyphSize(width: Float, height: Float, limit: Float): Float =
     minOf(width, height).takeIf { it > 0f && it.isFinite() }?.let { minOf(it / 2f, limit) } ?: limit
 
@@ -126,12 +130,13 @@ private fun flightFraction(progress: Float) =
 @Composable
 internal fun LaunchBrandHost(
     splash: SplashScreenViewProvider?,
-    animateBrand: Boolean,
+    pending: Boolean,
+    onHandoff: () -> Unit,
     appIcon: AppIcon,
     hasHeader: Boolean,
     content: @Composable () -> Unit,
 ) {
-    val visible = remember { mutableStateOf(animateBrand) }
+    val visible = remember { mutableStateOf(pending || splash != null) }
     val launch = remember { LaunchBrandState(visible) }
     val progress = remember { Animatable(0f) }
     val background = MaterialTheme.colorScheme.background
@@ -148,9 +153,13 @@ internal fun LaunchBrandHost(
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
     var initialBounds by remember { mutableStateOf<Rect?>(null) }
 
-    DisposableEffect(splash, visible.value) {
+    val removeSplash = remember(splash) {
+        val removed = java.util.concurrent.atomic.AtomicBoolean()
+        val release: () -> Unit = { if (removed.compareAndSet(false, true)) splash?.remove() }
+        release
+    }
+    DisposableEffect(splash) {
         val provider = splash
-        val view = provider?.view
         if (provider != null && visible.value && progress.value == 0f) {
             val icon = provider.iconView
             if (icon.width > 0 && icon.height > 0) {
@@ -170,33 +179,34 @@ internal fun LaunchBrandHost(
                 )
             }
         }
-        // Hand off after Compose draws the measured artwork, independently of its frame clock.
-        val remove = Runnable { provider?.remove() }
-        val prepare = Runnable { view?.postOnAnimation(remove) }
-        if (visible.value && progress.value == 0f) view?.postOnAnimation(prepare) else provider?.remove()
-        onDispose {
-            view?.removeCallbacks(prepare)
-            view?.removeCallbacks(remove)
-            provider?.remove()
-        }
+        onDispose { removeSplash() }
     }
-    LaunchedEffect(Unit) {
-        if (!visible.value) return@LaunchedEffect
+    LaunchedEffect(pending, splash != null) {
+        if (pending || !visible.value) return@LaunchedEffect
+        if (splash == null || initialBounds == null) {
+            visible.value = false
+            onHandoff()
+            return@LaunchedEffect
+        }
         try {
+            // Draw the measured glyph under the platform view before removing that view.
             withFrameNanos { }
+            withFrameNanos { }
+            removeSplash()
             delay(750)
             // A restored tab or deep link may never place the Home logo. Launch must still finish.
             landOnHeader = home && launch.targetBounds != null
             progress.animateTo(1f, tween(MorphDuration + FlightDuration, easing = LinearEasing))
         } finally {
             visible.value = false
+            onHandoff()
         }
     }
 
     CompositionLocalProvider(LocalLaunchBrand provides launch) {
         Box(Modifier.fillMaxSize()) {
             content()
-            if (visible.value) {
+            if (visible.value && initialBounds != null) {
                 Box(
                     Modifier.fillMaxSize()
                         .drawBehind {
@@ -219,13 +229,6 @@ internal fun LaunchBrandHost(
                                 bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
                                 bounds.size / 2f,
                             )
-                            // Warm starts may have no system splash view to measure.
-                            if (initialBounds == null) {
-                                initialBounds = Rect(
-                                    bounds.center - Offset(initialGlyphSize / 2f, initialGlyphSize / 2f),
-                                    Size(initialGlyphSize, initialGlyphSize),
-                                )
-                            }
                         },
                     ) {
                         Box(

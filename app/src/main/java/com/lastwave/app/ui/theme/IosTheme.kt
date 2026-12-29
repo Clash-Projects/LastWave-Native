@@ -51,12 +51,25 @@ internal fun ColorScheme.amoledLayers(): ColorScheme {
     return copy(
         background = Color.Black,
         surface = Color.Black,
-        surfaceContainerLowest = surfaceContainerLowest.raised(0.085f),
-        surfaceContainerLow = surfaceContainerLow.raised(0.125f),
-        surfaceContainer = surfaceContainer.raised(0.16f),
-        surfaceContainerHigh = surfaceContainerHigh.raised(0.205f),
-        surfaceContainerHighest = surfaceContainerHighest.raised(0.27f),
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = surfaceContainerLow.raised(0.145f),
+        surfaceContainer = surfaceContainer.raised(0.19f),
+        surfaceContainerHigh = surfaceContainerHigh.raised(0.24f),
+        surfaceContainerHighest = surfaceContainerHighest.raised(0.30f),
         surfaceVariant = surfaceVariant.raised(0.225f),
         outlineVariant = outlineVariant.raised(0.34f),
     )
 }
+
+// Keep the sheet below every row tone, even when a caller uses surfaceContainerHigh.
+internal val ColorScheme.oledPanel: Color
+    get() = onSurface.copy(alpha = 0.075f).compositeOver(Color.Black)
+
+internal val ColorScheme.segmentSurface: Color
+    get() = if (background == Color.Black) surfaceContainerHigh else surfaceContainerLow
+
+// Sheet rows need their own elevation even where iOS maps both low surfaces to white.
+internal val ColorScheme.floatingSegment: Color
+    get() = if (background == Color.Black) surfaceContainerHigh
+    else onSurface.copy(alpha = if (onSurface.red > surface.red) 0.115f else 0.085f)
+        .compositeOver(surfaceContainerLow)

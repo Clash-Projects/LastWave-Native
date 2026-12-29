@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.segmentSurface
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.iosPressScale
 import com.lastwave.app.ui.skin.LocalSkin
@@ -86,7 +87,7 @@ private val iosGroupShapes = GroupPosition.entries.associateWith { position ->
 }
 
 internal val groupContainer
-    @Composable @ReadOnlyComposable get() = if (LocalIosTheme.current) MaterialTheme.colorScheme.surfaceContainerLow
+    @Composable @ReadOnlyComposable get() = if (LocalIosTheme.current) MaterialTheme.colorScheme.segmentSurface
         else MaterialTheme.colorScheme.surfaceContainer
 
 internal val GroupIconBadgeShape @Composable @ReadOnlyComposable get() = SkinCornerShape(14.dp)

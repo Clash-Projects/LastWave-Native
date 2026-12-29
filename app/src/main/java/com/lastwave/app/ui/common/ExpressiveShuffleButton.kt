@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -67,7 +68,8 @@ fun ExpressiveAddToQueueButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
 ) = ExpressiveHeaderIconButton(
-    icon = Icons.Rounded.QueuePlayNext,
+    icon = if (com.lastwave.app.ui.theme.LocalIosTheme.current) Icons.Rounded.QueuePlayNext
+        else Icons.AutoMirrored.Rounded.PlaylistPlay,
     onClick = onClick,
     contentDescription = contentDescription,
     modifier = modifier,

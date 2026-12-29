@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="sharedpref" path="downloads_restore_prefs.xml" />
+    <!-- A report waiting on one phone must not be sent again by the next. -->
+    <exclude domain="sharedpref" path="sdui_counts.xml" />
 </full-backup-content>

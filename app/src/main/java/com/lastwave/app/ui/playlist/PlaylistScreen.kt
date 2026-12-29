@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
@@ -42,6 +43,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -195,6 +197,7 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
 @Composable
 fun PlaylistScreen(
     onOpenPlaylist: (Long) -> Unit = {},
+    onOpenDownloads: () -> Unit,
     onOpenFeedPlaylist: (String) -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
@@ -209,6 +212,7 @@ fun PlaylistScreen(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedFilter by rememberSaveable { mutableStateOf(PlaylistFilter.ALL) }
+    val listState = rememberLazyListState()
     var coverEditorPlaylistId by remember { mutableStateOf<Long?>(null) }
     var coverPickerPlaylistId by remember { mutableStateOf<Long?>(null) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -368,8 +372,11 @@ fun PlaylistScreen(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp).padding(top = 6.dp)
+                    .clip(SkinCornerShape(50))
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .horizontalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 0.dp),
+                    .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -384,7 +391,10 @@ fun PlaylistScreen(
                         checked = isSelected,
                         onCheckedChange = {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            selectedFilter = filter
+                            if (selectedFilter != filter) {
+                                selectedFilter = filter
+                                listState.requestScrollToItem(0)
+                            }
                         },
                         shapes = shapes,
                         colors = filterColors,
@@ -441,6 +451,12 @@ fun PlaylistScreen(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                 )
+                FilledTonalIconButton(
+                    onClick = { viewModel.shuffleLibrary(context.applicationContext, musicPlayer) },
+                    modifier = Modifier.size(48.dp),
+                ) {
+                    Icon(Icons.Rounded.Shuffle, stringResource(R.string.library_shuffle_all))
+                }
             }
 
             val localSongsPlaylist = remember(state.playlists, searchQuery, selectedFilter) {
@@ -521,6 +537,7 @@ fun PlaylistScreen(
                     !hasHeroRow && filteredPlaylists.isEmpty() &&
                         effectiveSpotify.isEmpty() && filteredOfflinePlaylists.isEmpty() -> EmptyState()
                     else -> LazyColumn(
+                        state = listState,
                         // Keep the header gap fixed instead of scrolling extra top padding away.
                         contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
@@ -570,7 +587,7 @@ fun PlaylistScreen(
                                                         count = heroCardCount,
                                                         hasItemsBelow = hasItemsBelow,
                                                     ),
-                                                    onClick = viewModel::openDownloads,
+                                                    onClick = onOpenDownloads,
                                                 )
                                             }
                                         }

@@ -183,6 +183,17 @@ class SkinStore @Inject constructor(
     private fun variantKey(skinId: String, player: String) = "variant/$skinId/$player"
 
     /** Unpacks a skin zip, replacing an installed skin with the same id. Any id but [expectedId] is refused when there is one. */
+    suspend fun inspect(uri: Uri): Skin = withContext(Dispatchers.IO) {
+        val incoming = File(context.cacheDir, "skin-preview-${System.nanoTime()}")
+        try {
+            unpack(uri, incoming)
+            val dir = manifestDir(incoming) ?: throw SkinParser.InvalidSkin("no skin.json in the zip")
+            SkinParser.parse(File(dir, SkinParser.MANIFEST).readText(), dir, "skin")
+        } finally {
+            incoming.deleteRecursively()
+        }
+    }
+
     suspend fun import(uri: Uri, expectedId: String? = null): Skin = withContext(Dispatchers.IO) {
         root.mkdirs()
         val incoming = File(root, ".incoming-${System.nanoTime()}")

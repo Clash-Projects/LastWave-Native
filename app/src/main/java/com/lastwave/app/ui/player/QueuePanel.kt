@@ -538,8 +538,9 @@ internal fun QueuePanel(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
+                .weight(1f)
                 .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
-            contentPadding = PaddingValues(bottom = bottomPadding),
+            contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding + 12.dp),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
             itemsIndexed(

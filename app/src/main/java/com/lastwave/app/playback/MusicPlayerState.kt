@@ -191,6 +191,7 @@ internal data class PersistedPlaybackSession(
     val durationMs: Long = 0L,
     /** Exact shuffle play order (queue indices), so a restart never reshuffles. */
     val shuffleOrder: List<Int> = emptyList(),
+    val previewSessionId: String = "",
 )
 
 /** Which sleep timer is armed: a minute countdown, or the end of the playing track. */
@@ -240,6 +241,7 @@ data class MusicPlayerState(
     val isCasting: Boolean = false,
     /** LastWave Desktop is playing and owns the queue; [isCasting] is set too. The desktop does the scrobbling. */
     val isDesktopSync: Boolean = false,
+    val previewSessionId: String = "",
 )
 
 

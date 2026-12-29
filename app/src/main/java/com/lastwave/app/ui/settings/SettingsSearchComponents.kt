@@ -558,7 +558,16 @@ internal fun SearchResultCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconBadge(
+                val brand = when (result.entry.id) {
+                    "appearance.ios_theme" -> R.drawable.ic_cupertino_logo_apple
+                    "appearance.lastwave_theme" -> R.drawable.ic_launcher_logo
+                    else -> null
+                }
+                if (brand != null) IconBadge(
+                    androidx.compose.ui.res.painterResource(brand),
+                    result.entry.iconContainer(),
+                    result.entry.iconTint(),
+                ) else IconBadge(
                     result.entry.icon,
                     result.entry.iconContainer(),
                     result.entry.iconTint(),

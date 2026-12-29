@@ -1,13 +1,18 @@
 package com.lastwave.app.ui.skin
 
+import com.lastwave.app.ui.theme.oledPanel
 import com.lastwave.app.ui.theme.floatingBackdrop
 import com.lastwave.app.ui.theme.floatingGlass
 import androidx.compose.foundation.layout.Column
-import androidx.compose.ui.graphics.RectangleShape
 import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SheetValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -63,6 +68,7 @@ fun SkinModalBottomSheet(
     val panel = LocalSkin.current?.chrome?.sheet
     val source = if (panel == null && containerColor != Color.Transparent) floatingBackdrop() else null
     val sheetShape = panel?.corner?.let { RoundedCornerShape(topStart = it.dp, topEnd = it.dp) } ?: shape
+    val scope = rememberCoroutineScope()
     SkinPanelTheme(panel) {
         ModalBottomSheet(
             onDismissRequest = onDismissRequest,
@@ -70,21 +76,43 @@ fun SkinModalBottomSheet(
             sheetState = sheetState,
             shape = sheetShape,
             containerColor = when {
-                source != null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.68f)
-                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.surfaceContainerHigh
+                source != null -> Color.Transparent
+                containerColor == Color.Transparent -> Color.Transparent
+                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.oledPanel
                 else -> panel?.surface?.toColor() ?: containerColor
             },
             contentColor = panel?.readableInk()?.toColor() ?: contentColor,
             scrimColor = panel?.dim?.let { Color.Black.copy(alpha = it) } ?: scrimColor,
-            dragHandle = if (panel == null) dragHandle else sheetTop(panel, sheetShape, dragHandle),
-            contentWindowInsets = contentWindowInsets,
+            dragHandle = when {
+                panel != null -> sheetTop(panel, sheetShape, dragHandle)
+                source != null -> null
+                else -> dragHandle
+            },
+            contentWindowInsets = if (source == null) contentWindowInsets else ({ WindowInsets(0, 0, 0, 0) }),
         ) {
-            // Material positions the sheet inside its modifier. Attach the lens here
-            // so it follows the sheet while the native handle retains its semantics.
-            if (source == null) content() else Column(
-                modifier = Modifier.fillMaxWidth().floatingGlass(if (dragHandle == null) sheetShape else RectangleShape, source),
-                content = content,
-            )
+            if (source == null) {
+                content()
+            } else {
+                // One pane for handle, body and insets: separate panes showed as a hard-edged box.
+                // It sits here because Material moves the sheet inside its own modifier.
+                Column(Modifier.fillMaxWidth().floatingGlass(sheetShape, source).windowInsetsPadding(contentWindowInsets())) {
+                    if (dragHandle != null) {
+                        Box(
+                            Modifier.align(Alignment.CenterHorizontally).clickable {
+                                scope.launch {
+                                    if (sheetState.currentValue == SheetValue.PartiallyExpanded) {
+                                        sheetState.expand()
+                                    } else {
+                                        sheetState.hide()
+                                        onDismissRequest()
+                                    }
+                                }
+                            },
+                        ) { dragHandle() }
+                    }
+                    content()
+                }
+            }
         }
     }
 }
@@ -112,8 +140,8 @@ fun SkinDropdownMenu(
             modifier = modifier.floatingGlass(menuShape, source),
             shape = menuShape,
             containerColor = when {
-                source != null -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
-                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.surfaceContainerHigh
+                source != null -> Color.Transparent
+                panel == null && MaterialTheme.colorScheme.background == Color.Black -> MaterialTheme.colorScheme.oledPanel
                 else -> panel?.surface?.toColor() ?: containerColor
             },
             tonalElevation = if (source == null) tonalElevation else 0.dp,
@@ -149,7 +177,7 @@ fun SkinAlertDialog(
             title = title,
             text = text,
             shape = dialogShape,
-            containerColor = if (source != null) Color.Transparent else panel?.surface?.toColor() ?: containerColor,
+            containerColor = if (source != null) Color.Transparent else panel?.surface?.toColor() ?: if (MaterialTheme.colorScheme.background == Color.Black) MaterialTheme.colorScheme.oledPanel else containerColor,
         )
     }
 }

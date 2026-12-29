@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.feed
 
-import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -68,6 +67,9 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Whatshot
+import com.lastwave.app.ui.sdui.OnHomePreview
+import com.lastwave.app.ui.sdui.SduiRefresh
+import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -208,6 +210,7 @@ fun FeedScreen(
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
     feedTapEvents: SharedFlow<Unit>? = null,
+    tipEligible: Boolean = false,
     viewModel: FeedViewModel = hiltViewModel(),
     artistAlbumNavigator: ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeFeed>().navigator,
 ) {
@@ -270,6 +273,13 @@ fun FeedScreen(
         if (!state.isRefreshing) {
             isFeedTapRefreshing = false
         }
+    }
+
+    SduiRefresh(state.isRefreshing)
+
+    OnHomePreview {
+        if (state.selectedChip != null) viewModel.selectChip(null)
+        listState.scrollToItem(0)
     }
 
     LaunchedEffect(feedTapEvents) {
@@ -353,6 +363,8 @@ fun FeedScreen(
             if (result == SnackbarResult.ActionPerformed) viewModel.refresh()
         }
     }
+    @Composable
+    fun FeedPage(state: FeedUiState, listState: androidx.compose.foundation.lazy.LazyListState) {
     val isPodcastsActive = state.selectedChip?.title.equals("Podcasts", ignoreCase = true)
     val podcastHeroScrollOffset by remember(listState) {
         derivedStateOf {
@@ -365,12 +377,6 @@ fun FeedScreen(
         }
     }
 
-    PredictiveBackScreen(
-        enabled = state.selectedChip != null,
-        backgroundColor = Color.Transparent,
-        resetKey = state.selectedChip,
-        onBack = { viewModel.selectChip(null) },
-    ) {
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
@@ -960,6 +966,10 @@ fun FeedScreen(
                                     formattedDate = formattedDate,
                                 )
                             }
+                        }
+                        // Always in the list, so a campaign that arrives late grows in place instead of jumping in.
+                        item(key = "sdui_home", contentType = "sdui_home") {
+                            SduiSlot("home", PaddingValues(start = 8.dp, end = 8.dp, bottom = 4.dp))
                         }
 
                         fun quickDialItem() {
@@ -1777,7 +1787,7 @@ fun FeedScreen(
                         label = stringResource(R.string.settings),
                         onClick = onOpenSettings,
                     ) {
-                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(if (LocalIosTheme.current) 48.dp else 38.dp))
+                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
                     }
                 },
             )
@@ -1809,6 +1819,21 @@ fun FeedScreen(
     }
     }
 
+
+    PredictiveBackScreen(
+        enabled = state.selectedChip != null,
+        backgroundColor = Color.Transparent,
+        cardBackgroundColor = MaterialTheme.colorScheme.background,
+        resetKey = state.selectedChip,
+        preview = {
+            FeedPage(state.copy(selectedChip = null, chipShelves = emptyList(), isChipLoading = false), rememberLazyListState())
+        },
+        onBack = { viewModel.selectChip(null) },
+    ) {
+        HomePlayNextTip(viewModel, tipEligible && !listState.isScrollInProgress) {
+            FeedPage(state, listState)
+        }
+    }
 
     menuTrack?.let { track ->
         TrackContextMenuSheet(

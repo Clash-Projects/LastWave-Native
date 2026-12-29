@@ -351,11 +351,13 @@ internal fun hapticClick(
 internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false, design: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
     val textContext = LocalContext.current
 
-    if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
+    val ios = design == com.lastwave.app.data.local.NowPlayingDesign.IOS &&
+        LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
+    if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC &&
+        design != com.lastwave.app.data.local.NowPlayingDesign.IOS) {
         ExpressiveTransportControls(design, state, player, isTranslucent = isTranslucent)
         return
     }
-    val ios = LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
     val playerForeground = LocalPlayerForeground.current
     val solidContainer = LocalPlayerButtonContainer.current
     val solidContent = LocalPlayerButtonContent.current
@@ -569,8 +571,12 @@ internal fun PlayerModeButton(
     )
     val glassActive = useGlass && isLiquidGlassBackdropSupported() && LocalLiquidGlassBackdrop.current != null
     val translucent = isTranslucent || glassActive
+    val tonalSurface = LocalMonetUtilitySurface.current
     val container by animateColorAsState(
         if (active && translucent) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        else if (active && tonalSurface != null) androidx.compose.ui.graphics.lerp(
+            tonalSurface, MaterialTheme.colorScheme.primary, 0.28f,
+        )
         else if (active) MaterialTheme.colorScheme.primaryContainer
         else if (useGlass) liquidGlassContainerColor(background)
         else background,
@@ -578,6 +584,7 @@ internal fun PlayerModeButton(
     )
     val content by animateColorAsState(
         if (active && translucent) MaterialTheme.colorScheme.primary
+        else if (active && tonalSurface != null) MaterialTheme.colorScheme.onSurface
         else if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
     )
     val glassModifier = if (useGlass) {
@@ -628,12 +635,27 @@ internal fun PlayerUtilityControls(
     val colors = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
     val ios = LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
-    val translucent = isTranslucent || glass || ios
+    val monet = LocalMonetUtilitySurface.current
+    val translucent = glass || (!ios && isTranslucent && monet == null)
     val solidContainer = LocalPlayerButtonContainer.current
     val solidContent = LocalPlayerButtonContent.current
-    val pillForeground = if (translucent) LocalPlayerForeground.current else (solidContent ?: colors.onSecondaryContainer)
-    val railColor = if (translucent) Color.Transparent else colors.surfaceContainerLow
-    val segmentColor = if (ios) pillForeground.copy(alpha = 0.09f) else if (translucent) pillForeground.copy(alpha = 0.14f) else (solidContainer ?: colors.secondaryContainer)
+    val pillForeground = when {
+        translucent -> LocalPlayerForeground.current
+        monet != null -> colors.onSurface
+        ios && solidContent == null -> colors.onSurface
+        else -> solidContent ?: colors.onSecondaryContainer
+    }
+    val railColor = when {
+        translucent || ios -> Color.Transparent
+        monet != null -> monet
+        else -> colors.surfaceContainerLow
+    }
+    val segmentColor = when {
+        translucent -> pillForeground.copy(alpha = if (ios) 0.09f else 0.14f)
+        monet != null -> androidx.compose.ui.graphics.lerp(monet, colors.surfaceContainerLowest, 0.72f)
+        ios -> solidContainer ?: colors.surfaceContainerHigh
+        else -> solidContainer ?: colors.secondaryContainer
+    }
     val iconSize = if (isTranslucent) 19.dp else 20.dp
     val pillHeight = if (ios) 52.dp else if (isTranslucent) 58.dp else 62.dp
 

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.destinationBlur
 import androidx.compose.material.icons.rounded.BrandingWatermark
 import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Article
@@ -175,7 +176,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Dashboard
-import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
@@ -269,6 +270,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Hub
+import com.lastwave.app.ui.sdui.SduiSlot
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
@@ -493,7 +495,7 @@ enum class SettingsTab(
         subtitleRes = R.string.settings_lyrics_settings_sub,
         title = "Lyrics",
         subtitle = "Provider, style, sync offset, text size and display",
-        icon = Icons.Rounded.Lyrics,
+        icon = Icons.Rounded.FormatQuote,
     ),
     NOW_PLAYING(
         titleRes = R.string.settings_now_playing_title,
@@ -862,6 +864,8 @@ fun SettingsScreen(
                 when (tab) {
                     null, SettingsTab.ROOT -> {
                         item {
+                            // Not an item of its own: search results scroll to sections by position.
+                            SduiSlot("settings", PaddingValues(bottom = 12.dp))
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(textContext.getString(R.string.set_collaboration_and_social))
                                 SettingsGroup(rowCount = 2) { index, position ->
@@ -1625,7 +1629,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.theme_mode"),
                             ) }
                             1 -> SettingsToggleCard(
-                                icon = Icons.Rounded.StayCurrentPortrait,
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_cupertino_logo_apple),
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_ios_theme),
@@ -1642,7 +1646,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.app_icon"),
                             )
                             3 -> SkinLocked("lastWaveTheme") { SettingsToggleCard(
-                                icon = Icons.Rounded.BrandingWatermark,
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_launcher_logo),
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_lastwave_theme),
@@ -1698,12 +1702,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_md3_nav_bar),
                                 subtitle = stringResource(R.string.settings_md3_nav_bar_sub),
                                 checked = theme?.md3NavBar ?: false,
-                                onCheckedChange = { enabled ->
-                                    if (enabled && (theme?.liquidTabsNavBar == true)) {
-                                        viewModel.setLiquidTabsNavBar(false)
-                                    }
-                                    viewModel.setMd3NavBar(enabled)
-                                },
+                                onCheckedChange = viewModel::setMd3NavBar,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             ) }
@@ -1714,12 +1713,7 @@ fun SettingsScreen(
                                 title = stringResource(R.string.settings_liquid_tabs_nav_bar),
                                 subtitle = stringResource(R.string.settings_liquid_tabs_nav_bar_sub),
                                 checked = theme?.liquidTabsNavBar ?: false,
-                                onCheckedChange = { enabled ->
-                                    if (enabled && (theme?.md3NavBar == true)) {
-                                        viewModel.setMd3NavBar(false)
-                                    }
-                                    viewModel.setLiquidTabsNavBar(enabled)
-                                },
+                                onCheckedChange = viewModel::setLiquidTabsNavBar,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
                             ) }
@@ -1780,7 +1774,7 @@ fun SettingsScreen(
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.Rounded.Lyrics,
+                                icon = Icons.Rounded.FormatQuote,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_lyrics_settings),
@@ -2165,7 +2159,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = textContext.getString(R.string.set_player_design),
-                                subtitle = textContext.getString(R.string.set_clarity_row, (misc.nowPlayingDesign.title).toString(), (misc.nowPlayingDesign.subtitle).toString()),
+                                subtitle = textContext.getString(R.string.set_clarity_row, (misc.nowPlayingDesign.resolved(theme?.iosTheme == true).title).toString(), (misc.nowPlayingDesign.resolved(theme?.iosTheme == true).subtitle).toString()),
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
                             ) }
@@ -2827,6 +2821,18 @@ fun SettingsScreen(
 
                     SettingsTab.DATA_BACKUP -> {
                         item {
+                            Row {
+                                TextButton(onClick = {
+                                    context.startActivity(android.content.Intent(context, com.lastwave.app.SettingsFileActivity::class.java)
+                                        .setAction(com.lastwave.app.SettingsFileActivity.EXPORT))
+                                }) { Text("Export / Share Settings") }
+                                TextButton(onClick = {
+                                    context.startActivity(android.content.Intent(context, com.lastwave.app.SettingsFileActivity::class.java)
+                                        .setAction(com.lastwave.app.SettingsFileActivity.IMPORT))
+                                }) { Text("Import Settings") }
+                            }
+                        }
+                        item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_storage))
                                 SettingsGroup(rowCount = 1) { _, position ->
@@ -2984,7 +2990,8 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.errorContainer,
                                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
                                 title = stringResource(R.string.settings_crash_reporting),
-                                subtitle = stringResource(R.string.settings_crash_reporting_sub),
+                                subtitle = stringResource(R.string.settings_crash_reporting_sub) + "\n" + stringResource(R.string.settings_usage_statistics_note),
+                                subtitleLines = 6,
                                 checked = crashReporting,
                                 onCheckedChange = { enabled ->
                                     crashReporting = enabled
@@ -3197,6 +3204,7 @@ fun SettingsScreen(
             if (innerBackEnabled || innerPredictiveProgress > 0f) {
                 Box(
                     Modifier.fillMaxSize()
+                        .destinationBlur { innerPredictiveProgress }
                         .graphicsLayer {
                             val p = innerPredictiveProgress.coerceIn(0f, 1f)
                             translationX = if (p > 0f) -size.width * 0.25f * (1f - p) else 0f
@@ -3536,7 +3544,7 @@ fun SettingsScreen(
 
     if (showNowPlayingDesignDialog) {
         NowPlayingDesignDialog(
-            current = misc.nowPlayingDesign,
+            current = misc.nowPlayingDesign.resolved(theme?.iosTheme == true),
             onSelect = {
                 viewModel.setNowPlayingDesign(it)
                 showNowPlayingDesignDialog = false

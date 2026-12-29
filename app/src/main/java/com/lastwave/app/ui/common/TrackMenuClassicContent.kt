@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.theme.floatingSegment
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -85,6 +86,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
     onExploreGenre: ((String) -> Unit)?,
     onRefreshArtwork: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
+    deleteLocalFile: Boolean,
     onRemoveFromQueue: (() -> Unit)?,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
@@ -253,7 +255,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(com.lastwave.app.ui.theme.addQueueIcon(Icons.AutoMirrored.Rounded.QueueMusic), stringResource(R.string.menu_add_queue), position = pos, enabled = !dismissing) {
                         musicPlayer.addToQueue(playable)
                         dismissMenu()
                     }
@@ -308,7 +310,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
                 }
                 if (onRemoveFromPlaylist != null) {
                     add { pos ->
-                        ClassicMenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, position = pos, enabled = !dismissing) {
+                        ClassicMenuActionRow(Icons.Rounded.Delete, stringResource(if (deleteLocalFile) R.string.common_delete else R.string.menu_remove_from_playlist), danger = true, position = pos, enabled = !dismissing) {
                             onRemoveFromPlaylist()
                             dismissMenu()
                         }
@@ -438,7 +440,7 @@ private fun ClassicQuickActionCard(
     SkinCard(
         onClick = onClick,
         enabled = enabled,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.floatingSegment),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         shape = SkinCornerShape(22.dp),
         interactionSource = interactionSource,
@@ -472,7 +474,7 @@ internal fun ClassicMenuActionRow(
     SkinCard(
         onClick = onClick,
         enabled = enabled,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.floatingSegment),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         shape = groupShape(position),
         interactionSource = interactionSource,
@@ -516,7 +518,7 @@ private fun ClassicMenuInfoRow(
 ) {
     SkinCard(
         onClick = onClick ?: {},
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.floatingSegment),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         shape = groupShape(position),
         enabled = enabled && onClick != null,

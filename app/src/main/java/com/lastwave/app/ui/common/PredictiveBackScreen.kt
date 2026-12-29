@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.platform.LocalDensity
@@ -59,6 +60,46 @@ internal val LocalPredictiveBackBlur = compositionLocalOf { false }
 internal fun backBlurStep(progress: Float, exit: Float): Int =
     (progress.coerceIn(0f, 1f) * (1f - exit.coerceIn(0f, 1f)) * 24f + 0.5f).toInt()
 
+
+internal val LocalBackPreview = compositionLocalOf { false }
+
+// Return to zero at either endpoint. A cancelled gesture simply retraces the same curve.
+internal fun previewBlurStep(progress: Float): Int =
+    backBlurStep((1f - kotlin.math.abs(2f * progress - 1f)).coerceIn(0f, 1f), 0f)
+
+@Composable
+internal fun Modifier.destinationBlur(progress: () -> Float): Modifier {
+    val blurEnabled = LocalPredictiveBackBlur.current && android.os.Build.VERSION.SDK_INT >= 31 &&
+        !com.lastwave.app.ui.player.rememberPlayerReduceMotion()
+    val density = LocalDensity.current.density
+    val blurEffects = remember(blurEnabled, density) {
+        if (blurEnabled) Array(25) { step ->
+            val radius = density * step / 3f
+            if (step == 0) null else BlurEffect(radius, radius, TileMode.Clamp)
+        } else null
+    }
+    if (blurEffects == null) return this
+    return graphicsLayer { renderEffect = blurEffects[previewBlurStep(progress())] }
+}
+
+@Composable
+internal fun BackPreview(progress: () -> Float, content: @Composable () -> Unit) {
+    Box(
+        Modifier.fillMaxSize().destinationBlur(progress)
+            .graphicsLayer { translationX = -size.width * 0.25f * (1f - progress()) }
+            .background(MaterialTheme.colorScheme.background)
+            .clearAndSetSemantics { },
+    ) {
+        BackDispatchGate(suppressed = true) {
+            CompositionLocalProvider(
+                LocalBackPreview provides true,
+                LocalPredictiveBackProgressSink provides null,
+                LocalPredictiveBackCommitSink provides null,
+                content = content,
+            )
+        }
+    }
+}
 
 enum class PredictiveBackStyle {
     /** Default Material 3 card scale + shift away from the swiped edge. */
@@ -154,6 +195,7 @@ fun PredictiveBackScreen(
     style: PredictiveBackStyle = PredictiveBackStyle.CardShift,
     onProgress: ((Float) -> Unit)? = null,
     onPredictiveCommit: (() -> Unit)? = null,
+    preview: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -175,7 +217,7 @@ fun PredictiveBackScreen(
     val commitSink = LocalPredictiveBackCommitSink.current
     val latestCommitSink by rememberUpdatedState(commitSink)
     val globalEnabled = LocalPredictiveBackEnabled.current
-    val interactiveEnabled = enabled && globalEnabled
+    val interactiveEnabled = enabled && globalEnabled && !LocalBackPreview.current
 
     val notifyProgress: (Float) -> Unit = { value ->
         latestOnProgress?.invoke(value)
@@ -300,7 +342,7 @@ fun PredictiveBackScreen(
             .then(if (backgroundColor != Color.Transparent) Modifier.background(backgroundColor) else Modifier)
             .onGloballyPositioned { coords -> containerHeightPx = coords.size.height.toFloat() },
     ) {
-        if (backgroundColor == Color.Transparent) {
+        if (backgroundColor == Color.Transparent && preview == null) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -317,14 +359,10 @@ fun PredictiveBackScreen(
                     .background(Color.Black),
             )
         }
-        val blurEnabled = LocalPredictiveBackBlur.current && android.os.Build.VERSION.SDK_INT >= 31 &&
-            !com.lastwave.app.ui.player.rememberPlayerReduceMotion()
-        val density = LocalDensity.current.density
-        val blurEffects = remember(blurEnabled, density) {
-            if (blurEnabled) Array(25) { step ->
-                val radius = density * step / 3f
-                if (step == 0) null else BlurEffect(radius, radius, TileMode.Clamp)
-            } else null
+        // Only the destination receives a blur. The screen under the finger stays crisp.
+        val showPreview by remember { androidx.compose.runtime.derivedStateOf { progress.value > 0f } }
+        if (showPreview && preview != null) {
+            BackPreview({ progress.value + (1f - progress.value) * commitExit.value }, preview)
         }
         val corners = LocalSkinCorners.current
         val resolvedCardBg = when {
@@ -338,7 +376,6 @@ fun PredictiveBackScreen(
                 .graphicsLayer {
                     val p = progress.value
                     val exit = commitExit.value
-                    renderEffect = blurEffects?.get(backBlurStep(p, exit))
                     if (p > 0f || exit > 0f) {
                         if (style == PredictiveBackStyle.VerticalSlide) {
                             val transform = computeVerticalSlidePredictiveBackTransform(

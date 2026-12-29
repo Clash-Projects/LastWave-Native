@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.LocalFontFile
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
@@ -51,8 +52,6 @@ import androidx.compose.ui.text.withStyle
 import com.lastwave.app.ui.common.HeaderActionIcon
 import android.content.Intent
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -467,6 +466,7 @@ internal fun AppFontSelectorCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
+    val localFamily = if (currentFont == AppFont.LOCAL) LocalFontFile.family() else null
     var expanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
@@ -520,7 +520,7 @@ internal fun AppFontSelectorCard(
                     Text(
                         text = currentFont.displayName,
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = remember(currentFont) { appFontPreviewFamily(currentFont) },
+                            fontFamily = if (currentFont == AppFont.LOCAL) localFamily else appFontPreviewFamily(currentFont),
                             fontSize = 13.sp,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -550,8 +550,9 @@ internal fun AppFontSelectorCard(
                 .heightIn(max = 420.dp),
         ) {
             AppFont.entries.forEach { font ->
+                if (font == AppFont.LOCAL && localFamily == null) return@forEach
                 val isSelected = font == currentFont
-                val previewFamily = remember(font) { appFontPreviewFamily(font) }
+                val previewFamily = if (font == AppFont.LOCAL) localFamily else appFontPreviewFamily(font)
                 DropdownMenuItem(
                     text = {
                         Text(

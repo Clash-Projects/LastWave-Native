@@ -507,8 +507,8 @@ fun ModernLyricsPanel(
                             val appFont = com.lastwave.app.ui.theme.LocalAppFont.current
                             val boldFont = com.lastwave.app.ui.theme.LocalUseBoldFont.current
                             val themeSpec = lyricsStyle.rememberPlayerSpec()
-                            val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.headlineMedium.fontFamily else com.lastwave.app.ui.theme.lyricsLeadFontFamily(boldFont, appFont)
-                            val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.titleLarge.fontFamily else com.lastwave.app.ui.theme.lyricsBackingFontFamily(boldFont, appFont)
+                            val chosenLeadFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else com.lastwave.app.ui.theme.lyricsLeadFontFamily(boldFont, appFont)
+                            val chosenBackingFont = themeSpec.fontFamily ?: if (LocalIosTheme.current) MaterialTheme.typography.bodyLarge.fontFamily else com.lastwave.app.ui.theme.lyricsBackingFontFamily(boldFont, appFont)
                             val karaokeNormalStyle = remember(currentTextStyle, themeSpec, chosenLeadFont, chosenBackingFont, isAppleMusic, isWordSynced, effectiveFontScale, appFont, boldFont, lyricsStyle) {
                                 val baseSize = (if (isAppleMusic) 30f else if (isWordSynced) 34f else 32f) * effectiveFontScale * themeSpec.fontSizeMultiplier
                                 currentTextStyle.copy(

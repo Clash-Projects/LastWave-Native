@@ -28,7 +28,8 @@ private fun interFamily(boost: Int) = FontFamily(
     interFont(FontWeight.Normal, boost),
     interFont(FontWeight.Medium, boost),
     interFont(FontWeight.SemiBold, boost),
-    interFont(FontWeight.Bold, boost)
+    interFont(FontWeight.Bold, boost),
+    interFont(FontWeight.ExtraBold, boost)
 )
 
 // LastWave-iOS WaveType.swift. The bundled OFL subset has ROND fixed at 100.
@@ -51,12 +52,6 @@ private fun buildIosTypography(boost: Int): Typography = with(readingTypography(
         letterSpacing = 0.sp
     )
 
-    // Tab and segmented labels request Medium when idle and SemiBold when selected.
-    val controls = FontFamily(
-        roundedFont(620 + boost, 100f, 14f, FontWeight.Medium),
-        roundedFont(660 + boost, 102f, 17f, FontWeight.SemiBold),
-        roundedFont(700 + boost, 102f, 20f, FontWeight.Bold)
-    )
     copy(
         displayLarge = displayLarge.rounded(800, 112f, 54f),
         displayMedium = displayMedium.rounded(760, 108f, 32f),
@@ -66,9 +61,9 @@ private fun buildIosTypography(boost: Int): Typography = with(readingTypography(
         headlineSmall = headlineSmall.rounded(700, 102f, 20f),
         titleLarge = titleLarge.rounded(700, 102f, 20f),
         titleMedium = titleMedium.copy(fontWeight = FontWeight.Medium),
-        labelLarge = labelLarge.copy(fontFamily = controls, letterSpacing = 0.sp),
-        labelMedium = labelMedium.copy(fontFamily = controls, letterSpacing = 0.sp),
-        labelSmall = labelSmall.copy(fontFamily = controls, letterSpacing = 0.sp)
+        labelLarge = labelLarge.copy(letterSpacing = 0.sp),
+        labelMedium = labelMedium.copy(letterSpacing = 0.sp),
+        labelSmall = labelSmall.copy(letterSpacing = 0.sp)
     )
 }
 

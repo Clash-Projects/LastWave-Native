@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.Dp
 import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOut
@@ -143,8 +145,26 @@ internal fun RowScope.LiquidBottomTab(
     )
 }
 
+internal enum class NavigationStyle(val liquid: Boolean) {
+    DEFAULT(false), MATERIAL(false), LIQUID(true), COMPACT_LIQUID(true)
+}
+
+internal fun navigationStyle(material: Boolean, tabs: Boolean, glass: Boolean): NavigationStyle = when {
+    material && (tabs || glass) -> NavigationStyle.COMPACT_LIQUID
+    tabs || glass -> NavigationStyle.LIQUID
+    material -> NavigationStyle.MATERIAL
+    else -> NavigationStyle.DEFAULT
+}
+
+// RapleifyGlassNavBar (115cdd8): 5dp inset around 64–98dp tabs, 20dp side margins.
+internal fun compactTabsWidth(available: Dp, count: Int): Dp {
+    val n = count.coerceAtLeast(1)
+    return (((available - 10.dp) / n).coerceIn(64.dp, 98.dp) * n + 10.dp).coerceAtMost(available)
+}
+
 @Composable
 internal fun LiquidBottomTabs(
+    compact: Boolean,
     selectedTabIndex: () -> Int,
     onTabSelected: (index: Int) -> Unit,
     onSelectedTabTapped: (index: Int) -> Unit,
@@ -161,6 +181,9 @@ internal fun LiquidBottomTabs(
     if (tabsCount <= 0) return
 
     val isLightTheme = !isDark
+    val barPad = if (compact) 5.dp else 4.dp
+    val barHeight = if (compact) 62.dp else 64.dp
+    val tabHeight = barHeight - barPad * 2
     val blurRadiusDp = 8f
     val containerColor = when {
         !blurEnabled -> MaterialTheme.colorScheme.surfaceContainerHigh
@@ -178,7 +201,7 @@ internal fun LiquidBottomTabs(
         val density = LocalDensity.current
         val maxW = constraints.maxWidth.coerceAtLeast(1)
         val tabWidth = with(density) {
-            ((maxW.toFloat() - 8f.dp.toPx()) / tabsCount).coerceAtLeast(1f)
+            ((maxW.toFloat() - 2 * barPad.toPx()) / tabsCount).coerceAtLeast(1f)
         }
 
         val offsetAnimation = remember { Animatable(0f) }
@@ -272,9 +295,9 @@ internal fun LiquidBottomTabs(
         }
 
         val pillSizePx = with(density) { CompactPillSize.toPx() }
-        val barHeightPx = with(density) { 64f.dp.toPx() }
-        val barPadPx = with(density) { 4f.dp.toPx() }
-        val barBottomMarginPx = with(density) { 10.dp.toPx() }
+        val barHeightPx = with(density) { barHeight.toPx() }
+        val barPadPx = with(density) { barPad.toPx() }
+        val barBottomMarginPx = with(density) { (if (compact) 12.dp else 10.dp).toPx() }
         val targetStartMarginPx = with(density) { CompactRowStartMargin.toPx() }
         val targetBottomMarginPx = with(density) { CompactRowBottomMargin.toPx() }
         val currentCollapseProgress by rememberUpdatedState(collapseProgress)
@@ -363,9 +386,9 @@ internal fun LiquidBottomTabs(
             Row(
                 Modifier
                     .graphicsLayer { translationX = panelOffset }
-                    .height(64f.dp)
+                    .height(barHeight)
                     .fillMaxWidth()
-                    .padding(4f.dp)
+                    .padding(barPad)
                     .selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
@@ -404,9 +427,9 @@ internal fun LiquidBottomTabs(
                         onDrawSurface = { drawRect(containerColor) },
                     )
                     .then(if (liquidGlassEnabled) interactiveHighlight.modifier else Modifier)
-                    .height(56f.dp)
+                    .height(tabHeight)
                     .fillMaxWidth()
-                    .padding(horizontal = 4f.dp)
+                    .padding(horizontal = barPad)
                     .graphicsLayer(colorFilter = ColorFilter.tint(accentColor)),
                 verticalAlignment = Alignment.CenterVertically,
                 content = content,
@@ -416,7 +439,7 @@ internal fun LiquidBottomTabs(
         // Draggable / active Liquid Glass reflective lens droplet.
         Box(
             Modifier
-                .padding(horizontal = 4f.dp)
+                .padding(horizontal = barPad)
                 .graphicsLayer {
                     translationX =
                         if (isLtr) dampedDragAnimation.value * tabWidth + panelOffset
@@ -477,7 +500,7 @@ internal fun LiquidBottomTabs(
                         }
                     },
                 )
-                .height(56f.dp)
+                .height(tabHeight)
                 .fillMaxWidth(1f / tabsCount),
         )
     }
@@ -486,6 +509,7 @@ internal fun LiquidBottomTabs(
 /** LastWave shell adapter hosting [MainTab] items in [LiquidBottomTabs]. */
 @Composable
 internal fun LiquidBottomTabsBar(
+    compact: Boolean,
     backdrop: Backdrop,
     tabs: List<MainTab>,
     selectedIndex: Int,
@@ -495,19 +519,23 @@ internal fun LiquidBottomTabsBar(
     collapseProgress: () -> Float = { 0f },
 ) {
     val isDark = LocalIsDarkTheme.current
-    val glassCapable = isDeviceGlassCapable()
+    val glassCapable = isDeviceGlassCapable() &&
+        (!LocalIosTheme.current || com.lastwave.app.ui.theme.LocalLiquidGlass.current)
     val accentColor = if (LocalIosTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalIosTheme.current) 0.55f else if (isDark) 0.85f else 0.78f)
 
-    Box(
+    BoxWithConstraints(
         modifier = modifier
+            .fillMaxWidth()
             .windowInsetsPadding(
                 WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
             )
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 20.dp)
+            .padding(top = if (compact) 0.dp else 10.dp, bottom = if (compact) 12.dp else 10.dp),
         contentAlignment = Alignment.Center,
     ) {
         LiquidBottomTabs(
+            compact = compact,
             selectedTabIndex = { selectedIndex },
             onTabSelected = onScrubSelect,
             onSelectedTabTapped = onSelect,
@@ -519,7 +547,7 @@ internal fun LiquidBottomTabsBar(
             liquidGlassEnabled = glassCapable,
             collapseProgress = collapseProgress,
             modifier = Modifier
-                .widthIn(max = 360.dp)
+                .widthIn(max = if (compact) compactTabsWidth(maxWidth, tabs.size) else 360.dp)
                 .fillMaxWidth()
                 .testTag("liquid_bottom_tabs_bar"),
         ) {
@@ -539,7 +567,7 @@ internal fun LiquidBottomTabsBar(
                         contentDescription = null,
                         tint = tint,
                         modifier = Modifier
-                            .size(22.dp)
+                            .size(if (compact) 23.dp else 22.dp)
                             .onGloballyPositioned { coords ->
                                 if (collapse != null && idx == collapse.anchorIndex() && collapse.progress() <= 0.001f) {
                                     val parent = coords.parentLayoutCoordinates
@@ -559,6 +587,8 @@ internal fun LiquidBottomTabsBar(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = if (compact) 11.sp else MaterialTheme.typography.labelSmall.fontSize,
+                            lineHeight = if (compact) 13.sp else MaterialTheme.typography.labelSmall.lineHeight,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                         ),
                         color = tint,

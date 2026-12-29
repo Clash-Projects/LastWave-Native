@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.toPlayableTrack
+import com.lastwave.app.ui.settings.toPlayableTrack
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.awaitAll
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
@@ -130,8 +135,78 @@ class PlaylistViewModel @Inject constructor(
         viewModelScope.launch { localOfflineRepository.deletePlaylist(playlistId) }
     }
 
-    fun openDownloads() {
-        routeNavigator.navigateTo(com.lastwave.app.ui.navigation.Screen.Downloads.route)
+    private var shuffleJob: kotlinx.coroutines.Job? = null
+
+    fun shuffleLibrary(context: android.content.Context, player: com.lastwave.app.playback.MusicPlayer) {
+        shuffleJob?.cancel()
+        shuffleJob = viewModelScope.launch {
+            val tracks = try {
+                withContext(kotlinx.coroutines.Dispatchers.IO) { librarySongs(context) }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                android.util.Log.w("PlaylistViewModel", "Cannot load library shuffle", error)
+                emptyList()
+            }
+            currentCoroutineContext().ensureActive()
+            val index = libraryStartIndex(tracks, player.state.value.current)
+            if (index < 0) {
+                _uiState.update { it.copy(toastMessage = context.getString(com.lastwave.app.R.string.library_shuffle_empty)) }
+            } else {
+                player.playQueue(tracks, index, sourceLabel = context.getString(com.lastwave.app.R.string.library_shuffle_all),
+                    startShuffled = true, enableRadioContinuation = false)
+            }
+        }
+    }
+
+    private suspend fun librarySongs(context: android.content.Context): List<PlayableTrack> = coroutineScope {
+        val network = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val online = network?.getNetworkCapabilities(network.activeNetwork)
+            ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        val snapshot = _uiState.value
+        // Resolve account playlists independently from the visible sort, search and chips.
+        // Spotify provides metadata. The normal player resolves it lazily as songs play.
+        val limiter = kotlinx.coroutines.sync.Semaphore(3)
+        val providers = mutableListOf<suspend () -> List<PlayableTrack>>()
+        if (online) {
+            ytMusicLibraryManager.playlists.value.forEach { playlist ->
+                providers.add {
+                    val detail = ytMusicLibraryManager.shuffleDetail(playlist.id) ?: playlist
+                    detail.tracks.map { it.toPlayableTrack() }
+                }
+            }
+            if (snapshot.isSpotifySyncEnabled) snapshot.spotifyPlaylists.forEach { playlist ->
+                providers.add {
+                    val result = if (playlist.id == "liked") spotifyPlaylistImporter.fetchLikedSongs()
+                        else spotifyPlaylistImporter.fetchPlaylist(playlist.id)
+                    result.rows.map { PlayableTrack(it.title, it.artist, it.album) }
+                }
+            }
+        }
+        val remote = providers.map { load ->
+            async {
+                limiter.withPermit {
+                    try { load() }
+                    catch (cancel: CancellationException) { throw cancel }
+                    catch (_: Exception) { emptyList() }
+                }
+            }
+        }
+        val downloaded = trackDownloadManager.downloadedTrackDao.getAll().first().map { it.toPlayableTrack() }
+        val local = playlistRepository.getAll().flatMap { playlist -> playlist.tracks.map { it.toPlayableTrack() } }
+        val candidates = downloaded + local + remote.awaitAll().flatten()
+        val readable = mutableMapOf<String, Boolean>()
+        libraryCandidates(candidates, online) { url ->
+            readable.getOrPut(url) {
+                when {
+                    url.startsWith("/") -> java.io.File(url).canRead()
+                    url.startsWith("file://") -> Uri.parse(url).path?.let { java.io.File(it).canRead() } == true
+                    else -> runCatching {
+                        context.contentResolver.openFileDescriptor(Uri.parse(url), "r")?.use { true } == true
+                    }.getOrDefault(false)
+                }
+            }
+        }
     }
 
     private val trackMoveVersions = mutableMapOf<Long, Long>()

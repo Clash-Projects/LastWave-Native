@@ -41,6 +41,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -115,12 +116,19 @@ class FeedViewModel @Inject constructor(
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
 ) : ViewModel() {
 
+    internal suspend fun claimPlayNextTip() = settingsPreferences.claimPlayNextTip()
+
+    internal fun dismissPlayNextTip() {
+        viewModelScope.launch { settingsPreferences.dismissPlayNextTip() }
+    }
+
     val previewQueues: StateFlow<List<com.lastwave.app.data.queue.PreviewQueue>> = combine(
         previewQueueRepository?.previewQueues ?: MutableStateFlow(emptyList()),
         musicPlayer.state.map { state ->
             state.queue.takeIf { it.isNotEmpty() }?.let { tracks ->
                 com.lastwave.app.data.queue.PreviewQueue(
                     id = com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID,
+                    sessionId = state.previewSessionId,
                     title = "Now Playing",
                     timestamp = 0L,
                     tracks = tracks,
@@ -131,7 +139,8 @@ class FeedViewModel @Inject constructor(
         }.distinctUntilChanged(),
     ) { saved, active ->
         if (active == null) saved else listOf(active) + saved.filterNot {
-            com.lastwave.app.data.queue.samePreviewTracks(it.tracks, active.tracks)
+            (active.sessionId.isNotEmpty() && it.sessionId == active.sessionId) ||
+                com.lastwave.app.data.queue.samePreviewTracks(it.tracks, active.tracks)
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -239,22 +248,28 @@ class FeedViewModel @Inject constructor(
     private var previousYtScopeKey: String? = null
 
     init {
+        viewModelScope.launch {
+            ytAuth.connection.map { it.photoUrl?.takeIf { _ -> it.isConnected } }
+                .distinctUntilChanged().collect { photo -> _uiState.update { it.copy(avatarUrl = photo) } }
+        }
         loadDiscovery()
         loadTopGenres()
         viewModelScope.launch {
             // The podcast shelf is part of the feed, so flipping the setting
             // has to re-run the feed: the cached copy still holds the shelf.
             settingsPreferences.settings
-                .map { it.podcastsEnabled }
+                .map { it.podcastsEnabled to it.recommendationSource }
                 .distinctUntilChanged()
                 .drop(1)
                 .collect { loadFeed() }
         }
         viewModelScope.launch {
             ytAuth.awaitLoadedConnection()
-            combine(ytAuth.connection, sessionPreferences.session) { connection, session ->
+            combine(ytAuth.connection, sessionPreferences.session.filter { it.isLoaded }) { connection, session ->
                 connection to session.username
-            }.distinctUntilChanged().collect { (connection, username) ->
+            }.distinctUntilChanged { old, new ->
+                old.first.channelScopeKey() == new.first.channelScopeKey() && old.second == new.second
+            }.collect { (connection, username) ->
                 feedJob?.cancel()
                 chipJob?.cancel()
                 loadMoreJob?.cancel()
@@ -303,7 +318,8 @@ class FeedViewModel @Inject constructor(
                         }
                     }
                 }
-                loadFeed()
+                lastLoadedMillis = repository.cachedFeedTimestamp()
+                if (cached == null || System.currentTimeMillis() - lastLoadedMillis > STALE_AFTER_MILLIS) loadFeed()
             }
         }
     }
@@ -407,7 +423,7 @@ class FeedViewModel @Inject constructor(
                 val username = sessionPreferences.session.value.username.takeIf(String::isNotBlank)
                 val data = repository.loadFeed(username) { update ->
                     ensureActive()
-                    if (ytAuth.connection.value == connection &&
+                    if (ytAuth.connection.value.channelScopeKey() == connection.channelScopeKey() &&
                         sessionPreferences.session.value.username.takeIf(String::isNotBlank) == username
                     ) {
                         _uiState.update {
@@ -423,7 +439,7 @@ class FeedViewModel @Inject constructor(
                     }
                 }
                 ensureActive()
-                if (ytAuth.connection.value != connection ||
+                if (ytAuth.connection.value.channelScopeKey() != connection.channelScopeKey() ||
                     sessionPreferences.session.value.username.takeIf(String::isNotBlank) != username
                 ) return@launch
                 _uiState.update {
@@ -1043,7 +1059,7 @@ class FeedViewModel @Inject constructor(
     )
 
     private companion object {
-        const val STALE_AFTER_MILLIS = 90_000L
+        const val STALE_AFTER_MILLIS = 6 * 60 * 60 * 1_000L
     }
 }
 
