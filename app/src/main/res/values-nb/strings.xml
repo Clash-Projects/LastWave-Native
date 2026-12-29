@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Væske glass</string>
     <string name="settings_liquid_glass_sub">iOS-stil gjennomskinnelig materiale over appen</string>
     <string name="settings_md3_nav_bar">Material 3 navigasjonsfelt</string>
+    <string name="settings_md3_nav_bar_sub">Aktiver moderne flytende dock navigasjon istedenfor klassiske bunnfaner</string>
     <string name="settings_hide_nav_tabs">Skjul navigasjonsfaner</string>
     <string name="settings_hide_nav_tabs_sub">Skjul navigasjonssidemerkene helt og skift mellom skjermer med kun sveipebevegelser</string>
     <string name="settings_ui_haptics">Haptisk tilbakemelding</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Siste</string>
     <string name="artist_sort_known">Sanger som jeg vet</string>
     <string name="pl_filter_all">Alle</string>
-    <string name="pl_filter_generated">Generert</string>
     <string name="pl_filter_ytmusic">YT Musikk</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Importert</string>
