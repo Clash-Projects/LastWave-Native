@@ -146,7 +146,7 @@ private val LyricsSubLineBoldFontFamily: FontFamily = gsFlex(weight = (560f + BO
 
 fun lyricsLeadFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_FLEX): FontFamily =
     when (appFont) {
-        AppFont.IOS_STYLE -> iosTypography(bold).headlineMedium.fontFamily ?: FontFamily.Default
+        AppFont.IOS_STYLE -> iosTypography(bold).bodyLarge.fontFamily ?: FontFamily.Default
         AppFont.GOOGLE_SANS_FLEX -> if (bold) LyricsLeadBoldFontFamily else LyricsLeadFontFamily
         AppFont.SYSTEM -> FontFamily.Default
         else -> customFontFamily(appFont, if (bold) BOLD_FONT_BOOST else 0f)
@@ -154,7 +154,7 @@ fun lyricsLeadFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_F
 
 fun lyricsBackingFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_FLEX): FontFamily =
     when (appFont) {
-        AppFont.IOS_STYLE -> iosTypography(bold).titleLarge.fontFamily ?: FontFamily.Default
+        AppFont.IOS_STYLE -> iosTypography(bold).bodyLarge.fontFamily ?: FontFamily.Default
         AppFont.GOOGLE_SANS_FLEX -> if (bold) LyricsBackingBoldFontFamily else LyricsBackingFontFamily
         AppFont.SYSTEM -> FontFamily.Default
         else -> customFontFamily(appFont, if (bold) BOLD_FONT_BOOST else 0f)

@@ -28,7 +28,8 @@ private fun interFamily(boost: Int) = FontFamily(
     interFont(FontWeight.Normal, boost),
     interFont(FontWeight.Medium, boost),
     interFont(FontWeight.SemiBold, boost),
-    interFont(FontWeight.Bold, boost)
+    interFont(FontWeight.Bold, boost),
+    interFont(FontWeight.ExtraBold, boost)
 )
 
 // LastWave-iOS WaveType.swift. The bundled OFL subset has ROND fixed at 100.

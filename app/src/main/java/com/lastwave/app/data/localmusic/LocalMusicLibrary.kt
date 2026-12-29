@@ -178,6 +178,13 @@ class LocalMusicLibrary @Inject constructor(
         rescanAll()
     }
 
+    // Finish after any in-progress scan so a scan that saw the file cannot resurrect it.
+    internal suspend fun forgetDeletedAudio(urls: Set<String>) = mutex.withLock {
+        removeTracks(urls)
+        saveStringMap(KEY_TRACK_FOLDERS, _trackFolders.value - urls) { _trackFolders.value = it }
+        saveStringMap(KEY_TRACK_LRC_URIS, _trackLrcUris.value - urls) { _trackLrcUris.value = it }
+    }
+
     suspend fun removeTracks(urls: Collection<String>) {
         if (urls.isEmpty()) return
         val localPlaylist = playlistRepository.getLocalSongs()

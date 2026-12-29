@@ -147,6 +147,19 @@ class IosThemeTest {
         }
     }
 
+    @Test fun selectorsSeparateFloatingRowsInBothThemesAndBlackLevels() {
+        val light = lightColorScheme()
+        val dark = androidx.compose.material3.darkColorScheme()
+        for (scheme in listOf(light, dark, dark.amoledLayers(), light.iosSurfaces(false, false),
+            dark.iosSurfaces(true, false), dark.iosSurfaces(true, true).amoledLayers())) {
+            val panel = if (scheme.background == Color.Black) scheme.oledPanel else scheme.surfaceContainerLow
+            assertThat(scheme.floatingSegment).isNotEqualTo(panel)
+            val ink = scheme.onSurface.luminance()
+            val fill = scheme.floatingSegment.luminance()
+            assertThat((maxOf(ink, fill) + 0.05f) / (minOf(ink, fill) + 0.05f)).isGreaterThan(4.5f)
+        }
+    }
+
     @Test fun widgetTargetsTheActivityForEachLauncherAlias() {
         for (icon in AppIcon.entries) {
             assertThat(AppIconManager.launchActivity(icon).name)
@@ -178,7 +191,7 @@ class IosThemeTest {
             prefs.dismissPlayNextTip()
             assertThat(prefs.claimPlayNextTip()).isFalse()
         } finally {
-            scope.cancel()
+            scope.coroutineContext.job.cancelAndJoin()
         }
     }
 

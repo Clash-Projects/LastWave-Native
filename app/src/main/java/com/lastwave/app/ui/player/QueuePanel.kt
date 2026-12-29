@@ -409,7 +409,7 @@ internal fun QueuePanel(
         if (draggingKey != null || state.queue.isEmpty()) return@LaunchedEffect
         if (System.currentTimeMillis() < userScrollHoldUntil) return@LaunchedEffect
         val target = state.currentIndex.coerceIn(0, state.queue.size - 1)
-        runCatching { listState.animateScrollToItem(target, scrollOffset = 0) }
+        runCatching { listState.animateScrollToItem(target) }
     }
 
     var notice by remember { mutableStateOf<QueueNotice?>(null) }

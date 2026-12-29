@@ -112,11 +112,10 @@ class LocalAudioDeletion @Inject constructor(
         } catch (_: java.io.FileNotFoundException) { true }
         if (!deletionVerified(affected, gone, file?.exists() == true)) return DeleteResult.Failed
         val aliases = setOfNotNull(url, uri.toString(), path, file?.let { Uri.fromFile(it).toString() })
-        library.removeTracks(aliases)
+        library.forgetDeletedAudio(aliases)
         downloads.getAllList().filter { it.filePath in aliases || it.mediaStoreUri in aliases }.forEach {
             downloads.deleteById(it.id)
         }
-        library.cleanupOrphansAsync()
         return DeleteResult.Deleted(aliases)
     }
 }

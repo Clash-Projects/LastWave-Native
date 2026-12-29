@@ -124,7 +124,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -217,6 +216,13 @@ fun LocalMusicHub(
         )
     }
     var selectedUrls by remember { mutableStateOf(emptySet<String>()) }
+    var deleteUrl by rememberSaveable { mutableStateOf<String?>(null) }
+    // Never batch a destructive grant. Each file gets its own named confirmation.
+    var remainingDeletes by remember { mutableStateOf(emptyList<String>()) }
+    fun cancelDeletes() {
+        remainingDeletes = emptyList()
+        deleteUrl = null
+    }
 
     var hasAudioPermission by remember { mutableStateOf(checkAudioPermission(context)) }
     var showSourcesSheet by remember { mutableStateOf(false) }
@@ -1396,7 +1402,10 @@ fun LocalMusicHub(
                     )
                     LocalSelectionActionChip(
                         icon = Icons.Rounded.DeleteOutline,
-                        label = stringResource(R.string.local_remove_from_library),
+                        label = stringResource(
+                            if (detailRoute is LocalDetailRoute.OfflinePlaylistDetail || detailRoute == LocalDetailRoute.OfflineLikes)
+                                R.string.local_remove_from_library else R.string.common_delete
+                        ),
                         danger = true,
                         onClick = {
                             val activePlId = (detailRoute as? LocalDetailRoute.OfflinePlaylistDetail)?.playlistId
@@ -1407,7 +1416,8 @@ fun LocalMusicHub(
                             } else if (detailRoute == LocalDetailRoute.OfflineLikes) {
                                 viewModel.setAllOfflineLiked(selectedTracks, false)
                             } else {
-                                viewModel.removeTracksFromLibrary(selectedTracks)
+                                deleteUrl = selectedTracks.firstOrNull()?.url
+                                remainingDeletes = selectedTracks.drop(1).map { it.url }
                             }
                             selectedUrls = emptySet()
                         },
@@ -1429,14 +1439,15 @@ fun LocalMusicHub(
         LibraryPage(detailRoute, listState)
     }
 
-    var deleteUrl by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingWrite by rememberSaveable { mutableStateOf<String?>(null) }
     val requestWrite = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) pendingWrite?.let { viewModel.confirmedDelete(it) }
+        if (granted) pendingWrite?.let { viewModel.confirmedDelete(it) } else cancelDeletes()
         pendingWrite = null
     }
     val requestDelete = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
-        viewModel.consentResult(it.resultCode == android.app.Activity.RESULT_OK)
+        val approved = it.resultCode == android.app.Activity.RESULT_OK
+        if (!approved) cancelDeletes()
+        viewModel.consentResult(approved)
     }
     LaunchedEffect(viewModel) {
         viewModel.deletes.collect { event ->
@@ -1444,21 +1455,28 @@ fun LocalMusicHub(
                 is DeleteResult.Request -> try {
                     requestDelete.launch(androidx.activity.result.IntentSenderRequest.Builder(event.sender).build())
                 } catch (_: android.content.ActivityNotFoundException) {
+                    cancelDeletes()
                     viewModel.consentResult(false)
                     android.widget.Toast.makeText(context, R.string.local_delete_failed, android.widget.Toast.LENGTH_LONG).show()
                 }
-                else -> android.widget.Toast.makeText(context,
-                    if (event is DeleteResult.Deleted) R.string.local_deleted else R.string.local_delete_failed,
-                    android.widget.Toast.LENGTH_LONG).show()
+                is DeleteResult.Deleted -> {
+                    deleteUrl = remainingDeletes.firstOrNull()
+                    remainingDeletes = remainingDeletes.drop(1)
+                    if (deleteUrl == null) android.widget.Toast.makeText(context, R.string.local_deleted, android.widget.Toast.LENGTH_SHORT).show()
+                }
+                DeleteResult.Failed -> {
+                    cancelDeletes()
+                    android.widget.Toast.makeText(context, R.string.local_delete_failed, android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
     deleteUrl?.let { url ->
         playlist.tracks.firstOrNull { it.url == url }?.let { song ->
             AlertDialog(
-                onDismissRequest = { deleteUrl = null },
+                onDismissRequest = ::cancelDeletes,
                 title = { Text(stringResource(R.string.common_delete)) },
-                text = { Text(stringResource(R.string.local_delete_confirm, song.name)) },
+                text = { Text(stringResource(R.string.local_delete_confirm, song.name + " — " + song.artist + "\n" + url)) },
                 confirmButton = {
                     TextButton(onClick = {
                         deleteUrl = null
@@ -1469,7 +1487,7 @@ fun LocalMusicHub(
                     }) { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { deleteUrl = null }) { Text(stringResource(android.R.string.cancel)) }
+                    TextButton(onClick = ::cancelDeletes) { Text(stringResource(android.R.string.cancel)) }
                 },
             )
         }
