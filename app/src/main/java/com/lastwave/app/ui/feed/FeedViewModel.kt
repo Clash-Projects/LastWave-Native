@@ -96,8 +96,8 @@ private fun List<HomeChip>.withMusicRecommendationChip(): List<HomeChip> {
 // Paging starts with the first shelves, while the rest of the feed is still
 // loading (waiting for all of it left the list ending for 10 s+). Once paging
 // has moved past page 1, a later feed update must not rewind the token.
-private fun FeedUiState.continuationAfterUpdate(fresh: String?): String? =
-    if (pagedShelves.isNotEmpty() && defaultContinuationToken != null) defaultContinuationToken else fresh
+private fun FeedUiState.continuationAfterUpdate(pages: List<HomeShelf>, fresh: String?): String? =
+    if (pages.isNotEmpty() && defaultContinuationToken != null) defaultContinuationToken else fresh
 
 @HiltViewModel
 class FeedViewModel @Inject constructor(
@@ -408,11 +408,11 @@ class FeedViewModel @Inject constructor(
                         sessionPreferences.session.value.username.takeIf(String::isNotBlank) == username
                     ) {
                         _uiState.update {
-                            val (visible, pages) = retainFeedSections(it.feedData, it.pagedShelves, update)
+                            val (visible, pages) = retainFeedSections(it.feedData, it.pagedShelves, update, complete = false)
                             it.copy(
                                 feedData = visible,
                                 pagedShelves = pages,
-                                defaultContinuationToken = it.continuationAfterUpdate(visible.homeContinuationToken ?: it.defaultContinuationToken),
+                                defaultContinuationToken = it.continuationAfterUpdate(pages, visible.homeContinuationToken ?: it.defaultContinuationToken),
                                 isLoading = false,
                                 isRefreshIndicatorVisible = false,
                             )
@@ -434,7 +434,7 @@ class FeedViewModel @Inject constructor(
                         pagedShelves = pages,
                         lastCompletedFeed = data,
                         freshPagedShelfTitles = emptySet(),
-                        defaultContinuationToken = it.continuationAfterUpdate(data.homeContinuationToken),
+                        defaultContinuationToken = it.continuationAfterUpdate(pages, data.homeContinuationToken),
                         error = null,
                     )
                 }
@@ -1028,7 +1028,8 @@ class FeedViewModel @Inject constructor(
     )
 
     private companion object {
-        const val STALE_AFTER_MILLIS = 6 * 60 * 60 * 1_000L
+        // YTM changes Home through the day; six hours kept a morning's songs until the evening.
+        const val STALE_AFTER_MILLIS = 60 * 60 * 1_000L
     }
 }
 

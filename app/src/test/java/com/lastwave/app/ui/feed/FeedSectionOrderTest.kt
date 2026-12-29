@@ -2,6 +2,7 @@ package com.lastwave.app.ui.feed
 
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.feed.FeedData
+import com.lastwave.app.data.music.HomePlayAllButton
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.YouTubeMusicTrack
@@ -41,7 +42,7 @@ class FeedSectionOrderTest {
     }
 
     @Test
-    fun refreshKeepsPagedShelvesInPlaceAndDoesNotPromoteThem() {
+    fun shelvesStayWhileARefreshArrivesAndFollowYtmOnceItIsComplete() {
         val first = shelf("First", "first")
         val oldPage = shelf("Paged", "old")
         val updatedPage = shelf("Paged", "updated")
@@ -49,9 +50,34 @@ class FeedSectionOrderTest {
         val old = FeedData(userName = "user", nativeShelves = listOf(first))
         val fresh = FeedData(userName = "user", nativeShelves = listOf(updatedPage, newShelf))
 
-        val (visible, pages) = retainFeedSections(old, listOf(oldPage), fresh)
-        assertThat(visible.nativeShelves).containsExactly(first)
-        assertThat(pages).containsExactly(updatedPage, newShelf).inOrder()
+        val (arriving, keptPages) = retainFeedSections(old, listOf(oldPage), fresh, complete = false)
+        assertThat(arriving.nativeShelves).containsExactly(updatedPage, newShelf, first).inOrder()
+        assertThat(keptPages).containsExactly(oldPage)
+
+        val (visible, pages) = retainFeedSections(arriving, keptPages, fresh)
+        assertThat(visible.nativeShelves).containsExactly(updatedPage, newShelf).inOrder()
+        assertThat(pages).isEmpty()
+    }
+
+    @Test
+    fun quickPicksAreYtmsRowWhateverItsTitle() {
+        val songs = (1..5).map { HomeShelfItem.Track(YouTubeMusicTrack("id$it", "Song $it", "Artist")) }
+        val again = HomeShelf("Listen again", items = songs.reversed())
+        val mixes = HomeShelf("Song mixes", items = songs, playAllButton = HomePlayAllButton("Play all", "id1"))
+        val feed = FeedData(quickPicks = listOf(YouTubeMusicTrack("own", "Own", "Artist")), nativeShelves = listOf(again, mixes))
+
+        assertThat(feedQuickPicks(feed).map { it.videoId }).containsExactly("id1", "id2", "id3", "id4", "id5").inOrder()
+        assertThat(feedQuickPicks(feed.copy(nativeShelves = listOf(again))).map { it.videoId }).containsExactly("own")
+    }
+
+    @Test
+    fun ytmShelvesFollowYtmOrderBetweenFixedAndPinnedSections() {
+        val ytm = listOf("yt:New today", "yt:Listen again", "yt:Pinned", "yt:Covers")
+        val sections = listOf("yt:Pinned", "quick_dial", "yt:Listen again", "quick_picks", "yt:Covers", "yt:New today")
+
+        assertThat(inYtmOrder(sections, setOf("yt:Pinned"), ytm::indexOf)).containsExactly(
+            "yt:Pinned", "quick_dial", "yt:New today", "quick_picks", "yt:Listen again", "yt:Covers",
+        ).inOrder()
     }
 
     @Test

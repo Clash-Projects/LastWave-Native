@@ -285,7 +285,7 @@ class FeedViewModelChipsAndPaginationTest {
     }
 
     @Test
-    fun refreshKeepsPagedShelvesAndUpdatesThemWithoutChangingTheirPositions() {
+    fun refreshReplacesShelvesAndPagesWithTheOnesYtmSends() {
         val first = createShelf("First", "first")
         val page = createShelf("Paged", "old")
         val updatedPage = createShelf("Paged", "updated")
@@ -304,13 +304,13 @@ class FeedViewModelChipsAndPaginationTest {
         coEvery { feedRepository.loadFeed(any(), any()) } returns refreshed
         vm.refresh()
 
-        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(first)
-        assertThat(vm.uiState.value.pagedShelves).containsExactly(updatedPage, added).inOrder()
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(updatedPage, added).inOrder()
+        assertThat(vm.uiState.value.pagedShelves).isEmpty()
         assertThat(vm.uiState.value.defaultContinuationToken).isEqualTo("fresh")
     }
 
     @Test
-    fun refreshKeepsRemovedShelvesInPlaceAfterTheFinalFeedArrives() {
+    fun refreshDropsRemovedShelvesOnlyWhenTheFinalFeedArrives() {
         val first = createShelf("First", "first")
         val second = createShelf("Second", "second")
         val added = createShelf("New", "new")
@@ -328,10 +328,10 @@ class FeedViewModelChipsAndPaginationTest {
         val vm = createViewModel()
         vm.refresh()
         allowUpdate.complete(Unit)
-        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(first, second, added).inOrder()
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(second, added, first).inOrder()
 
         finalResult.complete(partial)
-        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(first, second, added).inOrder()
+        assertThat(vm.uiState.value.feedData.nativeShelves).containsExactly(second, added).inOrder()
         assertThat(vm.uiState.value.lastCompletedFeed).isEqualTo(partial)
     }
 
@@ -381,7 +381,7 @@ class FeedViewModelChipsAndPaginationTest {
 
         allowUpdate.complete(Unit)
         assertThat(vm.uiState.value.feedData.nativeShelves)
-            .containsExactlyElementsIn(cached.nativeShelves + fresh.nativeShelves).inOrder()
+            .containsExactlyElementsIn(fresh.nativeShelves + cached.nativeShelves).inOrder()
         assertThat(vm.uiState.value.isRefreshIndicatorVisible).isFalse()
         assertThat(vm.uiState.value.isRefreshing).isTrue()
         assertThat(vm.uiState.value.isFeedUpdating).isTrue()

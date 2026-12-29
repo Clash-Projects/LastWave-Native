@@ -149,6 +149,8 @@ import com.lastwave.app.data.feed.FeedSpotlight
 import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
+import com.lastwave.app.data.feed.withoutDialSongs
+import com.lastwave.app.data.feed.ytmQuickPicksShelf
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
 import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
@@ -212,7 +214,15 @@ fun FeedScreen(
     viewModel: FeedViewModel = hiltViewModel(),
     artistAlbumNavigator: ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeFeed>().navigator,
 ) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val loadedState by viewModel.uiState.collectAsStateWithLifecycle()
+    val hiddenSections by viewModel.hiddenHomeSections.collectAsStateWithLifecycle()
+    fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
+    val showSynthetic = !loadedState.isChipActive
+    val quickDial = if (showSynthetic && isSectionVisible(HomeSection.QUICK_DIAL)) {
+        viewModel.quickDial.collectAsStateWithLifecycle().value
+    } else emptyList()
+    val feedBelowDial = remember(loadedState.feedData, quickDial) { loadedState.feedData.withoutDialSongs(quickDial) }
+    val state = remember(loadedState, feedBelowDial) { loadedState.copy(feedData = feedBelowDial) }
     val musicRecommendations = remember(state.chipShelves) {
         state.chipShelves.asSequence()
             .flatMap { it.items.asSequence() }
@@ -236,7 +246,6 @@ fun FeedScreen(
     // Long-press (deep press) mini tray â€” 3-dot buttons keep the full sheet.
     var miniTrayTrack by remember { mutableStateOf<TrackMiniTrayData?>(null) }
     // Sections hidden via Settings â†’ Home sections.
-    val hiddenSections by viewModel.hiddenHomeSections.collectAsStateWithLifecycle()
     val ytHidden by viewModel.ytMusicHiddenSections.collectAsStateWithLifecycle()
     val ytOrder by viewModel.ytMusicSectionsOrder.collectAsStateWithLifecycle()
     val homeSectionsOrder by viewModel.homeSectionsOrder.collectAsStateWithLifecycle()
@@ -245,7 +254,6 @@ fun FeedScreen(
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
-    fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
     val allHiddenIds = remember(hiddenSections, ytHidden) {
         hiddenSections + ytHidden.map { "yt:$it" }.toSet()
     }
@@ -253,10 +261,6 @@ fun FeedScreen(
         areAllHomeSectionsHidden(allHiddenIds)
     }
     val snackbarHostState = remember { SnackbarHostState() }
-    val showSynthetic = !state.isChipActive
-    val quickDial = if (showSynthetic && isSectionVisible(HomeSection.QUICK_DIAL)) {
-        viewModel.quickDial.collectAsStateWithLifecycle().value
-    } else emptyList()
     val hasFeedContent = state.isChipActive || state.feedData.hasContent || quickDial.isNotEmpty()
     val listState = rememberLazyListState()
     var lastFeedTapMillis by remember { mutableLongStateOf(0L) }
@@ -559,9 +563,7 @@ fun FeedScreen(
                 }
 
                 val ytQuickPicksShelf = remember(state.feedData.nativeShelves) {
-                    state.feedData.nativeShelves.firstOrNull {
-                        it.title.contains("quick pick", ignoreCase = true) || it.title.contains("picked for you", ignoreCase = true)
-                    }
+                    ytmQuickPicksShelf(state.feedData.nativeShelves)
                 }
                 val combinedQuickPicks = remember(state.feedData.quickPicks, ytQuickPicksShelf) {
                     feedQuickPicks(state.feedData)
@@ -719,7 +721,13 @@ fun FeedScreen(
                         }
                     }
                     val winners = winnerByShelf.values.toHashSet()
-                    val sections = available.filter { key -> !key.startsWith("yt:") || key in winners }
+                    val shown = available.filter { key -> !key.startsWith("yt:") || key in winners }
+                    // Pinning a section stores the default order too, so compare without the pins.
+                    val userOrdered = homeSectionsOrder.isNotEmpty() &&
+                        homeSectionsOrder - pinnedHomeSections != DEFAULT_SECTION_ORDER - pinnedHomeSections
+                    val sections = if (userOrdered) shown else inYtmOrder(shown, pinnedHomeSections) { key ->
+                        remainingNativeShelves.indexOf(ytShelf(key))
+                    }
                     sections to winners.associateWith { key -> ytShelf(key)!! }
                 }
 
