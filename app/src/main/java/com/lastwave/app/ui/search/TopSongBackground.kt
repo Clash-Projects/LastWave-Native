@@ -3,9 +3,6 @@ package com.lastwave.app.ui.search
 import com.lastwave.app.ui.theme.LocalIosTheme
 import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.MaterialTheme
@@ -38,13 +35,11 @@ import com.lastwave.app.data.repository.pickArtworkAccent
 import com.lastwave.app.data.search.SearchResultItem
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
-import com.lastwave.app.ui.common.rememberAmbientFloat
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -101,8 +96,6 @@ internal fun Modifier.topSongBackground(
             drawRect(Brush.horizontalGradient(listOf(seed.copy(alpha = 0.30f), seed.copy(alpha = 0.07f))))
         }
     }
-    val drift = rememberAmbientFloat(0f, (2 * PI).toFloat(),
-        infiniteRepeatable(tween(8000, easing = LinearEasing)), "top song notes")
     return drawBehind {
         val color = tint?.takeIf { coverTintAllowed } ?: return@drawBehind
         drawRect(Brush.horizontalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.14f))))
@@ -111,7 +104,7 @@ internal fun Modifier.topSongBackground(
         repeat(9) { index ->
             val column = index % 3
             val row = index / 3
-            val phase = drift.value + index * 0.9f
+            val phase = index * 0.9f
             val motion = sin(phase)
             val x = size.width * (0.53f + column * 0.18f) +
                 (if (row % 2 == 0) 10.dp.toPx() else 0f) + cos(phase) * 4.dp.toPx()
