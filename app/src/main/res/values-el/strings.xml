@@ -151,6 +151,7 @@
     <string name="settings_liquid_glass">Υγρό Γυαλί</string>
     <string name="settings_liquid_glass_sub">iOS-στυλ ημιδιαφανή υλικά σε όλη την εφαρμογή</string>
     <string name="settings_md3_nav_bar">Υλικό 3 Μπάρα Πλοήγησης</string>
+    <string name="settings_md3_nav_bar_sub">Ενεργοποίηση σύγχρονης πλωτής πλοήγησης μπάρας αντί για κλασικές κάτω καρτέλες</string>
     <string name="settings_hide_nav_tabs">Απόκρυψη Καρτελών Πλοήγησης</string>
     <string name="settings_hide_nav_tabs_sub">Πλήρης απόκρυψη καρτελών πλοήγησης και εναλλαγή μεταξύ οθονών χρησιμοποιώντας χειρονομίες σάρωσης μόνο</string>
     <string name="settings_ui_haptics">Απτική Ανατροφοδότηση</string>
@@ -679,7 +680,6 @@
     <string name="artist_sort_recent">Πρόσφατα</string>
     <string name="artist_sort_known">Τραγούδια που γνωρίζω</string>
     <string name="pl_filter_all">Όλα</string>
-    <string name="pl_filter_generated">Δημιουργήθηκε</string>
     <string name="pl_filter_ytmusic">YT Μουσική</string>
     <string name="pl_filter_spotify">Spotify</string>
     <string name="pl_filter_imported">Εισήχθησαν</string>
