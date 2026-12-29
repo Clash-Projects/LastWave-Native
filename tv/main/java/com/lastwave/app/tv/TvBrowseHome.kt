@@ -70,29 +70,29 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             addRow("Your queues", previews.map { queue ->
                 TvBrowseCard(queue.title, "${queue.tracks.size} songs", queue.artworkUrl ?: queue.tracks.firstOrNull()?.artworkUrl) { play { viewModel.playPreviewQueue(queue) } }
             }, "preview_queues")
-            addRow("Discover", discovery.mapIndexed { index, track ->
+            addRow("Discover", discovery.map { track ->
                 TvBrowseCard(track.name, track.artist, track.artworkUrl, track.toPlayableTrack()) {
-                    play { viewModel.playGeneratedQueue(discovery, index, "Discover") }
+                    play { viewModel.playGeneratedTrack(track, "Discover") }
                 }
             }, "discover_new_music")
             addRow("Your mixes", feed.mixes.map { mix ->
                 TvBrowseCard(mix.title, mix.seed.artist, mix.seed.artworkUrl) { play { viewModel.playMix(mix) } }
             }, "mixed_for_you")
-            addRow("Jump back in", feed.jumpBackIn.mapIndexed { index, track ->
+            addRow("Jump back in", feed.jumpBackIn.map { track ->
                 TvBrowseCard(track.name, track.artist.displayName, track.artworkUrl) {
-                    play { viewModel.playRecentQueue(feed.jumpBackIn, index) }
+                    play { viewModel.playRecentTrack(track) }
                 }
             }, "jump_back_in")
-            addRow("Heavy rotation", feed.heavyRotation.mapIndexed { index, track ->
+            addRow("Heavy rotation", feed.heavyRotation.map { track ->
                 TvBrowseCard(track.name, track.artist, track.artworkUrl, track.toPlayableTrack()) {
-                    play { viewModel.playGeneratedQueue(feed.heavyRotation, index) }
+                    play { viewModel.playGeneratedTrack(track, "Heavy Rotation") }
                 }
             }, "heavy_rotation", TvRowStyle.SONGS)
             listOf("Quick picks" to feed.quickPicks, "Charts" to feed.charts,
                 "Fresh finds" to feed.freshFinds, "Liked on YouTube" to feed.ytLikedSongs,
                 "Recently played" to feed.ytRecentSongs).forEach { (title, tracks) ->
                 addRow(title, tvTrackCards(tracks) { index ->
-                    play { viewModel.playTracksQueue(tracks, index, title) }
+                    play { viewModel.playTrack(tracks[index], title) }
                 }, when (title) {
                     "Quick picks" -> "quick_picks"
                     "Charts" -> "trending_charts"
@@ -102,7 +102,7 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             }
             feed.becauseYouListenTo?.let { section ->
                 addRow(section.title, tvTrackCards(section.items) { index ->
-                    play { viewModel.playTracksQueue(section.items, index, section.title) }
+                    play { viewModel.playTrack(section.items[index], section.title) }
                 }, "because_you_listen_to")
             }
             addRow("New releases", feed.newReleases.map { album ->
@@ -178,12 +178,11 @@ internal fun tvTrackCards(tracks: List<YouTubeMusicTrack>, onPlay: (Int) -> Unit
     tracks.mapIndexed { index, track -> TvBrowseCard(track.title, track.artist, track.artworkUrl, track.toPlayableTrack()) { onPlay(index) } }
 
 internal fun tvHomeShelfCards(shelf: HomeShelf, viewModel: FeedViewModel, onNavigate: (String) -> Unit): List<TvBrowseCard> {
-    val songs = shelf.items.filterIsInstance<HomeShelfItem.Track>().map { it.track }
     val episodes = shelf.items.filterIsInstance<HomeShelfItem.PodcastEpisode>()
     return shelf.items.map { item ->
         when (item) {
             is HomeShelfItem.Track -> TvBrowseCard(item.track.title, item.track.artist, item.track.artworkUrl, item.track.toPlayableTrack()) {
-                viewModel.playTracksQueue(songs, songs.indexOf(item.track).coerceAtLeast(0), shelf.title)
+                viewModel.playTrack(item.track, shelf.title)
                 onNavigate("tv_player")
             }
             is HomeShelfItem.Playlist -> TvBrowseCard(item.playlist.title, item.playlist.author, item.playlist.artworkUrl) {
