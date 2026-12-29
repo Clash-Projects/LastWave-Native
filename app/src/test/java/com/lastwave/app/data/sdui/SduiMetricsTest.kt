@@ -32,6 +32,7 @@ class SduiMetricsTest {
 
     @Before
     fun device() {
+        SduiMetrics.forget(context)
         Settings.Secure.putString(context.contentResolver, Settings.Secure.ANDROID_ID, "a1b2c3d4e5f60708")
     }
 
@@ -55,7 +56,8 @@ class SduiMetricsTest {
 
     @Test
     fun `opting out sends nothing and forgets what was counted`() = runBlocking<Unit> {
-        val metrics = SduiMetrics(context).apply { opened(); listened(95_000) }
+        // The last 20 seconds are still only in memory.
+        val metrics = SduiMetrics(context).apply { opened(); listened(95_000); listened(20_000) }
         SentryReporting.setEnabled(context, false)
         // Gone at once, so switching back on before the next report cannot send it.
         assertThat(prefs.all).isEmpty()
@@ -64,6 +66,7 @@ class SduiMetricsTest {
         metrics.send(client)
         assertThat(sent).isEmpty()
         assertThat(prefs.all).isEmpty()
+        SentryReporting.setEnabled(context, false)
         SentryReporting.setEnabled(context, true)
         metrics.listened(20_000)
         assertThat(prefs.all).isEmpty()

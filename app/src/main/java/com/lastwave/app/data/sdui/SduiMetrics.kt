@@ -44,7 +44,6 @@ import okhttp3.RequestBody.Companion.toRequestBody
 class SduiMetrics @Inject constructor(@ApplicationContext private val context: Context) {
     private val prefs by lazy { context.getSharedPreferences("sdui_counts", Context.MODE_PRIVATE) }
     private val sending = Mutex()
-    private var unsaved = 0L
     private var retryAt = 0L
 
     /** The app is on screen, so today is a day of use. Forgets everything when the user opted out. */
@@ -156,7 +155,13 @@ class SduiMetrics @Inject constructor(@ApplicationContext private val context: C
 
     companion object {
         /** Drops everything waiting to be sent. Called the moment the user opts out. */
-        fun forget(context: Context) = context.getSharedPreferences("sdui_counts", Context.MODE_PRIVATE).edit().clear().apply()
+        fun forget(context: Context) {
+            unsaved = 0L
+            context.getSharedPreferences("sdui_counts", Context.MODE_PRIVATE).edit().clear().apply()
+        }
+
+        /** Listened time not yet on disk. Here so that [forget] reaches it. */
+        private var unsaved = 0L
 
         private const val DAY = "day|"
         private const val EVENT = "event|"
