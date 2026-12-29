@@ -3,6 +3,8 @@ package com.lastwave.app.data.artwork
 import android.util.Log
 import com.lastwave.app.data.local.db.ArtworkCacheDao
 import com.lastwave.app.data.local.db.ArtworkCacheEntity
+import com.lastwave.app.data.repository.pickArtistMatch
+import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -27,6 +29,9 @@ import javax.inject.Singleton
 
 private const val TAG = "ArtworkPipeline"
 private const val CRASH_TAG = "ArtworkCrash"
+
+/** Rows saved as plain "youtube_artist" were the first search hit, right person or not. */
+private const val ARTIST_CACHE_PROVIDER = "youtube_artist_v2"
 
 /** 30 days — same TTL as the original's _ART_DISK_TTL. */
 private const val DISK_CACHE_TTL_MILLIS = 30L * 24 * 60 * 60 * 1000
@@ -114,22 +119,22 @@ class ArtworkRepository @Inject constructor(
         val key = "artist:${cleanName.lowercase()}"
         _resolved.value[key]?.takeIf { it.isNotBlank() }?.let { return it }
         val cached = runCatching { cacheDao.get(key) }.getOrNull()
-        if (cached != null && cached.url.isNotBlank()) {
+        if (cached != null && cached.url.isNotBlank() && cached.provider == ARTIST_CACHE_PROVIDER) {
             publish(key, cached.url)
             return cached.url
         }
-        val url = runCatching {
-            innerTube.searchArtists(cleanName, limit = 2)
-                .firstOrNull()
-                ?.artworkUrl
-                ?.takeIf(ArtworkNormalizer::isRealImage)
-        }.getOrNull()
-        if (!url.isNullOrBlank()) {
-            val upscaled = ArtworkNormalizer.upscaleYoutubeArtwork(url) ?: url
-            save(key, "youtube_artist", upscaled)
-            return upscaled
-        }
-        return null
+        return fetchArtistImage(cleanName)?.also { save(key, ARTIST_CACHE_PROVIDER, it) }
+    }
+
+    /** Photo of the artist really called [name]; the first search hit is often someone else. */
+    private suspend fun fetchArtistImage(name: String): String? {
+        val results = runCatching { innerTube.searchArtists(name, limit = 5) }.getOrNull().orEmpty()
+        val match = pickArtistMatch(results, name)
+            ?: ArtistHelper.splitArtists(name).firstOrNull { it != name }?.let { pickArtistMatch(results, it) }
+            // YTM answers a native-script name with the artist's Latin one, which can't be compared.
+            ?: results.firstOrNull()?.takeIf { name.none { c -> c in 'a'..'z' || c in 'A'..'Z' } }
+        return match?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
+            ?.let { ArtworkNormalizer.upscaleYoutubeArtwork(it) ?: it }
     }
 
     private suspend fun resolveInternal(key: String, name: String, artist: String) {
@@ -146,16 +151,7 @@ class ArtworkRepository @Inject constructor(
         try {
             if (key.startsWith("artist:") || name.startsWith("artist:")) {
                 val cleanName = artist.ifBlank { name.removePrefix("artist:") }.trim()
-                val url = runCatching {
-                    innerTube.searchArtists(cleanName, limit = 2)
-                        .firstOrNull()
-                        ?.artworkUrl
-                        ?.takeIf(ArtworkNormalizer::isRealImage)
-                }.getOrNull()
-                if (!url.isNullOrBlank()) {
-                    val upscaled = ArtworkNormalizer.upscaleYoutubeArtwork(url) ?: url
-                    save(key, "youtube_artist", upscaled)
-                }
+                fetchArtistImage(cleanName)?.let { save(key, ARTIST_CACHE_PROVIDER, it) }
                 return
             }
             // 2. Disk (Room) cache — persists across relaunches.
