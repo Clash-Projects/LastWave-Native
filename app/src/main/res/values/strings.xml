@@ -1638,6 +1638,7 @@
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_usage_statistics_note">Also controls usage statistics sent to LastWave: a hashed device ID, app and Android version, listening time, and announcement views and taps</string>
     <string name="settings_predictive_back_blur">Predictive back gesture blur</string>
     <string name="settings_predictive_back_blur_sub">Soften the previous screen as you swipe back on supported devices</string>
     <string name="font_import">Import local font…</string>
