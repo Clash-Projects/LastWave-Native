@@ -151,7 +151,6 @@
     <string name="settings_liquid_glass">液態玻璃</string>
     <string name="settings_liquid_glass_sub">在整個應用程式中使用 iOS 風格的半透明材質</string>
     <string name="settings_md3_nav_bar">Material 3 導覽列</string>
-    <string name="settings_md3_nav_bar_sub">啟用現代懸浮停靠列導覽，取代經典底部分頁</string>
     <string name="settings_hide_nav_tabs">隱藏導覽分頁</string>
     <string name="settings_hide_nav_tabs_sub">完全隱藏導覽分頁，僅透過滑動手勢切換畫面</string>
     <string name="settings_ui_haptics">觸覺回饋</string>
