@@ -349,6 +349,8 @@
     <string name="home_section_chips_sub">The row above the greeting</string>
     <string name="feed_quick_dial">Quick Dial</string>
     <string name="home_section_quick_dial_sub">Songs you replay and like</string>
+    <string name="settings_quick_dial_prefer_liked">Prefer liked files</string>
+    <string name="settings_quick_dial_prefer_liked_sub">In Quick Dial, play the liked copy instead of the last import.</string>
     <string name="home_section_quick_tiles_title">Quick access</string>
     <string name="home_section_quick_tiles_sub">Shortcut tiles</string>
     <string name="home_section_taste_strip_title">My genres</string>

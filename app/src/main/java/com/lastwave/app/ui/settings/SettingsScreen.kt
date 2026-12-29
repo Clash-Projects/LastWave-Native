@@ -2717,7 +2717,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(textContext.getString(R.string.set_home_and_organization))
-                                SettingsGroup(rowCount = 2) { index, position ->
+                                SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Dashboard,
@@ -2731,6 +2731,18 @@ fun SettingsScreen(
                                             onClick = onOpenHomeSections,
                                             position = position,
                                             isHighlighted = (highlightedSettingId == "library.home_sections"),
+                                        )
+                                        1 -> SettingsToggleCard(
+                                            icon = Icons.Rounded.Apps,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            title = stringResource(R.string.settings_quick_dial_prefer_liked),
+                                            subtitle = stringResource(R.string.settings_quick_dial_prefer_liked_sub),
+                                            subtitleLines = 3,
+                                            checked = misc.quickDialPreferLiked,
+                                            onCheckedChange = viewModel::setQuickDialPreferLiked,
+                                            position = position,
+                                            isHighlighted = highlightedSettingId == "library.quick_dial_prefer_liked",
                                         )
                                         else -> SettingsActionCard(
                                             icon = Icons.Rounded.Block,

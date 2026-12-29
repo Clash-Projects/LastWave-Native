@@ -20,6 +20,7 @@ internal fun buildQuickDialLibrary(
     likes: List<GeneratedTrack>,
     local: List<GeneratedTrack>,
     likedUrls: Set<String>,
+    preferLiked: Boolean,
 ): QuickDialLibrary {
     fun GeneratedTrack.isOfflineLike() = LocalOfflineRepository.normalizeUrl(url) in likedUrls
 
@@ -28,8 +29,8 @@ internal fun buildQuickDialLibrary(
     for (track in local) {
         val liked = track.isOfflineLike()
         val key = track.key
-        // History can select a song beyond the offline candidate limit. Prefer its liked file, last wins on ties.
-        if (liked || localByKey[key]?.isOfflineLike() != true) localByKey[key] = track
+        // History can select a song beyond the offline candidate limit. Last import wins on ties.
+        if (!preferLiked || liked || localByKey[key]?.isOfflineLike() != true) localByKey[key] = track
         if (liked && offlineLikes.size < QUICK_DIAL_LIMIT * 2) offlineLikes += track
     }
     return QuickDialLibrary(likes, localByKey, offlineLikes)

@@ -975,6 +975,11 @@ class SettingsViewModel @Inject constructor(
 
     fun setLoudnessPreamp(preampDb: Float) =
         launchSettingsAction("update loudness preamp") { loudnessPrefs.setPreampDb(preampDb) }
+
+    fun setQuickDialPreferLiked(enabled: Boolean) = launchSettingsAction("update Quick Dial preference", durable = true) {
+        settingsPreferences.setQuickDialPreferLiked(enabled)
+    }
+
     fun setPodcastsEnabled(enabled: Boolean) = launchSettingsAction("update podcasts setting") {
         settingsPreferences.setPodcastsEnabled(enabled)
     }

@@ -376,6 +376,7 @@ data class MiscSettings(
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
     val hiddenHomeSections: Set<String> = DEFAULT_HIDDEN_HOME_SECTIONS,
+    val quickDialPreferLiked: Boolean = true,
     /** Titles of YouTube Music shelves the user hid. */
     val ytMusicHiddenSections: Set<String> = emptySet(),
     /** Custom order of YouTube Music shelves. */
@@ -637,6 +638,7 @@ class SettingsPreferences @Inject constructor(
         val USE_ALBUM_ARTIST_FOLDERS = booleanPreferencesKey("lw_use_album_artist_folders")
         val PRIMARY_ARTIST_ONLY = booleanPreferencesKey("lw_primary_artist_only")
         val HIDDEN_HOME_SECTIONS = stringSetPreferencesKey("lw_hidden_home_sections")
+        val QUICK_DIAL_PREFER_LIKED = booleanPreferencesKey("lw_quick_dial_prefer_liked")
         val YT_MUSIC_HIDDEN_SECTIONS = stringSetPreferencesKey("lw_yt_music_hidden_sections")
         val YT_MUSIC_SECTIONS_ORDER = stringPreferencesKey("lw_yt_music_sections_order")
         val HOME_SECTIONS_ORDER = stringPreferencesKey("lw_home_sections_order")
@@ -787,6 +789,7 @@ class SettingsPreferences @Inject constructor(
                 useAlbumArtistForFolders = p.readSafely(Keys.USE_ALBUM_ARTIST_FOLDERS) ?: true,
                 primaryArtistOnly = p.readSafely(Keys.PRIMARY_ARTIST_ONLY) ?: true,
                 hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS,
+                quickDialPreferLiked = p.readSafely(Keys.QUICK_DIAL_PREFER_LIKED) ?: true,
                 ytMusicHiddenSections = p.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet(),
                 ytMusicSectionsOrder = p.readSafely(Keys.YT_MUSIC_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 homeSectionsOrder = p.readSafely(Keys.HOME_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
@@ -1450,6 +1453,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setPrimaryArtistOnly(enabled: Boolean) {
         dataStore.edit { it[Keys.PRIMARY_ARTIST_ONLY] = enabled }
+    }
+
+    suspend fun setQuickDialPreferLiked(enabled: Boolean) {
+        dataStore.edit { it[Keys.QUICK_DIAL_PREFER_LIKED] = enabled }
     }
 
     suspend fun setHomeSectionVisible(id: String, visible: Boolean) {

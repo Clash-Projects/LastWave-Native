@@ -77,7 +77,7 @@ class QuickDialTest {
         val studio = GeneratedTrack("Echo", "Artist", url = "file:///music/studio.flac")
         val live = GeneratedTrack(" ECHO ", "artist", url = "/music/live.mp3")
         for (files in listOf(listOf(studio, live), listOf(live, studio))) {
-            val library = buildQuickDialLibrary(emptyList(), files, setOf("/music/studio.flac"))
+            val library = buildQuickDialLibrary(emptyList(), files, setOf("/music/studio.flac"), preferLiked = true)
             val tracks = quickDialTracks(emptyList(), library, emptyList(), emptyList(), emptySet())
 
             assertThat(tracks.single().playbackUrl).isEqualTo(studio.url)
@@ -90,7 +90,7 @@ class QuickDialTest {
         val studio = GeneratedTrack("Echo", "Artist", url = "/music/studio.flac")
         val live = studio.copy(url = "/music/live.mp3")
         val liked = filler + studio
-        val library = buildQuickDialLibrary(emptyList(), liked + live, liked.map { it.url }.toSet())
+        val library = buildQuickDialLibrary(emptyList(), liked + live, liked.map { it.url }.toSet(), preferLiked = true)
         val history = listOf(YouTubeMusicTrack("recent", "Echo", "Artist"))
 
         val tracks = quickDialTracks(emptyList(), library, history, emptyList(), setOf("other|artist"))
@@ -104,11 +104,22 @@ class QuickDialTest {
         val first = GeneratedTrack("Echo", "Artist", url = "/music/first.flac")
         val last = first.copy(url = "/music/last.mp3")
         for (liked in listOf(emptySet(), setOf(first.url, last.url))) {
-            val library = buildQuickDialLibrary(emptyList(), listOf(first, last), liked)
+            val library = buildQuickDialLibrary(emptyList(), listOf(first, last), liked, preferLiked = true)
             val tracks = quickDialTracks(listOf(play("Echo", 1)), library, emptyList(), emptyList(), emptySet())
 
             assertThat(tracks.single().playbackUrl).isEqualTo(last.url)
         }
+    }
+
+    @Test
+    fun disablingLikedPreferencePlaysLastImportWithoutDroppingOfflineLikes() {
+        val studio = GeneratedTrack("Echo", "Artist", url = "/music/studio.flac")
+        val live = studio.copy(url = "/music/live.mp3")
+        val library = buildQuickDialLibrary(emptyList(), listOf(studio, live), setOf(studio.url), preferLiked = false)
+
+        val tracks = quickDialTracks(emptyList(), library, emptyList(), emptyList(), emptySet())
+
+        assertThat(tracks.single().playbackUrl).isEqualTo(live.url)
     }
 
     @Test

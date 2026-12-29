@@ -1735,6 +1735,20 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "library.quick_dial_prefer_liked",
+                    title = "Prefer liked files",
+                    subtitle = "In Quick Dial, play the liked copy instead of the last import.",
+                    keywords = listOf("quick dial", "liked recordings", "local files", "duplicates"),
+                    icon = Icons.Rounded.Apps,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.LIBRARY,
+                    section = "Home & Organization",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "library.excluded_songs",
                     title = "Recommendation Exclusions",
                     subtitle = "Manage songs excluded from recommendations and smart mixes",

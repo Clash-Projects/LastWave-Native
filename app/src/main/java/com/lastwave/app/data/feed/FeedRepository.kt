@@ -40,6 +40,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onSubscription
@@ -171,8 +172,9 @@ class FeedRepository @Inject constructor(
             }
         },
         offlineLibrary.likedUrls,
-    ) { (likes, local), likedUrls ->
-        buildQuickDialLibrary(likes, local, likedUrls)
+        settingsPreferences.settings.map { it.quickDialPreferLiked }.distinctUntilChanged(),
+    ) { (likes, local), likedUrls, preferLiked ->
+        buildQuickDialLibrary(likes, local, likedUrls, preferLiked)
     }
 
     @Volatile private var cached: Pair<String, FeedData>? = null
