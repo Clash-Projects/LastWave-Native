@@ -3,6 +3,7 @@ package com.lastwave.app.ui.settings
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.local.DEFAULT_HIDDEN_HOME_SECTIONS
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import io.mockk.coVerify
@@ -123,7 +124,7 @@ class HomeSectionsLoadingTest {
         viewModel.resetAll()
         val reset = viewModel.uiState.value
         assertThat(reset.sections).isEqualTo(ALL_DEFAULT_UNIVERSAL_SECTIONS)
-        assertThat(reset.hiddenSections).isEmpty()
+        assertThat(reset.hiddenSections).isEqualTo(DEFAULT_HIDDEN_HOME_SECTIONS)
         assertThat(reset.pinnedSections).isEmpty()
         assertThat(reset.isLoaded).isTrue()
         coVerify(exactly = 1) { preferences.resetUniversalHomeSections() }

@@ -733,8 +733,14 @@ fun FeedScreen(
                 val pagedShelvesByKey = remember(state.pagedShelves) {
                     state.pagedShelves.mapIndexed { index, shelf -> "paged_shelf_${index}_${shelf.title}" to shelf }.toMap()
                 }
-                val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys) {
-                    (orderedFeedSections + visiblePagedShelfKeys).distinct()
+                // Only lift the dial above the fixed rows when it leads the user's section order.
+                val dialAtTop = orderedFeedSections.firstOrNull() == "quick_dial" && (
+                    "quick_dial" in pinnedHomeSections || "quick_dial" !in homeSectionsOrder ||
+                        homeSectionsOrder.firstOrNull { it != HOME_CHIPS_SECTION } == "quick_dial"
+                    )
+                val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys, dialAtTop) {
+                    val sections = if (dialAtTop) orderedFeedSections.drop(1) else orderedFeedSections
+                    (sections + visiblePagedShelfKeys).distinct()
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
@@ -959,10 +965,11 @@ fun FeedScreen(
                                     title = title,
                                     onPlay = { index -> musicPlayer.playQueue(quickDial, index, sourceLabel = title) },
                                     onHeaderLongClick = { sectionMenuTarget = "quick_dial" to title },
-                                    shape = getContainerShape("quick_dial"),
+                                    shape = if (dialAtTop) SkinCornerShape(28.dp) else getContainerShape("quick_dial"),
                                 )
                             }
                         }
+                        if (dialAtTop) quickDialItem()
 
                         if (isInfiniteRadioVisible) {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {

@@ -375,7 +375,7 @@ data class MiscSettings(
     val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
-    val hiddenHomeSections: Set<String> = emptySet(),
+    val hiddenHomeSections: Set<String> = DEFAULT_HIDDEN_HOME_SECTIONS,
     /** Titles of YouTube Music shelves the user hid. */
     val ytMusicHiddenSections: Set<String> = emptySet(),
     /** Custom order of YouTube Music shelves. */
@@ -433,15 +433,17 @@ val MiscSettings.musicHapticsConfig: MusicHapticsConfig
         pauseOnBatterySaver = musicHapticsPauseOnBatterySaver,
     )
 
+val DEFAULT_HIDDEN_HOME_SECTIONS: Set<String> = setOf("quick_tiles", "taste_strip")
+
 val DEFAULT_SECTION_ORDER: List<String> = listOf(
     "quick_dial",
     "taste_strip",
     "discover_new_music",
-    "preview_queues",
     "quick_picks",
     "because_you_listen_to",
     "fresh_finds",
     "yt:Fresh finds, old favorites",
+    "preview_queues",
     "yt:Listen again",
     "jump_back_in",
     "yt:Forgotten favorites",
@@ -639,6 +641,7 @@ class SettingsPreferences @Inject constructor(
         val YT_MUSIC_SECTIONS_ORDER = stringPreferencesKey("lw_yt_music_sections_order")
         val HOME_SECTIONS_ORDER = stringPreferencesKey("lw_home_sections_order")
         val PINNED_HOME_SECTIONS = stringSetPreferencesKey("lw_pinned_home_sections")
+        val HOME_SECTIONS_DEFAULTS_V2_APPLIED = booleanPreferencesKey("lw_home_sections_defaults_v2_applied")
         val ADDON_URL = stringPreferencesKey("lw_addon_url")
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
@@ -783,7 +786,7 @@ class SettingsPreferences @Inject constructor(
                 downloadStructure = DownloadFolderStructure.fromId(p.readSafely(Keys.DOWNLOAD_STRUCTURE)),
                 useAlbumArtistForFolders = p.readSafely(Keys.USE_ALBUM_ARTIST_FOLDERS) ?: true,
                 primaryArtistOnly = p.readSafely(Keys.PRIMARY_ARTIST_ONLY) ?: true,
-                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet(),
+                hiddenHomeSections = p.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS,
                 ytMusicHiddenSections = p.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet(),
                 ytMusicSectionsOrder = p.readSafely(Keys.YT_MUSIC_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
                 homeSectionsOrder = p.readSafely(Keys.HOME_SECTIONS_ORDER)?.split("|||")?.filter { it.isNotBlank() } ?: emptyList(),
@@ -1452,13 +1455,13 @@ class SettingsPreferences @Inject constructor(
     suspend fun setHomeSectionVisible(id: String, visible: Boolean) {
         if (HomeSection.entries.none { it.id == id }) return
         dataStore.edit { prefs ->
-            val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet()
+            val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS
             prefs[Keys.HIDDEN_HOME_SECTIONS] = if (visible) current - id else current + id
         }
     }
 
     suspend fun showAllHomeSections() {
-        dataStore.edit { it.remove(Keys.HIDDEN_HOME_SECTIONS) }
+        dataStore.edit { it[Keys.HIDDEN_HOME_SECTIONS] = emptySet() }
     }
 
     suspend fun saveYtMusicSections(order: List<String>, hidden: Set<String>) {
@@ -1510,9 +1513,22 @@ class SettingsPreferences @Inject constructor(
                 val current = prefs.readSafely(Keys.YT_MUSIC_HIDDEN_SECTIONS) ?: emptySet()
                 prefs[Keys.YT_MUSIC_HIDDEN_SECTIONS] = current + ytName
             } else {
-                val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: emptySet()
+                val current = prefs.readSafely(Keys.HIDDEN_HOME_SECTIONS) ?: DEFAULT_HIDDEN_HOME_SECTIONS
                 prefs[Keys.HIDDEN_HOME_SECTIONS] = current + sectionKey
             }
+        }
+    }
+
+    /** Applies updated Home section defaults once after update; user changes afterward persist. */
+    suspend fun applyHomeSectionDefaultsIfNeeded() {
+        dataStore.edit { prefs ->
+            if (prefs[Keys.HOME_SECTIONS_DEFAULTS_V2_APPLIED] == true) return@edit
+            prefs.remove(Keys.HOME_SECTIONS_ORDER)
+            prefs.remove(Keys.PINNED_HOME_SECTIONS)
+            prefs.remove(Keys.YT_MUSIC_SECTIONS_ORDER)
+            prefs.remove(Keys.YT_MUSIC_HIDDEN_SECTIONS)
+            prefs[Keys.HIDDEN_HOME_SECTIONS] = DEFAULT_HIDDEN_HOME_SECTIONS
+            prefs[Keys.HOME_SECTIONS_DEFAULTS_V2_APPLIED] = true
         }
     }
 
