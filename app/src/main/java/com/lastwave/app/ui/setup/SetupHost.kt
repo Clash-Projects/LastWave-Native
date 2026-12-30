@@ -7,6 +7,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -46,12 +48,20 @@ private fun Setup(setup: FirstRun, vm: SettingsViewModel, login: (String) -> Uni
     var step by remember { mutableStateOf(setup.step ?: SetupStep.WELCOME) }
     var imported by remember { mutableStateOf(setup.imported) }
     var busy by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf(setup.name) }
+    var genres by remember { mutableStateOf(setup.genres) }
+    var moods by remember { mutableStateOf(setup.moods) }
+    var picked by remember { mutableStateOf(setup.artists) }
+    val artists: SetupArtistsViewModel = hiltViewModel()
+    val focus = LocalFocusManager.current
+    fun saveTaste() = setup.taste(genres, moods, picked)
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         imported = setup.imported
     }
     val steps = setupSteps(imported)
     val index = steps.indexOf(step)
     fun move(next: SetupStep, guest: Boolean = setup.guest) {
+        focus.clearFocus()
         setup.move(next, guest)
         step = next
     }
@@ -78,22 +88,45 @@ private fun Setup(setup: FirstRun, vm: SettingsViewModel, login: (String) -> Uni
     }
 
     BackHandler(enabled = index > 0) { back() }
-    SetupFrame(step, index, steps.size, ::back, {
+    val signIn = step == SetupStep.ACCOUNT && !youtube.isConnected
+    val untouched = when (step) {
+        SetupStep.NAME -> name.isBlank()
+        SetupStep.TASTE -> genres.isEmpty() && moods.isEmpty()
+        SetupStep.ARTISTS -> picked.isEmpty()
+        else -> false
+    }
+    val action = stringResource(
         when {
-            step == SetupStep.ACCOUNT && !youtube.isConnected -> login("youtube")
-            else -> next()
-        }
-    }, busy, youtube.isConnected) { page ->
+            signIn -> R.string.setup_sign_in
+            step == SetupStep.WELCOME -> R.string.setup_start
+            step == SetupStep.READY -> R.string.setup_open
+            untouched -> R.string.setup_skip
+            else -> R.string.ytlogin_continue
+        },
+    )
+    SetupFrame(
+        step, index, steps.size, action,
+        // The header logo jumps on every new step and every pick.
+        beat = index * 100 + genres.size + moods.size + picked.size,
+        busy = busy,
+        back = ::back,
+        forward = { if (signIn) login("youtube") else next() },
+    ) { page ->
         when (page) {
-            SetupStep.WELCOME -> Welcome(imported) {
+            SetupStep.WELCOME -> WelcomePage(imported) {
                 val intent = Intent(context, SettingsFileActivity::class.java).setAction(SettingsFileActivity.IMPORT)
                 launchSafely(picker, intent, context)
             }
-            SetupStep.ACCOUNT -> Account(youtube.isConnected, youtube.accountName) { next(guest = true) }
-            SetupStep.SERVICES -> Services(vm) { login("spotify") }
-            SetupStep.TASTE, SetupStep.ARTISTS -> Taste(setup, page == SetupStep.ARTISTS)
-            SetupStep.APPEARANCE, SetupStep.PLAYER -> PlayerPreview(vm, page == SetupStep.PLAYER)
-            SetupStep.ACCESS -> Access()
+            SetupStep.NAME -> NamePage(name, { name = it; setup.name = it }) { next() }
+            SetupStep.ACCOUNT -> AccountPage(youtube.isConnected, youtube.accountName) { next(guest = true) }
+            SetupStep.SERVICES -> ServicesPage(vm) { login("spotify") }
+            SetupStep.TASTE -> TastePage(artists, genres, moods, { genres = it; saveTaste() }, { moods = it; saveTaste() })
+            SetupStep.ARTISTS -> ArtistsPage(artists, genres, picked) { picked = it; saveTaste() }
+            SetupStep.SOUND -> SoundPage(vm)
+            SetupStep.APPEARANCE -> AppearancePage(vm)
+            SetupStep.PLAYER -> PlayerPage(vm)
+            SetupStep.ACCESS -> AccessPage()
+            SetupStep.READY -> ReadyPage(artists, name, picked, genres.sorted() + moods.sorted())
         }
     }
 }
