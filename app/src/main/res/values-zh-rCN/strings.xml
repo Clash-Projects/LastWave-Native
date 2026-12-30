@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">已下载音乐已删除</string>
     <string name="storage_operation_failed">无法完成存储操作</string>
     <string name="settings_backup">备份</string>
-    <string name="settings_backup_sub">将所有数据保存到文件</string>
     <string name="settings_restore">恢复</string>
     <string name="settings_restore_sub">加载备份或歌单 JSON</string>
     <string name="settings_section_about">关于</string>
