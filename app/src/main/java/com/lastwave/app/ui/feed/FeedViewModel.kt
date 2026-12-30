@@ -158,8 +158,14 @@ class FeedViewModel @Inject constructor(
         .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
     private val _uiState = MutableStateFlow(FeedUiState())
     private val excludeRecommendations = recommendationExclusionFilter()
-    val uiState: StateFlow<FeedUiState> = combine(_uiState, recommendationExclusionKeys) { state, keys ->
-        excludeRecommendations(state, keys)
+    private val starterTracks = MutableStateFlow<List<YouTubeMusicTrack>>(emptyList())
+    val uiState: StateFlow<FeedUiState> = combine(_uiState, recommendationExclusionKeys, starterTracks) { state, keys, tracks ->
+        val feed = state.feedData
+        val visible = if (tracks.isEmpty()) state else {
+            val shelf = HomeShelf("Picked for you", items = tracks.map { HomeShelfItem.Track(it) })
+            state.copy(feedData = feed.copy(nativeShelves = listOf(shelf) + feed.nativeShelves))
+        }
+        excludeRecommendations(visible, keys)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FeedUiState())
     private val _discoveryTracks = MutableStateFlow<List<GeneratedTrack>>(emptyList())
     val discoveryTracks: StateFlow<List<GeneratedTrack>> = combine(_discoveryTracks, recommendationExclusionKeys) { tracks, keys ->
@@ -236,7 +242,27 @@ class FeedViewModel @Inject constructor(
     private var lastLoadedMillis: Long = 0L
     private var previousYtScopeKey: String? = null
 
+    // Search seeds are suggestions, never plays or likes. Retire them once history takes over.
+    private suspend fun loadStarterTracks() = coroutineScope {
+        val setup = com.lastwave.app.data.local.FirstRun(appContext)
+        if (!setup.completed) return@coroutineScope
+        val queries = setup.queries()
+        if (queries.isEmpty() || songPlayStatsDao.getAll().size >= 24) return@coroutineScope
+        val results = queries.map { query ->
+            async {
+                runCatching {
+                    withTimeoutOrNull(4500L) { innerTube.searchSongs(query, limit = 6, prefetchStreams = false) }
+                }.onFailure { ensureActive() }.getOrNull().orEmpty()
+            }
+        }.map { it.await() }
+        starterTracks.value = (0..5).flatMap { i -> results.mapNotNull { it.getOrNull(i) } }
+            .distinctBy { it.videoId }.take(12)
+    }
+
     init {
+        viewModelScope.launch {
+            runCatching { loadStarterTracks() }.onFailure { ensureActive() }
+        }
         viewModelScope.launch {
             ytAuth.connection.map { it.photoUrl?.takeIf { _ -> it.isConnected } }
                 .distinctUntilChanged().collect { photo -> _uiState.update { it.copy(avatarUrl = photo) } }
@@ -730,6 +756,7 @@ class FeedViewModel @Inject constructor(
             }
             (resolvedKeys to resolvedIds).also { cachedSessionHeardSignals = it }
         }
+        session.enqueueSeeds(starterTracks.value.map { it.videoId }.take(6))
         return session.next(
             heardKeys = keys,
             heardVideoIds = ids,

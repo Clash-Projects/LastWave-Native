@@ -50,5 +50,17 @@ internal class FirstRun(context: Context) {
             .putString("artists", artists).apply()
     }
 
+    fun queries(): List<String> {
+        val names = artists.split(',').map { it.trim() }.filter { it.isNotBlank() }.distinct().take(3)
+        val styles = genres.sorted()
+        val types = moods.sorted()
+        return buildList {
+            names.forEach { add("$it songs") }
+            repeat(maxOf(styles.size, types.size)) { i ->
+                add(listOfNotNull(types.getOrNull(i), styles.getOrNull(i), "songs").joinToString(" "))
+            }
+        }
+    }
+
     fun complete() = prefs.edit().putString("step", "done").apply()
 }
