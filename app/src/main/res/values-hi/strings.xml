@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">डाउनलोड किया गया संगीत हटा दिया गया</string>
     <string name="storage_operation_failed">स्टोरेज कार्रवाई पूरी नहीं हो सकी</string>
     <string name="settings_backup">बैकअप लें</string>
-    <string name="settings_backup_sub">सारा डेटा फ़ाइल में सहेजें</string>
     <string name="settings_restore">पुनर्स्थापित करें</string>
     <string name="settings_restore_sub">बैकअप या प्लेलिस्ट JSON लोड करें</string>
     <string name="settings_section_about">परिचय</string>
