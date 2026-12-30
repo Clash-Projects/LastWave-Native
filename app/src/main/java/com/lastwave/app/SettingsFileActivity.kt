@@ -100,7 +100,7 @@ class SettingsFileActivity : ComponentActivity() {
                 AlertDialog.Builder(this@SettingsFileActivity)
                     .setTitle(skin?.name ?: "Import Settings")
                     .setMessage(skin?.let { listOfNotNull(it.author, it.version, it.description).joinToString("\n") }
-                        ?: "Apply the preferences from this file to LastWave?")
+                        ?: "Replace supported settings? Missing preferences return to defaults. Accounts and playlists stay on this device.")
                     .setNegativeButton("Cancel") { _, _ -> file.delete(); finish() }
                     .setOnCancelListener { file.delete(); finish() }
                     .setPositiveButton(if (skin != null) "Import Theme" else "Import Settings") { _, _ ->

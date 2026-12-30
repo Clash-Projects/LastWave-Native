@@ -103,8 +103,8 @@ private fun rememberSkinnedScheme(themeState: ThemeUiState, skin: Skin?): Skinne
             useIosSurfaces -> base.iosSurfaces(isDark, themeState.amoled)
             else -> base
         }
-        val oled = isDark && themeState.amoled && skinColors == null
-        SkinnedScheme(if (oled) colors.amoledLayers() else colors, isDark)
+        // ThemeRepository already applies the release AMOLED tones to the active palette.
+        SkinnedScheme(colors, isDark)
     }
 }
 
