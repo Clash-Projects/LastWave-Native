@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">המוזיקה שהורדה נמחקה</string>
     <string name="storage_operation_failed">לא ניתן היה להשלים את פעולת האחסון</string>
     <string name="settings_backup">גיבוי</string>
-    <string name="settings_backup_sub">שמירת כל הנתונים שלך לקובץ</string>
     <string name="settings_restore">שחזור</string>
     <string name="settings_restore_sub">טעינת קובץ גיבוי או פלייליסט בפורמט JSON</string>
     <string name="settings_section_about">אודות</string>
