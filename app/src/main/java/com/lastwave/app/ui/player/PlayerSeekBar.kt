@@ -2,11 +2,11 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.animation.core.animateDpAsState
+import com.lastwave.app.ui.theme.LocalRenderingPolicy
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.LocalIosTheme
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.geometry.RoundRect
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -52,7 +52,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
@@ -188,7 +187,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -336,49 +334,107 @@ import kotlin.math.abs
 
 internal enum class SeekDirection { REWIND, FORWARD }
 
-// Draw only the visible track. The existing transparent Slider owns drag, keyboard,
-// accessibility, haptics and seek commits, including when playback is paused.
+/** Shared by the live style picker, portrait, landscape and lyrics. The existing
+ * slider still owns input. Read the playback clock only in the draw phase.
+ */
 @Composable
-private fun IosProgressTrack(
+internal fun PlainSeekTrack(
+    style: SeekbarStyle,
     progress: () -> Float,
-    ink: Color,
     dragging: Boolean,
-    enabled: Boolean,
-    modifier: Modifier,
+    active: Color,
+    inactive: Color,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    val thickness = animateDpAsState(
-        targetValue = if (dragging) 11.dp else 7.dp,
-        animationSpec = spring(dampingRatio = 0.78f, stiffness = 420f),
-        label = "seekThickness",
-    )
-    val trackPath = remember { Path() }
-    Canvas(modifier) {
-        val height = thickness.value.toPx()
-        val topY = (size.height - height) / 2f
-        val top = Offset(0f, topY)
-        val track = Size(size.width, height)
-        val radius = CornerRadius(height / 2f)
-        drawRoundRect(
-            color = ink.copy(alpha = if (!enabled) 0.12f else if (dragging) 0.30f else 0.22f),
-            topLeft = top,
-            size = track,
-            cornerRadius = radius,
+    if (style == SeekbarStyle.MINIMAL) {
+        val motion = LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
+        val thickness = animateDpAsState(
+            if (dragging && enabled) 11.dp else 7.dp,
+            animationSpec = if (motion) spring(0.82f, 480f) else snap(),
+            label = "minimalSeekThickness",
         )
-        val activeWidth = (progress().coerceIn(0f, 1f) * size.width)
-        if (activeWidth > 0f) {
-            trackPath.reset()
-            trackPath.addRoundRect(RoundRect(0f, topY, size.width, topY + height, radius))
-            clipPath(trackPath) {
-                drawRect(
-                    color = ink.copy(alpha = if (!enabled) 0.34f else if (dragging) 1f else 0.80f),
-                    topLeft = top,
-                    size = Size(activeWidth, height),
-                )
+        Canvas(modifier) {
+            val h = thickness.value.toPx().coerceAtMost(size.height)
+            val top = Offset(0f, center.y - h / 2)
+            val rail = Size(size.width, h)
+            val radius = CornerRadius(h / 2)
+            drawRoundRect(inactive, top, rail, radius)
+            clipRect(right = progress().coerceIn(0f, 1f) * size.width) {
+                drawRoundRect(active, top, rail, radius, alpha = if (enabled) 1f else 0.4f)
             }
         }
+        return
+    }
+    Canvas(modifier) {
+        val fraction = progress().coerceIn(0f, 1f)
+        val width = size.width
+        val height = size.height
+        val centerY = height / 2f
+        val trackHeightPx = 14.dp.toPx()
+        val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+        val thumbWidthPx = 5.dp.toPx()
+        val thumbHeightPx = minOf(38.dp.toPx(), height)
+        val thumbClearancePx = 9.dp.toPx()
+        val rawThumbCenterX = fraction * width
+        val thumbCenterX = if (width > thumbWidthPx) {
+            rawThumbCenterX.coerceIn(thumbWidthPx / 2f, width - thumbWidthPx / 2f)
+        } else {
+            width / 2f
+        }
+        val activeEndX = (thumbCenterX - thumbClearancePx).coerceIn(0f, width)
+        val inactiveStartX = (thumbCenterX + thumbClearancePx).coerceIn(0f, width)
+
+        // Thick active capsule ending before the vertical thumb.
+        if (activeEndX > 0f) {
+            drawRoundRect(
+                color = active,
+                topLeft = Offset(0f, centerY - trackHeightPx / 2f),
+                size = Size(activeEndX, trackHeightPx),
+                cornerRadius = cornerRadius,
+            )
+        }
+
+        // Thick inactive capsule starting after the vertical thumb.
+        if (inactiveStartX < width) {
+            drawRoundRect(
+                color = inactive,
+                topLeft = Offset(inactiveStartX, centerY - trackHeightPx / 2f),
+                size = Size(width - inactiveStartX, trackHeightPx),
+                cornerRadius = cornerRadius,
+            )
+        }
+
+        // Small endpoint marker from the reference design.
+        val endpointX = width - trackHeightPx / 2f
+        if (inactiveStartX < endpointX) {
+            drawCircle(
+                color = active.copy(alpha = 0.90f),
+                radius = 2.dp.toPx(),
+                center = Offset(endpointX, centerY),
+            )
+        }
+
+        // Tall vertical pill thumb with clear space on both sides.
+        val thumbX = thumbCenterX - thumbWidthPx / 2f
+        val thumbCornerRadius = CornerRadius(thumbWidthPx / 2f, thumbWidthPx / 2f)
+
+        // Subtle dark drop-shadow behind thumb to guarantee 100% boundary separation on any artwork
+        drawRoundRect(
+            color = Color.Black.copy(alpha = 0.35f),
+            topLeft = Offset(thumbX - 1.dp.toPx(), centerY - thumbHeightPx / 2f - 1.dp.toPx()),
+            size = Size(thumbWidthPx + 2.dp.toPx(), thumbHeightPx + 2.dp.toPx()),
+            cornerRadius = CornerRadius((thumbWidthPx + 2.dp.toPx()) / 2f, (thumbWidthPx + 2.dp.toPx()) / 2f),
+        )
+
+        drawRoundRect(
+            color = active,
+            topLeft = Offset(thumbX, centerY - thumbHeightPx / 2f),
+            size = Size(thumbWidthPx, thumbHeightPx),
+            cornerRadius = thumbCornerRadius,
+        )
     }
 }
-
 
 @Composable
 internal fun PlayerProgressSlider(
@@ -442,12 +498,13 @@ internal fun PlayerProgressSlider(
                     secondaryColor = secondaryColor,
                     tertiaryColor = tertiaryColor,
                     modifier = Modifier.fillMaxSize(),
-                ) else if (LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null) {
-                    IosProgressTrack(
-                        { fraction }, playerForeground, dragged, enabled,
-                        Modifier.fillMaxSize(),
+                ) else if (effectiveStyle != SeekbarStyle.DEFAULT) {
+                    PlainSeekTrack(
+                        style = effectiveStyle, progress = { fraction }, dragging = dragged,
+                        active = primary, inactive = inactive, enabled = enabled,
+                        modifier = Modifier.fillMaxSize(),
                     )
-                } else Canvas(modifier = Modifier.fillMaxSize()) {
+                } else if (com.lastwave.app.ui.skin.LocalSkin.current != null) Canvas(modifier = Modifier.fillMaxSize()) {
                 val width = size.width
                 val centerY = size.height / 2f
 
@@ -556,8 +613,8 @@ internal fun PlayerProgressSlider(
                 )
             }
 
-            // Transparent Material Slider preserves seeking and accessibility.
-            Slider(
+            // Use live progress for the standard rail and preserve the chosen custom track.
+            LiquidSlider(
                 value = current,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
@@ -565,18 +622,9 @@ internal fun PlayerProgressSlider(
                 enabled = enabled,
                 interactionSource = interactionSource,
                 modifier = Modifier.fillMaxSize(),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.Transparent,
-                    activeTrackColor = Color.Transparent,
-                    inactiveTrackColor = Color.Transparent,
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                    disabledThumbColor = Color.Transparent,
-                    disabledActiveTrackColor = Color.Transparent,
-                    disabledInactiveTrackColor = Color.Transparent,
-                    disabledActiveTickColor = Color.Transparent,
-                    disabledInactiveTickColor = Color.Transparent,
-                ),
+                externalTrack = effectiveStyle != SeekbarStyle.DEFAULT || com.lastwave.app.ui.skin.LocalSkin.current != null,
+                progress = { fraction },
+                colors = SliderDefaults.colors(activeTrackColor = primary, inactiveTrackColor = inactive),
             )
             }
         }
@@ -843,83 +891,18 @@ internal fun SeekBar(
                     secondaryColor = secondaryColor,
                     tertiaryColor = tertiaryColor,
                     modifier = Modifier.fillMaxWidth().height(44.dp),
-                ) else if (LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null) {
-                    IosProgressTrack(
-                        { dragFraction ?: progressFraction.floatValue }, playerForeground, isInteracting || dragFraction != null, boundedDurationMs > 0L,
-                        Modifier.fillMaxWidth().height(if (iosStyle) 36.dp else 44.dp),
-                    )
-                } else Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
-                // Draw-phase read: the 60 ms tick invalidates draw without a recomposition.
-                val fraction = (dragFraction ?: progressFraction.floatValue).coerceIn(0f, 1f)
-                val width = size.width
-                val height = size.height
-                val centerY = height / 2f
-                val trackHeightPx = 14.dp.toPx()
-                val cornerRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
-                val thumbWidthPx = 5.dp.toPx()
-                val thumbHeightPx = 38.dp.toPx()
-                val thumbClearancePx = 9.dp.toPx()
-                val rawThumbCenterX = fraction * width
-                val thumbCenterX = if (width > thumbWidthPx) {
-                    rawThumbCenterX.coerceIn(thumbWidthPx / 2f, width - thumbWidthPx / 2f)
-                } else {
-                    width / 2f
-                }
-                val activeEndX = (thumbCenterX - thumbClearancePx).coerceIn(0f, width)
-                val inactiveStartX = (thumbCenterX + thumbClearancePx).coerceIn(0f, width)
-
-                // Thick active capsule ending before the vertical thumb.
-                if (activeEndX > 0f) {
-                    drawRoundRect(
-                        color = effectivePrimary,
-                        topLeft = Offset(0f, centerY - trackHeightPx / 2f),
-                        size = Size(activeEndX, trackHeightPx),
-                        cornerRadius = cornerRadius,
+                ) else if (effectiveStyle != SeekbarStyle.DEFAULT || com.lastwave.app.ui.skin.LocalSkin.current != null) {
+                    PlainSeekTrack(
+                        style = effectiveStyle,
+                        progress = { dragFraction ?: progressFraction.floatValue },
+                        dragging = isInteracting || dragFraction != null,
+                        active = effectivePrimary, inactive = inactiveColor,
+                        enabled = boundedDurationMs > 0L, modifier = Modifier.fillMaxSize(),
                     )
                 }
 
-                // Thick inactive capsule starting after the vertical thumb.
-                if (inactiveStartX < width) {
-                    drawRoundRect(
-                        color = inactiveColor,
-                        topLeft = Offset(inactiveStartX, centerY - trackHeightPx / 2f),
-                        size = Size(width - inactiveStartX, trackHeightPx),
-                        cornerRadius = cornerRadius,
-                    )
-                }
-
-                // Small endpoint marker from the reference design.
-                val endpointX = width - trackHeightPx / 2f
-                if (inactiveStartX < endpointX) {
-                    drawCircle(
-                        color = effectivePrimary.copy(alpha = 0.90f),
-                        radius = 2.dp.toPx(),
-                        center = Offset(endpointX, centerY),
-                    )
-                }
-
-                // Tall vertical pill thumb with clear space on both sides.
-                val thumbX = thumbCenterX - thumbWidthPx / 2f
-                val thumbCornerRadius = CornerRadius(thumbWidthPx / 2f, thumbWidthPx / 2f)
-
-                // Subtle dark drop-shadow behind thumb to guarantee 100% boundary separation on any artwork
-                drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.35f),
-                    topLeft = Offset(thumbX - 1.dp.toPx(), centerY - thumbHeightPx / 2f - 1.dp.toPx()),
-                    size = Size(thumbWidthPx + 2.dp.toPx(), thumbHeightPx + 2.dp.toPx()),
-                    cornerRadius = CornerRadius((thumbWidthPx + 2.dp.toPx()) / 2f, (thumbWidthPx + 2.dp.toPx()) / 2f),
-                )
-
-                drawRoundRect(
-                    color = effectivePrimary,
-                    topLeft = Offset(thumbX, centerY - thumbHeightPx / 2f),
-                    size = Size(thumbWidthPx, thumbHeightPx),
-                    cornerRadius = thumbCornerRadius,
-                )
-            }
-
-            // Invisible Material interaction layer: custom visuals, reliable seeking semantics.
-            Slider(
+            // Sample the fast clock in the visual layer only.
+            LiquidSlider(
                 value = sliderValue,
                 onValueChange = {
                     scrubHaptics.onScrub(it)
@@ -942,18 +925,9 @@ internal fun SeekBar(
                 enabled = boundedDurationMs > 0L,
                 interactionSource = seekInteraction,
                 modifier = Modifier.fillMaxSize(),
-                colors = SliderDefaults.colors(
-                    thumbColor = Color.Transparent,
-                    activeTrackColor = Color.Transparent,
-                    inactiveTrackColor = Color.Transparent,
-                    activeTickColor = Color.Transparent,
-                    inactiveTickColor = Color.Transparent,
-                    disabledThumbColor = Color.Transparent,
-                    disabledActiveTrackColor = Color.Transparent,
-                    disabledInactiveTrackColor = Color.Transparent,
-                    disabledActiveTickColor = Color.Transparent,
-                    disabledInactiveTickColor = Color.Transparent,
-                ),
+                externalTrack = effectiveStyle != SeekbarStyle.DEFAULT || com.lastwave.app.ui.skin.LocalSkin.current != null,
+                progress = { dragFraction ?: progressFraction.floatValue },
+                colors = SliderDefaults.colors(activeTrackColor = effectivePrimary, inactiveTrackColor = inactiveColor),
             )
             }
         }

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
@@ -752,6 +753,7 @@ fun TrackDetailsSheet(
                 .align(Alignment.CenterHorizontally)
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp + safeDrawingBottomPadding())
+                .roundedViewport()
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

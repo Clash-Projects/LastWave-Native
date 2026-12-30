@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
@@ -337,7 +338,7 @@ internal fun YouTubeChannelSheet(
                     modifier = Modifier.padding(bottom = 12.dp),
                 )
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(GroupGap),
                 ) {
                     items(channels.size, key = { index ->
@@ -384,6 +385,7 @@ internal fun YouTubeLibraryVisibilitySheet(
     val allShown = playlists.isNotEmpty() && playlists.all { it.id !in hiddenIds }
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -430,7 +432,7 @@ internal fun YouTubeLibraryVisibilitySheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 480.dp).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(playlists.size, key = { playlists[it].id }) { index ->
@@ -505,6 +507,7 @@ internal fun SyncPlaylistsSheet(
     val allSelected = playlists.isNotEmpty() && (syncedIds == null || (playlists.all { it.id in syncedIds } && syncedIds.isNotEmpty()))
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -570,7 +573,7 @@ internal fun SyncPlaylistsSheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+                    modifier = Modifier.fillMaxWidth().weight(1f, fill = false).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(playlists.size, key = { playlists[it].id }) { idx ->

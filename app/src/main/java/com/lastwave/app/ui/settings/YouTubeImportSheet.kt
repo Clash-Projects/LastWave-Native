@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedVisibility
@@ -140,6 +141,7 @@ fun YouTubeImportSheet(
     }
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -304,7 +306,7 @@ fun YouTubeImportSheet(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 240.dp),
+                        .heightIn(max = 240.dp).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     itemsIndexed(pl.tracks, key = { index, track -> "${track.videoId}_$index" }) { _, track ->

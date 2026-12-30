@@ -6,6 +6,7 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberBackdrop
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
@@ -544,6 +545,7 @@ fun LocalMusicHub(
         } else null
         val indicator = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.42f)
         LazyColumn(
+            overscrollEffect = null,
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -557,7 +559,7 @@ fun LocalMusicHub(
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .fillMaxSize()
                 .align(Alignment.TopCenter)
-                .liquidGlassSource(backdrop)
+                .liquidGlassSource(backdrop).elasticEdges()
                 .drawWithContent {
                     drawContent()
                     val layout = listState.layoutInfo

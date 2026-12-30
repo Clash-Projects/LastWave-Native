@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.floatingSegment
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -118,6 +119,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                 .fillMaxWidth()
                 .adaptiveContentWidth(maxWidth = 600.dp)
                 .align(Alignment.CenterHorizontally)
+                .roundedViewport(gutter = 24.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 16.dp + safeDrawingBottomPadding()),

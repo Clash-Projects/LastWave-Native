@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
 import androidx.compose.animation.scaleIn
@@ -64,7 +65,6 @@ import androidx.compose.material.icons.rounded.Replay10
 import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -742,7 +742,7 @@ fun FullscreenLandscapeVideoStage(
                         color = Color.White.copy(alpha = 0.9f),
                     )
 
-                    Slider(
+                    LiquidSlider(
                         value = sliderValue,
                         onValueChange = {
                             isUserScrubbing = true

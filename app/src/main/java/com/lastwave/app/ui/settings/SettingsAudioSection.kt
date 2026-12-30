@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -185,7 +186,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.SwitchDefaults
@@ -325,7 +325,7 @@ internal fun CrossfadeDurationRow(
                 }
                 DurationValueBadge("${sliderValue.roundToInt()}s")
             }
-            Slider(
+            LiquidSlider(
                 value = sliderValue,
                 onValueChange = { value ->
                     isDragging = true
@@ -483,7 +483,7 @@ internal fun AutoMixControlsCard(
 
             AnimatedVisibility(visible = isExpanded) {
                 Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-                    Slider(
+                    LiquidSlider(
                         value = sliderValue,
                         onValueChange = { value ->
                             isDragging = true
@@ -797,7 +797,7 @@ internal fun UsbBufferDurationDialog(bufferMs: Int, onSave: (Int) -> Unit, onDis
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     DurationValueBadge(stringResource(R.string.set_usb_buffer_ms, selectedMs))
                 }
-                Slider(
+                LiquidSlider(
                     value = selectedMs.toFloat(),
                     onValueChange = { value ->
                         val durationMs = UsbExclusivePrefs.normalizeBufferMs(value.roundToInt())

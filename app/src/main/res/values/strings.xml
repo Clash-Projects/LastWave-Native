@@ -200,6 +200,8 @@
     <string name="settings_seekbar_style_default">Default</string>
     <string name="settings_seekbar_style_wavy">Wavy</string>
     <string name="settings_seekbar_style_waveform">Waveform</string>
+    <string name="settings_seekbar_style_expressive">Material 3 Expressive</string>
+    <string name="settings_seekbar_style_minimal">Minimal</string>
     <string name="settings_rotating_background">Rotating Background</string>
     <string name="settings_rotating_background_on">Animate fluid rotating artwork in player and lyrics view</string>
     <string name="settings_rotating_background_off">Static blurred background (recommended for Android 11 and below)</string>

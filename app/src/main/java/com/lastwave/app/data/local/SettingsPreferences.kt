@@ -110,7 +110,9 @@ enum class RecommendationSource(val id: String, val titleRes: Int, val subtitleR
 enum class SeekbarStyle(val id: String) {
     DEFAULT("default"),
     WAVY("wavy"),
-    WAVEFORM("waveform");
+    WAVEFORM("waveform"),
+    MATERIAL_EXPRESSIVE("material_expressive"),
+    MINIMAL("minimal");
 
     companion object {
         fun fromId(id: String?, legacyWavyEnabled: Boolean?): SeekbarStyle {

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
@@ -486,6 +487,7 @@ fun HomeSectionsScreen(
             val sectionItemIndexOffset = 1
 
             LazyColumn(
+                overscrollEffect = null,
                 state = listState,
                 contentPadding = PaddingValues(
                     start = 16.dp,
@@ -494,7 +496,7 @@ fun HomeSectionsScreen(
                     bottom = 32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                modifier = Modifier.fillMaxSize().safeHorizontalContentPadding().elasticEdges(),
             ) {
                 item(key = "home_section_options") {
                     HomeSectionOptionsCard(

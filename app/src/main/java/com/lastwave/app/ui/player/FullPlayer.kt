@@ -2,6 +2,9 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.unit.toIntSize
 import com.lastwave.app.ui.theme.floatingGlass
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -580,13 +583,12 @@ internal fun FullPlayer(
     }
     var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
     val showHeader = !lyricsFullscreen &&
-        currentTab != FullPlayerTab.QUEUE &&
         (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
         (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
     val hiddenSystemBars = when {
         !isOpen -> 0
         lyricsFullscreen || videoFullscreenActive -> WindowInsetsCompat.Type.systemBars()
-        !showHeader && currentTab != FullPlayerTab.QUEUE -> WindowInsetsCompat.Type.statusBars()
+        !showHeader -> WindowInsetsCompat.Type.statusBars()
         else -> 0
     }
     val view = LocalView.current
@@ -1462,12 +1464,20 @@ internal fun FullPlayer(
             val queueOpen = currentTab == FullPlayerTab.QUEUE
             // One edge-to-edge surface behind the title, controls and rows. The captured
             // artwork layer above is a sibling, so the queue never samples its own blur.
+            val queueSurface = if (hasTonalControls) controlSurface else playerScheme.surfaceContainer
+            // Reuse the actual glass render on the moving card. A second blur would
+            // sample different artwork as the card translates and changes scale.
+            val queueGlass = if (queueOpen && fullGlass && playerBackdrop != null) rememberGraphicsLayer() else null
             if (queueOpen) {
-                val surface = if (hasTonalControls) controlSurface else playerScheme.surfaceContainer
                 Box(Modifier.matchParentSize().then(
-                    if (fullGlass && playerBackdrop != null) {
-                        Modifier.floatingGlass(androidx.compose.ui.graphics.RectangleShape, playerBackdrop, surface)
-                    } else Modifier.background(surface),
+                    if (queueGlass != null) {
+                        Modifier.drawWithContent {
+                            queueGlass.record(this, layoutDirection, size.toIntSize()) {
+                                this@drawWithContent.drawContent()
+                            }
+                            drawLayer(queueGlass)
+                        }.floatingGlass(androidx.compose.ui.graphics.RectangleShape, playerBackdrop, queueSurface)
+                    } else Modifier.background(queueSurface),
                 ))
             }
             val queueInsets = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
@@ -2562,7 +2572,15 @@ internal fun FullPlayer(
                                 enabled = isOpen && currentTab == FullPlayerTab.QUEUE,
                                 backgroundColor = Color.Transparent,
                                 resetKey = currentTab,
-                                cardBackgroundColor = MaterialTheme.colorScheme.surface,
+                                previewCover = if (queueGlass == null) Modifier.background(queueSurface)
+                                // A backdrop can contain transparent pixels or be unavailable on
+                                // the first preview frame. Keep the destination out of those pixels.
+                                else Modifier.background(queueSurface).drawBehind {
+                                    val x = (queueGlass.size.width - size.width) / 2f
+                                    // The shared player title stays above the moving list.
+                                    val y = queueGlass.size.height - size.height
+                                    translate(-x, -y) { drawLayer(queueGlass) }
+                                },
                                 preview = { Box(Modifier.padding(bottom = tabBottomInset)) { nowPlaying() } },
                                 onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
                             ) {
@@ -2570,8 +2588,7 @@ internal fun FullPlayer(
                                     state,
                                     player,
                                     bottomPadding = tabBottomInset,
-                                    onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
-                                    sourceLabel = state.sourceLabel,
+                                    queueSurface = queueSurface,
                                     modifier = Modifier
                                         .fillMaxSize()
                                         .nestedScroll(queuePullDown)
