@@ -540,12 +540,10 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                 val now = System.currentTimeMillis()
                 val refreshBudget = deadline - SystemClock.elapsedRealtime()
                 val retried = if (botCheck && !visitorRefreshed && refreshBudget > 0L &&
-                    now - lastVisitorBootstrapAttemptMs >= BOT_CHECK_VISITOR_REFRESH_COOLDOWN_MS
+                    tryClaimBotCheckRefresh(lastBotCheckVisitorRefreshMs, now, BOT_CHECK_VISITOR_REFRESH_COOLDOWN_MS)
                 ) {
                     visitorRefreshed = true
-                    lastVisitorBootstrapAttemptMs = now
                     val oldVisitor = visitorData
-                    val currentCfg = webConfig
                     val fresh = try {
                         kotlinx.coroutines.withTimeoutOrNull(minOf(VISITOR_BOOTSTRAP_BUDGET_MS, refreshBudget)) {
                             fetchFreshVisitorData()
@@ -557,11 +555,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                     }?.takeIf { isValidVisitorData(it) && it != oldVisitor }
                     if (fresh != null) {
                         visitorData = fresh
-                        webConfig = InnerTubeMusicApi.WebConfig(
-                            apiKey = currentCfg?.apiKey ?: FALLBACK_WEB_KEY,
-                            clientVersion = currentCfg?.clientVersion ?: FALLBACK_WEB_VERSION,
-                            visitorData = fresh,
-                        )
+                        updateVisitorIfUnchanged(webConfigRef, oldVisitor, fresh)
                         poToken = null
                         poTokenAttempted = false
                         noteAttempt("direct-fast=visitor-refreshed")
@@ -581,10 +575,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                             }
                         } else null
                     } else {
-                        val latestCfg = webConfig
-                        if (latestCfg != null && latestCfg.visitorData == oldVisitor) {
-                            webConfig = latestCfg.copy(visitorData = null)
-                        }
+                        updateVisitorIfUnchanged(webConfigRef, oldVisitor, null)
                         null
                     }
                 } else null
@@ -1292,3 +1283,29 @@ internal fun sentVisitorData(paramVisitor: String?, body: JsonObject): String? =
 
 internal fun isBotCheckError(error: Throwable): Boolean =
     error.message.orEmpty().contains("not a bot", ignoreCase = true)
+
+internal fun updateVisitorIfUnchanged(
+    ref: java.util.concurrent.atomic.AtomicReference<InnerTubeMusicApi.WebConfig?>,
+    expectedVisitor: String?,
+    newVisitor: String?,
+): InnerTubeMusicApi.WebConfig? = ref.updateAndGet { current ->
+    when {
+        current == null -> if (newVisitor != null && expectedVisitor == null) {
+            InnerTubeMusicApi.WebConfig(FALLBACK_WEB_KEY, FALLBACK_WEB_VERSION, newVisitor)
+        } else null
+        current.visitorData == expectedVisitor -> current.copy(visitorData = newVisitor)
+        else -> current
+    }
+}
+
+internal fun tryClaimBotCheckRefresh(
+    lastMs: java.util.concurrent.atomic.AtomicLong,
+    nowMs: Long,
+    cooldownMs: Long,
+): Boolean {
+    while (true) {
+        val prev = lastMs.get()
+        if (nowMs - prev < cooldownMs) return false
+        if (lastMs.compareAndSet(prev, nowMs)) return true
+    }
+}

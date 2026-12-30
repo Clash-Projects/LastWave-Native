@@ -111,7 +111,10 @@ class InnerTubeMusicApi @Inject constructor(
     @Volatile internal var lastVideoClientName: String? = null
     @Volatile internal var cachedVideoCipherContext: PlaybackCipherContext? = null
     @Volatile internal var cachedVideoCipherContextAtMs = 0L
-    @Volatile internal var webConfig: WebConfig? = null
+    internal val webConfigRef = java.util.concurrent.atomic.AtomicReference<WebConfig?>(null)
+    internal var webConfig: WebConfig?
+        get() = webConfigRef.get()
+        set(value) { webConfigRef.set(value) }
     private val homeBrowses = ConcurrentHashMap<String, Deferred<JsonObject>>()
 
     // Account methods
@@ -183,6 +186,9 @@ class InnerTubeMusicApi @Inject constructor(
     /** Last wall-clock attempt to (re)bootstrap visitor data: the fast path
      *  must not re-fetch on every song when the config endpoint is down. */
     @Volatile internal var lastVisitorBootstrapAttemptMs = 0L
+    /** Separate cooldown for bot-check rotations so a failed rotation never
+     *  blocks the next call's missing-visitor bootstrap for 60 seconds. */
+    internal val lastBotCheckVisitorRefreshMs = java.util.concurrent.atomic.AtomicLong(0L)
     /** Last wall-clock attempt to fetch the web config from the network.
      *  Unlike [lastVisitorBootstrapAttemptMs] this also paces re-fetches
      *  after a synthetic-visitor config was cached, so one early scrape
@@ -3187,10 +3193,10 @@ class InnerTubeMusicApi @Inject constructor(
                     throw IOException("Invalid InnerTube response", error)
                 }
                 val sentVisitor = sentVisitorData(visitorData, body)?.takeIf { isValidVisitorData(it) }
-                if (cleanContextRetry && sentVisitor != null && webConfig?.visitorData == sentVisitor) {
+                if (cleanContextRetry && sentVisitor != null) {
                     // The clean retry worked: the visitor id was (part of) the
-                    // problem. Drop only it; the response below supplies a new one.
-                    webConfig = webConfig?.let { WebConfig(it.apiKey, it.clientVersion, null) }
+                    // problem. Drop only it via CAS so a newer config is preserved.
+                    updateVisitorIfUnchanged(webConfigRef, sentVisitor, null)
                 }
                 val respVisitor = parsed.obj("responseContext")?.string("visitorData")
                 if (isValidVisitorData(respVisitor) && webConfig?.hasRealVisitorData() != true) {

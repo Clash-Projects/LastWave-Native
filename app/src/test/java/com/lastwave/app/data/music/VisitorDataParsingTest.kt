@@ -49,4 +49,28 @@ class VisitorDataParsingTest {
         assertTrue(isBotCheckError(IOException("Sign in to confirm you're not a bot")))
         assertFalse(isBotCheckError(IOException("This video is private")))
     }
+
+    @Test fun updateVisitorIfUnchangedPreservesNewerConfigAndClearsMatchingToken() {
+        val ref = java.util.concurrent.atomic.AtomicReference<InnerTubeMusicApi.WebConfig?>(
+            InnerTubeMusicApi.WebConfig("key-new", "ver-new", "old-visitor"),
+        )
+        // Same visitor: keeps newer key/version and swaps visitor.
+        updateVisitorIfUnchanged(ref, "old-visitor", "fresh-visitor")
+        assertEquals(InnerTubeMusicApi.WebConfig("key-new", "ver-new", "fresh-visitor"), ref.get())
+
+        // Stale expected visitor: does not overwrite newer config.
+        updateVisitorIfUnchanged(ref, "old-visitor", "stale-write")
+        assertEquals(InnerTubeMusicApi.WebConfig("key-new", "ver-new", "fresh-visitor"), ref.get())
+
+        // Clear only when visitor still matches.
+        updateVisitorIfUnchanged(ref, "fresh-visitor", null)
+        assertEquals(InnerTubeMusicApi.WebConfig("key-new", "ver-new", null), ref.get())
+    }
+
+    @Test fun tryClaimBotCheckRefreshEnforcesCooldownAtomically() {
+        val lastMs = java.util.concurrent.atomic.AtomicLong(0L)
+        assertTrue(tryClaimBotCheckRefresh(lastMs, 10_000L, 10_000L))
+        assertFalse(tryClaimBotCheckRefresh(lastMs, 19_999L, 10_000L))
+        assertTrue(tryClaimBotCheckRefresh(lastMs, 20_000L, 10_000L))
+    }
 }
