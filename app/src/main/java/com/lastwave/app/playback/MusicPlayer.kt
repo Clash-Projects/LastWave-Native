@@ -4149,7 +4149,7 @@ class MusicPlayer @Inject constructor(
         applicationScope.launch(Dispatchers.IO) {
             if (internalDirectOutput.isCarConnected()) usage.get().usedWith(com.lastwave.app.data.sdui.SduiMetrics.AUTO)
             // A car has its own volume, whatever the phone's says.
-            usageMuted = !internalDirectOutput.isAndroidAutoActive() && zeroVolumePlaybackObserver.isSilent()
+            usageMuted = !internalDirectOutput.isCarConnected() && zeroVolumePlaybackObserver.isSilent()
         }
     }
 
