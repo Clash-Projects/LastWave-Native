@@ -583,13 +583,12 @@ internal fun FullPlayer(
     }
     var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
     val showHeader = !lyricsFullscreen &&
-        currentTab != FullPlayerTab.QUEUE &&
         (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
         (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
     val hiddenSystemBars = when {
         !isOpen -> 0
         lyricsFullscreen || videoFullscreenActive -> WindowInsetsCompat.Type.systemBars()
-        !showHeader && currentTab != FullPlayerTab.QUEUE -> WindowInsetsCompat.Type.statusBars()
+        !showHeader -> WindowInsetsCompat.Type.statusBars()
         else -> 0
     }
     val view = LocalView.current
@@ -2578,7 +2577,8 @@ internal fun FullPlayer(
                                 // the first preview frame. Keep the destination out of those pixels.
                                 else Modifier.background(queueSurface).drawBehind {
                                     val x = (queueGlass.size.width - size.width) / 2f
-                                    val y = queueInsets.getTop(this).toFloat()
+                                    // The shared player title stays above the moving list.
+                                    val y = queueGlass.size.height - size.height
                                     translate(-x, -y) { drawLayer(queueGlass) }
                                 },
                                 preview = { Box(Modifier.padding(bottom = tabBottomInset)) { nowPlaying() } },
@@ -2588,8 +2588,6 @@ internal fun FullPlayer(
                                     state,
                                     player,
                                     bottomPadding = tabBottomInset,
-                                    onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
-                                    sourceLabel = state.sourceLabel,
                                     queueSurface = queueSurface,
                                     modifier = Modifier
                                         .fillMaxSize()

@@ -127,7 +127,7 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ClearAll
@@ -301,11 +301,6 @@ import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.Backdrop
-import com.lastwave.app.ui.theme.LiquidGlassPreset
-import com.lastwave.app.ui.theme.LiquidGlassSurface
-import com.lastwave.app.ui.theme.LocalLiquidGlass
-import com.lastwave.app.ui.theme.liquidGlassChrome
-import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
@@ -332,8 +327,6 @@ internal fun QueuePanel(
     state: MusicPlayerState,
     player: MusicPlayer,
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
-    onBack: (() -> Unit)? = null,
-    sourceLabel: String = "",
     modifier: Modifier = Modifier,
     queueSurface: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
@@ -462,53 +455,40 @@ internal fun QueuePanel(
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (onBack != null) {
-                val backColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                LiquidGlassSurface(
-                    onClick = hapticClick(action = onBack),
-                    shape = CircleShape,
-                    color = liquidGlassContainerColor(backColor),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    glassModifier = Modifier.liquidGlassChrome(
-                        CircleShape,
-                        LocalLiquidGlass.current,
-                        LiquidGlassPreset.FloatingControls,
-                    ),
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.ArrowBack,
-                        contentDescription = stringResource(com.lastwave.app.R.string.player_back_to_player),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-            }
             Column(Modifier.weight(1f)) {
                 Text(
                     "Up next",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
-                val subtitle = buildList {
-                    if (sourceLabel.isNotBlank()) add(sourceLabel)
-                    if (state.queue.isNotEmpty()) add("${state.currentIndex.coerceAtLeast(0) + 1} playing")
-                    if (state.isEndlessQueue) add("Unlimited")
-                }.joinToString(" • ")
-                if (subtitle.isNotBlank()) {
+                if (state.queue.isNotEmpty()) {
                     Text(
-                        subtitle,
+                        "${state.currentIndex.coerceAtLeast(0) + 1} playing",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.70f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
+                }
+                if (state.isEndlessQueue) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AllInclusive,
+                            contentDescription = "Unlimited queue",
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                            modifier = Modifier.size(13.dp),
+                        )
+                        Text(
+                            "Unlimited",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
+                        )
+                    }
                 }
             }
             Surface(

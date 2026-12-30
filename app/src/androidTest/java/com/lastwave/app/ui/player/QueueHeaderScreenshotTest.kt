@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.Alignment
 import android.view.KeyEvent
 import androidx.activity.BackEventCompat
 import androidx.compose.foundation.background
@@ -75,7 +78,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Focused screenshot test for the merged FullPlayer Queue header + unified glass surface. */
+/** Focused screenshot test for the two-row FullPlayer Queue header + unified glass surface. */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 33)
 class QueueHeaderScreenshotTest {
@@ -150,6 +153,7 @@ class QueueHeaderScreenshotTest {
                                 queue = tracks,
                                 currentIndex = 15,
                                 sourceLabel = "Shuffle library",
+                                isEndlessQueue = true,
                                 durationMs = 210_000L,
                             ),
                             progressState = progress,
@@ -174,7 +178,14 @@ class QueueHeaderScreenshotTest {
         compose.onAllNodesWithText("Up next").assertCountEquals(1)
         compose.onNodeWithContentDescription(context.getString(R.string.player_back_to_player)).assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.queue_save_title)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
+        val title = compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertIsDisplayed()
+        val source = compose.onNodeWithText("Shuffle library").assertIsDisplayed()
+        val next = compose.onNodeWithText("Up next").assertIsDisplayed()
+        check(title.fetchSemanticsNode().boundsInRoot.bottom <= source.fetchSemanticsNode().boundsInRoot.top)
+        check(source.fetchSemanticsNode().boundsInRoot.bottom < next.fetchSemanticsNode().boundsInRoot.top)
+        compose.onNodeWithContentDescription(context.getString(R.string.pd_song_options_cd)).assertIsDisplayed()
+        compose.onNodeWithText("16 playing").assertIsDisplayed()
+        compose.onNodeWithText("Unlimited").assertIsDisplayed()
         compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Earlier 14", substring = true).assertDoesNotExist()
 
@@ -185,6 +196,55 @@ class QueueHeaderScreenshotTest {
         compose.runOnIdle { dispatcher.dispatchOnBackCancelled() }
         compose.onNodeWithText("Up next").assertIsDisplayed()
         saveFrame("cancelled_$name")
+    }
+
+    // The launcher can hold the first frame until the app route is ready.
+    // A Compose idle callback alone doesn't guarantee a window buffer yet.
+    private fun awaitWindowFrame() {
+        val committed = java.util.concurrent.atomic.AtomicBoolean(false)
+        compose.runOnIdle {
+            val view = compose.activity.window.decorView
+            view.viewTreeObserver.registerFrameCommitCallback { committed.set(true) }
+            view.invalidate()
+        }
+        compose.waitUntil(8000) { committed.get() }
+    }
+
+    @Test fun newSeekbarsCommitOneDragInBothThemes() {
+        val progress = MutableStateFlow(PlaybackProgressState(durationMs = 120000L))
+        val commits = mutableListOf<Long>()
+        val style = mutableStateOf(SeekbarStyle.MATERIAL_EXPRESSIVE)
+        val ios = mutableStateOf(false)
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    CompositionLocalProvider(LocalIosTheme provides ios.value) {
+                        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            SeekBar(
+                                progress, false, "sample", seekbarStyle = style.value,
+                                fallbackDurationMs = progress.value.durationMs,
+                                onSeek = { commits.add(it) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        awaitWindowFrame()
+        for (theme in listOf(false, true)) {
+            for (choice in listOf(SeekbarStyle.MATERIAL_EXPRESSIVE, SeekbarStyle.MINIMAL)) {
+                compose.runOnIdle { style.value = choice; ios.value = theme; commits.clear() }
+                val rail = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+                rail.assertIsEnabled().performTouchInput {
+                    swipeRight(startX = width * 0.12f, endX = width * 0.92f)
+                }
+                compose.runOnIdle {
+                    check(commits.size == 1 && commits.single() in 90000L..120000L) {
+                        "Expected one seek near the end for iOS=$theme style=$choice, got $commits"
+                    }
+                }
+            }
+        }
     }
 
     private fun saveFrame(name: String, dialog: Boolean = false) {
@@ -290,6 +350,7 @@ class QueueHeaderScreenshotTest {
                     }
                 }
             }
+            awaitWindowFrame()
             saveFrame("lists_${glass}_rest.png")
             for (tag in listOf("stats", "library")) {
                 compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 97f) }

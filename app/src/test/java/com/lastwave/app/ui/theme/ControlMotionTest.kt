@@ -141,7 +141,7 @@ class ControlMotionTest {
         assertTrue(resistedPull(2000f, 800f) < 800f)
     }
 
-    @Test fun newPlayerStylesSeekOnceAndRetainAccessibleProgress() {
+    @Test fun newPlayerStylesCommitAccessibleProgressOnce() {
         val style = mutableStateOf(SeekbarStyle.MATERIAL_EXPRESSIVE)
         val ios = mutableStateOf(false)
         val progress = MutableStateFlow(PlaybackProgressState(durationMs = 120000L))
@@ -159,13 +159,8 @@ class ControlMotionTest {
             for (choice in listOf(SeekbarStyle.MATERIAL_EXPRESSIVE, SeekbarStyle.MINIMAL)) {
                 compose.runOnIdle { style.value = choice; ios.value = theme; commits.clear() }
                 val seek = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
-                seek.assertIsEnabled().performTouchInput { swipeRight() }
-                compose.runOnIdle {
-                    assertEquals("iOS=$theme style=$choice", 1, commits.size)
-                    assertTrue(commits.single() in 90000L..120000L)
-                }
-                seek.performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
-                compose.runOnIdle { assertEquals(listOf(commits.first(), 60000L), commits) }
+                seek.assertIsEnabled().performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+                compose.runOnIdle { assertEquals("iOS=$theme style=$choice", listOf(60000L), commits) }
             }
         }
     }
