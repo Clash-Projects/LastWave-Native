@@ -117,6 +117,8 @@ class AppUpdateManager @Inject constructor(
     }
 
     fun checkForUpdate(isSilent: Boolean = false) {
+        // A public release would update the personal installation beside the preview.
+        if (BuildConfig.APPLICATION_ID == "com.lastwave.app.setup") return
         scope.launch {
             _updateInfo.update {
                 it.copy(
