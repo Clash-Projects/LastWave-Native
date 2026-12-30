@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Ladattu musiikki poistettu</string>
     <string name="storage_operation_failed">Tallennustoimintoa ei voitu suorittaa loppuun</string>
     <string name="settings_backup">Varmuuskopio</string>
-    <string name="settings_backup_sub">Tallenna kaikki tietosi tiedostoon</string>
     <string name="settings_restore">Palauta</string>
     <string name="settings_restore_sub">Lataa varmuuskopio tai soittolista JSON</string>
     <string name="settings_section_about">Tietoja</string>
