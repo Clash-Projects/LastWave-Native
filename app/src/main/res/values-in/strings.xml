@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Musik yang diunduh dihapus</string>
     <string name="storage_operation_failed">Tidak dapat menyelesaikan tindakan penyimpanan</string>
     <string name="settings_backup">Cadangkan</string>
-    <string name="settings_backup_sub">Simpan semua data ke berkas</string>
     <string name="settings_restore">Pulihkan</string>
     <string name="settings_restore_sub">Muat cadangan atau JSON playlist</string>
     <string name="settings_section_about">Tentang</string>
