@@ -162,7 +162,7 @@ class FeedViewModel @Inject constructor(
     val uiState: StateFlow<FeedUiState> = combine(_uiState, recommendationExclusionKeys, starterTracks) { state, keys, tracks ->
         val feed = state.feedData
         val visible = if (tracks.isEmpty()) state else {
-            val shelf = HomeShelf("Picked for you", items = tracks.map { HomeShelfItem.Track(it) })
+            val shelf = HomeShelf(appContext.getString(com.lastwave.app.R.string.setup_picks), items = tracks.map { HomeShelfItem.Track(it) })
             state.copy(feedData = feed.copy(nativeShelves = listOf(shelf) + feed.nativeShelves))
         }
         excludeRecommendations(visible, keys)

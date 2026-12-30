@@ -12,6 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.lastwave.app.R
 import com.lastwave.app.SettingsFileActivity
 import com.lastwave.app.data.local.*
 import com.lastwave.app.ui.common.launchSafely
@@ -69,7 +70,7 @@ private fun Setup(setup: FirstRun, vm: SettingsViewModel, login: (String) -> Uni
                 if (vm.finishSetup(setup)) onDone() else move(SetupStep.ACCOUNT)
             } catch (e: Exception) {
                 ensureActive()
-                Toast.makeText(context, "Could not save setup. Please try again.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, R.string.setup_save_error, Toast.LENGTH_LONG).show()
             } finally {
                 busy = false
             }

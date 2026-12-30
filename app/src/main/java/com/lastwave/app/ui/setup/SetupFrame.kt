@@ -19,6 +19,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -30,14 +32,14 @@ import com.lastwave.app.ui.theme.LocalRenderingPolicy
 import kotlin.math.*
 
 private val SetupStep.title get() = when (this) {
-    SetupStep.WELCOME -> "Welcome to LastWave"
-    SetupStep.ACCOUNT -> "Bring your library"
-    SetupStep.SERVICES -> "Connect more"
-    SetupStep.TASTE -> "Find your sound"
-    SetupStep.ARTISTS -> "Who stays on repeat?"
-    SetupStep.APPEARANCE -> "Choose a finish"
-    SetupStep.PLAYER -> "Shape your player"
-    SetupStep.ACCESS -> "Your permissions"
+    SetupStep.WELCOME -> R.string.setup_welcome
+    SetupStep.ACCOUNT -> R.string.setup_account
+    SetupStep.SERVICES -> R.string.setup_services
+    SetupStep.TASTE -> R.string.setup_taste
+    SetupStep.ARTISTS -> R.string.setup_artists
+    SetupStep.APPEARANCE -> R.string.setup_appearance
+    SetupStep.PLAYER -> R.string.setup_player
+    SetupStep.ACCESS -> R.string.setup_access
 }
 
 @Composable
@@ -57,12 +59,13 @@ internal fun SetupFrame(
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     val motion = setupMotion()
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
     val progress = animateFloatAsState((index + 1f) / count, ExpressiveMotion.effectsDefault(), label = "progress")
     Surface(Modifier.fillMaxSize(), color = colors.background) {
         Box(Modifier.safeDrawingPadding().imePadding(), contentAlignment = Alignment.Center) {
             Column(Modifier.widthIn(max = 600.dp).fillMaxSize().padding(horizontal = 24.dp)) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Icon(painterResource(R.drawable.ic_header_logo), "LastWave", Modifier.size(32.dp), tint = colors.primary)
+                    Icon(painterResource(R.drawable.ic_header_logo), stringResource(R.string.app_name), Modifier.size(32.dp), tint = colors.primary)
                     Canvas(Modifier.weight(1f).padding(horizontal = 20.dp).height(24.dp)) {
                         val p = if (motion) progress.value else (index + 1f) / count
                         val n = (size.width / 5.dp.toPx()).roundToInt().coerceAtLeast(1)
@@ -82,7 +85,7 @@ internal fun SetupFrame(
                     transitionSpec = {
                         if (!motion) EnterTransition.None togetherWith ExitTransition.None
                         else {
-                            val sign = if (targetState > initialState) 1 else -1
+                            val sign = if (targetState > initialState) direction else -direction
                             (slideInHorizontally(ExpressiveMotion.spatialDefault()) { sign * it / 5 } +
                                 fadeIn(ExpressiveMotion.effectsDefault())) togetherWith
                                 (slideOutHorizontally(ExpressiveMotion.spatialFast()) { -sign * it / 6 } +
@@ -95,7 +98,7 @@ internal fun SetupFrame(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 24.dp),
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Text(page.title, style = type.displaySmall.copy(fontWeight = FontWeight.Black))
+                        Text(stringResource(page.title), style = type.displaySmall.copy(fontWeight = FontWeight.Black))
                         Spacer(Modifier.height(20.dp))
                         content(page)
                     }
@@ -109,16 +112,16 @@ internal fun SetupFrame(
                         exit = if (motion) shrinkHorizontally() else ExitTransition.None) {
                         val source = remember { MutableInteractionSource() }
                         FilledTonalIconButton(back, press(source, motion).size(56.dp), enabled = !busy, interactionSource = source) {
-                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
+                            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.pd_back_cd))
                         }
                     }
                     val source = remember { MutableInteractionSource() }
                     Button(forward, Modifier.weight(1f).then(press(source, motion)).heightIn(min = 56.dp),
                         enabled = !busy, interactionSource = source) {
                         val action = when {
-                            step == SetupStep.ACCOUNT && !connected -> "Sign in to YouTube Music"
-                            step == SetupStep.ACCESS -> "Open LastWave"
-                            else -> "Continue"
+                            step == SetupStep.ACCOUNT && !connected -> stringResource(R.string.setup_sign_in)
+                            step == SetupStep.ACCESS -> stringResource(R.string.setup_open)
+                            else -> stringResource(R.string.ytlogin_continue)
                         }
                         Text(action, Modifier.weight(1f, fill = false), style = type.titleMedium, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.width(8.dp))

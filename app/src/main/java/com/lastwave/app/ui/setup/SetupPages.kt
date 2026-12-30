@@ -38,9 +38,9 @@ internal fun Note(text: String) {
 internal fun Welcome(imported: Boolean, onImport: () -> Unit) {
     WaveArtwork(0, Modifier.fillMaxWidth().height(180.dp))
     Spacer(Modifier.height(24.dp))
-    Note("Discover music, bring your library and make the player yours.")
-    if (imported) Note("Settings imported. Your appearance and player are ready.")
-    else FilledTonalButton(onImport, Modifier.heightIn(min = 48.dp)) { Text("Import Settings") }
+    Note(stringResource(R.string.setup_intro))
+    if (imported) Note(stringResource(R.string.setup_imported))
+    else FilledTonalButton(onImport, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.setup_import)) }
 }
 
 @Composable
@@ -49,9 +49,9 @@ internal fun Account(connected: Boolean, name: String, guest: () -> Unit) {
     Spacer(Modifier.height(24.dp))
     Text("YouTube Music", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(8.dp))
-    if (connected) Note("Connected" + name.takeIf { it.isNotBlank() }?.let { " as $it" }.orEmpty())
+    if (connected) Note(stringResource(R.string.set_scrobbler_connected, name))
     else {
-        Note("Sign in to bring your playlists, liked songs and personal recommendations to LastWave.")
+        Note(stringResource(R.string.setup_library))
         TextButton(guest, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.login_guest)) }
     }
 }
@@ -62,11 +62,11 @@ internal fun Services(vm: SettingsViewModel, login: () -> Unit) {
     val brainz by vm.listenBrainzAccount.collectAsStateWithLifecycle()
     val connections by vm.scrobblerConnections.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    Note("Both services are optional. You can connect them later in Settings.")
+    Note(stringResource(R.string.setup_optional))
     Text("Spotify", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-    Note("See looping Canvas artwork on supported songs.")
-    if (spotify) Note("Spotify connected")
-    else FilledTonalButton(login, Modifier.heightIn(min = 48.dp)) { Text("Connect Spotify") }
+    Note(stringResource(R.string.setup_canvas))
+    if (spotify) Note(stringResource(R.string.setup_spotify_connected))
+    else FilledTonalButton(login, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.setup_spotify)) }
     Spacer(Modifier.height(24.dp))
     val service = ExtraService.LISTENBRAINZ
     ScrobblerIntegrationCard(
@@ -89,7 +89,7 @@ internal fun Taste(setup: FirstRun, artistsPage: Boolean) {
     var moods by remember { mutableStateOf(setup.moods) }
     var artists by remember { mutableStateOf(setup.artists) }
     if (artistsPage) {
-        Note("Add up to three artists, separated by commas. We use these names to search YouTube Music for your first picks.")
+        Note(stringResource(R.string.setup_artist_hint))
         OutlinedTextField(
             value = artists,
             onValueChange = {
@@ -98,18 +98,18 @@ internal fun Taste(setup: FirstRun, artistsPage: Boolean) {
                     setup.taste(genres, moods, artists)
                 }
             },
-            label = { Text("Favourite artists") },
+            label = { Text(stringResource(R.string.setup_artist_label)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
     } else {
-        Note("Pick up to three of each for Home and recommendations. LastWave searches YouTube Music for your picks.")
-        Choices("Genres", listOf("Pop", "Rock", "Hip-hop", "R&B", "Jazz", "Indie", "Electronic", "Metal", "Classical", "Bollywood", "K-pop", "Folk"), genres) {
+        Note(stringResource(R.string.setup_taste_hint))
+        Choices(stringResource(R.string.setup_genres), listOf("Pop", "Rock", "Hip-hop", "R&B", "Jazz", "Indie", "Electronic", "Metal", "Classical", "Bollywood", "K-pop", "Folk"), genres) {
             genres = it
             setup.taste(it, moods, artists)
         }
         Spacer(Modifier.height(16.dp))
-        Choices("Song styles", listOf("Acoustic", "Upbeat", "Chill", "Instrumental", "Romantic", "Live"), moods) {
+        Choices(stringResource(R.string.setup_styles), listOf("Acoustic", "Upbeat", "Chill", "Instrumental", "Romantic", "Live"), moods) {
             moods = it
             setup.taste(genres, it, artists)
         }
@@ -133,13 +133,13 @@ private fun Choices(title: String, options: List<String>, selected: Set<String>,
 internal fun Access() {
     val context = LocalContext.current
     var reports by remember { mutableStateOf(SentryReporting.isEnabled(context)) }
-    Note("Everything here is optional. Change your choices anytime in Settings.")
-    fun unavailable() = Toast.makeText(context, "Unavailable on this device", Toast.LENGTH_SHORT).show()
+    Note(stringResource(R.string.setup_optional_access))
+    fun unavailable() = Toast.makeText(context, R.string.setup_unavailable, Toast.LENGTH_SHORT).show()
     if (Build.VERSION.SDK_INT >= 33) {
         val permission = Manifest.permission.POST_NOTIFICATIONS
         var allowed by remember { mutableStateOf(context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) }
         val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-        AccessRow("Notifications", "Get download and update alerts.", allowed) {
+        AccessRow(stringResource(R.string.setup_notifications), stringResource(R.string.setup_alerts), allowed) {
             runCatching { request.launch(permission) }.onFailure { unavailable() }
         }
     }
@@ -147,7 +147,7 @@ internal fun Access() {
         fun canInstall() = runCatching { context.packageManager.canRequestPackageInstalls() }.getOrDefault(false)
         var allowed by remember { mutableStateOf(canInstall()) }
         val request = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { allowed = canInstall() }
-        AccessRow("Install updates", "Allow LastWave to request app installs. Android asks before installing.", allowed) {
+        AccessRow(stringResource(R.string.setup_updates), stringResource(R.string.setup_install_hint), allowed) {
             runCatching {
                 request.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
             }.onFailure { unavailable() }
@@ -168,8 +168,8 @@ internal fun Access() {
 private fun AccessRow(title: String, detail: String, allowed: Boolean, request: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        if (allowed) Text("Allowed", color = MaterialTheme.colorScheme.primary)
-        else TextButton(request, Modifier.heightIn(min = 48.dp)) { Text("Allow") }
+        if (allowed) Text(stringResource(R.string.setup_allowed), color = MaterialTheme.colorScheme.primary)
+        else TextButton(request, Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.setup_allow)) }
     }
     Note(detail)
 }

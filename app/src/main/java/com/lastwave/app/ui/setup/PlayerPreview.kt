@@ -20,6 +20,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import com.lastwave.app.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.local.NowPlayingDesign
 import com.lastwave.app.playback.MusicPlayerState
@@ -68,7 +70,7 @@ internal fun PlayerPreview(vm: SettingsViewModel, playerPage: Boolean) {
     var track by remember { mutableIntStateOf(0) }
     val state = remember(playing) { MusicPlayerState(isPlaying = playing) }
     val backdrop = if (isLiquidGlassBackdropSupported()) rememberBackdrop(colors.surfaceContainer) else null
-    Note("Tap play or skip to try the controls. This preview is silent.")
+    Note(stringResource(R.string.setup_preview))
     Box(
         Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(32.dp)),
         contentAlignment = Alignment.Center,
@@ -98,10 +100,10 @@ internal fun PlayerPreview(vm: SettingsViewModel, playerPage: Boolean) {
                     modifier = Modifier.heightIn(min = 48.dp))
             }
         } else {
-            FilterChip(!glass, { vm.setLiquidGlass(false) }, { Text("Material") }, modifier = Modifier.heightIn(min = 48.dp))
-            FilterChip(glass, { vm.setLiquidGlass(true) }, { Text("Liquid Glass") }, modifier = Modifier.heightIn(min = 48.dp))
+            FilterChip(!glass, { vm.setLiquidGlass(false) }, { Text(stringResource(R.string.setup_material)) }, modifier = Modifier.heightIn(min = 48.dp))
+            FilterChip(glass, { vm.setLiquidGlass(true) }, { Text(stringResource(R.string.settings_liquid_glass)) }, modifier = Modifier.heightIn(min = 48.dp))
         }
     }
     if (playerPage) Note(design.subtitle)
-    else if (glass && backdrop == null) Note("This device uses a tinted finish in place of live blur.")
+    else if (glass && backdrop == null) Note(stringResource(R.string.setup_tint))
 }
