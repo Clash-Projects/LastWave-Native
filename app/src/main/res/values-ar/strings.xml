@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">تم حذف الموسيقى التي تم تنزيلها</string>
     <string name="storage_operation_failed">تعذر إكمال إجراء التخزين</string>
     <string name="settings_backup">نسخ احتياطي</string>
-    <string name="settings_backup_sub">حفظ جميع البيانات في ملف</string>
     <string name="settings_restore">استعادة</string>
     <string name="settings_restore_sub">تحميل نسخة أو JSON لقائمة</string>
     <string name="settings_section_about">حول</string>
