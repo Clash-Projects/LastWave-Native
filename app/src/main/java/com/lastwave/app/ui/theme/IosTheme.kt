@@ -41,7 +41,7 @@ internal fun ColorScheme.iosSurfaces(dark: Boolean, amoled: Boolean): ColorSchem
 
 // Keep the sheet below every row tone, even when a caller uses surfaceContainerHigh.
 internal val ColorScheme.oledPanel: Color
-    get() = onSurface.copy(alpha = 0.075f).compositeOver(Color.Black)
+    get() = surfaceContainerLow
 
 internal val ColorScheme.segmentSurface: Color
     get() = if (background == Color.Black) surfaceContainer else surfaceContainerLow

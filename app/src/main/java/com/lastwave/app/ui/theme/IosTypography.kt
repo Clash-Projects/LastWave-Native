@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -173,3 +174,16 @@ private fun readingTypography(family: FontFamily) = Typography(
         letterSpacing = 0.sp
     )
 )
+
+// Full variable face, with the same axes as the rounded display subset. Keep
+// this scoped to page headers: track names also use headlineMedium.
+internal val LocalPageHeaders = staticCompositionLocalOf<Typography?> { null }
+
+internal fun iosPageHeaders(bold: Boolean): Typography = with(iosTypography(bold)) {
+    fun TextStyle.header(width: Float, optical: Float) = copy(
+        fontFamily = gsFlex(requireNotNull(fontWeight).weight.toFloat(), width, 100f, optical)
+    )
+    copy(headlineLarge = headlineLarge.header(108f, 32f),
+        headlineMedium = headlineMedium.header(104f, 24f),
+        titleLarge = titleLarge.header(102f, 20f))
+}

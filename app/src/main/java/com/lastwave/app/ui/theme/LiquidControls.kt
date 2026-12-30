@@ -21,7 +21,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -206,6 +205,29 @@ private fun DrawScope.drawSwitchTrack(position: Float, off: Color, on: Color, le
     drawRoundRect(lerp(off, on, position.coerceIn(0f, 1f)), Offset(left, top), Size(width, height), radius)
 }
 
+// A tap is a single visual transition. DataStore acknowledges it later and must
+// not start a second transition or undo the next tap while a write is in flight.
+internal class SwitchIntent {
+    class Request(val value: Boolean, val initial: Boolean)
+    var request by mutableStateOf<Request?>(null)
+    fun value(checked: Boolean) = request?.value ?: checked
+}
+
+@Composable
+internal fun rememberSwitchIntent(checked: Boolean, enabled: Boolean): SwitchIntent {
+    val intent = remember(enabled) { SwitchIntent() }
+    val pending = intent.request
+    if (pending != null) {
+        LaunchedEffect(pending, checked) {
+            // A fast second tap can already match the old stored value. Wait for
+            // the intermediate write, or roll back if the owner rejects a change.
+            if (pending.initial == pending.value || checked != pending.value) delay(750)
+            if (intent.request === pending) intent.request = null
+        }
+    }
+    return intent
+}
+
 @Composable
 internal fun ThemedSwitch(
     checked: Boolean,
@@ -217,17 +239,25 @@ internal fun ThemedSwitch(
     interactionSource: MutableInteractionSource? = null,
     // Rows with their own toggle semantics own taps. Their thumb still accepts drags.
     onDragCommit: ((Boolean) -> Unit)? = onCheckedChange,
+    rowIntent: SwitchIntent? = null,
 ) {
     if (!LocalIosTheme.current) {
         Switch(checked, onCheckedChange, modifier, thumbContent, enabled, colors, interactionSource)
         return
     }
     val source = interactionSource ?: remember { MutableInteractionSource() }
+    val intent = rowIntent ?: rememberSwitchIntent(checked, enabled)
+    val shown = intent.value(checked)
+    fun submit(value: Boolean, callback: (Boolean) -> Unit) {
+        if (rowIntent == null) intent.request = SwitchIntent.Request(value, checked)
+        callback(value)
+    }
     val tap = if (onCheckedChange == null) Modifier else Modifier.toggleable(
-        value = checked, enabled = enabled, role = Role.Switch, interactionSource = source,
-        indication = null, onValueChange = onCheckedChange,
+        value = shown, enabled = enabled, role = Role.Switch, interactionSource = source,
+        indication = null, onValueChange = { submit(!intent.value(checked), onCheckedChange) },
     )
-    GlassSwitch(checked, enabled, source, onDragCommit, modifier.then(tap))
+    val drag: ((Boolean) -> Unit)? = if (onDragCommit == null) null else { value -> submit(value, onDragCommit) }
+    GlassSwitch(shown, enabled, source, drag, modifier.then(tap))
 }
 
 @Composable
@@ -240,67 +270,57 @@ internal fun GlassSwitch(
 ) {
     val direction = LocalLayoutDirection.current
     val onCommit by rememberUpdatedState(onCheckedChange)
-    var drag by remember(checked, enabled, direction) { mutableStateOf<Float?>(null) }
-    val rest = if (checked) 1f else 0f
+    var drag by remember(enabled, direction) { mutableStateOf<Float?>(null) }
+    val rest by rememberUpdatedState(if (checked) 1f else 0f)
     // A clickable inside a scrolling row delays its PressInteraction. Observe
     // physical down immediately, without taking vertical scroll or consuming taps.
     var touching by remember(enabled, direction) { mutableStateOf(false) }
-    val gesture = Modifier.pointerInput(enabled, direction) {
-        if (!enabled || onCommit == null) return@pointerInput
+    val interactive = enabled && onCheckedChange != null
+    val gesture = Modifier.pointerInput(interactive, direction) {
+        if (!interactive) return@pointerInput
+        val range = ThumbTravel.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             touching = true
+            val start = rest
             try {
                 while (true) {
-                    val point = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
-                    if (!point.pressed || kotlin.math.abs(point.position.y - down.position.y) > size.height / 2f) break
+                    val point = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                    if (point.isConsumed) break
+                    if (!point.pressed) {
+                        // Leave ordinary taps to toggleable (including keyboard and TalkBack).
+                        drag?.let {
+                            point.consume()
+                            val target = it >= 0.5f
+                            if (target != (rest > 0f)) onCommit?.invoke(target)
+                        }
+                        break
+                    }
+                    val delta = point.position - down.position
+                    if (drag == null) {
+                        if (kotlin.math.abs(delta.y) > viewConfiguration.touchSlop &&
+                            kotlin.math.abs(delta.y) >= kotlin.math.abs(delta.x)) break
+                        if (kotlin.math.abs(delta.x) <= viewConfiguration.touchSlop) continue
+                    }
+                    point.consume()
+                    drag = (start + delta.x / range).coerceIn(0f, 1f)
                 }
-            } finally { touching = false }
-        }
-    }.pointerInput(checked, enabled, direction) {
-        if (!enabled || onCommit == null) return@pointerInput
-        val range = ThumbTravel.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
-        detectHorizontalDragGestures(
-            onDragStart = { drag = rest },
-            onDragCancel = { drag = null },
-            onDragEnd = {
-                val target = (drag ?: rest) >= 0.5f
+            } finally {
                 drag = null
-                if (target != checked) onCommit?.invoke(target)
+                touching = false
             }
-        ) { change, delta ->
-            change.consume()
-            drag = ((drag ?: rest) + delta / range).coerceIn(0f, 1f)
         }
     }
-    val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
-    // On a quick tap, let the capsule lift before the crossing. A drag
-    // follows the pointer directly and continues from its release position.
-    var destination by remember(enabled, direction, motion) { mutableStateOf(rest) }
-    LaunchedEffect(rest, motion) {
-        if (motion && destination != rest && !touching) delay(32)
-        destination = rest
-    }
+    // Drive the lens from physical contact and travel only. A delayed clickable
+    // press in a scroll container must never re-inflate it after release.
     val position by animateFloatAsState(
-        targetValue = drag ?: if (motion) destination else rest,
+        targetValue = drag ?: rest,
         animationSpec = if (drag != null || !motion) snap() else spring(dampingRatio = 0.69f, stiffness = 460f),
         label = "switchPosition"
     )
-    // A row tap can emit press and release in a single frame. Hold the lens through
-    // the crossing even when there is no remaining pointer contact.
-    var previous by remember(motion) { mutableStateOf(checked) }
-    var crossing by remember(motion) { mutableStateOf(false) }
-    LaunchedEffect(checked, motion) {
-        if (motion && previous != checked) {
-            previous = checked
-            crossing = true
-            delay(128)
-            crossing = false
-        }
-    }
-    val contact = rememberLensContact(motion, touching || pressed || drag != null || crossing)
+    val contact = rememberLensContact(motion, touching)
     val liquid by remember(motion) {
         derivedStateOf { if (motion) liquidAmount(position, contact.value) else 0f }
     }

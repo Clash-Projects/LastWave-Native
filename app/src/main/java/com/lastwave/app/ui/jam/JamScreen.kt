@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import com.lastwave.app.ui.theme.IosHeaderButton
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
@@ -226,11 +228,14 @@ fun JamScreen(
                                 )
                             }
                         } else {
-                            HeaderActionIcon(
-                                icon = Icons.Rounded.Dns,
-                                contentDescription = "Server settings",
-                                onClick = { showAdvancedServer = !showAdvancedServer },
-                            )
+                            val toggleServer = { showAdvancedServer = !showAdvancedServer }
+                            if (LocalIosTheme.current) {
+                                IosHeaderButton(toggleServer) {
+                                    androidx.compose.material3.Icon(Icons.Rounded.Dns, "Server settings", Modifier.size(22.dp))
+                                }
+                            } else {
+                                HeaderActionIcon(Icons.Rounded.Dns, "Server settings", toggleServer)
+                            }
                         }
                     },
                 )

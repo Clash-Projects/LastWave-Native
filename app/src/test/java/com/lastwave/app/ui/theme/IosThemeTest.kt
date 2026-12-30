@@ -151,7 +151,12 @@ class IosThemeTest {
     @Test fun iosUsesSeparateReadingAndRoundedRolesWithoutReplacingCustomFonts() {
         val font = AppFont.GOOGLE_SANS_FLEX
         assertThat(AppFont.fromId("ios_style")).isEqualTo(AppFont.IOS_STYLE)
-        assertThat(appTypography(AppFont.IOS_STYLE, false)).isSameInstanceAs(iosTypography(false))
+        val mixed = appTypography(AppFont.IOS_STYLE, false)
+        assertThat(mixed.bodyMedium.fontFamily).isNotEqualTo(iosTypography(false).bodyMedium.fontFamily)
+        assertThat(mixed.headlineMedium.fontFamily).isEqualTo(mixed.bodyLarge.fontFamily)
+        assertThat(mixed.labelSmall.fontFamily).isEqualTo(mixed.titleLarge.fontFamily)
+        assertThat(iosPageHeaders(false).headlineLarge.fontFamily).isNotEqualTo(mixed.bodyLarge.fontFamily)
+        assertThat(iosPageHeaders(true).headlineLarge.fontWeight?.weight).isEqualTo(880)
         val material = appTypography(font, bold = false)
         val ios = appTypography(font, bold = false, iosTheme = true)
         assertThat(ios.headlineLarge.fontWeight?.weight).isEqualTo(760)
@@ -327,6 +332,32 @@ class IosThemeTest {
             }
         } finally {
             scope.coroutineContext.job.cancelAndJoin()
+        }
+    }
+
+    @Test fun radioTintPreservesSemanticColorsAndBlackInBothThemes() {
+        for (seed in listOf(Color.Green, Color.Magenta)) for (ios in listOf(false, true)) {
+            val dark = darkColorScheme(primary = seed)
+            val light = lightColorScheme(primary = seed)
+            val black = Md3SchemeBuilder.applyAmoledTheme(dark)
+            for (base in listOf(dark, light, black)) {
+                val night = base !== light
+                val original = if (ios && base !== black) base.iosSurfaces(night, false) else base
+                val tones = RadioSurfaces(original, night)
+                val result = tones.scheme
+                assertThat(result.primary).isEqualTo(seed)
+                assertThat(result.errorContainer).isEqualTo(original.errorContainer)
+                assertThat(result.surfaceContainerLow).isEqualTo(tones.midpoint)
+                if (base === black) {
+                    assertThat(result.background).isEqualTo(Color.Black)
+                    assertThat(result.surfaceContainer.luminance()).isLessThan(0.015f)
+                }
+                for (fill in listOf(tones.start, tones.end(), result.surfaceContainer, result.floatingSegment)) {
+                    val a = fill.luminance()
+                    val b = result.onSurface.luminance()
+                    assertThat((maxOf(a,b) + 0.05f) / (minOf(a,b) + 0.05f)).isGreaterThan(4.5f)
+                }
+            }
         }
     }
 }

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.ui.skin.withFontFamily
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -30,7 +31,7 @@ import com.lastwave.app.data.local.AppFont
  * container. Optical size is set per style to that style's own
  * approximate font size, exactly what opsz exists for.
  */
-private fun gsFlex(
+internal fun gsFlex(
     weight: Float,
     width: Float = 100f,
     round: Float = 0f,
@@ -146,7 +147,7 @@ private val LyricsSubLineBoldFontFamily: FontFamily = gsFlex(weight = (560f + BO
 
 fun lyricsLeadFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_FLEX): FontFamily =
     when (appFont) {
-        AppFont.IOS_STYLE -> iosTypography(bold).bodyLarge.fontFamily ?: FontFamily.Default
+        AppFont.IOS_STYLE -> iosBodyFamily(bold)
         AppFont.GOOGLE_SANS_FLEX -> if (bold) LyricsLeadBoldFontFamily else LyricsLeadFontFamily
         AppFont.SYSTEM -> FontFamily.Default
         else -> customFontFamily(appFont, if (bold) BOLD_FONT_BOOST else 0f)
@@ -154,7 +155,7 @@ fun lyricsLeadFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_F
 
 fun lyricsBackingFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_FLEX): FontFamily =
     when (appFont) {
-        AppFont.IOS_STYLE -> iosTypography(bold).bodyLarge.fontFamily ?: FontFamily.Default
+        AppFont.IOS_STYLE -> iosBodyFamily(bold)
         AppFont.GOOGLE_SANS_FLEX -> if (bold) LyricsBackingBoldFontFamily else LyricsBackingFontFamily
         AppFont.SYSTEM -> FontFamily.Default
         else -> customFontFamily(appFont, if (bold) BOLD_FONT_BOOST else 0f)
@@ -162,7 +163,7 @@ fun lyricsBackingFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SAN
 
 fun lyricsSubLineFontFamily(bold: Boolean, appFont: AppFont = AppFont.GOOGLE_SANS_FLEX): FontFamily =
     when (appFont) {
-        AppFont.IOS_STYLE -> iosTypography(bold).bodyMedium.fontFamily ?: FontFamily.Default
+        AppFont.IOS_STYLE -> iosBodyFamily(bold)
         AppFont.GOOGLE_SANS_FLEX -> if (bold) LyricsSubLineBoldFontFamily else LyricsSubLineFontFamily
         AppFont.SYSTEM -> FontFamily.Default
         else -> customFontFamily(appFont, if (bold) BOLD_FONT_BOOST else 0f)
@@ -408,7 +409,7 @@ private fun customFontFamily(font: AppFont, boost: Float): FontFamily {
 fun appFontPreviewFamily(font: AppFont): FontFamily = synchronized(previewFamilyCache) {
     previewFamilyCache.getOrPut(font) {
         when (font) {
-            AppFont.IOS_STYLE -> iosTypography(false).headlineMedium.fontFamily ?: FontFamily.Default
+            AppFont.IOS_STYLE -> customFontFamily(AppFont.DM_SANS, 0f)
             AppFont.GOOGLE_SANS_FLEX -> gsFlex(weight = 500f, round = 55f, opticalSize = 16f)
             AppFont.SYSTEM -> FontFamily.Default
             AppFont.RALEWAY -> RalewayAppFamily
@@ -454,9 +455,12 @@ private fun customTypography(font: AppFont, bold: Boolean): Typography {
     )
 }
 
+private fun iosBodyFamily(bold: Boolean) = LocalFontFile.iosBody.current
+    ?: customFontFamily(AppFont.DM_SANS, if (bold) BOLD_FONT_BOOST else 0f)
+
 /** Cached Material 3 [Typography] for the selected [AppFont] and bold-font toggle. */
 fun appTypography(font: AppFont, bold: Boolean, iosTheme: Boolean = false): Typography = when (font) {
-    AppFont.IOS_STYLE -> iosTypography(bold)
+    AppFont.IOS_STYLE -> iosTypography(bold).withFontFamily(iosBodyFamily(bold))
     AppFont.GOOGLE_SANS_FLEX -> when {
         iosTheme -> iosTypography(bold)
         bold -> LastWaveBoldTypography

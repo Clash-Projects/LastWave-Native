@@ -1673,4 +1673,11 @@
     <string name="local_deleted">Audio file deleted</string>
     <string name="play_next_tip">Double-tap a song to play it next</string>
     <string name="play_next_tip_dismiss">Dismiss</string>
+    <string name="font_ios_explanation">Keep Google Sans Flex for page headers. Choose a TTF or OTF you have permission to use for other text. The file stays on this device.</string>
+    <string name="font_choose_file">Choose font file</string>
+    <string name="font_use_fallback">Use DM Sans</string>
+    <string name="font_use_saved">Use saved font</string>
+    <string name="font_ios_fallback">iOS style · DM Sans fallback</string>
+    <string name="font_ios_local">iOS style · Local font</string>
+    <string name="font_import_failed">Could not load this font. Choose a valid TTF or OTF up to 20 MB.</string>
 </resources>

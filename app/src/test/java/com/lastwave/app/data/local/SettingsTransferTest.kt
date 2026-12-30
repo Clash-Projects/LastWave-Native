@@ -1,5 +1,6 @@
 package com.lastwave.app.data.local
 
+import kotlinx.coroutines.flow.first
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,5 +72,14 @@ class SettingsTransferTest {
             assertTrue(runCatching { transfer.apply(invalid) }.isFailure)
             assertEquals(true, store.data.value[key])
         }
+    }
+
+    @Test fun mixedPresetSurvivesReopeningIndependentlyOfTheme() = runTest {
+        val store = Store()
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        SettingsPreferences(store, context).setAppFont(AppFont.IOS_STYLE)
+        assertEquals(AppFont.IOS_STYLE, SettingsPreferences(store, context).settings.first().appFont)
+        assertFalse(ThemePreferences(store).prefs.first().iosTheme)
+        assertFalse(store.data.value.asMap().values.any { it.toString().contains("typeface") })
     }
 }

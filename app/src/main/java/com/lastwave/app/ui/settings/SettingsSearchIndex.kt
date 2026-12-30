@@ -887,7 +887,7 @@ object SettingsSearchIndex {
                         "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
                         "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
                         "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
-                        "system font", "roboto", "iOS style", "iphone font", "ios font", "rounded"
+                        "system font", "roboto", "iOS style", "iphone font", "ios font", "rounded", "TTF", "OTF", "local font"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
