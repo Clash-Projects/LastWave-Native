@@ -21,8 +21,8 @@ class FirstRunTest {
     }
 
     @Test fun importKeepsAccountsTasteAndDeviceAccess() {
-        assertEquals(8, setupSteps(false).size)
-        assertEquals(listOf(SetupStep.WELCOME, SetupStep.ACCOUNT, SetupStep.SERVICES,
-            SetupStep.TASTE, SetupStep.ARTISTS, SetupStep.ACCESS), setupSteps(true))
+        assertEquals(11, setupSteps(false).size)
+        assertEquals(listOf(SetupStep.WELCOME, SetupStep.NAME, SetupStep.ACCOUNT, SetupStep.SERVICES,
+            SetupStep.TASTE, SetupStep.ARTISTS, SetupStep.ACCESS, SetupStep.READY), setupSteps(true))
     }
 }

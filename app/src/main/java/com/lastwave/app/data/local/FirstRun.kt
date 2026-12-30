@@ -3,10 +3,10 @@ package com.lastwave.app.data.local
 import android.content.Context
 import com.lastwave.app.BuildConfig
 
-internal enum class SetupStep { WELCOME, ACCOUNT, SERVICES, TASTE, ARTISTS, APPEARANCE, PLAYER, ACCESS }
+internal enum class SetupStep { WELCOME, NAME, ACCOUNT, SERVICES, TASTE, ARTISTS, SOUND, APPEARANCE, PLAYER, ACCESS, READY }
 
 internal fun setupSteps(imported: Boolean) = SetupStep.entries.filterNot {
-    imported && (it == SetupStep.APPEARANCE || it == SetupStep.PLAYER)
+    imported && (it == SetupStep.SOUND || it == SetupStep.APPEARANCE || it == SetupStep.PLAYER)
 }
 
 internal fun needsSetup(saved: String?, installed: Long, updated: Long): Boolean =
@@ -35,7 +35,11 @@ internal class FirstRun(context: Context) {
     val guest get() = prefs.getBoolean("guest", false)
     val genres get() = prefs.getStringSet("genres", emptySet()).orEmpty()
     val moods get() = prefs.getStringSet("moods", emptySet()).orEmpty()
-    val artists get() = prefs.getString("artists", "").orEmpty()
+    // Newline separated: artist names may contain commas ("Tyler, The Creator").
+    val artists get() = prefs.getString("artists", "").orEmpty().split('\n').filter { it.isNotBlank() }
+    var name: String
+        get() = prefs.getString("name", "").orEmpty()
+        set(value) = prefs.edit().putString("name", value.trim()).apply()
 
     fun move(step: SetupStep, guest: Boolean = this.guest) {
         prefs.edit().putString("step", step.name).putBoolean("guest", guest).apply()
@@ -45,13 +49,13 @@ internal class FirstRun(context: Context) {
         if (step == SetupStep.WELCOME) prefs.edit().putBoolean("imported", true).apply()
     }
 
-    fun taste(genres: Set<String>, moods: Set<String>, artists: String) {
+    fun taste(genres: Set<String>, moods: Set<String>, artists: List<String>) {
         prefs.edit().putStringSet("genres", genres).putStringSet("moods", moods)
-            .putString("artists", artists).apply()
+            .putString("artists", artists.joinToString("\n")).apply()
     }
 
     fun queries(): List<String> {
-        val names = artists.split(',').map { it.trim() }.filter { it.isNotBlank() }.distinct().take(3)
+        val names = artists.take(5)
         val styles = genres.sorted()
         val types = moods.sorted()
         return buildList {
