@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">다운로드한 음악을 삭제했습니다</string>
     <string name="storage_operation_failed">저장공간 작업을 완료할 수 없습니다</string>
     <string name="settings_backup">백업</string>
-    <string name="settings_backup_sub">모든 데이터를 파일에 저장</string>
     <string name="settings_restore">복원</string>
     <string name="settings_restore_sub">백업 또는 플레이리스트 JSON 불러오기</string>
     <string name="settings_section_about">정보</string>
