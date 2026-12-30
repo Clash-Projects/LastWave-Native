@@ -301,8 +301,13 @@
     <string name="storage_cache_cleared">Cache cleared</string>
     <string name="storage_downloads_deleted">Downloaded music deleted</string>
     <string name="storage_operation_failed">Could not complete the storage action</string>
+    <string name="settings_transfer_section">Settings only</string>
+    <string name="settings_share_preferences">Share settings</string>
+    <string name="settings_import_preferences">Import settings</string>
+    <string name="settings_share_preferences_sub">Export preferences without accounts or playlists</string>
+    <string name="settings_import_preferences_sub">Apply preferences from a .cplw file</string>
     <string name="settings_backup">Backup</string>
-    <string name="settings_backup_sub">Save all your data to a file</string>
+    <string name="settings_backup_sub">Save settings, playlists and exclusions to JSON</string>
     <string name="settings_restore">Restore</string>
     <string name="settings_restore_sub">Load a backup or playlist JSON</string>
 

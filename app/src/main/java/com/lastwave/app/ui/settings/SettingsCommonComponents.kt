@@ -1,9 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.lastwave.app.ui.theme.segmentSurface
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.iosPressScale
-import com.lastwave.app.ui.theme.GlassSwitch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -845,7 +845,10 @@ private fun IosPreferenceRow(
                 progress?.let { ImportProgressBar(it, Modifier.padding(top = 6.dp)) }
             }
             if (checked != null) {
-                GlassSwitch(checked, enabled, source, commit)
+                // The thumb owns holds and drags. Keep one accessible switch
+                // on the row and reserve long-press details for its label.
+                Switch(checked, commit, modifier = Modifier.clearAndSetSemantics { }, enabled = enabled,
+                    interactionSource = source)
             } else {
                 Icon(Icons.Rounded.ChevronRight, null, Modifier.size(17.dp), colors.onSurfaceVariant)
             }

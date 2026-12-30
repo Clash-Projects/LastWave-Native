@@ -1,6 +1,12 @@
 package com.lastwave.app.ui.theme
 
 // Adapted from Rapleify's LiquidControls.kt (115cdd8, GPL-3.0-or-later).
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.delay
@@ -195,11 +201,9 @@ private fun DrawScope.drawSwitchTrack(position: Float, off: Color, on: Color, le
     val width = TrackWidth.toPx()
     val radius = CornerRadius(height / 2f)
     val top = center.y - height / 2f
-    drawRoundRect(off, Offset(left, top), Size(width, height), radius)
-    val progress = position.coerceIn(0f, 1f)
-    val fill = height + (width - height) * progress
-    val start = if (layoutDirection == LayoutDirection.Rtl) width - fill else 0f
-    drawRoundRect(on, Offset(left + start, top), Size(fill, height), radius, alpha = (progress * 2f).coerceAtMost(1f))
+    // The entire capsule changes tint under the lens. A sliding fill leaves
+    // a second moving edge inside the transparent thumb.
+    drawRoundRect(lerp(off, on, position.coerceIn(0f, 1f)), Offset(left, top), Size(width, height), radius)
 }
 
 @Composable
@@ -238,7 +242,22 @@ internal fun GlassSwitch(
     val onCommit by rememberUpdatedState(onCheckedChange)
     var drag by remember(checked, enabled, direction) { mutableStateOf<Float?>(null) }
     val rest = if (checked) 1f else 0f
-    val gesture = Modifier.pointerInput(checked, enabled, direction) {
+    // A clickable inside a scrolling row delays its PressInteraction. Observe
+    // physical down immediately, without taking vertical scroll or consuming taps.
+    var touching by remember(enabled, direction) { mutableStateOf(false) }
+    val gesture = Modifier.pointerInput(enabled, direction) {
+        if (!enabled || onCommit == null) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            touching = true
+            try {
+                while (true) {
+                    val point = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                    if (!point.pressed || kotlin.math.abs(point.position.y - down.position.y) > size.height / 2f) break
+                }
+            } finally { touching = false }
+        }
+    }.pointerInput(checked, enabled, direction) {
         if (!enabled || onCommit == null) return@pointerInput
         val range = ThumbTravel.toPx() * if (direction == LayoutDirection.Rtl) -1f else 1f
         detectHorizontalDragGestures(
@@ -257,9 +276,16 @@ internal fun GlassSwitch(
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
     val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
+    // On a quick tap, let the capsule lift before the crossing. A drag
+    // follows the pointer directly and continues from its release position.
+    var destination by remember(enabled, direction, motion) { mutableStateOf(rest) }
+    LaunchedEffect(rest, motion) {
+        if (motion && destination != rest && !touching) delay(32)
+        destination = rest
+    }
     val position by animateFloatAsState(
-        targetValue = drag ?: rest,
-        animationSpec = if (drag != null || !motion) snap() else spring(dampingRatio = 0.74f, stiffness = 390f),
+        targetValue = drag ?: if (motion) destination else rest,
+        animationSpec = if (drag != null || !motion) snap() else spring(dampingRatio = 0.69f, stiffness = 460f),
         label = "switchPosition"
     )
     // A row tap can emit press and release in a single frame. Hold the lens through
@@ -270,11 +296,11 @@ internal fun GlassSwitch(
         if (motion && previous != checked) {
             previous = checked
             crossing = true
-            delay(145)
+            delay(128)
             crossing = false
         }
     }
-    val contact = rememberLensContact(motion, pressed || drag != null || crossing)
+    val contact = rememberLensContact(motion, touching || pressed || drag != null || crossing)
     val liquid by remember(motion) {
         derivedStateOf { if (motion) liquidAmount(position, contact.value) else 0f }
     }
@@ -294,7 +320,10 @@ internal fun GlassSwitch(
             width = ThumbWidth,
             height = TrackHeight - ThumbInset * 2,
             amount = { liquid },
-            stretch = { if (motion) 4f * position * (1f - position) else 0f },
+            stretch = {
+                val travel = 4f * position * (1f - position)
+                if (motion) travel * (if ((drag ?: rest) >= 0.5f) 1f else -0.55f) else 0f
+            },
         ) {
             val progress = if (direction == LayoutDirection.Rtl) 1f - position else position
             drawSwitchTrack(position, off, on, -(ThumbInset.toPx() + ThumbTravel.toPx() * progress))
@@ -307,11 +336,21 @@ internal fun rememberLensContact(motion: Boolean, active: Boolean) = animateFloa
     targetValue = if (motion && active) 1f else 0f,
     animationSpec = when {
         !motion -> snap()
+        LocalIosTheme.current && active -> spring(dampingRatio = 0.72f, stiffness = 850f)
+        LocalIosTheme.current -> spring(dampingRatio = 0.72f, stiffness = 470f)
         active -> spring(dampingRatio = 0.78f, stiffness = 670f)
         else -> spring(dampingRatio = 0.72f, stiffness = 365f)
     },
     label = "controlLensContact",
 )
+
+// A 40 × 24 dp thumb rises to roughly 58 × 36 dp at rest under the
+// finger. Forward motion stretches the leading edge, reversal compresses it.
+internal fun lensScaleX(contact: Float, velocity: Float) =
+    1f + contact * (0.45f + 0.30f * velocity.coerceIn(-1f, 1f))
+
+internal fun lensScaleY(contact: Float, velocity: Float) =
+    1f + contact * (0.52f - 0.15f * velocity.coerceIn(-1f, 1f))
 
 /** The lens samples only its own tiny section of the rail, never the whole window. */
 @Composable
@@ -323,17 +362,32 @@ internal fun ControlLens(
     stretch: () -> Float,
     rail: DrawScope.() -> Unit,
 ) {
+    val ios = LocalIosTheme.current
+    val currentStretch by rememberUpdatedState(stretch)
     val currentAmount by rememberUpdatedState(amount)
     val currentRail by rememberUpdatedState(rail)
     val moving by remember { derivedStateOf { currentAmount() > 0.01f } }
     val refraction = if (moving && isDeviceGlassCapable()) {
-        val track = rememberCanvasBackdrop { currentRail(this) }
+        val track = rememberCanvasBackdrop {
+            if (ios) {
+                // Undo only the shell's transform. The optical effect bends the
+                // actual rail at the rim without scaling the whole rail or seek value.
+                val sx = lensScaleX(currentAmount(), currentStretch())
+                val sy = lensScaleY(currentAmount(), currentStretch())
+                scale(1f / sx, 1f / sy, center) { currentRail(this) }
+            } else currentRail(this)
+        }
         Modifier.drawPlainBackdrop(
             backdrop = track,
             shape = { CircleShape },
             effects = {
-                blur(0.65.dp.toPx())
-                lens(6.dp.toPx(), 8.dp.toPx(), depthEffect = true)
+                if (ios) {
+                    blur(0.35.dp.toPx())
+                    lens(8.dp.toPx(), 12.dp.toPx(), depthEffect = true)
+                } else {
+                    blur(0.65.dp.toPx())
+                    lens(6.dp.toPx(), 8.dp.toPx(), depthEffect = true)
+                }
             },
         )
     } else Modifier
@@ -342,10 +396,10 @@ internal fun ControlLens(
             .graphicsLayer {
                 val strength = amount()
                 val speed = stretch().coerceIn(0f, 1f)
-                scaleX = 1f + strength * (0.22f + 0.16f * speed)
-                scaleY = 1f + strength * (0.42f - 0.12f * speed)
+                scaleX = if (ios) lensScaleX(strength, stretch()) else 1f + strength * (0.22f + 0.16f * speed)
+                scaleY = if (ios) lensScaleY(strength, stretch()) else 1f + strength * (0.42f - 0.12f * speed)
                 shape = CircleShape
-                shadowElevation = (2f + 3f * strength).dp.toPx()
+                shadowElevation = if (ios) (2f - strength).dp.toPx() else (2f + 3f * strength).dp.toPx()
             }
             .clip(CircleShape)
             .then(refraction)
@@ -354,12 +408,18 @@ internal fun ControlLens(
                 val reflection = Brush.linearGradient(listOf(
                     Color.White.copy(alpha = 0.32f), Color.Transparent, Color.White.copy(alpha = 0.16f),
                 ))
+                val rim = Brush.linearGradient(listOf(
+                    Color.Black.copy(alpha = 0.30f), Color.White.copy(alpha = 0.08f),
+                    Color.White.copy(alpha = 0.32f),
+                ))
+                val edge = Stroke(1.1.dp.toPx())
                 onDrawBehind {
                     val strength = amount().coerceIn(0f, 1f)
-                    drawRect(frost, alpha = 1f - strength)
-                    drawRect(reflection, alpha = strength)
+                    drawRect(frost, alpha = if (ios) (1f - strength) * (1f - strength) else 1f - strength)
+                    drawRect(reflection, alpha = if (ios) strength * 0.25f else strength)
+                    if (ios) drawRoundRect(rim, cornerRadius = CornerRadius(size.height / 2f), style = edge, alpha = strength)
                 }
             }
-            .border(GlassRim, CircleShape)
+            .then(if (ios) Modifier else Modifier.border(GlassRim, CircleShape))
     )
 }
