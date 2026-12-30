@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Letöltött zenék törölve</string>
     <string name="storage_operation_failed">A tárhelyművelet nem hajtható végre</string>
     <string name="settings_backup">Biztonsági mentés</string>
-    <string name="settings_backup_sub">Az összes adat mentése fájlba</string>
     <string name="settings_restore">Visszaállítás</string>
     <string name="settings_restore_sub">Biztonsági mentés vagy lejátszási lista JSON betöltése</string>
     <string name="settings_section_about">Névjegy</string>
