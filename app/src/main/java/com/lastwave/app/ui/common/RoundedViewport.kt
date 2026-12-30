@@ -25,8 +25,9 @@ internal fun Modifier.roundedViewport(
     top: Dp = 0.dp,
     gutter: Dp = 0.dp,
     radius: Dp = GroupOuterRadius,
+    topRadius: Dp = radius,
 ): Modifier {
-    val corners = SkinCornerShape(radius)
+    val corners = SkinCornerShape(topStart = topRadius, topEnd = topRadius, bottomEnd = radius, bottomStart = radius)
     if (top == 0.dp && gutter == 0.dp) return clip(corners)
     return clip(remember(corners, top, gutter) {
         object : Shape {
@@ -36,9 +37,25 @@ internal fun Modifier.roundedViewport(
                     val y = top.roundToPx().toFloat().coerceIn(0f, size.height)
                     Rect(x, y, size.width - x, size.height)
                 }
-                val r = corners.topStart.toPx(bounds.size, density).coerceIn(0f, bounds.size.minDimension / 2)
-                return if (r == 0f) Outline.Rectangle(bounds)
-                else Outline.Rounded(RoundRect(bounds, CornerRadius(r)))
+                val maxR = bounds.size.minDimension / 2
+                val ltr = layoutDirection == LayoutDirection.Ltr
+                val tl = (if (ltr) corners.topStart else corners.topEnd).toPx(bounds.size, density).coerceIn(0f, maxR)
+                val tr = (if (ltr) corners.topEnd else corners.topStart).toPx(bounds.size, density).coerceIn(0f, maxR)
+                val br = (if (ltr) corners.bottomEnd else corners.bottomStart).toPx(bounds.size, density).coerceIn(0f, maxR)
+                val bl = (if (ltr) corners.bottomStart else corners.bottomEnd).toPx(bounds.size, density).coerceIn(0f, maxR)
+                return when {
+                    tl == 0f && tr == 0f && br == 0f && bl == 0f -> Outline.Rectangle(bounds)
+                    tl == tr && tr == br && br == bl -> Outline.Rounded(RoundRect(bounds, CornerRadius(tl)))
+                    else -> Outline.Rounded(
+                        RoundRect(
+                            bounds,
+                            topLeft = CornerRadius(tl),
+                            topRight = CornerRadius(tr),
+                            bottomRight = CornerRadius(br),
+                            bottomLeft = CornerRadius(bl),
+                        ),
+                    )
+                }
             }
         }
     })

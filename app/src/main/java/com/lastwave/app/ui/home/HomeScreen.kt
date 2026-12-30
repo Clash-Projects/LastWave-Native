@@ -127,6 +127,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -400,7 +401,13 @@ fun HomeScreen(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
-                        .roundedViewport(top = rowsTop, radius = 28.dp)
+                        // When Liquid Glass puts ListHeading in topBar, keep this junction flat so both
+                        // halves read as one continuous rounded container.
+                        .roundedViewport(
+                            top = rowsTop,
+                            radius = 28.dp,
+                            topRadius = if (backdrop != null) 0.dp else 28.dp,
+                        )
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                 ) {
                     if (backdrop == null) ListHeading()
@@ -415,7 +422,7 @@ fun HomeScreen(
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
                         modifier = Modifier.fillMaxSize()
-                            .then(if (backdrop == null) Modifier.roundedViewport() else Modifier)
+                            .clipToBounds()
                             .liquidGlassSource(backdrop)
                             .elasticEdges(refresh = true),
                     ) {
