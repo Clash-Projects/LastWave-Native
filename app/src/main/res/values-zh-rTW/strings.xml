@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">已刪除下載的音樂</string>
     <string name="storage_operation_failed">無法完成儲存空間操作</string>
     <string name="settings_backup">備份</string>
-    <string name="settings_backup_sub">將所有資料儲存為檔案</string>
     <string name="settings_restore">還原</string>
     <string name="settings_restore_sub">載入備份檔或播放清單 JSON</string>
     <string name="settings_section_about">關於</string>
