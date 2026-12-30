@@ -107,6 +107,7 @@ class TasteProfileProvider @Inject constructor(
                 videoId?.takeIf(String::isNotBlank)?.let { "https://music.youtube.com/watch?v=$it" }.orEmpty()
 
             localPlayTopTracks = playStats
+                .filter { it.playCount > 0 || it.totalPlayTimeMs > 0L || it.lastPlayedAtMillis > 0L }
                 .sortedByDescending { it.playCount }
                 .take(50)
                 .map {

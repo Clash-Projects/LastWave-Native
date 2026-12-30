@@ -732,7 +732,7 @@ class FeedViewModel @Inject constructor(
                 runCatching { discoverRepository.heardLocalDiscoverySignals() }
                     .getOrDefault(emptySet<String>() to emptySet())
             }
-            val heard = heardDef.await()
+            val heard = heardDef.await().filter { it.playCount > 0 || it.totalPlayTimeMs > 0L || it.lastPlayedAtMillis > 0L }
             val profile = profileDef.await()
             val (extraKeys, extraVideoIds) = extraDef.await()
             val profileTracks = profile?.let {

@@ -344,7 +344,10 @@ class HomeRepository @Inject constructor(
     }
 
     suspend fun knownVideoIdsByKey(): Map<String, String> {
-        val summaries = runCatching { songPlayStatsDao.getSummaries() }.getOrDefault(emptyList())
+        val summaries = runCatching { songPlayStatsDao.getSummaries() }.getOrElse {
+            currentCoroutineContext().ensureActive()
+            emptyList()
+        }
         if (summaries.isEmpty()) return emptyMap()
         val map = HashMap<String, String>(summaries.size * 3)
         for (row in summaries) {
@@ -398,6 +401,7 @@ class HomeRepository @Inject constructor(
         }
         Result.success(tracks)
     } catch (e: Exception) {
+        currentCoroutineContext().ensureActive()
         Result.failure(e)
     }
 

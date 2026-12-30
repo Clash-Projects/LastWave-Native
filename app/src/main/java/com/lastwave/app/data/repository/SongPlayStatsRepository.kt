@@ -65,15 +65,18 @@ class SongPlayStatsRepository @Inject constructor(
         if (title.isBlank() || artist.isBlank() || videoId.isBlank()) return
         if (artist.equals("Podcast", ignoreCase = true)) return
         val key = trackKeyOf(title, artist)
-        val existing = dao.find(key)
-        val nextArtwork = existing?.artworkUrl?.takeIf(String::isNotBlank) ?: artworkUrl
-        if (existing != null && existing.videoId == videoId && existing.artworkUrl == nextArtwork) return
-        dao.upsert(
-            (existing ?: SongPlayStatsEntity(trackKey = key, title = title, artist = artist)).copy(
+        val cleanArt = artworkUrl?.takeIf(String::isNotBlank)
+        // Atomic insert-if-absent + field-scoped update so concurrent listen/skip writes are never overwritten.
+        dao.insertIfAbsent(
+            SongPlayStatsEntity(
+                trackKey = key,
+                title = title,
+                artist = artist,
                 videoId = videoId,
-                artworkUrl = nextArtwork,
+                artworkUrl = cleanArt,
             ),
         )
+        dao.updateVideoIdIfExists(trackKey = key, videoId = videoId, artworkUrl = cleanArt)
     }
 
     suspend fun mostPlayedSince(days: Int = 30, limit: Int = 100): List<SongPlayStatsEntity> =

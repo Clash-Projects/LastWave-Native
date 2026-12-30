@@ -167,6 +167,7 @@ class DiscoverRepository @Inject constructor(
             addSong(it.title, it.artist)
         }
         playStats.forEach {
+            if (it.playCount <= 0L && it.totalPlayTimeMs <= 0L && it.lastPlayedAtMillis <= 0L) return@forEach
             if (it.trackKey.isNotBlank()) keys += it.trackKey
             addSong(it.title, it.artist)
             it.videoId?.takeIf(String::isNotBlank)?.let(videoIds::add)

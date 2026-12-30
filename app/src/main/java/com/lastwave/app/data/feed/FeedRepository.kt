@@ -340,7 +340,10 @@ class FeedRepository @Inject constructor(
             runCatching { playlistRepository.ensureLikedSongs().id }.getOrNull()
         }
         val playStatsDef = async(Dispatchers.IO) {
-            runCatching { songPlayStatsDao.getSummaries() }.getOrDefault(emptyList())
+            runCatching { songPlayStatsDao.getSummaries() }.getOrElse {
+                currentCoroutineContext().ensureActive()
+                emptyList()
+            }
         }
         // Local-first fallback for guest/disconnected: liked songs + saved
         // playlist tracks from Room (on-device history proxy). Never throws.
@@ -674,6 +677,10 @@ class FeedRepository @Inject constructor(
             knownArtworks[normalizedSongKey(title, artist)]
                 ?: knownArtworks[listeningTrackKey(title, artist)]
         fun GeneratedTrack.withKnownVideoId(): GeneratedTrack {
+            if (isLocalAudioPath(url)) {
+                val resolvedArt = artworkUrl?.takeIf(String::isNotBlank) ?: lookupKnownArtwork(name, artist)
+                return if (resolvedArt != artworkUrl) copy(artworkUrl = resolvedArt) else this
+            }
             val resolvedVid = youtubeVideoIdOrNull() ?: lookupKnownVideoId(name, artist)
             val resolvedArt = artworkUrl?.takeIf(String::isNotBlank) ?: lookupKnownArtwork(name, artist)
             return if (resolvedVid != null && youtubeVideoIdOrNull() == null) {
@@ -739,7 +746,10 @@ class FeedRepository @Inject constructor(
         val jumpCandidates = (blend(ytJumpCandidates, lastFmJumpCandidates) + localJumpCandidates)
             .distinctBy { it.artist.displayName.trim().lowercase() to it.name.trim().lowercase() }
         val jumpBackIn = diversify(jumpCandidates, { it.artist.displayName }, maxPerArtist = 2)
-            .filter { GeneratedTrack(it.name, it.artist.displayName, url = it.url).youtubeVideoIdOrNull() != null }
+            .filter {
+                GeneratedTrack(it.name, it.artist.displayName, url = it.url).youtubeVideoIdOrNull() != null ||
+                    isLocalAudioPath(it.url)
+            }
             .withoutShown(shownKeys) { normalizedSongKey(it.name, it.artist.displayName) }
             .take(ROW_SONGS * 2)
 
@@ -983,7 +993,7 @@ class FeedRepository @Inject constructor(
             spotlight = spotlight,
             quickTiles = quickTiles,
             quickPicks = quickPicks.filter { it.videoId.isNotBlank() },
-            newReleases = newReleases.filter { it.videoId.isNotBlank() },
+            newReleases = newReleases,
             charts = charts.filter { it.videoId.isNotBlank() },
             mixes = mixes,
             jumpBackIn = jumpBackIn,

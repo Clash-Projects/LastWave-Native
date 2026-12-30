@@ -57,6 +57,7 @@ class PopularShowsFeedTest {
             settingsPreferences,
             org.robolectric.RuntimeEnvironment.getApplication(),
             offlineLibrary = mockk(),
+            songPlayStatsDao = mockk(relaxed = true),
         )
     }
 

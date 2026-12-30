@@ -40,14 +40,15 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             }
         }
         remember(results)
-        val isCandidateMatch: (YouTubeMusicTrack) -> Boolean = { candidate ->
-            // Hard vetoes first: a different take (live/remix/cover/sped up…)
-            // or a runtime far from the catalog's is never the same recording,
-            // however well the rest of the title reads. Scoring only demoted
-            // these, so they still played whenever no clean upload ranked.
+        val isSameRecording: (YouTubeMusicTrack) -> Boolean = { candidate ->
+            // Hard vetoes: a different take (live/remix/cover/sped up…), wrong
+            // language, or wildly different runtime is never the same recording.
             TextMatch.isSameTake(candidate.title, title, cleanArtist, candidate.artist) &&
                 !TextMatch.isSevereDurationMismatch(expectedDurationMs, candidate.durationSeconds) &&
-                !SongLanguage.conflict(title, "${candidate.title} ${candidate.album.orEmpty()}") &&
+                !SongLanguage.conflict(title, "${candidate.title} ${candidate.album.orEmpty()}")
+        }
+        val isCandidateMatch: (YouTubeMusicTrack) -> Boolean = { candidate ->
+            isSameRecording(candidate) &&
             (maxOf(
                 similarity(candidate.title, title),
                 similarity(baseTitle(candidate.title), baseTitle(title)),
@@ -66,15 +67,19 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             .filter(isCandidateMatch)
             .maxByOrNull { candidate -> TextMatch.matchScore(candidate, title, cleanArtist, expectedDurationMs) }
         fun pickForgiving(found: Collection<YouTubeMusicTrack>): YouTubeMusicTrack? {
-            if (found.isEmpty()) return null
+            val safe = found.asSequence()
+                .filter { it.videoId.isNotBlank() && it.videoId != excludedVideoId && it.videoId !in excludedVideoIds }
+                .filter(isSameRecording)
+                .toList()
+            if (safe.isEmpty()) return null
             val wantedTokens = (tokens(coreTitle) + tokens(searchTitle) + tokens(title))
                 .filter { it.length >= 2 }
                 .toSet()
-            val overlapping = if (wantedTokens.isEmpty()) found else found.filter { candidate ->
-                val cTokens = tokens(candidate.title)
-                cTokens.any { it in wantedTokens } ||
-                    candidateSharesArtist(candidate, cleanArtist)
-            }.ifEmpty { found }
+            val overlapping = safe.filter { candidate ->
+                val titleOverlap = wantedTokens.isNotEmpty() && tokens(candidate.title).any { it in wantedTokens }
+                titleOverlap || (cleanArtist.isNotBlank() && candidateSharesArtist(candidate, cleanArtist) && wantedTokens.isEmpty())
+            }
+            if (overlapping.isEmpty()) return null
             return overlapping.maxByOrNull { candidate ->
                 TextMatch.matchScore(candidate, title, cleanArtist, expectedDurationMs)
             }
