@@ -692,6 +692,17 @@ class SettingsViewModel @Inject constructor(
     fun setLegacyColors(enabled: Boolean) = launchSettingsAction("update legacy colors") { themeRepository.setLegacyColors(enabled) }
     fun setPerformanceMode(enabled: Boolean) = launchSettingsAction("update performance mode") { themeRepository.setPerformanceMode(enabled) }
     fun setIosTheme(enabled: Boolean) = launchSettingsAction("update iOS theme") { themeRepository.setIosTheme(enabled) }
+    internal suspend fun finishSetup(setup: com.lastwave.app.data.local.FirstRun): Boolean {
+        if (!ytAuthManager.awaitLoadedConnection().isConnected) {
+            if (!setup.guest) return false
+            sessionPreferences.enterGuestMode()
+            sessionPreferences.guestMode.first { it }
+        }
+        settingsPreferences.setSuppressYouTubeLoginPrompt(true)
+        setup.complete()
+        return true
+    }
+
     fun setLiquidGlass(enabled: Boolean) = launchSettingsAction("update Liquid Glass") { themeRepository.setLiquidGlass(enabled) }
     fun setMd3NavBar(enabled: Boolean) = launchSettingsAction("update MD3 Navigation Bar") { themeRepository.setMd3NavBar(enabled) }
     fun setLiquidTabsNavBar(enabled: Boolean) = launchSettingsAction("update Liquid Tabs Navigation Bar") { themeRepository.setLiquidTabsNavBar(enabled) }
