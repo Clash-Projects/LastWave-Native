@@ -126,7 +126,7 @@ internal fun splashGlyphSize(width: Float, height: Float, limit: Float, sdk: Int
 }
 
 private const val MorphDuration = 300
-private const val FlightDuration = 650
+private const val FlightDuration = 500
 private val MorphEnd = MorphDuration.toFloat() / (MorphDuration + FlightDuration)
 
 private fun morphFraction(progress: Float) =
