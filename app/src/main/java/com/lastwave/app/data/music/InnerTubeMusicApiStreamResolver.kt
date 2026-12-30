@@ -469,6 +469,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
 
         var poToken: PoTokenResult? = null
         var poTokenAttempted = false
+        var visitorRefreshed = false
         val deadline = SystemClock.elapsedRealtime() + AUTHENTICATED_CIPHER_PATH_BUDGET_MS
         for (client in ordered) {
             val remaining = deadline - SystemClock.elapsedRealtime()
@@ -533,9 +534,56 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                 noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
                 throw unplayable
             } catch (error: Exception) {
-                failed = true
-                noteAttempt("client=${client.id} outcome=error ${resolutionFailureDetail(error)}")
-                null
+                // A flagged or stale visitorData triggers YouTube's bot check forever
+                // until rotated; refresh once and retry this client immediately.
+                val botCheck = isBotCheckError(error)
+                val now = System.currentTimeMillis()
+                val refreshBudget = deadline - SystemClock.elapsedRealtime()
+                val retried = if (botCheck && !visitorRefreshed && refreshBudget > 0L &&
+                    tryClaimBotCheckRefresh(lastBotCheckVisitorRefreshMs, now, BOT_CHECK_VISITOR_REFRESH_COOLDOWN_MS)
+                ) {
+                    visitorRefreshed = true
+                    val oldVisitor = visitorData
+                    val fresh = try {
+                        kotlinx.coroutines.withTimeoutOrNull(minOf(VISITOR_BOOTSTRAP_BUDGET_MS, refreshBudget)) {
+                            fetchFreshVisitorData()
+                        }
+                    } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                        throw cancellation
+                    } catch (_: Exception) {
+                        null
+                    }?.takeIf { isValidVisitorData(it) && it != oldVisitor }
+                    if (fresh != null) {
+                        visitorData = fresh
+                        updateVisitorIfUnchanged(webConfigRef, oldVisitor, fresh)
+                        poToken = null
+                        poTokenAttempted = false
+                        noteAttempt("direct-fast=visitor-refreshed")
+                        val retryLeft = deadline - SystemClock.elapsedRealtime()
+                        if (retryLeft > 0L) {
+                            try {
+                                attempt(allowCipherReuse = false, budgetMs = minOf(clientBudget, retryLeft))
+                            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                                throw cancellation
+                            } catch (unplayable: ConfirmedUnplayableMediaException) {
+                                failed = true
+                                noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
+                                throw unplayable
+                            } catch (retryError: Exception) {
+                                noteAttempt("client=${client.id} retry-after-visitor outcome=error ${resolutionFailureDetail(retryError)}")
+                                null
+                            }
+                        } else null
+                    } else {
+                        updateVisitorIfUnchanged(webConfigRef, oldVisitor, null)
+                        null
+                    }
+                } else null
+                if (retried == null) {
+                    failed = true
+                    noteAttempt("client=${client.id} outcome=error ${resolutionFailureDetail(error)}")
+                }
+                retried
             }
             if (stream != null) {
                 noteAttempt("client=${client.id} outcome=direct-url itag=${stream.itag ?: -1}")
@@ -1218,3 +1266,46 @@ internal suspend fun InnerTubeMusicApi.preWarmPlaybackImpl() {
         // BotGuardTokenGenerator.mintToken() creates the WebView lazily when needed.
         runCatching { getWebConfig() }
     }
+
+private val SW_JS_NAMED_VISITOR_REGEX = Regex("""["'](?:visitorData|VISITOR_DATA)["']\s*:\s*["']([^"']+)["']""")
+// Real visitorData tokens are base64 protobufs starting with "Cg" (~48-450+ chars).
+// The old {20,28} fallback matched unrelated 28-char "IhMI..." impression strings.
+private val SW_JS_CG_VISITOR_REGEX = Regex("""["'](Cg[A-Za-z0-9_\-%+=]{20,})["']""")
+
+internal fun parseSwJsVisitorData(response: String): String? =
+    (SW_JS_NAMED_VISITOR_REGEX.find(response) ?: SW_JS_CG_VISITOR_REGEX.find(response))
+        ?.groupValues
+        ?.getOrNull(1)
+
+internal fun sentVisitorData(paramVisitor: String?, body: JsonObject): String? =
+    paramVisitor?.takeIf { it.isNotBlank() }
+        ?: body.obj("context")?.obj("client")?.string("visitorData")?.takeIf { it.isNotBlank() }
+
+internal fun isBotCheckError(error: Throwable): Boolean =
+    error.message.orEmpty().contains("not a bot", ignoreCase = true)
+
+internal fun updateVisitorIfUnchanged(
+    ref: java.util.concurrent.atomic.AtomicReference<InnerTubeMusicApi.WebConfig?>,
+    expectedVisitor: String?,
+    newVisitor: String?,
+): InnerTubeMusicApi.WebConfig? = ref.updateAndGet { current ->
+    when {
+        current == null -> if (newVisitor != null && expectedVisitor == null) {
+            InnerTubeMusicApi.WebConfig(FALLBACK_WEB_KEY, FALLBACK_WEB_VERSION, newVisitor)
+        } else null
+        current.visitorData == expectedVisitor -> current.copy(visitorData = newVisitor)
+        else -> current
+    }
+}
+
+internal fun tryClaimBotCheckRefresh(
+    lastMs: java.util.concurrent.atomic.AtomicLong,
+    nowMs: Long,
+    cooldownMs: Long,
+): Boolean {
+    while (true) {
+        val prev = lastMs.get()
+        if (nowMs - prev < cooldownMs) return false
+        if (lastMs.compareAndSet(prev, nowMs)) return true
+    }
+}
