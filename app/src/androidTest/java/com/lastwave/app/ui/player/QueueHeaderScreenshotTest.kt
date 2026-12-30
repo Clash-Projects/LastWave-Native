@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.player
 
+import android.content.Context
+import org.junit.BeforeClass
+import org.junit.AfterClass
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -40,6 +43,25 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 33)
 class QueueHeaderScreenshotTest {
+    companion object {
+        // A fresh emulator opens the system battery dialog over the first activity.
+        // Skip only this one-time prompt for the fixture, restoring its prior state.
+        private val prefs get() = InstrumentationRegistry.getInstrumentation().targetContext
+            .getSharedPreferences("battery_optimization", Context.MODE_PRIVATE)
+        private var previouslyAsked: Boolean? = null
+
+        @JvmStatic @BeforeClass fun prepareFixture() {
+            previouslyAsked = if (prefs.contains("asked")) prefs.getBoolean("asked", false) else null
+            prefs.edit().putBoolean("asked", true).commit()
+        }
+
+        @JvmStatic @AfterClass fun restoreFixture() {
+            val previous = previouslyAsked
+            if (previous == null) prefs.edit().remove("asked").commit()
+            else prefs.edit().putBoolean("asked", previous).commit()
+        }
+    }
+
     @get:Rule val compose = createAndroidComposeRule<MainShellActivity>()
 
     @Test fun captureBothThemes() {
@@ -105,19 +127,17 @@ class QueueHeaderScreenshotTest {
                 }
             }
         }
-        compose.waitUntil(15_000L) {
-            runCatching { compose.onNodeWithText("Up next").fetchSemanticsNode(); true }.getOrDefault(false)
-        }
         compose.waitForIdle()
+        // Save the frame even if a following geometry/semantics assertion fails.
+        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
+        File(output, name).outputStream().use {
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
+        }
         compose.onAllNodesWithText("Up next").assertCountEquals(1)
         compose.onNodeWithContentDescription(context.getString(R.string.player_back_to_player)).assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.queue_save_title)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
         compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Earlier 14", substring = true).assertDoesNotExist()
-        val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(output, name).outputStream().use {
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
     }
 }
