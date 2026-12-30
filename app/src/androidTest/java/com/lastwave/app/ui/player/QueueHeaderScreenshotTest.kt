@@ -187,12 +187,15 @@ class QueueHeaderScreenshotTest {
         saveFrame("cancelled_$name")
     }
 
-    private fun saveFrame(name: String) {
+    private fun saveFrame(name: String, dialog: Boolean = false) {
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val folder = instrumentation.targetContext.getExternalFilesDir("queue-screenshots")!!
         folder.mkdirs()
-        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        // Capture the app window directly so a transient launch surface can't
+        // obscure list and player frames. Dialogs live in a separate window.
+        val bitmap = if (dialog) checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+            else compose.onRoot().captureToImage().asAndroidBitmap()
         File(folder, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
     }
@@ -225,7 +228,7 @@ class QueueHeaderScreenshotTest {
         fun scrollAndCapture(name: String) {
             compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))[0]
                 .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 103f) }
-            saveFrame(name)
+            saveFrame(name, dialog = true)
         }
         fun dismissWithBack() {
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
@@ -237,7 +240,7 @@ class QueueHeaderScreenshotTest {
         dismissWithBack()
         compose.runOnIdle { shown.value = "style" }
         compose.onNodeWithText("Minimal").performClick()
-        saveFrame("seekbars.png")
+        saveFrame("seekbars.png", dialog = true)
         dismissWithBack()
         compose.runOnIdle { shown.value = "add" }
         scrollAndCapture("playlist_picker.png")

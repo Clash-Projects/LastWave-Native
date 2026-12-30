@@ -2574,7 +2574,9 @@ internal fun FullPlayer(
                                 backgroundColor = Color.Transparent,
                                 resetKey = currentTab,
                                 previewCover = if (queueGlass == null) Modifier.background(queueSurface)
-                                else Modifier.drawBehind {
+                                // A backdrop can contain transparent pixels or be unavailable on
+                                // the first preview frame. Keep the destination out of those pixels.
+                                else Modifier.background(queueSurface).drawBehind {
                                     val x = (queueGlass.size.width - size.width) / 2f
                                     val y = queueInsets.getTop(this).toFloat()
                                     translate(-x, -y) { drawLayer(queueGlass) }

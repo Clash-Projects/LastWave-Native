@@ -148,16 +148,20 @@ class ControlMotionTest {
         val commits = mutableListOf<Long>()
         compose.setContent {
             CompositionLocalProvider(LocalIosTheme provides ios.value) {
-                SeekBar(progress, false, "sample", seekbarStyle = style.value, onSeek = { commits.add(it) })
+                SeekBar(
+                    progress, false, "sample", seekbarStyle = style.value,
+                    fallbackDurationMs = progress.value.durationMs,
+                    onSeek = { commits.add(it) },
+                )
             }
         }
         for (theme in listOf(false, true)) {
             for (choice in listOf(SeekbarStyle.MATERIAL_EXPRESSIVE, SeekbarStyle.MINIMAL)) {
                 compose.runOnIdle { style.value = choice; ios.value = theme; commits.clear() }
                 val seek = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
-                seek.performTouchInput { swipeRight() }
+                seek.assertIsEnabled().performTouchInput { swipeRight() }
                 compose.runOnIdle {
-                    assertEquals(1, commits.size)
+                    assertEquals("iOS=$theme style=$choice", 1, commits.size)
                     assertTrue(commits.single() in 90000L..120000L)
                 }
                 seek.performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
