@@ -349,13 +349,24 @@ internal fun hapticClick(
 
 @Composable
 internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false, design: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
-    val textContext = LocalContext.current
+    TransportRow(state, design, player::previous, player::togglePlayPause, player::next, isTranslucent)
+}
 
+@Composable
+internal fun TransportRow(
+    state: MusicPlayerState,
+    design: com.lastwave.app.data.local.NowPlayingDesign,
+    onPrevious: () -> Unit,
+    onPlay: () -> Unit,
+    onNext: () -> Unit,
+    isTranslucent: Boolean = false,
+) {
+    val textContext = LocalContext.current
     val ios = design == com.lastwave.app.data.local.NowPlayingDesign.IOS &&
         LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null
     if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC &&
         design != com.lastwave.app.data.local.NowPlayingDesign.IOS) {
-        ExpressiveTransportControls(design, state, player, isTranslucent = isTranslucent)
+        ExpressiveTransportControls(design, state, onPrevious, onPlay, onNext, isTranslucent)
         return
     }
     val playerForeground = LocalPlayerForeground.current
@@ -413,7 +424,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                     prevNudge.snapTo(-10f)
                     prevNudge.animateTo(0f, ExpressiveMotion.spatialFast())
                 }
-                player.previous()
+                onPrevious()
             },
             interactionSource = prevInteraction,
             shape = CircleShape,
@@ -460,7 +471,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                     playPulse.snapTo(1.07f)
                     playPulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
                 }
-                player.togglePlayPause()
+                onPlay()
             },
             interactionSource = playInteraction,
             shape = pillShape,
@@ -521,7 +532,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                     nextNudge.snapTo(10f)
                     nextNudge.animateTo(0f, ExpressiveMotion.spatialFast())
                 }
-                player.next()
+                onNext()
             },
             interactionSource = nextInteraction,
             shape = CircleShape,
