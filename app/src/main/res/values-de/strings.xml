@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Heruntergeladene Musik gelöscht</string>
     <string name="storage_operation_failed">Speicher-Aktion konnte nicht abgeschlossen werden</string>
     <string name="settings_backup">Sichern</string>
-    <string name="settings_backup_sub">Alle Daten in Datei speichern</string>
     <string name="settings_restore">Wiederherstellen</string>
     <string name="settings_restore_sub">Backup oder Playlist-JSON laden</string>
     <string name="settings_section_about">Über</string>
