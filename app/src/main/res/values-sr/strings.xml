@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Преузета музика је обрисана</string>
     <string name="storage_operation_failed">Није могуће довршити радњу са складиштем</string>
     <string name="settings_backup">Резервна копија</string>
-    <string name="settings_backup_sub">Сачувајте све своје податке у датотеку</string>
     <string name="settings_restore">Врати</string>
     <string name="settings_restore_sub">Учитајте резервну копију или JSON плејлисте</string>
     <string name="settings_section_about">О апликацији</string>
