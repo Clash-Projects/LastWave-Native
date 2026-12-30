@@ -259,10 +259,17 @@ class FeedViewModel @Inject constructor(
             .distinctBy { it.videoId }.take(12)
     }
 
-    init {
-        viewModelScope.launch {
+    private var starterJob: Job? = null
+
+    private fun requestStarterTracks() {
+        if (starterJob?.isActive == true || starterTracks.value.isNotEmpty()) return
+        starterJob = viewModelScope.launch {
             runCatching { loadStarterTracks() }.onFailure { ensureActive() }
         }
+    }
+
+    init {
+        requestStarterTracks()
         viewModelScope.launch {
             ytAuth.connection.map { it.photoUrl?.takeIf { _ -> it.isConnected } }
                 .distinctUntilChanged().collect { photo -> _uiState.update { it.copy(avatarUrl = photo) } }
@@ -365,6 +372,7 @@ class FeedViewModel @Inject constructor(
     fun loadFeed() = fetchFeed(refreshing = false)
 
     fun refresh() {
+        requestStarterTracks()
         _uiState.value.selectedChip?.let {
             loadChip(it, refreshing = true)
             return

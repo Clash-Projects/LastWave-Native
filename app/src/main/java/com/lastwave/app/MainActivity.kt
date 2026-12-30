@@ -264,7 +264,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
                             if (settingUp.value) {
-                                com.lastwave.app.ui.setup.SetupHost(firstRun) { settingUp.value = false }
+                                com.lastwave.app.ui.setup.SetupHost(firstRun) {
+                                    settingUp.value = false
+                                    checkAndRequestAudioPermission()
+                                }
                                 return@LaunchBrandHost
                             }
                             PlayerHost(

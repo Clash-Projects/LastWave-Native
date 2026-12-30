@@ -34,5 +34,5 @@
     <string name="setup_allow">Allow</string>
     <string name="setup_unavailable">Unavailable on this device</string>
     <string name="setup_save_error">Could not save setup. Please try again.</string>
-    <string name="setup_picks">Picked for you</string>
+    <string name="setup_picks">Inspired by your favourites</string>
 </resources>
