@@ -1,9 +1,12 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.LocalPredictiveBackProgressSink
+import com.lastwave.app.ui.common.LocalPredictiveBackCommitSink
+import androidx.compose.ui.platform.testTag
+import androidx.compose.runtime.DisposableEffect
 import com.lastwave.app.SettingsFileActivity
 import androidx.compose.material.icons.rounded.Share
 import com.lastwave.app.ui.common.elasticEdges
-import com.lastwave.app.ui.common.destinationBlur
 import androidx.compose.material.icons.rounded.BrandingWatermark
 import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Article
@@ -53,7 +56,6 @@ import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
 
-import androidx.compose.ui.layout.layout
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.runtime.mutableFloatStateOf
@@ -329,7 +331,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
@@ -686,8 +687,8 @@ fun SettingsScreen(
     CompositionLocalProvider(
         LocalSettingDetailViewer provides { activeSettingDetail = it },
     ) {
-        var activeTab by remember { mutableStateOf<SettingsTab?>(null) }
-        var activeScrobbler by remember { mutableStateOf<ScrobblerSettingsPage?>(null) }
+        var activeTab by rememberSaveable { mutableStateOf<SettingsTab?>(null) }
+        var activeScrobbler by rememberSaveable { mutableStateOf<ScrobblerSettingsPage?>(null) }
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
         var highlightedSettingId by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
@@ -709,33 +710,33 @@ fun SettingsScreen(
             }
         }
 
+        val searching = isSearchBarVisible || searchQuery.isNotBlank()
+        val layer = Triple(activeTab, activeScrobbler, searching)
+        val innerBackEnabled = searching || activeScrobbler != null || activeTab != null
+        // The button, predictive destination and commit use the same snapshot.
+        // A second callback in the same frame cannot pop the next parent.
+        val parent = when {
+            searching -> activeTab to activeScrobbler
+            activeScrobbler != null -> SettingsTab.SCROBBLERS to null
+            activeTab in connectorSettingsTabs -> SettingsTab.CONNECTORS to null
+            activeTab in listOf(SettingsTab.LYRICS, SettingsTab.NOW_PLAYING, SettingsTab.ACCENT) ->
+                SettingsTab.APPEARANCE to null
+            else -> null to null
+        }
         val handleBack: () -> Unit = {
-            if (searchQuery.isNotBlank() || isSearchBarVisible) {
+            if (searching) {
+                focusManager.clearFocus()
                 viewModel.clearSearch()
                 isSearchBarVisible = false
-            } else if (activeScrobbler != null) {
-                activeScrobbler = null
-            } else if (activeTab in connectorSettingsTabs) {
-                activeTab = SettingsTab.CONNECTORS
-            } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
-                activeTab = SettingsTab.APPEARANCE
-            } else if (activeTab == SettingsTab.ACCENT) {
-                activeTab = SettingsTab.APPEARANCE
-            } else if (activeTab != null) {
-                activeTab = null
+            } else if (innerBackEnabled) {
+                activeScrobbler = parent.second
+                activeTab = parent.first
+                highlightedSettingId = null
             } else {
                 onBack()
             }
         }
-        val innerBackEnabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null
-        val (parentTab, parentScrobbler) = when {
-            searchQuery.isNotBlank() || isSearchBarVisible -> activeTab to activeScrobbler
-            activeScrobbler != null -> SettingsTab.SCROBBLERS to null
-            activeTab in connectorSettingsTabs -> SettingsTab.CONNECTORS to null
-            activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING || activeTab == SettingsTab.ACCENT -> SettingsTab.APPEARANCE to null
-            else -> null to null
-        }
-        var innerPredictiveProgress by remember { mutableFloatStateOf(0f) }
+        val scrollPositions = remember { mutableMapOf<Pair<SettingsTab?, ScrobblerSettingsPage?>, Pair<Int, Int>>() }
         var skipNextTabTransition by remember { mutableStateOf(false) }
         LaunchedEffect(activeTab, activeScrobbler, isSearchBarVisible, searchQuery) {
             if (skipNextTabTransition) {
@@ -754,7 +755,7 @@ fun SettingsScreen(
         GlassHeaderLayout(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .background(MaterialTheme.colorScheme.background)
                 .adaptiveContentWidth(maxWidth = 760.dp),
             viewportGutter = if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) null else 16.dp,
             header = { headerModifier, headerBackdrop ->
@@ -836,10 +837,18 @@ fun SettingsScreen(
                 (32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding()) - 14.dp * 2) / 3,
         )
         val renderTab: @Composable (SettingsTab?, ScrobblerSettingsPage?) -> Unit = { tab, scrobblerPage ->
-            val listState = remember(tab, scrobblerPage) { LazyListState() }
+            val listState = remember(tab, scrobblerPage) {
+                val saved = scrollPositions[tab to scrobblerPage]
+                LazyListState(saved?.first ?: 0, saved?.second ?: 0)
+            }
+            if (allowSearch) DisposableEffect(listState) {
+                onDispose {
+                    scrollPositions[tab to scrobblerPage] = listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+                }
+            }
 
             LaunchedEffect(highlightedSettingId, tab, scrobblerPage) {
-                if (highlightedSettingId != null) {
+                if (allowSearch && highlightedSettingId != null) {
                     val targetIndex = getTargetSectionIndex(highlightedSettingId)
                     if (targetIndex > 0) {
                         delay(80L)
@@ -863,7 +872,8 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .testTag("settings_list_${tab ?: SettingsTab.ROOT}")
+                    .background(MaterialTheme.colorScheme.background)
                     .safeHorizontalContentPadding().elasticEdges(),
             ) {
                 when (tab) {
@@ -3198,56 +3208,34 @@ fun SettingsScreen(
         }
         }
         }
+        // One handler stays registered across root, tabs, search and scrobblers.
+        // Only leaving the root may reveal/commit the underlying shell. BackPreview
+        // isolates the destination dispatcher and applies blur to that layer only.
+        // Hold the destination through the two commit frames, even after
+        // changing the tab. The preview never becomes a second active page.
         var lockedParent by remember { mutableStateOf<Pair<SettingsTab?, ScrobblerSettingsPage?>?>(null) }
-        val bgParent = lockedParent ?: (parentTab to parentScrobbler)
-        Box(Modifier.fillMaxSize()) {
-            if (innerBackEnabled || innerPredictiveProgress > 0f) {
-                Box(
-                    Modifier.fillMaxSize()
-                        .destinationBlur { innerPredictiveProgress }
-                        .graphicsLayer {
-                            val p = innerPredictiveProgress.coerceIn(0f, 1f)
-                            translationX = if (p > 0f) -size.width * 0.25f * (1f - p) else 0f
-                        }
-                        .layout { measurable, constraints ->
-                            val placeable = measurable.measure(constraints)
-                            layout(placeable.width, placeable.height) {
-                                if (innerPredictiveProgress > 0f) placeable.place(0, 0)
-                            }
-                        },
-                ) {
-                    SettingsPageBody(
-                        pageTab = bgParent.first,
-                        pageScrobbler = bgParent.second,
-                        allowSearch = false,
-                        onHeaderBack = {},
-                        useAnimatedContent = false,
-                    )
-                }
-            }
+        val destination = lockedParent ?: parent.takeIf { innerBackEnabled }
+        val rootProgress = LocalPredictiveBackProgressSink.current
+        val rootCommit = LocalPredictiveBackCommitSink.current
+        CompositionLocalProvider(
+            LocalPredictiveBackProgressSink provides if (innerBackEnabled) null else rootProgress,
+            LocalPredictiveBackCommitSink provides if (innerBackEnabled) null else rootCommit,
+        ) {
             PredictiveBackScreen(
-                enabled = innerBackEnabled,
                 backgroundColor = Color.Transparent,
-                cardBackgroundColor = if (innerBackEnabled) MaterialTheme.colorScheme.surfaceContainerLowest else Color.Transparent,
-                resetKey = Triple(activeTab, activeScrobbler, isSearchBarVisible || searchQuery.isNotBlank()),
+                cardBackgroundColor = MaterialTheme.colorScheme.background,
+                resetKey = layer,
                 onProgress = { p ->
-                    if (p > 0f && lockedParent == null && innerBackEnabled) {
-                        lockedParent = parentTab to parentScrobbler
-                    } else if (p <= 0f) {
-                        lockedParent = null
-                    }
-                    innerPredictiveProgress = p
+                    if (p == 0f) lockedParent = null
+                    else if (lockedParent == null && innerBackEnabled) lockedParent = parent
                 },
-                onPredictiveCommit = { skipNextTabTransition = true },
+                preview = if (destination != null) ({
+                    SettingsPageBody(destination.first, destination.second, false, {}, false)
+                }) else null,
+                onPredictiveCommit = { skipNextTabTransition = innerBackEnabled },
                 onBack = handleBack,
             ) {
-                SettingsPageBody(
-                    pageTab = activeTab,
-                    pageScrobbler = activeScrobbler,
-                    allowSearch = true,
-                    onHeaderBack = handleBack,
-                    useAnimatedContent = true,
-                )
+                SettingsPageBody(activeTab, activeScrobbler, true, handleBack, true)
             }
         }
     }

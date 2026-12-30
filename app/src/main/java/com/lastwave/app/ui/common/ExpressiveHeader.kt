@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.common
 
-import com.lastwave.app.ui.theme.LocalPageHeaders
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.shape.CircleShape
@@ -206,9 +205,7 @@ fun ExpressiveHeader(
                         } else {
                             Text(
                                 title,
-                                style = (LocalPageHeaders.current ?: MaterialTheme.typography).let {
-                                    if (compact) it.titleLarge else if (LocalIosTheme.current) it.headlineLarge else it.headlineMedium
-                                },
+                                style = if (compact) MaterialTheme.typography.titleLarge else if (LocalIosTheme.current) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = if (useGlass) (if (isDark) Color.White else Color.Black)
                                 else MaterialTheme.colorScheme.onSurface,

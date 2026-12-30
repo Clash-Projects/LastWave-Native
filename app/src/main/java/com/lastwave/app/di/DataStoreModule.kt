@@ -1,5 +1,8 @@
 package com.lastwave.app.di
 
+import androidx.datastore.core.DataMigration
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lastwave.app.data.local.migrateRetiredFont
 import android.content.Context
 import android.util.Log
 import androidx.datastore.core.DataStore
@@ -16,6 +19,13 @@ import javax.inject.Singleton
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(
     name = "lastwave_prefs",
+    produceMigrations = { listOf(object : DataMigration<Preferences> {
+        override suspend fun shouldMigrate(currentData: Preferences) =
+            currentData.asMap()[stringPreferencesKey("lw_app_font")] == "ios_style"
+        override suspend fun migrate(currentData: Preferences): Preferences =
+            currentData.toMutablePreferences().apply { migrateRetiredFont() }
+        override suspend fun cleanUp() = Unit
+    }) },
     // Recover from a torn/corrupt preferences file instead of entering a
     // permanent startup crash loop. User playlists/downloads live in Room and
     // public storage, so they are not touched by this settings-only reset.

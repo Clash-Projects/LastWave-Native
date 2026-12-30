@@ -49,6 +49,7 @@ class SettingsTransfer @Inject constructor(
                     prefs[stringPreferencesKey(key) as Preferences.Key<Any>] = value
                 }
             }
+            if (destination === store) prefs.migrateRetiredFont()
         }
         }
     }

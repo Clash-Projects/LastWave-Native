@@ -1,7 +1,8 @@
 package com.lastwave.app.ui.player
 
-import com.lastwave.app.ui.theme.LocalFontFile
-import com.lastwave.app.ui.theme.LocalPageHeaders
+import com.lastwave.app.ui.settings.SettingsScreen
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
 import com.lastwave.app.ui.theme.RadioSurfaces
 import com.lastwave.app.ui.settings.HapticFeedbackSetting
 import com.lastwave.app.ui.settings.SettingsViewModel
@@ -267,6 +268,8 @@ class QueueHeaderScreenshotTest {
             saveFrame("sleeve_$name")
             val title = compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
             val best = compose.onNodeWithText(context.getString(R.string.player_best_part)).assertIsDisplayed()
+            val art = compose.onNodeWithTag("player_sleeve").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            check(art.bottom < best.fetchSemanticsNode().boundsInRoot.top)
             check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
             compose.runOnIdle {
                 progress.value = progress.value.copy(positionMs = 204_000)
@@ -392,18 +395,6 @@ class QueueHeaderScreenshotTest {
     /** Verifies Stats List header + rows form one continuous rounded container in all theme/glass combinations. */
     @Test fun statisticsScreenHasOneContinuousContainer() {
         compose.waitForIdle()
-        val bg = Color(0xFF10130C)
-        val container = Color(0xFF21261B)
-        val scheme = darkColorScheme(
-            background = bg,
-            surface = bg,
-            surfaceContainer = container,
-            onBackground = Color(0xFFE7EDE0),
-            onSurface = Color(0xFFE7EDE0),
-            onSurfaceVariant = Color(0xFFB5C0A9),
-            secondaryContainer = Color(0xFF333B2A),
-            onSecondaryContainer = Color(0xFFD8E6C3),
-        )
         fun colorClose(argb: Int, target: Color): Boolean {
             val r = (argb shr 16) and 0xFF
             val g = (argb shr 8) and 0xFF
@@ -414,6 +405,13 @@ class QueueHeaderScreenshotTest {
         }
         val combos = listOf(false to false, false to true, true to false, true to true)
         for ((ios, glass) in combos) {
+            val seed = if (ios) "#427D56" else "#BF483B"
+            val night = glass || ios
+            val original = if (night) Md3SchemeBuilder.buildDarkScheme(seed, glass, false, true)
+                else Md3SchemeBuilder.buildLightScheme(seed)
+            val scheme = RadioSurfaces(original, night).scheme
+            val bg = scheme.background
+            val container = scheme.surfaceContainer
             compose.runOnUiThread {
                 compose.activity.setContent {
                     // Run in its own window so the launch splash view can never obscure the frame.
@@ -453,7 +451,7 @@ class QueueHeaderScreenshotTest {
             }
             compose.onNodeWithTag("stats").assertIsDisplayed()
             val label = "stats_ios_${ios}_glass_${glass}"
-            saveFrame("${label}_rest.png", dialog = true)
+            saveFrame("${label}_rest.png", tag = "stats_screen")
 
             fun assertContinuousCorners(phase: String) {
                 val shot = compose.onNodeWithTag("stats_screen").captureToImage().asAndroidBitmap()
@@ -634,18 +632,61 @@ class QueueHeaderScreenshotTest {
         }
     }
 
-    @Test fun localBodyFileIsDecodedAndRestoredPrivately() = kotlinx.coroutines.runBlocking {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val file = File.createTempFile("test-body", ".ttf", context.noBackupFilesDir)
-        try {
-            val fixture = LocalFontFile(file.name)
-            fixture.install(context) { context.resources.openRawResource(R.font.space_mono_400_normal) }
-            check(fixture.current != null)
-            check(runCatching { fixture.install(context) { byteArrayOf(1, 2).inputStream() } }.isFailure)
-            check(runCatching { fixture.install(context) { null } }.isFailure)
-            check(LocalFontFile(file.name).restore(context) != null)
-        } finally {
-            file.delete()
+    @Test fun settingsBackDismissesOneLayerAndPreservesCancelledDestination() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val context = instrumentation.targetContext
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        var exits = 0
+        fun open(page: String, id: Int) {
+            val name = context.getString(id)
+            compose.onNodeWithTag("settings_list_$page").performScrollToNode(hasText(name))
+            compose.onNodeWithText(name).performClick()
+            compose.waitForIdle()
+        }
+        fun gesture(cancel: Boolean) {
+            compose.runOnIdle { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+            compose.runOnIdle { dispatcher.dispatchOnBackProgressed(BackEventCompat(250f, 400f, 0.4f, BackEventCompat.EDGE_LEFT)) }
+            compose.runOnIdle { if (cancel) dispatcher.dispatchOnBackCancelled() else dispatcher.onBackPressed() }
+            compose.waitForIdle()
+        }
+        for (ios in listOf(false, true)) {
+            exits = 0
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(
+                            LocalIosTheme provides ios,
+                            LocalLiquidGlass provides ios,
+                            LocalPredictiveBackBlur provides true,
+                            LocalMusicPlayer provides compose.activity.musicPlayer.get(),
+                        ) {
+                            SettingsScreen(onBack = { exits++ })
+                        }
+                    }
+                }
+            }
+            open("ROOT", R.string.set_cat_appear)
+            open("APPEARANCE", R.string.settings_lyrics_settings)
+            open("LYRICS", R.string.settings_lyrics_provider)
+            val description = compose.onNodeWithText(context.getString(R.string.settings_lyrics_provider_desc))
+            description.assertExists()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            description.assertDoesNotExist()
+            compose.onNodeWithTag("settings_list_LYRICS").assertIsDisplayed()
+            gesture(true)
+            compose.onNodeWithTag("settings_list_LYRICS").assertIsDisplayed()
+            gesture(false)
+            compose.onNodeWithTag("settings_list_APPEARANCE").assertIsDisplayed()
+            compose.onNodeWithContentDescription(context.getString(R.string.settings_search_title)).performClick()
+            compose.runOnIdle { dispatcher.onBackPressed() }
+            compose.onNodeWithTag("settings_list_APPEARANCE").assertIsDisplayed()
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.onNodeWithTag("settings_list_ROOT").assertIsDisplayed()
+            check(exits == 0)
+            compose.runOnIdle { dispatcher.onBackPressed() }
+            compose.waitForIdle()
+            check(exits == 1)
         }
     }
 
@@ -659,15 +700,11 @@ class QueueHeaderScreenshotTest {
                 themeMode = if (mode == "light") ThemeMode.LIGHT else ThemeMode.DARK,
                 colorScheme = if (mode == "light") light else dark, amoled = mode == "oled",
                 mode = AccentMode.MANUAL, accentColorHex = seed, iosTheme = ios,
-                appFont = com.lastwave.app.data.local.AppFont.IOS_STYLE,
             )
             compose.runOnUiThread {
                 compose.activity.setContent {
                     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                         LastWaveTheme(theme) {
-                            val type = MaterialTheme.typography
-                            check(LocalPageHeaders.current!!.headlineLarge.fontFamily != type.headlineMedium.fontFamily)
-                            check(type.titleMedium.fontFamily == type.labelLarge.fontFamily)
                             Column(Modifier.fillMaxSize().testTag("palette").background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
                                 InfiniteRadioHero(emptyList()) {}
                                 HomeContainerSection { Text("Preview Queues", Modifier.padding(16.dp)) }

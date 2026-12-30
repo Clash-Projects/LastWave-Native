@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.radioSection
 import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.ControlLens
 import com.lastwave.app.ui.theme.LocalRenderingPolicy
@@ -120,7 +121,7 @@ internal fun EqualizerCurveGraph(
             .fillMaxWidth()
             .height(130.dp)
             .clip(SkinCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(MaterialTheme.colorScheme.surfaceContainer).radioSection()
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {

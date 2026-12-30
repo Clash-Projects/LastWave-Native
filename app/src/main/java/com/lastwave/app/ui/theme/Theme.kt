@@ -115,15 +115,10 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
     val outline = skin?.theme?.outline ?: 0f
     val cardOutline = remember(outline, scheme) { if (outline > 0f) BorderStroke(outline.dp, scheme.colors.outline) else null }
     val skinFont = rememberSkinFont(skin, skin?.theme?.font)
-    val mixed = skinFont == null && themeState.appFont == AppFont.IOS_STYLE
-    val family = skinFont ?: when (themeState.appFont) {
-        AppFont.LOCAL -> LocalFontFile.legacy.family()
-        AppFont.IOS_STYLE -> LocalFontFile.iosBody.family()
-        else -> null
-    }
-    val type = remember(themeState.appFont, themeState.useBoldFont, themeState.iosTheme, family) {
-        val base = appTypography(themeState.appFont, themeState.useBoldFont, themeState.iosTheme)
-        if (family != null && !mixed) base.withFontFamily(family) else base
+    val family = skinFont ?: if (themeState.appFont == AppFont.LOCAL) LocalFontFile.family() else null
+    val type = remember(themeState.appFont, themeState.useBoldFont, family) {
+        val base = appTypography(themeState.appFont, themeState.useBoldFont)
+        family?.let(base::withFontFamily) ?: base
     }
     val cornerFactor = skin?.theme?.cornerFactor() ?: 1f
     MaterialExpressiveTheme(
@@ -140,7 +135,6 @@ private fun SkinnedTheme(themeState: ThemeUiState, skin: Skin?, scheme: SkinnedS
             LocalIndication.current
         }
         CompositionLocalProvider(
-            LocalPageHeaders provides if (mixed) remember(themeState.useBoldFont) { iosPageHeaders(themeState.useBoldFont) } else null,
             LocalIndication provides indication,
             LocalIosTheme provides themeState.iosTheme,
             LocalRenderingPolicy provides policy,

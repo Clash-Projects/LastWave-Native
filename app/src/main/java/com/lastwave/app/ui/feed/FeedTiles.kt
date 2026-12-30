@@ -1,9 +1,5 @@
 package com.lastwave.app.ui.feed
 
-import com.lastwave.app.ui.theme.LocalPageHeaders
-import com.lastwave.app.ui.theme.LocalRadioSurfaces
-import com.lastwave.app.ui.theme.LocalRenderingPolicy
-import com.lastwave.app.ui.theme.RenderingPolicy
 import com.lastwave.app.ui.theme.radioSection
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
@@ -219,7 +215,7 @@ internal fun ExpressiveGreetingHeader(
     ) {
         Text(
             text = greeting,
-            style = (LocalPageHeaders.current ?: MaterialTheme.typography).headlineLarge.copy(
+            style = MaterialTheme.typography.headlineLarge.copy(
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
                 letterSpacing = if (LocalIosTheme.current) 0.sp else (-0.5).sp,
@@ -297,11 +293,6 @@ internal fun InfiniteRadioHero(
     val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
     val ios = LocalIosTheme.current
     val palette = MaterialTheme.colorScheme
-    val dark = com.lastwave.app.ui.theme.LocalIsDarkTheme.current
-    val tones = LocalRadioSurfaces.current
-    val heroTint = if (LocalRenderingPolicy.current != RenderingPolicy.Performance && (ios || !dark) && com.lastwave.app.ui.skin.skinAllowsCoverTint()) {
-        com.lastwave.app.ui.feed.cards.rememberCommunityPlaylistTint("home:infinite-radio", heroArt)
-    } else null
     val heroShape = SkinCornerShape(
         topStart = 28.dp,
         topEnd = 28.dp,
@@ -317,17 +308,8 @@ internal fun InfiniteRadioHero(
             .padding(horizontal = 8.dp)
             .padding(bottom = 3.dp),
     ) {
-        val heroBackground = when {
-            tones != null && heroTint != null -> Modifier.background(remember(tones, heroTint) {
-                Brush.linearGradient(listOf(tones.start, tones.end(heroTint)))
-            })
-            heroTint != null -> Modifier.background(Brush.linearGradient(listOf(palette.surfaceContainerLow,
-                androidx.compose.ui.graphics.lerp(palette.surfaceContainerLow, heroTint, if (dark) 0.26f else 0.12f))))
-            ios || !dark -> Modifier.radioSection()
-            else -> Modifier
-        }
         BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().then(heroBackground).heightIn(min = if (ios) 216.dp else 0.dp),
+            modifier = Modifier.fillMaxWidth().radioSection().heightIn(min = if (ios) 216.dp else 0.dp),
             contentAlignment = Alignment.CenterStart,
         ) {
             val withCover = ios && !heroArt.isNullOrBlank()
@@ -349,26 +331,12 @@ internal fun InfiniteRadioHero(
                     contentScale = ContentScale.Crop,
                     // Paint alpha, not Modifier.alpha: a layer alpha re-rendered the
                     // full-width card offscreen on every frame Home was drawn.
-                    alpha = if (dark) 0.38f else 0.10f,
+                    alpha = 0.10f,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(212.dp),
                 )
             }
-            if (!ios && dark) Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(212.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                                MaterialTheme.colorScheme.surfaceContainer,
-                            ),
-                        ),
-                    ),
-            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -148,28 +148,15 @@ class IosThemeTest {
         assertThat(cupertinoSymbol("HiResLossless")).isNull()
     }
 
-    @Test fun iosUsesSeparateReadingAndRoundedRolesWithoutReplacingCustomFonts() {
+    @Test fun retiredPresetAndDefaultUseVariableSansInBothThemes() {
         val font = AppFont.GOOGLE_SANS_FLEX
-        assertThat(AppFont.fromId("ios_style")).isEqualTo(AppFont.IOS_STYLE)
-        val mixed = appTypography(AppFont.IOS_STYLE, false)
-        assertThat(mixed.bodyMedium.fontFamily).isNotEqualTo(iosTypography(false).bodyMedium.fontFamily)
-        assertThat(mixed.headlineMedium.fontFamily).isEqualTo(mixed.bodyLarge.fontFamily)
-        assertThat(mixed.labelSmall.fontFamily).isEqualTo(mixed.titleLarge.fontFamily)
-        assertThat(iosPageHeaders(false).headlineLarge.fontFamily).isNotEqualTo(mixed.bodyLarge.fontFamily)
-        assertThat(iosPageHeaders(true).headlineLarge.fontWeight?.weight).isEqualTo(880)
-        val material = appTypography(font, bold = false)
-        val ios = appTypography(font, bold = false, iosTheme = true)
-        assertThat(ios.headlineLarge.fontWeight?.weight).isEqualTo(760)
-        assertThat(ios.headlineLarge.fontSize).isEqualTo(32.sp)
-        assertThat(ios.headlineMedium.fontWeight?.weight).isEqualTo(720)
-        assertThat(ios.titleMedium.fontFamily).isEqualTo(ios.bodyMedium.fontFamily)
-        assertThat(ios.headlineLarge.fontFamily).isNotEqualTo(ios.bodyMedium.fontFamily)
-        assertThat(ios.labelLarge.fontFamily).isEqualTo(ios.bodyMedium.fontFamily)
-        assertThat(appTypography(font, bold = true, iosTheme = true).headlineLarge.fontWeight?.weight).isEqualTo(880)
-        assertThat(appTypography(font, bold = false, iosTheme = false)).isSameInstanceAs(material)
-        for (custom in listOf(AppFont.SYSTEM, AppFont.INTER)) {
-            assertThat(appTypography(custom, false, iosTheme = true)).isSameInstanceAs(appTypography(custom, false))
-        }
+        assertThat(AppFont.fromId("ios_style", false)).isEqualTo(font)
+        assertThat(AppFont.fromId(null)).isEqualTo(font)
+        assertThat(AppFont.entries.map { it.id }).doesNotContain("ios_style")
+        assertThat(appTypography(font, false)).isSameInstanceAs(LastWaveTypography)
+        assertThat(appTypography(font, true)).isSameInstanceAs(LastWaveBoldTypography)
+        assertThat(appTypography(AppFont.INTER, false)).isNotEqualTo(LastWaveTypography)
+        assertThat(AppFont.fromId("local_file")).isEqualTo(AppFont.LOCAL)
     }
 
     @Test fun backBlurFollowsDragAndClearsOnCancellationAndCommit() {
@@ -347,10 +334,12 @@ class IosThemeTest {
                 val result = tones.scheme
                 assertThat(result.primary).isEqualTo(seed)
                 assertThat(result.errorContainer).isEqualTo(original.errorContainer)
-                assertThat(result.surfaceContainerLow).isEqualTo(tones.midpoint)
+                assertThat(if (base === black) result.surfaceContainer else result.surfaceContainerLow).isEqualTo(tones.midpoint)
                 if (base === black) {
                     assertThat(result.background).isEqualTo(Color.Black)
                     assertThat(result.surfaceContainer.luminance()).isLessThan(0.015f)
+                    assertThat(result.surfaceContainer.luminance()).isGreaterThan(result.surfaceContainerLow.luminance())
+                    assertThat(result.surfaceContainerHigh.luminance()).isGreaterThan(result.surfaceContainer.luminance())
                 }
                 for (fill in listOf(tones.start, tones.end(), result.surfaceContainer, result.floatingSegment)) {
                     val a = fill.luminance()

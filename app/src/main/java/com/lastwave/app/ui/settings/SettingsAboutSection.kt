@@ -478,7 +478,7 @@ internal fun MoreFromUsCard(
     SkinCard(
         shape = SkinCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = MaterialTheme.colorScheme.surfaceContainer,
         ),
         modifier = Modifier.fillMaxWidth(),
     ) {
