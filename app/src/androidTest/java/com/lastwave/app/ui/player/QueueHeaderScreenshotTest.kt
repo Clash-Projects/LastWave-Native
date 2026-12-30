@@ -327,15 +327,18 @@ class QueueHeaderScreenshotTest {
         }
     }
 
-    private fun saveFrame(name: String, dialog: Boolean = false) {
+    private fun saveFrame(name: String, dialog: Boolean = false, tag: String? = null) {
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val folder = instrumentation.targetContext.getExternalFilesDir("queue-screenshots")!!
         folder.mkdirs()
         // Capture the app window directly so a transient launch surface can't
         // obscure list and player frames. Dialogs live in a separate window.
-        val bitmap = if (dialog) checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-            else compose.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = when {
+            tag != null -> compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            dialog -> checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+            else -> compose.onRoot().captureToImage().asAndroidBitmap()
+        }
         File(folder, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
     }
@@ -600,9 +603,11 @@ class QueueHeaderScreenshotTest {
                 compose.activity.setContent {
                     model = hiltViewModel()
                     val state = model.theme.collectAsState().value
-                    LastWaveTheme(state.copy(iosTheme = true)) {
-                        androidx.compose.foundation.lazy.LazyColumn {
-                            item { HapticFeedbackSetting(state.uiHaptics, model::setUiHaptics) }
+                    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                        LastWaveTheme(state.copy(iosTheme = true)) {
+                            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().testTag("haptic")) {
+                                item { HapticFeedbackSetting(state.uiHaptics, model::setUiHaptics) }
+                            }
                         }
                     }
                 }
@@ -612,11 +617,11 @@ class QueueHeaderScreenshotTest {
             compose.mainClock.autoAdvance = false
             row.performTouchInput { down(Offset(width - 48.dp.toPx(), center.y)) }
             compose.mainClock.advanceTimeBy(80)
-            saveFrame("haptic_0_down.png")
+            saveFrame("haptic_0_down.png", tag = "haptic")
             row.performTouchInput { up() }
             for (i in 1..8) {
                 compose.mainClock.advanceTimeBy(32)
-                saveFrame("haptic_${i}_release.png")
+                saveFrame("haptic_${i}_release.png", tag = "haptic")
             }
             compose.mainClock.autoAdvance = true
             compose.waitUntil(5000) { model.theme.value.uiHaptics != before }
@@ -658,22 +663,24 @@ class QueueHeaderScreenshotTest {
             )
             compose.runOnUiThread {
                 compose.activity.setContent {
-                    LastWaveTheme(theme) {
-                        val type = MaterialTheme.typography
-                        check(LocalPageHeaders.current!!.headlineLarge.fontFamily != type.headlineMedium.fontFamily)
-                        check(type.titleMedium.fontFamily == type.labelLarge.fontFamily)
-                        Column(Modifier.fillMaxSize().statusBarsPadding()) {
-                            InfiniteRadioHero(emptyList()) {}
-                            HomeContainerSection { Text("Preview Queues", Modifier.padding(16.dp)) }
-                            Column(Modifier.padding(8.dp)) {
-                                HapticFeedbackSetting(true, {})
-                                SettingsTransferGroup(null) {}
+                    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                        LastWaveTheme(theme) {
+                            val type = MaterialTheme.typography
+                            check(LocalPageHeaders.current!!.headlineLarge.fontFamily != type.headlineMedium.fontFamily)
+                            check(type.titleMedium.fontFamily == type.labelLarge.fontFamily)
+                            Column(Modifier.fillMaxSize().testTag("palette").background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+                                InfiniteRadioHero(emptyList()) {}
+                                HomeContainerSection { Text("Preview Queues", Modifier.padding(16.dp)) }
+                                Column(Modifier.padding(8.dp)) {
+                                    HapticFeedbackSetting(true, {})
+                                    SettingsTransferGroup(null) {}
+                                }
                             }
                         }
                     }
                 }
             }
-            saveFrame("radio_${ios}_$mode.png")
+            saveFrame("radio_${ios}_$mode.png", tag = "palette")
         }
     }
 }
