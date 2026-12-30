@@ -197,7 +197,7 @@ internal fun LaunchBrandHost(
             withFrameNanos { }
             withFrameNanos { }
             removeSplash()
-            delay(750)
+            delay(50)
             // A restored tab or deep link may never place the Home logo. Launch must still finish.
             landOnHeader = home && launch.targetBounds != null
             progress.animateTo(1f, tween(MorphDuration + FlightDuration, easing = LinearEasing))
