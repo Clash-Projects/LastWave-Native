@@ -17,7 +17,7 @@ internal val LocalRadioSurfaces = staticCompositionLocalOf<RadioSurfaces?> { nul
 
 // Derive the shared wash once per palette. On AMOLED the source scheme
 // already darkens each elevation, so averaging them again erases the gaps.
-internal class RadioSurfaces(val original: ColorScheme, dark: Boolean) {
+internal class RadioSurfaces(val original: ColorScheme, private val dark: Boolean) {
     private val oled = dark && original.background == Color.Black
     private fun raised(color: Color, amount: Float) =
         original.onSurface.copy(alpha = amount).compositeOver(color)

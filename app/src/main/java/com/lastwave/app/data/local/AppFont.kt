@@ -1,5 +1,9 @@
 package com.lastwave.app.data.local
 
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+
 /**
  * In-app typeface selection (Settings -> Appearance -> App Font).
  *
