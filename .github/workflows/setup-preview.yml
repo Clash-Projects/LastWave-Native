@@ -23,6 +23,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
+      - name: Check setup decisions
+        run: bash gradlew :app:testDebugUnitTest --tests com.lastwave.app.data.local.FirstRunTest --max-workers=3 -Dorg.gradle.jvmargs="-Xmx5g -XX:+UseParallelGC"
       - name: Build isolated preview
         env:
           SIGNING_KEY: ${{ secrets.SETUP_SIGNING_KEY }}
