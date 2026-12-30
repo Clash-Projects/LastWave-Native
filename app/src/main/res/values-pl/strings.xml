@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Usunięto pobraną muzykę</string>
     <string name="storage_operation_failed">Nie można ukończyć akcji pamięci masowej</string>
     <string name="settings_backup">Kopia zapasowa</string>
-    <string name="settings_backup_sub">Zapisz wszystkie swoje dane do pliku</string>
     <string name="settings_restore">Przywróć</string>
     <string name="settings_restore_sub">Załaduj kopię zapasową lub playlistę JSON</string>
     <string name="settings_section_about">O programie</string>
