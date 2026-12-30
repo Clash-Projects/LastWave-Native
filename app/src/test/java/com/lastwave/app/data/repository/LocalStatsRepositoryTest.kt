@@ -12,8 +12,17 @@ import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.SongPlayStatsSummary
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
 class LocalStatsRepositoryTest {
@@ -88,12 +97,14 @@ class LocalStatsRepositoryTest {
 
     @Test fun duplicateImportedListenContributesKnownDurationAndAlbumToLocalEvent() {
         val local = listen(42_000, "local").copy(album = "", durationMs = 0)
-        val imported = listen(42_000).copy(durationMs = 123_000)
+        val imported = listen(42_000).copy(durationMs = 123_000, videoId = "abcdefghijk")
         val result = aggregateLocalStats(emptyList(), listOf(local, imported))
         assertThat(result.stats.scrobbles).isEqualTo(1L)
         assertThat(result.history.single().source).isEqualTo("local")
         assertThat(result.history.single().album).isEqualTo("Album")
         assertThat(result.history.single().durationMs).isEqualTo(123_000L)
+        assertThat(result.history.single().videoId).isEqualTo(imported.videoId)
+        assertThat(result.topTracks.single().videoId).isEqualTo(imported.videoId)
         assertThat(result.knownListeningMs).isEqualTo(123_000L)
         assertThat(result.topAlbums.single().playCount).isEqualTo(1L)
     }
@@ -145,6 +156,90 @@ class LocalStatsRepositoryTest {
         assertThat(result.topTracks).hasSize(20)
         assertThat(result.topArtists).hasSize(25)
         assertThat(result.history).containsExactly(history)
+    }
+
+    @Test fun aggregateKeepsVideoIdsAcrossLegacyVariantsAndFallsBackToOlderHistory() {
+        val known = SongPlayStatsEntity("raw", "Song (Official Audio)", "ArtistVEVO", videoId = "legacy-id", playCount = 1)
+        val latest = SongPlayStatsEntity(key, "Song", "Artist", playCount = 1, lastPlayedAtMillis = 5_000L)
+        assertThat(aggregateLocalStats(listOf(known, latest), listOf(listen(6_000L).copy(videoId = "history-id")))
+            .topTracks.single().videoId).isEqualTo("legacy-id")
+        val history = listOf(listen(6_000L), listen(1_000L).copy(videoId = "history-id"))
+        assertThat(aggregateLocalStats(emptyList(), history).topTracks.single().videoId).isEqualTo("history-id")
+        assertThat(aggregateLocalStats(listOf(latest), history).topTracks.single().videoId).isEqualTo("history-id")
+    }
+
+    @Test fun summariesPreserveHistoricalVideoIdsAcrossNormalizedKeysWithoutRecentRows(): Unit = runBlocking {
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        val summaries = listOf(
+            ListeningTrackSummary(key, "Song", "Artist", "Album", 1L, 0L, 2_000L),
+            ListeningTrackSummary("raw", "Song (Official Audio)", "ArtistVEVO", "Album", 1L, 0L, 1_000L, "abcdefghijk"),
+        )
+        coEvery { songDao.getSummaries() } returns emptyList()
+        coEvery { songDao.getSummariesSince(0L) } returns emptyList()
+        coEvery { historyDao.getTrackSummaries() } returns summaries
+        coEvery { historyDao.getTrackSummariesSince(0L) } returns summaries
+        coEvery { historyDao.getTrackSummariesForSource("google_takeout") } returns summaries
+        coEvery { historyDao.getListeningTimeMs() } returns 420_000L
+        coEvery { historyDao.getAlbumSummaries() } returns emptyList()
+        coEvery { historyDao.getAlbumSummariesForSource("google_takeout") } returns emptyList()
+        coEvery { historyDao.getRecent(any()) } returns emptyList()
+        coEvery { historyDao.getRecentForSource("google_takeout", any()) } returns emptyList()
+        val repository = LocalStatsRepository(songDao, historyDao)
+
+        for (tracks in listOf(
+            repository.loadFast(historyLimit = 1).topTracks,
+            repository.loadPeriodTracks(0L),
+            repository.loadSourceSummary("google_takeout").topTracks,
+        )) {
+            assertThat(tracks.single().videoId).isEqualTo("abcdefghijk")
+            assertThat(tracks.single().playCount).isEqualTo(2)
+            assertThat(tracks.single().key).isEqualTo(key)
+        }
+        coVerify(exactly = 0) { historyDao.getAll() }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test fun sameCountHistoryInvalidationEmitsAndRefreshesBothSnapshotCaches() = runTest {
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        val counts = MutableSharedFlow<Int>(replay = 1)
+        counts.emit(1)
+        var event = listen(42_000L)
+        var summary = ListeningTrackSummary(key, "Song", "Artist", "Album", 1L, 0L, event.listenedAtMillis)
+        every { historyDao.observeCount() } returns counts
+        every { songDao.observeChangeToken() } returns flowOf(0L)
+        coEvery { songDao.getAll() } returns emptyList()
+        coEvery { songDao.getSummaries() } returns emptyList()
+        coEvery { historyDao.getAll() } answers { listOf(event) }
+        coEvery { historyDao.getTrackSummaries() } answers { listOf(summary) }
+        coEvery { historyDao.getAlbumSummaries() } returns emptyList()
+        coEvery { historyDao.getRecent(any()) } answers { listOf(event) }
+        coEvery { historyDao.getListeningTimeMs() } returns 210_000L
+        val repository = LocalStatsRepository(songDao, historyDao)
+        val changes = mutableListOf<Unit>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            repository.observeChanges().collect { changes += it }
+        }
+        runCurrent()
+        val originalFull = repository.load()
+        val originalFast = repository.loadFast()
+        assertThat(changes).isEmpty()
+        assertThat(originalFull.topTracks.single().videoId).isNull()
+        assertThat(originalFast.topTracks.single().videoId).isNull()
+
+        event = event.copy(videoId = "abcdefghijk")
+        summary = summary.copy(videoId = event.videoId)
+        counts.emit(1)
+        runCurrent()
+
+        assertThat(changes).hasSize(1)
+        val updatedFull = repository.load()
+        val updatedFast = repository.loadFast()
+        assertThat(updatedFull).isNotSameInstanceAs(originalFull)
+        assertThat(updatedFast).isNotSameInstanceAs(originalFast)
+        assertThat(updatedFull.topTracks.single().videoId).isEqualTo(event.videoId)
+        assertThat(updatedFast.topTracks.single().videoId).isEqualTo(event.videoId)
     }
 
     @Test fun statsScreenOnlyLoadsDatedWindowAndRelevantArtwork(): Unit = runBlocking {

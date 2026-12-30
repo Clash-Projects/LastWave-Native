@@ -103,11 +103,17 @@ class TasteProfileProvider @Inject constructor(
                 }
 
             localHistoryRecent = historyDeferred.await().map {
-                GeneratedTrack(name = it.title, artist = it.artist, album = it.album)
+                GeneratedTrack(
+                    name = it.title, artist = it.artist, album = it.album,
+                    url = it.videoId?.takeIf(String::isNotBlank)?.let { vid -> "https://music.youtube.com/watch?v=$vid" }.orEmpty(),
+                )
             }
             val historySummaries = historySummariesDeferred.await()
             localHistoryTopTracks = historySummaries.sortedByDescending { it.playCount }.take(50).map {
-                GeneratedTrack(it.title, it.artist, album = it.album, playcount = it.playCount)
+                GeneratedTrack(
+                    name = it.title, artist = it.artist, album = it.album, playcount = it.playCount,
+                    url = it.videoId?.takeIf(String::isNotBlank)?.let { vid -> "https://music.youtube.com/watch?v=$vid" }.orEmpty(),
+                )
             }
             val artistCounts = HashMap<String, Pair<String, Long>>()
             for (row in historySummaries) {

@@ -1669,4 +1669,25 @@
     <string name="local_deleted">Audio file deleted</string>
     <string name="play_next_tip">Double-tap a song to play it next</string>
     <string name="play_next_tip_dismiss">Dismiss</string>
+
+    <!-- Google Takeout listening history import -->
+    <string name="takeout_history_transfer_section">Transfer</string>
+    <string name="takeout_history_import_title">Import Google Takeout history</string>
+    <string name="takeout_history_import_summary">Import YouTube Music listening history from a Takeout JSON or ZIP file</string>
+    <string name="takeout_history_import_instructions">In Google Takeout, select YouTube and YouTube Music, include history, and choose JSON format. Open the history JSON file or the downloaded ZIP here.</string>
+    <string name="takeout_history_import_music_only">Only entries explicitly marked as music are imported into local listening history; other YouTube videos are ignored. Listening durations are estimated. Import runs offline without an account connection. Nothing is uploaded to Google or sent to scrobblers.</string>
+    <string name="takeout_history_import_choose_file">Choose Takeout file</string>
+    <string name="takeout_history_import_running">Importing listening history…</string>
+    <string name="takeout_history_import_completed">History import completed</string>
+    <string name="takeout_history_import_cancelled">History import cancelled</string>
+    <string name="takeout_history_import_failed">History import failed. Choose a valid Takeout history JSON or ZIP file and try again.</string>
+    <string name="takeout_history_import_retained_batches">Already saved batches are kept. It is safe to choose the file again; duplicate plays will not be imported again.</string>
+    <string name="takeout_history_import_processed">Processed: %1$d</string>
+    <string name="takeout_history_import_imported">Imported: %1$d</string>
+    <string name="takeout_history_import_duplicates">Duplicates: %1$d</string>
+    <string name="takeout_history_import_invalid">Invalid: %1$d</string>
+    <string name="takeout_history_import_ignored">Ignored (not music): %1$d</string>
+    <string name="takeout_import_notification_channel">History imports</string>
+    <string name="takeout_import_notification_title">Importing YouTube Music history</string>
+    <string name="takeout_import_notification_progress">%1$d records checked · %2$d new plays saved</string>
 </resources>

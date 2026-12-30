@@ -37,13 +37,37 @@ class ListeningHistoryDaoTest {
         assertThat(dao.getAll().single().listenedAtMillis).isEqualTo(1_234_000L)
     }
 
+    @Test fun nullableVideoIdSurvivesEveryHistoryProjectionWithoutChangingTrackIdentity() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        database = db
+        val dao = db.listeningHistoryDao()
+        val withVideo = event().copy(videoId = "abcdefghijk")
+        val withoutVideo = event().copy(eventId = "no-video", listenedAtMillis = 1_500_000L)
+        dao.insert(listOf(withVideo, withoutVideo))
+
+        assertThat(dao.getAll()).containsExactly(withVideo, withoutVideo)
+        assertThat(dao.getInRange(1_234_000L, 1_234_001L)).containsExactly(withVideo)
+        assertThat(dao.findByTrackKeys(listOf(withVideo.trackKey))).containsExactly(withVideo, withoutVideo)
+        assertThat(dao.getRecent(2)).containsExactly(withoutVideo, withVideo).inOrder()
+        assertThat(dao.getRecentForSource("listenbrainz", 2)).containsExactly(withoutVideo, withVideo).inOrder()
+        val timeline = dao.getTimelineEvents()
+        assertThat(timeline.map { it.videoId }).containsExactly(null, "abcdefghijk").inOrder()
+        assertThat(timeline.map { it.trackKey }).containsExactly(withVideo.trackKey, withVideo.trackKey)
+        assertThat(dao.getTrackSummaries().single().playCount).isEqualTo(2L)
+        assertThat(dao.getTrackSummaries().single().videoId).isEqualTo(withVideo.videoId)
+        assertThat(dao.getTrackSummariesSince(withVideo.listenedAtMillis).single().videoId).isEqualTo(withVideo.videoId)
+        assertThat(dao.getTrackSummariesSince(withoutVideo.listenedAtMillis).single().videoId).isNull()
+        assertThat(dao.getTrackSummariesForSource(withVideo.source).single().videoId).isEqualTo(withVideo.videoId)
+        assertThat(listeningTrackKey(withVideo.title, withVideo.artist)).isEqualTo(withVideo.trackKey)
+    }
+
     @Test fun timelineWindowDeduplicatesSourcesWithoutLoadingOlderYears() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         database = db
         val dao = db.listeningHistoryDao()
         dao.insert(listOf(
             event().copy(eventId = "old", listenedAtMillis = 999_000L),
-            event().copy(eventId = "import", listenedAtMillis = 1_000_000L, durationMs = 180_000L),
+            event().copy(eventId = "import", listenedAtMillis = 1_000_000L, durationMs = 180_000L, videoId = "abcdefghijk"),
             event().copy(eventId = "local", listenedAtMillis = 1_000_000L, source = "local", durationMs = 0L),
             event().copy(eventId = "latest", listenedAtMillis = 1_001_000L, source = "local"),
         ))
@@ -51,6 +75,7 @@ class ListeningHistoryDaoTest {
         val timeline = dao.getTimelineEvents(sinceMillis = 1_000_000L)
         assertThat(timeline.map { it.listenedAtMillis }).containsExactly(1_001_000L, 1_000_000L).inOrder()
         assertThat(timeline.last().durationMs).isEqualTo(180_000L)
+        assertThat(timeline.last().videoId).isEqualTo("abcdefghijk")
         val imported = dao.getTimelineEvents(sinceMillis = 1_000_000L, source = "listenbrainz")
         assertThat(imported.map { it.listenedAtMillis }).containsExactly(1_000_000L)
         assertThat(imported.single().source).isEqualTo("listenbrainz")
@@ -62,8 +87,9 @@ class ListeningHistoryDaoTest {
         val old = SongPlayStatsEntity("song|artist", "Song", "Artist", totalPlayTimeMs = 456_000L, playCount = 4)
         before.songPlayStatsDao().upsert(old)
         before.close()
-        // Recreate the two tables that differ from the v15 schema.
+        // Recreate the tables that differ from the v15 schema.
         SQLiteDatabase.openDatabase(context.getDatabasePath(databaseName).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("DROP TABLE listening_history_import_matches")
             it.execSQL("DROP TABLE listening_history")
             it.execSQL("DROP TABLE saved_playlists")
             it.execSQL("""
@@ -77,12 +103,80 @@ class ListeningHistoryDaoTest {
             it.version = 15
         }
         val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(LISTENING_HISTORY_MIGRATION, COMPANION_PLAYLIST_MIGRATION).allowMainThreadQueries().build()
+            .addMigrations(LISTENING_HISTORY_MIGRATION, COMPANION_PLAYLIST_MIGRATION, LISTENING_HISTORY_VIDEO_ID_MIGRATION)
+            .allowMainThreadQueries().build()
         database = after
         assertThat(after.songPlayStatsDao().find("song|artist")).isEqualTo(old)
         assertThat(after.savedPlaylistDao().getById(1)?.title).isEqualTo("Saved mix")
-        after.listeningHistoryDao().insert(listOf(event()))
-        assertThat(after.listeningHistoryDao().getAll()).containsExactly(event())
+        val imported = event().copy(videoId = "abcdefghijk")
+        after.listeningHistoryDao().insert(listOf(imported))
+        assertThat(after.listeningHistoryDao().getAll()).containsExactly(imported)
+        assertThat(after.listeningHistoryDao().insertNewListens(listOf(imported.copy(
+            eventId = "local-copy", source = "local",
+        )))).isEqualTo(0)
+        assertThat(after.listeningHistoryDao().containsEventOrImportMatch("local-copy")).isTrue()
+    }
+
+    @Test fun upgradeFrom17PreservesHistoryAndOtherUserDataAndValidatesNewSchema() = runBlocking<Unit> {
+        context.deleteDatabase(databaseName)
+        val before = Room.databaseBuilder(context, AppDatabase::class.java, databaseName).allowMainThreadQueries().build()
+        val stats = SongPlayStatsEntity("song|artist", "Song", "Artist", totalPlayTimeMs = 456_000L, playCount = 4)
+        val old = event().copy(durationMs = 180_000L)
+        before.songPlayStatsDao().upsert(stats)
+        before.close()
+        SQLiteDatabase.openDatabase(context.getDatabasePath(databaseName).path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("DROP TABLE listening_history_import_matches")
+            it.execSQL("DROP TABLE listening_history")
+            it.execSQL("""
+                CREATE TABLE listening_history (
+                    eventId TEXT NOT NULL PRIMARY KEY, trackKey TEXT NOT NULL, title TEXT NOT NULL,
+                    artist TEXT NOT NULL, album TEXT NOT NULL, listenedAtMillis INTEGER NOT NULL,
+                    durationMs INTEGER NOT NULL, source TEXT NOT NULL, sourceAccount TEXT NOT NULL
+                )
+            """.trimIndent())
+            it.execSQL("CREATE INDEX index_listening_history_listenedAtMillis ON listening_history (listenedAtMillis)")
+            it.execSQL("CREATE INDEX index_listening_history_trackKey ON listening_history (trackKey)")
+            it.execSQL("INSERT INTO listening_history VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", arrayOf<Any>(
+                old.eventId, old.trackKey, old.title, old.artist, old.album, old.listenedAtMillis,
+                old.durationMs, old.source, old.sourceAccount,
+            ))
+            it.version = 17
+        }
+        val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
+            .addMigrations(LISTENING_HISTORY_VIDEO_ID_MIGRATION).allowMainThreadQueries().build()
+        database = after
+        val dao = after.listeningHistoryDao()
+        assertThat(after.songPlayStatsDao().find(stats.trackKey)).isEqualTo(stats)
+        assertThat(dao.getAll()).containsExactly(old)
+        assertThat(dao.getAll().single().videoId).isNull()
+        assertThat(dao.getListeningTimeMs()).isEqualTo(180_000L)
+        val duplicate = old.copy(eventId = "takeout-duplicate", source = "google_takeout", videoId = "abcdefghijk")
+        assertThat(dao.insertNewListens(listOf(duplicate))).isEqualTo(0)
+        assertThat(dao.containsEventOrImportMatch(duplicate.eventId)).isTrue()
+        val next = duplicate.copy(eventId = "next-play", listenedAtMillis = old.listenedAtMillis + 120_000L)
+        assertThat(dao.insertNewListens(listOf(next))).isEqualTo(1)
+        assertThat(dao.getRecent(1).single()).isEqualTo(next)
+    }
+
+    @Test fun importAliasesAndEnrichedMetadataSurviveDatabaseReopen() = runBlocking<Unit> {
+        val before = Room.databaseBuilder(context, AppDatabase::class.java, databaseName).allowMainThreadQueries().build()
+        val first = event().copy(source = "local")
+        val second = first.copy(eventId = "second-local", listenedAtMillis = first.listenedAtMillis + 120_000L)
+        val firstCopy = first.copy(eventId = "first-takeout", source = "google_takeout", videoId = "abcdefghijk")
+        val secondCopy = second.copy(eventId = "second-takeout", source = "google_takeout")
+        before.listeningHistoryDao().insertNewListens(listOf(first, second))
+        assertThat(before.listeningHistoryDao().insertNewListens(listOf(firstCopy))).isEqualTo(0)
+        before.close()
+
+        val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName).allowMainThreadQueries().build()
+        database = after
+        val dao = after.listeningHistoryDao()
+        assertThat(dao.getAll()).containsExactly(first.copy(videoId = firstCopy.videoId), second)
+        assertThat(dao.insertNewListens(listOf(firstCopy, firstCopy))).isEqualTo(0)
+        assertThat(dao.insertNewListens(listOf(secondCopy))).isEqualTo(0)
+        val third = secondCopy.copy(eventId = "third-takeout", listenedAtMillis = second.listenedAtMillis + 10_000L)
+        assertThat(dao.insertNewListens(listOf(firstCopy, secondCopy, third))).isEqualTo(1)
+        assertThat(dao.getAll()).containsExactly(first.copy(videoId = firstCopy.videoId), second, third)
     }
 
     @Test fun homeTimerUsesTimelineInsteadOfInflatedLegacyDuration() = runBlocking<Unit> {

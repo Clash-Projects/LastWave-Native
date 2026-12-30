@@ -813,7 +813,20 @@ fun SettingsScreen(
         if (allowSearch && searchQuery.isNotBlank()) {
             SettingsSearchResultsList(
                 query = searchQuery,
-                results = searchResults,
+                results = searchResults.map { result ->
+                    if (result.entry.id == "takeout.history_import") {
+                        result.copy(
+                            entry = result.entry.copy(
+                                title = stringResource(R.string.takeout_history_import_title),
+                                subtitle = stringResource(R.string.takeout_history_import_summary),
+                                section = stringResource(R.string.takeout_history_transfer_section),
+                            ),
+                            // The static index matches English; its ranges do not apply to translations.
+                            titleMatchedRanges = emptyList(),
+                            subtitleMatchedRanges = emptyList(),
+                        )
+                    } else result
+                },
                 onResultClick = { entry ->
                     focusManager.clearFocus()
                     viewModel.clearSearch()
@@ -823,6 +836,7 @@ fun SettingsScreen(
                         "librefm" -> ScrobblerSettingsPage.LIBREFM
                         "listenbrainz" -> ScrobblerSettingsPage.LISTENBRAINZ
                         "lastfm" -> ScrobblerSettingsPage.LASTFM
+                        "takeout" -> ScrobblerSettingsPage.TRANSFER
                         else -> null
                     }
                     highlightedSettingId = entry.id
@@ -2693,10 +2707,15 @@ fun SettingsScreen(
                                         )
                                     }
                                     ScrobblerSettingsPage.TRANSFER -> {
-                                        LastFmTransferCard(
-                                            listenBrainz = listenBrainzAccount,
-                                            onConnectListenBrainz = { activeScrobbler = ScrobblerSettingsPage.LISTENBRAINZ },
-                                        )
+                                        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                            TakeoutHistoryImportCard(
+                                                isHighlighted = highlightedSettingId == "takeout.history_import",
+                                            )
+                                            LastFmTransferCard(
+                                                listenBrainz = listenBrainzAccount,
+                                                onConnectListenBrainz = { activeScrobbler = ScrobblerSettingsPage.LISTENBRAINZ },
+                                            )
+                                        }
                                     }
                                     ScrobblerSettingsPage.LASTFM -> {
                                         LastFmIntegrationCard(

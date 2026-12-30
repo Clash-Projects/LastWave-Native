@@ -121,6 +121,7 @@ class SettingsViewModel @Inject constructor(
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
     private val lastFmTransfer: com.lastwave.app.data.scrobbler.LastFmTransfer,
+    private val takeoutHistoryImport: com.lastwave.app.data.history.TakeoutHistoryImport,
     private val tasteProfileProvider: com.lastwave.app.data.generate.TasteProfileProvider,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
@@ -1217,23 +1218,24 @@ class SettingsViewModel @Inject constructor(
             withContext(Dispatchers.Main.immediate) {
                 musicPlayer.stopAndClear(clearSession = true)
             }
-            downloadManager.clearAllDownloads()
-            discoverRepository.clearRecommendationExclusions()
-            podcastProgressStore.clear()
-            playlistRepository.clearAll()
-            runCatching { ytAuthManager.signOut() }
-            // Screen-exit authentication can still be saving; reset must win that race.
-            scrobblerActionJobs.values.toList().forEach { it.join() }
-            lastFmTransfer.cancelAndJoin()
-            listenBrainzHistoryImport.clear()
-            // After the history wipe, so a profile built from the old history is never cached again.
-            tasteProfileProvider.invalidate()
-            ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
-            // Session last: clearing it navigates to login and can cancel this
-            // scope, which used to interrupt the reset halfway through.
-            sessionPreferences.clearAll()
-            _uiState.update { it.copy(showClearAllConfirm = false) }
-            onComplete()
+            takeoutHistoryImport.withImportPaused {
+                downloadManager.clearAllDownloads()
+                discoverRepository.clearRecommendationExclusions()
+                podcastProgressStore.clear()
+                playlistRepository.clearAll()
+                runCatching { ytAuthManager.signOut() }
+                // Screen-exit authentication can still be saving; reset must win that race.
+                scrobblerActionJobs.values.toList().forEach { it.join() }
+                lastFmTransfer.cancelAndJoin()
+                listenBrainzHistoryImport.clear()
+                // After the history wipe, so a profile built from the old history is never cached again.
+                tasteProfileProvider.invalidate()
+                ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
+                // Session last: clearing it navigates to login.
+                sessionPreferences.clearAll()
+                _uiState.update { it.copy(showClearAllConfirm = false) }
+                onComplete()
+            }
         }
     }
 

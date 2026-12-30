@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.insertNewListens
 import com.lastwave.app.data.local.db.listeningEventId
 import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.repository.HomeTrack
@@ -100,7 +101,7 @@ class ListenBrainzHistoryImport @Inject constructor(
             )
         }
         if (entities.isEmpty()) return 0
-        return dao.insert(entities).count { it != -1L }
+        return dao.insertNewListens(entities)
     }
 
     @Synchronized
@@ -143,7 +144,7 @@ class ListenBrainzHistoryImport @Inject constructor(
                         }
                         _state.value = HistoryImportState(true, imported, "Downloading your history export and saving listens on this device")
                         val result = exports.download(account, ready) { batch, processed ->
-                            val added = dao.insert(batch).count { it != -1L }
+                            val added = dao.insertNewListens(batch)
                             imported += added
                             _state.value = HistoryImportState(true, imported, "$processed listens checked · $imported new listens saved")
                             added

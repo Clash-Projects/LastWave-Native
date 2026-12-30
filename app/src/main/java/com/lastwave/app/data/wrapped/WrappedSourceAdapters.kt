@@ -116,7 +116,16 @@ class WrappedSourceAdapters @Inject constructor(
 
         val knownDurations = HashMap<String, Long>(playStats.size + inRange.size / 2)
         val artworkByKey = HashMap<String, String>(playStats.size)
-        val videoIdsByKey = HashMap<String, String>(playStats.size)
+        val videoIdsByKey = HashMap<String, String>(playStats.size + inRange.size / 2)
+
+        for (row in inRange) {
+            val vid = row.videoId?.takeIf(String::isNotBlank) ?: continue
+            if (!period.contains(row.listenedAtMillis) || row.artist.equals("Podcast", ignoreCase = true)) continue
+            val resolved = WrappedIdentityResolver.resolve(row.title, row.artist)
+            videoIdsByKey.putIfAbsent(resolved.metadataTrackKey, vid)
+            videoIdsByKey.putIfAbsent(listeningTrackKey(row.title, row.artist), vid)
+            videoIdsByKey.putIfAbsent(row.trackKey, vid)
+        }
 
         for (stat in playStats) {
             val resolved = WrappedIdentityResolver.resolve(stat.title, stat.artist)
@@ -151,7 +160,8 @@ class WrappedSourceAdapters @Inject constructor(
             }
             val resolved = WrappedIdentityResolver.resolve(row.title, row.artist)
             val art = artworkByKey[resolved.metadataTrackKey] ?: artworkByKey[row.trackKey]
-            val vid = videoIdsByKey[resolved.metadataTrackKey] ?: videoIdsByKey[row.trackKey]
+            val vid = row.videoId?.takeIf(String::isNotBlank)
+                ?: videoIdsByKey[resolved.metadataTrackKey] ?: videoIdsByKey[row.trackKey]
             if (row.durationMs > 0L) {
                 knownDurations.putIfAbsent(resolved.metadataTrackKey, row.durationMs)
             }
@@ -169,7 +179,11 @@ class WrappedSourceAdapters @Inject constructor(
                 videoId = vid,
                 artworkUrl = art,
                 qualifiedPlay = true,
-                importProvenance = if (source == WrappedSourceId.LOCAL) "room_local" else "room_${row.source}",
+                importProvenance = when {
+                    row.source.equals("google_takeout", ignoreCase = true) -> "room_google_takeout"
+                    source == WrappedSourceId.LOCAL -> "room_local"
+                    else -> "room_${row.source}"
+                },
             )
             if (isLbImport) importedLbEvents += raw else localEvents += raw
         }

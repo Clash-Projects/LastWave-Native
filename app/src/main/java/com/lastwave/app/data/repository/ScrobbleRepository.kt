@@ -2,6 +2,7 @@ package com.lastwave.app.data.repository
 
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
+import com.lastwave.app.data.local.db.insertNewListens
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmException
 import com.lastwave.app.data.network.LastFmRateGuard
@@ -121,7 +122,7 @@ class ScrobbleRepository @Inject constructor(
             val key = com.lastwave.app.data.local.db.listeningTrackKey(track, artist)
             val timestampMs = timestampSec * 1000L
             try {
-                history.insert(listOf(com.lastwave.app.data.local.db.ListeningHistoryEntity(
+                history.insertNewListens(listOf(com.lastwave.app.data.local.db.ListeningHistoryEntity(
                     eventId = com.lastwave.app.data.local.db.listeningEventId("local", "", timestampMs, key),
                     trackKey = key, title = track, artist = artist, album = album.orEmpty(),
                     listenedAtMillis = timestampMs,
