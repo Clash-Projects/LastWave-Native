@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Η λήψη μουσικής διαγράφηκε</string>
     <string name="storage_operation_failed">Δεν ήταν δυνατή η ολοκλήρωση της ενέργειας αποθήκευσης</string>
     <string name="settings_backup">Αντίγραφα Ασφαλείας</string>
-    <string name="settings_backup_sub">Αποθηκεύστε όλα τα δεδομένα σας σε ένα αρχείο</string>
     <string name="settings_restore">Επαναφορά</string>
     <string name="settings_restore_sub">Φόρτωση αντιγράφου ασφαλείας ή λίστας αναπαραγωγής JSON</string>
     <string name="settings_section_about">Σχετικά</string>
