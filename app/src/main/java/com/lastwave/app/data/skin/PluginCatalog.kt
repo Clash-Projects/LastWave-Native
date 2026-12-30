@@ -48,7 +48,17 @@ class PluginCatalog @Inject constructor(
     suspend fun load(kind: PluginKind, saved: Boolean): List<OnlineSkin> = coroutineScope {
         val added = repos(kind).map { repo -> async { listOf(repo, kind, saved) } }
         // LastWave's own first: an added repo cannot take the place of one of these.
-        (online.list(kind, saved = saved) + added.awaitAll().flatten()).distinctBy { it.id }
+        val combined = (online.list(kind, saved = saved) + added.awaitAll().flatten()).distinctBy { it.id }
+        val releases = combined.flatMap { skin ->
+            buildList {
+                OnlineSkins.releaseRef(skin.download)?.let(::add)
+                skin.older.forEach { past -> OnlineSkins.releaseRef(past.download)?.let(::add) }
+            }
+        }.distinct()
+        val stats = releases.map { (repo, tag) ->
+            async { (repo to tag) to online.releaseAssetStats(repo, tag, saved) }
+        }.awaitAll().toMap()
+        OnlineSkins.applyReleaseStats(combined, stats)
     }
 
     // One added repo that is gone or broken must not take the whole list with it.

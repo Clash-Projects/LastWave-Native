@@ -46,6 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.OnlineSkin
+import com.lastwave.app.data.skin.OnlineSkins
 import com.lastwave.app.data.skin.OnlineSkinState
 import com.lastwave.app.data.sound.SoundSpec
 import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
@@ -211,24 +212,66 @@ fun SoundModulesScreen(onBack: () -> Unit, tabs: @Composable () -> Unit, viewMod
                     }
                 }
                 onlineHeader(online, refreshing, SoundWords, viewModel::refresh)
-                // Updates first.
-                val offers = (online as? OnlineList.Ready)?.skins.orEmpty().sortedByDescending { states[it.id].isUpdate }
-                itemsIndexed(offers, key = { _, sound -> "online/sound/${sound.id}" }) { index, sound ->
-                    MarketSegment(index, offers.size) {
-                        val logo = onlinePicture(market, sound.logo ?: sound.preview)
-                        GalleryRow(
-                            name = sound.name,
-                            by = byLine(sound.author, sound.version),
-                            description = sound.description,
-                            preview = null,
-                            onOpen = { looking = sound.id },
-                            picture = { PluginLogo(logo, sound.name) },
-                        ) { Button(sound) }
+                // Updates first, then New / Popular by downloads.
+                val listed = (online as? OnlineList.Ready)?.skins.orEmpty()
+                val updates = listed.filter { states[it.id].isUpdate }
+                val (newSounds, popularSounds) = OnlineSkins.splitNewAndPopular(listed.filterNot { states[it.id].isUpdate })
+                if (newSounds.isNotEmpty()) {
+                    if (updates.isNotEmpty()) {
+                        itemsIndexed(updates, key = { _, sound -> "online/sound/update/${sound.id}" }) { index, sound ->
+                            MarketSegment(index, updates.size) {
+                                OnlineSoundRow(sound, market, { looking = sound.id }) { Button(sound) }
+                            }
+                        }
+                    }
+                    item(key = "online/sounds/new") {
+                        SkinSectionHeader(stringResource(R.string.skin_gallery_new))
+                    }
+                    itemsIndexed(newSounds, key = { _, sound -> "online/sound/new/${sound.id}" }) { index, sound ->
+                        MarketSegment(index, newSounds.size) {
+                            OnlineSoundRow(sound, market, { looking = sound.id }) { Button(sound) }
+                        }
+                    }
+                    if (popularSounds.isNotEmpty()) {
+                        item(key = "online/sounds/popular") {
+                            SkinSectionHeader(stringResource(R.string.skin_gallery_popular))
+                        }
+                    }
+                    itemsIndexed(popularSounds, key = { _, sound -> "online/sound/${sound.id}" }) { index, sound ->
+                        MarketSegment(index, popularSounds.size) {
+                            OnlineSoundRow(sound, market, { looking = sound.id }) { Button(sound) }
+                        }
+                    }
+                } else {
+                    val flat = updates + popularSounds
+                    itemsIndexed(flat, key = { _, sound -> "online/sound/${sound.id}" }) { index, sound ->
+                        MarketSegment(index, flat.size) {
+                            OnlineSoundRow(sound, market, { looking = sound.id }) { Button(sound) }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun OnlineSoundRow(
+    sound: OnlineSkin,
+    market: com.lastwave.app.ui.skin.PluginMarket,
+    onOpen: () -> Unit,
+    action: @Composable () -> Unit,
+) {
+    val logo = onlinePicture(market, sound.logo ?: sound.preview)
+    GalleryRow(
+        name = sound.name,
+        by = byLine(sound.author, sound.version, sound.downloads),
+        description = sound.description,
+        preview = null,
+        onOpen = onOpen,
+        picture = { PluginLogo(logo, sound.name) },
+        button = action,
+    )
 }
 
 private val SoundWords = OnlineWords(

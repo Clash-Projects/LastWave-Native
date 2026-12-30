@@ -20,6 +20,9 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -45,11 +48,17 @@ data class OnlineSkin(
     val images: List<HttpUrl> = emptyList(),
     /** The repo whose list it is in. */
     val repo: GithubRepo = OnlineSkins.OWN,
+    /** Total GitHub release asset downloads across versions of this item, when known. */
+    val downloads: Long? = null,
+    /** Earliest GitHub release asset creation time (epoch ms), used to highlight new items. */
+    val firstPublishedAtMs: Long? = null,
 ) {
     /** This skin as it was at [past]. */
     fun at(past: OnlineSkinVersion) =
         copy(version = past.version, download = past.download, sha256 = past.sha256, size = past.size, format = past.format, older = emptyList())
 }
+
+data class ReleaseAssetStats(val downloads: Long, val createdAtMs: Long? = null)
 
 data class OnlineSkinVersion(val version: String, val download: HttpUrl, val sha256: String, val size: Long, val format: Int)
 
@@ -88,6 +97,36 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
         val assets = (runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("assets") as? JsonArray
         return assets.orEmpty().mapNotNull { (it as? JsonObject)?.let { asset -> url(asset, "browser_download_url") } }
             .filter { it.pathSegments.last().endsWith(".lwp", ignoreCase = true) }.take(MAX_ENTRIES)
+    }
+
+    /** Asset filename -> GitHub `download_count` and `created_at` for release [tag]. Empty when unavailable or rate-limited. */
+    suspend fun releaseAssetStats(repo: GithubRepo, tag: String, saved: Boolean = false): Map<String, ReleaseAssetStats> {
+        val url = "https://api.github.com/repos".toHttpUrl().newBuilder()
+            .addPathSegment(repo.owner)
+            .addPathSegment(repo.name)
+            .addPathSegment("releases")
+            .addPathSegment("tags")
+            .addPathSegment(tag)
+            .build()
+        val cache = if (saved) CacheControl.FORCE_CACHE else null
+        val text = try {
+            bytes(url, MAX_INDEX_BYTES, cache).decodeToString()
+        } catch (_: HttpStatus) {
+            return emptyMap()
+        } catch (_: IOException) {
+            return emptyMap()
+        }
+        val assets = (runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("assets") as? JsonArray
+            ?: return emptyMap()
+        return buildMap {
+            for (item in assets) {
+                val asset = item as? JsonObject ?: continue
+                val name = asset.string("name")?.takeIf { it.isNotBlank() } ?: continue
+                val count = (asset["download_count"] as? JsonPrimitive)?.longOrNull?.takeIf { it >= 0L } ?: continue
+                val createdAtMs = parseGithubTime(asset.string("created_at"))
+                put(name, ReleaseAssetStats(count, createdAtMs))
+            }
+        }
     }
 
     /** A file nobody listed, so there is no hash to hold it to; what is inside is checked on import. */
@@ -214,6 +253,104 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
             val list = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonArray
                 ?: throw NotAList()
             return list.take(MAX_ENTRIES).mapNotNull { (it as? JsonObject)?.let { o -> entry(o, repo) } }.distinctBy { it.id }
+        }
+
+        /** Release `(repo, tag)` of a GitHub `releases/download/<tag>/<file>` URL, or null otherwise. */
+        fun releaseRef(download: HttpUrl): Pair<GithubRepo, String>? {
+            if (download.host != "github.com") return null
+            val seg = download.pathSegments
+            if (seg.size < 6 || seg[2] != "releases" || seg[3] != "download") return null
+            val repo = GithubRepo.of(seg[0], seg[1]) ?: return null
+            val tag = seg[4].takeIf { it.isNotBlank() } ?: return null
+            return repo to tag
+        }
+
+        /** Release tag of a GitHub `releases/download/<tag>/<file>` URL, or null otherwise. */
+        fun releaseTag(download: HttpUrl): String? = releaseRef(download)?.second
+
+        const val NEW_SKIN_WINDOW_MS = 7L * 24L * 60L * 60L * 1_000L
+        const val MAX_NEW_SKINS = 3
+
+        /** Parses GitHub ISO-8601 UTC timestamps (`2026-12-29T16:45:52Z`) safely on API 24+. */
+        internal fun parseGithubTime(raw: String?): Long? {
+            if (raw.isNullOrBlank()) return null
+            return runCatching {
+                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("UTC")
+                }.parse(raw)?.time
+            }.getOrNull()
+        }
+
+        /**
+         * Attaches summed GitHub release download counts and earliest publish
+         * time to each skin, then ranks highest downloads first (stable sort
+         * keeps catalog order on ties or missing counts).
+         */
+        fun applyReleaseStats(
+            skins: List<OnlineSkin>,
+            statsByRelease: Map<Pair<GithubRepo, String>, Map<String, ReleaseAssetStats>>,
+        ): List<OnlineSkin> {
+            if (statsByRelease.isEmpty() || skins.isEmpty()) return skins
+            val exactByRelease = HashMap<Pair<GithubRepo, String>, HashMap<String, String>>()
+            val skinsByRelease = HashMap<Pair<GithubRepo, String>, MutableSet<OnlineSkin>>()
+            for (skin in skins) {
+                releaseRef(skin.download)?.let { release ->
+                    exactByRelease.getOrPut(release, ::HashMap)[skin.download.pathSegments.last()] = skin.id
+                    skinsByRelease.getOrPut(release, ::LinkedHashSet) += skin
+                }
+                for (past in skin.older) {
+                    releaseRef(past.download)?.let { release ->
+                        exactByRelease.getOrPut(release, ::HashMap)[past.download.pathSegments.last()] = skin.id
+                        skinsByRelease.getOrPut(release, ::LinkedHashSet) += skin
+                    }
+                }
+            }
+            val totals = HashMap<String, Long>(skins.size)
+            val earliest = HashMap<String, Long>(skins.size)
+            for ((release, group) in skinsByRelease) {
+                val assets = statsByRelease[release]?.takeIf { it.isNotEmpty() } ?: continue
+                val exactOwners = exactByRelease[release].orEmpty()
+                val sortedIds = group.map { it.id }.sortedByDescending { it.length }
+                for ((assetName, stat) in assets) {
+                    val owner = exactOwners[assetName] ?: sortedIds.firstOrNull { id ->
+                        assetName.startsWith("$id-") && assetName.getOrNull(id.length + 1)?.isDigit() == true
+                    } ?: continue
+                    totals[owner] = (totals[owner] ?: 0L) + stat.downloads
+                    val created = stat.createdAtMs
+                    if (created != null) {
+                        val prev = earliest[owner]
+                        if (prev == null || created < prev) earliest[owner] = created
+                    }
+                }
+            }
+            if (totals.isEmpty()) return skins
+            return skins
+                .map { skin ->
+                    val dl = totals[skin.id]
+                    val first = earliest[skin.id]
+                    if (dl != null || first != null) skin.copy(downloads = dl, firstPublishedAtMs = first) else skin
+                }
+                .sortedByDescending { it.downloads ?: -1L }
+        }
+
+        /** Splits skins into up to [MAX_NEW_SKINS] newest (last [NEW_SKIN_WINDOW_MS]) and the rest ranked by downloads. */
+        fun splitNewAndPopular(
+            skins: List<OnlineSkin>,
+            nowMs: Long = System.currentTimeMillis(),
+        ): Pair<List<OnlineSkin>, List<OnlineSkin>> {
+            val newSkins = skins
+                .filter { skin ->
+                    val created = skin.firstPublishedAtMs ?: return@filter false
+                    nowMs - created in 0L..NEW_SKIN_WINDOW_MS
+                }
+                .sortedByDescending { it.firstPublishedAtMs ?: 0L }
+                .take(MAX_NEW_SKINS)
+            if (newSkins.isEmpty()) return emptyList<OnlineSkin>() to skins
+            val newIds = newSkins.mapTo(HashSet()) { it.id }
+            val popular = skins
+                .filterNot { it.id in newIds }
+                .sortedByDescending { it.downloads ?: -1L }
+            return newSkins to popular
         }
 
         private const val MAX_OLDER = 10

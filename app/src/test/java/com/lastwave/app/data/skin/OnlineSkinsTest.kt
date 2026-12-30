@@ -180,4 +180,90 @@ class OnlineSkinsTest {
         assertThat(skin.id).isEqualTo("sample-lissajous")
         assertThat(skin.download.encodedPath).endsWith(".lwp")
     }
+
+    @Test fun sumsAndRanksSkinsByReleaseDownloadsAndSplitsNewSection() {
+        val base = "https://github.com/Clash-Projects/LastWaveNative-Plugins/releases/download/lwp"
+        val skins = OnlineSkins.parse(
+            """[${entry(id = "dusk", download = "$base/dusk-1.0-aaaa.lwp")},
+                ${entry(id = "pixel", download = "$base/pixel-1.0-bbbb.lwp")},
+                ${entry(id = "pixel-night", download = "$base/pixel-night-1.0-cccc.lwp")},
+                ${entry(id = "brand-new", download = "$base/brand-new-1.0-eeee.lwp")},
+                ${entry(id = "uncounted", download = "$base/uncounted-1.0-dddd.lwp")}]""",
+        )
+        val dayMs = 24L * 60L * 60L * 1_000L
+        val nowMs = OnlineSkins.parseGithubTime("2026-12-30T12:00:00Z")!!
+        val stats = mapOf(
+            (OnlineSkins.OWN to "lwp") to mapOf(
+                "dusk-1.0-aaaa.lwp" to ReleaseAssetStats(5L, nowMs - 10 * dayMs),
+                // Old first publish, newer patch: must not be re-promoted as New.
+                "pixel-0.9-0000.lwp" to ReleaseAssetStats(10L, nowMs - 20 * dayMs),
+                "pixel-1.0-bbbb.lwp" to ReleaseAssetStats(2L, nowMs - 1 * dayMs),
+                "pixel-night-1.0-cccc.lwp" to ReleaseAssetStats(40L, nowMs - 12 * dayMs),
+                "brand-new-1.0-eeee.lwp" to ReleaseAssetStats(1L, nowMs - 1 * dayMs),
+            ),
+        )
+        val ranked = OnlineSkins.applyReleaseStats(skins, stats)
+        assertThat(ranked.map { it.id to it.downloads }).containsExactly(
+            "pixel-night" to 40L,
+            "pixel" to 12L,
+            "dusk" to 5L,
+            "brand-new" to 1L,
+            "uncounted" to null,
+        ).inOrder()
+        val (newSkins, popular) = OnlineSkins.splitNewAndPopular(ranked, nowMs)
+        assertThat(newSkins.map { it.id }).containsExactly("brand-new")
+        assertThat(popular.map { it.id }).containsExactly("pixel-night", "pixel", "dusk", "uncounted").inOrder()
+        val (noNew, allPopular) = OnlineSkins.splitNewAndPopular(ranked, nowMs + 30 * dayMs)
+        assertThat(noNew).isEmpty()
+        assertThat(allPopular).isEqualTo(ranked)
+        assertThat(OnlineSkins.applyReleaseStats(skins, emptyMap())).isEqualTo(skins)
+    }
+
+    @Test fun releaseAssetStatsParsesAssetsAndIgnoresHttpErrors() = runBlocking {
+        val okJson = """{"assets":[{"name":"a-1.0-1111.lwp","download_count":17,"created_at":"2026-12-29T16:45:52Z"},{"name":"b-1.0-2222.lwp","download_count":4}]}"""
+        val ok = OnlineSkins(Net { respond(it, 200, okJson.toByteArray()) }.client)
+            .releaseAssetStats(OnlineSkins.OWN, "lwp")
+        assertThat(ok["a-1.0-1111.lwp"]).isEqualTo(ReleaseAssetStats(17L, OnlineSkins.parseGithubTime("2026-12-29T16:45:52Z")))
+        assertThat(ok["b-1.0-2222.lwp"]).isEqualTo(ReleaseAssetStats(4L, null))
+
+        val limited = OnlineSkins(Net { respond(it, 403) }.client)
+            .releaseAssetStats(OnlineSkins.OWN, "lwp")
+        assertThat(limited).isEmpty()
+    }
+
+    @Test fun combinesStatsAcrossTagsAndUsesDownloadRepository() {
+        val catalogRepo = GithubRepo("alice", "catalog")
+        val themeRepo = GithubRepo("bob", "themes")
+        val archiveRepo = GithubRepo("carol", "archive")
+        val dayMs = 24L * 60L * 60L * 1_000L
+        val nowMs = OnlineSkins.parseGithubTime("2026-12-30T12:00:00Z")!!
+        val v2Url = "https://github.com/bob/themes/releases/download/v2/aurora-2.0.lwp"
+        val v1Url = "https://github.com/carol/archive/releases/download/v1/aurora-1.0.lwp"
+        val oldJson = """[{"version":"1.0","download":"$v1Url","sha256":"$sha","size":${zip.size},"format":1}]"""
+        val skin = OnlineSkins.parse(
+            """[${entry(id = "aurora", download = v2Url, extra = """, "versions": $oldJson""")}]""",
+            repo = catalogRepo,
+        ).single()
+
+        assertThat(OnlineSkins.releaseRef(skin.download)).isEqualTo(themeRepo to "v2")
+        assertThat(OnlineSkins.releaseRef(skin.older.single().download)).isEqualTo(archiveRepo to "v1")
+        assertThat(OnlineSkins.releaseTag(skin.download)).isEqualTo("v2")
+
+        val stats = mapOf(
+            // Wrong repo (catalogRepo) must be ignored.
+            (catalogRepo to "v2") to mapOf("aurora-2.0.lwp" to ReleaseAssetStats(999L, nowMs)),
+            (themeRepo to "v2") to mapOf("aurora-2.0.lwp" to ReleaseAssetStats(2L, nowMs - 1 * dayMs)),
+            (archiveRepo to "v1") to mapOf(
+                "aurora-1.0.lwp" to ReleaseAssetStats(10L, nowMs - 20 * dayMs),
+                "aurora-0.9.lwp" to ReleaseAssetStats(3L, nowMs - 25 * dayMs),
+            ),
+        )
+        val ranked = OnlineSkins.applyReleaseStats(listOf(skin), stats).single()
+        assertThat(ranked.repo).isEqualTo(catalogRepo)
+        assertThat(ranked.downloads).isEqualTo(15L)
+        assertThat(ranked.firstPublishedAtMs).isEqualTo(nowMs - 25 * dayMs)
+        val (newSkins, popular) = OnlineSkins.splitNewAndPopular(listOf(ranked), nowMs)
+        assertThat(newSkins).isEmpty()
+        assertThat(popular).containsExactly(ranked)
+    }
 }
