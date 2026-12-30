@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
@@ -93,7 +93,7 @@ internal fun ReverbCard(player: MusicPlayer) {
                         Text(amount, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                         Text("${(reverb.amount * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
-                    Slider(
+                    LiquidSlider(
                         value = reverb.amount,
                         onValueChange = { change(reverb.copy(amount = it), save = false) },
                         onValueChangeFinished = { change(reverb) },

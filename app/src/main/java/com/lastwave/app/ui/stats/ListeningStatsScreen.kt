@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.stats
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.IosSegmentedControl
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -111,7 +112,8 @@ fun ListeningStatsScreen(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                    overscrollEffect = null,
+                    modifier = Modifier.fillMaxSize().safeHorizontalContentPadding().elasticEdges(refresh = true),
                     contentPadding = PaddingValues(
                         start = 16.dp,
                         end = 16.dp,

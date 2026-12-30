@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -460,6 +461,7 @@ internal fun SettingsSearchResultsList(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
+        overscrollEffect = null,
         contentPadding = PaddingValues(
             start = 16.dp,
             end = 16.dp,
@@ -467,7 +469,7 @@ internal fun SettingsSearchResultsList(
             bottom = 32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = modifier.fillMaxSize().safeHorizontalContentPadding(),
+        modifier = modifier.fillMaxSize().safeHorizontalContentPadding().elasticEdges(),
     ) {
         if (results.isEmpty()) {
             item {

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.theme.LocalIosTheme
 import androidx.compose.foundation.selection.selectable
@@ -418,11 +419,12 @@ fun SearchScreen(
                     }
 
                     LazyColumn(
+                        overscrollEffect = null,
                         contentPadding = PaddingValues(
                             top = 8.dp,
                             bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().elasticEdges(),
                     ) {
                         itemsIndexed(state.songSuggestions, key = { index, song -> "song_sugg_${song.videoId}_$index" }) { _, song ->
                             SuggestionRow(
@@ -500,11 +502,12 @@ fun SearchScreen(
                 // 2. Empty Query State: Show Recent Search History & Explore Tags
                 state.query.isBlank() -> {
                     LazyColumn(
+                        overscrollEffect = null,
                         contentPadding = PaddingValues(
                             top = 12.dp,
                             bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().elasticEdges(),
                     ) {
                         if (state.recentSearches.isNotEmpty()) {
                             item(key = "history_header") {
@@ -657,6 +660,8 @@ fun SearchScreen(
                                 }
 
                                 LazyColumn(
+                                    overscrollEffect = null,
+                                    modifier = Modifier.elasticEdges(),
                                     contentPadding = PaddingValues(
                                         top = 8.dp,
                                         bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings.autoeq
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -64,7 +65,6 @@ import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import com.lastwave.app.ui.theme.ThemedSwitch as Switch
 import androidx.compose.material3.Text
@@ -523,7 +523,7 @@ private fun AdjustSlider(
         Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
         Text(format(local.toDouble()), style = MaterialTheme.typography.labelLarge)
     }
-    Slider(
+    LiquidSlider(
         value = local,
         onValueChange = { local = (PeqMath.roundTo(it.toDouble(), step)).toFloat() },
         onValueChangeFinished = { onCommit(local.toDouble()) },
@@ -539,7 +539,7 @@ private fun PreampRow(settings: PeqSettings, viewModel: AutoEqViewModel) {
         Text("%+.1f dB".format(Locale.ROOT, local), style = MaterialTheme.typography.labelLarge)
         TextButton(onClick = { viewModel.autoPreamp() }) { Text(stringResource(R.string.autoeq_preamp_auto)) }
     }
-    Slider(
+    LiquidSlider(
         value = local,
         onValueChange = { local = PeqMath.roundTo(it.toDouble(), 0.1).toFloat() },
         onValueChangeFinished = { viewModel.setPreamp(local.toDouble()) },
@@ -711,7 +711,7 @@ private fun FilterRow(
                         Text(stringResource(R.string.autoeq_gain), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                         Text("%+.1f dB".format(Locale.ROOT, gain), style = MaterialTheme.typography.labelMedium)
                     }
-                    Slider(
+                    LiquidSlider(
                         value = gain,
                         onValueChange = { gain = PeqMath.roundTo(it.toDouble(), 0.1).toFloat() },
                         onValueChangeFinished = { onChange(filter.copy(gainDb = gain.toDouble())) },
@@ -755,7 +755,7 @@ private fun LogSlider(
         Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
         Text(format(current), style = MaterialTheme.typography.labelMedium)
     }
-    Slider(
+    LiquidSlider(
         value = position,
         onValueChange = { position = it },
         onValueChangeFinished = { onCommit(current) },

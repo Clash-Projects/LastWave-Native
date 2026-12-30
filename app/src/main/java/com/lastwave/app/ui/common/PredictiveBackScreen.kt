@@ -196,6 +196,8 @@ fun PredictiveBackScreen(
     onProgress: ((Float) -> Unit)? = null,
     onPredictiveCommit: (() -> Unit)? = null,
     preview: (@Composable () -> Unit)? = null,
+    // An edge-to-edge surface can already be painted behind this inset content.
+    paintCardOnlyOverPreview: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val progress = remember { Animatable(0f) }
@@ -366,6 +368,7 @@ fun PredictiveBackScreen(
         }
         val corners = LocalSkinCorners.current
         val resolvedCardBg = when {
+            paintCardOnlyOverPreview && !showPreview -> Color.Transparent
             cardBackgroundColor != Color.Unspecified -> cardBackgroundColor
             backgroundColor != Color.Transparent -> backgroundColor
             else -> Color.Transparent

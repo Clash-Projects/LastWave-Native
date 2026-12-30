@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.theme.rememberBackdrop
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
@@ -403,6 +404,7 @@ fun HomeScreen(
                     if (backdrop == null) ListHeading()
 
                     LazyColumn(
+                        overscrollEffect = null,
                         state = listState,
                         contentPadding = PaddingValues(
                             start = 8.dp,
@@ -410,7 +412,7 @@ fun HomeScreen(
                             top = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp,
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize().liquidGlassSource(backdrop),
+                        modifier = Modifier.fillMaxSize().liquidGlassSource(backdrop).elasticEdges(refresh = true),
                     ) {
                         itemsIndexed(
                             rows,

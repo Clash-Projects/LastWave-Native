@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.floatingBackdrop
 import com.lastwave.app.ui.theme.floatingGlass
 import androidx.compose.ui.graphics.Color
@@ -43,7 +44,6 @@ import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
@@ -211,7 +211,7 @@ internal fun LyricsOptionsMenuDialog(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text("A", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Slider(
+                        LiquidSlider(
                             value = localScale,
                             onValueChange = {
                                 localScale = it

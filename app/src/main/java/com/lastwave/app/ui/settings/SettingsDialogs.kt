@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.floatingSegment
 import androidx.compose.material.icons.rounded.PlayArrow
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -670,87 +671,15 @@ private fun LiveDefaultSeekbarPreview(
     modifier: Modifier = Modifier,
 ) {
     var fraction by remember { mutableFloatStateOf(0.48f) }
-    var isDragging by remember { mutableStateOf(false) }
-
-    Canvas(
-        modifier = modifier
-            .pointerInput(Unit) {
-                detectTapGestures { offset ->
-                    onSelect()
-                    if (size.width > 0) {
-                        fraction = (offset.x / size.width).coerceIn(0f, 1f)
-                    }
-                }
-            }
-            .pointerInput(Unit) {
-                detectHorizontalDragGestures(
-                    onDragStart = { offset ->
-                        onSelect()
-                        isDragging = true
-                        if (size.width > 0) {
-                            fraction = (offset.x / size.width).coerceIn(0f, 1f)
-                        }
-                    },
-                    onDragEnd = { isDragging = false },
-                    onDragCancel = { isDragging = false },
-                    onHorizontalDrag = { _, dragAmount ->
-                        if (size.width > 0) {
-                            fraction = (fraction + dragAmount / size.width).coerceIn(0f, 1f)
-                        }
-                    }
-                )
-            }
-    ) {
-        val w = size.width
-        val h = size.height
-        if (w <= 0f || h <= 0f) return@Canvas
-        val centerY = h / 2f
-
-        val trackH = 8.dp.toPx()
-        val cornerRadius = CornerRadius(trackH / 2f, trackH / 2f)
-        val thumbW = 4.dp.toPx()
-        val thumbH = 26.dp.toPx()
-        val thumbClearance = 4.dp.toPx()
-
-        val thumbCenterX = (fraction * w).coerceIn(thumbW / 2f, w - thumbW / 2f)
-        val activeEndX = (thumbCenterX - thumbW / 2f - thumbClearance).coerceAtLeast(0f)
-        val inactiveStartX = (thumbCenterX + thumbW / 2f + thumbClearance).coerceAtMost(w)
-
-        // Inactive track capsule
-        if (inactiveStartX < w) {
-            drawRoundRect(
-                color = primaryColor.copy(alpha = 0.22f),
-                topLeft = Offset(inactiveStartX, centerY - trackH / 2f),
-                size = Size(w - inactiveStartX, trackH),
-                cornerRadius = cornerRadius,
-            )
-        }
-        // Active track capsule
-        if (activeEndX > 0f) {
-            drawRoundRect(
-                color = primaryColor,
-                topLeft = Offset(0f, centerY - trackH / 2f),
-                size = Size(activeEndX, trackH),
-                cornerRadius = cornerRadius,
-            )
-        }
-        // Small endpoint marker
-        val endpointX = w - trackH / 2f
-        if (inactiveStartX < endpointX) {
-            drawCircle(
-                color = primaryColor.copy(alpha = 0.85f),
-                radius = 1.8.dp.toPx(),
-                center = Offset(endpointX, centerY)
-            )
-        }
-        // Tall vertical pill thumb
-        drawRoundRect(
-            color = primaryColor,
-            topLeft = Offset(thumbCenterX - thumbW / 2f, centerY - thumbH / 2f),
-            size = Size(thumbW, thumbH),
-            cornerRadius = CornerRadius(thumbW / 2f, thumbW / 2f),
-        )
-    }
+    LiquidSlider(
+        value = fraction,
+        onValueChange = {
+            onSelect()
+            fraction = it
+        },
+        colors = androidx.compose.material3.SliderDefaults.colors(activeTrackColor = primaryColor),
+        modifier = modifier,
+    )
 }
 
 @Composable

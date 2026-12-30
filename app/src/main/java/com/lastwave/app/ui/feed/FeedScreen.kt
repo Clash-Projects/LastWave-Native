@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.skin.LocalSkinCorners
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -799,6 +800,7 @@ fun FeedScreen(
                 val hasAnyFeedSections = if (allSectionsHidden) false else showSynthetic || allContainerKeys.isNotEmpty()
 
                 LazyColumn(
+                    overscrollEffect = null,
                     state = listState,
                     modifier = Modifier
                         .fillMaxSize()
@@ -852,7 +854,7 @@ fun FeedScreen(
                                 close()
                             }
                             drawPath(topRight, mask)
-                        },
+                        }.elasticEdges(refresh = true),
                     contentPadding = PaddingValues(
                         bottom = FloatingNavDefaults.contentBottomPadding(),
                         top = 8.dp + listTopInset,

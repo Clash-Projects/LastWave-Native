@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum
 import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist
 import androidx.compose.material3.ButtonGroupDefaults
@@ -574,6 +575,7 @@ fun PlaylistScreen(
                             },
                         )
                     else -> LazyColumn(
+                        overscrollEffect = null,
                         state = listState,
                         contentPadding = PaddingValues(
                             top = if (backdrop != null) headerPadding.calculateTopPadding() else 0.dp,
@@ -584,7 +586,7 @@ fun PlaylistScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
-                            .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                            .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)).elasticEdges(),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {

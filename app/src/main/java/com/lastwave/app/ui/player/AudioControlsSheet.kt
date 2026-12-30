@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -196,7 +197,6 @@ import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
@@ -619,7 +619,7 @@ internal fun AudioControlsSheet(
                                 )
                             }
                         }
-                        Slider(
+                        LiquidSlider(
                             value = currentSpeed,
                             onValueChange = { value ->
                                 val rounded = ((value * 100).roundToInt() / 100f).coerceIn(0.50f, 1.50f)
@@ -666,7 +666,7 @@ internal fun AudioControlsSheet(
                                 )
                             }
                         }
-                        Slider(
+                        LiquidSlider(
                             value = currentPitch,
                             onValueChange = { value ->
                                 val rounded = ((value * 100).roundToInt() / 100f).coerceIn(0.50f, 1.50f)

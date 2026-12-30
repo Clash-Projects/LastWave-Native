@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.common.destinationBlur
 import androidx.compose.material.icons.rounded.BrandingWatermark
 import androidx.compose.material.icons.rounded.Abc
@@ -848,6 +849,7 @@ fun SettingsScreen(
             }
 
             LazyColumn(
+                overscrollEffect = null,
                 state = listState,
                 contentPadding = PaddingValues(
                     start = 16.dp,
@@ -859,7 +861,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-                    .safeHorizontalContentPadding(),
+                    .safeHorizontalContentPadding().elasticEdges(),
             ) {
                 when (tab) {
                     null, SettingsTab.ROOT -> {

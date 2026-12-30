@@ -1,12 +1,13 @@
 package com.lastwave.app.ui.theme
 
 // Adapted from Rapleify's LiquidControls.kt (115cdd8, GPL-3.0-or-later).
-import android.app.ActivityManager
-import android.os.Build
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.delay
+import com.lastwave.app.ui.player.rememberPlayerReduceMotion
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.ui.platform.LocalContext
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -58,7 +59,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -256,40 +256,31 @@ internal fun GlassSwitch(
     }
     val pressed by source.collectIsPressedAsState()
     val focused by source.collectIsFocusedAsState()
+    val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
     val position by animateFloatAsState(
         targetValue = drag ?: rest,
-        animationSpec = if (drag != null) snap() else spring(dampingRatio = 0.74f, stiffness = 390f),
+        animationSpec = if (drag != null || !motion) snap() else spring(dampingRatio = 0.74f, stiffness = 390f),
         label = "switchPosition"
     )
-    val contact by animateFloatAsState(
-        if (enabled && (pressed || drag != null)) 1f else 0f,
-        spring(dampingRatio = 0.74f, stiffness = 450f),
-        label = "switchContact"
-    )
-    val liquid by remember { derivedStateOf { liquidAmount(position, contact) } }
-    val moving by remember { derivedStateOf { liquid > 0.01f } }
+    // A row tap can emit press and release in a single frame. Hold the lens through
+    // the crossing even when there is no remaining pointer contact.
+    var previous by remember(motion) { mutableStateOf(checked) }
+    var crossing by remember(motion) { mutableStateOf(false) }
+    LaunchedEffect(checked, motion) {
+        if (motion && previous != checked) {
+            previous = checked
+            crossing = true
+            delay(145)
+            crossing = false
+        }
+    }
+    val contact = rememberLensContact(motion, pressed || drag != null || crossing)
+    val liquid by remember(motion) {
+        derivedStateOf { if (motion) liquidAmount(position, contact.value) else 0f }
+    }
     val colors = MaterialTheme.colorScheme
     val off = colors.onSurface.copy(alpha = 0.2f)
     val on = if (colors.surface.luminance() < 0.5f) Color(0xFF30D158) else Color(0xFF34C759)
-    val context = LocalContext.current
-    val canRefract = remember(context) {
-        Build.VERSION.SDK_INT >= 31 && context.getSystemService(ActivityManager::class.java)?.isLowRamDevice != true
-    }
-    val refraction = if (moving && canRefract && LocalView.current.isHardwareAccelerated) {
-        val track = rememberCanvasBackdrop {
-            val progress = if (direction == LayoutDirection.Rtl) 1f - position else position
-            val left = ThumbInset.toPx() + ThumbTravel.toPx() * progress
-            drawSwitchTrack(position, off, on, -left)
-        }
-        Modifier.drawPlainBackdrop(
-            backdrop = track,
-            shape = { CircleShape },
-            effects = {
-                blur(0.75.dp.toPx())
-                lens(6.dp.toPx(), 8.dp.toPx(), depthEffect = true)
-            }
-        )
-    } else Modifier
     Box(
         modifier = modifier.size(TrackWidth, 48.dp).alpha(if (enabled) 1f else 0.58f).then(gesture),
         contentAlignment = Alignment.CenterStart
@@ -298,28 +289,77 @@ internal fun GlassSwitch(
             Modifier.size(TrackWidth, TrackHeight).drawBehind { drawSwitchTrack(position, off, on) }
                 .then(if (focused) Modifier.border(2.dp, colors.primary, CircleShape) else Modifier)
         )
-        Box(
-            Modifier.offset { IntOffset((ThumbInset.toPx() + ThumbTravel.toPx() * position).roundToInt(), 0) }
-                .size(ThumbWidth, TrackHeight - ThumbInset * 2)
-                .graphicsLayer {
-                    scaleX = 1f + 0.18f * liquid
-                    scaleY = 1f + 0.32f * liquid
-                    shape = CircleShape
-                    shadowElevation = (2f + 3f * liquid).dp.toPx()
-                }
-                .clip(CircleShape)
-                .then(refraction)
-                .drawWithCache {
-                    val frost = Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F6FA)))
-                    val reflection = Brush.linearGradient(
-                        listOf(Color.White.copy(alpha = 0.72f), Color.Transparent, Color.White.copy(alpha = 0.42f))
-                    )
-                    onDrawBehind {
-                        drawRect(frost, alpha = 1f - 0.84f * liquid)
-                        drawRect(reflection, alpha = liquid)
-                    }
-                }
-                .border(GlassRim, CircleShape)
-        )
+        ControlLens(
+            modifier = Modifier.offset { IntOffset((ThumbInset.toPx() + ThumbTravel.toPx() * position).roundToInt(), 0) },
+            width = ThumbWidth,
+            height = TrackHeight - ThumbInset * 2,
+            amount = { liquid },
+            stretch = { if (motion) 4f * position * (1f - position) else 0f },
+        ) {
+            val progress = if (direction == LayoutDirection.Rtl) 1f - position else position
+            drawSwitchTrack(position, off, on, -(ThumbInset.toPx() + ThumbTravel.toPx() * progress))
+        }
     }
+}
+
+@Composable
+internal fun rememberLensContact(motion: Boolean, active: Boolean) = animateFloatAsState(
+    targetValue = if (motion && active) 1f else 0f,
+    animationSpec = when {
+        !motion -> snap()
+        active -> spring(dampingRatio = 0.78f, stiffness = 670f)
+        else -> spring(dampingRatio = 0.72f, stiffness = 365f)
+    },
+    label = "controlLensContact",
+)
+
+/** The lens samples only its own tiny section of the rail, never the whole window. */
+@Composable
+internal fun ControlLens(
+    modifier: Modifier,
+    width: Dp,
+    height: Dp,
+    amount: () -> Float,
+    stretch: () -> Float,
+    rail: DrawScope.() -> Unit,
+) {
+    val currentAmount by rememberUpdatedState(amount)
+    val currentRail by rememberUpdatedState(rail)
+    val moving by remember { derivedStateOf { currentAmount() > 0.01f } }
+    val refraction = if (moving && isDeviceGlassCapable()) {
+        val track = rememberCanvasBackdrop { currentRail(this) }
+        Modifier.drawPlainBackdrop(
+            backdrop = track,
+            shape = { CircleShape },
+            effects = {
+                blur(0.65.dp.toPx())
+                lens(6.dp.toPx(), 8.dp.toPx(), depthEffect = true)
+            },
+        )
+    } else Modifier
+    Box(
+        modifier.size(width, height)
+            .graphicsLayer {
+                val strength = amount()
+                val speed = stretch().coerceIn(0f, 1f)
+                scaleX = 1f + strength * (0.22f + 0.16f * speed)
+                scaleY = 1f + strength * (0.42f - 0.12f * speed)
+                shape = CircleShape
+                shadowElevation = (2f + 3f * strength).dp.toPx()
+            }
+            .clip(CircleShape)
+            .then(refraction)
+            .drawWithCache {
+                val frost = Brush.verticalGradient(listOf(Color.White, Color(0xFFF5F6FA)))
+                val reflection = Brush.linearGradient(listOf(
+                    Color.White.copy(alpha = 0.32f), Color.Transparent, Color.White.copy(alpha = 0.16f),
+                ))
+                onDrawBehind {
+                    val strength = amount().coerceIn(0f, 1f)
+                    drawRect(frost, alpha = 1f - strength)
+                    drawRect(reflection, alpha = strength)
+                }
+            }
+            .border(GlassRim, CircleShape)
+    )
 }

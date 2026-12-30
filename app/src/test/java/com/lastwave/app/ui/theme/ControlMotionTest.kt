@@ -1,0 +1,120 @@
+package com.lastwave.app.ui.theme
+
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.common.resistedPull
+import com.lastwave.app.ui.player.PlayerProgressSlider
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = android.app.Application::class)
+class ControlMotionTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test fun settingsSwitchAndSteppedSliderKeepTheirActionsInBothPolicies() {
+        val checked = mutableStateOf(false)
+        val value = mutableStateOf(0f)
+        val policy = mutableStateOf(RenderingPolicy.Normal)
+        var commits = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalIosTheme provides true, LocalRenderingPolicy provides policy.value) {
+                Column {
+                    ThemedSwitch(checked.value, { checked.value = it }, Modifier.testTag("switch"))
+                    LiquidSlider(value.value, { value.value = it }, valueRange = -10f..10f,
+                        steps = 3, onValueChangeFinished = { commits++ })
+                }
+            }
+        }
+        compose.onNodeWithTag("switch").performTouchInput { click() }.assertIsOn()
+        val slider = compose.onNode(hasSetProgressAction())
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(4.4f) }
+        compose.runOnIdle {
+            assertEquals(5f, value.value, 0f)
+            policy.value = RenderingPolicy.Performance
+        }
+        compose.onNodeWithTag("switch").performClick().assertIsOff()
+        slider.performSemanticsAction(SemanticsActions.SetProgress) { it(-10f) }
+        compose.runOnIdle {
+            assertEquals(-10f, value.value, 0f)
+            assertEquals(2, commits)
+        }
+    }
+
+    @Test fun playerDragCommitsOnceAndDisabledSeekIgnoresTouches() {
+        val progress = mutableStateOf(0f)
+        val enabled = mutableStateOf(true)
+        var seeks = 0
+        compose.setContent {
+            PlayerProgressSlider(
+                value = { progress.value }, onValueChange = { progress.value = it },
+                onValueChangeFinished = { seeks++ }, enabled = enabled.value, valueRange = 0f..100f,
+                interactionSource = remember { MutableInteractionSource() }, modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        val rail = compose.onNode(hasSetProgressAction())
+        rail.performTouchInput { swipeRight() }
+        compose.runOnIdle {
+            assertTrue(progress.value > 75f)
+            assertEquals(1, seeks)
+            enabled.value = false
+        }
+        rail.performTouchInput { swipeLeft() }
+        compose.runOnIdle { assertEquals(1, seeks) }
+    }
+
+    @Test fun shortListSpringsBackAndPerformanceModeDoesNotStretch() {
+        val policy = mutableStateOf(RenderingPolicy.Normal)
+        compose.setContent {
+            CompositionLocalProvider(LocalRenderingPolicy provides policy.value) {
+                LazyColumn(
+                    modifier = Modifier.testTag("viewport").fillMaxWidth().height(240.dp).elasticEdges(),
+                    overscrollEffect = null,
+                ) { item { Text("First") } }
+            }
+        }
+        val list = compose.onNodeWithTag("viewport")
+        fun top() = compose.onNodeWithText("First").fetchSemanticsNode().boundsInRoot.top
+        val resting = top()
+        for (mode in RenderingPolicy.entries) {
+            compose.runOnIdle { policy.value = mode }
+            list.performTouchInput {
+                down(Offset(center.x, height * 0.1f))
+                moveBy(Offset(0f, height * 0.25f))
+                moveBy(Offset(0f, height * 0.25f))
+            }
+            if (mode == RenderingPolicy.Normal) assertTrue(top() > resting) else assertEquals(resting, top(), 1f)
+            list.performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(1100)
+            assertEquals(resting, top(), 1f)
+        }
+    }
+
+    @Test fun endStopsAndResistanceStayBounded() {
+        assertEquals(0f, sliderTravel(256f, 36f, -1f), 0f)
+        assertEquals(220f, sliderTravel(256f, 36f, 1.01f), 0f)
+        assertEquals(0f, sliderTravel(20f, 36f, 1f), 0f)
+        assertEquals(-resistedPull(200f, 800f), resistedPull(-200f, 800f), 0f)
+        assertTrue(resistedPull(800f, 800f) in 240f..280f)
+        assertTrue(resistedPull(2000f, 800f) < 800f)
+    }
+}

@@ -336,7 +336,10 @@ internal fun QueuePanel(
     modifier: Modifier = Modifier,
 ) {
     val isQueueLocked = isQueueLockedState
-    val listState = rememberLazyListState()
+    // Start aligned with the playing row, even before the first frame of a long queue.
+    val listState = rememberLazyListState(
+        initialFirstVisibleItemIndex = state.currentIndex.coerceIn(0, state.queue.lastIndex.coerceAtLeast(0)),
+    )
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     var draggingKey by remember { mutableStateOf<String?>(null) }
@@ -452,7 +455,7 @@ internal fun QueuePanel(
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp, start = 4.dp, end = 4.dp),
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 8.dp, start = 4.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -559,7 +562,9 @@ internal fun QueuePanel(
                 .fillMaxSize()
                 .weight(1f)
                 .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
-            contentPadding = PaddingValues(top = 6.dp, bottom = bottomPadding + 12.dp),
+            // A top inset inside this rounded viewport exposes the previous row
+            // above scrollToItem's target and slices the corners off the playing row.
+            contentPadding = PaddingValues(bottom = bottomPadding + 12.dp),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
             itemsIndexed(

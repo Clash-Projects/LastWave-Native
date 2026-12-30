@@ -2563,6 +2563,7 @@ internal fun FullPlayer(
                                 backgroundColor = Color.Transparent,
                                 resetKey = currentTab,
                                 cardBackgroundColor = MaterialTheme.colorScheme.surface,
+                                paintCardOnlyOverPreview = true,
                                 preview = { Box(Modifier.padding(bottom = tabBottomInset)) { nowPlaying() } },
                                 onBack = { onTabChange(FullPlayerTab.NOW_PLAYING) },
                             ) {

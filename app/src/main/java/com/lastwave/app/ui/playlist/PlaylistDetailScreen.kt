@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import android.content.Intent
@@ -419,6 +420,7 @@ fun PlaylistDetailScreen(
         }
 
         LazyColumn(
+            overscrollEffect = null,
             state = listState,
             contentPadding = PaddingValues(
                 start = 16.dp,
@@ -430,7 +432,7 @@ fun PlaylistDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .adaptiveContentWidth(maxWidth = 860.dp)
-                .align(Alignment.TopCenter),
+                .align(Alignment.TopCenter).elasticEdges(),
         ) {
             // Hero Header Section
             item(key = "hero_section") {

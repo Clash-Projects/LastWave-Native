@@ -42,8 +42,11 @@ import org.junit.runner.RunWith
 class QueueHeaderScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainShellActivity>()
 
-    @Test fun captureIosDark() = capture(ios = true, name = "queue_header_ios_dark.png")
-    @Test fun captureMaterialDark() = capture(ios = false, name = "queue_header_material_dark.png")
+    @Test fun captureBothThemes() {
+        compose.waitForIdle()
+        capture(ios = false, name = "queue_header_material_dark.png")
+        capture(ios = true, name = "queue_header_ios_dark.png")
+    }
 
     private fun capture(ios: Boolean, name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -58,7 +61,8 @@ class QueueHeaderScreenshotTest {
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         }
-        val tracks = listOf(
+        // The regression occurred when a middle row was aligned to the top of the viewport.
+        val tracks = List(15) { PlayableTrack("Earlier $it", "Artist") } + listOf(
             PlayableTrack("popipo00", "Akiba"),
             PlayableTrack("Black Opium", "Damn Whøre"),
             PlayableTrack("Fire in Your Eyes", "Didiace"),
@@ -68,7 +72,7 @@ class QueueHeaderScreenshotTest {
             PlayableTrack("Higher Intelligence", "Derek Carr"),
             PlayableTrack("every waking moment", "Dazegxd & Dirty Bird"),
             PlayableTrack("Asleep", "Open Ocean"),
-        )
+        ) + List(12) { PlayableTrack("Later $it", "Artist") }
         val progress = MutableStateFlow(PlaybackProgressState(durationMs = 210_000L))
         compose.runOnUiThread {
             compose.activity.setContent {
@@ -83,9 +87,9 @@ class QueueHeaderScreenshotTest {
                     ) {
                         FullPlayer(
                             state = MusicPlayerState(
-                                current = tracks[2].copy(artworkUrl = "file://${cover.absolutePath}"),
+                                current = tracks[15].copy(artworkUrl = "file://${cover.absolutePath}"),
                                 queue = tracks,
-                                currentIndex = 2,
+                                currentIndex = 15,
                                 sourceLabel = "Shuffle library",
                                 durationMs = 210_000L,
                             ),
@@ -101,7 +105,7 @@ class QueueHeaderScreenshotTest {
                 }
             }
         }
-        compose.waitUntil(5_000L) {
+        compose.waitUntil(15_000L) {
             runCatching { compose.onNodeWithText("Up next").fetchSemanticsNode(); true }.getOrDefault(false)
         }
         compose.waitForIdle()
@@ -109,6 +113,8 @@ class QueueHeaderScreenshotTest {
         compose.onNodeWithContentDescription(context.getString(R.string.player_back_to_player)).assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.queue_save_title)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
+        compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Earlier 14", substring = true).assertDoesNotExist()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         File(output, name).outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)

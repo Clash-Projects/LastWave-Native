@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +16,6 @@ import com.lastwave.app.ui.theme.ThemedFilledTonalButton as FilledTonalButton
 import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import androidx.compose.material3.MaterialTheme
 import com.lastwave.app.ui.theme.ThemedOutlinedButton as OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
 import androidx.compose.runtime.Composable
@@ -53,7 +53,7 @@ fun LyricsOffsetDialog(
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
-                Slider(
+                LiquidSlider(
                     value = draftMs.toFloat().coerceIn(-10000f, 10000f),
                     onValueChange = {
                         val rounded = it.roundToLong()

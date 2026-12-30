@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LiquidSlider
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
@@ -71,7 +72,6 @@ import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -311,7 +311,7 @@ internal fun VideoTimelineRow(
             fontWeight = FontWeight.SemiBold,
             color = if (isFullscreen) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Slider(
+        LiquidSlider(
             value = sliderValue,
             onValueChange = onScrubChange,
             onValueChangeFinished = onScrubFinished,
