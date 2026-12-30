@@ -536,7 +536,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
             } catch (error: Exception) {
                 // A flagged or stale visitorData triggers YouTube's bot check forever
                 // until rotated; refresh once and retry this client immediately.
-                val botCheck = error.message.orEmpty().contains("not a bot", ignoreCase = true)
+                val botCheck = isBotCheckError(error)
                 val now = System.currentTimeMillis()
                 val refreshBudget = deadline - SystemClock.elapsedRealtime()
                 val retried = if (botCheck && !visitorRefreshed && refreshBudget > 0L &&
@@ -1275,3 +1275,20 @@ internal suspend fun InnerTubeMusicApi.preWarmPlaybackImpl() {
         // BotGuardTokenGenerator.mintToken() creates the WebView lazily when needed.
         runCatching { getWebConfig() }
     }
+
+private val SW_JS_NAMED_VISITOR_REGEX = Regex("""["'](?:visitorData|VISITOR_DATA)["']\s*:\s*["']([^"']+)["']""")
+// Real visitorData tokens are base64 protobufs starting with "Cg" (~48-450+ chars).
+// The old {20,28} fallback matched unrelated 28-char "IhMI..." impression strings.
+private val SW_JS_CG_VISITOR_REGEX = Regex("""["'](Cg[A-Za-z0-9_\-%+=]{20,})["']""")
+
+internal fun parseSwJsVisitorData(response: String): String? =
+    (SW_JS_NAMED_VISITOR_REGEX.find(response) ?: SW_JS_CG_VISITOR_REGEX.find(response))
+        ?.groupValues
+        ?.getOrNull(1)
+
+internal fun sentVisitorData(paramVisitor: String?, body: JsonObject): String? =
+    paramVisitor?.takeIf { it.isNotBlank() }
+        ?: body.obj("context")?.obj("client")?.string("visitorData")?.takeIf { it.isNotBlank() }
+
+internal fun isBotCheckError(error: Throwable): Boolean =
+    error.message.orEmpty().contains("not a bot", ignoreCase = true)

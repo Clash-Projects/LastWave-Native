@@ -3041,11 +3041,7 @@ class InnerTubeMusicApi @Inject constructor(
                 .build()
             val (code, resp) = innerTubeClient.newCall(request).readResponseBody()
             if (code in 200..299) {
-                val match = Regex("""["'](?:visitorData|VISITOR_DATA)["']\s*:\s*["']([^"']+)["']""").find(resp)
-                    // Real visitorData tokens are base64 protobufs starting with "Cg" (~48-450+ chars).
-                    // The old {20,28} fallback matched unrelated 28-char "IhMI..." impression strings.
-                    ?: Regex("""["'](Cg[A-Za-z0-9_\-%+=]{20,})["']""").find(resp)
-                val token = match?.groupValues?.getOrNull(1)
+                val token = parseSwJsVisitorData(resp)
                 if (isValidVisitorData(token)) return@withContext token
             }
         } catch (_: Exception) {}
@@ -3190,8 +3186,7 @@ class InnerTubeMusicApi @Inject constructor(
                 } catch (error: Exception) {
                     throw IOException("Invalid InnerTube response", error)
                 }
-                val sentVisitor = visitorData?.takeIf { isValidVisitorData(it) }
-                    ?: body.obj("context")?.obj("client")?.string("visitorData")?.takeIf { isValidVisitorData(it) }
+                val sentVisitor = sentVisitorData(visitorData, body)?.takeIf { isValidVisitorData(it) }
                 if (cleanContextRetry && sentVisitor != null && webConfig?.visitorData == sentVisitor) {
                     // The clean retry worked: the visitor id was (part of) the
                     // problem. Drop only it; the response below supplies a new one.
