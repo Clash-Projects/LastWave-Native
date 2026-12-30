@@ -269,7 +269,6 @@
     <string name="storage_downloads_deleted">Afgelaaide musiek geskrap</string>
     <string name="storage_operation_failed">Kon nie die bergingshandeling voltooi nie</string>
     <string name="settings_backup">Rugsteun</string>
-    <string name="settings_backup_sub">Stoor al jou data na \'n lêer</string>
     <string name="settings_restore">Herstel</string>
     <string name="settings_restore_sub">Laai \'n rugsteun- of speellys-JSON</string>
     <string name="settings_section_about">Oor</string>
