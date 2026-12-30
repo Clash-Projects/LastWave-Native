@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Đã xóa nhạc đã tải xuống</string>
     <string name="storage_operation_failed">Không thể hoàn tất thao tác bộ nhớ</string>
     <string name="settings_backup">Sao lưu</string>
-    <string name="settings_backup_sub">Lưu toàn bộ dữ liệu của bạn vào một tệp</string>
     <string name="settings_restore">Khôi phục</string>
     <string name="settings_restore_sub">Tải bản sao lưu hoặc JSON danh sách phát</string>
     <string name="settings_section_about">Giới thiệu</string>
