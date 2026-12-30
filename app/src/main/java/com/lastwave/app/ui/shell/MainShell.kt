@@ -698,6 +698,18 @@ fun MainShell(
                         horizontalAlignment = Alignment.Start,
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
+                        // Optional name from first-run setup; nothing is shown without one.
+                        val setupName = remember { com.lastwave.app.data.local.FirstRun(context).name }
+                        if (setupName.isNotBlank()) {
+                            Text(
+                                text = textContext.getString(R.string.setup_hello, setupName),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                            )
+                        }
                         Box(
                             modifier = Modifier
                                 .clip(SkinCornerShape(8.dp))
