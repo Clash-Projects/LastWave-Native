@@ -687,7 +687,10 @@ fun MainShell(
         val connectedAccountName = ytAccountName
             ?: spotifyDisplayName?.takeIf { spotifyConnected && it.isNotBlank() }
             ?: if (spotifyConnected) "Spotify" else defaultProfileName
-        val displayedAccountName = customDisplayName?.takeIf(String::isNotBlank) ?: connectedAccountName
+        // The first-run setup name is the default until the header name is edited.
+        val setupName = remember { com.lastwave.app.data.local.FirstRun(context).name }
+        val displayedAccountName = customDisplayName?.takeIf(String::isNotBlank)
+            ?: setupName.ifBlank { connectedAccountName }
         val profilePhotoCd = textContext.getString(R.string.profile_photo_cd)
         val profilePhotoOptionsLabel = textContext.getString(R.string.profile_photo_options)
         val editDisplayNameLabel = textContext.getString(R.string.profile_edit_display_name)

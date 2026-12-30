@@ -158,8 +158,14 @@ class FeedViewModel @Inject constructor(
         .shareIn(viewModelScope, SharingStarted.Eagerly, replay = 1)
     private val _uiState = MutableStateFlow(FeedUiState())
     private val excludeRecommendations = recommendationExclusionFilter()
-    val uiState: StateFlow<FeedUiState> = combine(_uiState, recommendationExclusionKeys) { state, keys ->
-        excludeRecommendations(state, keys)
+    private val starterTracks = MutableStateFlow<List<YouTubeMusicTrack>>(emptyList())
+    val uiState: StateFlow<FeedUiState> = combine(_uiState, recommendationExclusionKeys, starterTracks) { state, keys, tracks ->
+        val feed = state.feedData
+        val visible = if (tracks.isEmpty()) state else {
+            val shelf = HomeShelf(appContext.getString(com.lastwave.app.R.string.setup_picks), items = tracks.map { HomeShelfItem.Track(it) })
+            state.copy(feedData = feed.copy(nativeShelves = listOf(shelf) + feed.nativeShelves))
+        }
+        excludeRecommendations(visible, keys)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, FeedUiState())
     private val _discoveryTracks = MutableStateFlow<List<GeneratedTrack>>(emptyList())
     val discoveryTracks: StateFlow<List<GeneratedTrack>> = combine(_discoveryTracks, recommendationExclusionKeys) { tracks, keys ->
@@ -236,7 +242,34 @@ class FeedViewModel @Inject constructor(
     private var lastLoadedMillis: Long = 0L
     private var previousYtScopeKey: String? = null
 
+    // Search seeds are suggestions, never plays or likes. Retire them once history takes over.
+    private suspend fun loadStarterTracks() = coroutineScope {
+        val setup = com.lastwave.app.data.local.FirstRun(appContext)
+        if (!setup.completed) return@coroutineScope
+        val queries = setup.queries()
+        if (queries.isEmpty() || songPlayStatsDao.recentlyPlayed(24).size >= 24) return@coroutineScope
+        val results = queries.map { query ->
+            async {
+                runCatching {
+                    withTimeoutOrNull(4500L) { innerTube.searchSongs(query, limit = 6, prefetchStreams = false) }
+                }.onFailure { ensureActive() }.getOrNull().orEmpty()
+            }
+        }.map { it.await() }
+        starterTracks.value = (0..5).flatMap { i -> results.mapNotNull { it.getOrNull(i) } }
+            .distinctBy { it.videoId }.take(12)
+    }
+
+    private var starterJob: Job? = null
+
+    private fun requestStarterTracks() {
+        if (starterJob?.isActive == true || starterTracks.value.isNotEmpty()) return
+        starterJob = viewModelScope.launch {
+            runCatching { loadStarterTracks() }.onFailure { ensureActive() }
+        }
+    }
+
     init {
+        requestStarterTracks()
         viewModelScope.launch {
             ytAuth.connection.map { it.photoUrl?.takeIf { _ -> it.isConnected } }
                 .distinctUntilChanged().collect { photo -> _uiState.update { it.copy(avatarUrl = photo) } }
@@ -339,6 +372,7 @@ class FeedViewModel @Inject constructor(
     fun loadFeed() = fetchFeed(refreshing = false)
 
     fun refresh() {
+        requestStarterTracks()
         _uiState.value.selectedChip?.let {
             loadChip(it, refreshing = true)
             return
@@ -354,7 +388,9 @@ class FeedViewModel @Inject constructor(
             val list = if (stats.isNotEmpty()) {
                 stats.map { it.name.trim() }.filter { it.isNotBlank() }
             } else {
-                listOf("Pop", "Rock", "Hip-Hop", "Indie", "Electronic", "R&B", "Metal", "Jazz", "Classical", "Lo-Fi", "Country", "Alternative")
+                val defaults = listOf("Pop", "Rock", "Hip-Hop", "Indie", "Electronic", "R&B", "Metal", "Jazz", "Classical", "Lo-Fi", "Country", "Alternative")
+                val genres = com.lastwave.app.data.local.FirstRun(appContext).takeIf { it.completed }?.genres.orEmpty()
+                (genres + defaults).distinctBy { it.lowercase() }
             }
             _topGenres.value = list
         }
@@ -730,10 +766,13 @@ class FeedViewModel @Inject constructor(
             }
             (resolvedKeys to resolvedIds).also { cachedSessionHeardSignals = it }
         }
+        val exclusions = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty()
+        session.enqueueSeeds(starterTracks.value.filterNot { GeneratedTrack(it.title, it.artist).key in exclusions }
+            .take(6).map { it.videoId })
         return session.next(
             heardKeys = keys,
             heardVideoIds = ids,
-            excludedKeys = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty(),
+            excludedKeys = exclusions,
         )
     }
 

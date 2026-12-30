@@ -47,7 +47,6 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.local.NowPlayingDesign
-import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.ui.common.ExpressiveMotion
 import kotlinx.coroutines.launch
@@ -56,7 +55,9 @@ import kotlinx.coroutines.launch
 internal fun ExpressiveTransportControls(
     design: NowPlayingDesign,
     state: MusicPlayerState,
-    player: MusicPlayer,
+    onPrevious: () -> Unit,
+    onPlay: () -> Unit,
+    onNext: () -> Unit,
     isTranslucent: Boolean = false,
 ) {
     val shape: Shape = when (design) {
@@ -116,7 +117,7 @@ internal fun ExpressiveTransportControls(
                     prevNudge.snapTo(-10f)
                     prevNudge.animateTo(0f, ExpressiveMotion.spatialFast())
                 }
-                player.previous()
+                onPrevious()
             },
             shape = shape,
             color = sideColor,
@@ -135,7 +136,7 @@ internal fun ExpressiveTransportControls(
                     playPulse.snapTo(1.07f)
                     playPulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
                 }
-                player.togglePlayPause()
+                onPlay()
             },
             glassModifier = Modifier.liquidGlassChrome(playShape, glass, LiquidGlassPreset.PlayerControls, interactionSource = interaction),
             interactionSource = interaction,
@@ -173,7 +174,7 @@ internal fun ExpressiveTransportControls(
                     nextNudge.snapTo(10f)
                     nextNudge.animateTo(0f, ExpressiveMotion.spatialFast())
                 }
-                player.next()
+                onNext()
             },
             shape = shape,
             color = sideColor,

@@ -83,6 +83,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // Material crashed the app when a sheet or swipe row was drawn a frame before it knew its
         // position (LASTWAVE-ANDROID-5DV). This draws it a frame later instead.
         androidx.compose.material3.ComposeMaterial3Flags.isAnchoredDraggableComponentsStrictOffsetCheckEnabled = false
+        com.lastwave.app.data.local.FirstRun(this).initialize(this)
         // After Diagnostics (attachBaseContext): Sentry's crash handler chains to its recorder.
         runCatching { com.lastwave.app.diagnostics.SentryReporting.start(this) }
         runCatching { com.lastwave.app.util.AppVisibility.install(this) }

@@ -1,0 +1,55 @@
+name: Private setup preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [setup/first-wave]
+
+permissions:
+  contents: read
+
+jobs:
+  preview:
+    if: github.repository == 'Clash-Projects/LastWave-Native' && github.ref == 'refs/heads/setup/first-wave'
+    environment: setup-preview
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    timeout-minutes: 50
+    env:
+      GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '3' }}
+      GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx5g' }}
+      CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '3' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check setup decisions
+        run: bash gradlew :app:testDebugUnitTest --tests com.lastwave.app.data.local.FirstRunTest --max-workers="$GRADLE_MAX_WORKERS" -Dorg.gradle.jvmargs="$GRADLE_HEAP -XX:+UseParallelGC"
+      - name: Build isolated preview
+        env:
+          SIGNING_KEY: ${{ secrets.SETUP_SIGNING_KEY }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.SETUP_STORE_PASSWORD }}
+        run: |
+          test -n "$SIGNING_KEY" && test -n "$RELEASE_STORE_PASSWORD" || exit 1
+          sed -i '/name="app_name"/s/>LastWave<\/string>/>LastWave Setup<\/string>/' app/src/main/res/values/strings.xml
+          bash gradlew :app:assembleRawRelease -PsetupPreview=true --max-workers="$GRADLE_MAX_WORKERS" -Dorg.gradle.jvmargs="$GRADLE_HEAP -XX:+UseParallelGC"
+      - name: Verify identity and encrypt before upload
+        env:
+          PASSWORD: ${{ secrets.SETUP_ARTIFACT_PASSWORD }}
+        run: |
+          test -n "$PASSWORD"
+          apk=$(find app/build/outputs/apk/rawRelease -name '*.apk' -print -quit)
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > badging
+          grep "^package: name='com.lastwave.app.setup'" badging
+          grep "^application-label:'LastWave Setup'" badging
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass env:PASSWORD -in "$apk" -out LastWave-Setup.apk.enc
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: LastWave-Setup
+          path: LastWave-Setup.apk.enc
+          retention-days: 3

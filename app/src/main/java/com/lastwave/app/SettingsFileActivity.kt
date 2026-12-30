@@ -106,9 +106,13 @@ class SettingsFileActivity : ComponentActivity() {
                     .setPositiveButton(if (skin != null) "Import Theme" else "Import Settings") { _, _ ->
                         lifecycleScope.launch {
                             try {
-                                if (text != null) settings.apply(text) else skins.import(Uri.fromFile(file))
+                                if (text != null) {
+                                    settings.apply(text)
+                                    com.lastwave.app.data.local.FirstRun(this@SettingsFileActivity).importedSettings()
+                                } else skins.import(Uri.fromFile(file))
                                 Toast.makeText(this@SettingsFileActivity, "Imported", Toast.LENGTH_SHORT).show()
-                                startActivity(Intent(this@SettingsFileActivity, MainShellActivity::class.java))
+                                if (callingPackage == packageName && intent.action == IMPORT) setResult(RESULT_OK)
+                                else startActivity(Intent(this@SettingsFileActivity, MainShellActivity::class.java))
                             } catch (e: Exception) { currentCoroutineContext().ensureActive(); error(e) }
                             finally { file.delete(); if (!isChangingConfigurations) finish() }
                         }

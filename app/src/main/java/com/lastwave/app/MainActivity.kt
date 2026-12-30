@@ -188,8 +188,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 ),
             )
         }
-        if (restoredState == null) {
-            val needsNotificationPermission = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+        val firstRun = com.lastwave.app.data.local.FirstRun(this)
+        val settingUp = androidx.compose.runtime.mutableStateOf(firstRun.step != null)
+        if (restoredState == null && !settingUp.value) {
+            val needsNotificationPermission = !firstRun.completed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
             if (needsNotificationPermission) {
@@ -251,7 +253,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
                     ) {
-                        val ready = currentRoute != null && currentRoute != Screen.Splash.route
+                        val ready = settingUp.value || (currentRoute != null && currentRoute != Screen.Splash.route)
                         androidx.compose.runtime.SideEffect { if (ready) waitingForRoute = false }
                         LaunchBrandHost(
                             animate = animate,
@@ -261,6 +263,13 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             appIcon = launchIcon,
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
+                            if (settingUp.value) {
+                                com.lastwave.app.ui.setup.SetupHost(firstRun) {
+                                    settingUp.value = false
+                                    checkAndRequestAudioPermission()
+                                }
+                                return@LaunchBrandHost
+                            }
                             PlayerHost(
                                 hasBottomNavigation = hasBottomNavigation,
                                 material3NavigationEnabled = themeState.md3NavBar,
