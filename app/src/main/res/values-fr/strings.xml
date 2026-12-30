@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Musique téléchargée supprimée</string>
     <string name="storage_operation_failed">Impossible de terminer l\'action de stockage</string>
     <string name="settings_backup">Sauvegarder</string>
-    <string name="settings_backup_sub">Enregistre toutes les données dans un fichier</string>
     <string name="settings_restore">Restaurer</string>
     <string name="settings_restore_sub">Charge une sauvegarde ou un JSON de playlist</string>
     <string name="settings_section_about">À propos</string>
