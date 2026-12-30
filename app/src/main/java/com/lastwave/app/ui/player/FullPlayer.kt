@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalRadioSurfaces
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.unit.toIntSize
 import com.lastwave.app.ui.theme.floatingGlass
@@ -778,7 +779,7 @@ internal fun FullPlayer(
         }
     }
     val activePaletteScheme = if (isMonetBg || isMonetColorsBg) monetScheme else solidScheme
-    val inheritedScheme = MaterialTheme.colorScheme
+    val inheritedScheme = LocalRadioSurfaces.current?.original ?: MaterialTheme.colorScheme
     val playerScheme = remember(inheritedScheme, activePaletteScheme, hasTonalControls) {
         inheritedScheme.copy(
             primary = activePaletteScheme.primary,
@@ -1727,6 +1728,7 @@ internal fun FullPlayer(
                                         .padding(bottom = 12.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
+                                    val compactSleeve = !showFullBleed && !isVideoActive && !isFullBleedVideo
                                     val hasArtwork = !track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null
                                     // Player Lyrics takes the sleeve's place and a video moves up. A
                                     // sleeve canvas stays composed, dimmed, so it keeps playing under
@@ -1805,6 +1807,7 @@ internal fun FullPlayer(
                                                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
 
                                                         if (!change.pressed) {
+                                                            if (!isDrag && change.isConsumed) break
                                                             releasedNormally = true
                                                             if (isDrag) {
                                                                 isArtworkDragging = false
@@ -1900,7 +1903,7 @@ internal fun FullPlayer(
                                                     }
                                                 }
                                             },
-                                        contentAlignment = if (isVideoActive) BiasAlignment(0f, videoBias) else BiasAlignment(0f, if (isTablet) -0.15f else -0.55f),
+                                        contentAlignment = if (isVideoActive) BiasAlignment(0f, videoBias) else BiasAlignment(0f, if (isTablet) -0.15f else if (compactSleeve) -0.8f else -0.55f),
                                     ) {
                                         val artworkSize = (minOf(maxWidth, maxHeight) - 6.dp)
                                             .coerceAtLeast(0.dp)
@@ -2011,6 +2014,15 @@ internal fun FullPlayer(
                                                     pausedForTransition = !isOpen || dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                                     onAspectRatioChanged = { canvasAspect = it },
                                                 )
+                                                if (compactSleeve && !playerLyricsActive) {
+                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+                                                        BestPartButton(
+                                                            track, lyricsState, progressState, lyricsOffsetMs, player::seekTo,
+                                                            modifier = Modifier.padding(bottom = 8.dp),
+                                                            overArtwork = true,
+                                                        )
+                                                    }
+                                                }
                                             }
                                             }
                                         }
@@ -2143,22 +2155,23 @@ internal fun FullPlayer(
                                     }
                                     }
                                     val showMiniLyricsSlot = nowPlayingMiniLyricsEnabled && !playerLyricsActive
-                                    Spacer(Modifier.height(if (showMiniLyricsSlot) 4.dp else 8.dp))
+                                    val sleeveGap = if (showMiniLyricsSlot) 4.dp else 8.dp
+                                    val controlLift = sleeveGap + if (canvasFullBleedEnabled) 0.dp else 24.dp
+                                    // Reserve the transport lift in measurement so the title clears the sleeve.
+                                    Spacer(Modifier.height(if (compactSleeve) 8.dp else sleeveGap))
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = if (isVideoActive) 20.dp else 0.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                    // Keep artwork and utility pills fixed while lifting compact-player controls.
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().offset(
-                                            y = (if (showMiniLyricsSlot) (-4).dp else (-8).dp) -
-                                                (if (canvasFullBleedEnabled) 0.dp else 24.dp),
+                                        modifier = Modifier.fillMaxWidth().then(
+                                            if (compactSleeve) Modifier else Modifier.offset(y = -controlLift)
                                         ),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                    if (!playerLyricsActive && !isVideoActive) {
+                                    if (!compactSleeve && !playerLyricsActive && !isVideoActive) {
                                         BestPartButton(
                                             track = track,
                                             lyricsState = lyricsState,
@@ -2367,10 +2380,13 @@ internal fun FullPlayer(
                                             modifier = Modifier.offset(y = (-8).dp),
                                         )
                                     }
-                                    Spacer(Modifier.height(if (inlineIosBadge) 18.dp else 6.dp))
+                                    val breathingRoom = if (compactSleeve) {
+                                        ((configuration.screenHeightDp - 560) / 16).coerceIn(4, 16).dp
+                                    } else 0.dp
+                                    Spacer(Modifier.height((if (inlineIosBadge) 18.dp else 6.dp) + breathingRoom))
                                     MainControls(state, player, isTranslucent = isControlsTranslucent, design = nowPlayingDesign)
                                     }
-                                    Spacer(Modifier.height(14.dp))
+                                    Spacer(Modifier.height(14.dp + if (compactSleeve) controlLift else 0.dp))
                                     PlayerUtilityControls(
                                         state = state,
                                         player = player,

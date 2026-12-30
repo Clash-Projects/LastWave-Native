@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -79,6 +80,7 @@ internal fun BestPartButton(
     lyricsOffsetMs: Long,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    overArtwork: Boolean = false,
 ) {
     val bestPart = rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs)
     AnimatedVisibility(
@@ -87,7 +89,7 @@ internal fun BestPartButton(
         enter = fadeIn(ExpressiveMotion.effectsDefault()),
         exit = fadeOut(ExpressiveMotion.effectsDefault()),
     ) {
-        val foreground = LocalPlayerForeground.current
+        val foreground = if (overArtwork) Color.White else LocalPlayerForeground.current
         Row(
             modifier = Modifier
                 .heightIn(min = 48.dp)
@@ -96,7 +98,7 @@ internal fun BestPartButton(
                 .padding(vertical = 6.dp)
                 .clip(CircleShape)
                 .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls)
-                .background(liquidGlassContainerColor(foreground.copy(alpha = 0.14f)))
+                .background(if (overArtwork) Color.Black.copy(alpha = 0.62f) else liquidGlassContainerColor(foreground.copy(alpha = 0.14f)))
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),

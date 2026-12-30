@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.ui.settings.HapticFeedbackSetting
 import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.ui.player.SeekBar
 import com.lastwave.app.playback.PlaybackProgressState
@@ -172,6 +173,50 @@ class ControlMotionTest {
             val current = playingRowColors(surface, surface.copy(alpha = 0.28f), surface, Color.White, surface)
             assertTrue(contrast(surface, current.fill) >= 1.47f)
             assertTrue(contrast(current.fill, current.ink) >= 4.49f)
+        }
+    }
+
+    @Test fun delayedPreferenceWriteNeverReplaysATapOrCommitsACancelledDrag() {
+        val stored = mutableStateOf(false)
+        val changes = mutableListOf<Boolean>()
+        compose.setContent {
+            CompositionLocalProvider(LocalIosTheme provides true) {
+                LazyColumn {
+                    item { HapticFeedbackSetting(stored.value, { changes.add(it) }) }
+                }
+            }
+        }
+        val row = compose.onNode(isToggleable())
+        compose.mainClock.autoAdvance = false
+        try {
+            row.performTouchInput { click(Offset(width - 42.dp.toPx(), center.y)) }
+            compose.mainClock.advanceTimeBy(80)
+            row.assertIsOn()
+            row.performTouchInput { click(Offset(64.dp.toPx(), center.y)) }
+            compose.mainClock.advanceTimeBy(80)
+            row.assertIsOff()
+            stored.value = true
+            compose.mainClock.advanceTimeBy(32)
+            row.assertIsOff()
+            stored.value = false
+            compose.mainClock.advanceTimeBy(100)
+            row.performTouchInput {
+                down(Offset(width - 64.dp.toPx(), center.y))
+                moveBy(Offset(28.dp.toPx(), 0f))
+                cancel()
+            }
+            compose.mainClock.advanceTimeBy(100)
+            row.assertIsOff()
+            row.performTouchInput {
+                down(Offset(width - 64.dp.toPx(), center.y))
+                moveBy(Offset(28.dp.toPx(), 0f))
+                up()
+            }
+            compose.mainClock.advanceTimeBy(80)
+            row.assertIsOn()
+            assertEquals(listOf(true, false, true), changes)
+        } finally {
+            compose.mainClock.autoAdvance = true
         }
     }
 }

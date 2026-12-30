@@ -1750,16 +1750,9 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             ) }
-                            12 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Vibration,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_ui_haptics),
-                                subtitle = stringResource(R.string.settings_ui_haptics_sub),
-                                checked = theme?.uiHaptics ?: true,
-                                onCheckedChange = viewModel::setUiHaptics,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.ui_haptics"),
+                            12 -> HapticFeedbackSetting(
+                                theme?.uiHaptics ?: true, viewModel::setUiHaptics, position,
+                                highlightedSettingId == "appearance.ui_haptics",
                             )
                         }
                     }
@@ -4060,4 +4053,24 @@ internal fun SettingsTransferGroup(highlightedId: String?, launch: (String) -> U
             )
         }
     }
+}
+
+@Composable
+internal fun HapticFeedbackSetting(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    position: GroupPosition = GroupPosition.SINGLE,
+    highlighted: Boolean = false,
+) {
+    SettingsToggleCard(
+        icon = Icons.Rounded.Vibration,
+        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+        title = stringResource(R.string.settings_ui_haptics),
+        subtitle = stringResource(R.string.settings_ui_haptics_sub),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        position = position,
+        isHighlighted = highlighted,
+    )
 }

@@ -1,5 +1,17 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalFontFile
+import com.lastwave.app.ui.theme.LocalPageHeaders
+import com.lastwave.app.ui.theme.RadioSurfaces
+import com.lastwave.app.ui.settings.HapticFeedbackSetting
+import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.feed.InfiniteRadioHero
+import com.lastwave.app.ui.feed.HomeContainerSection
+import com.lastwave.app.data.lyrics.LyricLine
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.click
 import com.lastwave.app.ui.home.StatisticsScreen
 import com.lastwave.app.ui.home.HomeUiState
 import com.lastwave.app.ui.home.visibleRows
@@ -150,6 +162,8 @@ class QueueHeaderScreenshotTest {
         ) + List(12) { PlayableTrack("Later $it", "Artist") }
         val progress = MutableStateFlow(PlaybackProgressState(durationMs = 210_000L))
         val currentTab = mutableStateOf(FullPlayerTab.QUEUE)
+        val sleeve = mutableStateOf(false)
+        val short = mutableStateOf(false)
         compose.runOnUiThread {
             compose.activity.setContent {
                 val playerViewModel: PlayerViewModel = hiltViewModel()
@@ -163,9 +177,14 @@ class QueueHeaderScreenshotTest {
                         LocalPlayerViewModel provides playerViewModel,
                         LocalAddToPlaylist provides {},
                     ) {
+                        val current = tracks[15].copy(artworkUrl = "file://${cover.absolutePath}")
+                        Box(if (short.value) Modifier.heightIn(max = 580.dp) else Modifier.fillMaxSize()) {
                         FullPlayer(
+                            canvasFullBleedEnabled = !sleeve.value,
+                            nowPlayingMiniLyricsEnabled = sleeve.value && !short.value,
                             state = MusicPlayerState(
-                                current = tracks[15].copy(artworkUrl = "file://${cover.absolutePath}"),
+                                current = current,
+                                isPlaying = sleeve.value,
                                 queue = tracks,
                                 currentIndex = 15,
                                 sourceLabel = "Shuffle library",
@@ -174,13 +193,17 @@ class QueueHeaderScreenshotTest {
                             ),
                             progressState = progress,
                             player = compose.activity.musicPlayer.get(),
-                            lyricsState = LyricsUiState.Empty,
+                            lyricsState = if (sleeve.value && !short.value) LyricsUiState.Success(
+                                lines = listOf(LyricLine(0, 6000, "Preview"), LyricLine(6000, 4000, "Next line")),
+                                isSynced = true, trackKey = lyricsTrackKey(current),
+                            ) else LyricsUiState.Empty,
                             nowPlayingBackgroundStyle = style,
                             currentTab = currentTab.value,
                             onTabChange = { currentTab.value = it },
                             onRetryLyrics = {},
                             onCollapse = {},
                         )
+                        }
                     }
                 }
             }
@@ -239,6 +262,20 @@ class QueueHeaderScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
         saveFrame("completed_$name")
+        if (style == NowPlayingBackgroundStyle.SOLID) {
+            compose.runOnIdle { sleeve.value = true }
+            saveFrame("sleeve_$name")
+            val title = compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
+            val best = compose.onNodeWithText(context.getString(R.string.player_best_part)).assertIsDisplayed()
+            check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
+            compose.runOnIdle {
+                progress.value = progress.value.copy(positionMs = 204_000)
+                short.value = true
+            }
+            saveFrame("short_$name")
+            best.assertDoesNotExist()
+            title.assertIsDisplayed()
+        }
     }
 
     // The launcher can hold the first frame until the app route is ready.
@@ -470,7 +507,7 @@ class QueueHeaderScreenshotTest {
                             val colors = MaterialTheme.colorScheme
                             if (oled) {
                                 check(colors.background == Color.Black)
-                                check(colors.surfaceContainer == dark.surfaceContainer)
+                                check(colors.surfaceContainer == RadioSurfaces(dark, true).scheme.surfaceContainer)
                                 check(colors.primary == dark.primary)
                             }
                             Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp),
@@ -557,9 +594,86 @@ class QueueHeaderScreenshotTest {
             slider.performTouchInput { up() }
             sample("9_settle", 420)
             compose.runOnIdle { check(commits == 1 && value.value < 0.35f) }
+            compose.mainClock.autoAdvance = true
+            lateinit var model: SettingsViewModel
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    model = hiltViewModel()
+                    val state = model.theme.collectAsState().value
+                    LastWaveTheme(state.copy(iosTheme = true)) {
+                        androidx.compose.foundation.lazy.LazyColumn {
+                            item { HapticFeedbackSetting(state.uiHaptics, model::setUiHaptics) }
+                        }
+                    }
+                }
+            }
+            val row = compose.onNode(isToggleable()).assertIsDisplayed()
+            val before = model.theme.value.uiHaptics
+            compose.mainClock.autoAdvance = false
+            row.performTouchInput { down(Offset(width - 48.dp.toPx(), center.y)) }
+            compose.mainClock.advanceTimeBy(80)
+            saveFrame("haptic_0_down.png")
+            row.performTouchInput { up() }
+            for (i in 1..8) {
+                compose.mainClock.advanceTimeBy(32)
+                saveFrame("haptic_${i}_release.png")
+            }
+            compose.mainClock.autoAdvance = true
+            compose.waitUntil(5000) { model.theme.value.uiHaptics != before }
+            if (before) row.assertIsOff() else row.assertIsOn()
+            row.performTouchInput { click(Offset(70.dp.toPx(), center.y)) }
+            compose.waitUntil(5000) { model.theme.value.uiHaptics == before }
         } finally {
             compose.mainClock.autoAdvance = true
             if (emulate) scale(original)
+        }
+    }
+
+    @Test fun localBodyFileIsDecodedAndRestoredPrivately() = kotlinx.coroutines.runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File.createTempFile("test-body", ".ttf", context.noBackupFilesDir)
+        try {
+            val fixture = LocalFontFile(file.name)
+            fixture.install(context) { context.resources.openRawResource(R.font.space_mono_400_normal) }
+            check(fixture.current != null)
+            check(runCatching { fixture.install(context) { byteArrayOf(1, 2).inputStream() } }.isFailure)
+            check(runCatching { fixture.install(context) { null } }.isFailure)
+            check(LocalFontFile(file.name).restore(context) != null)
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun radioAndSettingsUseTheActivePalette() {
+        for (ios in listOf(false, true)) for (mode in listOf("light", "dark", "oled")) {
+            val seed = if (ios) "#427D56" else "#BF483B"
+            val dark = Md3SchemeBuilder.buildDarkScheme(seed, mode == "oled", false, true)
+            val light = Md3SchemeBuilder.buildLightScheme(seed)
+            val theme = ThemeUiState(
+                darkColorScheme = dark, lightColorScheme = light,
+                themeMode = if (mode == "light") ThemeMode.LIGHT else ThemeMode.DARK,
+                colorScheme = if (mode == "light") light else dark, amoled = mode == "oled",
+                mode = AccentMode.MANUAL, accentColorHex = seed, iosTheme = ios,
+                appFont = com.lastwave.app.data.local.AppFont.IOS_STYLE,
+            )
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    LastWaveTheme(theme) {
+                        val type = MaterialTheme.typography
+                        check(LocalPageHeaders.current!!.headlineLarge.fontFamily != type.headlineMedium.fontFamily)
+                        check(type.titleMedium.fontFamily == type.labelLarge.fontFamily)
+                        Column(Modifier.fillMaxSize().statusBarsPadding()) {
+                            InfiniteRadioHero(emptyList()) {}
+                            HomeContainerSection { Text("Preview Queues", Modifier.padding(16.dp)) }
+                            Column(Modifier.padding(8.dp)) {
+                                HapticFeedbackSetting(true, {})
+                                SettingsTransferGroup(null) {}
+                            }
+                        }
+                    }
+                }
+            }
+            saveFrame("radio_${ios}_$mode.png")
         }
     }
 }
