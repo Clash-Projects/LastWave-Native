@@ -847,42 +847,20 @@ class PlayerViewModel @Inject constructor(
 
         when (result) {
             is LyricsResult.Success -> {
-                val (uiState, preparedLines) = withContext(Dispatchers.Default) {
-                    val lines = if (result.isSynced && result.lines.isNotEmpty() && !result.isInstrumental) {
-                        val normalized = com.lastwave.app.ui.player.normalizeWordSpacing(
-                            com.lastwave.app.data.lyrics.LyricsRepository.normalizeLyricTiming(
-                                com.lastwave.app.data.lyrics.LyricsSanitizer.sanitize(result.lines),
-                            ),
-                        )
-                        // Only line-synced lines get synthetic timings; lines that already carry
-                        // real syllables are returned untouched by estimateWordTimings.
-                        if (estimateWordByWord) {
-                            com.lastwave.app.data.lyrics.EstimatedWordTimings.estimateWordTimings(normalized)
-                        } else {
-                            normalized
-                        }
-                    } else result.lines.filterNot {
-                        com.lastwave.app.data.lyrics.LyricsSanitizer.shouldSuppress(it.text)
-                    }
-                    val plain = com.lastwave.app.data.lyrics.LyricsSanitizer.sanitizePlain(result.plainLyrics)
-                    val state = LyricsUiState.Success(
-                        lines = lines,
-                        isSynced = result.isSynced,
-                        isWordSynced = result.isWordSynced || lines.any { it.hasSyllables },
-                        plainLyrics = plain,
-                        isInstrumental = result.isInstrumental,
-                        source = result.source,
+                val (uiState, preparedLines, hasTiming) = withContext(Dispatchers.Default) {
+                    buildLyricsUiState(
+                        result = result,
                         trackKey = resolvedTrack?.let(::lyricsTrackKey),
+                        estimateWordByWord = estimateWordByWord,
                     )
-                    state to lines
                 }
                 withContext(Dispatchers.Main.immediate) {
                     if (!isWantedLyricsTrack(wanted)) return@withContext
                     val prov = com.lastwave.app.data.lyrics.providerForSource(result.source)
                     if (prov != null) {
                         val status = when {
-                            result.isWordSynced -> LyricsSyncType.WORD_SYNC
-                            result.isSynced && result.lines.isNotEmpty() -> LyricsSyncType.LINE_SYNC
+                            hasTiming && result.isWordSynced -> LyricsSyncType.WORD_SYNC
+                            hasTiming && result.lines.isNotEmpty() -> LyricsSyncType.LINE_SYNC
                             !result.plainLyrics.isNullOrBlank() || result.lines.isNotEmpty() -> LyricsSyncType.NO_SYNC
                             else -> LyricsSyncType.NO_LYRICS
                         }
@@ -891,7 +869,7 @@ class PlayerViewModel @Inject constructor(
                     // The OriginOS music card and the karaoke widget show the same lyrics as this screen.
                     resolvedTrack?.let {
                         com.lastwave.app.playback.OriginOsMusicCard.publishPlayerLyrics(
-                            it, if (result.isSynced && !result.isInstrumental) preparedLines else emptyList())
+                            it, if (hasTiming) preparedLines else emptyList())
                     }
                     _lyricsState.value = uiState
                 }
