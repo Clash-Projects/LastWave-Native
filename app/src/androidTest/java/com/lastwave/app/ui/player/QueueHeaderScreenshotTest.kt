@@ -1,5 +1,41 @@
 package com.lastwave.app.ui.player
 
+import android.view.KeyEvent
+import androidx.activity.BackEventCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.common.groupPositionFor
+import com.lastwave.app.ui.home.MixHeader
+import com.lastwave.app.ui.home.TrackRow
+import com.lastwave.app.ui.playlist.PlaylistCard
+import com.lastwave.app.data.repository.HomeSortMode
+import com.lastwave.app.data.repository.HomeTrack
+import com.lastwave.app.data.playlist.SavedPlaylist
+import com.lastwave.app.data.local.LyricsProvider
+import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.data.local.NowPlayingBackgroundStyle
+import com.lastwave.app.ui.settings.LyricsProviderDialog
+import com.lastwave.app.ui.settings.SeekbarStyleDialog
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.common.ExpressiveHeader
 import android.content.Context
 import org.junit.BeforeClass
 import org.junit.AfterClass
@@ -103,7 +139,8 @@ class QueueHeaderScreenshotTest {
                     CompositionLocalProvider(
                         LocalIosTheme provides ios,
                         LocalIsDarkTheme provides true,
-                        LocalLiquidGlass provides true,
+                        LocalLiquidGlass provides ios,
+                        LocalMusicPlayer provides compose.activity.musicPlayer.get(),
                         LocalPlayerViewModel provides playerViewModel,
                         LocalAddToPlaylist provides {},
                     ) {
@@ -118,6 +155,7 @@ class QueueHeaderScreenshotTest {
                             progressState = progress,
                             player = compose.activity.musicPlayer.get(),
                             lyricsState = LyricsUiState.Empty,
+                            nowPlayingBackgroundStyle = NowPlayingBackgroundStyle.SOLID,
                             currentTab = FullPlayerTab.QUEUE,
                             onTabChange = {},
                             onRetryLyrics = {},
@@ -139,5 +177,123 @@ class QueueHeaderScreenshotTest {
         compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
         compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Earlier 14", substring = true).assertDoesNotExist()
+
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnIdle { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        compose.runOnIdle { dispatcher.dispatchOnBackProgressed(BackEventCompat(250f, 400f, 0.4f, BackEventCompat.EDGE_LEFT)) }
+        saveFrame("predictive_$name")
+        compose.runOnIdle { dispatcher.dispatchOnBackCancelled() }
+        compose.onNodeWithText("Up next").assertIsDisplayed()
+        saveFrame("cancelled_$name")
+    }
+
+    private fun saveFrame(name: String) {
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val folder = instrumentation.targetContext.getExternalFilesDir("queue-screenshots")!!
+        folder.mkdirs()
+        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        File(folder, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    private fun playlist(i: Int) = SavedPlaylist(i.toLong(), "Playlist $i", "Local", "manual", emptyList(), 0L)
+
+    @Test fun scrollingSheetAndBackDoNotCommitPendingChoices() {
+        val shown = mutableStateOf("provider")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var commits = 0
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    CompositionLocalProvider(LocalIosTheme provides true, LocalLiquidGlass provides true) {
+                        Text("Settings parent")
+                        val dismiss = { shown.value = "" }
+                        when (shown.value) {
+                            "provider" -> LyricsProviderDialog(LyricsProvider.AUTO, { commits++ }, dismiss)
+                            "style" -> SeekbarStyleDialog(SeekbarStyle.DEFAULT, { commits++ }, dismiss)
+                            "add" -> AddToPlaylistDialog(
+                                PlayableTrack("Song", "Artist"), List(24, ::playlist), dismiss,
+                                { _, _ -> commits++ }, { emptySet() }, { emptySet() }, {},
+                            )
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+        fun scrollAndCapture(name: String) {
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))[0]
+                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 103f) }
+            saveFrame(name)
+        }
+        fun dismissWithBack() {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitUntil(5000) { shown.value.isEmpty() }
+            compose.onNodeWithText("Settings parent").assertExists()
+            check(commits == 0)
+        }
+        scrollAndCapture("lyrics_provider.png")
+        dismissWithBack()
+        compose.runOnIdle { shown.value = "style" }
+        compose.onNodeWithText("Minimal").performClick()
+        saveFrame("seekbars.png")
+        dismissWithBack()
+        compose.runOnIdle { shown.value = "add" }
+        scrollAndCapture("playlist_picker.png")
+    }
+
+    /** Real row components in a measured, deterministic viewport without account data. */
+    @Test fun libraryAndStatsViewports() {
+        for (glass in listOf(false, true)) {
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(
+                            LocalIosTheme provides glass, LocalLiquidGlass provides glass,
+                            LocalMusicPlayer provides compose.activity.musicPlayer.get(),
+                        ) {
+                            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                val source = if (glass) rememberBackdrop(MaterialTheme.colorScheme.background) else null
+                                val inset = if (glass) 100.dp else 0.dp
+                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                                    LazyColumn(
+                                        state = rememberLazyListState(), overscrollEffect = null,
+                                        contentPadding = PaddingValues(top = inset),
+                                        modifier = Modifier.padding(top = 100.dp - inset).padding(horizontal = 16.dp)
+                                            .fillMaxSize().testTag("library").roundedViewport(top = inset, radius = 28.dp)
+                                            .liquidGlassSource(source).elasticEdges(),
+                                    ) {
+                                        items(40) { i ->
+                                            PlaylistCard(playlist(i), false, groupPositionFor(i, 40), null, false,
+                                                "", {}, {}, {}, {}, {}, {}, {}, {}, {})
+                                        }
+                                    }
+                                    ExpressiveHeader(title = "Library", backdrop = source)
+                                }
+                                MixHeader(HomeSortMode.RECENT) {}
+                                LazyColumn(
+                                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)
+                                        .testTag("stats").roundedViewport().background(MaterialTheme.colorScheme.surfaceContainer)
+                                        .elasticEdges(refresh = true),
+                                    overscrollEffect = null,
+                                ) {
+                                    items(40) { i ->
+                                        TrackRow(HomeTrack("Song $i", "Artist", null, null, 1), null, {}, {}, {})
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            saveFrame("lists_${glass}_rest.png")
+            for (tag in listOf("stats", "library")) {
+                compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 97f) }
+            }
+            saveFrame("lists_${glass}_partial.png")
+            compose.onNodeWithTag("library").performTouchInput { swipeUp() }
+            saveFrame("lists_${glass}_fling.png")
+        }
     }
 }

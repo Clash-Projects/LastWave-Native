@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.theme.rememberBackdrop
 import com.lastwave.app.ui.theme.liquidGlassSource
@@ -394,11 +395,12 @@ fun HomeScreen(
                 // the 3-dot button keeps opening the full menu sheet.
                 var miniTrayRowIndex by remember { mutableStateOf<Int?>(null) }
 
+                val rowsTop = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp
                 Column(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
-                        .clip(ListContainerShape)
+                        .roundedViewport(top = rowsTop, radius = 28.dp)
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                 ) {
                     if (backdrop == null) ListHeading()
@@ -412,7 +414,10 @@ fun HomeScreen(
                             top = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp,
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize().liquidGlassSource(backdrop).elasticEdges(refresh = true),
+                        modifier = Modifier.fillMaxSize()
+                            .then(if (backdrop == null) Modifier.roundedViewport() else Modifier)
+                            .liquidGlassSource(backdrop)
+                            .elasticEdges(refresh = true),
                     ) {
                         itemsIndexed(
                             rows,

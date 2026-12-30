@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.floatingSegment
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
@@ -77,6 +78,7 @@ fun ExpressiveModalSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = SkinCornerShape(topStart = 32.dp, topEnd = 32.dp),
@@ -139,6 +141,7 @@ fun ExpressiveModalSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f, fill = false)
+                            .roundedViewport()
                             .verticalScroll(rememberScrollState()),
                         content = content,
                     )

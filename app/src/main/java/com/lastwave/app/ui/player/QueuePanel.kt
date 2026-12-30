@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.ExplicitTitle
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -334,7 +335,13 @@ internal fun QueuePanel(
     onBack: (() -> Unit)? = null,
     sourceLabel: String = "",
     modifier: Modifier = Modifier,
+    queueSurface: Color = MaterialTheme.colorScheme.surfaceContainer,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val ordinary = colors.surfaceContainerHighest.copy(alpha = 0.28f)
+    val playing = remember(queueSurface, colors) {
+        playingRowColors(queueSurface, ordinary, colors.primaryContainer, colors.onPrimaryContainer, colors.primary)
+    }
     val isQueueLocked = isQueueLockedState
     // Start aligned with the playing row, even before the first frame of a long queue.
     val listState = rememberLazyListState(
@@ -561,7 +568,7 @@ internal fun QueuePanel(
             modifier = Modifier
                 .fillMaxSize()
                 .weight(1f)
-                .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                .roundedViewport(radius = 28.dp),
             // A top inset inside this rounded viewport exposes the previous row
             // above scrollToItem's target and slices the corners off the playing row.
             contentPadding = PaddingValues(bottom = bottomPadding + 12.dp),
@@ -681,9 +688,8 @@ internal fun QueuePanel(
                             Surface(
                                 onClick = { player.seekToQueueItem(currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex) },
                                 shape = itemShape,
-                                color = if (isCurrent) MaterialTheme.colorScheme.primaryContainer
-                                else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.28f),
-                                contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
+                                color = if (isCurrent) playing.fill else ordinary,
+                                contentColor = if (isCurrent) playing.ink
                                 else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -695,7 +701,7 @@ internal fun QueuePanel(
                                         "${displayNumbers.getOrElse(index) { index + 1 }}",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isCurrent) MaterialTheme.colorScheme.primary
+                                        color = if (isCurrent) playing.ink
                                         else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
                                         textAlign = TextAlign.Center,
                                         modifier = Modifier.width(30.dp),
@@ -714,7 +720,7 @@ internal fun QueuePanel(
                                         Text(
                                             item.artist,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.76f)
+                                            color = if (isCurrent) playing.ink.copy(alpha = 0.92f)
                                             else MaterialTheme.colorScheme.onSurfaceVariant,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
@@ -727,7 +733,7 @@ internal fun QueuePanel(
                                         Icon(
                                             Icons.Rounded.MoreVert,
                                             contentDescription = stringResource(com.lastwave.app.R.string.player_menu_cd),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            tint = if (isCurrent) playing.ink else MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                     if (!isQueueLocked) {

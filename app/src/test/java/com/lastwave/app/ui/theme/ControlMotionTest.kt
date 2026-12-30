@@ -1,5 +1,12 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.ui.player.SeekBar
+import com.lastwave.app.playback.PlaybackProgressState
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.lastwave.app.ui.player.playingRowColors
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -132,5 +139,40 @@ class ControlMotionTest {
         assertEquals(-resistedPull(200f, 800f), resistedPull(-200f, 800f), 0f)
         assertTrue(resistedPull(800f, 800f) in 240f..280f)
         assertTrue(resistedPull(2000f, 800f) < 800f)
+    }
+
+    @Test fun newPlayerStylesSeekOnceAndRetainAccessibleProgress() {
+        val style = mutableStateOf(SeekbarStyle.MATERIAL_EXPRESSIVE)
+        val ios = mutableStateOf(false)
+        val progress = MutableStateFlow(PlaybackProgressState(durationMs = 120000L))
+        val commits = mutableListOf<Long>()
+        compose.setContent {
+            CompositionLocalProvider(LocalIosTheme provides ios.value) {
+                SeekBar(progress, false, "sample", seekbarStyle = style.value, onSeek = { commits.add(it) })
+            }
+        }
+        for (theme in listOf(false, true)) {
+            for (choice in listOf(SeekbarStyle.MATERIAL_EXPRESSIVE, SeekbarStyle.MINIMAL)) {
+                compose.runOnIdle { style.value = choice; ios.value = theme; commits.clear() }
+                val seek = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+                seek.performTouchInput { swipeRight() }
+                compose.runOnIdle {
+                    assertEquals(1, commits.size)
+                    assertTrue(commits.single() in 90000L..120000L)
+                }
+                seek.performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+                compose.runOnIdle { assertEquals(listOf(commits.first(), 60000L), commits) }
+            }
+        }
+    }
+
+    @Test fun playingSongStaysVisibleEvenWhenContainerMatchesArtwork() {
+        fun contrast(a: Color, b: Color) =
+            (maxOf(a.luminance(), b.luminance()) + 0.05f) / (minOf(a.luminance(), b.luminance()) + 0.05f)
+        for (surface in listOf(Color(0xFF344C59), Color.Black, Color(0xFF8CB56C), Color(0xFFFFF2D1))) {
+            val current = playingRowColors(surface, surface.copy(alpha = 0.28f), surface, Color.White, surface)
+            assertTrue(contrast(surface, current.fill) >= 1.47f)
+            assertTrue(contrast(current.fill, current.ink) >= 4.49f)
+        }
     }
 }

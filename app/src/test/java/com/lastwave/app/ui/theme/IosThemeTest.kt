@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.ui.settings.filledSettingsSymbol
 import com.lastwave.app.ui.shell.flatNavigation
 import androidx.compose.ui.unit.dp
@@ -286,5 +287,26 @@ class IosThemeTest {
         assertThat(liquidAmount(0.5f, 0f)).isEqualTo(1f)
         assertThat(liquidAmount(1f, 0f)).isEqualTo(0f)
         assertThat(liquidAmount(1.02f, -0.1f)).isEqualTo(0f)
+    }
+
+    @Test fun fiveSeekbarsPersistWithoutReinterpretingLegacyWavy() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        try {
+            val store = PreferenceDataStoreFactory.create(scope = scope) { File(files.root, "seekbar.preferences_pb") }
+            fun reopen() = SettingsPreferences(store, io.mockk.mockk<android.content.Context>(relaxed = true))
+            assertThat(reopen().settings.first().seekbarStyle).isEqualTo(SeekbarStyle.DEFAULT)
+            assertThat(SeekbarStyle.fromId(null, true)).isEqualTo(SeekbarStyle.WAVY)
+            assertThat(SeekbarStyle.entries.map { it.id }).containsExactly(
+                "default", "wavy", "waveform", "material_expressive", "minimal",
+            )
+            for (style in SeekbarStyle.entries) {
+                reopen().setSeekbarStyle(style)
+                val state = reopen().settings.first()
+                assertThat(state.seekbarStyle).isEqualTo(style)
+                assertThat(state.wavySeekbarEnabled).isEqualTo(style == SeekbarStyle.WAVY)
+            }
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
+        }
     }
 }

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
@@ -389,6 +390,7 @@ internal fun AudioControlsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp)
+                .roundedViewport()
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),

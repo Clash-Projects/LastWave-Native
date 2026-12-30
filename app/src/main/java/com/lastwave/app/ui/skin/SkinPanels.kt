@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.skin
 
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
+import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.ui.platform.LocalView
 import com.lastwave.app.ui.theme.oledPanel
 import com.lastwave.app.ui.theme.floatingBackdrop
 import com.lastwave.app.ui.theme.floatingGlass
@@ -63,6 +68,7 @@ fun SkinModalBottomSheet(
     scrimColor: Color = BottomSheetDefaults.ScrimColor,
     dragHandle: @Composable (() -> Unit)? = { BottomSheetDefaults.DragHandle() },
     contentWindowInsets: @Composable () -> WindowInsets = { BottomSheetDefaults.modalWindowInsets },
+    dismissOnBack: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val panel = LocalSkin.current?.chrome?.sheet
@@ -74,6 +80,7 @@ fun SkinModalBottomSheet(
             onDismissRequest = onDismissRequest,
             modifier = modifier,
             sheetState = sheetState,
+            properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !dismissOnBack),
             shape = sheetShape,
             containerColor = when {
                 source != null -> Color.Transparent
@@ -90,6 +97,22 @@ fun SkinModalBottomSheet(
             },
             contentWindowInsets = if (source == null) contentWindowInsets else ({ WindowInsets(0, 0, 0, 0) }),
         ) {
+            if (dismissOnBack) {
+                // The host page can supply its own predictive-back dispatcher. Bind
+                // to this dialog window instead. The IME and any nested window take
+                // precedence, and only a committed Back invokes the dismiss action.
+                val view = LocalView.current
+                val owner = view.rootView.findViewTreeOnBackPressedDispatcherOwner()
+                    ?: LocalOnBackPressedDispatcherOwner.current
+                if (owner != null) CompositionLocalProvider(LocalOnBackPressedDispatcherOwner provides owner) {
+                    BackHandler {
+                        scope.launch {
+                            sheetState.hide()
+                            if (!sheetState.isVisible) onDismissRequest()
+                        }
+                    }
+                }
+            }
             if (source == null) {
                 content()
             } else {

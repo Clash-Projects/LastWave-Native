@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Context
@@ -783,6 +784,7 @@ private fun PlaylistPreviewModal(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -834,7 +836,7 @@ private fun PlaylistPreviewModal(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 260.dp),
+                    .heightIn(max = 260.dp).roundedViewport(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 items(preview.tracks) { track ->

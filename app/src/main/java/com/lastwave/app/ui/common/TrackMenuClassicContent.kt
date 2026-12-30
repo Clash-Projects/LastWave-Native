@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.floatingSegment
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCard
@@ -114,6 +115,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
             .adaptiveContentWidth(maxWidth = 600.dp)
             .align(Alignment.CenterHorizontally)
             .padding(horizontal = 14.dp)
+            .roundedViewport()
             .verticalScroll(rememberScrollState())
             .padding(bottom = 24.dp + safeDrawingBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(10.dp),

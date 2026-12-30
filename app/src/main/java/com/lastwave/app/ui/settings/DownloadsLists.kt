@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCard
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.PredictiveBackScreen
@@ -157,7 +158,7 @@ internal fun DownloadedSongsList(
             bottom = FloatingNavDefaults.contentBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(3.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().roundedViewport(gutter = 14.dp),
     ) {
         // Active ongoing downloads
         if (activeDownloads.isNotEmpty()) {
@@ -308,7 +309,7 @@ internal fun DownloadedArtistsList(
             bottom = FloatingNavDefaults.contentBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().roundedViewport(gutter = 14.dp),
     ) {
         if (artists.isNotEmpty()) {
             item {
@@ -460,7 +461,7 @@ internal fun DownloadedAlbumsList(
             bottom = FloatingNavDefaults.contentBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().roundedViewport(gutter = 14.dp),
     ) {
         if (albums.isNotEmpty()) {
             item {
@@ -622,7 +623,7 @@ internal fun ArtistDetailView(
             bottom = FloatingNavDefaults.contentBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().roundedViewport(gutter = 14.dp),
     ) {
         // Artist Hero Card
         item {
@@ -828,7 +829,7 @@ internal fun AlbumDetailView(
             bottom = FloatingNavDefaults.contentBottomPadding(),
         ),
         verticalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize().roundedViewport(gutter = 14.dp),
     ) {
         // Album Hero Card
         item {

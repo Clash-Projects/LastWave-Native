@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.floatingBackdrop
 import com.lastwave.app.ui.theme.floatingGlass
@@ -107,6 +108,7 @@ internal fun LyricsOptionsMenuDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .roundedViewport(gutter = 20.dp)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.ControlLens
 import com.lastwave.app.ui.theme.LocalRenderingPolicy
 import com.lastwave.app.ui.theme.rememberLensContact
@@ -294,6 +295,7 @@ internal fun EqualizerSheet(
     }
 
     ModalBottomSheet(
+        dismissOnBack = true,
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = SkinCornerShape(topStart = 32.dp, topEnd = 32.dp),
@@ -302,6 +304,7 @@ internal fun EqualizerSheet(
         Column(
             modifier = Modifier.fillMaxWidth().adaptiveContentWidth(maxWidth = 640.dp)
                 .align(Alignment.CenterHorizontally).statusBarsPadding()
+                .roundedViewport(gutter = 20.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp).padding(bottom = 24.dp + safeDrawingBottomPadding()),
             verticalArrangement = Arrangement.spacedBy(20.dp),

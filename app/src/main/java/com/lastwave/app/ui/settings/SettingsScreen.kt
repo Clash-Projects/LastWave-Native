@@ -754,6 +754,7 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .adaptiveContentWidth(maxWidth = 760.dp),
+            viewportGutter = if (allowSearch && (isSearchBarVisible || searchQuery.isNotBlank())) null else 16.dp,
             header = { headerModifier, headerBackdrop ->
         ExpressiveHeader(
             modifier = headerModifier,
@@ -2181,11 +2182,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_seekbar_style),
-                                subtitle = when (misc.seekbarStyle) {
-                                    SeekbarStyle.DEFAULT -> stringResource(R.string.settings_seekbar_style_default)
-                                    SeekbarStyle.WAVY -> stringResource(R.string.settings_seekbar_style_wavy)
-                                    SeekbarStyle.WAVEFORM -> stringResource(R.string.settings_seekbar_style_waveform)
-                                },
+                                subtitle = stringResource(misc.seekbarStyle.labelRes()),
                                 onClick = { showSeekbarStyleDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.wavy_seekbar"),
