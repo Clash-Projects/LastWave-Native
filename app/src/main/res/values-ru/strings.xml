@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Загруженная музыка удалена</string>
     <string name="storage_operation_failed">Не удалось завершить действие на хранилище</string>
     <string name="settings_backup">Создать копию</string>
-    <string name="settings_backup_sub">Сохранить все данные в файл</string>
     <string name="settings_restore">Восстановить</string>
     <string name="settings_restore_sub">Загрузить копию или JSON плейлиста</string>
     <string name="settings_section_about">О приложении</string>
