@@ -215,6 +215,8 @@ class MusicPlayer @Inject constructor(
     private var localListenPositionMs = 0L
     private var usagePositionMs = 0L
     private var usageTickMs = 0L
+    private var usageCheckMs = 0L
+    @Volatile private var usageMuted = false
     private var localListenTickMs = 0L
 
     private class VpnYoutubeLoginRequiredException(message: String) : java.io.IOException(message)
@@ -2537,7 +2539,12 @@ class MusicPlayer @Inject constructor(
                         }
                         // Counted here because exclusive USB playback never reaches the branch below.
                         val usageNow = SystemClock.elapsedRealtime()
-                        if (playingNow) usage.get().listened(listeningProgressIncrement(usagePositionMs, playhead, usageNow - usageTickMs))
+                        if (playingNow) {
+                            checkUsageOutput(usageNow)
+                            if (!usageMuted && appVolume > 0f) {
+                                usage.get().listened(listeningProgressIncrement(usagePositionMs, playhead, usageNow - usageTickMs))
+                            }
+                        }
                         usagePositionMs = playhead
                         usageTickMs = usageNow
                     }
@@ -4133,6 +4140,17 @@ class MusicPlayer @Inject constructor(
         val processInfo = ActivityManager.RunningAppProcessInfo()
         ActivityManager.getMyMemoryState(processInfo)
         return AudioFocusPolicy.mayAutoRestore(processInfo.importance)
+    }
+
+    /** Every five seconds, off the main thread: is the music muted, and is it playing in a car? */
+    private fun checkUsageOutput(now: Long) {
+        if (now - usageCheckMs < 5_000L) return
+        usageCheckMs = now
+        applicationScope.launch(Dispatchers.IO) {
+            if (internalDirectOutput.isCarConnected()) usage.get().usedWith(com.lastwave.app.data.sdui.SduiMetrics.AUTO)
+            // A car has its own volume, whatever the phone's says.
+            usageMuted = !internalDirectOutput.isAndroidAutoActive() && zeroVolumePlaybackObserver.isSilent()
+        }
     }
 
     fun setAppVolume(volume: Float) = onMain {
