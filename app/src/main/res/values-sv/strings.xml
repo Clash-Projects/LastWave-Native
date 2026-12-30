@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Nedladdad musik borttagen</string>
     <string name="storage_operation_failed">Kunde inte slutföra lagringsåtgärden</string>
     <string name="settings_backup">Säkerhetskopiera</string>
-    <string name="settings_backup_sub">Spara all data till en fil</string>
     <string name="settings_restore">Återställ</string>
     <string name="settings_restore_sub">Ladda en säkerhetskopia eller spellista JSON</string>
     <string name="settings_section_about">Om</string>
