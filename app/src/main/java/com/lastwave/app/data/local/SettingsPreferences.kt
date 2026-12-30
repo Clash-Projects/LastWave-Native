@@ -69,18 +69,16 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     UNISON("unison", "Unison", "Community-submitted synced lyrics first"),
     YOUTUBE_CAPTIONS("youtube_captions", "YouTube Captions", "Timed captions from the playing video first"),
     YOUTUBE_MUSIC("youtube_music", "YouTube Music", "Time-synced & plain lyrics from the video's Lyrics tab first"),
-    MEGALOBIZ("megalobiz", "Megalobiz", "Community line-synced LRC first"),
     SPOTIFY("spotify", "Spotify", "Spotify Color Lyrics time-synced lyrics first"),
     GENIUS("genius", "Genius", "Plain-text web catalogue, tried last"),
-    YOULYPLUS("youlyplus", "YouLyPlus", "Word-synced lyrics with line and plain fallbacks"),
     NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback");
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
             this == BINI_LYRICS || this == SPOTIFY ||
             this == BETTER_LYRICS_PORTATO || this == LYRICS_PLUS || this == UNISON ||
-            this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS ||
-            this == YOULYPLUS || this == NETEASE
+            this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == GENIUS ||
+            this == NETEASE
 
     companion object {
         fun fromId(id: String?): LyricsProvider =
