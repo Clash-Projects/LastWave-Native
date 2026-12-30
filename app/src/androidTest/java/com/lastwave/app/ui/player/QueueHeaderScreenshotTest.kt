@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.Alignment
@@ -308,41 +310,49 @@ class QueueHeaderScreenshotTest {
 
     /** Real row components in a measured, deterministic viewport without account data. */
     @Test fun libraryAndStatsViewports() {
+        compose.waitForIdle()
         for (glass in listOf(false, true)) {
             compose.runOnUiThread {
                 compose.activity.setContent {
-                    MaterialTheme(colorScheme = darkColorScheme()) {
-                        CompositionLocalProvider(
-                            LocalIosTheme provides glass, LocalLiquidGlass provides glass,
-                            LocalMusicPlayer provides compose.activity.musicPlayer.get(),
-                        ) {
-                            Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-                                val source = if (glass) rememberBackdrop(MaterialTheme.colorScheme.background) else null
-                                val inset = if (glass) 100.dp else 0.dp
-                                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    // Run the rows in their own window. Replacing the launch host
+                    // can otherwise leave Android's splash view over the activity.
+                    Dialog(
+                        onDismissRequest = {},
+                        properties = DialogProperties(usePlatformDefaultWidth = false),
+                    ) {
+                        MaterialTheme(colorScheme = darkColorScheme()) {
+                            CompositionLocalProvider(
+                                LocalIosTheme provides glass, LocalLiquidGlass provides glass,
+                                LocalMusicPlayer provides compose.activity.musicPlayer.get(),
+                            ) {
+                                Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                                    val source = if (glass) rememberBackdrop(MaterialTheme.colorScheme.background) else null
+                                    val inset = if (glass) 100.dp else 0.dp
+                                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                                        LazyColumn(
+                                            state = rememberLazyListState(), overscrollEffect = null,
+                                            contentPadding = PaddingValues(top = inset),
+                                            modifier = Modifier.padding(top = 100.dp - inset).padding(horizontal = 16.dp)
+                                                .fillMaxSize().testTag("library").roundedViewport(top = inset, radius = 28.dp)
+                                                .liquidGlassSource(source).elasticEdges(),
+                                        ) {
+                                            items(40) { i ->
+                                                PlaylistCard(playlist(i), false, groupPositionFor(i, 40), null, false,
+                                                    "", {}, {}, {}, {}, {}, {}, {}, {}, {})
+                                            }
+                                        }
+                                        ExpressiveHeader(title = "Library", backdrop = source)
+                                    }
+                                    MixHeader(HomeSortMode.RECENT) {}
                                     LazyColumn(
-                                        state = rememberLazyListState(), overscrollEffect = null,
-                                        contentPadding = PaddingValues(top = inset),
-                                        modifier = Modifier.padding(top = 100.dp - inset).padding(horizontal = 16.dp)
-                                            .fillMaxSize().testTag("library").roundedViewport(top = inset, radius = 28.dp)
-                                            .liquidGlassSource(source).elasticEdges(),
+                                        modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)
+                                            .testTag("stats").roundedViewport().background(MaterialTheme.colorScheme.surfaceContainer)
+                                            .elasticEdges(refresh = true),
+                                        overscrollEffect = null,
                                     ) {
                                         items(40) { i ->
-                                            PlaylistCard(playlist(i), false, groupPositionFor(i, 40), null, false,
-                                                "", {}, {}, {}, {}, {}, {}, {}, {}, {})
+                                            TrackRow(HomeTrack("Song $i", "Artist", null, null, 1), null, {}, {}, {})
                                         }
-                                    }
-                                    ExpressiveHeader(title = "Library", backdrop = source)
-                                }
-                                MixHeader(HomeSortMode.RECENT) {}
-                                LazyColumn(
-                                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp)
-                                        .testTag("stats").roundedViewport().background(MaterialTheme.colorScheme.surfaceContainer)
-                                        .elasticEdges(refresh = true),
-                                    overscrollEffect = null,
-                                ) {
-                                    items(40) { i ->
-                                        TrackRow(HomeTrack("Song $i", "Artist", null, null, 1), null, {}, {}, {})
                                     }
                                 }
                             }
@@ -350,14 +360,15 @@ class QueueHeaderScreenshotTest {
                     }
                 }
             }
-            awaitWindowFrame()
-            saveFrame("lists_${glass}_rest.png")
+            compose.onNodeWithTag("library").assertIsDisplayed()
+            compose.onNodeWithTag("stats").assertIsDisplayed()
+            saveFrame("lists_${glass}_rest.png", dialog = true)
             for (tag in listOf("stats", "library")) {
                 compose.onNodeWithTag(tag).performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 97f) }
             }
-            saveFrame("lists_${glass}_partial.png")
+            saveFrame("lists_${glass}_partial.png", dialog = true)
             compose.onNodeWithTag("library").performTouchInput { swipeUp() }
-            saveFrame("lists_${glass}_fling.png")
+            saveFrame("lists_${glass}_fling.png", dialog = true)
         }
     }
 }
