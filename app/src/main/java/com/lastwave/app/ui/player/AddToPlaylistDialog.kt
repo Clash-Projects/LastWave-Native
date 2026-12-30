@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -500,7 +501,7 @@ internal fun AddToPlaylistDialog(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp).roundedViewport(),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         itemsIndexed(
@@ -706,7 +707,7 @@ internal fun AddToPlaylistDialog(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = playlistListMaxHeight),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = playlistListMaxHeight).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(3.dp),
                 ) {
                     itemsIndexed(
@@ -969,7 +970,7 @@ private fun AddToOfflinePlaylistDialog(
                 )
             } else {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = playlistListMaxHeight),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = playlistListMaxHeight).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(7.dp),
                 ) {
                     itemsIndexed(playlists, key = { _, p -> p.id }) { _, playlist ->

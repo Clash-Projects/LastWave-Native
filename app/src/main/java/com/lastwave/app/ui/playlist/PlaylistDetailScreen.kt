@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
@@ -1301,7 +1302,7 @@ fun PlaylistDetailScreen(
             onDismissRequest = { moveDialogOpen = false },
             title = { Text(stringResource(R.string.pd_move_to)) },
             text = {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                LazyColumn(Modifier.heightIn(max = 360.dp).roundedViewport()) {
                     items(targets, key = { it.id }) { target ->
                         Text(
                             target.title,

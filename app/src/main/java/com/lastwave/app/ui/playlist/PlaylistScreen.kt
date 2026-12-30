@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum
 import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryArtist
@@ -558,8 +559,7 @@ fun PlaylistScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = if (backdrop == null) headerPadding.calculateTopPadding() else 0.dp)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .liquidGlassSource(backdrop),
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
                 when {
                     state.isLoading && state.playlists.isEmpty() &&
@@ -585,8 +585,12 @@ fun PlaylistScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
-                            // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
-                            .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)).elasticEdges(),
+                            .roundedViewport(
+                                top = if (backdrop != null) headerPadding.calculateTopPadding() else 0.dp,
+                                radius = 28.dp,
+                            )
+                            .liquidGlassSource(backdrop)
+                            .elasticEdges(),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {

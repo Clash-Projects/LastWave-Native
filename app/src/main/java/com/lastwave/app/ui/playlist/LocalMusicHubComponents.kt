@@ -5,6 +5,7 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -845,7 +846,7 @@ internal fun LocalSourcesBottomSheet(
 
             if (safFolders.isNotEmpty()) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp).roundedViewport(),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     items(safFolders, key = { it.toString() }) { folder ->
@@ -926,7 +927,7 @@ internal fun BatchOfflinePlaylistSheet(
             )
         } else {
             LazyColumn(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).roundedViewport(),
                 verticalArrangement = Arrangement.spacedBy(GroupGap),
             ) {
                 itemsIndexed(playlists, key = { _, it -> it.id }) { index, pl ->

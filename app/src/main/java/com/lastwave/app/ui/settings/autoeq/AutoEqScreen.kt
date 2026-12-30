@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings.autoeq
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCard
@@ -892,7 +893,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
     val indexState by viewModel.indexState.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadIndex() }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    ModalBottomSheet(dismissOnBack = true, onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.autoeq_search_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
@@ -923,7 +924,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
                 else -> Unit
             }
             if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
-            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 520.dp)) {
+            LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(min = 200.dp, max = 520.dp).roundedViewport()) {
                 items(results, key = { it.encodedPath }) { entry ->
                     Column(
                         Modifier

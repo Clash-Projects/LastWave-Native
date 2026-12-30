@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.player.PlainSeekTrack
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.theme.floatingSegment
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -509,47 +515,28 @@ internal fun SeekbarStyleDialog(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
+            @Composable
+            fun Card(style: SeekbarStyle, modifier: Modifier) {
                 SeekbarStyleLiveCard(
-                    style = SeekbarStyle.DEFAULT,
-                    title = stringResource(R.string.settings_seekbar_style_default),
-                    selected = selectedStyle == SeekbarStyle.DEFAULT,
-                    onSelect = { selectedStyle = SeekbarStyle.DEFAULT },
+                    style = style,
+                    title = stringResource(style.labelRes()),
+                    selected = selectedStyle == style,
+                    onSelect = { selectedStyle = style },
                     primaryColor = primaryColor,
                     secondaryColor = secondaryColor,
                     tertiaryColor = tertiaryColor,
-                    modifier = Modifier.weight(1f),
-                )
-                SeekbarStyleLiveCard(
-                    style = SeekbarStyle.WAVY,
-                    title = stringResource(R.string.settings_seekbar_style_wavy),
-                    selected = selectedStyle == SeekbarStyle.WAVY,
-                    onSelect = { selectedStyle = SeekbarStyle.WAVY },
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                    tertiaryColor = tertiaryColor,
-                    modifier = Modifier.weight(1f),
+                    modifier = modifier,
                 )
             }
-
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                SeekbarStyleLiveCard(
-                    style = SeekbarStyle.WAVEFORM,
-                    title = stringResource(R.string.settings_seekbar_style_waveform),
-                    selected = selectedStyle == SeekbarStyle.WAVEFORM,
-                    onSelect = { selectedStyle = SeekbarStyle.WAVEFORM },
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                    tertiaryColor = tertiaryColor,
-                    modifier = Modifier.fillMaxWidth(0.70f),
-                )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(SeekbarStyle.DEFAULT, Modifier.weight(1f))
+                Card(SeekbarStyle.WAVY, Modifier.weight(1f))
             }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(SeekbarStyle.WAVEFORM, Modifier.weight(1f))
+                Card(SeekbarStyle.MINIMAL, Modifier.weight(1f))
+            }
+            Card(SeekbarStyle.MATERIAL_EXPRESSIVE, Modifier.fillMaxWidth())
 
             Spacer(Modifier.height(6.dp))
 
@@ -586,6 +573,14 @@ internal fun SeekbarStyleDialog(
     }
 }
 
+internal fun SeekbarStyle.labelRes() = when (this) {
+    SeekbarStyle.DEFAULT -> R.string.settings_seekbar_style_default
+    SeekbarStyle.WAVY -> R.string.settings_seekbar_style_wavy
+    SeekbarStyle.WAVEFORM -> R.string.settings_seekbar_style_waveform
+    SeekbarStyle.MATERIAL_EXPRESSIVE -> R.string.settings_seekbar_style_expressive
+    SeekbarStyle.MINIMAL -> R.string.settings_seekbar_style_minimal
+}
+
 @Composable
 private fun SeekbarStyleLiveCard(
     style: SeekbarStyle,
@@ -597,6 +592,7 @@ private fun SeekbarStyleLiveCard(
     tertiaryColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val styleSelected = selected
     val borderColor = if (selected) {
         MaterialTheme.colorScheme.primary
     } else {
@@ -615,6 +611,7 @@ private fun SeekbarStyleLiveCard(
         modifier = modifier
             .clip(SkinCornerShape(20.dp))
             .border(borderWidth, borderColor, SkinCornerShape(20.dp))
+            .semantics { this.selected = styleSelected }
             .background(containerColor)
             .clickable(onClick = onSelect)
             .padding(horizontal = 10.dp, vertical = 12.dp)
@@ -626,6 +623,25 @@ private fun SeekbarStyleLiveCard(
             contentAlignment = Alignment.Center,
         ) {
             when (style) {
+                SeekbarStyle.MATERIAL_EXPRESSIVE, SeekbarStyle.MINIMAL -> {
+                    val interaction = remember { MutableInteractionSource() }
+                    val dragging by interaction.collectIsDraggedAsState()
+                    var progress by remember { mutableFloatStateOf(0.48f) }
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        PlainSeekTrack(
+                            style, { progress }, dragging, primaryColor,
+                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.24f),
+                            Modifier.fillMaxSize(),
+                        )
+                        LiquidSlider(
+                            value = progress,
+                            onValueChange = { progress = it; onSelect() },
+                            externalTrack = true,
+                            interactionSource = interaction,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    }
+                }
                 SeekbarStyle.DEFAULT -> {
                     LiveDefaultSeekbarPreview(
                         onSelect = onSelect,

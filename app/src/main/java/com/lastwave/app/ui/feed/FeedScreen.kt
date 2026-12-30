@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.skin.LocalSkinCorners
@@ -407,10 +408,6 @@ fun FeedScreen(
         var topBarHeightPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
         val topBarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeightPx.toDp() }
         val listTopInset = if (useFeedGlass) topBarHeight else 0.dp
-        val feedCornerDensity = androidx.compose.ui.platform.LocalDensity.current
-        val feedCornerInsetPx = with(feedCornerDensity) { 8.dp.toPx() }
-        val feedCornerRadiusPx = with(feedCornerDensity) { 28.dp.toPx() }
-        val feedCornerTopPx = with(feedCornerDensity) { listTopInset.toPx() }
         val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
 
         Box(
@@ -433,14 +430,7 @@ fun FeedScreen(
                 },
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = if (useFeedGlass) 0.dp else topBarHeight)
-                    .then(
-                        if (useFeedGlass && feedBackdrop != null) {
-                            Modifier.liquidGlassSource(feedBackdrop)
-                        } else {
-                            Modifier
-                        },
-                    ),
+                    .padding(top = if (useFeedGlass) 0.dp else topBarHeight),
             ) {
                 if (state.isLoading && !state.isChipActive && quickDial.isEmpty()) {
                 Box(Modifier.padding(top = listTopInset)) { FeedLoadingSkeleton() }
@@ -805,56 +795,9 @@ fun FeedScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .safeHorizontalContentPadding()
-                        // A generic Shape here promoted the whole scrolling viewport to an
-                        // offscreen layer: frames re-recorded and re-uploaded its sections
-                        // instead of drawing straight to the window. Mask the rounded top
-                        // corners at draw time instead, with or without glass (top = 0
-                        // when the list starts below the header).
-                        .drawWithContent {
-                            drawContent()
-                            val left = feedCornerInsetPx
-                            val right = size.width - feedCornerInsetPx
-                            val top = feedCornerTopPx
-                            if (right <= left || size.height <= top) return@drawWithContent
-                            val radius = feedCornerRadiusPx
-                                .coerceAtMost((right - left) / 2f)
-                                .coerceAtMost(size.height - top)
-                            if (radius <= 0f) return@drawWithContent
-                            val mask = feedBackgroundColor
-                            drawRect(mask, Offset.Zero, Size(left, top + radius))
-                            // No band above `top`: the content there is what the glass
-                            // header refracts. Masking it left the glass a flat bar.
-                            val topLeft = Path().apply {
-                                moveTo(left, top)
-                                lineTo(left, top + radius)
-                                arcTo(
-                                    Rect(left, top, left + 2f * radius, top + 2f * radius),
-                                    180f,
-                                    90f,
-                                    false,
-                                )
-                                close()
-                            }
-                            drawPath(topLeft, mask)
-                            // Right gutter and corner as ONE path. As a rect plus a
-                            // corner path they met along x = right, and the two
-                            // antialiased edges left a hairline of feed showing through.
-                            val topRight = Path().apply {
-                                moveTo(right, 0f)
-                                lineTo(size.width, 0f)
-                                lineTo(size.width, top + radius)
-                                lineTo(right, top + radius)
-                                arcTo(
-                                    Rect(right - 2f * radius, top, right, top + 2f * radius),
-                                    0f,
-                                    -90f,
-                                    false,
-                                )
-                                lineTo(right, top)
-                                close()
-                            }
-                            drawPath(topRight, mask)
-                        }.elasticEdges(refresh = true),
+                        .roundedViewport(top = listTopInset, gutter = 8.dp, radius = 28.dp)
+                        .liquidGlassSource(feedBackdrop)
+                        .elasticEdges(refresh = true),
                     contentPadding = PaddingValues(
                         bottom = FloatingNavDefaults.contentBottomPadding(),
                         top = 8.dp + listTopInset,

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.theme.rememberBackdrop
 import com.lastwave.app.ui.theme.liquidGlassSource
@@ -126,6 +127,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -394,11 +396,18 @@ fun HomeScreen(
                 // the 3-dot button keeps opening the full menu sheet.
                 var miniTrayRowIndex by remember { mutableStateOf<Int?>(null) }
 
+                val rowsTop = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp
                 Column(
                     Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
-                        .clip(ListContainerShape)
+                        // When Liquid Glass puts ListHeading in topBar, keep this junction flat so both
+                        // halves read as one continuous rounded container.
+                        .roundedViewport(
+                            top = rowsTop,
+                            radius = 28.dp,
+                            topRadius = if (backdrop != null) 0.dp else 28.dp,
+                        )
                         .background(MaterialTheme.colorScheme.surfaceContainer),
                 ) {
                     if (backdrop == null) ListHeading()
@@ -412,7 +421,10 @@ fun HomeScreen(
                             top = if (backdrop != null) scaffoldPadding.calculateTopPadding() else 0.dp,
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
-                        modifier = Modifier.fillMaxSize().liquidGlassSource(backdrop).elasticEdges(refresh = true),
+                        modifier = Modifier.fillMaxSize()
+                            .clipToBounds()
+                            .liquidGlassSource(backdrop)
+                            .elasticEdges(refresh = true),
                     ) {
                         itemsIndexed(
                             rows,

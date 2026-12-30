@@ -1,5 +1,46 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.Alignment
+import android.view.KeyEvent
+import androidx.activity.BackEventCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Text
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import com.lastwave.app.ui.common.roundedViewport
+import com.lastwave.app.ui.common.elasticEdges
+import com.lastwave.app.ui.common.groupPositionFor
+import com.lastwave.app.ui.home.MixHeader
+import com.lastwave.app.ui.home.TrackRow
+import com.lastwave.app.ui.playlist.PlaylistCard
+import com.lastwave.app.data.repository.HomeSortMode
+import com.lastwave.app.data.repository.HomeTrack
+import com.lastwave.app.data.playlist.SavedPlaylist
+import com.lastwave.app.data.local.LyricsProvider
+import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.data.local.NowPlayingBackgroundStyle
+import com.lastwave.app.ui.settings.LyricsProviderDialog
+import com.lastwave.app.ui.settings.SeekbarStyleDialog
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.common.ExpressiveHeader
 import android.content.Context
 import org.junit.BeforeClass
 import org.junit.AfterClass
@@ -33,13 +74,21 @@ import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Composable
+import com.lastwave.app.ui.common.LocalPredictiveBackBlur
+import com.lastwave.app.ui.home.ListContainerShape
+import kotlin.math.abs
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Focused screenshot test for the merged FullPlayer Queue header + unified glass surface. */
+/** Focused screenshot test for the two-row FullPlayer Queue header + unified predictive back + Stats list container. */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 33)
 class QueueHeaderScreenshotTest {
@@ -66,11 +115,12 @@ class QueueHeaderScreenshotTest {
 
     @Test fun captureBothThemes() {
         compose.waitForIdle()
-        capture(ios = false, name = "queue_header_material_dark.png")
-        capture(ios = true, name = "queue_header_ios_dark.png")
+        capture(ios = false, glass = false, style = NowPlayingBackgroundStyle.SOLID, name = "queue_header_material_dark.png")
+        capture(ios = true, glass = true, style = NowPlayingBackgroundStyle.SOLID, name = "queue_header_ios_dark.png")
+        capture(ios = true, glass = true, style = NowPlayingBackgroundStyle.FLUID, name = "queue_header_ios_fluid_dark.png")
     }
 
-    private fun capture(ios: Boolean, name: String) {
+    private fun capture(ios: Boolean, glass: Boolean, style: NowPlayingBackgroundStyle, name: String) {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val output = context.getExternalFilesDir("queue-screenshots")!!.apply { mkdirs() }
         val cover = File(context.cacheDir, "queue-fixture-cover.png").also { file ->
@@ -96,6 +146,7 @@ class QueueHeaderScreenshotTest {
             PlayableTrack("Asleep", "Open Ocean"),
         ) + List(12) { PlayableTrack("Later $it", "Artist") }
         val progress = MutableStateFlow(PlaybackProgressState(durationMs = 210_000L))
+        val currentTab = mutableStateOf(FullPlayerTab.QUEUE)
         compose.runOnUiThread {
             compose.activity.setContent {
                 val playerViewModel: PlayerViewModel = hiltViewModel()
@@ -103,7 +154,9 @@ class QueueHeaderScreenshotTest {
                     CompositionLocalProvider(
                         LocalIosTheme provides ios,
                         LocalIsDarkTheme provides true,
-                        LocalLiquidGlass provides true,
+                        LocalLiquidGlass provides glass,
+                        LocalPredictiveBackBlur provides true,
+                        LocalMusicPlayer provides compose.activity.musicPlayer.get(),
                         LocalPlayerViewModel provides playerViewModel,
                         LocalAddToPlaylist provides {},
                     ) {
@@ -113,13 +166,15 @@ class QueueHeaderScreenshotTest {
                                 queue = tracks,
                                 currentIndex = 15,
                                 sourceLabel = "Shuffle library",
+                                isEndlessQueue = true,
                                 durationMs = 210_000L,
                             ),
                             progressState = progress,
                             player = compose.activity.musicPlayer.get(),
                             lyricsState = LyricsUiState.Empty,
-                            currentTab = FullPlayerTab.QUEUE,
-                            onTabChange = {},
+                            nowPlayingBackgroundStyle = style,
+                            currentTab = currentTab.value,
+                            onTabChange = { currentTab.value = it },
                             onRetryLyrics = {},
                             onCollapse = {},
                         )
@@ -133,11 +188,312 @@ class QueueHeaderScreenshotTest {
         File(output, name).outputStream().use {
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)
         }
+        bitmap.recycle()
         compose.onAllNodesWithText("Up next").assertCountEquals(1)
         compose.onNodeWithContentDescription(context.getString(R.string.player_back_to_player)).assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.queue_save_title)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
+        val title = compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertIsDisplayed()
+        val source = compose.onNodeWithText("Shuffle library").assertIsDisplayed()
+        val next = compose.onNodeWithText("Up next").assertIsDisplayed()
+        val restTitleLeft = title.fetchSemanticsNode().boundsInRoot.left
+        val restNextLeft = next.fetchSemanticsNode().boundsInRoot.left
+        check(title.fetchSemanticsNode().boundsInRoot.bottom <= source.fetchSemanticsNode().boundsInRoot.top)
+        check(source.fetchSemanticsNode().boundsInRoot.bottom < next.fetchSemanticsNode().boundsInRoot.top)
+        compose.onNodeWithContentDescription(context.getString(R.string.pd_song_options_cd)).assertIsDisplayed()
+        compose.onNodeWithText("16 playing").assertIsDisplayed()
+        compose.onNodeWithText("Unlimited").assertIsDisplayed()
         compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
         compose.onNodeWithText("Earlier 14", substring = true).assertDoesNotExist()
+
+        val dispatcher = compose.activity.onBackPressedDispatcher
+        compose.runOnIdle { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        compose.runOnIdle { dispatcher.dispatchOnBackProgressed(BackEventCompat(250f, 400f, 0.4f, BackEventCompat.EDGE_LEFT)) }
+        saveFrame("predictive_$name")
+        val midTitleLeft = compose.onNodeWithText(context.getString(R.string.player_playing_queue))
+            .fetchSemanticsNode().boundsInRoot.left
+        val midNextLeft = compose.onNodeWithText("Up next").fetchSemanticsNode().boundsInRoot.left
+        val titleShift = midTitleLeft - restTitleLeft
+        val nextShift = midNextLeft - restNextLeft
+        check(titleShift > 100f) { "Expected header to slide right for $name, got $titleShift" }
+        check(abs(titleShift - nextShift) <= 2f) {
+            "Expected header and Up next to slide together for $name: header=$titleShift next=$nextShift"
+        }
+
+        compose.runOnIdle { dispatcher.dispatchOnBackCancelled() }
+        compose.waitForIdle()
+        val cancelTitleLeft = compose.onNodeWithText(context.getString(R.string.player_playing_queue))
+            .fetchSemanticsNode().boundsInRoot.left
+        val cancelNextLeft = compose.onNodeWithText("Up next").fetchSemanticsNode().boundsInRoot.left
+        check(abs(cancelTitleLeft - restTitleLeft) <= 2f && abs(cancelNextLeft - restNextLeft) <= 2f) {
+            "Expected Queue to settle back at rest for $name: header=$cancelTitleLeft next=$cancelNextLeft"
+        }
+        saveFrame("cancelled_$name")
+
+        compose.runOnIdle { dispatcher.dispatchOnBackStarted(BackEventCompat(0f, 400f, 0f, BackEventCompat.EDGE_LEFT)) }
+        compose.runOnIdle { dispatcher.dispatchOnBackProgressed(BackEventCompat(300f, 400f, 0.5f, BackEventCompat.EDGE_LEFT)) }
+        compose.runOnIdle { dispatcher.onBackPressed() }
+        compose.waitUntil(5000) { currentTab.value == FullPlayerTab.NOW_PLAYING }
+        compose.waitForIdle()
+        compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
+        saveFrame("completed_$name")
+    }
+
+    // The launcher can hold the first frame until the app route is ready.
+    // A Compose idle callback alone doesn't guarantee a window buffer yet.
+    private fun awaitWindowFrame() {
+        val committed = java.util.concurrent.atomic.AtomicBoolean(false)
+        compose.runOnIdle {
+            val view = compose.activity.window.decorView
+            view.viewTreeObserver.registerFrameCommitCallback { committed.set(true) }
+            view.invalidate()
+        }
+        compose.waitUntil(8000) { committed.get() }
+    }
+
+    @Test fun newSeekbarsCommitOneDragInBothThemes() {
+        val progress = MutableStateFlow(PlaybackProgressState(durationMs = 120000L))
+        val commits = mutableListOf<Long>()
+        val style = mutableStateOf(SeekbarStyle.MATERIAL_EXPRESSIVE)
+        val ios = mutableStateOf(false)
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    CompositionLocalProvider(LocalIosTheme provides ios.value) {
+                        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+                            SeekBar(
+                                progress, false, "sample", seekbarStyle = style.value,
+                                fallbackDurationMs = progress.value.durationMs,
+                                onSeek = { commits.add(it) },
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        awaitWindowFrame()
+        for (theme in listOf(false, true)) {
+            for (choice in listOf(SeekbarStyle.MATERIAL_EXPRESSIVE, SeekbarStyle.MINIMAL)) {
+                compose.runOnIdle { style.value = choice; ios.value = theme; commits.clear() }
+                val rail = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+                rail.assertIsEnabled().performTouchInput {
+                    swipeRight(startX = width * 0.12f, endX = width * 0.92f)
+                }
+                compose.runOnIdle {
+                    check(commits.size == 1 && commits.single() in 90000L..120000L) {
+                        "Expected one seek near the end for iOS=$theme style=$choice, got $commits"
+                    }
+                }
+            }
+        }
+    }
+
+    private fun saveFrame(name: String, dialog: Boolean = false) {
+        compose.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val folder = instrumentation.targetContext.getExternalFilesDir("queue-screenshots")!!
+        folder.mkdirs()
+        // Capture the app window directly so a transient launch surface can't
+        // obscure list and player frames. Dialogs live in a separate window.
+        val bitmap = if (dialog) checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+            else compose.onRoot().captureToImage().asAndroidBitmap()
+        File(folder, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+    }
+
+    private fun playlist(i: Int) = SavedPlaylist(i.toLong(), "Playlist $i", "Local", "manual", emptyList(), 0L)
+
+    @Test fun scrollingSheetAndBackDoNotCommitPendingChoices() {
+        val shown = mutableStateOf("provider")
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        var commits = 0
+        compose.runOnUiThread {
+            compose.activity.setContent {
+                MaterialTheme(colorScheme = darkColorScheme()) {
+                    CompositionLocalProvider(LocalIosTheme provides true, LocalLiquidGlass provides true) {
+                        Text("Settings parent")
+                        val dismiss = { shown.value = "" }
+                        when (shown.value) {
+                            "provider" -> LyricsProviderDialog(LyricsProvider.AUTO, { commits++ }, dismiss)
+                            "style" -> SeekbarStyleDialog(SeekbarStyle.DEFAULT, { commits++ }, dismiss)
+                            "add" -> AddToPlaylistDialog(
+                                PlayableTrack("Song", "Artist"), List(24, ::playlist), dismiss,
+                                { _, _ -> commits++ }, { emptySet() }, { emptySet() }, {},
+                            )
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+        fun scrollAndCapture(name: String) {
+            compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))[0]
+                .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 103f) }
+            saveFrame(name, dialog = true)
+        }
+        fun dismissWithBack() {
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitUntil(5000) { shown.value.isEmpty() }
+            compose.onNodeWithText("Settings parent").assertExists()
+            check(commits == 0)
+        }
+        scrollAndCapture("lyrics_provider.png")
+        dismissWithBack()
+        compose.runOnIdle { shown.value = "style" }
+        compose.onNodeWithText("Minimal").performClick()
+        saveFrame("seekbars.png", dialog = true)
+        dismissWithBack()
+        compose.runOnIdle { shown.value = "add" }
+        scrollAndCapture("playlist_picker.png")
+    }
+
+    /** Verifies Stats List header + rows form one continuous rounded container in all theme/glass combinations. */
+    @Test fun libraryAndStatsViewports() {
+        compose.waitForIdle()
+        val bg = Color(0xFF10130C)
+        val container = Color(0xFF21261B)
+        val scheme = darkColorScheme(
+            background = bg,
+            surface = bg,
+            surfaceContainer = container,
+            onBackground = Color(0xFFE7EDE0),
+            onSurface = Color(0xFFE7EDE0),
+            onSurfaceVariant = Color(0xFFB5C0A9),
+            secondaryContainer = Color(0xFF333B2A),
+            onSecondaryContainer = Color(0xFFD8E6C3),
+        )
+        fun colorClose(argb: Int, target: Color): Boolean {
+            val r = (argb shr 16) and 0xFF
+            val g = (argb shr 8) and 0xFF
+            val b = argb and 0xFF
+            return abs(r - (target.red * 255).toInt()) <= 10 &&
+                abs(g - (target.green * 255).toInt()) <= 10 &&
+                abs(b - (target.blue * 255).toInt()) <= 10
+        }
+        val combos = listOf(false to false, false to true, true to false, true to true)
+        for ((ios, glass) in combos) {
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    // Run in its own window so the launch splash view can never obscure the frame.
+                    Dialog(
+                        onDismissRequest = {},
+                        properties = DialogProperties(usePlatformDefaultWidth = false),
+                    ) {
+                        MaterialTheme(colorScheme = scheme) {
+                            CompositionLocalProvider(
+                                LocalIosTheme provides ios,
+                                LocalLiquidGlass provides glass,
+                                LocalMusicPlayer provides compose.activity.musicPlayer.get(),
+                            ) {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.background,
+                                    modifier = Modifier.fillMaxSize().testTag("stats_screen"),
+                                ) {
+                                    val source = if (glass) rememberBackdrop(MaterialTheme.colorScheme.background) else null
+                                    @Composable
+                                    fun ListHeading() {
+                                        Column(
+                                            Modifier.fillMaxWidth().padding(horizontal = 14.dp).testTag("stats_heading"),
+                                        ) {
+                                            MixHeader(HomeSortMode.RECENT) {}
+                                        }
+                                    }
+                                    Scaffold(
+                                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                                        topBar = {
+                                            Column {
+                                                ExpressiveHeader(title = "Stats", backdrop = source)
+                                                if (source != null) {
+                                                    Column(
+                                                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
+                                                    ) {
+                                                        Box(Modifier.fillMaxWidth().height(12.dp))
+                                                        Column(
+                                                            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                                                                .background(MaterialTheme.colorScheme.surfaceContainer, ListContainerShape),
+                                                        ) { ListHeading() }
+                                                    }
+                                                }
+                                            }
+                                        },
+                                    ) { scaffoldPadding ->
+                                        val rowsTop = if (source != null) scaffoldPadding.calculateTopPadding() else 0.dp
+                                        Column(
+                                            Modifier
+                                                .fillMaxSize()
+                                                .padding(top = if (source == null) scaffoldPadding.calculateTopPadding() + 12.dp else 0.dp)
+                                                .padding(horizontal = 16.dp)
+                                                .testTag("stats_container")
+                                                .roundedViewport(
+                                                    top = rowsTop,
+                                                    radius = 28.dp,
+                                                    topRadius = if (source != null) 0.dp else 28.dp,
+                                                )
+                                                .background(MaterialTheme.colorScheme.surfaceContainer),
+                                        ) {
+                                            if (source == null) ListHeading()
+                                            LazyColumn(
+                                                overscrollEffect = null,
+                                                contentPadding = PaddingValues(
+                                                    start = 8.dp,
+                                                    end = 8.dp,
+                                                    top = if (source != null) scaffoldPadding.calculateTopPadding() else 0.dp,
+                                                    bottom = 24.dp,
+                                                ),
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .testTag("stats")
+                                                    .clipToBounds()
+                                                    .liquidGlassSource(source)
+                                                    .elasticEdges(refresh = true),
+                                            ) {
+                                                items(40) { i ->
+                                                    TrackRow(HomeTrack("Song $i", "Artist", null, null, 1), null, {}, {}, {})
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            compose.onNodeWithTag("stats").assertIsDisplayed()
+            val label = "stats_ios_${ios}_glass_${glass}"
+            saveFrame("${label}_rest.png", dialog = true)
+
+            fun assertContinuousCorners(phase: String) {
+                val shot = compose.onNodeWithTag("stats_screen").captureToImage().asAndroidBitmap()
+                val containerBounds = compose.onNodeWithTag("stats_container").fetchSemanticsNode().boundsInRoot
+                val headingBounds = compose.onNodeWithTag("stats_heading").fetchSemanticsNode().boundsInRoot
+                val leftEdge = (containerBounds.left + 2f).toInt().coerceIn(0, shot.width - 1)
+                val rightEdge = (containerBounds.right - 2f).toInt().coerceIn(0, shot.width - 1)
+                val outerTopY = (headingBounds.top + 2f).toInt().coerceIn(0, shot.height - 1)
+                val junctionY1 = (headingBounds.bottom + 2f).toInt().coerceIn(0, shot.height - 1)
+                val junctionY2 = (headingBounds.bottom + 18f).toInt().coerceIn(0, shot.height - 1)
+                val tlOuter = shot.getPixel(leftEdge, outerTopY)
+                val trOuter = shot.getPixel(rightEdge, outerTopY)
+                val tlJunction1 = shot.getPixel(leftEdge, junctionY1)
+                val trJunction1 = shot.getPixel(rightEdge, junctionY1)
+                val tlJunction2 = shot.getPixel(leftEdge, junctionY2)
+                val trJunction2 = shot.getPixel(rightEdge, junctionY2)
+                shot.recycle()
+                check(colorClose(tlOuter, bg) && colorClose(trOuter, bg)) {
+                    "Expected rounded outer top corners for $label ($phase): tl=${Integer.toHexString(tlOuter)} tr=${Integer.toHexString(trOuter)}"
+                }
+                check(
+                    colorClose(tlJunction1, container) && colorClose(trJunction1, container) &&
+                        colorClose(tlJunction2, container) && colorClose(trJunction2, container),
+                ) {
+                    "Expected seamless junction below List header for $label ($phase): " +
+                        "y1=(${Integer.toHexString(tlJunction1)},${Integer.toHexString(trJunction1)}) " +
+                        "y2=(${Integer.toHexString(tlJunction2)},${Integer.toHexString(trJunction2)})"
+                }
+            }
+            assertContinuousCorners("rest")
+            compose.onNodeWithTag("stats").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 160f) }
+            saveFrame("${label}_scroll.png", dialog = true)
+            assertContinuousCorners("scroll")
+        }
     }
 }
