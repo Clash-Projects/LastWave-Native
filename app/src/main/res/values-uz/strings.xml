@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Yuklab olingan musiqa o\'chirildi</string>
     <string name="storage_operation_failed">Xotira amalini bajarib bo\'lmadi</string>
     <string name="settings_backup">Zaxira nusxa yaratish</string>
-    <string name="settings_backup_sub">Barcha ma\'lumotlaringizni faylga saqlash</string>
     <string name="settings_restore">Tiklash</string>
     <string name="settings_restore_sub">Zaxira nusxa yoki pleylist JSON faylini yuklash</string>
     <string name="settings_section_about">Ilova haqida</string>
