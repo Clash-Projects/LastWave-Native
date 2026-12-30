@@ -56,6 +56,26 @@ class SongPlayStatsRepository @Inject constructor(
         )
     }
 
+    suspend fun rememberVideoId(
+        title: String,
+        artist: String,
+        videoId: String,
+        artworkUrl: String? = null,
+    ) {
+        if (title.isBlank() || artist.isBlank() || videoId.isBlank()) return
+        if (artist.equals("Podcast", ignoreCase = true)) return
+        val key = trackKeyOf(title, artist)
+        val existing = dao.find(key)
+        val nextArtwork = existing?.artworkUrl?.takeIf(String::isNotBlank) ?: artworkUrl
+        if (existing != null && existing.videoId == videoId && existing.artworkUrl == nextArtwork) return
+        dao.upsert(
+            (existing ?: SongPlayStatsEntity(trackKey = key, title = title, artist = artist)).copy(
+                videoId = videoId,
+                artworkUrl = nextArtwork,
+            ),
+        )
+    }
+
     suspend fun mostPlayedSince(days: Int = 30, limit: Int = 100): List<SongPlayStatsEntity> =
         dao.mostPlayedSince(System.currentTimeMillis() - days * 86_400_000L, limit)
 

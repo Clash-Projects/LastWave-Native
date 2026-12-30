@@ -3463,7 +3463,9 @@ class MusicPlayer @Inject constructor(
                     return@launch
                 }
                 logResolutionFailure(selectedTrack, "resolve-before-prepare", 0, error)
-                if (selectedTrack.mediaIdKey() !in losslessBypassMediaIds) {
+                val matchAlreadyFailed = selectedTrack.videoId.isNullOrBlank() &&
+                    error.message?.contains("No reliable YouTube Music match found", ignoreCase = true) == true
+                if (!matchAlreadyFailed && selectedTrack.mediaIdKey() !in losslessBypassMediaIds) {
                     losslessBypassMediaIds += selectedTrack.mediaIdKey()
                     val ytFallback = try {
                         resolveYoutubeTrackAudioStream(selectedTrack, selectedTrack.videoId)
@@ -9938,6 +9940,14 @@ class MusicPlayer @Inject constructor(
                     GeneratedTrack(name = track.title, artist = track.artist),
                     videoId,
                     replaceVideoId = previousVideoId,
+                )
+            }
+            runCatching {
+                songPlayStatsRepository.get().rememberVideoId(
+                    title = track.title,
+                    artist = track.artist,
+                    videoId = videoId,
+                    artworkUrl = track.artworkUrl,
                 )
             }
         }

@@ -328,6 +328,7 @@ class DiscoverRepository @Inject constructor(
         val sourceBatches = jobs.awaitAll().toMutableList()
         for (batch in sourceBatches) {
             for (track in batch.tracks) {
+                if (track.youtubeVideoIdOrNull() == null) continue
                 if (track.name.isBlank() || track.artist.isBlank() || normalizedDiscoveryKey(track.name, track.artist) in queuedKeys || isAlreadyListened(track)) continue
                 val key = normalizedDiscoveryKey(track.name, track.artist)
                 val current = candidates[key]
@@ -413,12 +414,14 @@ class DiscoverRepository @Inject constructor(
                 val queuedKeys = queue.mapTo(mutableSetOf()) { normalizedDiscoveryKey(it.name, it.artist) }
                 val fallbackMix = generateRepository.filterRecommendationExclusions(
                     generateRepository.fetchLocalFallbackMix(count * 2),
-                )
+                ).filter { it.youtubeVideoIdOrNull() != null }
                 queue.addAll(freshDiscoveryTracks(fallbackMix, shownKeys + heardKeys + queuedKeys))
             } catch (_: Exception) {}
         }
 
-        queue = freshDiscoveryTracks(queue, shownKeys + heardKeys).toMutableList()
+        queue = freshDiscoveryTracks(queue, shownKeys + heardKeys)
+            .filter { it.youtubeVideoIdOrNull() != null }
+            .toMutableList()
         val batch = generateRepository.preferPlaylistFreshness(
             tracks = queue,
             limit = count,
@@ -448,11 +451,13 @@ class DiscoverRepository @Inject constructor(
             try {
                 val chartFallback = generateRepository.filterRecommendationExclusions(
                     generateRepository.fetchChartTracks(10),
-                )
+                ).filter { it.youtubeVideoIdOrNull() != null }
                 queue.addAll(freshDiscoveryTracks(chartFallback, heardKeys + shownKeys))
             } catch (_: Exception) {}
         }
-        queue = freshDiscoveryTracks(queue, heardKeys + shownKeys).toMutableList()
+        queue = freshDiscoveryTracks(queue, heardKeys + shownKeys)
+            .filter { it.youtubeVideoIdOrNull() != null }
+            .toMutableList()
         val savedPlaylistKeys = generateRepository.savedPlaylistTrackKeys()
         val freshPool = queue.filterNot { it.key in savedPlaylistKeys }
         val candidatePool = if (freshPool.isNotEmpty() && Random.nextInt(100) < 85) freshPool else queue
