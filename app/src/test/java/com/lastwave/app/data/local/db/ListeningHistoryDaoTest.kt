@@ -4,6 +4,7 @@ import android.app.Application
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import com.lastwave.app.data.repository.LocalStatsRepository
+import com.lastwave.app.ui.stats.mergeStatsHistory
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -89,21 +90,26 @@ class ListeningHistoryDaoTest {
         val takeout = local.copy(eventId = "takeout", source = "google_takeout", listenedAtMillis = 1_834_000L)
         val direct = local.copy(eventId = "direct", source = "listenbrainz", listenedAtMillis = 2_434_000L)
         val unrelated = local.copy(eventId = "unrelated", listenedAtMillis = 3_034_000L)
-        val matches = listOf(local, takeout).map {
-            it.copy(eventId = "${it.eventId}-listenbrainz", source = "listenbrainz", listenedAtMillis = it.listenedAtMillis + 20_000L)
-        } + local.copy(eventId = "lastfm-match", source = "lastfm")
+        val localMatch = local.copy(eventId = "local-listenbrainz", source = "listenbrainz",
+            listenedAtMillis = local.listenedAtMillis + 20_000L)
+        val takeoutMatch = takeout.copy(eventId = "takeout-listenbrainz", source = "listenbrainz",
+            listenedAtMillis = takeout.listenedAtMillis + 20_000L)
+        val matches = listOf(localMatch, takeoutMatch, local.copy(eventId = "lastfm-match", source = "lastfm"))
         assertThat(dao.insertNewListens(listOf(local, takeout, direct, unrelated))).isEqualTo(4)
         assertThat(dao.insertNewListens(matches)).isEqualTo(0)
         assertThat(dao.insertNewListens(matches.reversed())).isEqualTo(0)
 
         assertThat(dao.getTrackSummariesForSource("listenbrainz").single().playCount).isEqualTo(3L)
         assertThat(dao.getAlbumSummariesForSource("listenbrainz").single().playCount).isEqualTo(3L)
-        assertThat(dao.getRecentForSource("listenbrainz", 10)).containsExactly(direct, takeout, local).inOrder()
-        assertThat(dao.getRecentForSource("listenbrainz", 2)).containsExactly(direct, takeout).inOrder()
+        assertThat(dao.getRecentForSource("listenbrainz", 10))
+            .containsExactly(direct, takeoutMatch, localMatch).inOrder()
+        assertThat(dao.getRecentForSource("listenbrainz", 2)).containsExactly(direct, takeoutMatch).inOrder()
         assertThat(dao.getTimelineEvents(source = "listenbrainz").map { it.listenedAtMillis })
-            .containsExactly(direct.listenedAtMillis, takeout.listenedAtMillis, local.listenedAtMillis).inOrder()
+            .containsExactly(direct.listenedAtMillis, takeoutMatch.listenedAtMillis, localMatch.listenedAtMillis).inOrder()
         assertThat(dao.getTimelineEvents(takeout.listenedAtMillis, "listenbrainz").map { it.listenedAtMillis })
-            .containsExactly(direct.listenedAtMillis, takeout.listenedAtMillis).inOrder()
+            .containsExactly(direct.listenedAtMillis, takeoutMatch.listenedAtMillis).inOrder()
+        assertThat(dao.getTimelineEvents(local.listenedAtMillis + 10_000L, "listenbrainz").map { it.listenedAtMillis })
+            .containsExactly(direct.listenedAtMillis, takeoutMatch.listenedAtMillis, localMatch.listenedAtMillis).inOrder()
         assertThat(dao.importedCount()).isEqualTo(3)
         assertThat(dao.getTrackSummariesForSource("lastfm").single().playCount).isEqualTo(1L)
         assertThat(dao.getTrackSummariesForSource("unknown")).isEmpty()
@@ -121,9 +127,40 @@ class ListeningHistoryDaoTest {
         assertThat(summary.stats.scrobbles).isEqualTo(3L)
         assertThat(summary.topTracks.single().playCount).isEqualTo(3)
         assertThat(summary.topAlbums.single().playCount).isEqualTo(3L)
-        assertThat(summary.history).containsExactly(direct, takeout, local).inOrder()
+        assertThat(summary.history).containsExactly(direct, takeoutMatch, localMatch).inOrder()
         assertThat(repository.loadStatsScreenData(takeout.listenedAtMillis, "listenbrainz").history
-            .map { it.listenedAtMillis }).containsExactly(direct.listenedAtMillis, takeout.listenedAtMillis).inOrder()
+            .map { it.listenedAtMillis }).containsExactly(direct.listenedAtMillis, takeoutMatch.listenedAtMillis).inOrder()
+    }
+
+    @Test fun matchedListenBrainzTimelineUsesSourceTimeAndMergesRemotePlayOnce() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        database = db
+        val dao = db.listeningHistoryDao()
+        val local = event().copy(eventId = "local", source = "local", listenedAtMillis = 1_200_000L, durationMs = 180_000L)
+        val matchedAt = local.listenedAtMillis + 20_000L
+        val matched = local.copy(eventId = "listenbrainz-match", source = "listenbrainz",
+            sourceAccount = "brainz-account", listenedAtMillis = matchedAt, durationMs = 0L)
+        assertThat(dao.insertNewListens(listOf(local, matched))).isEqualTo(1)
+
+        assertThat(dao.getTimelineEvents(matchedAt, "listenbrainz")).hasSize(1)
+        assertThat(dao.getTimelineEvents(matchedAt + 1L, "listenbrainz")).isEmpty()
+        val recent = dao.getRecentForSource("listenbrainz", 10).single()
+        assertThat(recent.eventId).isEqualTo("listenbrainz-match")
+        assertThat(recent.source).isEqualTo("listenbrainz")
+        assertThat(recent.sourceAccount).isEqualTo("brainz-account")
+        assertThat(recent.listenedAtMillis).isEqualTo(matchedAt)
+
+        val saved = LocalStatsRepository(db.songPlayStatsDao(), dao)
+            .loadStatsScreenData(0L, "listenbrainz").history
+        assertThat(saved.single().sourceAccount).isEqualTo("brainz-account")
+        assertThat(saved.single().listenedAtMillis).isEqualTo(matchedAt)
+        val remote = event().copy(eventId = "remote", source = "listenbrainz", listenedAtMillis = matchedAt)
+        val merged = mergeStatsHistory(listOf(remote) + saved)
+        assertThat(merged).hasSize(1)
+        assertThat(merged.single().listenedAtMillis).isEqualTo(matchedAt)
+        assertThat(merged.single().durationMs).isEqualTo(180_000L)
+        assertThat(dao.getAll()).hasSize(1)
+        assertThat(dao.getTrackSummaries().single().playCount).isEqualTo(1L)
     }
 
     @Test fun upgradeFrom15PreservesExistingPlaybackAndCreatesValidatedHistoryTable() = runBlocking<Unit> {
@@ -198,6 +235,7 @@ class ListeningHistoryDaoTest {
         val duplicate = old.copy(eventId = "takeout-duplicate", source = "google_takeout", videoId = "abcdefghijk")
         assertThat(dao.insertNewListens(listOf(duplicate))).isEqualTo(0)
         assertThat(dao.containsEventOrImportMatch(duplicate.eventId)).isTrue()
+        assertThat(dao.getRecentForSource("google_takeout", 10)).containsExactly(duplicate)
         val next = duplicate.copy(eventId = "next-play", listenedAtMillis = old.listenedAtMillis + 120_000L)
         assertThat(dao.insertNewListens(listOf(next))).isEqualTo(1)
         assertThat(dao.getRecent(1).single()).isEqualTo(next)
@@ -218,7 +256,7 @@ class ListeningHistoryDaoTest {
         val dao = after.listeningHistoryDao()
         assertThat(dao.getAll()).containsExactly(first.copy(videoId = firstCopy.videoId), second)
         assertThat(dao.getTrackSummariesForSource("google_takeout").single().playCount).isEqualTo(1L)
-        assertThat(dao.getRecentForSource("google_takeout", 10)).containsExactly(first.copy(videoId = firstCopy.videoId))
+        assertThat(dao.getRecentForSource("google_takeout", 10)).containsExactly(firstCopy)
         assertThat(dao.insertNewListens(listOf(firstCopy, firstCopy))).isEqualTo(0)
         assertThat(dao.insertNewListens(listOf(secondCopy))).isEqualTo(0)
         val third = secondCopy.copy(eventId = "third-takeout", listenedAtMillis = second.listenedAtMillis + 10_000L)

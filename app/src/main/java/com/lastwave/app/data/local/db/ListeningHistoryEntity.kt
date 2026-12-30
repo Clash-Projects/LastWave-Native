@@ -43,10 +43,13 @@ data class ListeningHistoryEntity(
     )],
     indices = [Index(value = ["canonicalEventId", "source"], unique = true)],
 )
+/** The source-specific identity and time of a play stored on another source's canonical row. */
 data class ListeningHistoryImportMatch(
     @PrimaryKey val eventId: String,
     val canonicalEventId: String,
     val source: String,
+    val sourceAccount: String,
+    val listenedAtMillis: Long,
 )
 
 data class ListeningTrackSummary(
@@ -133,7 +136,9 @@ interface ListeningHistoryDao {
             )
             if (canonicalEventId != null) {
                 // Persist skipped identities so reimports cannot consume another repeat's slot.
-                insertImportMatch(ListeningHistoryImportMatch(row.eventId, canonicalEventId, row.source))
+                insertImportMatch(ListeningHistoryImportMatch(
+                    row.eventId, canonicalEventId, row.source, row.sourceAccount, row.listenedAtMillis,
+                ))
                 enrichMatchedPlay(canonicalEventId, row.videoId, row.durationMs, row.album)
             } else if (insert(listOf(row)).single() != -1L) {
                 inserted++
@@ -161,11 +166,22 @@ interface ListeningHistoryDao {
             MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album,
             MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs,
             MAX(source) AS source, MAX(sourceAccount) AS sourceAccount, MAX(videoId) AS videoId
-        FROM listening_history AS history
-        WHERE listenedAtMillis >= :sinceMillis AND (:source IS NULL OR history.source = :source OR EXISTS (
-            SELECT 1 FROM listening_history_import_matches AS matches
-            WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
-        ))
+        FROM (
+            SELECT history.trackKey, history.title, history.artist, history.album,
+                CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
+                    ELSE history.listenedAtMillis END AS listenedAtMillis,
+                history.durationMs,
+                CASE WHEN matches.eventId IS NOT NULL THEN matches.source
+                    ELSE history.source END AS source,
+                CASE WHEN matches.eventId IS NOT NULL THEN matches.sourceAccount
+                    ELSE history.sourceAccount END AS sourceAccount,
+                history.videoId
+            FROM listening_history AS history
+            LEFT JOIN listening_history_import_matches AS matches
+                ON matches.canonicalEventId = history.eventId AND matches.source = :source
+            WHERE :source IS NULL OR history.source = :source OR matches.eventId IS NOT NULL
+        )
+        WHERE listenedAtMillis >= :sinceMillis
         GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC
     """)
     suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
@@ -204,15 +220,19 @@ interface ListeningHistoryDao {
             COUNT(*) AS playCount, SUM(durationMs) AS totalPlayTimeMs,
             MAX(listenedAtMillis) AS lastPlayedAtMillis, MAX(videoId) AS videoId
         FROM (
-            SELECT trackKey, listenedAtMillis / 1000 AS listenedSecond, MAX(title) AS title,
-                MAX(artist) AS artist, MAX(album) AS album, MAX(durationMs) AS durationMs,
-                MAX(listenedAtMillis) AS listenedAtMillis, MAX(videoId) AS videoId
+            SELECT history.trackKey,
+                CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
+                    ELSE history.listenedAtMillis END / 1000 AS listenedSecond,
+                MAX(history.title) AS title, MAX(history.artist) AS artist, MAX(history.album) AS album,
+                MAX(history.durationMs) AS durationMs,
+                MAX(CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
+                    ELSE history.listenedAtMillis END) AS listenedAtMillis,
+                MAX(history.videoId) AS videoId
             FROM listening_history AS history
-            WHERE history.source = :source OR EXISTS (
-                SELECT 1 FROM listening_history_import_matches AS matches
-                WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
-            )
-            GROUP BY trackKey, listenedSecond
+            LEFT JOIN listening_history_import_matches AS matches
+                ON matches.canonicalEventId = history.eventId AND matches.source = :source
+            WHERE history.source = :source OR matches.eventId IS NOT NULL
+            GROUP BY history.trackKey, listenedSecond
         ) GROUP BY trackKey
     """)
     suspend fun getTrackSummariesForSource(source: String): List<ListeningTrackSummary>
@@ -223,25 +243,37 @@ interface ListeningHistoryDao {
     @Query("""
         SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount
         FROM (
-            SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey,
-                listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist
+            SELECT lower(trim(history.album)) AS albumKey, lower(trim(history.artist)) AS artistKey,
+                CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
+                    ELSE history.listenedAtMillis END / 1000 AS listenedSecond,
+                MAX(history.album) AS album, MAX(history.artist) AS artist
             FROM listening_history AS history
-            WHERE trim(album) != '' AND (history.source = :source OR EXISTS (
-                SELECT 1 FROM listening_history_import_matches AS matches
-                WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
-            ))
+            LEFT JOIN listening_history_import_matches AS matches
+                ON matches.canonicalEventId = history.eventId AND matches.source = :source
+            WHERE trim(history.album) != '' AND (history.source = :source OR matches.eventId IS NOT NULL)
             GROUP BY albumKey, artistKey, listenedSecond
         ) GROUP BY albumKey, artistKey
     """)
     suspend fun getAlbumSummariesForSource(source: String): List<ListeningAlbumSummary>
 
     @Query("""
-        SELECT * FROM listening_history AS history
-        WHERE history.source = :source OR EXISTS (
-            SELECT 1 FROM listening_history_import_matches AS matches
-            WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
-        )
-        ORDER BY listenedAtMillis DESC LIMIT :limit
+        SELECT CASE WHEN matches.eventId IS NOT NULL THEN matches.eventId
+                ELSE history.eventId END AS eventId,
+            history.trackKey, history.title, history.artist, history.album,
+            CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
+                ELSE history.listenedAtMillis END AS listenedAtMillis,
+            history.durationMs,
+            CASE WHEN matches.eventId IS NOT NULL THEN matches.source
+                ELSE history.source END AS source,
+            CASE WHEN matches.eventId IS NOT NULL THEN matches.sourceAccount
+                ELSE history.sourceAccount END AS sourceAccount,
+            history.videoId
+        FROM listening_history AS history
+        LEFT JOIN listening_history_import_matches AS matches
+            ON matches.canonicalEventId = history.eventId AND matches.source = :source
+        WHERE history.source = :source OR matches.eventId IS NOT NULL
+        ORDER BY CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
+            ELSE history.listenedAtMillis END DESC LIMIT :limit
     """)
     suspend fun getRecentForSource(source: String, limit: Int): List<ListeningHistoryEntity>
 
@@ -312,6 +344,7 @@ val LISTENING_HISTORY_VIDEO_ID_MIGRATION = object : Migration(17, 18) {
             ON `listening_history` (`trackKey`, `listenedAtMillis`)""")
         db.execSQL("""CREATE TABLE IF NOT EXISTS `listening_history_import_matches` (
             `eventId` TEXT NOT NULL, `canonicalEventId` TEXT NOT NULL, `source` TEXT NOT NULL,
+            `sourceAccount` TEXT NOT NULL, `listenedAtMillis` INTEGER NOT NULL,
             PRIMARY KEY(`eventId`),
             FOREIGN KEY(`canonicalEventId`) REFERENCES `listening_history`(`eventId`)
                 ON UPDATE NO ACTION ON DELETE CASCADE)""")
