@@ -247,7 +247,7 @@ class FeedViewModel @Inject constructor(
         val setup = com.lastwave.app.data.local.FirstRun(appContext)
         if (!setup.completed) return@coroutineScope
         val queries = setup.queries()
-        if (queries.isEmpty() || songPlayStatsDao.getAll().size >= 24) return@coroutineScope
+        if (queries.isEmpty() || songPlayStatsDao.recentlyPlayed(24).size >= 24) return@coroutineScope
         val results = queries.map { query ->
             async {
                 runCatching {
@@ -380,7 +380,9 @@ class FeedViewModel @Inject constructor(
             val list = if (stats.isNotEmpty()) {
                 stats.map { it.name.trim() }.filter { it.isNotBlank() }
             } else {
-                listOf("Pop", "Rock", "Hip-Hop", "Indie", "Electronic", "R&B", "Metal", "Jazz", "Classical", "Lo-Fi", "Country", "Alternative")
+                val defaults = listOf("Pop", "Rock", "Hip-Hop", "Indie", "Electronic", "R&B", "Metal", "Jazz", "Classical", "Lo-Fi", "Country", "Alternative")
+                val genres = com.lastwave.app.data.local.FirstRun(appContext).takeIf { it.completed }?.genres.orEmpty()
+                (genres + defaults).distinctBy { it.lowercase() }
             }
             _topGenres.value = list
         }
@@ -756,11 +758,13 @@ class FeedViewModel @Inject constructor(
             }
             (resolvedKeys to resolvedIds).also { cachedSessionHeardSignals = it }
         }
-        session.enqueueSeeds(starterTracks.value.map { it.videoId }.take(6))
+        val exclusions = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty()
+        session.enqueueSeeds(starterTracks.value.filterNot { GeneratedTrack(it.title, it.artist).key in exclusions }
+            .take(6).map { it.videoId })
         return session.next(
             heardKeys = keys,
             heardVideoIds = ids,
-            excludedKeys = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty(),
+            excludedKeys = exclusions,
         )
     }
 

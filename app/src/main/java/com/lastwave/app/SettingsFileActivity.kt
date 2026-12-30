@@ -111,7 +111,7 @@ class SettingsFileActivity : ComponentActivity() {
                                     com.lastwave.app.data.local.FirstRun(this@SettingsFileActivity).importedSettings()
                                 } else skins.import(Uri.fromFile(file))
                                 Toast.makeText(this@SettingsFileActivity, "Imported", Toast.LENGTH_SHORT).show()
-                                if (callingActivity != null) setResult(RESULT_OK)
+                                if (callingPackage == packageName && intent.action == IMPORT) setResult(RESULT_OK)
                                 else startActivity(Intent(this@SettingsFileActivity, MainShellActivity::class.java))
                             } catch (e: Exception) { currentCoroutineContext().ensureActive(); error(e) }
                             finally { file.delete(); if (!isChangingConfigurations) finish() }
