@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Muzica descărcată a fost ștearsă</string>
     <string name="storage_operation_failed">Acțiunea de stocare nu a putut fi finalizată</string>
     <string name="settings_backup">Backup</string>
-    <string name="settings_backup_sub">Salvați toate datele într-un fișier</string>
     <string name="settings_restore">Restaurează</string>
     <string name="settings_restore_sub">Încarcă o copie de rezervă sau o listă de redare JSON</string>
     <string name="settings_section_about">Despre</string>
