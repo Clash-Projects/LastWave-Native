@@ -1,8 +1,8 @@
 package com.lastwave.app.ui.shell
 
-import com.lastwave.app.ui.theme.floatingSegment
 import com.lastwave.app.ui.common.BackDispatchGate
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.rounded.CastConnected
@@ -29,8 +29,10 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,6 +48,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -73,18 +76,24 @@ import com.lastwave.app.ui.skin.SkinModalBottomSheet as ModalBottomSheet
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Leaderboard
+import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.RestartAlt
 import com.lastwave.app.ui.skin.SkinAlertDialog as AlertDialog
 import com.lastwave.app.ui.theme.ThemedButton as Button
 import androidx.compose.material3.ButtonDefaults
+import com.lastwave.app.ui.skin.SkinDropdownMenu as DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Checkbox
 import com.lastwave.app.ui.theme.ThemedIcon as Icon
 import com.lastwave.app.ui.theme.ThemedIconButton as IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.lastwave.app.ui.theme.ThemedTextButton as TextButton
@@ -109,6 +118,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -117,6 +127,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material3.NavigationBar
@@ -195,10 +207,20 @@ class MainShellViewModel @Inject constructor(
     val ytAuthManager: com.lastwave.app.data.ytmusic.YtMusicAuthManager,
     val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     val routeNavigator: com.lastwave.app.ui.navigation.AppRouteNavigator,
+    val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
+    val spotifyAuthRepository: com.lastwave.app.data.spotify.SpotifyAuthRepository,
 ) : ViewModel() {
     val updateInfo = appUpdateManager.updateInfo
     val ytConnection = ytAuthManager.connection
     val settings = settingsPreferences.settings
+    val spotifyConnected = spotifyPreferences.isConnected
+    val spotifyDisplayName = spotifyPreferences.displayName
+
+    fun refreshSpotifyDisplayNameIfNeeded() {
+        viewModelScope.launch {
+            spotifyAuthRepository.fetchDisplayName()
+        }
+    }
 
     fun dismissUpdate(version: String) {
         appUpdateManager.dismissUpdate(version)
@@ -227,7 +249,7 @@ internal enum class MainTab(val labelRes: Int) {
     PLAYLISTS(R.string.nav_playlists),
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun MainShell(
     onOpenSettings: () -> Unit,
@@ -276,12 +298,15 @@ fun MainShell(
     var showAccountMenu by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
+    val spotifyConnected by mainShellViewModel.spotifyConnected.collectAsStateWithLifecycle(initialValue = false)
+    val spotifyDisplayName by mainShellViewModel.spotifyDisplayName.collectAsStateWithLifecycle(initialValue = null)
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
     var joinSupportDismissedThisSession by rememberSaveable { mutableStateOf(false) }
 
     val profileImageViewModel: com.lastwave.app.ui.home.ProfileImageViewModel = hiltViewModel()
     val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
+    val customDisplayName by profileImageViewModel.displayName.collectAsStateWithLifecycle()
     val profileImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             runCatching {
@@ -657,24 +682,67 @@ fun MainShell(
     }
 
     if (showAccountMenu) {
+        val ytAccountName = ytConnection.accountName.takeIf { ytConnection.isConnected && it.isNotBlank() }
+        val defaultProfileName = textContext.getString(R.string.profile_default_name)
+        val connectedAccountName = ytAccountName
+            ?: spotifyDisplayName?.takeIf { spotifyConnected && it.isNotBlank() }
+            ?: if (spotifyConnected) "Spotify" else defaultProfileName
+        val displayedAccountName = customDisplayName?.takeIf(String::isNotBlank) ?: connectedAccountName
+        val profilePhotoCd = textContext.getString(R.string.profile_photo_cd)
+        val profilePhotoOptionsLabel = textContext.getString(R.string.profile_photo_options)
+        val editDisplayNameLabel = textContext.getString(R.string.profile_edit_display_name)
+        var showAvatarMenu by remember { mutableStateOf(false) }
+        var showEditNameDialog by remember { mutableStateOf(false) }
+        var draftDisplayName by remember { mutableStateOf("") }
+        val avatarHaptics = LocalHapticFeedback.current
+
+        LaunchedEffect(ytConnection.isConnected, spotifyConnected, spotifyDisplayName) {
+            if (!ytConnection.isConnected && spotifyConnected && spotifyDisplayName.isNullOrBlank()) {
+                mainShellViewModel.refreshSpotifyDisplayNameIfNeeded()
+            }
+        }
+
         ModalBottomSheet(
             onDismissRequest = { showAccountMenu = false },
             sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true),
             shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            dragHandle = {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .padding(top = 10.dp, bottom = 4.dp)
+                        .size(width = 36.dp, height = 4.dp),
+                ) {}
+            },
         ) {
+            val sheetColorScheme = MaterialTheme.colorScheme
+            val actionContainerColor = if (sheetColorScheme.surfaceContainerHigh.luminance() < 0.5f) {
+                androidx.compose.ui.graphics.lerp(
+                    sheetColorScheme.surfaceContainerHigh,
+                    sheetColorScheme.onSurface,
+                    0.09f,
+                )
+            } else {
+                androidx.compose.ui.graphics.lerp(
+                    sheetColorScheme.surfaceContainerHigh,
+                    sheetColorScheme.surfaceContainerLowest,
+                    0.72f,
+                )
+            }
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 32.dp),
+                    .padding(horizontal = 12.dp)
+                    .padding(bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(bottom = 4.dp),
+                        .padding(horizontal = 4.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -686,50 +754,85 @@ fun MainShell(
                 }
 
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp)
+                        .padding(top = 4.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.Start),
                 ) {
-                    com.lastwave.app.ui.home.ProfileAvatar(
-                        avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
-                        modifier = Modifier.size(64.dp),
-                    )
-                    Column(
-                        horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                    ) {
-                        Box(
+                    Box {
+                        com.lastwave.app.ui.home.ProfileAvatar(
+                            avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                             modifier = Modifier
-                                .clip(SkinCornerShape(8.dp))
-                                .clickable { com.lastwave.app.ui.common.launchSafely(profileImagePicker, arrayOf("image/*"), context) }
-                                .padding(horizontal = 6.dp, vertical = 3.dp),
-                            contentAlignment = Alignment.CenterStart,
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .semantics { contentDescription = profilePhotoCd }
+                                .combinedClickable(
+                                    onClick = {},
+                                    onLongClickLabel = profilePhotoOptionsLabel,
+                                    onLongClick = {
+                                        avatarHaptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showAvatarMenu = true
+                                    },
+                                ),
+                        )
+                        DropdownMenu(
+                            expanded = showAvatarMenu,
+                            onDismissRequest = { showAvatarMenu = false },
+                            shape = SkinCornerShape(20.dp),
+                            containerColor = sheetColorScheme.surfaceContainerHigh,
+                            tonalElevation = 3.dp,
+                            shadowElevation = 3.dp,
                         ) {
-                            Text(
-                                text = textContext.getString(R.string.profile_picture_change),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
+                            DropdownMenuItem(
+                                text = { Text(textContext.getString(R.string.profile_picture_change)) },
+                                leadingIcon = { Icon(Icons.Rounded.PhotoCamera, contentDescription = null) },
+                                onClick = {
+                                    showAvatarMenu = false
+                                    com.lastwave.app.ui.common.launchSafely(profileImagePicker, arrayOf("image/*"), context)
+                                },
                             )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .clip(SkinCornerShape(8.dp))
-                                .clickable(enabled = customProfileImage != null) {
+                            DropdownMenuItem(
+                                text = { Text(textContext.getString(R.string.common_reset)) },
+                                leadingIcon = { Icon(Icons.Rounded.RestartAlt, contentDescription = null) },
+                                enabled = customProfileImage != null,
+                                onClick = {
+                                    showAvatarMenu = false
                                     profileImageViewModel.resetImage(context)
-                                }
-                                .padding(horizontal = 6.dp, vertical = 3.dp),
-                            contentAlignment = Alignment.CenterStart,
-                        ) {
-                            Text(
-                                text = textContext.getString(R.string.common_reset),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (customProfileImage != null) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                                 },
                             )
                         }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clip(SkinCornerShape(10.dp))
+                            .clickable {
+                                draftDisplayName = displayedAccountName
+                                showEditNameDialog = true
+                            }
+                            .heightIn(min = 48.dp)
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = displayedAccountName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = sheetColorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.Edit,
+                            contentDescription = editDisplayNameLabel,
+                            tint = sheetColorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp),
+                        )
                     }
                 }
 
@@ -820,7 +923,7 @@ fun MainShell(
                         onOpenSettings()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.TOP),
-                    color = MaterialTheme.colorScheme.floatingSegment,
+                    color = actionContainerColor,
                     modifier = Modifier.fillMaxWidth().pressScale(settingsPress, 0.985f),
                 ) {
                     Row(
@@ -857,7 +960,7 @@ fun MainShell(
                         showJamSheet = true
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.floatingSegment,
+                    color = actionContainerColor,
                     modifier = Modifier.fillMaxWidth().pressScale(jamPress, 0.985f),
                 ) {
                     Row(
@@ -894,7 +997,7 @@ fun MainShell(
                         onOpenListeningStats()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.MIDDLE),
-                    color = MaterialTheme.colorScheme.floatingSegment,
+                    color = actionContainerColor,
                     modifier = Modifier.fillMaxWidth().pressScale(statsPress, 0.985f),
                 ) {
                     Row(
@@ -938,7 +1041,7 @@ fun MainShell(
                         else android.widget.Toast.makeText(context, context.getString(R.string.cast_unavailable), android.widget.Toast.LENGTH_SHORT).show()
                     },
                     shape = com.lastwave.app.ui.common.groupShape(com.lastwave.app.ui.common.GroupPosition.BOTTOM),
-                    color = MaterialTheme.colorScheme.floatingSegment,
+                    color = actionContainerColor,
                     modifier = Modifier.fillMaxWidth().semantics { selected = casting }.pressScale(castPress, 0.985f),
                 ) {
                     Row(
@@ -988,6 +1091,47 @@ fun MainShell(
                 }
 
             }
+        }
+
+        if (showEditNameDialog) {
+            AlertDialog(
+                onDismissRequest = { showEditNameDialog = false },
+                shape = SkinCornerShape(28.dp),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                title = {
+                    Text(
+                        text = editDisplayNameLabel,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                },
+                text = {
+                    OutlinedTextField(
+                        value = draftDisplayName,
+                        onValueChange = { draftDisplayName = it },
+                        singleLine = true,
+                        label = { Text(textContext.getString(R.string.profile_display_name)) },
+                        placeholder = { Text(connectedAccountName) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            profileImageViewModel.setDisplayName(draftDisplayName)
+                            showEditNameDialog = false
+                        },
+                        shapes = ButtonDefaults.shapes(),
+                    ) {
+                        Text(textContext.getString(R.string.common_save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showEditNameDialog = false }) {
+                        Text(textContext.getString(R.string.common_cancel))
+                    }
+                },
+            )
         }
     }
 

@@ -2,11 +2,16 @@ package com.lastwave.app.data.spotify
 
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -31,6 +36,53 @@ class SpotifyAuthRepository @Inject constructor(
 
     private val clientTokenMutex = Mutex()
     private val personalTokenMutex = Mutex()
+    private val displayNameMutex = Mutex()
+
+    /**
+     * Fetches and caches the signed-in Spotify account's display name (falling back to user id).
+     */
+    suspend fun fetchDisplayName(): String? = displayNameMutex.withLock {
+        withContext(Dispatchers.IO) {
+            val spdc = spotifyPreferences.getSpdc() ?: return@withContext null
+            spotifyPreferences.getDisplayName()?.let { return@withContext it }
+            val personalToken = getPersonalToken() ?: return@withContext null
+            val clientToken = getClientToken()
+            try {
+                val request = Request.Builder()
+                    .url(SPOTIFY_ME_URL)
+                    .header("Authorization", "Bearer $personalToken")
+                    .header("User-Agent", USER_AGENT)
+                    .header("App-platform", "WebPlayer")
+                    .header("Origin", SPOTIFY_ORIGIN)
+                    .header("Referer", "$SPOTIFY_ORIGIN/")
+                    .header("Accept", "application/json")
+                    .apply {
+                        if (!clientToken.isNullOrBlank()) {
+                            header("client-token", clientToken)
+                        }
+                    }
+                    .build()
+                okHttpClient.newCall(request).execute().use { res ->
+                    if (!res.isSuccessful) {
+                        Log.w(TAG, "Spotify profile lookup failed with HTTP ${res.code}")
+                        return@withContext null
+                    }
+                    val obj = json.parseToJsonElement(res.body.string()).jsonObject
+                    val resolved = (obj["display_name"] as? JsonPrimitive)?.contentOrNull
+                        ?.trim()?.takeIf(String::isNotBlank)
+                        ?: (obj["id"] as? JsonPrimitive)?.contentOrNull
+                            ?.trim()?.takeIf(String::isNotBlank)
+                        ?: return@withContext null
+                    // Compare-and-swap inside DataStore so a concurrent login or sign-out is never overwritten.
+                    if (spotifyPreferences.saveDisplayNameIfSpdcMatches(resolved, spdc)) resolved else null
+                }
+            } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
+                Log.w(TAG, "Failed to fetch Spotify display name: ${e.message}")
+                null
+            }
+        }
+    }
 
     /**
      * Retrieves an active Spotify client token, refreshing if expired or missing.
@@ -319,6 +371,7 @@ class SpotifyAuthRepository @Inject constructor(
         private const val SECRETS_DICT_URL = "https://raw.githubusercontent.com/xyloflake/spot-secrets-go/refs/heads/main/secrets/secretDict.json"
         private const val SERVER_TIME_URL = "https://open.spotify.com/api/server-time"
         private const val SESSION_TOKEN_URL = "https://open.spotify.com/api/token"
+        private const val SPOTIFY_ME_URL = "https://api.spotify.com/v1/me"
 
         private const val REASON_TRANSPORT = "transport"
         private const val REASON_INIT = "init"
