@@ -230,4 +230,40 @@ class OnlineSkinsTest {
             .releaseAssetStats(OnlineSkins.OWN, "lwp")
         assertThat(limited).isEmpty()
     }
+
+    @Test fun combinesStatsAcrossTagsAndUsesDownloadRepository() {
+        val catalogRepo = GithubRepo("alice", "catalog")
+        val themeRepo = GithubRepo("bob", "themes")
+        val archiveRepo = GithubRepo("carol", "archive")
+        val dayMs = 24L * 60L * 60L * 1_000L
+        val nowMs = OnlineSkins.parseGithubTime("2026-12-30T12:00:00Z")!!
+        val v2Url = "https://github.com/bob/themes/releases/download/v2/aurora-2.0.lwp"
+        val v1Url = "https://github.com/carol/archive/releases/download/v1/aurora-1.0.lwp"
+        val oldJson = """[{"version":"1.0","download":"$v1Url","sha256":"$sha","size":${zip.size},"format":1}]"""
+        val skin = OnlineSkins.parse(
+            """[${entry(id = "aurora", download = v2Url, extra = """, "versions": $oldJson""")}]""",
+            repo = catalogRepo,
+        ).single()
+
+        assertThat(OnlineSkins.releaseRef(skin.download)).isEqualTo(themeRepo to "v2")
+        assertThat(OnlineSkins.releaseRef(skin.older.single().download)).isEqualTo(archiveRepo to "v1")
+        assertThat(OnlineSkins.releaseTag(skin.download)).isEqualTo("v2")
+
+        val stats = mapOf(
+            // Wrong repo (catalogRepo) must be ignored.
+            (catalogRepo to "v2") to mapOf("aurora-2.0.lwp" to ReleaseAssetStats(999L, nowMs)),
+            (themeRepo to "v2") to mapOf("aurora-2.0.lwp" to ReleaseAssetStats(2L, nowMs - 1 * dayMs)),
+            (archiveRepo to "v1") to mapOf(
+                "aurora-1.0.lwp" to ReleaseAssetStats(10L, nowMs - 20 * dayMs),
+                "aurora-0.9.lwp" to ReleaseAssetStats(3L, nowMs - 25 * dayMs),
+            ),
+        )
+        val ranked = OnlineSkins.applyReleaseStats(listOf(skin), stats).single()
+        assertThat(ranked.repo).isEqualTo(catalogRepo)
+        assertThat(ranked.downloads).isEqualTo(15L)
+        assertThat(ranked.firstPublishedAtMs).isEqualTo(nowMs - 25 * dayMs)
+        val (newSkins, popular) = OnlineSkins.splitNewAndPopular(listOf(ranked), nowMs)
+        assertThat(newSkins).isEmpty()
+        assertThat(popular).containsExactly(ranked)
+    }
 }
