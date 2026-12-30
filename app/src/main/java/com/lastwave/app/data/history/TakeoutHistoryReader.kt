@@ -106,51 +106,54 @@ internal class TakeoutHistoryReader(private val limits: TakeoutHistoryLimits = T
                 if (reader.peek() != JsonToken.END_DOCUMENT) throw IOException("Trailing history JSON content")
             }
         }
-        context.ensureActive()
-        onProgress(progress)
-        input.buffered().use { buffered ->
-            buffered.mark(4)
-            val prefix = ByteArray(4)
-            var length = 0
-            while (length < prefix.size) {
-                context.ensureActive()
-                val read = buffered.read(prefix, length, prefix.size - length)
-                if (read < 0) break
-                length += read
-            }
-            buffered.reset()
-            if (length >= 2 && prefix[0] == 'P'.code.toByte() && prefix[1] == 'K'.code.toByte()) {
-                val tail = ZipTailInputStream(buffered, context, limits.maxArchiveBytes)
-                ZipInputStream(tail).use { zip ->
-                    var entries = 0
-                    var found = false
-                    val bounded = budget.wrap(zip)
-                    while (true) {
-                        context.ensureActive()
-                        val entry = zip.nextEntry ?: break
-                        if (++entries > limits.maxZipEntries) throw IOException("Too many ZIP entries")
-                        if (!entry.isDirectory && entry.name.substringAfterLast('/').substringAfterLast('\\') == "watch-history.json") {
-                            found = true
-                            document(bounded)
-                        }
-                        // closeEntry/nextEntry can otherwise inflate skipped data outside the budget.
-                        drain(bounded)
-                        zip.closeEntry()
-                        yield()
-                    }
-                    // ZipInputStream ignores the central directory and accepts a missing ZIP footer.
-                    drain(tail)
-                    tail.validate(entries)
-                    if (!found) throw IOException("ZIP contains no watch-history.json")
+        try {
+            context.ensureActive()
+            onProgress(progress)
+            input.buffered().use { buffered ->
+                buffered.mark(4)
+                val prefix = ByteArray(4)
+                var length = 0
+                while (length < prefix.size) {
+                    context.ensureActive()
+                    val read = buffered.read(prefix, length, prefix.size - length)
+                    if (read < 0) break
+                    length += read
                 }
-            } else {
-                document(budget.wrap(buffered))
+                buffered.reset()
+                if (length >= 2 && prefix[0] == 'P'.code.toByte() && prefix[1] == 'K'.code.toByte()) {
+                    val tail = ZipTailInputStream(buffered, context, limits.maxArchiveBytes)
+                    ZipInputStream(tail).use { zip ->
+                        var entries = 0
+                        var found = false
+                        val bounded = budget.wrap(zip)
+                        while (true) {
+                            context.ensureActive()
+                            val entry = zip.nextEntry ?: break
+                            if (++entries > limits.maxZipEntries) throw IOException("Too many ZIP entries")
+                            if (!entry.isDirectory && entry.name.substringAfterLast('/').substringAfterLast('\\') == "watch-history.json") {
+                                found = true
+                                document(bounded)
+                            }
+                            // closeEntry/nextEntry can otherwise inflate skipped data outside the budget.
+                            drain(bounded)
+                            zip.closeEntry()
+                            yield()
+                        }
+                        // ZipInputStream ignores the central directory and accepts a missing ZIP footer.
+                        drain(tail)
+                        tail.validate(entries)
+                        if (!found) throw IOException("ZIP contains no watch-history.json")
+                    }
+                } else {
+                    document(budget.wrap(buffered))
+                }
+                flush()
             }
-            flush()
+            context.ensureActive()
+            return progress
+        } finally {
+            onProgress(progress)
         }
-        context.ensureActive()
-        onProgress(progress)
-        return progress
     }
 }
 

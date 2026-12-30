@@ -8,6 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -201,17 +202,28 @@ class TakeoutHistoryReaderTest {
         for (input in inputs) expectIo { read(input) }
     }
 
-    @Test fun finalPendingBatchIsNotSavedWhenDocumentIsTruncated() = runTest {
+    @Test fun malformedSmallDocumentPublishesScanCountsWithoutSavingPendingRows() = runTest {
         val store = Store()
-        expectIo { read("[${record()}", store) }
+        val updates = mutableListOf<TakeoutImportProgress>()
+        val prefix = json(record(), JsonObject(emptyMap()), record(header = "YouTube")).dropLast(1)
+        expectIo { read("$prefix,{\"header\":", store, onProgress = { updates += it }) }
+        assertThat(updates.last()).isEqualTo(TakeoutImportProgress(processed = 3, invalid = 1, ignored = 1))
         assertThat(store.rows).isEmpty()
+        assertThat(store.batchSizes).isEmpty()
     }
 
-    @Test fun committedBatchesSurviveMalformedLaterInput() = runTest {
+    @Test fun committedBatchesSurviveMalformedLaterInputAndPublishMixedTailCounts() = runTest {
         val store = Store()
-        val prefix = List(250) { record(time = at(it)).toString() }.joinToString(",")
-        expectIo { read("[$prefix,{\"header\":", store) }
-        assertThat(store.rows).hasSize(250)
+        val updates = mutableListOf<TakeoutImportProgress>()
+        val records = List(249) { record(time = at(it)) } + listOf(
+            record(time = at(0)), record(time = at(249)), JsonObject(emptyMap()), record(header = "YouTube"),
+        )
+        val prefix = JsonArray(records).toString().dropLast(1)
+        expectIo { read("$prefix,{\"header\":", store, onProgress = { updates += it }) }
+        assertThat(updates.last()).isEqualTo(TakeoutImportProgress(
+            processed = 253, imported = 249, duplicates = 1, invalid = 1, ignored = 1,
+        ))
+        assertThat(store.rows).hasSize(249)
         assertThat(store.batchSizes).containsExactly(250)
     }
 
@@ -266,6 +278,21 @@ class TakeoutHistoryReaderTest {
         val valid = zip("watch-history.json" to json(record()).toByteArray())
         expectIo { importTakeoutHistory(ByteArrayInputStream(valid.copyOf(valid.size - 1)), Store()::save) }
         expectIo { importTakeoutHistory(ByteArrayInputStream(valid.copyOf(valid.size / 2)), Store()::save) }
+    }
+
+    @Test fun zipDirectoryFailurePublishesScanCountsWithoutSavingPendingRows() = runTest {
+        val store = Store()
+        val updates = mutableListOf<TakeoutImportProgress>()
+        val content = json(record(), JsonObject(emptyMap()), record(header = "YouTube"))
+        val archive = zip("watch-history.json" to content.toByteArray())
+        expectIo {
+            importTakeoutHistory(
+                ByteArrayInputStream(archive.copyOf(archive.size - 1)), store::save, onProgress = { updates += it },
+            )
+        }
+        assertThat(updates.last()).isEqualTo(TakeoutImportProgress(processed = 3, invalid = 1, ignored = 1))
+        assertThat(store.rows).isEmpty()
+        assertThat(store.batchSizes).isEmpty()
     }
 
     @Test fun corruptZipEntryCrcFails() = runTest {
@@ -390,6 +417,39 @@ class TakeoutHistoryReaderTest {
             fail("Expected cancellation")
         } catch (_: CancellationException) {
             assertThat(store.rows).hasSize(250)
+            assertThat(store.batchSizes).containsExactly(250)
+        } finally {
+            job.cancel()
+        }
+    }
+
+    @Test fun cancellationBetweenProgressBoundariesPublishesUncommittedMixedTail() = runTest {
+        val store = Store()
+        val updates = mutableListOf<TakeoutImportProgress>()
+        val job = Job()
+        val records = List(249) { record(time = at(it)) } + listOf(
+            record(time = at(0)), record(time = at(249)), JsonObject(emptyMap()), record(header = "YouTube"),
+        )
+        val prefix = JsonArray(records).toString().dropLast(1) + ",{"
+        val input = object : ByteArrayInputStream(prefix.toByteArray()) {
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                val count = super.read(buffer, offset, length)
+                if (count < 0) {
+                    // Refill begins only after the complete tail records have been consumed.
+                    job.cancel()
+                    job.ensureActive()
+                }
+                return count
+            }
+        }
+        try {
+            withContext(job) { importTakeoutHistory(input, store::save, onProgress = { updates += it }) }
+            fail("Expected cancellation")
+        } catch (_: CancellationException) {
+            assertThat(updates.last()).isEqualTo(TakeoutImportProgress(
+                processed = 253, imported = 249, duplicates = 1, invalid = 1, ignored = 1,
+            ))
+            assertThat(store.rows).hasSize(249)
             assertThat(store.batchSizes).containsExactly(250)
         } finally {
             job.cancel()

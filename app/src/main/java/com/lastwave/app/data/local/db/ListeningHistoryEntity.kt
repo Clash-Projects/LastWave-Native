@@ -86,10 +86,11 @@ interface ListeningHistoryDao {
 
     @Query("""
         UPDATE listening_history SET videoId = COALESCE(videoId, :videoId),
-            durationMs = CASE WHEN durationMs <= 0 AND :durationMs > 0 THEN :durationMs ELSE durationMs END
+            durationMs = CASE WHEN durationMs <= 0 AND :durationMs > 0 THEN :durationMs ELSE durationMs END,
+            album = CASE WHEN trim(album) = '' AND trim(:album) != '' THEN :album ELSE album END
         WHERE eventId = :eventId
     """)
-    suspend fun enrichMatchedPlay(eventId: String, videoId: String?, durationMs: Long)
+    suspend fun enrichMatchedPlay(eventId: String, videoId: String?, durationMs: Long, album: String)
 
     @Query("""
         SELECT EXISTS(SELECT 1 FROM listening_history WHERE eventId = :eventId)
@@ -133,7 +134,7 @@ interface ListeningHistoryDao {
             if (canonicalEventId != null) {
                 // Persist skipped identities so reimports cannot consume another repeat's slot.
                 insertImportMatch(ListeningHistoryImportMatch(row.eventId, canonicalEventId, row.source))
-                enrichMatchedPlay(canonicalEventId, row.videoId, row.durationMs)
+                enrichMatchedPlay(canonicalEventId, row.videoId, row.durationMs, row.album)
             } else if (insert(listOf(row)).single() != -1L) {
                 inserted++
             }
@@ -155,7 +156,18 @@ interface ListeningHistoryDao {
     @Query("SELECT DISTINCT trackKey FROM listening_history")
     suspend fun getAllTrackKeys(): List<String>
 
-    @Query("SELECT trackKey || '|' || (listenedAtMillis / 1000) AS eventId, trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs, MAX(source) AS source, MAX(sourceAccount) AS sourceAccount, MAX(videoId) AS videoId FROM listening_history WHERE listenedAtMillis >= :sinceMillis AND (:source IS NULL OR source = :source) GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC")
+    @Query("""
+        SELECT trackKey || '|' || (listenedAtMillis / 1000) AS eventId, trackKey,
+            MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album,
+            MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs,
+            MAX(source) AS source, MAX(sourceAccount) AS sourceAccount, MAX(videoId) AS videoId
+        FROM listening_history AS history
+        WHERE listenedAtMillis >= :sinceMillis AND (:source IS NULL OR history.source = :source OR EXISTS (
+            SELECT 1 FROM listening_history_import_matches AS matches
+            WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
+        ))
+        GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC
+    """)
     suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
 
     /** Same dated listens and missing-duration rules as Listening Stats, without loading the timeline. */
@@ -187,22 +199,62 @@ interface ListeningHistoryDao {
     @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, COUNT(*) AS playCount, SUM(durationMs) AS totalPlayTimeMs, MAX(listenedAtMillis) AS lastPlayedAtMillis, MAX(videoId) AS videoId FROM (SELECT trackKey, listenedAtMillis / 1000 AS listenedSecond, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(durationMs) AS durationMs, MAX(listenedAtMillis) AS listenedAtMillis, MAX(videoId) AS videoId FROM listening_history WHERE listenedAtMillis >= :sinceMillis GROUP BY trackKey, listenedSecond) GROUP BY trackKey")
     suspend fun getTrackSummariesSince(sinceMillis: Long): List<ListeningTrackSummary>
 
-    @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, COUNT(*) AS playCount, SUM(durationMs) AS totalPlayTimeMs, MAX(listenedAtMillis) AS lastPlayedAtMillis, MAX(videoId) AS videoId FROM (SELECT trackKey, listenedAtMillis / 1000 AS listenedSecond, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(durationMs) AS durationMs, MAX(listenedAtMillis) AS listenedAtMillis, MAX(videoId) AS videoId FROM listening_history WHERE source = :source GROUP BY trackKey, listenedSecond) GROUP BY trackKey")
+    @Query("""
+        SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album,
+            COUNT(*) AS playCount, SUM(durationMs) AS totalPlayTimeMs,
+            MAX(listenedAtMillis) AS lastPlayedAtMillis, MAX(videoId) AS videoId
+        FROM (
+            SELECT trackKey, listenedAtMillis / 1000 AS listenedSecond, MAX(title) AS title,
+                MAX(artist) AS artist, MAX(album) AS album, MAX(durationMs) AS durationMs,
+                MAX(listenedAtMillis) AS listenedAtMillis, MAX(videoId) AS videoId
+            FROM listening_history AS history
+            WHERE history.source = :source OR EXISTS (
+                SELECT 1 FROM listening_history_import_matches AS matches
+                WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
+            )
+            GROUP BY trackKey, listenedSecond
+        ) GROUP BY trackKey
+    """)
     suspend fun getTrackSummariesForSource(source: String): List<ListeningTrackSummary>
 
     @Query("SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount FROM (SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey, listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist FROM listening_history WHERE trim(album) != '' GROUP BY albumKey, artistKey, listenedSecond) GROUP BY albumKey, artistKey")
     suspend fun getAlbumSummaries(): List<ListeningAlbumSummary>
 
-    @Query("SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount FROM (SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey, listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist FROM listening_history WHERE source = :source AND trim(album) != '' GROUP BY albumKey, artistKey, listenedSecond) GROUP BY albumKey, artistKey")
+    @Query("""
+        SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount
+        FROM (
+            SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey,
+                listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist
+            FROM listening_history AS history
+            WHERE trim(album) != '' AND (history.source = :source OR EXISTS (
+                SELECT 1 FROM listening_history_import_matches AS matches
+                WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
+            ))
+            GROUP BY albumKey, artistKey, listenedSecond
+        ) GROUP BY albumKey, artistKey
+    """)
     suspend fun getAlbumSummariesForSource(source: String): List<ListeningAlbumSummary>
 
-    @Query("SELECT * FROM listening_history WHERE source = :source ORDER BY listenedAtMillis DESC LIMIT :limit")
+    @Query("""
+        SELECT * FROM listening_history AS history
+        WHERE history.source = :source OR EXISTS (
+            SELECT 1 FROM listening_history_import_matches AS matches
+            WHERE matches.canonicalEventId = history.eventId AND matches.source = :source
+        )
+        ORDER BY listenedAtMillis DESC LIMIT :limit
+    """)
     suspend fun getRecentForSource(source: String, limit: Int): List<ListeningHistoryEntity>
 
     @Query("SELECT COUNT(*) FROM listening_history")
     fun observeCount(): Flow<Int>
 
-    @Query("SELECT COUNT(*) FROM listening_history WHERE source = 'listenbrainz'")
+    @Query("""
+        SELECT COUNT(*) FROM listening_history AS history
+        WHERE history.source = 'listenbrainz' OR EXISTS (
+            SELECT 1 FROM listening_history_import_matches AS matches
+            WHERE matches.canonicalEventId = history.eventId AND matches.source = 'listenbrainz'
+        )
+    """)
     suspend fun importedCount(): Int
 
     @Query("DELETE FROM listening_history")

@@ -143,6 +143,30 @@ class InsertNewListensTest {
         assertThat(matchedCanonical(local.eventId)).isEqualTo(takeout.eventId)
     }
 
+    @Test fun localAndListenBrainzMatchesFillMissingTakeoutAlbum() = runBlocking<Unit> {
+        for ((index, source) in listOf("local", "listenbrainz").withIndex()) {
+            val takeout = listen("google_takeout", base + index * 600_000L).copy(album = if (index == 0) "" else "   ")
+            val matched = listen(source, takeout.listenedAtMillis + 10_000L)
+            assertThat(dao.insertNewListens(listOf(takeout, matched))).isEqualTo(1)
+            assertThat(dao.getAll().first { it.eventId == takeout.eventId }.album).isEqualTo(matched.album)
+            assertThat(dao.getAlbumSummariesForSource(source).single().playCount).isEqualTo(1L)
+        }
+        assertThat(dao.getAlbumSummaries().single().playCount).isEqualTo(2L)
+    }
+
+    @Test fun albumEnrichmentPreservesKnownAlbumsAndIgnoresBlankIncomingAlbums() = runBlocking<Unit> {
+        val known = listen().copy(album = "Original album")
+        val different = listen("listenbrainz", base + 10_000L).copy(album = "Other album")
+        val takeout = listen("google_takeout", base + 20_000L).copy(album = "")
+        assertThat(dao.insertNewListens(listOf(known, different, takeout))).isEqualTo(1)
+        assertThat(dao.getAll()).containsExactly(known)
+
+        val blank = listen("google_takeout", base + 600_000L).copy(album = "")
+        val whitespace = listen("listenbrainz", blank.listenedAtMillis + 10_000L).copy(album = "   ")
+        assertThat(dao.insertNewListens(listOf(blank, whitespace))).isEqualTo(1)
+        assertThat(dao.getAll().first { it.eventId == blank.eventId }).isEqualTo(blank)
+    }
+
     @Test fun matchesNeverReplaceKnownCanonicalVideoIdOrDuration() = runBlocking<Unit> {
         val local = listen().copy(videoId = "original-id")
         val otherKnown = listen("google_takeout", base + 10_000L).copy(videoId = "different-id", durationMs = 240_000L)

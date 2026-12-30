@@ -132,11 +132,9 @@ class TakeoutHistoryImport @Inject constructor(
                         added
                     }
                 }, onProgress = { progress ->
-                    _state.value = TakeoutHistoryImportState(
+                    _state.value = _state.value.copy(
                         running = true,
                         processed = progress.processed,
-                        imported = progress.imported,
-                        duplicates = progress.duplicates,
                         invalid = progress.invalid,
                         ignored = progress.ignored,
                     )

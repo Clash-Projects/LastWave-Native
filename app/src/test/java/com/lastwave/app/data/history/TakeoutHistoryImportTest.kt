@@ -137,19 +137,37 @@ class TakeoutHistoryImportTest {
         verifyInvalidations(exactly = 1)
     }
 
-    @Test fun malformedLaterInputFailsWithoutLosingEarlierCommittedCounts() = scenario {
-        val prefix = List(250) { record(it) }.joinToString(",")
-        val document = mockDocument("[$prefix,{\"header\":")
+    @Test fun malformedSmallDocumentPublishesUncommittedScanCounts() = scenario {
+        val prefix = json(listOf(record(), "{}", record(header = "YouTube"))).dropLast(1)
+        val document = mockDocument("$prefix,{\"header\":")
+        every { resolver.openAssetFileDescriptor(uri, "r", any()) } returns document.descriptor
+
+        importer.start(uri)
+
+        assertThat(awaitTerminal()).isEqualTo(TakeoutHistoryImportState(
+            processed = 3, invalid = 1, ignored = 1, result = TakeoutImportResult.FAILED,
+        ))
+        assertThat(document.closed.get()).isTrue()
+        coVerify(exactly = 0) { history.insertNewListensTransaction(any()) }
+        verifyInvalidations(exactly = 0)
+    }
+
+    @Test fun malformedLaterInputPreservesCommittedCountsAndPublishesMixedTail() = scenario {
+        val records = List(250) { record(it) } + listOf(record(250), "{}", record(header = "YouTube"))
+        val prefix = json(records).dropLast(1)
+        val document = mockDocument("$prefix,{\"header\":")
         every { resolver.openAssetFileDescriptor(uri, "r", any()) } returns document.descriptor
         coEvery { history.insertNewListensTransaction(any()) } returns 137
 
         importer.start(uri)
 
         assertThat(awaitTerminal()).isEqualTo(TakeoutHistoryImportState(
-            processed = 250, imported = 137, duplicates = 113, result = TakeoutImportResult.FAILED,
+            processed = 253, imported = 137, duplicates = 113, invalid = 1, ignored = 1,
+            result = TakeoutImportResult.FAILED,
         ))
         assertThat(document.closed.get()).isTrue()
         coVerify(exactly = 1) { history.insertNewListensTransaction(match { it.size == 250 }) }
+        coVerify(exactly = 1) { history.insertNewListensTransaction(any()) }
         verifyInvalidations(exactly = 1)
     }
 
@@ -215,6 +233,30 @@ class TakeoutHistoryImportTest {
         verifyInvalidations(exactly = 0)
     }
 
+    @Test fun cancellationBetweenProgressBoundariesPublishesMixedTailWithoutSavingIt() = scenario {
+        val records = List(250) { record(it) } + listOf(record(250), "{}", record(header = "YouTube"))
+        val source = BlockingInputStream(prefix = json(records).dropLast(1) + ",{")
+        val document = mockDocument(source)
+        every { resolver.openAssetFileDescriptor(uri, "r", any()) } returns document.descriptor
+        coEvery { history.insertNewListensTransaction(any()) } returns 137
+        importer.start(uri)
+        awaitLatch(source.readEntered)
+        assertThat(importer.state.value).isEqualTo(TakeoutHistoryImportState(
+            running = true, processed = 250, imported = 137, duplicates = 113,
+        ))
+
+        importer.cancelAndJoin()
+
+        assertThat(importer.state.value).isEqualTo(TakeoutHistoryImportState(
+            processed = 253, imported = 137, duplicates = 113, invalid = 1, ignored = 1,
+            result = TakeoutImportResult.CANCELLED,
+        ))
+        assertThat(document.closed.get()).isTrue()
+        coVerify(exactly = 1) { history.insertNewListensTransaction(match { it.size == 250 }) }
+        coVerify(exactly = 1) { history.insertNewListensTransaction(any()) }
+        verifyInvalidations(exactly = 1)
+    }
+
     @Test fun cancellationSignalsAndUnblocksAProviderOpen() = scenario {
         val openEntered = CountDownLatch(1)
         val openCancelled = CountDownLatch(1)
@@ -250,7 +292,7 @@ class TakeoutHistoryImportTest {
             commitEntered.complete(Unit)
             allowCommit.await()
             committed.set(true)
-            firstArg<List<ListeningHistoryEntity>>().size
+            137
         }
         importer.start(uri)
         commitEntered.await()
@@ -260,8 +302,9 @@ class TakeoutHistoryImportTest {
             importer.withImportPaused {
                 assertThat(committed.get()).isTrue()
                 assertThat(document.closed.get()).isTrue()
-                assertThat(importer.state.value.imported).isEqualTo(250)
-                assertThat(importer.state.value.result).isEqualTo(TakeoutImportResult.CANCELLED)
+                assertThat(importer.state.value).isEqualTo(TakeoutHistoryImportState(
+                    processed = 250, imported = 137, duplicates = 113, result = TakeoutImportResult.CANCELLED,
+                ))
                 verifyInvalidations(exactly = 1)
                 clearEntered.complete(Unit)
                 allowClear.await()
@@ -418,7 +461,8 @@ class TakeoutHistoryImportTest {
 
     private data class Document(val descriptor: AssetFileDescriptor, val closed: AtomicBoolean)
 
-    private class BlockingInputStream(holdReadExit: Boolean = false) : InputStream() {
+    private class BlockingInputStream(holdReadExit: Boolean = false, prefix: String = "") : InputStream() {
+        private val pending = prefix.byteInputStream()
         val readEntered = CountDownLatch(1)
         val closed = CountDownLatch(1)
         val allowReadExit = CountDownLatch(if (holdReadExit) 1 else 0)
@@ -427,6 +471,8 @@ class TakeoutHistoryImportTest {
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             if (length == 0) return 0
+            val count = pending.read(buffer, offset, length)
+            if (count >= 0) return count
             readEntered.countDown()
             awaitLatch(closed)
             awaitLatch(allowReadExit)

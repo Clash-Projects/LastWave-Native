@@ -176,6 +176,7 @@ jobs:
           --tests 'com.lastwave.app.playback.haptics.*'
           --tests 'com.lastwave.app.diagnostics.*'
           --tests 'com.lastwave.app.data.scrobbler.*'
+          --tests 'com.lastwave.app.data.history.*'
           --tests 'com.lastwave.app.data.network.*'
           --tests 'com.lastwave.app.data.lyrics.LyricsTranslationTest'
           --tests 'com.lastwave.app.data.repository.ScrobbleRepositoryTest'
