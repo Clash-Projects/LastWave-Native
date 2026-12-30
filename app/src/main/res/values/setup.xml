@@ -17,7 +17,7 @@
     <string name="setup_start">Let\'s begin</string>
     <string name="setup_skip">Skip for now</string>
     <string name="setup_open">Open LastWave</string>
-    <string name="setup_name_hint">Optional, and it stays on this phone.</string>
+    <string name="setup_name_hint">Optional. LastWave\'s usage statistics include it, unless you turn them off.</string>
     <string name="setup_name_label">Your name</string>
     <string name="setup_hello">Hey, %1$s</string>
     <string name="setup_hello_blank">Hey there</string>
