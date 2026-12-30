@@ -1306,14 +1306,21 @@ class LyricsRepository @Inject constructor(
         }
 
         /**
-         * False when 2+ lines all sit at 0 ms with no positive syllable start
-         * time (untimed provider rows or `[00:00.00]` placeholders). Treating
-         * them as synced pins auto-follow on the last line.
+         * False when 2+ sung lines all sit at 0 ms with no positive syllable
+         * start time (untimed provider rows or `[00:00.00]` placeholders).
+         * Blank and suppressed credit rows are ignored so a timed footer cannot
+         * keep auto-follow pinned on the last zero-time lyric.
          */
-        fun hasSyncTimestamps(lines: List<LyricLine>): Boolean = when (lines.size) {
-            0 -> false
-            1 -> true
-            else -> lines.any { it.timeMs > 0L || it.syllables.any { s -> s.timeMs > 0L } }
+        fun hasSyncTimestamps(lines: List<LyricLine>): Boolean {
+            val sung = lines.filter {
+                (it.text.isNotBlank() || it.syllables.any { s -> s.text.isNotBlank() }) &&
+                    !LyricsSanitizer.shouldSuppress(it.text)
+            }
+            return when (sung.size) {
+                0 -> false
+                1 -> true
+                else -> sung.any { it.timeMs > 0L || it.syllables.any { s -> s.timeMs > 0L } }
+            }
         }
 
         /**

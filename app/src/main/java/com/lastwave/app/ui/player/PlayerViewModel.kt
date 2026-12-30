@@ -847,39 +847,12 @@ class PlayerViewModel @Inject constructor(
 
         when (result) {
             is LyricsResult.Success -> {
-                val hasTiming = result.isSynced && !result.isInstrumental &&
-                    com.lastwave.app.data.lyrics.LyricsRepository.hasSyncTimestamps(result.lines)
-                val (uiState, preparedLines) = withContext(Dispatchers.Default) {
-                    val lines = if (hasTiming && result.lines.isNotEmpty()) {
-                        val normalized = com.lastwave.app.ui.player.normalizeWordSpacing(
-                            com.lastwave.app.data.lyrics.LyricsRepository.normalizeLyricTiming(
-                                com.lastwave.app.data.lyrics.LyricsSanitizer.sanitize(result.lines),
-                            ),
-                        )
-                        // Only line-synced lines get synthetic timings; lines that already carry
-                        // real syllables are returned untouched by estimateWordTimings.
-                        if (estimateWordByWord) {
-                            com.lastwave.app.data.lyrics.EstimatedWordTimings.estimateWordTimings(normalized)
-                        } else {
-                            normalized
-                        }
-                    } else result.lines.filterNot {
-                        com.lastwave.app.data.lyrics.LyricsSanitizer.shouldSuppress(it.text)
-                    }
-                    val plain = com.lastwave.app.data.lyrics.LyricsSanitizer.sanitizePlain(
-                        result.plainLyrics ?: lines.takeIf { !hasTiming && !result.isInstrumental }
-                            ?.joinToString("\n") { it.text },
-                    )
-                    val state = LyricsUiState.Success(
-                        lines = lines,
-                        isSynced = hasTiming,
-                        isWordSynced = hasTiming && (result.isWordSynced || lines.any { it.hasSyllables }),
-                        plainLyrics = plain,
-                        isInstrumental = result.isInstrumental,
-                        source = result.source,
+                val (uiState, preparedLines, hasTiming) = withContext(Dispatchers.Default) {
+                    buildLyricsUiState(
+                        result = result,
                         trackKey = resolvedTrack?.let(::lyricsTrackKey),
+                        estimateWordByWord = estimateWordByWord,
                     )
-                    state to lines
                 }
                 withContext(Dispatchers.Main.immediate) {
                     if (!isWantedLyricsTrack(wanted)) return@withContext
