@@ -37,7 +37,7 @@ private val SetupStep.title get() = when (this) {
     SetupStep.ARTISTS -> "Who stays on repeat?"
     SetupStep.APPEARANCE -> "Choose a finish"
     SetupStep.PLAYER -> "Shape your player"
-    SetupStep.ACCESS -> "You?re in control"
+    SetupStep.ACCESS -> "Your permissions"
 }
 
 @Composable
