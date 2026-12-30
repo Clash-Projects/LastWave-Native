@@ -141,6 +141,17 @@ import com.lastwave.app.data.repository.HomeTrack
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
+@Composable
+internal fun playingTrackGradient(): Brush {
+    val colors = MaterialTheme.colorScheme
+    return remember(colors) {
+        Brush.horizontalGradient(listOf(
+            colors.primaryContainer.copy(alpha = 0.70f),
+            colors.surfaceContainerHigh.copy(alpha = 0.85f),
+        ))
+    }
+}
+
 // Immutable shapes hoisted out of composition: previously each of these was
 // constructed inline inside row/card composables, i.e. re-allocated for every
 // row on every recomposition. Rows are the hottest path while scrolling, so
@@ -165,14 +176,7 @@ internal fun TrackRow(
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(NowPlayingCardShape)
-            .background(
-                Brush.horizontalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.70f),
-                        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                    ),
-                ),
-            )
+            .background(playingTrackGradient())
     } else {
         Modifier
             .fillMaxWidth()

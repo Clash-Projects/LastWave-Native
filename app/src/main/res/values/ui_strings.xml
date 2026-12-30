@@ -68,6 +68,11 @@
     <string name="set_about_sub">"v%1$s • Language, Community, Source code"</string>
     <string name="set_player_design">Playback Button Style</string>
     <string name="profile_picture_change">Change profile picture</string>
+    <string name="profile_photo_cd">Profile photo. Long press for options</string>
+    <string name="profile_photo_options">Photo options</string>
+    <string name="profile_edit_display_name">Edit display name</string>
+    <string name="profile_display_name">Display name</string>
+    <string name="profile_default_name">Listener</string>
     <string name="player_minimize_video_to_16_9">Minimize video to 16:9</string>
     <string name="set_accent_color_label">Accent color</string>
     <string name="set_color_sub">%1$s · presets and custom colors</string>

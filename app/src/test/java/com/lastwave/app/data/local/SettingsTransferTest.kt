@@ -74,12 +74,26 @@ class SettingsTransferTest {
         }
     }
 
-    @Test fun mixedPresetSurvivesReopeningIndependentlyOfTheme() = runTest {
+    @Test fun retiredFontMigratesOnUpgradeAndImportWithoutChangingOtherChoices() = runTest {
         val store = Store()
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
-        SettingsPreferences(store, context).setAppFont(AppFont.IOS_STYLE)
-        assertEquals(AppFont.IOS_STYLE, SettingsPreferences(store, context).settings.first().appFont)
-        assertFalse(ThemePreferences(store).prefs.first().iosTheme)
-        assertFalse(store.data.value.asMap().values.any { it.toString().contains("typeface") })
+        val font = stringPreferencesKey("lw_app_font")
+        store.edit {
+            it[font] = "ios_style"
+            it[booleanPreferencesKey("lw_ios_theme")] = true
+            it.migrateRetiredFont()
+        }
+        assertEquals("google_sans_flex", store.data.value[font])
+        assertTrue(ThemePreferences(store).prefs.first().iosTheme)
+        SettingsTransfer(store, context).apply(
+            """{"format":"cplw","version":1,"settings":{"lw_app_font":"ios_style","lw_use_custom_font":false}}"""
+        )
+        assertEquals(AppFont.GOOGLE_SANS_FLEX, SettingsPreferences(store, context).settings.first().appFont)
+        assertEquals("google_sans_flex", store.data.value[font])
+        for (other in listOf(AppFont.LOCAL, AppFont.SYSTEM, AppFont.INTER)) {
+            SettingsPreferences(store, context).setAppFont(other)
+            store.edit { it.migrateRetiredFont() }
+            assertEquals(other, SettingsPreferences(store, context).settings.first().appFont)
+        }
     }
 }

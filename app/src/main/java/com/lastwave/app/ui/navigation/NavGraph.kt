@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.navigation
 
+import androidx.compose.ui.zIndex
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NamedNavArgument
 import androidx.compose.runtime.DisposableEffect
@@ -273,6 +274,37 @@ fun LastWaveNavHost(
                 },
             )
         }
+        CompositionLocalProvider(
+            LocalPredictiveBackProgressSink provides { p ->
+                val prevRoute = navController.previousBackStackEntry?.destination?.route
+                if (p > 0f) {
+                    if (prevRoute == Screen.MainShell.route) navPredictiveToShell = true
+                    if (prevRoute == Screen.Settings.route) navPredictiveToSettings = true
+                } else if (!navPredictiveCommitted) {
+                    navPredictiveToShell = false
+                    navPredictiveToSettings = false
+                }
+                navPredictiveProgress = p
+            },
+            LocalPredictiveBackCommitSink provides { committed ->
+                val prevRoute = navController.previousBackStackEntry?.destination?.route
+                if (committed) {
+                    if (prevRoute == Screen.MainShell.route) navPredictiveToShell = true
+                    if (prevRoute == Screen.Settings.route) navPredictiveToSettings = true
+                }
+                navPredictiveCommitted = committed
+            },
+        ) {
+            // Pushed destinations still draw above retained Settings. Register
+            // Settings after NavHost so its placeholder cannot pop a subsection.
+            Box(Modifier.fillMaxSize().zIndex(1f)) {
+                RootNavHost(
+                    navController,
+                    isPredictiveCommitted = { navPredictiveCommitted || settingsPredictiveCommitted },
+                    progress = { navPredictiveProgress },
+                )
+            }
+        }
         if (settingsEntry != null) key(settingsEntry.id) {
             KeptSettings(
                 navController = navController,
@@ -296,33 +328,6 @@ fun LastWaveNavHost(
                     if (committed) navPredictiveToShell = true
                     settingsPredictiveCommitted = committed
                 },
-            )
-        }
-        CompositionLocalProvider(
-            LocalPredictiveBackProgressSink provides { p ->
-                val prevRoute = navController.previousBackStackEntry?.destination?.route
-                if (p > 0f) {
-                    if (prevRoute == Screen.MainShell.route) navPredictiveToShell = true
-                    if (prevRoute == Screen.Settings.route) navPredictiveToSettings = true
-                } else if (!navPredictiveCommitted) {
-                    navPredictiveToShell = false
-                    navPredictiveToSettings = false
-                }
-                navPredictiveProgress = p
-            },
-            LocalPredictiveBackCommitSink provides { committed ->
-                val prevRoute = navController.previousBackStackEntry?.destination?.route
-                if (committed) {
-                    if (prevRoute == Screen.MainShell.route) navPredictiveToShell = true
-                    if (prevRoute == Screen.Settings.route) navPredictiveToSettings = true
-                }
-                navPredictiveCommitted = committed
-            },
-        ) {
-            RootNavHost(
-                navController,
-                isPredictiveCommitted = { navPredictiveCommitted || settingsPredictiveCommitted },
-                progress = { navPredictiveProgress },
             )
         }
     } }
@@ -499,34 +504,33 @@ private fun KeptSettings(
                     LocalPredictiveBackProgressSink provides onSelfProgress,
                     LocalPredictiveBackCommitSink provides onSelfCommit,
                 ) {
-                    PredictiveBackScreen(
-                        enabled = isSettingsCurrent,
-                        onBack = { navController.safePopBackStack(entry) },
-                        backgroundColor = Color.Transparent,
-                        cardBackgroundColor = MaterialTheme.colorScheme.background,
-                    ) {
-                        SettingsScreen(
-                            onBack = { navController.safePopBackStack(entry) },
-                            onLoggedOut = {
-                                navController.navigate(Screen.Login.route) {
-                                    popUpTo(Screen.MainShell.route) { inclusive = true }
-                                }
-                            },
-                            onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
-                            onOpenStorage = { navController.navigate(Screen.Storage.route) },
-                            onOpenModules = { navController.navigate(Screen.ProviderModules.route) },
-                            onOpenMarketplace = { navController.navigate(Screen.Marketplace.route) },
-                            onOpenHomeSections = { navController.navigate(Screen.HomeSections.route) },
-                            onOpenExcludedSongs = { navController.navigate(Screen.ExcludedSongs.route) },
-                            onOpenYouTubeImport = { navController.navigate(Screen.YouTubeImport.route) },
-                            onOpenYouTubeLogin = { navController.navigate(Screen.YouTubeLogin.route) },
-                            onOpenSpotifyLogin = { navController.navigate(Screen.SpotifyLogin.route) },
-                            onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
-                            onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
-                            onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
-                            onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
-                        )
-                    }
+                    SettingsScreen(
+                        onBack = {
+                            // Entry identity already prevents double pops. A child route may
+                            // have just closed inside the global debounce interval.
+                            if (navController.currentBackStackEntry === entry &&
+                                entry.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                                navController.previousBackStackEntry != null) navController.popBackStack()
+                        },
+                        onLoggedOut = {
+                            navController.navigate(Screen.Login.route) {
+                                popUpTo(Screen.MainShell.route) { inclusive = true }
+                            }
+                        },
+                        onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
+                        onOpenStorage = { navController.navigate(Screen.Storage.route) },
+                        onOpenModules = { navController.navigate(Screen.ProviderModules.route) },
+                        onOpenMarketplace = { navController.navigate(Screen.Marketplace.route) },
+                        onOpenHomeSections = { navController.navigate(Screen.HomeSections.route) },
+                        onOpenExcludedSongs = { navController.navigate(Screen.ExcludedSongs.route) },
+                        onOpenYouTubeImport = { navController.navigate(Screen.YouTubeImport.route) },
+                        onOpenYouTubeLogin = { navController.navigate(Screen.YouTubeLogin.route) },
+                        onOpenSpotifyLogin = { navController.navigate(Screen.SpotifyLogin.route) },
+                        onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
+                        onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
+                        onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                        onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
+                    )
                 }
             }
         }

@@ -881,13 +881,13 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.app_font",
                     title = "App Font",
-                    subtitle = "Choose a font with live preview, including iOS style",
+                    subtitle = "Choose a font with live preview",
                     keywords = listOf(
                         "font", "typeface", "typography", "text style", "app font",
                         "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
                         "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
                         "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
-                        "system font", "roboto", "iOS style", "iphone font", "ios font", "rounded", "TTF", "OTF", "local font"
+                        "system font", "roboto", "Google Sans Flex", "variable font"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },

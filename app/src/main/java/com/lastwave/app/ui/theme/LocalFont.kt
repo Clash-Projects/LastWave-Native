@@ -1,8 +1,5 @@
 package com.lastwave.app.ui.theme
 
-import java.io.InputStream
-import java.io.IOException
-import android.os.Build
 import android.content.Context
 import android.graphics.Typeface
 import androidx.compose.runtime.Composable
@@ -17,18 +14,10 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Separate private files so the mixed preset never replaces a legacy personal font. */
-internal class LocalFontFile(private val name: String) {
-    companion object {
-        val legacy = LocalFontFile("local-typeface")
-        val iosBody = LocalFontFile("ios-body-typeface")
-        private const val MAX_BYTES = 20 * 1024 * 1024
-    }
-
-    private fun file(context: Context) = File(context.noBackupFilesDir, name)
+/** Read-only compatibility for users who previously selected a personal font. */
+internal object LocalFontFile {
+    private fun file(context: Context) = File(context.noBackupFilesDir, "local-typeface")
     private var loaded by mutableStateOf<FontFamily?>(null)
-
-    val current get() = loaded
 
     private fun decode(source: File): FontFamily {
         DataInputStream(source.inputStream()).use {
@@ -36,38 +25,7 @@ internal class LocalFontFile(private val name: String) {
             val count = it.readUnsignedShort()
             require(count in 1..256 && source.length() >= 12L + 16L * count)
         }
-        val face = if (Build.VERSION.SDK_INT >= 26) requireNotNull(Typeface.Builder(source).build())
-            else Typeface.createFromFile(source)
-        return FontFamily(androidx.compose.ui.text.font.Typeface(face))
-    }
-
-    fun restore(context: Context): FontFamily? = runCatching { decode(file(context)) }.getOrNull()
-
-    suspend fun install(context: Context, open: () -> InputStream?) {
-        val family = withContext(Dispatchers.IO) {
-            val temp = File.createTempFile("font-", ".tmp", context.noBackupFilesDir)
-            try {
-                requireNotNull(open()).use { input ->
-                    temp.outputStream().use { out ->
-                        val buffer = ByteArray(16 * 1024)
-                        var total = 0
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            total += n
-                            require(total <= MAX_BYTES)
-                            out.write(buffer, 0, n)
-                        }
-                    }
-                }
-                val decoded = decode(temp)
-                if (!temp.renameTo(file(context))) throw IOException("Could not save local font")
-                decoded
-            } finally {
-                temp.delete()
-            }
-        }
-        loaded = family
+        return FontFamily(androidx.compose.ui.text.font.Typeface(Typeface.createFromFile(source)))
     }
 
     @Composable
@@ -77,7 +35,7 @@ internal class LocalFontFile(private val name: String) {
         if (cached != null) return cached
         val restored by produceState<FontFamily?>(null, context) {
             value = withContext(Dispatchers.IO) {
-                restore(context)
+                runCatching { decode(file(context)) }.getOrNull()
             }
             if (loaded == null) loaded = value
         }

@@ -57,12 +57,16 @@ class SpotifyPreferences @Inject constructor(
         .flowOn(Dispatchers.IO)
 
     val isConnected: Flow<Boolean> = spdc.map { !it.isNullOrBlank() }
+    val displayName: Flow<String?> = dataStore.data
+        .recoverPreferences("SpotifyPreferences")
+        .map { it.readSafely(DISPLAY_NAME_KEY)?.trim()?.takeIf(String::isNotBlank) }
     /** The per-install device id the client-token profile presents. */
     val deviceId: Flow<String> = dataStore.data
         .recoverPreferences("SpotifyPreferences")
         .map { it.readSafely(DEVICE_ID_KEY).orEmpty() }
 
     suspend fun getSpdc(): String? = spdc.first()
+    suspend fun getDisplayName(): String? = displayName.first()
     suspend fun getPersonalToken(): String? = personalToken.first()
     suspend fun getPersonalTokenExpires(): Long = personalTokenExpires.first()
     suspend fun getClientToken(): String? = clientToken.first()
@@ -93,10 +97,25 @@ class SpotifyPreferences @Inject constructor(
         }
         dataStore.edit { prefs ->
             prefs[SP_DC_KEY] = clean
-            // Invalidate personal token so fresh one is generated with this sp_dc
+            // Invalidate cached session metadata so a newly linked account fetches fresh values.
             prefs.remove(PERSONAL_TOKEN_KEY)
             prefs.remove(PERSONAL_TOKEN_EXPIRES_KEY)
+            prefs.remove(DISPLAY_NAME_KEY)
         }
+    }
+
+    /** Atomically saves [name] only while [expectedSpdc] is still the active session. */
+    suspend fun saveDisplayNameIfSpdcMatches(name: String?, expectedSpdc: String): Boolean {
+        val cleaned = name?.trim()?.takeIf(String::isNotBlank)
+        var saved = false
+        dataStore.edit { prefs ->
+            saved = false
+            if (prefs[SP_DC_KEY] != expectedSpdc) return@edit
+            if (cleaned == null) prefs.remove(DISPLAY_NAME_KEY)
+            else prefs[DISPLAY_NAME_KEY] = cleaned
+            saved = true
+        }
+        return saved
     }
 
     suspend fun savePersonalToken(token: String, expiresAtMs: Long) {
@@ -133,11 +152,13 @@ class SpotifyPreferences @Inject constructor(
             prefs.remove(PERSONAL_TOKEN_EXPIRES_KEY)
             prefs.remove(CLIENT_TOKEN_KEY)
             prefs.remove(CLIENT_TOKEN_EXPIRES_KEY)
+            prefs.remove(DISPLAY_NAME_KEY)
         }
     }
 
     private companion object {
         val SP_DC_KEY = stringPreferencesKey("spotify_sp_dc")
+        val DISPLAY_NAME_KEY = stringPreferencesKey("spotify_display_name")
         val PERSONAL_TOKEN_KEY = stringPreferencesKey("spotify_personal_token")
         val PERSONAL_TOKEN_EXPIRES_KEY = longPreferencesKey("spotify_personal_token_expires")
         val CLIENT_TOKEN_KEY = stringPreferencesKey("spotify_client_token")
