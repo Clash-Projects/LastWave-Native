@@ -122,10 +122,8 @@ fun providerForSource(source: String?): com.lastwave.app.data.local.LyricsProvid
         s.startsWith("unison") -> com.lastwave.app.data.local.LyricsProvider.UNISON
         s.startsWith("youtube captions") -> com.lastwave.app.data.local.LyricsProvider.YOUTUBE_CAPTIONS
         s.startsWith("youtube music") -> com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC
-        s.startsWith("megalobiz") -> com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ
         s.startsWith("spotify") -> com.lastwave.app.data.local.LyricsProvider.SPOTIFY
         s.startsWith("genius") -> com.lastwave.app.data.local.LyricsProvider.GENIUS
-        s.startsWith("youlyplus") -> com.lastwave.app.data.local.LyricsProvider.YOULYPLUS
         s.startsWith("netease") -> com.lastwave.app.data.local.LyricsProvider.NETEASE
         else -> null
     }
@@ -145,9 +143,7 @@ class LyricsRepository @Inject constructor(
     private val unisonApi: UnisonLyricsApi,
     private val youtubeLyricsApi: YouTubeLyricsApi,
     private val geniusLyricsApi: GeniusLyricsApi,
-    private val megalobizLyricsApi: MegalobizLyricsApi,
     private val spotifyLyricsApi: SpotifyLyricsApi,
-    private val youLyPlusLyricsApi: YouLyPlusLyricsApi,
     private val netEaseLyricsApi: NetEaseLyricsApi,
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val downloadedTrackDao: dagger.Lazy<com.lastwave.app.data.local.db.DownloadedTrackDao>,
@@ -632,9 +628,6 @@ class LyricsRepository @Inject constructor(
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.SPOTIFY)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromSpotify(title, artist, durationSeconds) })
                     }
-                    if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOULYPLUS)) {
-                        requests.add(async<LyricsResult.Success?> { fetchWordFromYouLyPlus(title, artist, album, durationSeconds, recordingIsrc, effectiveVideoId) })
-                    }
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.NETEASE)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromNetEase(title, artist, durationSeconds) })
                     }
@@ -743,13 +736,6 @@ class LyricsRepository @Inject constructor(
                 recordHitStatus(title, artist, effectiveVideoId, timedVideoLyrics)
                 cache[cacheKey] = timedVideoLyrics
                 return@withContext timedVideoLyrics
-            }
-        }
-        if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ)) {
-            fetchWordFromMegalobiz(title, artist, durationSeconds)?.let { scraped ->
-                recordHitStatus(title, artist, effectiveVideoId, scraped)
-                cache[cacheKey] = scraped
-                return@withContext scraped
             }
         }
         if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
@@ -862,14 +848,10 @@ class LyricsRepository @Inject constructor(
             fetchWordFromYouTubeCaptions(videoId, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC ->
             fetchFromYouTubeMusic(videoId, durationSeconds, allowPlain = true)
-        com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ ->
-            fetchWordFromMegalobiz(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.SPOTIFY ->
             fetchWordFromSpotify(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.GENIUS ->
             fetchPlainFromGenius(title, artist)
-        com.lastwave.app.data.local.LyricsProvider.YOULYPLUS ->
-            fetchWordFromYouLyPlus(title, artist, album, durationSeconds, isrc, videoId)
         com.lastwave.app.data.local.LyricsProvider.NETEASE ->
             fetchWordFromNetEase(title, artist, durationSeconds)
         else -> null
@@ -882,22 +864,6 @@ class LyricsRepository @Inject constructor(
     ): LyricsResult.Success? = runCatching {
         spotifyLyricsApi.fetchLyrics(title, artist, durationSeconds)
     }.getOrNull()
-
-    private suspend fun fetchWordFromYouLyPlus(
-        title: String,
-        artist: String,
-        album: String?,
-        durationSeconds: Int?,
-        isrc: String?,
-        videoId: String?,
-    ): LyricsResult.Success? = try {
-        youLyPlusLyricsApi.fetchLyrics(title, artist, durationSeconds, album, videoId, isrc)
-            ?.takeIf { it.lines.isEmpty() || plausibleDuration(it.lines, durationSeconds) }
-    } catch (cancelled: kotlinx.coroutines.CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        null
-    }
 
     private suspend fun fetchWordFromNetEase(
         title: String,
@@ -1149,33 +1115,6 @@ class LyricsRepository @Inject constructor(
                 isInstrumental = false,
                 source = "YouTube Captions (Line-Sync)",
             )
-        } catch (cancellation: kotlinx.coroutines.CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-        }
-        return null
-    }
-
-    /** Community-made line-synced LRC, scraped from Megalobiz. */
-    private suspend fun fetchWordFromMegalobiz(
-        title: String,
-        artist: String,
-        durationSeconds: Int?,
-    ): LyricsResult.Success? {
-        try {
-            val lines = megalobizLyricsApi.fetchLyrics(forSearchTitle(title), forSearchArtist(artist))
-                ?: megalobizLyricsApi.fetchLyrics(title, artist)
-            if (!lines.isNullOrEmpty()) {
-                if (!plausibleDuration(lines, durationSeconds)) return null
-                return LyricsResult.Success(
-                    lines = lines,
-                    isSynced = true,
-                    isWordSynced = lines.any { it.hasSyllables },
-                    plainLyrics = lines.joinToString("\n") { it.text },
-                    isInstrumental = false,
-                    source = "Megalobiz (Line-Sync)",
-                )
-            }
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
         } catch (_: Exception) {

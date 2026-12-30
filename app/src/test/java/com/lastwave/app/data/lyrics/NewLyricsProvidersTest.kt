@@ -85,30 +85,6 @@ class NewLyricsProvidersTest {
         assertThat(lines!![0].hasSyllables).isTrue()
     }
 
-    // --- Megalobiz ---
-
-    @Test
-    fun megalobiz_findsDownloadLink() {
-        val api = MegalobizLyricsApi(client)
-        val results = """<a href="/lrc/maker/download/12345?lrc_id=1&amp;x=2">Download</a>"""
-        assertThat(api.lrcPathFromSearch(results))
-            .isEqualTo("/lrc/maker/download/12345?lrc_id=1&amp;x=2")
-    }
-
-    @Test
-    fun megalobiz_extractsAndParsesLrcBody() {
-        val api = MegalobizLyricsApi(client)
-        val page = """
-            <html><body>
-            <span id="lrc_123_456_details" class="lrc_details">[00:01.00]Hello<br>[00:02.00]World &amp; more</span>
-            </body></html>
-        """.trimIndent()
-        val lines = api.lrcLinesFromPage(page)
-        assertThat(lines).isNotNull()
-        assertThat(lines!!.map { it.text }).containsExactly("Hello", "World & more").inOrder()
-        assertThat(lines[1].timeMs).isEqualTo(2000)
-    }
-
     // --- Genius ---
 
     @Test
