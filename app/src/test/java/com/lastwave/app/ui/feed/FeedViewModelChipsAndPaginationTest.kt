@@ -653,7 +653,13 @@ class FeedViewModelChipsAndPaginationTest {
         val fresh = YouTubeMusicTrack("fresh123456", "New Song", "Artist")
         val episode = HomeShelfItem.PodcastEpisode(videoId = "episode1234", title = "Episode")
         coEvery { songPlayStatsDao.getAll() } returns listOf(
-            SongPlayStatsEntity(trackKey = "already heard|artist", title = "Already Heard", artist = "Artist"),
+            SongPlayStatsEntity(
+                trackKey = "already heard|artist",
+                title = "Already Heard",
+                artist = "Artist",
+                playCount = 1,
+                lastPlayedAtMillis = 1_000L,
+            ),
         )
         coEvery { innerTube.fetchHomePage() } returns HomePage(
             shelves = listOf(
@@ -693,7 +699,13 @@ class FeedViewModelChipsAndPaginationTest {
             continuationToken = "music-next-2",
         )
         coEvery { songPlayStatsDao.getAll() } returns listOf(
-            SongPlayStatsEntity(trackKey = "already heard|artist", title = "Already Heard", artist = "Artist"),
+            SongPlayStatsEntity(
+                trackKey = "already heard|artist",
+                title = "Already Heard",
+                artist = "Artist",
+                playCount = 1,
+                lastPlayedAtMillis = 1_000L,
+            ),
         )
 
         val vm = createViewModel()
