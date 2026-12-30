@@ -90,11 +90,12 @@ class SpotifyLyricsApi @Inject constructor(
 
                 if (lines.isEmpty()) return@use null
 
+                val synced = isSynced && LyricsRepository.hasSyncTimestamps(lines)
                 val providerName = lyricsData.providerDisplayName ?: lyricsData.provider ?: "Spotify"
                 LyricsResult.Success(
                     lines = lines,
-                    isSynced = isSynced,
-                    isWordSynced = lyricsData.syncType == "SYLLABLE_SYNCED",
+                    isSynced = synced,
+                    isWordSynced = synced && lyricsData.syncType == "SYLLABLE_SYNCED",
                     plainLyrics = lines.joinToString("\n") { it.text },
                     source = "Spotify ($providerName)",
                 )

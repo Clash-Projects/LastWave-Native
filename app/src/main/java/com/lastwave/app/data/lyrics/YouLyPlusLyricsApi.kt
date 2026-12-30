@@ -160,11 +160,13 @@ class YouLyPlusLyricsApi @Inject constructor(private val okHttpClient: OkHttpCli
             )
         }
         if (lines.isEmpty()) return null
+        val plain = lines.joinToString("\r\n") { it.text }
+        if (!LyricsRepository.hasSyncTimestamps(lines)) return plainResult(plain)
         return LyricsResult.Success(
             lines = lines,
             isSynced = true,
             isWordSynced = lines.any { it.hasSyllables },
-            plainLyrics = lines.joinToString("\r\n") { it.text },
+            plainLyrics = plain,
             source = if (lines.any { it.hasSyllables }) "YouLyPlus (Word-Sync)" else "YouLyPlus (Line-Sync)",
         ).takeIf { LyricsRepository.plausibleDuration(it.lines, durationSeconds) }
     }

@@ -1367,6 +1367,17 @@ class LyricsRepository @Inject constructor(
         }
 
         /**
+         * False when 2+ lines all sit at 0 ms with no positive syllable start
+         * time (untimed provider rows or `[00:00.00]` placeholders). Treating
+         * them as synced pins auto-follow on the last line.
+         */
+        fun hasSyncTimestamps(lines: List<LyricLine>): Boolean = when (lines.size) {
+            0 -> false
+            1 -> true
+            else -> lines.any { it.timeMs > 0L || it.syllables.any { s -> s.timeMs > 0L } }
+        }
+
+        /**
          * Duration plausibility for providers whose responses carry no
          * candidate identity (BetterLyrics): the server
          * fuzzy-matches, so a same-title wrong-artist hit is otherwise
@@ -1376,6 +1387,7 @@ class LyricsRepository @Inject constructor(
          * Lenient by design — outros/skits legitimately end early.
          */
         fun plausibleDuration(lines: List<LyricLine>, durationSeconds: Int?): Boolean {
+            if (lines.size >= 2 && !hasSyncTimestamps(lines)) return false
             if (durationSeconds == null || durationSeconds <= 0) return true
             if (lines.size < 3) return true
             val expectedMs = durationSeconds * 1000L
