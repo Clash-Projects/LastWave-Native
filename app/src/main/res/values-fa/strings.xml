@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">موسیقی‌های دانلودشده حذف شدند</string>
     <string name="storage_operation_failed">انجام عملیات حافظه امکان‌پذیر نبود</string>
     <string name="settings_backup">پشتیبان‌گیری</string>
-    <string name="settings_backup_sub">ذخیره همه داده‌های شما در یک فایل</string>
     <string name="settings_restore">بازیابی</string>
     <string name="settings_restore_sub">بارگذاری فایل پشتیبان یا JSON فهرست پخش</string>
     <string name="settings_section_about">درباره</string>
