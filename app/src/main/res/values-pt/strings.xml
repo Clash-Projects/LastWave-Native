@@ -268,7 +268,6 @@
     <string name="storage_downloads_deleted">Música baixada excluída</string>
     <string name="storage_operation_failed">Não foi possível concluir a ação de armazenamento</string>
     <string name="settings_backup">Backup</string>
-    <string name="settings_backup_sub">Salvar todos os seus dados em um arquivo</string>
     <string name="settings_restore">RESTAURAR</string>
     <string name="settings_restore_sub">Carregar um backup ou lista de reprodução JSON</string>
     <string name="settings_section_about">SOBRE</string>
