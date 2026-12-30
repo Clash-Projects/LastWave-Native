@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.common.resistedPull
 import com.lastwave.app.ui.player.PlayerProgressSlider
+import com.lastwave.app.ui.settings.EqNativeSlider
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -46,7 +47,7 @@ class ControlMotionTest {
             }
         }
         compose.onNodeWithTag("switch").performTouchInput { click() }.assertIsOn()
-        val slider = compose.onNode(hasSetProgressAction())
+        val slider = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
         slider.performSemanticsAction(SemanticsActions.SetProgress) { it(4.4f) }
         compose.runOnIdle {
             assertEquals(5f, value.value, 0f)
@@ -57,6 +58,21 @@ class ControlMotionTest {
         compose.runOnIdle {
             assertEquals(-10f, value.value, 0f)
             assertEquals(2, commits)
+        }
+    }
+
+    @Test fun verticalEqualizerKeepsFrequencyLabelAndGainCommit() {
+        val gain = mutableStateOf(0f)
+        var commits = 0
+        compose.setContent {
+            EqNativeSlider(gainDb = gain.value, hz = 1000, enabled = true,
+                onGainChange = { gain.value = it }, onChangeFinished = { commits++ })
+        }
+        compose.onNodeWithContentDescription("1000 hertz")
+            .performSemanticsAction(SemanticsActions.SetProgress) { it(-2.5f) }
+        compose.runOnIdle {
+            assertEquals(-2.5f, gain.value, 0.01f)
+            assertEquals(1, commits)
         }
     }
 
@@ -71,7 +87,7 @@ class ControlMotionTest {
                 interactionSource = remember { MutableInteractionSource() }, modifier = Modifier.fillMaxWidth(),
             )
         }
-        val rail = compose.onNode(hasSetProgressAction())
+        val rail = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
         rail.performTouchInput { swipeRight() }
         compose.runOnIdle {
             assertTrue(progress.value > 75f)

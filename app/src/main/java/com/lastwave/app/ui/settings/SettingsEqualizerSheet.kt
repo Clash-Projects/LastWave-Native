@@ -1,5 +1,10 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.ControlLens
+import com.lastwave.app.ui.theme.LocalRenderingPolicy
+import com.lastwave.app.ui.theme.rememberLensContact
+import com.lastwave.app.ui.player.rememberPlayerReduceMotion
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -50,7 +55,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -510,10 +514,26 @@ internal fun EqNativeSlider(
 
         Spacer(Modifier.height(6.dp))
 
-        // Vertical Track Box
+        // The same lens on a vertical, bipolar rail. Keep the zero detent and
+        // existing gain mapping, including fine movement below a single step.
         val trackHeight = 152.dp
-        val thumbHeight = 24.dp
-        val thumbWidth = 38.dp
+        val thumbHeight = 20.dp
+        val motion = enabled && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
+        val contact = rememberLensContact(motion, isDragging)
+        val active = if (gainDb >= 0f) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary
+        val rail = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f)
+        fun DrawScope.drawFader(origin: Float) {
+            val half = thumbHeight.toPx() / 2f
+            val end = trackHeight.toPx() - half
+            val zero = origin + trackHeight.toPx() / 2f
+            val value = origin + half + (end - half) * (1f - normalized)
+            val x = center.x
+            drawLine(rail, Offset(x, origin + half), Offset(x, origin + end), 5.dp.toPx(), StrokeCap.Round)
+            drawLine(rail, Offset(x - 10.dp.toPx(), zero), Offset(x + 10.dp.toPx(), zero), 2.dp.toPx(), StrokeCap.Round)
+            if (enabled && gainDb != 0f) {
+                drawLine(active, Offset(x, zero), Offset(x, value), 5.dp.toPx(), StrokeCap.Round)
+            }
+        }
 
         Box(
             modifier = Modifier
@@ -532,8 +552,6 @@ internal fun EqNativeSlider(
                         }
                     }
                 }
-                .clip(SkinCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
                     detectVerticalDragGestures(
@@ -571,87 +589,15 @@ internal fun EqNativeSlider(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            // Center Baseline Line (0 dB)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.dp)
-                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-            )
-
-            // Active Level Fill (from baseline to thumb)
-            val baselineFraction = 0.5f
-            val topFraction = if (normalized >= baselineFraction) 1f - normalized else 1f - baselineFraction
-            val heightFraction = Math.abs(normalized - baselineFraction)
-
-            if (heightFraction > 0.01f && enabled) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(0.55f)
-                        .fillMaxHeight(heightFraction)
-                        .align(Alignment.TopCenter)
-                        .graphicsLayer {
-                            translationY = size.height * topFraction
-                        }
-                        .clip(SkinCornerShape(6.dp))
-                        .background(
-                            if (gainDb > 0f) {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.primary,
-                                        MaterialTheme.colorScheme.primaryContainer,
-                                    ),
-                                )
-                            } else {
-                                Brush.verticalGradient(
-                                    listOf(
-                                        MaterialTheme.colorScheme.tertiaryContainer,
-                                        MaterialTheme.colorScheme.tertiary,
-                                    ),
-                                )
-                            },
-                        ),
-                )
-            }
-
-            // Tactile Hardware Capsule Thumb Knob
-            Box(
-                modifier = Modifier
-                    .size(width = thumbWidth, height = thumbHeight)
-                    .align(Alignment.TopCenter)
-                    .graphicsLayer {
-                        val maxTravel = (trackHeight - thumbHeight).toPx()
-                        translationY = maxTravel * (1f - normalized)
-                    }
-                    .shadow(if (isDragging) 8.dp else 3.dp, SkinCornerShape(12.dp))
-                    .clip(SkinCornerShape(12.dp))
-                    .background(
-                        if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
-                    ),
-                contentAlignment = Alignment.Center,
+            Canvas(Modifier.matchParentSize()) { drawFader(0f) }
+            ControlLens(
+                modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
+                    translationY = (trackHeight - thumbHeight).toPx() * (1f - normalized)
+                },
+                width = 36.dp, height = thumbHeight,
+                amount = { contact.value }, stretch = { 0f },
             ) {
-                // Double grip ridges
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 14.dp, height = 2.dp)
-                            .clip(SkinCornerShape(1.dp))
-                            .background(
-                                if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            ),
-                    )
-                    Box(
-                        modifier = Modifier
-                            .size(width = 14.dp, height = 2.dp)
-                            .clip(SkinCornerShape(1.dp))
-                            .background(
-                                if (enabled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            ),
-                    )
-                }
+                drawFader(-(trackHeight - thumbHeight).toPx() * (1f - normalized))
             }
         }
 
