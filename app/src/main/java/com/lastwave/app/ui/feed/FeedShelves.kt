@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.theme.radioSection
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
@@ -776,6 +777,7 @@ internal fun HomeContainerSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .radioSection()
                 .padding(vertical = 8.dp),
             content = content,
         )

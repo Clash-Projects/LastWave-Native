@@ -26,8 +26,9 @@ class SettingsTransfer @Inject constructor(
 
     fun validate(text: String): JSONObject {
         val root = JSONObject(text)
-        require(root.getString("format") == "cplw" && root.getInt("version") == 1) { "Unsupported settings file" }
+        require(root.get("format") == "cplw" && root.get("version") == 1) { "Unsupported settings file" }
         val values = root.getJSONObject("settings")
+        require(values.length() == 0 || values.keys().asSequence().any { it in types }) { "No supported preferences" }
         values.keys().forEach { key ->
             if (key in types) decode(key, values.get(key))
         }
@@ -55,7 +56,14 @@ class SettingsTransfer @Inject constructor(
     private fun decode(key: String, value: Any): Any = when (types.getValue(key)) {
         "boolean" -> { require(value is Boolean); value }
         "string" -> { require(value is String); value }
-        "stringSet" -> { require(value is JSONArray); (0 until value.length()).map { value.getString(it) }.toSet() }
+        "stringSet" -> {
+            require(value is JSONArray)
+            (0 until value.length()).map { index ->
+                val item = value.get(index)
+                require(item is String)
+                item
+            }.toSet()
+        }
         else -> {
             require(value is Number)
             when (types.getValue(key)) {
@@ -67,6 +75,8 @@ class SettingsTransfer @Inject constructor(
         }
     }
 
+    // Leave device-local likes, watch playlist IDs, personal names and sessions
+    // out of both export and the reset-to-default step during import.
     private val types = mapOf(
         "automix_duration_mode" to "string",
         "automix_enabled" to "boolean",
@@ -126,12 +136,10 @@ class SettingsTransfer @Inject constructor(
         "lw_home_sections_order" to "string",
         "lw_performance_mode" to "boolean",
         "lw_ios_theme" to "boolean",
-        "lw_jam_display_name" to "string",
         "lw_jam_room_mode" to "string",
         "lw_jiosaavn_enabled" to "boolean",
         "lw_keep_lyrics_screen_awake" to "boolean",
         "lw_lastwave_theme" to "boolean",
-        "lw_liked_songs_local_only" to "string",
         "lw_liquidGlass" to "boolean",
         "lw_liquidTabsNavBar" to "boolean",
         "lw_lossless_quality" to "int",
@@ -193,7 +201,6 @@ class SettingsTransfer @Inject constructor(
         "lw_use_custom_font" to "boolean",
         "lw_use_legacy_track_menu" to "boolean",
         "lw_use_menu_blur" to "boolean",
-        "lw_watch_synced_playlist_ids" to "stringSet",
         "lw_wavy_seekbar_enabled" to "boolean",
         "lw_wifi_streaming_quality" to "int",
         "lw_word_by_word_lyrics" to "boolean",

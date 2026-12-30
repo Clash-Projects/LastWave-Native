@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.rememberCoroutineScope
+import android.widget.Toast
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import com.lastwave.app.ui.theme.LocalFontFile
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -466,7 +472,47 @@ internal fun AppFontSelectorCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
-    val localFamily = if (currentFont == AppFont.LOCAL) LocalFontFile.family() else null
+    val localFamily = LocalFontFile.legacy.family()
+    val body = LocalFontFile.iosBody.family()
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var chooseBody by rememberSaveable { mutableStateOf(false) }
+    val pickBody = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                LocalFontFile.iosBody.install(context) { context.contentResolver.openInputStream(uri) }
+                onSelectFont(AppFont.IOS_STYLE)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                Toast.makeText(context, R.string.font_import_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+    if (chooseBody) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { chooseBody = false },
+            title = { Text(AppFont.IOS_STYLE.displayName) },
+            text = { Text(stringResource(R.string.font_ios_explanation)) },
+            confirmButton = {
+                TextButton(onClick = { chooseBody = false; pickBody.launch("*/*") }) {
+                    Text(stringResource(R.string.font_choose_file))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { chooseBody = false; onSelectFont(AppFont.IOS_STYLE) }) {
+                    Text(stringResource(if (body == null) R.string.font_use_fallback else R.string.font_use_saved))
+                }
+            },
+        )
+    }
+    fun preview(font: AppFont) = when (font) {
+        AppFont.LOCAL -> localFamily
+        AppFont.IOS_STYLE -> body ?: appFontPreviewFamily(font)
+        else -> appFontPreviewFamily(font)
+    }
+    val iosLabel = stringResource(if (body == null) R.string.font_ios_fallback else R.string.font_ios_local)
+    fun label(font: AppFont) = if (font == AppFont.IOS_STYLE) iosLabel else font.displayName
     var expanded by remember { mutableStateOf(false) }
     val interactionSource = remember { MutableInteractionSource() }
     val scale by rememberPressScale(interactionSource)
@@ -518,9 +564,9 @@ internal fun AppFontSelectorCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = currentFont.displayName,
+                        text = label(currentFont),
                         style = MaterialTheme.typography.bodySmall.copy(
-                            fontFamily = if (currentFont == AppFont.LOCAL) localFamily else appFontPreviewFamily(currentFont),
+                            fontFamily = preview(currentFont),
                             fontSize = 13.sp,
                         ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -552,11 +598,11 @@ internal fun AppFontSelectorCard(
             AppFont.entries.forEach { font ->
                 if (font == AppFont.LOCAL && localFamily == null) return@forEach
                 val isSelected = font == currentFont
-                val previewFamily = if (font == AppFont.LOCAL) localFamily else appFontPreviewFamily(font)
+                val previewFamily = preview(font)
                 DropdownMenuItem(
                     text = {
                         Text(
-                            text = font.displayName,
+                            text = label(font),
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontFamily = previewFamily,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -584,9 +630,8 @@ internal fun AppFontSelectorCard(
                     onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         expanded = false
-                        if (font != currentFont) {
-                            onSelectFont(font)
-                        }
+                        if (font == AppFont.IOS_STYLE) chooseBody = true
+                        else if (font != currentFont) onSelectFont(font)
                     },
                     modifier = Modifier
                         .background(

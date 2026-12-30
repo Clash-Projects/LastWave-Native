@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.theme
 
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.border
@@ -45,18 +47,16 @@ import com.lastwave.app.ui.player.rememberPlayerReduceMotion
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private val LensWidth = 36.dp
-private val LensHeight = 20.dp
 
 /** The material input layer and the visible thumb share exactly the same end stops. */
 internal fun sliderTravel(width: Float, thumb: Float, fraction: Float): Float =
     (width - thumb).coerceAtLeast(0f) * fraction.coerceIn(0f, 1f)
 
-private fun DrawScope.drawRail(width: Float, fraction: Float, active: Color, inactive: Color, origin: Float = 0f) {
-    val height = 5.dp.toPx()
+private fun DrawScope.drawRail(width: Float, fraction: Float, active: Color, inactive: Color, ios: Boolean, origin: Float = 0f) {
+    val height = (if (ios) 6.dp else 5.dp).toPx()
     val top = center.y - height / 2f
     val radius = CornerRadius(height / 2f)
-    val thumb = LensWidth.toPx().coerceAtMost(width)
+    val thumb = (if (ios) 40.dp else 36.dp).toPx().coerceAtMost(width)
     val played = sliderTravel(width, thumb, fraction) + thumb / 2f
     val rtl = layoutDirection == LayoutDirection.Rtl
     drawRoundRect(inactive, Offset(origin, top), Size(width, height), radius)
@@ -97,6 +97,9 @@ internal fun LiquidSlider(
         )
         return
     }
+    val ios = LocalIosTheme.current
+    val lensWidth = if (ios) 40.dp else 36.dp
+    val lensHeight = if (ios) 24.dp else 20.dp
     val fraction = progress ?: {
         ((value - valueRange.start) / (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.000001f))
             .coerceIn(0f, 1f)
@@ -105,12 +108,18 @@ internal fun LiquidSlider(
     var contact by remember(motion, interactionSource) { mutableStateOf(false) }
     var speed by remember(motion, interactionSource) { mutableFloatStateOf(0f) }
     val strength = rememberLensContact(motion, contact)
-    val stretch = animateFloatAsState(speed, spring(0.85f, 700f), label = "sliderLensStretch")
+    // A stationary hold relaxes back to a symmetrical lens even when
+    // Android stops dispatching motion events before the finger lifts.
+    if (ios && motion && contact) LaunchedEffect(speed) {
+        delay(72)
+        speed = 0f
+    }
+    val stretch = animateFloatAsState(speed, if (ios) spring(0.69f, 550f) else spring(0.85f, 700f), label = "sliderLensStretch")
     val focused by interactionSource.collectIsFocusedAsState()
     var width by remember { mutableIntStateOf(0) }
     // Observe at the initial pass without consuming anything. A held thumb opens
     // before touch slop and a cancelled drag never commits an additional value.
-    val observe = if (!motion) Modifier else Modifier.pointerInput(interactionSource) {
+    val observe = if (!motion) Modifier else Modifier.pointerInput(interactionSource, ios) {
         awaitEachGesture {
             var last = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
             contact = true
@@ -119,7 +128,9 @@ internal fun LiquidSlider(
                     val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == last.id } ?: break
                     if (!change.pressed) break
                     val dt = (change.uptimeMillis - last.uptimeMillis).coerceAtLeast(1)
-                    speed = (abs(change.position.x - last.position.x) / (dt * 1.6.dp.toPx())).coerceIn(0f, 1f)
+                    val dx = change.position.x - last.position.x
+                    speed = if (ios) (dx / (dt * 0.85.dp.toPx())).coerceIn(-1f, 1f)
+                        else (abs(dx) / (dt * 1.6.dp.toPx())).coerceIn(0f, 1f)
                     last = change
                 }
             } finally {
@@ -134,25 +145,25 @@ internal fun LiquidSlider(
         contentAlignment = Alignment.CenterStart,
     ) {
         Box(Modifier.matchParentSize().alpha(if (enabled) 1f else 0.38f).drawBehind {
-            drawRail(size.width, fraction(), colors.activeTrackColor, colors.inactiveTrackColor)
+            drawRail(size.width, fraction(), colors.activeTrackColor, colors.inactiveTrackColor, ios)
         }, contentAlignment = Alignment.CenterStart) {
             ControlLens(
                 modifier = Modifier.offset {
-                    IntOffset(sliderTravel(width.toFloat(), LensWidth.toPx(), fraction()).roundToInt(), 0)
+                    IntOffset(sliderTravel(width.toFloat(), lensWidth.toPx(), fraction()).roundToInt(), 0)
                 },
-                width = LensWidth, height = LensHeight,
+                width = lensWidth, height = lensHeight,
                 amount = { strength.value }, stretch = { stretch.value },
             ) {
                 val p = fraction()
-                val left = sliderTravel(width.toFloat(), LensWidth.toPx(), if (layoutDirection == LayoutDirection.Rtl) 1f - p else p)
-                drawRail(width.toFloat(), p, colors.activeTrackColor, colors.inactiveTrackColor, -left)
+                val left = sliderTravel(width.toFloat(), lensWidth.toPx(), if (layoutDirection == LayoutDirection.Rtl) 1f - p else p)
+                drawRail(width.toFloat(), p, colors.activeTrackColor, colors.inactiveTrackColor, ios, -left)
             }
         }
         Slider(
             value = value, onValueChange = onValueChange, modifier = Modifier.fillMaxWidth(),
             enabled = enabled, valueRange = valueRange, steps = steps, colors = colors,
             onValueChangeFinished = onValueChangeFinished, interactionSource = interactionSource,
-            thumb = { Spacer(Modifier.size(LensWidth, LensHeight)) },
+            thumb = { Spacer(Modifier.size(lensWidth, lensHeight)) },
             track = { Spacer(Modifier.fillMaxWidth().height(5.dp)) },
         )
     }

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.res.painterResource
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
@@ -626,7 +627,18 @@ internal fun PlayerModeButton(
         // The glass layer is drawn above Surface's color. Tint that layer too.
         val veil = if (glassActive && selectedTone != null) selectedTone.fill else Color.Transparent
         Box(Modifier.fillMaxSize().background(veil), contentAlignment = Alignment.Center) {
-            Icon(icon, description, Modifier.size(iconSize))
+            if (LocalIosTheme.current && com.lastwave.app.ui.skin.LocalSkin.current == null) {
+                val glyph = when (icon) {
+                    Icons.Rounded.Shuffle -> R.drawable.ic_player_ios_shuffle
+                    Icons.Rounded.Tune -> R.drawable.ic_player_ios_tune
+                    Icons.Rounded.VolumeUp -> R.drawable.ic_player_ios_volume
+                    Icons.Rounded.RepeatOne -> R.drawable.ic_player_ios_repeat_one
+                    else -> R.drawable.ic_player_ios_repeat
+                }
+                val optical = if (icon == Icons.Rounded.Tune) 1.09f else 1.04f
+                androidx.compose.material3.Icon(painterResource(glyph), description, Modifier.size(iconSize)
+                    .graphicsLayer { scaleX = optical; scaleY = optical })
+            } else Icon(icon, description, Modifier.size(iconSize))
             if (active) {
                 Box(
                     Modifier.align(Alignment.BottomCenter).padding(bottom = 5.dp)
@@ -688,7 +700,7 @@ internal fun PlayerUtilityControls(
             modifier = Modifier
                 .fillMaxSize()
                 .then(if (ios) Modifier else Modifier.padding(horizontal = 6.dp, vertical = 5.dp)),
-            horizontalArrangement = Arrangement.spacedBy(if (ios) 2.dp else 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (ios) 4.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerModeButton(

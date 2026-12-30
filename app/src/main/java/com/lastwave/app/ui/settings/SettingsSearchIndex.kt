@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.BrandingWatermark
 import androidx.compose.material.icons.rounded.Abc
 import androidx.compose.material.icons.rounded.Animation
@@ -886,7 +887,7 @@ object SettingsSearchIndex {
                         "lettering", "outfit", "inter", "nunito", "montserrat", "rubik", "dm sans",
                         "manrope", "jakarta", "raleway", "space grotesk", "work sans", "ibm plex",
                         "red hat", "quicksand", "fraunces", "playfair", "space mono", "bricolage",
-                        "system font", "roboto", "iOS style", "iphone font", "ios font", "rounded"
+                        "system font", "roboto", "iOS style", "iphone font", "ios font", "rounded", "TTF", "OTF", "local font"
                     ),
                     icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
@@ -1852,6 +1853,22 @@ object SettingsSearchIndex {
             // ==========================================
             // TAB: DATA & STORAGE
             // ==========================================
+            for (share in listOf(true, false)) {
+                add(
+                    SettingsEntry(
+                        id = if (share) "settings.share" else "settings.import",
+                        title = if (share) "Share settings" else "Import settings",
+                        subtitle = if (share) "Export preferences without accounts or playlists" else "Apply preferences from a .cplw file",
+                        keywords = listOf("cplw", "preferences", "settings only", if (share) "export settings" else "load settings"),
+                        icon = if (share) Icons.Rounded.Share else Icons.Rounded.FileDownload,
+                        iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                        iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                        parentTab = SettingsTab.DATA_BACKUP,
+                        section = "Settings only",
+                        type = EntryType.ACTION,
+                    )
+                )
+            }
             add(
                 SettingsEntry(
                     id = "backup.create",

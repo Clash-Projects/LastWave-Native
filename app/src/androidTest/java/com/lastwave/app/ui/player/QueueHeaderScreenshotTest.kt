@@ -1,5 +1,36 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalFontFile
+import com.lastwave.app.ui.theme.LocalPageHeaders
+import com.lastwave.app.ui.theme.RadioSurfaces
+import com.lastwave.app.ui.settings.HapticFeedbackSetting
+import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.feed.InfiniteRadioHero
+import com.lastwave.app.ui.feed.HomeContainerSection
+import com.lastwave.app.data.lyrics.LyricLine
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.click
+import com.lastwave.app.ui.home.StatisticsScreen
+import com.lastwave.app.ui.home.HomeUiState
+import com.lastwave.app.ui.home.visibleRows
+import com.lastwave.app.data.repository.HomeStats
+import com.lastwave.app.ui.home.ArtistAlbumNavBridgeHome
+import com.lastwave.app.ui.settings.SettingsTransferGroup
+import com.lastwave.app.ui.settings.SettingsToggleCard
+import com.lastwave.app.ui.theme.LastWaveTheme
+import com.lastwave.app.ui.theme.Md3SchemeBuilder
+import com.lastwave.app.ui.theme.LiquidSlider
+import com.lastwave.app.ui.theme.ThemedSwitch
+import com.lastwave.app.data.repository.ThemeUiState
+import com.lastwave.app.data.local.AccentMode
+import com.lastwave.app.data.local.ThemeMode
+import com.lastwave.app.SettingsFileActivity
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.test.swipeRight
@@ -9,8 +40,6 @@ import android.view.KeyEvent
 import androidx.activity.BackEventCompat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -24,13 +53,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
-import com.lastwave.app.ui.common.roundedViewport
-import com.lastwave.app.ui.common.elasticEdges
-import com.lastwave.app.ui.common.groupPositionFor
-import com.lastwave.app.ui.home.MixHeader
-import com.lastwave.app.ui.home.TrackRow
-import com.lastwave.app.ui.playlist.PlaylistCard
-import com.lastwave.app.data.repository.HomeSortMode
 import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.local.LyricsProvider
@@ -38,9 +60,6 @@ import com.lastwave.app.data.local.SeekbarStyle
 import com.lastwave.app.data.local.NowPlayingBackgroundStyle
 import com.lastwave.app.ui.settings.LyricsProviderDialog
 import com.lastwave.app.ui.settings.SeekbarStyleDialog
-import com.lastwave.app.ui.theme.liquidGlassSource
-import com.lastwave.app.ui.theme.rememberBackdrop
-import com.lastwave.app.ui.common.ExpressiveHeader
 import android.content.Context
 import org.junit.BeforeClass
 import org.junit.AfterClass
@@ -74,13 +93,9 @@ import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
-import androidx.compose.runtime.Composable
 import com.lastwave.app.ui.common.LocalPredictiveBackBlur
-import com.lastwave.app.ui.home.ListContainerShape
 import kotlin.math.abs
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,6 +162,8 @@ class QueueHeaderScreenshotTest {
         ) + List(12) { PlayableTrack("Later $it", "Artist") }
         val progress = MutableStateFlow(PlaybackProgressState(durationMs = 210_000L))
         val currentTab = mutableStateOf(FullPlayerTab.QUEUE)
+        val sleeve = mutableStateOf(false)
+        val short = mutableStateOf(false)
         compose.runOnUiThread {
             compose.activity.setContent {
                 val playerViewModel: PlayerViewModel = hiltViewModel()
@@ -160,9 +177,14 @@ class QueueHeaderScreenshotTest {
                         LocalPlayerViewModel provides playerViewModel,
                         LocalAddToPlaylist provides {},
                     ) {
+                        val current = tracks[15].copy(artworkUrl = "file://${cover.absolutePath}")
+                        Box(if (short.value) Modifier.heightIn(max = 580.dp) else Modifier.fillMaxSize()) {
                         FullPlayer(
+                            canvasFullBleedEnabled = !sleeve.value,
+                            nowPlayingMiniLyricsEnabled = sleeve.value && !short.value,
                             state = MusicPlayerState(
-                                current = tracks[15].copy(artworkUrl = "file://${cover.absolutePath}"),
+                                current = current,
+                                isPlaying = sleeve.value,
                                 queue = tracks,
                                 currentIndex = 15,
                                 sourceLabel = "Shuffle library",
@@ -171,13 +193,17 @@ class QueueHeaderScreenshotTest {
                             ),
                             progressState = progress,
                             player = compose.activity.musicPlayer.get(),
-                            lyricsState = LyricsUiState.Empty,
+                            lyricsState = if (sleeve.value && !short.value) LyricsUiState.Success(
+                                lines = listOf(LyricLine(0, 6000, "Preview"), LyricLine(6000, 4000, "Next line")),
+                                isSynced = true, trackKey = lyricsTrackKey(current),
+                            ) else LyricsUiState.Empty,
                             nowPlayingBackgroundStyle = style,
                             currentTab = currentTab.value,
                             onTabChange = { currentTab.value = it },
                             onRetryLyrics = {},
                             onCollapse = {},
                         )
+                        }
                     }
                 }
             }
@@ -236,6 +262,20 @@ class QueueHeaderScreenshotTest {
         compose.waitForIdle()
         compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
         saveFrame("completed_$name")
+        if (style == NowPlayingBackgroundStyle.SOLID) {
+            compose.runOnIdle { sleeve.value = true }
+            saveFrame("sleeve_$name")
+            val title = compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
+            val best = compose.onNodeWithText(context.getString(R.string.player_best_part)).assertIsDisplayed()
+            check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
+            compose.runOnIdle {
+                progress.value = progress.value.copy(positionMs = 204_000)
+                short.value = true
+            }
+            saveFrame("short_$name")
+            best.assertDoesNotExist()
+            title.assertIsDisplayed()
+        }
     }
 
     // The launcher can hold the first frame until the app route is ready.
@@ -287,15 +327,18 @@ class QueueHeaderScreenshotTest {
         }
     }
 
-    private fun saveFrame(name: String, dialog: Boolean = false) {
+    private fun saveFrame(name: String, dialog: Boolean = false, tag: String? = null) {
         compose.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val folder = instrumentation.targetContext.getExternalFilesDir("queue-screenshots")!!
         folder.mkdirs()
         // Capture the app window directly so a transient launch surface can't
         // obscure list and player frames. Dialogs live in a separate window.
-        val bitmap = if (dialog) checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-            else compose.onRoot().captureToImage().asAndroidBitmap()
+        val bitmap = when {
+            tag != null -> compose.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
+            dialog -> checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+            else -> compose.onRoot().captureToImage().asAndroidBitmap()
+        }
         File(folder, name).outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         bitmap.recycle()
     }
@@ -347,7 +390,7 @@ class QueueHeaderScreenshotTest {
     }
 
     /** Verifies Stats List header + rows form one continuous rounded container in all theme/glass combinations. */
-    @Test fun libraryAndStatsViewports() {
+    @Test fun statisticsScreenHasOneContinuousContainer() {
         compose.waitForIdle()
         val bg = Color(0xFF10130C)
         val container = Color(0xFF21261B)
@@ -388,69 +431,19 @@ class QueueHeaderScreenshotTest {
                                     color = MaterialTheme.colorScheme.background,
                                     modifier = Modifier.fillMaxSize().testTag("stats_screen"),
                                 ) {
-                                    val source = if (glass) rememberBackdrop(MaterialTheme.colorScheme.background) else null
-                                    @Composable
-                                    fun ListHeading() {
-                                        Column(
-                                            Modifier.fillMaxWidth().padding(horizontal = 14.dp).testTag("stats_heading"),
-                                        ) {
-                                            MixHeader(HomeSortMode.RECENT) {}
-                                        }
-                                    }
-                                    Scaffold(
-                                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                                        topBar = {
-                                            Column {
-                                                ExpressiveHeader(title = "Stats", backdrop = source)
-                                                if (source != null) {
-                                                    Column(
-                                                        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
-                                                    ) {
-                                                        Box(Modifier.fillMaxWidth().height(12.dp))
-                                                        Column(
-                                                            Modifier.fillMaxWidth().padding(horizontal = 16.dp)
-                                                                .background(MaterialTheme.colorScheme.surfaceContainer, ListContainerShape),
-                                                        ) { ListHeading() }
-                                                    }
-                                                }
-                                            }
-                                        },
-                                    ) { scaffoldPadding ->
-                                        val rowsTop = if (source != null) scaffoldPadding.calculateTopPadding() else 0.dp
-                                        Column(
-                                            Modifier
-                                                .fillMaxSize()
-                                                .padding(top = if (source == null) scaffoldPadding.calculateTopPadding() + 12.dp else 0.dp)
-                                                .padding(horizontal = 16.dp)
-                                                .testTag("stats_container")
-                                                .roundedViewport(
-                                                    top = rowsTop,
-                                                    radius = 28.dp,
-                                                    topRadius = if (source != null) 0.dp else 28.dp,
-                                                )
-                                                .background(MaterialTheme.colorScheme.surfaceContainer),
-                                        ) {
-                                            if (source == null) ListHeading()
-                                            LazyColumn(
-                                                overscrollEffect = null,
-                                                contentPadding = PaddingValues(
-                                                    start = 8.dp,
-                                                    end = 8.dp,
-                                                    top = if (source != null) scaffoldPadding.calculateTopPadding() else 0.dp,
-                                                    bottom = 24.dp,
-                                                ),
-                                                modifier = Modifier
-                                                    .fillMaxSize()
-                                                    .testTag("stats")
-                                                    .clipToBounds()
-                                                    .liquidGlassSource(source)
-                                                    .elasticEdges(refresh = true),
-                                            ) {
-                                                items(40) { i ->
-                                                    TrackRow(HomeTrack("Song $i", "Artist", null, null, 1), null, {}, {}, {})
-                                                }
-                                            }
-                                        }
+                                    androidx.compose.runtime.key(ios, glass) {
+                                        val fixture = HomeUiState(
+                                            isLoading = false, username = "Listener",
+                                            stats = HomeStats(34000, 15300, 8700, 4900),
+                                            nowPlaying = HomeTrack("Playing", "Artist", null, null, 1, true),
+                                            allTracks = List(48) { i ->
+                                                HomeTrack("Track $i", "Artist", null, 1700000000000L - i * 60000L, 1)
+                                            },
+                                        )
+                                        StatisticsScreen(
+                                            fixture, fixture.visibleRows(), {}, {}, {}, null,
+                                            hiltViewModel(), hiltViewModel<ArtistAlbumNavBridgeHome>().navigator,
+                                        )
                                     }
                                 }
                             }
@@ -469,7 +462,7 @@ class QueueHeaderScreenshotTest {
                 val leftEdge = (containerBounds.left + 2f).toInt().coerceIn(0, shot.width - 1)
                 val rightEdge = (containerBounds.right - 2f).toInt().coerceIn(0, shot.width - 1)
                 val outerTopY = (headingBounds.top + 2f).toInt().coerceIn(0, shot.height - 1)
-                val junctionY1 = (headingBounds.bottom + 2f).toInt().coerceIn(0, shot.height - 1)
+                val junctionY1 = (headingBounds.bottom - 5f).toInt().coerceIn(0, shot.height - 1)
                 val junctionY2 = (headingBounds.bottom + 18f).toInt().coerceIn(0, shot.height - 1)
                 val tlOuter = shot.getPixel(leftEdge, outerTopY)
                 val trOuter = shot.getPixel(rightEdge, outerTopY)
@@ -494,6 +487,200 @@ class QueueHeaderScreenshotTest {
             compose.onNodeWithTag("stats").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 160f) }
             saveFrame("${label}_scroll.png", dialog = true)
             assertContinuousCorners("scroll")
+            compose.onNodeWithTag("stats").performTouchInput { swipeUp() }
+            saveFrame("${label}_fling.png", dialog = true)
+            assertContinuousCorners("fling")
+        }
+    }
+
+    @Test fun portableSettingsAndOledSurfaces() {
+        val actions = mutableListOf<String>()
+        val seed = "#BF483B"
+        for (ios in listOf(false, true)) for (oled in listOf(false, true)) for (glass in listOf(false, true)) {
+            val dark = Md3SchemeBuilder.buildDarkScheme(seed, oled, glass, true)
+            val theme = ThemeUiState(
+                darkColorScheme = dark, lightColorScheme = Md3SchemeBuilder.buildLightScheme(seed),
+                themeMode = ThemeMode.DARK, colorScheme = dark, amoled = oled,
+                mode = AccentMode.MANUAL, accentColorHex = seed, liquidGlass = glass, iosTheme = ios,
+            )
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                        LastWaveTheme(theme) {
+                            val colors = MaterialTheme.colorScheme
+                            if (oled) {
+                                check(colors.background == Color.Black)
+                                check(colors.surfaceContainer == RadioSurfaces(dark, true).scheme.surfaceContainer)
+                                check(colors.primary == dark.primary)
+                            }
+                            Column(Modifier.fillMaxSize().background(colors.background).padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                SettingsToggleCard(
+                                    Icons.Rounded.Settings, colors.primaryContainer, colors.onPrimaryContainer,
+                                    "AMOLED Mode", "Pure black background", oled, {},
+                                )
+                                SettingsTransferGroup(null) { actions.add(it) }
+                            }
+                        }
+                    }
+                }
+            }
+            compose.onNodeWithText("Share settings").assertIsDisplayed()
+            saveFrame("preferences_ios_${ios}_amoled_${oled}_glass_$glass.png", dialog = true)
+            compose.onNodeWithText("Share settings").performClick()
+            compose.onNodeWithText("Import settings").performClick()
+            compose.runOnIdle {
+                check(actions == listOf(SettingsFileActivity.EXPORT, SettingsFileActivity.IMPORT))
+                actions.clear()
+            }
+        }
+    }
+
+    @Test fun glassControlsUnderFinger() {
+        val checked = mutableStateOf(false)
+        val value = mutableStateOf(0.35f)
+        var commits = 0
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val resolver = instrumentation.targetContext.contentResolver
+        val key = android.provider.Settings.Global.ANIMATOR_DURATION_SCALE
+        val original = android.provider.Settings.Global.getFloat(resolver, key, 1f)
+        // The screenshot runner turns off the animator scale. Enable it only on
+        // that disposable emulator while sampling motion, never on a phone.
+        val emulate = original == 0f && android.os.Build.HARDWARE in listOf("ranchu", "goldfish")
+        fun scale(n: Float) {
+            instrumentation.uiAutomation.executeShellCommand("settings put global animator_duration_scale $n")
+                .let { android.os.ParcelFileDescriptor.AutoCloseInputStream(it).use { stream -> stream.readBytes() } }
+        }
+        try {
+            if (emulate) scale(1f)
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                        MaterialTheme(colorScheme = darkColorScheme()) {
+                            CompositionLocalProvider(LocalIosTheme provides true) {
+                                Column(
+                                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(28.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    ThemedSwitch(checked.value, { checked.value = it }, Modifier.testTag("switch"))
+                                    LiquidSlider(value.value, { value.value = it }, Modifier.fillMaxWidth().height(48.dp),
+                                        onValueChangeFinished = { commits++ })
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            val toggle = compose.onNodeWithTag("switch").assertIsDisplayed()
+            val slider = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+            saveFrame("motion_0_rest.png", dialog = true)
+            compose.mainClock.autoAdvance = false
+            fun sample(name: String, millis: Long) {
+                compose.mainClock.advanceTimeBy(millis)
+                saveFrame("motion_$name.png", dialog = true)
+            }
+            toggle.performTouchInput { down(Offset(width * 0.25f, center.y)) }
+            sample("1_press", 64)
+            sample("2_hold", 128)
+            toggle.performTouchInput { up() }
+            sample("3_cross", 80)
+            sample("4_release", 96)
+            sample("5_settle", 400)
+            toggle.assertIsOn()
+            slider.performTouchInput { down(Offset(width * 0.35f, center.y)) }
+            sample("6_press", 120)
+            slider.performTouchInput { moveTo(Offset(width * 0.8f, center.y), 55L) }
+            sample("7_right", 64)
+            slider.performTouchInput { moveTo(Offset(width * 0.18f, center.y), 55L) }
+            sample("8_left", 64)
+            slider.performTouchInput { up() }
+            sample("9_settle", 420)
+            compose.runOnIdle { check(commits == 1 && value.value < 0.35f) }
+            compose.mainClock.autoAdvance = true
+            lateinit var model: SettingsViewModel
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    model = hiltViewModel()
+                    val state = model.theme.collectAsState().value
+                    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                        LastWaveTheme(state.copy(iosTheme = true)) {
+                            androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().testTag("haptic")) {
+                                item { HapticFeedbackSetting(state.uiHaptics, model::setUiHaptics) }
+                            }
+                        }
+                    }
+                }
+            }
+            val row = compose.onNode(isToggleable()).assertIsDisplayed()
+            val before = model.theme.value.uiHaptics
+            compose.mainClock.autoAdvance = false
+            row.performTouchInput { down(Offset(width - 48.dp.toPx(), center.y)) }
+            compose.mainClock.advanceTimeBy(80)
+            saveFrame("haptic_0_down.png", tag = "haptic")
+            row.performTouchInput { up() }
+            for (i in 1..8) {
+                compose.mainClock.advanceTimeBy(32)
+                saveFrame("haptic_${i}_release.png", tag = "haptic")
+            }
+            compose.mainClock.autoAdvance = true
+            compose.waitUntil(5000) { model.theme.value.uiHaptics != before }
+            if (before) row.assertIsOff() else row.assertIsOn()
+            row.performTouchInput { click(Offset(70.dp.toPx(), center.y)) }
+            compose.waitUntil(5000) { model.theme.value.uiHaptics == before }
+        } finally {
+            compose.mainClock.autoAdvance = true
+            if (emulate) scale(original)
+        }
+    }
+
+    @Test fun localBodyFileIsDecodedAndRestoredPrivately() = kotlinx.coroutines.runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val file = File.createTempFile("test-body", ".ttf", context.noBackupFilesDir)
+        try {
+            val fixture = LocalFontFile(file.name)
+            fixture.install(context) { context.resources.openRawResource(R.font.space_mono_400_normal) }
+            check(fixture.current != null)
+            check(runCatching { fixture.install(context) { byteArrayOf(1, 2).inputStream() } }.isFailure)
+            check(runCatching { fixture.install(context) { null } }.isFailure)
+            check(LocalFontFile(file.name).restore(context) != null)
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun radioAndSettingsUseTheActivePalette() {
+        for (ios in listOf(false, true)) for (mode in listOf("light", "dark", "oled")) {
+            val seed = if (ios) "#427D56" else "#BF483B"
+            val dark = Md3SchemeBuilder.buildDarkScheme(seed, mode == "oled", false, true)
+            val light = Md3SchemeBuilder.buildLightScheme(seed)
+            val theme = ThemeUiState(
+                darkColorScheme = dark, lightColorScheme = light,
+                themeMode = if (mode == "light") ThemeMode.LIGHT else ThemeMode.DARK,
+                colorScheme = if (mode == "light") light else dark, amoled = mode == "oled",
+                mode = AccentMode.MANUAL, accentColorHex = seed, iosTheme = ios,
+                appFont = com.lastwave.app.data.local.AppFont.IOS_STYLE,
+            )
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+                        LastWaveTheme(theme) {
+                            val type = MaterialTheme.typography
+                            check(LocalPageHeaders.current!!.headlineLarge.fontFamily != type.headlineMedium.fontFamily)
+                            check(type.titleMedium.fontFamily == type.labelLarge.fontFamily)
+                            Column(Modifier.fillMaxSize().testTag("palette").background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+                                InfiniteRadioHero(emptyList()) {}
+                                HomeContainerSection { Text("Preview Queues", Modifier.padding(16.dp)) }
+                                Column(Modifier.padding(8.dp)) {
+                                    HapticFeedbackSetting(true, {})
+                                    SettingsTransferGroup(null) {}
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            saveFrame("radio_${ios}_$mode.png", tag = "palette")
         }
     }
 }

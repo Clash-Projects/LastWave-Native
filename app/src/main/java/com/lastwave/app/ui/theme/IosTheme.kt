@@ -1,7 +1,6 @@
 package com.lastwave.app.ui.theme
 
 import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Shapes
@@ -40,36 +39,15 @@ internal fun ColorScheme.iosSurfaces(dark: Boolean, amoled: Boolean): ColorSchem
 }
 
 
-// Keep OLED pages black. Raise only surfaces which would otherwise merge into the
-// page, retaining the hue of artwork, wallpaper and brand palettes.
-internal fun ColorScheme.amoledLayers(): ColorScheme {
-    fun Color.raised(floor: Float): Color {
-        // The floor is an opacity, not an Oklab interpolation fraction.
-        val neutral = onSurface.copy(alpha = floor).compositeOver(Color.Black)
-        return if (luminance() >= neutral.luminance()) this else copy(alpha = 0.12f).compositeOver(neutral)
-    }
-    return copy(
-        background = Color.Black,
-        surface = Color.Black,
-        surfaceContainerLowest = Color.Black,
-        surfaceContainerLow = surfaceContainerLow.raised(0.145f),
-        surfaceContainer = surfaceContainer.raised(0.19f),
-        surfaceContainerHigh = surfaceContainerHigh.raised(0.24f),
-        surfaceContainerHighest = surfaceContainerHighest.raised(0.30f),
-        surfaceVariant = surfaceVariant.raised(0.225f),
-        outlineVariant = outlineVariant.raised(0.34f),
-    )
-}
-
 // Keep the sheet below every row tone, even when a caller uses surfaceContainerHigh.
 internal val ColorScheme.oledPanel: Color
-    get() = onSurface.copy(alpha = 0.075f).compositeOver(Color.Black)
+    get() = surfaceContainerLow
 
 internal val ColorScheme.segmentSurface: Color
-    get() = if (background == Color.Black) surfaceContainerHigh else surfaceContainerLow
+    get() = if (background == Color.Black) surfaceContainer else surfaceContainerLow
 
 // Sheet rows need their own elevation even where iOS maps both low surfaces to white.
 internal val ColorScheme.floatingSegment: Color
-    get() = if (background == Color.Black) surfaceContainerHigh
+    get() = if (background == Color.Black) surfaceContainerHighest
     else onSurface.copy(alpha = if (onSurface.red > surface.red) 0.115f else 0.085f)
         .compositeOver(surfaceContainerLow)

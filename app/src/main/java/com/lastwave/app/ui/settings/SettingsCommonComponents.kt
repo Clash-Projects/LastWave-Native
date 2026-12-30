@@ -1,9 +1,11 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.theme.SwitchIntent
+import com.lastwave.app.ui.theme.rememberSwitchIntent
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import com.lastwave.app.ui.theme.segmentSurface
 import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.iosPressScale
-import com.lastwave.app.ui.theme.GlassSwitch
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -796,8 +798,10 @@ private fun IosPreferenceRow(
     )
     val haptic = LocalHapticFeedback.current
     val details = LocalSettingDetailViewer.current
+    val intent = rememberSwitchIntent(checked == true, enabled)
     val commit: (Boolean) -> Unit = { next ->
-        if (enabled && checked != next) {
+        if (enabled && checked != null && intent.value(checked) != next) {
+            intent.request = SwitchIntent.Request(next, checked)
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             onToggle?.invoke(next)
         }
@@ -814,14 +818,14 @@ private fun IosPreferenceRow(
             }
             .settingHighlightGlow(isHighlighted = highlighted, shape = shape)
             .clip(shape)
-            .then(if (checked != null) Modifier.semantics { toggleableState = ToggleableState(checked) } else Modifier)
+            .then(if (checked != null) Modifier.semantics { toggleableState = ToggleableState(intent.value(checked)) } else Modifier)
             .combinedClickable(
                 enabled = enabled,
                 interactionSource = source,
                 indication = null,
                 role = if (checked != null) Role.Switch else Role.Button,
                 onClick = {
-                    if (checked != null) commit(!checked) else {
+                    if (checked != null) commit(!intent.value(checked)) else {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onClick?.invoke()
                     }
@@ -845,7 +849,10 @@ private fun IosPreferenceRow(
                 progress?.let { ImportProgressBar(it, Modifier.padding(top = 6.dp)) }
             }
             if (checked != null) {
-                GlassSwitch(checked, enabled, source, commit)
+                // The thumb owns holds and drags. Keep one accessible switch
+                // on the row and reserve long-press details for its label.
+                Switch(checked, commit, modifier = Modifier.clearAndSetSemantics { }, enabled = enabled,
+                    rowIntent = intent)
             } else {
                 Icon(Icons.Rounded.ChevronRight, null, Modifier.size(17.dp), colors.onSurfaceVariant)
             }

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.SettingsFileActivity
+import androidx.compose.material.icons.rounded.Share
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.common.destinationBlur
 import androidx.compose.material.icons.rounded.BrandingWatermark
@@ -1748,16 +1750,9 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             ) }
-                            12 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Vibration,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_ui_haptics),
-                                subtitle = stringResource(R.string.settings_ui_haptics_sub),
-                                checked = theme?.uiHaptics ?: true,
-                                onCheckedChange = viewModel::setUiHaptics,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.ui_haptics"),
+                            12 -> HapticFeedbackSetting(
+                                theme?.uiHaptics ?: true, viewModel::setUiHaptics, position,
+                                highlightedSettingId == "appearance.ui_haptics",
                             )
                         }
                     }
@@ -2831,18 +2826,6 @@ fun SettingsScreen(
 
                     SettingsTab.DATA_BACKUP -> {
                         item {
-                            Row {
-                                TextButton(onClick = {
-                                    context.startActivity(android.content.Intent(context, com.lastwave.app.SettingsFileActivity::class.java)
-                                        .setAction(com.lastwave.app.SettingsFileActivity.EXPORT))
-                                }) { Text("Export / Share Settings") }
-                                TextButton(onClick = {
-                                    context.startActivity(android.content.Intent(context, com.lastwave.app.SettingsFileActivity::class.java)
-                                        .setAction(com.lastwave.app.SettingsFileActivity.IMPORT))
-                                }) { Text("Import Settings") }
-                            }
-                        }
-                        item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_storage))
                                 SettingsGroup(rowCount = 1) { _, position ->
@@ -2856,6 +2839,13 @@ fun SettingsScreen(
                                         position = position,
                                     )
                                 }
+                            }
+                        }
+
+                        item {
+                            SettingsTransferGroup(highlightedSettingId) { action ->
+                                context.startActivity(android.content.Intent(context, SettingsFileActivity::class.java)
+                                    .setAction(action))
                             }
                         }
 
@@ -4043,4 +4033,44 @@ private fun ExpressiveQualityPickerSheet(
             }
         }
     }
+}
+
+@Composable
+internal fun SettingsTransferGroup(highlightedId: String?, launch: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        SectionLabel(stringResource(R.string.settings_transfer_section))
+        SettingsGroup(rowCount = 2) { index, position ->
+            val share = index == 0
+            SettingsActionCard(
+                icon = if (share) Icons.Rounded.Share else Icons.Rounded.FileDownload,
+                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                title = stringResource(if (share) R.string.settings_share_preferences else R.string.settings_import_preferences),
+                subtitle = stringResource(if (share) R.string.settings_share_preferences_sub else R.string.settings_import_preferences_sub),
+                position = position,
+                isHighlighted = highlightedId == (if (share) "settings.share" else "settings.import"),
+                onClick = { launch(if (share) SettingsFileActivity.EXPORT else SettingsFileActivity.IMPORT) },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun HapticFeedbackSetting(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    position: GroupPosition = GroupPosition.SINGLE,
+    highlighted: Boolean = false,
+) {
+    SettingsToggleCard(
+        icon = Icons.Rounded.Vibration,
+        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+        title = stringResource(R.string.settings_ui_haptics),
+        subtitle = stringResource(R.string.settings_ui_haptics_sub),
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        position = position,
+        isHighlighted = highlighted,
+    )
 }

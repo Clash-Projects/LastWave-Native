@@ -247,6 +247,14 @@ class ThemeRepository @Inject constructor(
         }.getOrNull()
     }
 
+    // The single eager uiState collector owns this cache. Non-colour toggles
+    // (especially haptics) must not rebuild Monet or invalidate MaterialTheme.
+    private data class PaletteKey(
+        val mode: AccentMode, val accent: String, val wallpaper: String?, val cover: String?,
+        val amoled: Boolean, val glass: Boolean, val signature: Boolean,
+    )
+    private var lastPalette: Pair<PaletteKey, Pair<ColorScheme, ColorScheme>>? = null
+
     // Every key lives in one DataStore, so any unrelated write re-emitted both flows;
     // each rebuild made new ColorSchemes and recomposed the whole app mid-navigation.
     val uiState: StateFlow<ThemeUiState> = combine(
@@ -262,45 +270,49 @@ class ThemeRepository @Inject constructor(
         val isLastWave = prefs.lastWaveTheme
         val useLegacy = true
         val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
-        // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
-        // so widgets and the media notification use the same colors as the UI.
-        val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
-        val (baseDark, baseLight) = when {
-            isLastWave -> {
-                val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
-                dark to light
+        val key = PaletteKey(prefs.accentMode, prefs.accentColor, dynamic,
+            nowPlaying?.seed.takeIf { nowPlayingActive }, isAmoled, isGlass, isLastWave)
+        val (darkScheme, lightScheme) = lastPalette?.takeIf { it.first == key }?.second ?: run {
+            // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
+            // so widgets and the media notification use the same colors as the UI.
+            val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
+            val (baseDark, baseLight) = when {
+                isLastWave -> {
+                    val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
+                    dark to light
+                }
+                systemDynamic != null -> systemDynamic
+                prefs.accentMode == AccentMode.MONOCHROME -> {
+                    val dark = Md3SchemeBuilder.buildMonochromeDarkScheme(isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildMonochromeLightScheme(isGlass)
+                    dark to light
+                }
+                prefs.accentMode == AccentMode.DYNAMIC -> {
+                    // Wallpaper seed for the data layer. On S+ the real Monet
+                    // dynamic scheme is applied in LastWaveTheme (composable);
+                    // here we only need a wallpaper-derived fallback so pre-S
+                    // and cold-start frames already show the wallpaper accent
+                    // instead of the default red or monochrome.
+                    val seed = dynamic ?: getSystemWallpaperColorHex() ?: prefs.accentColor
+                    val dark = Md3SchemeBuilder.buildDarkScheme(seed, isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildLightScheme(seed, isGlass)
+                    dark to light
+                }
+                else -> {
+                    val dark = Md3SchemeBuilder.buildDarkScheme(prefs.accentColor, isAmoled, isGlass, useLegacy)
+                    val light = Md3SchemeBuilder.buildLightScheme(prefs.accentColor, isGlass)
+                    dark to light
+                }
             }
-            systemDynamic != null -> systemDynamic
-            prefs.accentMode == AccentMode.MONOCHROME -> {
-                val dark = Md3SchemeBuilder.buildMonochromeDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildMonochromeLightScheme(isGlass)
-                dark to light
+            // The cover owns the palette while there is one: blended 40% into the
+            // wallpaper theme and muted, every song ended up the same generic tint.
+            if (nowPlayingActive) {
+                Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
+            } else {
+                baseDark to baseLight
             }
-            prefs.accentMode == AccentMode.DYNAMIC -> {
-                // Wallpaper seed for the data layer. On S+ the real Monet
-                // dynamic scheme is applied in LastWaveTheme (composable);
-                // here we only need a wallpaper-derived fallback so pre-S
-                // and cold-start frames already show the wallpaper accent
-                // instead of the default red or monochrome.
-                val seed = dynamic ?: getSystemWallpaperColorHex() ?: prefs.accentColor
-                val dark = Md3SchemeBuilder.buildDarkScheme(seed, isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLightScheme(seed, isGlass)
-                dark to light
-            }
-            else -> {
-                val dark = Md3SchemeBuilder.buildDarkScheme(prefs.accentColor, isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLightScheme(prefs.accentColor, isGlass)
-                dark to light
-            }
-        }
-        // The cover owns the palette while there is one: blended 40% into the
-        // wallpaper theme and muted, every song ended up the same generic tint.
-        val (darkScheme, lightScheme) = if (nowPlayingActive) {
-            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
-        } else {
-            baseDark to baseLight
-        }
+        }.also { lastPalette = key to it }
         ThemeUiState(
             darkColorScheme = darkScheme,
             lightColorScheme = lightScheme,

@@ -151,7 +151,12 @@ class IosThemeTest {
     @Test fun iosUsesSeparateReadingAndRoundedRolesWithoutReplacingCustomFonts() {
         val font = AppFont.GOOGLE_SANS_FLEX
         assertThat(AppFont.fromId("ios_style")).isEqualTo(AppFont.IOS_STYLE)
-        assertThat(appTypography(AppFont.IOS_STYLE, false)).isSameInstanceAs(iosTypography(false))
+        val mixed = appTypography(AppFont.IOS_STYLE, false)
+        assertThat(mixed.bodyMedium.fontFamily).isNotEqualTo(iosTypography(false).bodyMedium.fontFamily)
+        assertThat(mixed.headlineMedium.fontFamily).isEqualTo(mixed.bodyLarge.fontFamily)
+        assertThat(mixed.labelSmall.fontFamily).isEqualTo(mixed.titleLarge.fontFamily)
+        assertThat(iosPageHeaders(false).headlineLarge.fontFamily).isNotEqualTo(mixed.bodyLarge.fontFamily)
+        assertThat(iosPageHeaders(true).headlineLarge.fontWeight?.weight).isEqualTo(880)
         val material = appTypography(font, bold = false)
         val ios = appTypography(font, bold = false, iosTheme = true)
         assertThat(ios.headlineLarge.fontWeight?.weight).isEqualTo(760)
@@ -185,25 +190,45 @@ class IosThemeTest {
         assertThat(base.iosSurfaces(false, true).surface).isNotEqualTo(Color.Black)
     }
 
-    @Test fun oledElevatesRowsAndSheetsButKeepsThePageBlack() {
-        val base = Md3SchemeBuilder.applyAmoledTheme(darkColorScheme(primary = Color.Cyan))
-        for (scheme in listOf(base, base.iosSurfaces(true, true))) {
-            val oled = scheme.amoledLayers()
-            assertThat(oled.primary).isEqualTo(Color.Cyan)
+    @Test fun amoledUsesReleaseSurfaceTonesWithoutLiftingTheSettingsRows() {
+        for (glass in listOf(false, true)) {
+            val base = Md3SchemeBuilder.buildDarkScheme("#C55631", false, glass, true)
+            val oled = Md3SchemeBuilder.buildDarkScheme("#C55631", true, glass, true)
+            assertThat(oled.primary).isEqualTo(base.primary)
             assertThat(oled.background).isEqualTo(Color.Black)
             assertThat(oled.surface).isEqualTo(Color.Black)
-            assertThat(oled.surfaceContainerLow.luminance()).isGreaterThan(0.006f)
+            assertThat(oled.segmentSurface).isEqualTo(Md3SchemeBuilder.applyAmoledTheme(base).surfaceContainer)
+            assertThat(oled.segmentSurface.luminance()).isLessThan(base.surfaceContainer.luminance())
+            assertThat(oled.segmentSurface).isNotEqualTo(Color.Black)
             assertThat(oled.surfaceContainerHigh.luminance()).isGreaterThan(oled.surfaceContainerLow.luminance())
             assertThat((oled.onSurface.luminance() + 0.05f) / (oled.surfaceContainerHigh.luminance() + 0.05f))
                 .isGreaterThan(4.5f)
+            val signature = Md3SchemeBuilder.buildLastWaveDarkScheme(true, glass, true)
+            assertThat(signature.segmentSurface).isEqualTo(signature.surfaceContainer)
         }
+    }
+
+    @Test fun settingsFilesHaveTheirOwnSearchDestination() {
+        assertThat(getTargetSectionIndex("settings.share")).isEqualTo(1)
+        assertThat(getTargetSectionIndex("settings.import")).isEqualTo(1)
+        assertThat(getTargetSectionIndex("backup.create")).isEqualTo(2)
+        assertThat(getTargetSectionIndex("backup.restore")).isEqualTo(2)
+    }
+
+    @Test fun pressExpandsTheLensAndDirectionChangesItsAspect() {
+        assertThat(lensScaleX(0f, 1f)).isEqualTo(1f)
+        assertThat(lensScaleY(0f, 1f)).isEqualTo(1f)
+        assertThat(lensScaleX(1f, 0f)).isWithin(0.01f).of(1.45f)
+        assertThat(lensScaleY(1f, 0f)).isWithin(0.01f).of(1.52f)
+        assertThat(lensScaleX(1f, 1f)).isGreaterThan(lensScaleX(1f, -1f))
+        assertThat(lensScaleY(1f, 1f)).isLessThan(lensScaleY(1f, -1f))
     }
 
     @Test fun selectorsSeparateFloatingRowsInBothThemesAndBlackLevels() {
         val light = lightColorScheme()
         val dark = androidx.compose.material3.darkColorScheme()
-        for (scheme in listOf(light, dark, dark.amoledLayers(), light.iosSurfaces(false, false),
-            dark.iosSurfaces(true, false), dark.iosSurfaces(true, true).amoledLayers())) {
+        for (scheme in listOf(light, dark, Md3SchemeBuilder.applyAmoledTheme(dark), light.iosSurfaces(false, false),
+            dark.iosSurfaces(true, false), dark.iosSurfaces(true, true))) {
             val panel = if (scheme.background == Color.Black) scheme.oledPanel else scheme.surfaceContainerLow
             assertThat(scheme.floatingSegment).isNotEqualTo(panel)
             val ink = scheme.onSurface.luminance()
@@ -307,6 +332,32 @@ class IosThemeTest {
             }
         } finally {
             scope.coroutineContext.job.cancelAndJoin()
+        }
+    }
+
+    @Test fun radioTintPreservesSemanticColorsAndBlackInBothThemes() {
+        for (seed in listOf(Color.Green, Color.Magenta)) for (ios in listOf(false, true)) {
+            val dark = darkColorScheme(primary = seed)
+            val light = lightColorScheme(primary = seed)
+            val black = Md3SchemeBuilder.applyAmoledTheme(dark)
+            for (base in listOf(dark, light, black)) {
+                val night = base !== light
+                val original = if (ios && base !== black) base.iosSurfaces(night, false) else base
+                val tones = RadioSurfaces(original, night)
+                val result = tones.scheme
+                assertThat(result.primary).isEqualTo(seed)
+                assertThat(result.errorContainer).isEqualTo(original.errorContainer)
+                assertThat(result.surfaceContainerLow).isEqualTo(tones.midpoint)
+                if (base === black) {
+                    assertThat(result.background).isEqualTo(Color.Black)
+                    assertThat(result.surfaceContainer.luminance()).isLessThan(0.015f)
+                }
+                for (fill in listOf(tones.start, tones.end(), result.surfaceContainer, result.floatingSegment)) {
+                    val a = fill.luminance()
+                    val b = result.onSurface.luminance()
+                    assertThat((maxOf(a,b) + 0.05f) / (minOf(a,b) + 0.05f)).isGreaterThan(4.5f)
+                }
+            }
         }
     }
 }
