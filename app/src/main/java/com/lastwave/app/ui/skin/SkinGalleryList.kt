@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lastwave.app.R
 import com.lastwave.app.data.skin.OnlineSkin
+import com.lastwave.app.data.skin.OnlineSkins
 import com.lastwave.app.data.skin.OnlineSkinState
 import com.lastwave.app.data.skin.OnlineSkinVersion
 import com.lastwave.app.data.skin.Skin
@@ -167,7 +168,7 @@ internal fun skinGallery(
         val have = installed.firstOrNull { it.id == skin.id }?.version
         GalleryRow(
             name = skin.name,
-            by = if (state.isUpdate && have != null) stringResource(R.string.skin_gallery_from_to, have, skin.version) else byLine(skin.author, skin.version),
+            by = if (state.isUpdate && have != null) stringResource(R.string.skin_gallery_from_to, have, skin.version) else byLine(skin.author, skin.version, skin.downloads),
             description = skin.description,
             preview = onlinePicture(market, skin.preview),
             onOpen = { looking = skin.id },
@@ -192,8 +193,22 @@ internal fun skinGallery(
     }, offers = {
         onlineHeader(online, refreshing, SkinWords, viewModel::refresh)
         val offers = listed.filterNot { states[it.id].isUpdate }
-        itemsIndexed(offers, key = { _, skin -> "gallery/skin/${skin.id}" }) { index, skin ->
-            MarketSegment(index, offers.size) { OnlineRow(skin) }
+        val (newSkins, popularSkins) = OnlineSkins.splitNewAndPopular(offers)
+        if (newSkins.isNotEmpty()) {
+            item(key = "gallery/skins/new") {
+                SkinSectionHeader(stringResource(R.string.skin_gallery_new))
+            }
+            itemsIndexed(newSkins, key = { _, skin -> "gallery/skin/new/${skin.id}" }) { index, skin ->
+                MarketSegment(index, newSkins.size) { OnlineRow(skin) }
+            }
+            if (popularSkins.isNotEmpty()) {
+                item(key = "gallery/skins/popular") {
+                    SkinSectionHeader(stringResource(R.string.skin_gallery_popular))
+                }
+            }
+        }
+        itemsIndexed(popularSkins, key = { _, skin -> "gallery/skin/${skin.id}" }) { index, skin ->
+            MarketSegment(index, popularSkins.size) { OnlineRow(skin) }
         }
     })
 }
@@ -225,7 +240,8 @@ internal fun SkinSectionHeader(title: String, action: @Composable () -> Unit = {
 
 internal val OnlineSkinState?.isUpdate get() = this == OnlineSkinState.UPDATE || this == OnlineSkinState.UPDATE_OVER_EDITS
 
-internal fun byLine(author: String?, version: String?) = listOfNotNull(author, version?.let { "v$it" }).joinToString(" · ")
+internal fun byLine(author: String?, version: String?, downloads: Long? = null) =
+    listOfNotNull(author, version?.let { "v$it" }, downloads?.takeIf { it > 0L }?.let { "$it downloads" }).joinToString(" · ")
 
 /** Every version that can be put on, newest first. [onPick] gets null for the newest. */
 @Composable

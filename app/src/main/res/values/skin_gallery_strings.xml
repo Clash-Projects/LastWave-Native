@@ -2,6 +2,8 @@
 <resources>
     <string name="skin_gallery_installed_section">Installed</string>
     <string name="skin_gallery_online">Online</string>
+    <string name="skin_gallery_new">New</string>
+    <string name="skin_gallery_popular">Popular</string>
     <string name="skin_gallery_check">Check for new themes and updates</string>
     <string name="skin_gallery_loading">Loading themes…</string>
     <string name="skin_gallery_offline">You\'re offline. Connect to see online themes.</string>
