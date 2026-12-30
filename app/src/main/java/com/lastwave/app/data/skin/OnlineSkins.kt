@@ -255,12 +255,18 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
             return list.take(MAX_ENTRIES).mapNotNull { (it as? JsonObject)?.let { o -> entry(o, repo) } }.distinctBy { it.id }
         }
 
-        /** Release tag of a GitHub `releases/download/<tag>/<file>` URL, or null otherwise. */
-        fun releaseTag(download: HttpUrl): String? {
+        /** Release `(repo, tag)` of a GitHub `releases/download/<tag>/<file>` URL, or null otherwise. */
+        fun releaseRef(download: HttpUrl): Pair<GithubRepo, String>? {
             if (download.host != "github.com") return null
             val seg = download.pathSegments
-            return if (seg.size >= 6 && seg[2] == "releases" && seg[3] == "download") seg[4].takeIf { it.isNotBlank() } else null
+            if (seg.size < 6 || seg[2] != "releases" || seg[3] != "download") return null
+            val repo = GithubRepo.of(seg[0], seg[1]) ?: return null
+            val tag = seg[4].takeIf { it.isNotBlank() } ?: return null
+            return repo to tag
         }
+
+        /** Release tag of a GitHub `releases/download/<tag>/<file>` URL, or null otherwise. */
+        fun releaseTag(download: HttpUrl): String? = releaseRef(download)?.second
 
         const val NEW_SKIN_WINDOW_MS = 7L * 24L * 60L * 60L * 1_000L
         const val MAX_NEW_SKINS = 3
@@ -285,16 +291,25 @@ class OnlineSkins @Inject constructor(http: OkHttpClient) {
             statsByRelease: Map<Pair<GithubRepo, String>, Map<String, ReleaseAssetStats>>,
         ): List<OnlineSkin> {
             if (statsByRelease.isEmpty() || skins.isEmpty()) return skins
-            val byRelease = skins.groupBy { skin -> releaseTag(skin.download)?.let { skin.repo to it } }
+            val exactByRelease = HashMap<Pair<GithubRepo, String>, HashMap<String, String>>()
+            val skinsByRelease = HashMap<Pair<GithubRepo, String>, MutableSet<OnlineSkin>>()
+            for (skin in skins) {
+                releaseRef(skin.download)?.let { release ->
+                    exactByRelease.getOrPut(release, ::HashMap)[skin.download.pathSegments.last()] = skin.id
+                    skinsByRelease.getOrPut(release, ::LinkedHashSet) += skin
+                }
+                for (past in skin.older) {
+                    releaseRef(past.download)?.let { release ->
+                        exactByRelease.getOrPut(release, ::HashMap)[past.download.pathSegments.last()] = skin.id
+                        skinsByRelease.getOrPut(release, ::LinkedHashSet) += skin
+                    }
+                }
+            }
             val totals = HashMap<String, Long>(skins.size)
             val earliest = HashMap<String, Long>(skins.size)
-            for ((release, group) in byRelease) {
-                val assets = release?.let(statsByRelease::get)?.takeIf { it.isNotEmpty() } ?: continue
-                val exactOwners = HashMap<String, String>()
-                for (skin in group) {
-                    exactOwners[skin.download.pathSegments.last()] = skin.id
-                    skin.older.forEach { exactOwners[it.download.pathSegments.last()] = skin.id }
-                }
+            for ((release, group) in skinsByRelease) {
+                val assets = statsByRelease[release]?.takeIf { it.isNotEmpty() } ?: continue
+                val exactOwners = exactByRelease[release].orEmpty()
                 val sortedIds = group.map { it.id }.sortedByDescending { it.length }
                 for ((assetName, stat) in assets) {
                     val owner = exactOwners[assetName] ?: sortedIds.firstOrNull { id ->

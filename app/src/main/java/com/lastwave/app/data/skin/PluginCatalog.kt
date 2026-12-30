@@ -49,7 +49,12 @@ class PluginCatalog @Inject constructor(
         val added = repos(kind).map { repo -> async { listOf(repo, kind, saved) } }
         // LastWave's own first: an added repo cannot take the place of one of these.
         val combined = (online.list(kind, saved = saved) + added.awaitAll().flatten()).distinctBy { it.id }
-        val releases = combined.mapNotNull { skin -> OnlineSkins.releaseTag(skin.download)?.let { skin.repo to it } }.distinct()
+        val releases = combined.flatMap { skin ->
+            buildList {
+                OnlineSkins.releaseRef(skin.download)?.let(::add)
+                skin.older.forEach { past -> OnlineSkins.releaseRef(past.download)?.let(::add) }
+            }
+        }.distinct()
         val stats = releases.map { (repo, tag) ->
             async { (repo to tag) to online.releaseAssetStats(repo, tag, saved) }
         }.awaitAll().toMap()
