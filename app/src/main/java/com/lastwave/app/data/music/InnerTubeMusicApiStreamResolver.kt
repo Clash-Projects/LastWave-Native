@@ -469,6 +469,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
 
         var poToken: PoTokenResult? = null
         var poTokenAttempted = false
+        var visitorRefreshed = false
         val deadline = SystemClock.elapsedRealtime() + AUTHENTICATED_CIPHER_PATH_BUDGET_MS
         for (client in ordered) {
             val remaining = deadline - SystemClock.elapsedRealtime()
@@ -533,9 +534,65 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                 noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
                 throw unplayable
             } catch (error: Exception) {
-                failed = true
-                noteAttempt("client=${client.id} outcome=error ${resolutionFailureDetail(error)}")
-                null
+                // A flagged or stale visitorData triggers YouTube's bot check forever
+                // until rotated; refresh once and retry this client immediately.
+                val botCheck = error.message.orEmpty().contains("not a bot", ignoreCase = true)
+                val now = System.currentTimeMillis()
+                val refreshBudget = deadline - SystemClock.elapsedRealtime()
+                val retried = if (botCheck && !visitorRefreshed && refreshBudget > 0L &&
+                    now - lastVisitorBootstrapAttemptMs >= BOT_CHECK_VISITOR_REFRESH_COOLDOWN_MS
+                ) {
+                    visitorRefreshed = true
+                    lastVisitorBootstrapAttemptMs = now
+                    val oldVisitor = visitorData
+                    val currentCfg = webConfig
+                    val fresh = try {
+                        kotlinx.coroutines.withTimeoutOrNull(minOf(VISITOR_BOOTSTRAP_BUDGET_MS, refreshBudget)) {
+                            fetchFreshVisitorData()
+                        }
+                    } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                        throw cancellation
+                    } catch (_: Exception) {
+                        null
+                    }?.takeIf { isValidVisitorData(it) && it != oldVisitor }
+                    if (fresh != null) {
+                        visitorData = fresh
+                        webConfig = InnerTubeMusicApi.WebConfig(
+                            apiKey = currentCfg?.apiKey ?: FALLBACK_WEB_KEY,
+                            clientVersion = currentCfg?.clientVersion ?: FALLBACK_WEB_VERSION,
+                            visitorData = fresh,
+                        )
+                        poToken = null
+                        poTokenAttempted = false
+                        noteAttempt("direct-fast=visitor-refreshed")
+                        val retryLeft = deadline - SystemClock.elapsedRealtime()
+                        if (retryLeft > 0L) {
+                            try {
+                                attempt(allowCipherReuse = false, budgetMs = minOf(clientBudget, retryLeft))
+                            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                                throw cancellation
+                            } catch (unplayable: ConfirmedUnplayableMediaException) {
+                                failed = true
+                                noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
+                                throw unplayable
+                            } catch (retryError: Exception) {
+                                noteAttempt("client=${client.id} retry-after-visitor outcome=error ${resolutionFailureDetail(retryError)}")
+                                null
+                            }
+                        } else null
+                    } else {
+                        val latestCfg = webConfig
+                        if (latestCfg != null && latestCfg.visitorData == oldVisitor) {
+                            webConfig = latestCfg.copy(visitorData = null)
+                        }
+                        null
+                    }
+                } else null
+                if (retried == null) {
+                    failed = true
+                    noteAttempt("client=${client.id} outcome=error ${resolutionFailureDetail(error)}")
+                }
+                retried
             }
             if (stream != null) {
                 noteAttempt("client=${client.id} outcome=direct-url itag=${stream.itag ?: -1}")
