@@ -282,7 +282,6 @@
     <string name="storage_downloads_deleted">ডাউনলোড করা সঙ্গীত মুছে ফেলা হয়েছে৷</string>
     <string name="storage_operation_failed">স্টোরেজ ক্রিয়া সম্পূর্ণ করতে পারেনি৷</string>
     <string name="settings_backup">ব্যাকআপ</string>
-    <string name="settings_backup_sub">আপনার সমস্ত ডেটা একটি ফাইলে সংরক্ষণ করুন</string>
     <string name="settings_restore">পুনরুদ্ধার করুন</string>
     <string name="settings_restore_sub">একটি ব্যাকআপ বা প্লেলিস্ট JSON লোড করুন</string>
     <string name="settings_section_about">সম্পর্কে</string>
