@@ -9,11 +9,12 @@ permissions:
 
 jobs:
   preview:
-    if: github.repository == 'Pyrexus/LastWave-Native' && github.ref == 'refs/heads/setup/first-wave'
-    runs-on: ubuntu-latest
+    if: github.repository == 'Clash-Projects/LastWave-Native' && github.ref == 'refs/heads/setup/first-wave'
+    environment: setup-preview
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 50
     env:
-      CMAKE_BUILD_PARALLEL_LEVEL: 3
+      CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '3' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
