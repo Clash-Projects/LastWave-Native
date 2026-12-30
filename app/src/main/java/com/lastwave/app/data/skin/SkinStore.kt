@@ -27,7 +27,7 @@ class SkinStore @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     private val root = File(context.filesDir, "skins")
-    private val prefs = context.getSharedPreferences("lastwave_skins", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     // Before [_active]: loading it at start looks here.
     private val _installed = MutableStateFlow<List<Skin>>(emptyList())
@@ -302,19 +302,29 @@ class SkinStore @Inject constructor(
         return written
     }
 
-    private companion object {
-        const val TAG = "SkinStore"
-        const val USER_DIR = ".user"
-        const val KEY_ACTIVE = "active"
-        const val KEY_UNSTABLE_STARTS = "unstable_starts"
-        const val KEY_TURNED_OFF = "turned_off_after_crashes"
-        val PartKeys = mapOf(SkinPart.INTERFACE to KEY_ACTIVE, SkinPart.PLAYER to "active_player", SkinPart.LYRICS to "active_lyrics")
-        const val KEY_LYRICS_HINT = "lyrics_hint_shown"
-        const val MAX_UNSTABLE_STARTS = 3
-        const val MAX_FILES = 300
-        const val MAX_FILE_BYTES = 24L * 1024 * 1024
-        const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
-        val Pictures = setOf("png", "jpg", "jpeg", "webp", "gif")
-        val ZipKinds = Pictures + setOf("json", "ttf", "otf", "agsl", "ogg", "wav", "mp3", "mp4", "dex")
+    companion object {
+        /**
+         * The id of the skin that is on, the interface's first. Without a [SkinStore]: creating one in the
+         * background counts as an unstable start, and three of those turn the skin off.
+         */
+        fun wornId(context: Context): String? {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            return PartKeys.values.firstNotNullOfOrNull { prefs.getString(it, null)?.takeIf(String::isNotEmpty) }
+        }
+
+        private const val PREFS = "lastwave_skins"
+        private const val TAG = "SkinStore"
+        private const val USER_DIR = ".user"
+        private const val KEY_ACTIVE = "active"
+        private const val KEY_UNSTABLE_STARTS = "unstable_starts"
+        private const val KEY_TURNED_OFF = "turned_off_after_crashes"
+        private val PartKeys = mapOf(SkinPart.INTERFACE to KEY_ACTIVE, SkinPart.PLAYER to "active_player", SkinPart.LYRICS to "active_lyrics")
+        private const val KEY_LYRICS_HINT = "lyrics_hint_shown"
+        private const val MAX_UNSTABLE_STARTS = 3
+        private const val MAX_FILES = 300
+        private const val MAX_FILE_BYTES = 24L * 1024 * 1024
+        private const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
+        private val Pictures = setOf("png", "jpg", "jpeg", "webp", "gif")
+        private val ZipKinds = Pictures + setOf("json", "ttf", "otf", "agsl", "ogg", "wav", "mp3", "mp4", "dex")
     }
 }

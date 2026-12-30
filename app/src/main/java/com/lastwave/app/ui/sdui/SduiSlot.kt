@@ -77,13 +77,13 @@ class SduiViewModel @Inject constructor(
     fun seen(campaign: SduiCampaign) = metrics.view(campaign)
 
     fun close(campaign: SduiCampaign) {
-        metrics.count(campaign, "dismiss")
+        metrics.count(campaign, SduiMetrics.DISMISS)
         campaigns.hide(campaign)
     }
 
     fun act(context: Context, campaign: SduiCampaign, action: SduiAction, language: String) {
         if (action.type == "dismiss") return close(campaign)
-        metrics.count(campaign, "click")
+        metrics.count(campaign, SduiMetrics.CLICK)
         fun arg(name: String) = action.args[name]?.get(language).orEmpty()
         // Another app may be missing or refuse; the tap then does nothing.
         runCatching {

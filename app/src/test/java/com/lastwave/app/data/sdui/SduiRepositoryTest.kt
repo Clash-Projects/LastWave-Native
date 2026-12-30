@@ -39,7 +39,7 @@ class SduiRepositoryTest {
         val client = OkHttpClient.Builder().addInterceptor { chain ->
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(code).message("").body(body.toResponseBody()).build()
         }.build()
-        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context), NetworkMonitor(context))
+        return SduiRepository(context, { client }, testMetrics(context), SduiGuard(context), NetworkMonitor(context))
     }
 
     @Test
@@ -79,7 +79,7 @@ class SduiRepositoryTest {
             val body = if (url.encodedPath == "/v1/events") ":\n\ndata: $VERSION\n\n" else SIGNED
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("").body(body.toResponseBody()).build()
         }.build()
-        val repository = SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context), NetworkMonitor(context))
+        val repository = SduiRepository(context, { client }, testMetrics(context), SduiGuard(context), NetworkMonitor(context))
         val running = launch(Dispatchers.Default) { repository.keepFresh() }
         withTimeout(10_000L) { repository.shown("settings", phone).first { it.isNotEmpty() } }
         running.cancelAndJoin()
@@ -145,7 +145,7 @@ class SduiRepositoryTest {
             }
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("").body(body).build()
         }.build()
-        return SduiRepository(context, { client }, SduiMetrics(context), SduiGuard(context), NetworkMonitor(context))
+        return SduiRepository(context, { client }, testMetrics(context), SduiGuard(context), NetworkMonitor(context))
     }
 
     private companion object {

@@ -23,8 +23,11 @@ class ProfileImagePreferences @Inject constructor(
         .map { it.readSafely(imageKey)?.takeIf(String::isNotBlank) }
         .stateIn(externalScope, SharingStarted.Eagerly, null)
 
-    val displayName = dataStore.data.recoverPreferences("ProfileImagePreferences")
+    /** Unlike [displayName], its first value is the saved one and never a placeholder. */
+    val savedDisplayName = dataStore.data.recoverPreferences("ProfileImagePreferences")
         .map { it.readSafely(displayNameKey)?.trim()?.takeIf(String::isNotBlank) }
+
+    val displayName = savedDisplayName
         .stateIn(externalScope, SharingStarted.Eagerly, null)
 
     suspend fun setImage(uri: String?) {
