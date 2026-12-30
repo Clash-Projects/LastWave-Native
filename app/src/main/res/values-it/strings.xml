@@ -283,7 +283,6 @@
     <string name="storage_downloads_deleted">Musica scaricata eliminata</string>
     <string name="storage_operation_failed">Impossibile completare l\'operazione di archiviazione</string>
     <string name="settings_backup">Backup</string>
-    <string name="settings_backup_sub">Salva tutti i dati in un file</string>
     <string name="settings_restore">Ripristina</string>
     <string name="settings_restore_sub">Carica un backup o un JSON di playlist</string>
     <string name="settings_section_about">Informazioni</string>
