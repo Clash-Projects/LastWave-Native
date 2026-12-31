@@ -66,23 +66,20 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             .filter { it.videoId.isNotBlank() && it.videoId != excludedVideoId && it.videoId !in excludedVideoIds }
             .filter(isCandidateMatch)
             .maxByOrNull { candidate -> TextMatch.matchScore(candidate, title, cleanArtist, expectedDurationMs) }
+        // Only the title check is relaxed: one whole title must be a separated part of the other.
+        // Shared words alone are another song (#790).
         fun pickForgiving(found: Collection<YouTubeMusicTrack>): YouTubeMusicTrack? {
-            val safe = found.asSequence()
-                .filter { it.videoId.isNotBlank() && it.videoId != excludedVideoId && it.videoId !in excludedVideoIds }
-                .filter(isSameRecording)
-                .toList()
-            if (safe.isEmpty()) return null
-            val wantedTokens = (tokens(coreTitle) + tokens(searchTitle) + tokens(title))
-                .filter { it.length >= 2 }
-                .toSet()
-            val overlapping = safe.filter { candidate ->
-                val titleOverlap = wantedTokens.isNotEmpty() && tokens(candidate.title).any { it in wantedTokens }
-                titleOverlap || (cleanArtist.isNotBlank() && candidateSharesArtist(candidate, cleanArtist) && wantedTokens.isEmpty())
-            }
-            if (overlapping.isEmpty()) return null
-            return overlapping.maxByOrNull { candidate ->
-                TextMatch.matchScore(candidate, title, cleanArtist, expectedDurationMs)
-            }
+            if (cleanArtist.isBlank()) return null
+            val artistWords = tokens(cleanArtist)
+            fun parts(value: String) = value.split(TITLE_PART_REGEX)
+                .map { tokens(baseTitle(it)) }
+                .filterNot(artistWords::containsAll)
+            val wanted = parts(title)
+            return found.filter { candidate ->
+                val offered = parts(candidate.title)
+                (offered.singleOrNull() in wanted || wanted.singleOrNull() in offered) &&
+                    isSameRecording(candidate) && candidateSharesArtist(candidate, cleanArtist)
+            }.maxByOrNull { TextMatch.matchScore(it, title, cleanArtist, expectedDurationMs) }
         }
         val baseBest = pick(results)
         // Return the strict base hit immediately unless a named version/remix is missing.
@@ -135,6 +132,8 @@ private val CORE_TITLE_HANDLE_REGEX = Regex("@\\w+")
 private val CORE_TITLE_NOISE_REGEX = Regex("(?i)[(\\[][^)\\]]*(?:video|official|lyric|audio|visuali[sz]er|amv|\\bmv\\b|remaster|hd|4k)[^)\\]]*[)\\]]")
 
 private val CORE_TITLE_DASH_REGEX = Regex("\\s[-–—]\\s")
+
+private val TITLE_PART_REGEX = Regex("[|•]|//|\\s[-–—]\\s")
 
 private val ARTIST_STOP_WORDS = setOf("the", "and", "feat", "ft", "featuring", "with")
 
