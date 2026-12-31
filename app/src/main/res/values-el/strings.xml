@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Απομακρυσμένη αναπαραγωγή και επιλεγμένες λίστες αναπαραγωγής</string>
     <string name="settings_crash_reporting">Αναφορά κατάρρευσης</string>
     <string name="settings_crash_reporting_sub">Αποστολή αναφορών σφαλμάτων και σφαλμάτων στο Sentry για να βοηθήσετε στην επίλυση σφαλμάτων</string>
+    <!-- Google Takeout listening history import -->
 </resources>
