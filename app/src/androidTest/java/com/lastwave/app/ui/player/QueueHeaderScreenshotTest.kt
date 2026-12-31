@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.playlist.PlaylistScreen
+import com.lastwave.app.data.music.YouTubeMusicTrack
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import com.lastwave.app.ui.search.SearchScreen
@@ -731,6 +733,16 @@ class QueueHeaderScreenshotTest {
             compose.onNodeWithContentDescription("Back").performClick()
             compose.onNodeWithTag("settings_list_ROOT").assertIsDisplayed()
             check(exits == 0)
+            open("ROOT", R.string.set_cat_about)
+            val summary = context.getString(R.string.reporting_summary)
+            compose.onNodeWithTag("settings_list_ABOUT").performScrollToNode(hasText(summary))
+            val row = compose.onNodeWithText(summary).assertIsDisplayed()
+            row.performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+            compose.onNodeWithText(context.getString(R.string.settings_usage_statistics_note), substring = true).assertExists()
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription("Back").performClick()
+            compose.onNodeWithTag("settings_list_ROOT").assertIsDisplayed()
             compose.runOnIdle { dispatcher.onBackPressed() }
             compose.waitForIdle()
             check(exits == 1)
@@ -783,6 +795,48 @@ class QueueHeaderScreenshotTest {
             compose.runOnIdle { check(model.uiState.value.tab == SearchTab.PLAYLISTS) }
             check(abs(playlists.fetchSemanticsNode().boundsInRoot.top - baseline) < 2f)
             saveFrame("search_${ios}_playlists.png", tag = "search_window")
+        }
+    }
+
+    @Test fun connectedLibraryControlsAndRadioArt() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val cover = File(context.cacheDir, "radio.png")
+        val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
+        val paint = Paint().apply {
+            shader = LinearGradient(0f, 0f, 85f, 55f, 0xFFA53528.toInt(), 0xFF258DBC.toInt(), Shader.TileMode.MIRROR)
+        }
+        Canvas(bitmap).drawPaint(paint)
+        cover.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        bitmap.recycle()
+        for (ios in listOf(false, true)) {
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(LocalIosTheme provides ios, LocalLiquidGlass provides ios,
+                            LocalMusicPlayer provides compose.activity.musicPlayer.get(), LocalAddToPlaylist provides {}) {
+                            Box(Modifier.fillMaxSize().testTag("library_screen")) { PlaylistScreen(onOpenDownloads = {}) }
+                        }
+                    }
+                }
+            }
+            compose.onNodeWithContentDescription(context.getString(R.string.library_shuffle_all)).assertIsDisplayed()
+            compose.onNodeWithText(context.getString(R.string.pl_search_playlists)).assertIsDisplayed()
+            saveFrame("library_$ios.png", tag = "library_screen")
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(LocalIosTheme provides ios) {
+                            Box(Modifier.fillMaxWidth().testTag("radio_art")) {
+                                InfiniteRadioHero(listOf(YouTubeMusicTrack("fixture","Fixture","Artist",
+                                    artworkUrl = "file://${cover.absolutePath}"))) {}
+                            }
+                        }
+                    }
+                }
+            }
+            compose.waitForIdle()
+            awaitWindowFrame()
+            saveFrame("cover_$ios.png", tag = "radio_art")
         }
     }
 

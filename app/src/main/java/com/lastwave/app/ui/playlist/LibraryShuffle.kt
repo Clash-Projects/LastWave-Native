@@ -62,18 +62,18 @@ internal fun libraryCandidates(
         if (slot != remaining) swaps[slot] = swaps.remove(remaining) ?: remaining
         val track = tracks[index] ?: continue
         if (track.title.isBlank()) continue
-        val url = track.playbackUrl
-        val local = isLocalAudioPath(url)
-        if (local) {
-            if (!paths.getOrPut(requireNotNull(url)) { readable(requireNotNull(url)) }) continue
+        val path = track.playbackUrl?.takeIf(::isLocalAudioPath)
+        if (path != null) {
+            if (!paths.getOrPut(path) { readable(path) }) continue
         } else if (!online) continue
         val video = track.videoId?.takeIf { it.isNotBlank() }
-        val key = video?.let { ids[it] } ?: (if (local) ids[requireNotNull(url)] else null) ?: track.songKey()
+        val key = video?.let { ids[it] } ?: path?.let { ids[it] } ?: track.songKey()
         if (video != null) ids[video] = key
-        if (local) ids[requireNotNull(url)] = key
+        if (path != null) ids[path] = key
         // Prefer a readable file, then a stable collection ID among sampled
         // duplicates. Replace the entire candidate, including its provenance.
         val prior = songs[key]
+        val local = path != null
         if (prior == null || (local && !isLocalAudioPath(prior.playbackUrl)) ||
             (local == isLocalAudioPath(prior.playbackUrl) && track.libraryOrigin.orEmpty() < prior.libraryOrigin.orEmpty())
         ) songs[key] = track

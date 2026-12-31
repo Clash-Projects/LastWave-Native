@@ -217,11 +217,7 @@ internal fun PlaylistCard(
         ) {
             Box(Modifier.size(60.dp)) {
                 PlaylistCover(playlist = playlist, modifier = Modifier.fillMaxSize(), cornerRadius = 14.dp)
-                if (isThisPlaylistPlaying) {
-                    com.lastwave.app.ui.player.PlayingWaveBars(
-                        Modifier.align(Alignment.BottomEnd).padding(4.dp).size(24.dp, 18.dp),
-                    )
-                }
+                if (isThisPlaylistPlaying) LibraryPlayingBadge()
             }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
@@ -351,6 +347,15 @@ internal fun PlaylistCard(
     }
 }
 
+@Composable
+private fun BoxScope.LibraryPlayingBadge(compact: Boolean = false) {
+    com.lastwave.app.ui.player.PlayingWaveBars(
+        Modifier.align(Alignment.BottomEnd).then(
+            if (compact) Modifier.padding(3.dp).size(20.dp, 16.dp) else Modifier.padding(4.dp).size(24.dp, 18.dp)
+        ),
+    )
+}
+
 /** Shared hero card for Library's top shortcuts (Local songs & Downloads) using consistent theme accent colors. */
 @Composable
 private fun LibraryHeroCard(
@@ -360,7 +365,7 @@ private fun LibraryHeroCard(
     shape: androidx.compose.ui.graphics.Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    badgeOverlay: (@Composable BoxScope.() -> Unit)? = null,
+    playing: Boolean,
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
@@ -408,7 +413,7 @@ private fun LibraryHeroCard(
                         )
                     }
                 }
-                badgeOverlay?.invoke(this)
+                if (playing) LibraryPlayingBadge(compact = true)
             }
 
             Spacer(Modifier.width(10.dp))
@@ -448,13 +453,7 @@ internal fun DownloadsHeroCard(
         title = "Downloads",
         subtitle = if (downloadedCount > 0) stringResource(R.string.pd_track_count, downloadedCount) else "0 tracks",
         icon = Icons.Rounded.Download,
-        badgeOverlay = if (isThisPlaylistPlaying) {
-            {
-                com.lastwave.app.ui.player.PlayingWaveBars(
-                    Modifier.align(Alignment.BottomEnd).padding(3.dp).size(20.dp, 16.dp),
-                )
-            }
-        } else null,
+        playing = isThisPlaylistPlaying,
         shape = shape,
         onClick = onClick,
         modifier = modifier,
@@ -481,13 +480,7 @@ internal fun LocalSongsHeroCard(
         shape = shape,
         onClick = onClick,
         modifier = modifier,
-        badgeOverlay = if (isThisPlaylistPlaying) {
-            {
-                com.lastwave.app.ui.player.PlayingWaveBars(
-                    Modifier.align(Alignment.BottomEnd).padding(3.dp).size(20.dp, 16.dp),
-                )
-            }
-        } else null,
+        playing = isThisPlaylistPlaying,
     )
 }
 
@@ -583,11 +576,7 @@ internal fun SpotifyPlaylistCard(
                         )
                     }
                 }
-                if (isThisPlaylistPlaying) {
-                    com.lastwave.app.ui.player.PlayingWaveBars(
-                        Modifier.align(Alignment.BottomEnd).padding(4.dp).size(24.dp, 18.dp),
-                    )
-                }
+                if (isThisPlaylistPlaying) LibraryPlayingBadge()
             }
 
             Spacer(Modifier.width(14.dp))
@@ -673,11 +662,7 @@ internal fun OfflinePlaylistCard(
                         .size(60.dp)
                         .clip(SkinCornerShape(14.dp)),
                 )
-                if (isThisPlaylistPlaying) {
-                    com.lastwave.app.ui.player.PlayingWaveBars(
-                        Modifier.align(Alignment.BottomEnd).padding(4.dp).size(24.dp, 18.dp),
-                    )
-                }
+                if (isThisPlaylistPlaying) LibraryPlayingBadge()
             }
 
             Spacer(Modifier.width(14.dp))

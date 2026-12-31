@@ -2028,9 +2028,9 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "about.crash_reporting",
                     title = "Crash reporting",
-                    subtitle = "Send crash and error reports to Sentry to help fix bugs",
+                    subtitle = "Crash reports and usage statistics",
                     keywords = listOf(
-                        "crash reporting", "sentry", "error reports", "telemetry", "analytics",
+                        "crash reporting", "sentry", "error reports", "telemetry", "analytics", "usage statistics",
                         "privacy", "opt out", "bug report"
                     ),
                     icon = Icons.Rounded.BugReport,

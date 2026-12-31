@@ -689,6 +689,7 @@ private fun LiveDefaultSeekbarPreview(
     var fraction by remember { mutableFloatStateOf(0.48f) }
     LiquidSlider(
         value = fraction,
+        progress = { fraction },
         onValueChange = {
             onSelect()
             fraction = it

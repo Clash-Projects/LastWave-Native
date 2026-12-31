@@ -2041,7 +2041,6 @@ internal fun FullPlayer(
                                                 )
                                             }
                                             }
-                                            }
                                         }
 
                                         androidx.compose.animation.AnimatedVisibility(
