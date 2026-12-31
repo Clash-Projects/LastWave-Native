@@ -1470,4 +1470,5 @@
     <string name="set_cat_wear_sub">Phát từ xa và danh sách phát đã chọn</string>
     <string name="settings_crash_reporting">Báo cáo sự cố</string>
     <string name="settings_crash_reporting_sub">Gửi báo cáo sự cố và lỗi tới Sentry để giúp khắc phục lỗi</string>
+    <!-- Google Takeout listening history import -->
 </resources>
