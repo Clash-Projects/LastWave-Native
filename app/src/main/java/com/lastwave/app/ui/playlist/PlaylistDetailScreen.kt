@@ -891,21 +891,27 @@ fun PlaylistDetailScreen(
                                     DisposableEffect(stableKey) {
                                         onDispose { handles.remove(stableKey) }
                                     }
-                                    Icon(
-                                        Icons.Rounded.DragHandle,
-                                        stringResource(R.string.queue_drag_hint),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.6f),
+                                    Box(
                                         modifier = Modifier
                                             .padding(start = 4.dp)
-                                            .size(40.dp)
-                                            .clip(SkinCornerShape(14.dp))
-                                            .background(
-                                                if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                                else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-                                            )
-                                            .padding(8.dp)
+                                            .size(48.dp)
                                             .onGloballyPositioned { handles[stableKey] = it },
-                                    )
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.DragHandle,
+                                            stringResource(R.string.queue_drag_hint),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.6f),
+                                            modifier = Modifier
+                                                .size(40.dp)
+                                                .clip(SkinCornerShape(14.dp))
+                                                .background(
+                                                    if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                                    else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
+                                                )
+                                                .padding(8.dp),
+                                        )
+                                    }
                                 }
                             },
                         )
