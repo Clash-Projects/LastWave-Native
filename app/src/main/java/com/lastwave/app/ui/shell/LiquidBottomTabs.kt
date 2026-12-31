@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.GlassOptics
 import com.lastwave.app.ui.theme.glassOptics
 import androidx.compose.ui.unit.sp
@@ -186,7 +187,7 @@ internal fun LiquidBottomTabs(
     val barPad = if (compact) 5.dp else 4.dp
     val barHeight = if (compact) 62.dp else 64.dp
     val tabHeight = barHeight - barPad * 2
-    val modern = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassEnabled
+    val modern = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassEnabled && LocalLiquidGlass.current
     val containerColor = when {
         !blurEnabled -> MaterialTheme.colorScheme.surfaceContainerHigh
         modern -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isLightTheme) 0.32f else 0.26f)
@@ -353,10 +354,14 @@ internal fun LiquidBottomTabs(
                     backdrop = backdrop,
                     shape = { Capsule() },
                     effects = {
-                        if (liquidGlassEnabled) glassOptics(GlassOptics.Capsule, isDark)
-                        else if (blurEnabled) {
-                            vibrancy()
-                            blur(8.dp.toPx())
+                        if (modern) {
+                            glassOptics(GlassOptics.Capsule, isDark)
+                        } else {
+                            if (blurEnabled) {
+                                vibrancy()
+                                blur(8.dp.toPx())
+                            }
+                            if (liquidGlassEnabled) lens(20.dp.toPx(), 24.dp.toPx())
                         }
                     },
                     highlight = if (modern) null else ({
@@ -455,8 +460,12 @@ internal fun LiquidBottomTabs(
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         if (liquidGlassEnabled && progress > 0.001f) {
-                            glassOptics(GlassOptics.Selector, isDark, amount = progress.coerceIn(0f, 1f),
-                                illuminate = false, adaptive = false)
+                            if (modern) {
+                                glassOptics(GlassOptics.Selector, isDark, amount = progress.coerceIn(0f, 1f),
+                                    illuminate = false, adaptive = false)
+                            } else {
+                                lens(12.dp.toPx() * progress, 16.dp.toPx() * progress, chromaticAberration = true)
+                            }
                         }
                     },
                     highlight = {
@@ -518,7 +527,7 @@ internal fun LiquidBottomTabsBar(
 ) {
     val isDark = LocalIsDarkTheme.current
     val glassCapable = isDeviceGlassCapable() &&
-        (!LocalIosTheme.current || com.lastwave.app.ui.theme.LocalLiquidGlass.current)
+        (!LocalIosTheme.current || LocalLiquidGlass.current)
     val accentColor = if (LocalIosTheme.current) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.onSurface.copy(alpha = if (LocalIosTheme.current) 0.55f else if (isDark) 0.85f else 0.78f)
 
