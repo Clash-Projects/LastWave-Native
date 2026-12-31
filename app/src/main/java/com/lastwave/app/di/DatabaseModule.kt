@@ -339,6 +339,7 @@ object DatabaseModule {
                 com.lastwave.app.data.local.db.LISTENING_HISTORY_MIGRATION,
                 COMPANION_PLAYLIST_MIGRATION,
                 com.lastwave.app.data.local.db.LISTENING_HISTORY_VIDEO_ID_MIGRATION,
+                com.lastwave.app.data.local.db.PENDING_SCROBBLES_MIGRATION,
             )
             .build()
 

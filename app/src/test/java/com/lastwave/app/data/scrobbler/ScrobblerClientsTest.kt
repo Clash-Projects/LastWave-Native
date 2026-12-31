@@ -77,7 +77,7 @@ class ScrobblerClientsTest {
             var request: Request? = null
             val client = ListenBrainzClient(http(200, """{"status":"ok"}""") { request = it }, prefs)
             val account = ScrobblerAccount("token", "listener")
-            assertThat(if (completed) client.submit(listen, account) else client.nowPlaying(listen, account)).isTrue()
+            assertThat(if (completed) client.submit(listOf(listen), account) == SubmitResult.ACCEPTED else client.nowPlaying(listen, account)).isTrue()
             val buffer = Buffer()
             request?.body?.writeTo(buffer)
             val body = Json.parseToJsonElement(buffer.readUtf8()).jsonObject
@@ -92,10 +92,24 @@ class ScrobblerClientsTest {
     @Test fun listenBrainzConsumesInvalidPayloadButRetriesTemporaryFailures() = runBlocking {
         val listen = Listen("Artist", "Song", startedAtSec = 1_800_000_000)
         val account = ScrobblerAccount("token", "listener")
-        assertThat(ListenBrainzClient(http(400, "{}"), prefs).submit(listen, account)).isTrue()
+        assertThat(ListenBrainzClient(http(400, "{}"), prefs).submit(listOf(listen), account)).isEqualTo(SubmitResult.REJECTED)
         for (code in listOf(401, 429, 503)) {
-            assertThat(ListenBrainzClient(http(code, "{}"), prefs).submit(listen, account)).isFalse()
+            assertThat(ListenBrainzClient(http(code, "{}"), prefs).submit(listOf(listen), account)).isEqualTo(SubmitResult.RETRY)
         }
+        // A Wi-Fi login page answers 200 without saving anything.
+        assertThat(ListenBrainzClient(http(200, "<html>Sign in</html>"), prefs).submit(listOf(listen), account))
+            .isEqualTo(SubmitResult.RETRY)
+    }
+
+    @Test fun listenBrainzSendsSeveralListensAsOneImportWithTheirOwnTimes() = runBlocking {
+        var request: Request? = null
+        val client = ListenBrainzClient(http(200, """{"status":"ok"}""") { request = it }, prefs)
+        val listens = (0L..2L).map { Listen("Artist", "Song", startedAtSec = 1_800_000_000 + it * 200) }
+        assertThat(client.submit(listens, ScrobblerAccount("token", "listener"))).isEqualTo(SubmitResult.ACCEPTED)
+        val body = Json.parseToJsonElement(Buffer().also { request?.body?.writeTo(it) }.readUtf8()).jsonObject
+        assertThat(body.getValue("listen_type").jsonPrimitive.content).isEqualTo("import")
+        assertThat(body.getValue("payload").jsonArray.map { it.jsonObject.getValue("listened_at").jsonPrimitive.content })
+            .containsExactly("1800000000", "1800000200", "1800000400").inOrder()
     }
 
     @Test(timeout = 5_000) fun listenBrainzBodyReadFailureReturnsRetryableNetworkFailure() = runBlocking {
@@ -172,10 +186,10 @@ class ScrobblerClientsTest {
         val account = ScrobblerAccount("session", "listener")
         for (code in listOf(0, 1, 2, 3, 4, 91)) {
             val body = """{"scrobbles":{"scrobble":{"ignoredMessage":{"code":"$code"}}}}"""
-            assertThat(LibreFmClient(http(200, body), prefs).submit(listen, account)).isTrue()
+            assertThat(LibreFmClient(http(200, body), prefs).submit(listOf(listen), account)).isEqualTo(SubmitResult.ACCEPTED)
         }
-        assertThat(LibreFmClient(http(503, "{}"), prefs).submit(listen, account)).isFalse()
-        assertThat(LibreFmClient(http(200, """{"error":9,"message":"invalid session"}"""), prefs).submit(listen, account)).isFalse()
+        assertThat(LibreFmClient(http(503, "{}"), prefs).submit(listOf(listen), account)).isEqualTo(SubmitResult.RETRY)
+        assertThat(LibreFmClient(http(200, """{"error":9,"message":"invalid session"}"""), prefs).submit(listOf(listen), account)).isEqualTo(SubmitResult.RETRY)
     }
 
     @Test fun malformedServerReturnsErrorWithoutSendingOrSavingCredentials() = runBlocking {

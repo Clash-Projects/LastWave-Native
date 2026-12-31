@@ -79,6 +79,15 @@ fun listeningEventId(source: String, account: String, timestampMs: Long, key: St
         .digest("$source\u0000$account\u0000$timestampMs\u0000$key".toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
 
+/**
+ * True when the row belongs to :account, written "server|user". Wrapped saved the username alone before
+ * 6.0.0; those rows count for that user, and still never for another one.
+ */
+private const val HISTORY_IS_OWNED = """(:account IS NULL OR history.sourceAccount = :account
+    OR substr(:account, -length(history.sourceAccount) - 1) = '|' || lower(history.sourceAccount))"""
+private const val MATCH_IS_OWNED = """(:account IS NULL OR matches.sourceAccount = :account
+    OR substr(:account, -length(matches.sourceAccount) - 1) = '|' || lower(matches.sourceAccount))"""
+
 @Dao
 interface ListeningHistoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -179,12 +188,14 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-            WHERE :source IS NULL OR history.source = :source OR matches.eventId IS NOT NULL
+                AND $MATCH_IS_OWNED
+            WHERE :source IS NULL OR (history.source = :source AND $HISTORY_IS_OWNED)
+                OR matches.eventId IS NOT NULL
         )
         WHERE listenedAtMillis >= :sinceMillis
         GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC
     """)
-    suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
+    suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null, account: String? = null): List<ListeningHistoryEntity>
 
     /** Same dated listens and missing-duration rules as Listening Stats, without loading the timeline. */
     @Query("""
@@ -231,11 +242,12 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-            WHERE history.source = :source OR matches.eventId IS NOT NULL
+                AND $MATCH_IS_OWNED
+            WHERE (history.source = :source AND $HISTORY_IS_OWNED) OR matches.eventId IS NOT NULL
             GROUP BY history.trackKey, listenedSecond
         ) GROUP BY trackKey
     """)
-    suspend fun getTrackSummariesForSource(source: String): List<ListeningTrackSummary>
+    suspend fun getTrackSummariesForSource(source: String, account: String? = null): List<ListeningTrackSummary>
 
     @Query("SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount FROM (SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey, listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist FROM listening_history WHERE trim(album) != '' GROUP BY albumKey, artistKey, listenedSecond) GROUP BY albumKey, artistKey")
     suspend fun getAlbumSummaries(): List<ListeningAlbumSummary>
@@ -250,11 +262,12 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-            WHERE trim(history.album) != '' AND (history.source = :source OR matches.eventId IS NOT NULL)
+                AND $MATCH_IS_OWNED
+            WHERE trim(history.album) != '' AND ((history.source = :source AND $HISTORY_IS_OWNED) OR matches.eventId IS NOT NULL)
             GROUP BY albumKey, artistKey, listenedSecond
         ) GROUP BY albumKey, artistKey
     """)
-    suspend fun getAlbumSummariesForSource(source: String): List<ListeningAlbumSummary>
+    suspend fun getAlbumSummariesForSource(source: String, account: String? = null): List<ListeningAlbumSummary>
 
     @Query("""
         SELECT CASE WHEN matches.eventId IS NOT NULL THEN matches.eventId
@@ -271,11 +284,12 @@ interface ListeningHistoryDao {
         FROM listening_history AS history
         LEFT JOIN listening_history_import_matches AS matches
             ON matches.canonicalEventId = history.eventId AND matches.source = :source
-        WHERE history.source = :source OR matches.eventId IS NOT NULL
+                AND $MATCH_IS_OWNED
+        WHERE (history.source = :source AND $HISTORY_IS_OWNED) OR matches.eventId IS NOT NULL
         ORDER BY CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
             ELSE history.listenedAtMillis END DESC LIMIT :limit
     """)
-    suspend fun getRecentForSource(source: String, limit: Int): List<ListeningHistoryEntity>
+    suspend fun getRecentForSource(source: String, limit: Int, account: String? = null): List<ListeningHistoryEntity>
 
     @Query("SELECT COUNT(*) FROM listening_history")
     fun observeCount(): Flow<Int>
@@ -289,8 +303,29 @@ interface ListeningHistoryDao {
     """)
     suspend fun importedCount(): Int
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addPendingScrobble(row: PendingScrobbleEntity)
+
+    @Query("""
+        SELECT * FROM pending_scrobbles WHERE service = :service AND account = :account
+        ORDER BY startedAtSec, id LIMIT :limit
+    """)
+    suspend fun oldestPendingScrobbles(service: String, account: String, limit: Int): List<PendingScrobbleEntity>
+
+    @Query("DELETE FROM pending_scrobbles WHERE id IN (:ids)")
+    suspend fun removePendingScrobbles(ids: List<String>)
+
     @Query("DELETE FROM listening_history")
-    suspend fun clearAll()
+    suspend fun clearHistory()
+
+    @Query("DELETE FROM pending_scrobbles")
+    suspend fun clearPendingScrobbles()
+
+    @Transaction
+    suspend fun clearAll() {
+        clearHistory()
+        clearPendingScrobbles()
+    }
 }
 
 /** Window within which cross-source listens of the same track can be the same play. */
