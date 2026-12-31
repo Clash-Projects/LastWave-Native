@@ -186,7 +186,7 @@ class LocalStatsRepository @Inject constructor(
         }
         val legacyArtOnly = legacyArt.map { it.copy(playCount = 0L, totalPlayTimeMs = 0L, lastPlayedAtMillis = 0L) }
         // One play can be saved under an old and a new spelling of the account. Same rule as the totals.
-        val recent = recentRaw.distinctBy { it.trackKey to it.listenedAtMillis / 1000L }
+        val recent = distinctListeningHistory(recentRaw).distinctBy { it.trackKey to it.listenedAtMillis / 1000L }
         buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, recent, maxRankings = 50)
     }
 
