@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Afspelen op afstand en geselecteerde afspeellijsten</string>
     <string name="settings_crash_reporting">Crash rapportage</string>
     <string name="settings_crash_reporting_sub">Crash- en foutmeldingen verzenden naar Sentry om bugs te helpen verhelpen</string>
+    <!-- Google Takeout listening history import -->
 </resources>
