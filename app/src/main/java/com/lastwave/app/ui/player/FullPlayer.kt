@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clipToBounds
 import com.lastwave.app.ui.theme.LocalRadioSurfaces
@@ -1736,6 +1737,9 @@ internal fun FullPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     val compactSleeve = !showFullBleed && !isVideoActive && !isFullBleedVideo
+                                    val compactJump = if (compactSleeve && !playerLyricsActive) {
+                                        rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs)
+                                    } else null
                                     val hasArtwork = !track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null
                                     // Player Lyrics takes the sleeve's place and a video moves up. A
                                     // sleeve canvas stays composed, dimmed, so it keeps playing under
@@ -1920,7 +1924,11 @@ internal fun FullPlayer(
                                             ((maxHeight - targetSize - 48.dp) * 0.425f).coerceAtLeast(6.dp)
                                         } else sleeveInset
                                         val artworkSize = if (compactSleeve) {
-                                            minOf(targetSize, (maxHeight - coverTop - 46.dp).coerceAtLeast(0.dp))
+                                            val labelHeight = MaterialTheme.typography.labelLarge.lineHeight
+                                            val captionRoom = if (labelHeight.isSp) {
+                                                maxOf(46.dp, with(LocalDensity.current) { labelHeight.toDp() } + 22.dp)
+                                            } else 46.dp
+                                            minOf(targetSize, (maxHeight - coverTop - captionRoom).coerceAtLeast(0.dp))
                                         } else (minOf(maxWidth, maxHeight) - 6.dp).coerceIn(0.dp, sizeLimit)
                                         val sleevePosition = if (compactSleeve) {
                                             Modifier.align(Alignment.TopCenter).offset(y = coverTop)
@@ -2037,7 +2045,9 @@ internal fun FullPlayer(
                                                 BestPartButton(
                                                     track, lyricsState, progressState, lyricsOffsetMs, player::seekTo,
                                                     modifier = Modifier.align(Alignment.TopCenter)
-                                                        .offset(y = coverTop + artworkSize + 2.dp).height(44.dp),
+                                                        .offset(y = coverTop + artworkSize + 2.dp),
+                                                    bestPart = compactJump,
+                                                    compact = true,
                                                 )
                                             }
                                             }
@@ -2185,6 +2195,27 @@ internal fun FullPlayer(
                                         modifier = Modifier.fillMaxWidth().then(
                                             if (compactSleeve) Modifier else Modifier.offset(y = -controlLift)
                                         ),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                    ) {
+                                    val inlineBadge = compactSleeve || seekbarStyle != SeekbarStyle.WAVEFORM &&
+                                        seekbarStyle != SeekbarStyle.WAVY &&
+                                        !wavySeekbarEnabled &&
+                                        LocalIosTheme.current &&
+                                        com.lastwave.app.ui.skin.LocalSkin.current == null
+                                    // Keep the sleeve and transport constraints stable. Move only the
+                                    // caption-to-badge column, including its hit targets, at placement time.
+                                    val lift = animateDpAsState(
+                                        when {
+                                            !compactSleeve || playerLyricsActive -> 0.dp
+                                            compactJump != null -> 4.dp
+                                            showMiniLyricsSlot -> 28.dp
+                                            else -> 36.dp
+                                        },
+                                        animationSpec = if (motion && !reduceMotion) tween(240) else snap(),
+                                        label = "Sleeve metadata",
+                                    )
+                                    Column(
+                                        Modifier.fillMaxWidth().offset { IntOffset(0, -lift.value.roundToPx()) },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                     if (!compactSleeve && !playerLyricsActive && !isVideoActive) {
@@ -2356,11 +2387,6 @@ internal fun FullPlayer(
                                         }
                                     }
                                     if (!compactSleeve) Spacer(Modifier.height(10.dp))
-                                    val inlineBadge = compactSleeve || seekbarStyle != SeekbarStyle.WAVEFORM &&
-                                        seekbarStyle != SeekbarStyle.WAVY &&
-                                        !wavySeekbarEnabled &&
-                                        LocalIosTheme.current &&
-                                        com.lastwave.app.ui.skin.LocalSkin.current == null
                                     SeekBar(
                                         progressState = progressState,
                                         isPlaying = state.isPlaying,
@@ -2399,6 +2425,7 @@ internal fun FullPlayer(
                                             onClick = openBadge,
                                             modifier = Modifier.offset(y = (-8).dp),
                                         )
+                                    }
                                     }
                                     Spacer(Modifier.height(if (!compactSleeve && inlineBadge) 18.dp else 6.dp))
                                     Box(Modifier.testTag("player_transport")) {

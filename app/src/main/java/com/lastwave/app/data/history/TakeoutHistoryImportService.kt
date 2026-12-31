@@ -77,7 +77,7 @@ class TakeoutHistoryImportService : Service() {
     }
 
     private fun notification(state: TakeoutHistoryImportState) = NotificationCompat.Builder(this, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_launcher_logo)
+        .setSmallIcon(R.drawable.ic_lastwave_logo_mono)
         .setContentTitle(getString(R.string.takeout_import_notification_title))
         .setContentText(getString(R.string.takeout_import_notification_progress, state.processed, state.imported))
         .setProgress(0, 0, true)

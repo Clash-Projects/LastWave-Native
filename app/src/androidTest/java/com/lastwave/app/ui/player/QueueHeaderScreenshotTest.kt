@@ -281,6 +281,12 @@ class QueueHeaderScreenshotTest {
         compose.onNodeWithText(context.getString(R.string.player_playing_queue)).assertDoesNotExist()
         saveFrame("completed_$name")
         if (style == NowPlayingBackgroundStyle.SOLID) {
+            compose.runOnIdle { seekStyle.value = SeekbarStyle.MATERIAL_EXPRESSIVE }
+            saveFrame("full_expressive_$name")
+            if (ios) {
+                check(compose.onNodeWithTag("seek_rail").fetchSemanticsNode().boundsInRoot.bottom <
+                    compose.onNodeWithTag("seek_badge").fetchSemanticsNode().boundsInRoot.top)
+            }
             compose.runOnIdle { sleeve.value = true }
             saveFrame("sleeve_$name")
             val title = compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
@@ -313,16 +319,24 @@ class QueueHeaderScreenshotTest {
                 }
                 check(coverBounds.bottom < best.fetchSemanticsNode().boundsInRoot.top)
                 check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
+                val titleTop = title.fetchSemanticsNode().boundsInRoot.top
                 for (choice in SeekbarStyle.entries) {
                     compose.runOnIdle { seekStyle.value = choice }
                     check(geometry() == initial) { "Geometry changed for $choice $prefix $initial ${geometry()}" }
                     check(bounds("seek_rail").bottom < bounds("seek_badge").top)
                 }
                 compose.runOnIdle {
-                    preview.value = false
+                    seekStyle.value = SeekbarStyle.MATERIAL_EXPRESSIVE
                     progress.value = progress.value.copy(positionMs = 204_000)
                 }
                 best.assertDoesNotExist()
+                check(geometry() == initial)
+                check(title.fetchSemanticsNode().boundsInRoot.top < titleTop)
+                compose.runOnIdle { preview.value = false }
+                best.assertDoesNotExist()
+                val newTop = title.fetchSemanticsNode().boundsInRoot.top
+                check(newTop in coverBounds.bottom..(titleTop - 1f))
+                check(bounds("seek_badge").bottom < initial[1].top)
                 check(geometry() == initial)
                 saveFrame("${prefix}_no_caption_$name", tag = "player_window")
             }
@@ -460,6 +474,11 @@ class QueueHeaderScreenshotTest {
                 abs(g - (target.green * 255).toInt()) <= 10 &&
                 abs(b - (target.blue * 255).toInt()) <= 10
         }
+        val image = java.io.File(compose.activity.cacheDir, "bright-artwork.png")
+        val bitmap = android.graphics.Bitmap.createBitmap(48, 48, android.graphics.Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(android.graphics.Color.YELLOW)
+        image.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        val artwork = android.net.Uri.fromFile(image).toString()
         val combos = listOf(false to false, false to true, true to false, true to true)
         for ((ios, glass) in combos) {
             val seed = if (ios) "#427D56" else "#BF483B"
@@ -492,7 +511,7 @@ class QueueHeaderScreenshotTest {
                                             stats = HomeStats(34000, 15300, 8700, 4900),
                                             nowPlaying = HomeTrack("Playing", "Artist", null, null, 1, true),
                                             allTracks = List(48) { i ->
-                                                HomeTrack("Track $i", "Artist", null, 1700000000000L - i * 60000L, 1)
+                                                HomeTrack("Track $i", "Artist", artwork, 1700000000000L - i * 60000L, 1)
                                             },
                                         )
                                         StatisticsScreen(
@@ -540,10 +559,10 @@ class QueueHeaderScreenshotTest {
             }
             assertContinuousCorners("rest")
             compose.onNodeWithTag("stats").performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 160f) }
-            saveFrame("${label}_scroll.png", dialog = true)
+            saveFrame("${label}_scroll.png", tag = "stats_screen")
             assertContinuousCorners("scroll")
             compose.onNodeWithTag("stats").performTouchInput { swipeUp() }
-            saveFrame("${label}_fling.png", dialog = true)
+            saveFrame("${label}_fling.png", tag = "stats_screen")
             assertContinuousCorners("fling")
         }
     }
@@ -754,6 +773,30 @@ class QueueHeaderScreenshotTest {
             compose.runOnIdle { dispatcher.onBackPressed() }
             compose.waitForIdle()
             check(exits == 1)
+        }
+    }
+
+    @Test fun audioSheetVolumeAndReverb() {
+        for (ios in listOf(false, true)) for (glass in listOf(false, true)) {
+            var level = 0.6f
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(LocalIosTheme provides ios, LocalLiquidGlass provides glass) {
+                            Dialog(onDismissRequest = {}) {
+                                androidx.compose.foundation.layout.Column(Modifier.testTag("audio_controls")) {
+                                    VolumeSlider(level, { level = it })
+                                    ReverbCard(compose.activity.musicPlayer.get())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            saveFrame("audio_${ios}_$glass.png", tag = "audio_controls")
+            compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+                .performSemanticsAction(SemanticsActions.SetProgress) { it(0.25f) }
+            compose.runOnIdle { check(abs(level - 0.25f) < 0.01f) }
         }
     }
 

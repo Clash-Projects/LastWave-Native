@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.animation.core.tween
+import com.lastwave.app.ui.theme.LocalRenderingPolicy
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -79,25 +81,29 @@ internal fun BestPartButton(
     lyricsOffsetMs: Long,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
     bestPart: Long? = rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs),
 ) {
+    val animate = compact && LocalRenderingPolicy.current.decorativeMotion && !rememberPlayerReduceMotion()
     AnimatedVisibility(
         visible = bestPart != null,
         modifier = modifier,
-        enter = fadeIn(ExpressiveMotion.effectsDefault()),
-        exit = fadeOut(ExpressiveMotion.effectsDefault()),
+        enter = if (!compact) fadeIn(ExpressiveMotion.effectsDefault())
+            else fadeIn(tween(if (animate) 120 else 0, delayMillis = if (animate) 120 else 0)),
+        exit = if (!compact) fadeOut(ExpressiveMotion.effectsDefault())
+            else fadeOut(tween(if (animate) 90 else 0)),
     ) {
         val foreground = LocalPlayerForeground.current
         Row(
             modifier = Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = if (compact) 44.dp else 48.dp)
                 .clip(CircleShape)
                 .clickable(role = Role.Button) { bestPart?.let(onSeek) }
-                .padding(vertical = 6.dp)
+                .padding(vertical = if (compact) 4.dp else 6.dp)
                 .clip(CircleShape)
                 .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls)
                 .background(liquidGlassContainerColor(foreground.copy(alpha = 0.14f)))
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = if (compact) 4.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

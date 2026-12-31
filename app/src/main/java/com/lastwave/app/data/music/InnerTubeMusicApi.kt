@@ -2153,6 +2153,9 @@ class InnerTubeMusicApi @Inject constructor(
         /** Follow the Albums / Singles & EPs "more" pages for every release
          *  (artist screen). Off for callers that only need a preview (feed). */
         includeFullDiscography: Boolean = false,
+        // Background checks read only the overview's credited shelves, never
+        // the "more" tracks or recommendations on an unrecognized shelf.
+        releasesOnly: Boolean = false,
     ): com.lastwave.app.data.model.ArtistPageData? = withContext(Dispatchers.IO) {
         if (browseId.isBlank()) return@withContext null
         val config = getWebConfig()
@@ -2262,7 +2265,7 @@ class InnerTubeMusicApi @Inject constructor(
                         val moreBrowseId = moreEndpoint?.string("browseId")
                         val moreParams = moreEndpoint?.string("params")
 
-                        val fullTracks = if (!moreBrowseId.isNullOrBlank()) {
+                        val fullTracks = if (!releasesOnly && !moreBrowseId.isNullOrBlank()) {
                             runCatching {
                                 browseSongs(moreBrowseId, params = moreParams, limit = 1000).map { track ->
                                     com.lastwave.app.playback.PlayableTrack(
@@ -2300,6 +2303,7 @@ class InnerTubeMusicApi @Inject constructor(
                     singles.addAll(parseAlbumTwoRowItems(shelf, defaultType = "Single"))
                     if (singlesMore == null) singlesMore = artistShelfMoreEndpoint(shelf)
                 }
+                releasesOnly -> Unit
                 heading.contains("similar", ignoreCase = true) || heading.contains("fans", ignoreCase = true) || heading.contains("like", ignoreCase = true) -> {
                     similarArtists.addAll(parseArtistTwoRowItems(shelf))
                 }
@@ -2326,7 +2330,7 @@ class InnerTubeMusicApi @Inject constructor(
         }
 
         // Fallback: If no top songs shelf was explicitly labelled, try parsing songs from whole root
-        if (topSongs.isEmpty()) {
+        if (!releasesOnly && topSongs.isEmpty()) {
             val parsed = parseSongRenderers(root)
             topSongs = parsed.map { track ->
                 com.lastwave.app.playback.PlayableTrack(

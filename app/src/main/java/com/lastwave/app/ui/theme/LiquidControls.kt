@@ -380,6 +380,7 @@ internal fun ControlLens(
     height: Dp,
     amount: () -> Float,
     stretch: () -> Float,
+    allowRefraction: Boolean = true,
     rail: DrawScope.() -> Unit,
 ) {
     val ios = LocalIosTheme.current
@@ -387,7 +388,7 @@ internal fun ControlLens(
     val currentAmount by rememberUpdatedState(amount)
     val currentRail by rememberUpdatedState(rail)
     val moving by remember { derivedStateOf { currentAmount() > 0.01f } }
-    val refraction = if (moving && isDeviceGlassCapable()) {
+    val refraction = if (allowRefraction && moving && isDeviceGlassCapable()) {
         val track = rememberCanvasBackdrop {
             if (ios) {
                 // Undo only the shell's transform. The optical effect bends the
@@ -434,7 +435,7 @@ internal fun ControlLens(
                 ))
                 val edge = Stroke(1.1.dp.toPx())
                 onDrawBehind {
-                    val strength = amount().coerceIn(0f, 1f)
+                    val strength = if (allowRefraction) amount().coerceIn(0f, 1f) else 0f
                     drawRect(frost, alpha = if (ios) (1f - strength) * (1f - strength) else 1f - strength)
                     drawRect(reflection, alpha = if (ios) strength * 0.25f else strength)
                     if (ios) drawRoundRect(rim, cornerRadius = CornerRadius(size.height / 2f), style = edge, alpha = strength)

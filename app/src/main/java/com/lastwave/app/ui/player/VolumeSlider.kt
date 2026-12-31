@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
 import com.lastwave.app.ui.theme.LiquidSlider
 import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.Canvas
@@ -166,7 +167,7 @@ fun VolumeSlider(
                     .height(44.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                val customTrack = com.lastwave.app.ui.skin.LocalSkin.current != null
+                val customTrack = !LocalIosTheme.current || com.lastwave.app.ui.skin.LocalSkin.current != null
                 if (customTrack) Canvas(modifier = Modifier.fillMaxWidth().height(44.dp)) {
                     val width = size.width
                     val height = size.height

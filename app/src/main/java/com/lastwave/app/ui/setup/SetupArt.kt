@@ -209,12 +209,12 @@ internal fun Modifier.burst(selected: Boolean): Modifier {
     }
 }
 
-// x, top, bottom of the four bars of ic_header_logo in its 108 unit viewport.
+// x, top, bottom and width of the four bars of ic_header_logo in its 108 unit viewport.
 private val LogoBars = listOf(
-    floatArrayOf(12.92f, 30.48f, 84.38f),
-    floatArrayOf(36.86f, 10.44f, 98.72f),
-    floatArrayOf(60.54f, 16.87f, 91.07f),
-    floatArrayOf(83.21f, 27.47f, 80.42f),
+    floatArrayOf(12.92f, 30.48f, 84.38f, 11.97f),
+    floatArrayOf(36.86f, 10.44f, 98.72f, 12.29f),
+    floatArrayOf(60.54f, 16.87f, 91.07f, 12.5f),
+    floatArrayOf(83.21f, 27.47f, 80.42f, 12.5f),
 )
 
 /**
@@ -247,9 +247,9 @@ internal fun WaveLogo(modifier: Modifier, energy: Float = 1f, beat: Any = Unit, 
     Canvas(modifier) {
         val unit = size.minDimension / 108f
         val origin = Offset((size.width - 108f * unit) / 2f, (size.height - 108f * unit) / 2f)
-        val width = 12.3f * unit
         translate(origin.x, origin.y) {
-            LogoBars.forEachIndexed { i, (x, top, bottom) ->
+            LogoBars.forEachIndexed { i, (x, top, bottom, barWidth) ->
+                val width = barWidth * unit
                 val breathe = if (motion) .13f * energy * sin(phase.value + i * 1.6f) else 0f
                 val jump = kick.value * if (i % 2 == 0) .3f else -.2f
                 val height = max(width, (bottom - top) * unit * grow[i].value * (1f + breathe + jump))

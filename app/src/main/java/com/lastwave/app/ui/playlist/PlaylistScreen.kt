@@ -59,7 +59,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
@@ -432,16 +431,9 @@ fun PlaylistScreen(
                                         modifier = Modifier.heightIn(min = 34.dp),
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
-                                            Icon(
-                                                Icons.AutoMirrored.Rounded.Sort,
-                                                contentDescription = stringResource(R.string.pl_sort_cd),
-                                                modifier = Modifier.size(15.dp),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Spacer(Modifier.width(6.dp))
                                             Text(
                                                 stringResource(R.string.pl_sort_label),
                                                 style = MaterialTheme.typography.labelLarge,

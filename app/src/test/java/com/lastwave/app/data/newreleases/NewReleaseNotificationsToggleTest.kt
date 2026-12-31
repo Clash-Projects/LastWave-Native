@@ -1,5 +1,7 @@
 package com.lastwave.app.data.newreleases
 
+import android.app.Notification
+import com.lastwave.app.ui.navigation.Screen
 import android.app.Application
 import android.app.NotificationManager
 import com.google.common.truth.Truth.assertThat
@@ -33,7 +35,7 @@ class NewReleaseNotificationsToggleTest {
     @Test
     fun turningOffClearsShownAlertAndBlocksLaterPosts() {
         val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
-        val releases = listOf(YouTubePlaylistSummary(id = "new", title = "New album", author = "Artist"))
+        val releases = YouTubePlaylistSummary(id = "MPREnew", title = "New album", author = "Artist")
         NewReleaseNotifications.createChannel(context)
 
         NewReleaseNotifications.show(context, releases)
@@ -45,5 +47,23 @@ class NewReleaseNotificationsToggleTest {
         // A worker that passed the early check before the switch flipped must not post afterwards.
         NewReleaseNotifications.show(context, releases)
         assertThat(manager.allNotifications).isEmpty()
+    }
+
+    @Test
+    fun individualAlertsOpenTheExactReleaseWithoutPlayback() {
+        val manager = shadowOf(context.getSystemService(NotificationManager::class.java))
+        NewReleaseNotifications.createChannel(context)
+        val releases = listOf("MPREsingle", "MPREalbum").map { YouTubePlaylistSummary(it, "A/B & C", "Artist") }
+        releases.forEach { NewReleaseNotifications.show(context, it) }
+        NewReleaseNotifications.show(context, releases.first())
+        assertThat(manager.allNotifications).hasSize(2)
+        val routes = manager.allNotifications.map {
+            assertThat(it.extras.getCharSequence(Notification.EXTRA_TITLE)).isEqualTo("Artist")
+            assertThat(it.extras.getCharSequence(Notification.EXTRA_TEXT)).isEqualTo("A/B & C")
+            val intent = shadowOf(it.contentIntent).savedIntent
+            assertThat(intent.action).isEqualTo(NewReleaseNotifications.ACTION_OPEN)
+            NewReleaseNotifications.destination(intent)
+        }
+        assertThat(routes).containsExactlyElementsIn(releases.map { Screen.AlbumDetail.createRoute(it.title, "Artist", it.id) })
     }
 }

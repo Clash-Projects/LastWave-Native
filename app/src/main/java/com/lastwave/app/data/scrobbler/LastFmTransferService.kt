@@ -71,7 +71,7 @@ class LastFmTransferService : Service() {
     }
 
     private fun notification(state: LastFmTransferState) = NotificationCompat.Builder(this, CHANNEL_ID)
-        .setSmallIcon(R.drawable.ic_launcher_logo)
+        .setSmallIcon(R.drawable.ic_lastwave_logo_mono)
         .setContentTitle("Copying your Last.fm scrobbles")
         .setContentText(state.message)
         .setProgress(state.total, state.imported + state.skipped, state.total == 0)

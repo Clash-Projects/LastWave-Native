@@ -55,6 +55,8 @@ class SavedLibraryCollections @Inject constructor(
     private data class Snapshot(
         val albums: List<SavedLibraryAlbum> = emptyList(),
         val artists: List<SavedLibraryArtist> = emptyList(),
+        // An explicit unfollow wins over local play counts and stale subscription responses.
+        val unfollowed: Set<String> = emptySet(),
     )
 
     private val json = Json {
@@ -133,6 +135,10 @@ class SavedLibraryCollections @Inject constructor(
         }
     }
 
+    internal suspend fun releaseAudience() = mutex.withLock {
+        snapshot.artists.filterNot { it.fromYouTube } to snapshot.unfollowed
+    }
+
     suspend fun saveArtist(
         name: String,
         artworkUrl: String? = null,
@@ -149,7 +155,7 @@ class SavedLibraryCollections @Inject constructor(
         )
         mutex.withLock {
             val next = (listOf(entry) + snapshot.artists.filterNot { it.id == key })
-            commitLocked(snapshot.copy(artists = next))
+            commitLocked(snapshot.copy(artists = next, unfollowed = snapshot.unfollowed - key))
         }
         entry
     }
@@ -158,7 +164,7 @@ class SavedLibraryCollections @Inject constructor(
         mutex.withLock {
             val next = snapshot.artists.filterNot { it.id == id }
             if (next.size != snapshot.artists.size) {
-                commitLocked(snapshot.copy(artists = next))
+                commitLocked(snapshot.copy(artists = next, unfollowed = snapshot.unfollowed + id))
             }
         }
     }

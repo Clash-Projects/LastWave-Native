@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalIosTheme
+import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.theme.LiquidSlider
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +77,8 @@ internal fun ReverbCard(player: MusicPlayer) {
                             if (reverb.enabled && player.isReverbBypassed) R.string.player_reverb_bypassed else R.string.player_reverb_sub,
                         ),
                         style = MaterialTheme.typography.bodySmall,
+                        maxLines = if (LocalIosTheme.current) 1 else Int.MAX_VALUE,
+                        overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }

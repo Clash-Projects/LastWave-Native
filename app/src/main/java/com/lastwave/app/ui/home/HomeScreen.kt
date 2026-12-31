@@ -130,7 +130,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -426,7 +425,7 @@ internal fun StatisticsScreen(
                             bottom = FloatingNavDefaults.contentBottomPadding(),
                         ),
                         modifier = Modifier.fillMaxSize().testTag("stats")
-                            .clipToBounds()
+                            .roundedViewport(top = listTop + headingHeight, gutter = 8.dp)
                             .liquidGlassSource(backdrop)
                             .elasticEdges(refresh = true),
                     ) {

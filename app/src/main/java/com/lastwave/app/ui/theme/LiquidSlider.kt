@@ -48,7 +48,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 
-internal fun useGlassSlider(ios: Boolean, glass: Boolean) = ios && glass
+internal fun useCapsuleSlider(ios: Boolean, playerTrack: Boolean) = ios || playerTrack
 
 /** The material input layer and the visible thumb share exactly the same end stops. */
 internal fun sliderTravel(width: Float, thumb: Float, fraction: Float): Float =
@@ -100,9 +100,8 @@ internal fun LiquidSlider(
         return
     }
     val ios = LocalIosTheme.current
-    // Explicit player seekbars supply their own clock. Settings use stock M3
-    // unless the active theme and effective rendering policy both allow glass.
-    if (progress == null && !useGlassSlider(ios, LocalLiquidGlass.current && LocalRenderingPolicy.current.liveGlass)) {
+    // The theme owns the control shape. Explicit player tracks are handled above.
+    if (!useCapsuleSlider(ios, playerTrack = progress != null)) {
         Slider(
             value = value, onValueChange = onValueChange, modifier = modifier,
             enabled = enabled, valueRange = valueRange, steps = steps,
@@ -165,6 +164,7 @@ internal fun LiquidSlider(
                     IntOffset(sliderTravel(width.toFloat(), lensWidth.toPx(), fraction()).roundToInt(), 0)
                 },
                 width = lensWidth, height = lensHeight,
+                allowRefraction = motion && LocalLiquidGlass.current && LocalRenderingPolicy.current.liveGlass && isDeviceGlassCapable(),
                 amount = { strength.value }, stretch = { stretch.value },
             ) {
                 val p = fraction()

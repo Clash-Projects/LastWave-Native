@@ -848,7 +848,12 @@ internal fun SeekBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (iosStyle && !compactSleeve) 36.dp else 44.dp).testTag("seek_rail")
+                .height(if (iosStyle && !compactSleeve) 36.dp else 44.dp)
+                // The tall Expressive thumb needs clearance above the inline badge.
+                // Offset the rail and its gesture target without moving the controls below.
+                .then(if (iosStyle && !compactSleeve && effectiveStyle == SeekbarStyle.MATERIAL_EXPRESSIVE)
+                    Modifier.offset(y = (-6).dp) else Modifier)
+                .testTag("seek_rail")
                 .onSizeChanged { barWidthPx.intValue = it.width },
             contentAlignment = Alignment.Center,
         ) {
@@ -981,7 +986,7 @@ internal fun SeekBar(
             if ((iosStyle || compactSleeve) && centerBadge != null) {
                 Box(
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-                        .then(if (compactSleeve) Modifier.heightIn(min = 24.dp).testTag("seek_badge") else Modifier),
+                        .then(if (compactSleeve) Modifier.heightIn(min = 24.dp) else Modifier).testTag("seek_badge"),
                     contentAlignment = Alignment.Center,
                 ) {
                     centerBadge()

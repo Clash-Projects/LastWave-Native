@@ -454,7 +454,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "audio.release_notifications",
                     title = "New music releases",
-                    subtitle = "Fresh music from your YouTube Music new releases feed",
+                    subtitle = "New albums and singles from artists you follow or play most",
                     keywords = listOf(
                         "notification", "notifications", "new releases", "release alerts", "alerts"
                     ),

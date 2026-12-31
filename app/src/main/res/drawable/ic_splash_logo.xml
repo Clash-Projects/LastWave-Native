@@ -19,6 +19,6 @@
             android:pathData="M60.54,23.12 A6.25,6.25 0 0 1 73.04,23.12 L73.04,84.82 A6.25,6.25 0 0 1 60.54,84.82 Z" />
         <path
             android:fillColor="@color/splash_logo_foreground"
-            android:pathData="M81.21,33.72 A6.25,6.25 0 0 1 93.71,33.72 L93.71,74.17 A6.25,6.25 0 0 1 81.21,74.17 Z" />
+            android:pathData="M83.21,33.72 A6.25,6.25 0 0 1 95.71,33.72 L95.71,74.17 A6.25,6.25 0 0 1 83.21,74.17 Z" />
     </group>
 </vector>
