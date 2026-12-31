@@ -1472,4 +1472,5 @@
     <string name="set_cat_wear_sub">Redare la distanță și liste de redare selectate</string>
     <string name="settings_crash_reporting">Raportarea defecțiunilor</string>
     <string name="settings_crash_reporting_sub">Trimite rapoarte de eroare și erori către Sentry pentru a ajuta la rezolvarea erorilor</string>
+    <!-- Google Takeout listening history import -->
 </resources>
