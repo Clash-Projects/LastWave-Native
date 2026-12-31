@@ -1470,4 +1470,5 @@
     <string name="set_cat_wear_sub">リモート再生と選択したプレイリスト</string>
     <string name="settings_crash_reporting">クラッシュレポート</string>
     <string name="settings_crash_reporting_sub">バグ修正に役立つクラッシュとエラーレポートをSentry に送信する</string>
+    <!-- Google Takeout listening history import -->
 </resources>
