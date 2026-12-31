@@ -68,4 +68,35 @@ class ForgivingMatchTest {
         assertThat(match("Brahmastra | Kesariya | Ranbir Alia", "Arijit Singh", arijit("Kesariya (From \"Brahmastra\")")))
             .isEqualTo("right")
     }
+
+    @Test
+    fun `a song named after its artist still resolves`() {
+        val right = YouTubeMusicTrack("right", "Talk Talk", "Talk Talk")
+        assertThat(match("The Party's Over | Talk Talk", "Talk Talk", right)).isEqualTo("right")
+        assertThat(match("Talk Talk", "Talk Talk", YouTubeMusicTrack("right", "The Party's Over | Talk Talk", "Talk Talk")))
+            .isEqualTo("right")
+    }
+
+    @Test
+    fun `excluded video ids are not returned by the fallback`() = runBlocking {
+        val api = spyk(
+            InnerTubeMusicApi(
+                http = mockk(relaxed = true),
+                innerTubeXExtractor = mockk(relaxed = true),
+                ytAuth = mockk(relaxed = true),
+                settingsPreferences = mockk(relaxed = true),
+                appContext = mockk(relaxed = true),
+            ),
+        )
+        val excluded = YouTubeMusicTrack("bad", "Tum Hi Ho", "Arijit Singh")
+        val fallback = YouTubeMusicTrack("good", "Tum Hi Ho (feat. Mithoon)", "Arijit Singh")
+        coEvery { api.searchSongs(any(), any(), any()) } returns listOf(excluded, fallback)
+        coEvery { api.searchMixed(any(), any()) } returns emptyList()
+        val picked = api.findBestMatch(
+            title = "Aashiqui 2 Movie Songs | Tum Hi Ho",
+            artist = "Arijit Singh",
+            excludedVideoId = "bad",
+        )
+        assertThat(picked.videoId).isEqualTo("good")
+    }
 }

@@ -70,15 +70,26 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
         // Shared words alone are another song (#790).
         fun pickForgiving(found: Collection<YouTubeMusicTrack>): YouTubeMusicTrack? {
             if (cleanArtist.isBlank()) return null
+            val safe = found.filter {
+                it.videoId.isNotBlank() && it.videoId != excludedVideoId && it.videoId !in excludedVideoIds &&
+                    isSameRecording(it) && candidateSharesArtist(it, cleanArtist)
+            }
+            if (safe.isEmpty()) return null
             val artistWords = tokens(cleanArtist)
-            fun parts(value: String) = value.split(TITLE_PART_REGEX)
+            fun rawParts(value: String) = value.split(TITLE_PART_REGEX)
                 .map { tokens(baseTitle(it)) }
-                .filterNot(artistWords::containsAll)
+                .filter { it.isNotEmpty() }
+            fun parts(value: String): List<List<String>> {
+                val all = rawParts(value)
+                return all.filterNot(artistWords::containsAll).ifEmpty { all }
+            }
             val wanted = parts(title)
-            return found.filter { candidate ->
+            val wantedRaw = rawParts(title)
+            return safe.filter { candidate ->
                 val offered = parts(candidate.title)
-                (offered.singleOrNull() in wanted || wanted.singleOrNull() in offered) &&
-                    isSameRecording(candidate) && candidateSharesArtist(candidate, cleanArtist)
+                val offeredRaw = rawParts(candidate.title)
+                (offered.singleOrNull()?.let { it in wanted || (offeredRaw.singleOrNull() == it && it in wantedRaw) } == true) ||
+                    (wanted.singleOrNull()?.let { it in offered || (wantedRaw.singleOrNull() == it && it in offeredRaw) } == true)
             }.maxByOrNull { TextMatch.matchScore(it, title, cleanArtist, expectedDurationMs) }
         }
         val baseBest = pick(results)
