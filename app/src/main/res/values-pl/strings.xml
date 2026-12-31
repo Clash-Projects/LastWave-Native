@@ -1473,4 +1473,5 @@
     <string name="set_cat_wear_sub">Zdalne odtwarzanie i wybrane listy odtwarzania</string>
     <string name="settings_crash_reporting">Zgłaszanie awarii</string>
     <string name="settings_crash_reporting_sub">Wyślij raporty o awariach i błędach do Sentry aby pomóc naprawić błędy</string>
+    <!-- Google Takeout listening history import -->
 </resources>
