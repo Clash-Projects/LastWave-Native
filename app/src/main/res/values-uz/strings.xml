@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Masofadan ijro etish va tanlangan pleylistlar</string>
     <string name="settings_crash_reporting">Nosozlik haqida hisobot</string>
     <string name="settings_crash_reporting_sub">Xatolarni tuzatishga yordam berish uchun Sentryga nosozlik va xatolik haqida hisobot yuboring</string>
+    <!-- Google Takeout listening history import -->
 </resources>
