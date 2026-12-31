@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Uzaktan oynatma ve seçili çalma listeleri</string>
     <string name="settings_crash_reporting">Kilitlenme raporlaması</string>
     <string name="settings_crash_reporting_sub">Hataların düzeltilmesine yardımcı olmak için kilitlenme ve hata raporlarını Sentry\'ye gönderin</string>
+    <!-- Google Takeout listening history import -->
 </resources>
