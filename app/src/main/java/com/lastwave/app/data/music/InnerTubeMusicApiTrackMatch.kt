@@ -79,7 +79,7 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             fun rawParts(value: String) = value.split(TITLE_PART_REGEX)
                 .map { tokens(baseTitle(it)) }
                 .filter { it.isNotEmpty() }
-            fun parts(value: String): List<List<String>> {
+            fun parts(value: String): List<Set<String>> {
                 val all = rawParts(value)
                 return all.filterNot(artistWords::containsAll).ifEmpty { all }
             }
