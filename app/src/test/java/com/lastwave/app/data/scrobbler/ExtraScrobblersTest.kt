@@ -22,6 +22,7 @@ class ExtraScrobblersTest {
         val submitted = mutableListOf<Pair<Listen, ScrobblerAccount>>()
         val playing = mutableListOf<Pair<Listen, ScrobblerAccount>>()
         override val batchSize = 4
+        override val defaultServer = "https://default.example"
         val requests = mutableListOf<List<Listen>>()
         var rejects: (Listen) -> Boolean = { false }
         var accepts = true
@@ -47,8 +48,10 @@ class ExtraScrobblersTest {
     /** Stands in for the database: a second [Fixture] on the same rows is the app after a restart. */
     private class Fixture(scope: TestScope, val pending: MutableList<PendingScrobbleEntity> = mutableListOf()) {
         var retries = 0
+        var databaseFails = false
         val history = mockk<ListeningHistoryDao>(relaxed = true) {
             coEvery { addPendingScrobble(any()) } answers {
+                if (databaseFails) throw java.io.IOException("disk full")
                 val row = firstArg<PendingScrobbleEntity>()
                 if (pending.none { it.id == row.id }) pending += row
             }
@@ -173,6 +176,8 @@ class ExtraScrobblersTest {
         fixture.manager.submit(listen(0))
         assertThat(fixture.listenBrainz.requests).isEmpty()
         assertThat(fixture.pending.map { it.service }).containsExactly("LISTENBRAINZ", "LIBREFM")
+        // Background retry must already be booked in case the app dies before the request.
+        assertThat(fixture.retries).isEqualTo(2)
         runCurrent()
         assertThat(fixture.pending).isEmpty()
     }
@@ -209,6 +214,32 @@ class ExtraScrobblersTest {
         runCurrent()
         val accepted = fixture.listenBrainz.requests.filter { bad !in it }.flatten()
         assertThat(accepted).containsExactlyElementsIn((0 until 6).filter { it != 2 }.map(::listen)).inOrder()
+        assertThat(fixture.pending).isEmpty()
+    }
+
+    @Test fun listenSurvivesATemporaryDatabaseFailure() = runTest {
+        val fixture = Fixture(this)
+        fixture.databaseFails = true
+        fixture.manager.submit(listen(0))
+        runCurrent()
+        assertThat(fixture.listenBrainz.submitted).isEmpty()
+        assertThat(fixture.manager.flushAll()).isFalse()
+        fixture.databaseFails = false
+        assertThat(fixture.manager.flushAll()).isTrue()
+        assertThat(fixture.listenBrainz.submitted.map { it.first }).containsExactly(listen(0))
+        assertThat(fixture.libreFm.submitted.map { it.first }).containsExactly(listen(0))
+    }
+
+    @Test fun reconnectingWithTheServerTypedOutKeepsWaitingListens() = runTest {
+        val fixture = Fixture(this)
+        fixture.listenBrainz.accepts = false
+        fixture.manager.submit(listen(0))
+        runCurrent()
+        fixture.listenBrainz.accepts = true
+        val typedOut = ScrobblerAccount("new-token", "User", "https://default.example/")
+        fixture.accounts.getValue(ExtraService.LISTENBRAINZ).value = typedOut
+        runCurrent()
+        assertThat(fixture.listenBrainz.submitted.last()).isEqualTo(listen(0) to typedOut)
         assertThat(fixture.pending).isEmpty()
     }
 
