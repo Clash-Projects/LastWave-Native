@@ -61,7 +61,7 @@ class LocalSongsEntryTest {
                 CompositionLocalProvider(LocalIosTheme provides ios, LocalMusicPlayer provides player,
                     LocalArtworkViewModel provides artwork) {
                     if (opened.value) LocalMusicHub(songs.value, onBack = { opened.value = false }, viewModel = model)
-                    else LocalSongsHeroCard(songs.value, false, "", onClick = { opened.value = true })
+                    else LocalSongsHeroCard(songs.value, false, onClick = { opened.value = true })
                 }
             }
             compose.onNodeWithText("Local songs").performClick()

@@ -98,14 +98,14 @@ class LibraryCardsScreenshotTest {
                             ) {
                                 LocalSongsHeroCard(
                                     playlist = localPlaylist,
-                                    isPlaying = false,
-                                    playbackSource = "",
+                                    isThisPlaylistPlaying = false,
                                     shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp, topEnd = 6.dp, bottomEnd = 6.dp),
                                     onClick = {},
                                     modifier = Modifier.weight(1f),
                                 )
                                 DownloadsHeroCard(
                                     downloadedCount = 18,
+                                    isThisPlaylistPlaying = false,
                                     shape = RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp, topEnd = 24.dp, bottomEnd = 24.dp),
                                     onClick = {},
                                     modifier = Modifier.weight(1f),
@@ -116,9 +116,7 @@ class LibraryCardsScreenshotTest {
                                 playlist = likedPlaylist,
                                 isNewest = false,
                                 position = GroupPosition.SINGLE,
-                                currentTrack = null,
-                                isPlaying = false,
-                                playbackSource = "",
+                                isThisPlaylistPlaying = false,
                                 onClick = {},
                                 onExport = {},
                                 onRename = {},

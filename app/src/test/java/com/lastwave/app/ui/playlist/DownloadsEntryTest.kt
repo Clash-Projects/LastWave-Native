@@ -52,7 +52,7 @@ class DownloadsEntryTest {
         compose.setContent {
             CompositionLocalProvider(LocalMusicPlayer provides player) {
                 if (opened.value) DownloadsScreen(onBack = { opened.value = false }, viewModel = downloads)
-                else DownloadsHeroCard(downloadedCount = 0, onClick = { opened.value = true })
+                else DownloadsHeroCard(isThisPlaylistPlaying = false, downloadedCount = 0, onClick = { opened.value = true })
             }
         }
         compose.onNodeWithText("Downloads").performClick()
