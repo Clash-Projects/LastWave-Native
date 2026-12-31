@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Fjärruppspelning och valda spellistor</string>
     <string name="settings_crash_reporting">Kraschrapportering</string>
     <string name="settings_crash_reporting_sub">Skicka krasch och felrapporter till Sentry för att åtgärda buggar</string>
+    <!-- Google Takeout listening history import -->
 </resources>
