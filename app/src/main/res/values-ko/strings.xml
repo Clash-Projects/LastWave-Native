@@ -1470,4 +1470,5 @@
     <string name="set_cat_wear_sub">원격 재생 및 선택한 재생목록</string>
     <string name="settings_crash_reporting">충돌 보고</string>
     <string name="settings_crash_reporting_sub">버그 수정을 돕기 위해 충돌 및 오류 보고서를 Sentry에 보냅니다.</string>
+    <!-- Google Takeout listening history import -->
 </resources>
