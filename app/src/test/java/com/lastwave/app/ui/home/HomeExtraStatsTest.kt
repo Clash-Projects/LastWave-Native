@@ -96,7 +96,7 @@ class HomeExtraStatsTest {
             HomeStats(0, 0, 0, 0), emptyList(), emptyList(), emptyList(),
         )
         coEvery { local.loadPeriodTracks(any()) } returns emptyList()
-        coEvery { local.loadSourceSummary(any(), any()) } returns LocalStatsRepository.LocalStats(
+        coEvery { local.loadSourceSummary(any(), any(), any()) } returns LocalStatsRepository.LocalStats(
             HomeStats(0, 0, 0, 0), emptyList(), emptyList(), emptyList(),
         )
         coEvery { genres.fetchGenreStats(any()) } throws IOException("No tags")
@@ -247,7 +247,7 @@ class HomeExtraStatsTest {
         val account = ScrobblerAccount("token", "brainz-user")
         listenBrainz.value = account
         coEvery { extraStats.fetch(ExtraService.LISTENBRAINZ, account) } returns Result.failure(IOException("Down"))
-        coEvery { local.loadSourceSummary(any(), any()) } returns LocalStatsRepository.LocalStats(
+        coEvery { local.loadSourceSummary(any(), any(), any()) } returns LocalStatsRepository.LocalStats(
             HomeStats(1, 1, 1, 0), listOf(HomeTrack("Saved", "Artist", null, 1_800_000_000_000, 1)), emptyList(), emptyList(),
             history = listOf(com.lastwave.app.data.local.db.scrobbleListen(
                 "listenbrainz", "me", "Saved", "Artist", "", 1_800_000_000_000)),
@@ -255,6 +255,7 @@ class HomeExtraStatsTest {
         val state = create().awaitState { !it.isLoading }
         assertThat(state.error).isNull()
         assertThat(state.allTracks.single().name).isEqualTo("Saved")
+        coVerify { local.loadSourceSummary("listenbrainz", any(), "https://api.listenbrainz.org|brainz-user") }
     }
 
     @Test fun mergedListensAddOnlyWhatTheServerDoesNotShow() {

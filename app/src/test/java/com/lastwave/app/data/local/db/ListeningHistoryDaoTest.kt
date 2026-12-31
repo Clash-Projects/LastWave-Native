@@ -64,6 +64,25 @@ class ListeningHistoryDaoTest {
         assertThat(dao.oldestPendingScrobbles("LISTENBRAINZ", "me", 10)).isEmpty()
     }
 
+    @Test fun sourceQueriesReturnOnlyTheAskedAccount() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        database = db
+        val dao = db.listeningHistoryDao()
+        // One play stored directly and one matched to a local row, for each account.
+        for ((account, base) in listOf("old" to 1_000_000L, "new" to 9_000_000L)) {
+            dao.insertNewListens(listOf(scrobbleListen("listenbrainz", account, "$account direct", "Artist", "$account album", base)))
+            dao.insertNewListens(listOf(scrobbleListen("local", "", "$account played", "Artist", "$account album", base + 1_000_000L)))
+            dao.insertNewListens(listOf(scrobbleListen("listenbrainz", account, "$account played", "Artist", "", base + 1_000_000L)))
+        }
+        val mine = listOf("new direct", "new played")
+        assertThat(dao.getRecentForSource("listenbrainz", 10, "new").map { it.title }).containsExactlyElementsIn(mine)
+        assertThat(dao.getTimelineEvents(0L, "listenbrainz", "new").map { it.title }).containsExactlyElementsIn(mine)
+        assertThat(dao.getTrackSummariesForSource("listenbrainz", "new").map { it.title }).containsExactlyElementsIn(mine)
+        assertThat(dao.getAlbumSummariesForSource("listenbrainz", "new").map { it.album }).containsExactly("new album")
+        assertThat(dao.getRecentForSource("listenbrainz", 10)).hasSize(4)
+        assertThat(dao.getTimelineEvents()).hasSize(4)
+    }
+
     @Test fun nullableVideoIdSurvivesEveryHistoryProjectionWithoutChangingTrackIdentity() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         database = db

@@ -16,6 +16,7 @@ import com.lastwave.app.data.repository.HomeArtistItem
 import com.lastwave.app.data.repository.ThemeRepository
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraScrobblers
+import com.lastwave.app.data.scrobbler.listenBrainzSourceAccount
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
@@ -842,7 +843,11 @@ class HomeViewModel @Inject constructor(
                         if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
                     }
                     val localDef = if (service == ExtraService.LISTENBRAINZ) {
-                        async { runCatching { localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80) }.getOrNull() }
+                        async {
+                            runCatching {
+                                localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80, account = listenBrainzSourceAccount(account))
+                            }.getOrNull()
+                        }
                     } else null
                     val local = localDef?.await()
                     val remote = remoteDef.await()

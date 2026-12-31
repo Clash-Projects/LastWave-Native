@@ -179,12 +179,14 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-            WHERE :source IS NULL OR history.source = :source OR matches.eventId IS NOT NULL
+                AND (:account IS NULL OR matches.sourceAccount = :account)
+            WHERE :source IS NULL OR (history.source = :source AND (:account IS NULL OR history.sourceAccount = :account))
+                OR matches.eventId IS NOT NULL
         )
         WHERE listenedAtMillis >= :sinceMillis
         GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC
     """)
-    suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
+    suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null, account: String? = null): List<ListeningHistoryEntity>
 
     /** Same dated listens and missing-duration rules as Listening Stats, without loading the timeline. */
     @Query("""
@@ -231,11 +233,12 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-            WHERE history.source = :source OR matches.eventId IS NOT NULL
+                AND (:account IS NULL OR matches.sourceAccount = :account)
+            WHERE (history.source = :source AND (:account IS NULL OR history.sourceAccount = :account)) OR matches.eventId IS NOT NULL
             GROUP BY history.trackKey, listenedSecond
         ) GROUP BY trackKey
     """)
-    suspend fun getTrackSummariesForSource(source: String): List<ListeningTrackSummary>
+    suspend fun getTrackSummariesForSource(source: String, account: String? = null): List<ListeningTrackSummary>
 
     @Query("SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount FROM (SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey, listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist FROM listening_history WHERE trim(album) != '' GROUP BY albumKey, artistKey, listenedSecond) GROUP BY albumKey, artistKey")
     suspend fun getAlbumSummaries(): List<ListeningAlbumSummary>
@@ -250,11 +253,12 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-            WHERE trim(history.album) != '' AND (history.source = :source OR matches.eventId IS NOT NULL)
+                AND (:account IS NULL OR matches.sourceAccount = :account)
+            WHERE trim(history.album) != '' AND ((history.source = :source AND (:account IS NULL OR history.sourceAccount = :account)) OR matches.eventId IS NOT NULL)
             GROUP BY albumKey, artistKey, listenedSecond
         ) GROUP BY albumKey, artistKey
     """)
-    suspend fun getAlbumSummariesForSource(source: String): List<ListeningAlbumSummary>
+    suspend fun getAlbumSummariesForSource(source: String, account: String? = null): List<ListeningAlbumSummary>
 
     @Query("""
         SELECT CASE WHEN matches.eventId IS NOT NULL THEN matches.eventId
@@ -271,11 +275,12 @@ interface ListeningHistoryDao {
         FROM listening_history AS history
         LEFT JOIN listening_history_import_matches AS matches
             ON matches.canonicalEventId = history.eventId AND matches.source = :source
-        WHERE history.source = :source OR matches.eventId IS NOT NULL
+                AND (:account IS NULL OR matches.sourceAccount = :account)
+        WHERE (history.source = :source AND (:account IS NULL OR history.sourceAccount = :account)) OR matches.eventId IS NOT NULL
         ORDER BY CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
             ELSE history.listenedAtMillis END DESC LIMIT :limit
     """)
-    suspend fun getRecentForSource(source: String, limit: Int): List<ListeningHistoryEntity>
+    suspend fun getRecentForSource(source: String, limit: Int, account: String? = null): List<ListeningHistoryEntity>
 
     @Query("SELECT COUNT(*) FROM listening_history")
     fun observeCount(): Flow<Int>
