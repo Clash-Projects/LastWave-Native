@@ -1470,4 +1470,5 @@
     <string name="set_cat_wear_sub">Pemutaran jarak jauh dan playlist pilihan</string>
     <string name="settings_crash_reporting">Pelaporan kerusakan</string>
     <string name="settings_crash_reporting_sub">Kirim laporan kerusakan dan kesalahan ke Sentry untuk membantu memperbaiki bug</string>
+    <!-- Google Takeout listening history import -->
 </resources>
