@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">پخش از راه دور و لیست های پخش انتخابی</string>
     <string name="settings_crash_reporting">گزارش خرابی</string>
     <string name="settings_crash_reporting_sub">گزارش های خرابی و خطا را به Sentry ارسال کنید تا به رفع اشکالات کمک کند</string>
+    <!-- Google Takeout listening history import -->
 </resources>
