@@ -981,7 +981,7 @@ internal fun SeekBar(
             if ((iosStyle || compactSleeve) && centerBadge != null) {
                 Box(
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
-                        .then(if (compactSleeve) Modifier.heightIn(min = 28.dp).testTag("seek_badge") else Modifier),
+                        .then(if (compactSleeve) Modifier.heightIn(min = 24.dp).testTag("seek_badge") else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     centerBadge()

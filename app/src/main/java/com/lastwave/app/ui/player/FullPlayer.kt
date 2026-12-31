@@ -1920,7 +1920,7 @@ internal fun FullPlayer(
                                             ((maxHeight - targetSize - 48.dp) * 0.425f).coerceAtLeast(6.dp)
                                         } else sleeveInset
                                         val artworkSize = if (compactSleeve) {
-                                            minOf(targetSize, (maxHeight - coverTop - 48.dp).coerceAtLeast(0.dp))
+                                            minOf(targetSize, (maxHeight - coverTop - 46.dp).coerceAtLeast(0.dp))
                                         } else (minOf(maxWidth, maxHeight) - 6.dp).coerceIn(0.dp, sizeLimit)
                                         val sleevePosition = if (compactSleeve) {
                                             Modifier.align(Alignment.TopCenter).offset(y = coverTop)
@@ -2037,7 +2037,7 @@ internal fun FullPlayer(
                                                 BestPartButton(
                                                     track, lyricsState, progressState, lyricsOffsetMs, player::seekTo,
                                                     modifier = Modifier.align(Alignment.TopCenter)
-                                                        .offset(y = coverTop + artworkSize).height(48.dp),
+                                                        .offset(y = coverTop + artworkSize + 2.dp).height(44.dp),
                                                 )
                                             }
                                             }
@@ -2240,7 +2240,7 @@ internal fun FullPlayer(
                                                         .playingMarquee(state.isPlaying && windowActive),
                                                 )
                                             }
-                                            Spacer(Modifier.height(4.dp))
+                                            Spacer(Modifier.height(if (compactSleeve) 2.dp else 4.dp))
                                             val splitArtists = remember(track.artist) {
                                                 com.lastwave.app.util.ArtistHelper.splitArtists(track.artist)
                                             }
@@ -2355,7 +2355,7 @@ internal fun FullPlayer(
                                             }
                                         }
                                     }
-                                    Spacer(Modifier.height(if (compactSleeve) 2.dp else 10.dp))
+                                    if (!compactSleeve) Spacer(Modifier.height(10.dp))
                                     val inlineBadge = compactSleeve || seekbarStyle != SeekbarStyle.WAVEFORM &&
                                         seekbarStyle != SeekbarStyle.WAVY &&
                                         !wavySeekbarEnabled &&

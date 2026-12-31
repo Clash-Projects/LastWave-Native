@@ -138,7 +138,7 @@ class QueueHeaderScreenshotTest {
     @get:Rule val compose = createAndroidComposeRule<MainShellActivity>()
 
     @Test fun captureBothThemes() {
-        compose.waitForIdle()
+        awaitLaunchHandoff()
         capture(ios = false, glass = false, style = NowPlayingBackgroundStyle.SOLID, name = "queue_header_material_dark.png")
         capture(ios = true, glass = true, style = NowPlayingBackgroundStyle.SOLID, name = "queue_header_ios_dark.png")
         capture(ios = true, glass = true, style = NowPlayingBackgroundStyle.FLUID, name = "queue_header_ios_fluid_dark.png")
@@ -286,7 +286,7 @@ class QueueHeaderScreenshotTest {
             val title = compose.onNodeWithText("popipo00", substring = true).assertIsDisplayed()
             val best = compose.onNodeWithText(context.getString(R.string.player_best_part)).assertIsDisplayed()
             val art = compose.onNodeWithTag("player_sleeve").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-            check(art.bottom < best.fetchSemanticsNode().boundsInRoot.top)
+            check(art.bottom < best.fetchSemanticsNode().boundsInRoot.top) { "Art $art / Best ${best.fetchSemanticsNode().boundsInRoot}" }
             check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
             fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
             fun geometry() = listOf("player_sleeve", "player_transport", "player_utilities").map(::bounds)
@@ -305,7 +305,7 @@ class QueueHeaderScreenshotTest {
                 val coverBounds = initial.first()
                 val width = coverBounds.width / window.width
                 val y = (coverBounds.top - window.top) / window.height
-                println("SLEEVE $name $prefix $window $initial width=$width y=$y")
+                android.util.Log.i("PlayerGeometry", "SLEEVE $name $prefix $window $initial width=$width y=$y")
                 if (tall) {
                     check(abs(width - 816f/920f) < 0.015f && abs(y - 259f/2048f) < 0.005f) {
                         "Reference sleeve geometry $window $initial width=$width y=$y"
@@ -332,6 +332,14 @@ class QueueHeaderScreenshotTest {
 
     // The launcher can hold the first frame until the app route is ready.
     // A Compose idle callback alone doesn't guarantee a window buffer yet.
+    private fun awaitLaunchHandoff() {
+        // Let the activity receive and remove its system splash before replacing
+        // its content. Otherwise the captured surface can still be the launch window.
+        compose.waitForIdle()
+        android.os.SystemClock.sleep(1500)
+        awaitWindowFrame()
+    }
+
     private fun awaitWindowFrame() {
         val committed = java.util.concurrent.atomic.AtomicBoolean(false)
         compose.runOnIdle {
@@ -756,7 +764,9 @@ class QueueHeaderScreenshotTest {
                 compose.activity.setContent {
                     MaterialTheme(colorScheme = darkColorScheme()) {
                         CompositionLocalProvider(LocalIosTheme provides ios, LocalLiquidGlass provides glass) {
-                            LyricsSizeDialog(1f, { chosen = it }, {})
+                            androidx.compose.runtime.key(ios, glass) {
+                                LyricsSizeDialog(1f, { chosen = it }, {})
+                            }
                         }
                     }
                 }
@@ -769,6 +779,7 @@ class QueueHeaderScreenshotTest {
     }
 
     @Test fun searchHeaderRetainsFiltersWhileSwitchingAndScrolling() {
+        awaitLaunchHandoff()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         for (ios in listOf(false, true)) {
             lateinit var model: SearchViewModel
@@ -799,6 +810,7 @@ class QueueHeaderScreenshotTest {
     }
 
     @Test fun connectedLibraryControlsAndRadioArt() {
+        awaitLaunchHandoff()
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val cover = File(context.cacheDir, "radio.png")
         val bitmap = Bitmap.createBitmap(256, 256, Bitmap.Config.ARGB_8888)
