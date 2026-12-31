@@ -1472,4 +1472,5 @@
     <string name="set_cat_wear_sub">Afstandspeel en geselekteerde snitlyste</string>
     <string name="settings_crash_reporting">Ongelukverslaggewing</string>
     <string name="settings_crash_reporting_sub">Stuur ongeluk- en foutverslae na Sentry om te help om foute reg te stel</string>
+    <!-- Google Takeout listening history import -->
 </resources>
