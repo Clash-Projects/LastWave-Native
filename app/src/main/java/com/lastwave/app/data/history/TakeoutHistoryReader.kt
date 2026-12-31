@@ -1,5 +1,6 @@
 package com.lastwave.app.data.history
 
+import kotlinx.coroutines.CancellationException
 import android.util.JsonReader
 import android.util.JsonToken
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
@@ -260,6 +261,9 @@ private fun JsonReader.optionalString(): String? =
 
 private inline fun <T> jsonSyntax(block: () -> T): T = try {
     block()
+} catch (e: CancellationException) {
+    // Cancellation is an IllegalStateException too, but the importer must see it.
+    throw e
 } catch (e: IllegalStateException) {
     throw IOException("Malformed history JSON", e)
 }

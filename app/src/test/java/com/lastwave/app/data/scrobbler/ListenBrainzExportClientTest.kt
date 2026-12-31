@@ -83,7 +83,7 @@ class ListenBrainzExportClientTest {
         } catch (limited: ExportRateLimited) { assertThat(limited.retryAfterMs).isEqualTo(123_000L) }
     }
 
-    @Test fun streamsMonthlyJsonlPreservesMetadataAndIgnoresNonListenEntries() = runBlocking {
+    @Test fun streamsMonthlyJsonlPreservesMetadataAndIgnoresNonListenEntries() = runBlocking<Unit> {
         val bytes = zip(
             "user.json" to """{"username":"listener"}""",
             "feedback.jsonl" to listen("Not a listen"),
