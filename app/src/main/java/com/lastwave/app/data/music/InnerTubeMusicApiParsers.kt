@@ -1099,9 +1099,22 @@ internal fun parsePlaylistCreator(runs: List<JsonElement>): String? {
     }
 }
 
+// Creator names can contain counter words, so reject only complete metadata values.
+private val PLAYLIST_METADATA = Regex(
+    """[\d.,\s\p{Zs}]+(?:mln|mil|mn|ml|[kmbt])?[\s\p{Zs}]*(?:monthly\s+)?(?:plays?|views?|streams?|listens?|listeners?|scrobbles?|tracks?|songs?|subscribers?|followers?|fans?)""" +
+        """|(?:side\s+[a-z\d]+\s*[\u2022\u00B7\-\u2013]?\s*)?(?:track|song|part|no\.?|n\u00B0|#)\s*\d+""" +
+        """|\d{1,3}:\d{2}(?::\d{2})?""",
+    RegexOption.IGNORE_CASE,
+)
+
 internal fun String?.playlistCreatorOrNull(): String? =
     this?.trim()?.takeUnless { it == "YouTube Music" || it == "Connected account" }
-        ?.takeIf(String::isLikelyArtistDetail)
+        ?.takeIf {
+            it.isUsefulDetail() &&
+                !com.lastwave.app.util.ArtistHelper.isReleaseTypeLabel(it) &&
+                !it.matches(com.lastwave.app.util.ArtistHelper.YEAR) &&
+                !it.matches(PLAYLIST_METADATA)
+        }
 
 private fun String.isBylineSeparator(): Boolean = trim().let { it == "\u2022" || it == "\u00B7" }
 

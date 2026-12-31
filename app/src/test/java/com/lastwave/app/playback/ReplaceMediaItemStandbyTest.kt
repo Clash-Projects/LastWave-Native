@@ -8,14 +8,9 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
-import io.mockk.justRun
 import io.mockk.mockk
-import io.mockk.mockkObject
 import io.mockk.slot
-import io.mockk.unmockkObject
 import io.mockk.verify
-import org.junit.After
-import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -24,17 +19,6 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class ReplaceMediaItemStandbyTest {
-
-    @Before
-    fun setUp() {
-        mockkObject(PlaybackDiagnostics)
-        justRun { PlaybackDiagnostics.event(any(), any()) }
-    }
-
-    @After
-    fun tearDown() {
-        unmockkObject(PlaybackDiagnostics)
-    }
 
     @Test
     fun swappedDeckUpdatesPrimaryStandbyAndPreservesActiveSecondaryShuffleOrder() {

@@ -463,6 +463,27 @@ class YtMusicAccountSyncTest {
     }
 
     @Test
+    fun linkedCreatorsKeepMetadataWordsWhenImported() = runTest {
+        val repo = mockk<PlaylistRepository>()
+        coEvery { repo.save(any(), any(), any(), any(), any()) } answers {
+            SavedPlaylist(1L, firstArg(), secondArg(), thirdArg(), arg(3), 0L)
+        }
+        val importer = PlaylistImportManager(repo, mockk(), mockk(), mockk(), mockk())
+        for (name in listOf("The Playlist Guy", "My Songs", "21 Playlist Makers")) {
+            val author = playlistHeaderAuthor(
+                """{"header":{"musicDetailHeaderRenderer":{
+                    "title":{"runs":[{"text":"Road trip"}]},
+                    "subtitle":{"runs":[{"text":"Playlist"},{"text":" • "},
+                        {"text":"$name","navigationEndpoint":{"browseEndpoint":{"browseId":"UC_creator"}}}]}
+                }}}""",
+            )
+            assertThat(author).isEqualTo(name)
+            val saved = importer.importYouTubePlaylist(YouTubePlaylistResult("PL_shared", "Road trip", author = author))
+            assertThat(saved.youtubeCreator).isEqualTo(name)
+        }
+    }
+
+    @Test
     fun playlistHeaderWithoutACreatorDoesNotCreditTheTypeOrTrackCount() = runTest {
         val author = playlistHeaderAuthor(
             """{"header":{"musicResponsiveHeaderRenderer":{
@@ -488,16 +509,19 @@ class YtMusicAccountSyncTest {
 
     @Test
     fun libraryRefreshDoesNotMistakeASongCountForTheCreator() {
-        val row = realApi().parsePlaylistRenderers(json(
-            """{"musicTwoRowItemRenderer":{
-                "navigationEndpoint":{"browseEndpoint":{"browseId":"VLPL_shared"}},
-                "title":{"runs":[{"text":"Road trip"}]},
-                "subtitle":{"runs":[{"text":"12 songs"}]}
-            }}""",
-        )).single()
+        val api = realApi()
+        for (metadata in listOf("12 songs", "12 tracks", "1.2K views", "Track 16", "3:45", "2025", "Playlist")) {
+            val row = api.parsePlaylistRenderers(json(
+                """{"musicTwoRowItemRenderer":{
+                    "navigationEndpoint":{"browseEndpoint":{"browseId":"VLPL_shared"}},
+                    "title":{"runs":[{"text":"Road trip"}]},
+                    "subtitle":{"runs":[{"text":"$metadata"}]}
+                }}""",
+            )).single()
 
-        assertThat(row.trackCountText).isEqualTo("12 songs")
-        assertThat(row.author).isNull()
+            if (metadata == "12 songs") assertThat(row.trackCountText).isEqualTo("12 songs")
+            assertThat(row.author).isNull()
+        }
     }
 
     @Test
