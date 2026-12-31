@@ -106,6 +106,7 @@ class HomeExtraStatsTest {
         coEvery { home.fetchTopTracksForPeriod(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { home.fetchTopArtistsForPeriod(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { home.fetchTopAlbums(any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { home.knownVideoIdsByKey() } returns emptyMap()
         coEvery { extraStats.fetchFresh(any(), any()) } coAnswers { extraStats.fetch(firstArg(), secondArg()) }
     }
 

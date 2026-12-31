@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.repository.HomeInitialData
 import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.repository.HomeSortMode
@@ -20,6 +21,7 @@ import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
 import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.PureRadioQueue.normalizedSongKey
 import com.lastwave.app.util.cleanScrobbleMetadata
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
@@ -469,6 +471,8 @@ class HomeViewModel @Inject constructor(
         themeRepository.updateNowPlayingArtwork(track?.name, track?.artist)
     }
 
+    @Volatile private var cachedKnownVideoIds: Map<String, String> = emptyMap()
+
     private fun mergeRecentWithTop(
         nowPlaying: RecentTrack?,
         recent: List<RecentTrack>,
@@ -476,6 +480,19 @@ class HomeViewModel @Inject constructor(
         previousNowPlaying: HomeTrack? = _uiState.value.nowPlaying,
     ): Pair<HomeTrack?, List<HomeTrack>> {
         val topCountByKey = topTracks.associate { "${it.name.lowercase()}|${it.artist.lowercase()}" to it.playCount }
+        val videoIdByKey = HashMap<String, String>(cachedKnownVideoIds.size + topTracks.size)
+        videoIdByKey.putAll(cachedKnownVideoIds)
+        for (t in topTracks) {
+            val vid = t.videoId?.takeIf(String::isNotBlank) ?: continue
+            videoIdByKey[t.key] = vid
+            videoIdByKey["${t.name.lowercase()}|${t.artist.lowercase()}"] = vid
+            videoIdByKey[listeningTrackKey(t.name, t.artist)] = vid
+            videoIdByKey[normalizedSongKey(t.name, t.artist)] = vid
+        }
+        fun lookupVideoId(name: String, artist: String): String? =
+            videoIdByKey["${name.lowercase()}|${artist.lowercase()}"]
+                ?: videoIdByKey[listeningTrackKey(name, artist)]
+                ?: videoIdByKey[normalizedSongKey(name, artist)]
         val recentAsHome = recent.map { t ->
             val safeArtist = t.artist.displayName.takeIf { !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(it) } ?: ""
             val key = "${t.name.lowercase()}|${safeArtist.lowercase()}"
@@ -485,6 +502,7 @@ class HomeViewModel @Inject constructor(
                 artworkUrl = t.artworkUrl,
                 timestampMillis = t.date?.uts?.toLongOrNull()?.times(1000),
                 playCount = topCountByKey[key] ?: 0,
+                videoId = lookupVideoId(t.name, safeArtist),
             )
         }
         val recentKeys = recentAsHome.map { it.key }.toSet()
@@ -506,6 +524,7 @@ class HomeViewModel @Inject constructor(
                 timestampMillis = if (sameTrackStillPlaying && previous != null) previous.timestampMillis else System.currentTimeMillis(),
                 playCount = 0,
                 isNowPlaying = true,
+                videoId = lookupVideoId(np.name, safeNpArtist),
             )
         }
         return nowPlayingHome to (recentAsHome + extra)
@@ -931,6 +950,7 @@ class HomeViewModel @Inject constructor(
                         .onSuccess { data ->
                             currentCoroutineContext().ensureActive()
                             if (activeExtra != null) return@launch
+                            cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                             applyLastFmInitialData(session.username, data, connected = true)
                             recovered = true
                         }
@@ -956,6 +976,7 @@ class HomeViewModel @Inject constructor(
                 recent.fold(
                     onSuccess = { page ->
                         currentCoroutineContext().ensureActive()
+                        cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                         val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
                         notifyNowPlayingArtwork(nowPlaying)
                         val freshStats = statsResult.getOrNull()
@@ -1030,6 +1051,7 @@ class HomeViewModel @Inject constructor(
                 homeRepository.fetchRecentTracks(page = current.page + 1, username = current.viewingUsername).onSuccess { page ->
                     currentCoroutineContext().ensureActive()
                     if (activeExtra != null) return@onSuccess
+                    cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                     val (_, merged) = mergeRecentWithTop(null, page.tracks, cachedTopTracks)
                     _uiState.update { state ->
                         val existingKeys = state.allTracks.map { it.key to it.timestampMillis }.toSet()
@@ -1131,6 +1153,7 @@ class HomeViewModel @Inject constructor(
             result.fold(
                 onSuccess = { data ->
                     currentCoroutineContext().ensureActive()
+                    cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                     applyLastFmInitialData(username, data, connected)
                 },
                 onFailure = { e ->
@@ -1173,6 +1196,7 @@ class HomeViewModel @Inject constructor(
                     result?.onSuccess { data ->
                         currentCoroutineContext().ensureActive()
                         if (activeExtra != null) return@launch
+                        cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                         applyLastFmInitialData(session.username, data, connected = true)
                         recovered = true
                     }
@@ -1192,6 +1216,7 @@ class HomeViewModel @Inject constructor(
                 recent.onSuccess { page ->
                     if (activeExtra != null) return@launch
                     recentTotalScrobbles = page.totalScrobbles
+                    cachedKnownVideoIds = homeRepository.knownVideoIdsByKey()
                     val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
                     notifyNowPlayingArtwork(nowPlaying)
                     _uiState.update { state ->

@@ -2,6 +2,8 @@ package com.lastwave.app.data.local.db
 
 import androidx.room.Dao
 import androidx.room.Entity
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
@@ -52,6 +54,24 @@ interface SongPlayStatsDao {
     @Upsert
     suspend fun upsert(entity: SongPlayStatsEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(entity: SongPlayStatsEntity): Long
+
+    @Query("""
+        UPDATE song_play_stats
+        SET videoId = :videoId,
+            artworkUrl = CASE
+                WHEN (artworkUrl IS NULL OR artworkUrl = '') AND :artworkUrl IS NOT NULL AND :artworkUrl != '' THEN :artworkUrl
+                ELSE artworkUrl
+            END
+        WHERE trackKey = :trackKey
+          AND (
+              videoId IS NULL OR videoId != :videoId
+              OR ((artworkUrl IS NULL OR artworkUrl = '') AND :artworkUrl IS NOT NULL AND :artworkUrl != '')
+          )
+    """)
+    suspend fun updateVideoIdIfExists(trackKey: String, videoId: String, artworkUrl: String?)
+
     /** Most-listened tracks within a recency window — Nocturne's mostPlayedSongs(fromTimeStamp). */
     @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis ORDER BY totalPlayTimeMs DESC LIMIT :limit")
     suspend fun mostPlayedSince(sinceMillis: Long, limit: Int): List<SongPlayStatsEntity>
@@ -62,10 +82,10 @@ interface SongPlayStatsDao {
     @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(videoId) AS videoId, MAX(artworkUrl) AS artworkUrl, SUM(totalPlayTimeMs) AS totalPlayTimeMs, SUM(playCount) AS playCount, MAX(lastPlayedAtMillis) AS lastPlayedAtMillis FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis GROUP BY trackKey")
     suspend fun getSummariesSince(sinceMillis: Long): List<SongPlayStatsSummary>
 
-    @Query("SELECT * FROM song_play_stats ORDER BY lastPlayedAtMillis DESC LIMIT :limit")
+    @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis > 0 ORDER BY lastPlayedAtMillis DESC LIMIT :limit")
     suspend fun recentlyPlayed(limit: Int): List<SongPlayStatsEntity>
 
-    @Query("SELECT * FROM song_play_stats ORDER BY totalPlayTimeMs DESC LIMIT :limit")
+    @Query("SELECT * FROM song_play_stats WHERE totalPlayTimeMs > 0 ORDER BY totalPlayTimeMs DESC LIMIT :limit")
     fun observeTopPlayed(limit: Int): Flow<List<SongPlayStatsEntity>>
 
     // Include recent listens even when long-time favorites fill the entire first window.

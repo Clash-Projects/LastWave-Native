@@ -2,6 +2,8 @@ package com.lastwave.app.data.generate
 
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.SongPlayStatsEntity
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
@@ -90,29 +92,54 @@ class TasteProfileProvider @Inject constructor(
             ytMusicFeedRaw = ytTaste?.feedTracks.orEmpty().map { it.toGeneratedTrack() }
 
             val playStats = playStatsDeferred.await()
+            val statsByKey = HashMap<String, SongPlayStatsEntity>(playStats.size * 2)
+            fun indexStat(key: String, stat: SongPlayStatsEntity) {
+                val existing = statsByKey[key]
+                if (existing == null || (existing.videoId.isNullOrBlank() && !stat.videoId.isNullOrBlank())) {
+                    statsByKey[key] = stat
+                }
+            }
+            for (stat in playStats) {
+                indexStat(stat.trackKey, stat)
+                indexStat(listeningTrackKey(stat.title, stat.artist), stat)
+            }
+            fun watchUrl(videoId: String?): String =
+                videoId?.takeIf(String::isNotBlank)?.let { "https://music.youtube.com/watch?v=$it" }.orEmpty()
+
             localPlayTopTracks = playStats
+                .filter { it.playCount > 0 || it.totalPlayTimeMs > 0L || it.lastPlayedAtMillis > 0L }
                 .sortedByDescending { it.playCount }
                 .take(50)
                 .map {
                     GeneratedTrack(
                         name = it.title,
                         artist = it.artist,
-                        url = it.videoId?.takeIf(String::isNotBlank)?.let { vid -> "https://music.youtube.com/watch?v=$vid" }.orEmpty(),
+                        artworkUrl = it.artworkUrl,
+                        url = watchUrl(it.videoId),
                         playcount = it.playCount.toLong(),
                     )
                 }
 
             localHistoryRecent = historyDeferred.await().map {
+                val stat = statsByKey[it.trackKey] ?: statsByKey[listeningTrackKey(it.title, it.artist)]
                 GeneratedTrack(
-                    name = it.title, artist = it.artist, album = it.album,
-                    url = it.videoId?.takeIf(String::isNotBlank)?.let { vid -> "https://music.youtube.com/watch?v=$vid" }.orEmpty(),
+                    name = it.title,
+                    artist = it.artist,
+                    artworkUrl = stat?.artworkUrl,
+                    url = watchUrl(stat?.videoId?.takeIf(String::isNotBlank) ?: it.videoId),
+                    album = it.album,
                 )
             }
             val historySummaries = historySummariesDeferred.await()
             localHistoryTopTracks = historySummaries.sortedByDescending { it.playCount }.take(50).map {
+                val stat = statsByKey[it.trackKey] ?: statsByKey[listeningTrackKey(it.title, it.artist)]
                 GeneratedTrack(
-                    name = it.title, artist = it.artist, album = it.album, playcount = it.playCount,
-                    url = it.videoId?.takeIf(String::isNotBlank)?.let { vid -> "https://music.youtube.com/watch?v=$vid" }.orEmpty(),
+                    name = it.title,
+                    artist = it.artist,
+                    artworkUrl = stat?.artworkUrl,
+                    url = watchUrl(stat?.videoId?.takeIf(String::isNotBlank) ?: it.videoId),
+                    album = it.album,
+                    playcount = it.playCount,
                 )
             }
             val artistCounts = HashMap<String, Pair<String, Long>>()

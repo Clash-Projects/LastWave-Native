@@ -9,6 +9,7 @@ import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.isLocalAudioPath
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.model.ArtistRef
 import com.lastwave.app.data.model.ImageDto
@@ -25,6 +26,8 @@ import com.lastwave.app.data.podcast.PodcastRepository
 import com.lastwave.app.data.podcast.PodcastShelf
 import com.lastwave.app.data.podcast.PodcastShow
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
@@ -160,6 +163,7 @@ class FeedRepository @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
     @ApplicationContext context: Context,
     private val offlineLibrary: LocalOfflineRepository,
+    private val songPlayStatsDao: SongPlayStatsDao,
 ) {
     internal fun quickDialLibrary(): Flow<QuickDialLibrary> = combine(
         playlistRepository.changes.onSubscription { emit(Unit) }.map {
@@ -335,6 +339,12 @@ class FeedRepository @Inject constructor(
         val likedSongsIdDef = async(Dispatchers.IO) {
             runCatching { playlistRepository.ensureLikedSongs().id }.getOrNull()
         }
+        val playStatsDef = async(Dispatchers.IO) {
+            runCatching { songPlayStatsDao.getSummaries() }.getOrElse {
+                currentCoroutineContext().ensureActive()
+                emptyList()
+            }
+        }
         // Local-first fallback for guest/disconnected: liked songs + saved
         // playlist tracks from Room (on-device history proxy). Never throws.
         val localLibraryDef = async(Dispatchers.IO) {
@@ -372,6 +382,7 @@ class FeedRepository @Inject constructor(
         val tasteProfile = tasteProfileDef.await()
         val ytTaste = ytTasteDef.await()
         val likedSongsId = likedSongsIdDef.await()
+        val playStats = playStatsDef.await()
 
         val localLibrary = localLibraryDef.await()
         val localQuickPicks = localLibrary.map {
@@ -635,10 +646,64 @@ class FeedRepository @Inject constructor(
         }.distinctBy { (t, _) -> t.key }
             .sortedByDescending { it.second }
             .map { it.first }
+        // Backfill known YouTube videoIds from local stats, library, taste profile, and YTM
+        // so history/Last.fm rows keep their exact videoId instead of re-searching by title.
+        val knownVideoIds = HashMap<String, String>()
+        val knownArtworks = HashMap<String, String>()
+        fun rememberKnown(title: String, artist: String, videoId: String?, artworkUrl: String?) {
+            val cleanVid = videoId?.takeIf(String::isNotBlank)
+            val cleanArt = artworkUrl?.takeIf(String::isNotBlank)
+            if (cleanVid == null && cleanArt == null) return
+            val keys = listOf(normalizedSongKey(title, artist), listeningTrackKey(title, artist))
+            for (k in keys) {
+                if (cleanVid != null) knownVideoIds[k] = cleanVid
+                if (cleanArt != null && k !in knownArtworks) knownArtworks[k] = cleanArt
+            }
+        }
+        playStats.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+        localLibrary.forEach { rememberKnown(it.name, it.artist, it.youtubeVideoIdOrNull(), it.artworkUrl) }
+        tasteProfile?.let { profile ->
+            (profile.topTracksRaw + profile.recentTracksRaw + profile.ytMusicFeedRaw + profile.ytMusicLikedRaw + profile.ytMusicRecentRaw)
+                .forEach { rememberKnown(it.name, it.artist, it.youtubeVideoIdOrNull(), it.artworkUrl) }
+        }
+        homeSongs.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+        ytLikedSongs.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+        ytRecentSongs.forEach { rememberKnown(it.title, it.artist, it.videoId, it.artworkUrl) }
+
+        fun lookupKnownVideoId(title: String, artist: String): String? =
+            knownVideoIds[normalizedSongKey(title, artist)]
+                ?: knownVideoIds[listeningTrackKey(title, artist)]
+        fun lookupKnownArtwork(title: String, artist: String): String? =
+            knownArtworks[normalizedSongKey(title, artist)]
+                ?: knownArtworks[listeningTrackKey(title, artist)]
+        fun GeneratedTrack.withKnownVideoId(): GeneratedTrack {
+            if (isLocalAudioPath(url)) {
+                val resolvedArt = artworkUrl?.takeIf(String::isNotBlank) ?: lookupKnownArtwork(name, artist)
+                return if (resolvedArt != artworkUrl) copy(artworkUrl = resolvedArt) else this
+            }
+            val resolvedVid = youtubeVideoIdOrNull() ?: lookupKnownVideoId(name, artist)
+            val resolvedArt = artworkUrl?.takeIf(String::isNotBlank) ?: lookupKnownArtwork(name, artist)
+            return if (resolvedVid != null && youtubeVideoIdOrNull() == null) {
+                copy(url = "https://www.youtube.com/watch?v=$resolvedVid", artworkUrl = resolvedArt)
+            } else if (resolvedArt != artworkUrl) {
+                copy(artworkUrl = resolvedArt)
+            } else {
+                this
+            }
+        }
+
         // Twice a row's length: Home drops the songs Quick Dial shows and then trims.
-        val heavyRotation = heavyCandidates.withoutShown(shownKeys) { normalizedSongKey(it.name, it.artist) }
+        val heavyRotation = heavyCandidates
+            .map { it.withKnownVideoId() }
+            .filter { it.youtubeVideoIdOrNull() != null || isLocalAudioPath(it.url) }
+            .withoutShown(shownKeys) { normalizedSongKey(it.name, it.artist) }
             .take(ROW_SONGS * 2)
-            .ifEmpty { localLibrary.take(ROW_SONGS) }
+            .ifEmpty {
+                localLibrary
+                    .map { it.withKnownVideoId() }
+                    .filter { it.youtubeVideoIdOrNull() != null || isLocalAudioPath(it.url) }
+                    .take(ROW_SONGS)
+            }
 
         // Preserve each provider's history order while sharing the existing shelf.
         val ytJumpCandidates = buildList {
@@ -656,12 +721,20 @@ class FeedRepository @Inject constructor(
             }
         }
         val lastFmJumpCandidates = recentTracks.map {
-            it.copy(artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist.displayName)))
+            val hasVid = GeneratedTrack(it.name, it.artist.displayName, url = it.url).youtubeVideoIdOrNull() != null
+            val fallbackVid = if (hasVid) null else lookupKnownVideoId(it.name, it.artist.displayName)
+            val fallbackArt = if (it.artworkUrl.isNullOrBlank()) lookupKnownArtwork(it.name, it.artist.displayName) else null
+            it.copy(
+                artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist.displayName)),
+                url = fallbackVid?.let { vid -> "https://www.youtube.com/watch?v=$vid" } ?: it.url,
+                image = if (fallbackArt != null) listOf(ImageDto(fallbackArt, "extralarge")) else it.image,
+            )
         }
         // Local-first "Jump Back In": saved plays, then Room liked + saved,
         // when Last.fm/YT history is unavailable (guest/offline).
         val savedPlays = tasteProfile?.takeIf { it.hasPersonalSignals }?.recentTracksRaw.orEmpty()
-        val localJumpCandidates = (savedPlays + localLibrary).distinctBy { it.key }.take(20).map {
+        val localJumpCandidates = (savedPlays + localLibrary).distinctBy { it.key }.take(20).map { raw ->
+            val it = raw.withKnownVideoId()
             RecentTrack(
                 name = it.name,
                 artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist)),
@@ -673,6 +746,10 @@ class FeedRepository @Inject constructor(
         val jumpCandidates = (blend(ytJumpCandidates, lastFmJumpCandidates) + localJumpCandidates)
             .distinctBy { it.artist.displayName.trim().lowercase() to it.name.trim().lowercase() }
         val jumpBackIn = diversify(jumpCandidates, { it.artist.displayName }, maxPerArtist = 2)
+            .filter {
+                GeneratedTrack(it.name, it.artist.displayName, url = it.url).youtubeVideoIdOrNull() != null ||
+                    isLocalAudioPath(it.url)
+            }
             .withoutShown(shownKeys) { normalizedSongKey(it.name, it.artist.displayName) }
             .take(ROW_SONGS * 2)
 
@@ -888,6 +965,16 @@ class FeedRepository @Inject constructor(
         // picks) never waits for it.
         val podcastShelf = podcastShelfDef.await()
 
+        // Only expose songs carrying a playable videoId in feed carousels.
+        val filteredNativeShelves = nativeShelves.mapNotNull { shelf ->
+            val items = shelf.items.filter { item ->
+                when (item) {
+                    is HomeShelfItem.Track -> item.track.videoId.isNotBlank()
+                    else -> true
+                }
+            }
+            if (items.isEmpty()) null else shelf.copy(items = items)
+        }
         val result = FeedData(
             isYtConnected = isYtConnected,
             ytAccountName = connection.accountName.takeIf { isYtConnected },
@@ -899,24 +986,25 @@ class FeedRepository @Inject constructor(
             hasYtRecommendations = ytTaste?.feedTracks?.isNotEmpty() == true,
             hasYtMixes = false,
             hasPersonalContent = hasPersonalContent,
-            nativeShelves = nativeShelves,
+            nativeShelves = filteredNativeShelves,
             homeChips = homeChips,
             homeContinuationToken = homeContinuationToken,
             ytSuggestedPlaylists = homePlaylists.filter { it.id != "LM" }.take(12),
             spotlight = spotlight,
             quickTiles = quickTiles,
-            quickPicks = quickPicks,
+            quickPicks = quickPicks.filter { it.videoId.isNotBlank() },
             newReleases = newReleases,
-            charts = charts,
+            charts = charts.filter { it.videoId.isNotBlank() },
             mixes = mixes,
             jumpBackIn = jumpBackIn,
             recentAlbums = recentAlbums,
             topArtists = topArtists,
             heavyRotation = heavyRotation,
-            ytLikedSongs = ytLikedSongs,
-            ytRecentSongs = ytRecentSongs,
-            becauseYouListenTo = becauseSection,
-            freshFinds = freshFinds,
+            ytLikedSongs = ytLikedSongs.filter { it.videoId.isNotBlank() },
+            ytRecentSongs = ytRecentSongs.filter { it.videoId.isNotBlank() },
+            becauseYouListenTo = becauseSection?.copy(items = becauseSection.items.filter { it.videoId.isNotBlank() })
+                ?.takeIf { it.items.isNotEmpty() },
+            freshFinds = freshFinds.filter { it.videoId.isNotBlank() },
             podcastShows = podcastShelf?.shows.orEmpty(),
             podcastShelfTitle = podcastShelf?.title,
             lastUpdatedMillis = System.currentTimeMillis(),

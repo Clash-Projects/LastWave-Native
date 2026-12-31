@@ -119,11 +119,16 @@ class SearchRepository @Inject constructor(
         }
 
         val results = when (tab) {
-            SearchTab.TRACKS -> innerTube.searchTracks(trimmed).map { it.toSearchResult() }
+            SearchTab.TRACKS -> innerTube.searchTracks(trimmed)
+                .filter { it.videoId.isNotBlank() }
+                .map { it.toSearchResult() }
             SearchTab.VIDEOS -> {
                 // The list-only cache cannot restore a search continuation.
                 val (tracks, next) = innerTube.searchVideoPage(trimmed, continuation)
-                return SearchPage(tracks.map { it.toSearchResult(isVideo = true) }, next)
+                return SearchPage(
+                    tracks.filter { it.videoId.isNotBlank() }.map { it.toSearchResult(isVideo = true) },
+                    next,
+                )
             }
             SearchTab.LOCAL -> searchLocal(trimmed)
             SearchTab.ARTISTS -> innerTube.searchArtists(trimmed).map { artist ->
@@ -158,7 +163,9 @@ class SearchRepository @Inject constructor(
                     entityId = playlist.id,
                 )
             }
-            SearchTab.PODCASTS -> innerTube.searchPodcasts(trimmed).map { episode ->
+            SearchTab.PODCASTS -> innerTube.searchPodcasts(trimmed)
+                .filter { it.videoId.isNotBlank() }
+                .map { episode ->
                 SearchResultItem(
                     name = episode.title,
                     artist = episode.showTitle ?: "Podcast",

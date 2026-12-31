@@ -27,7 +27,7 @@ class HomeRepositoryLastFmErrorTest {
     }
     private val api = mockk<LastFmApiService>()
     private val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
-    private val repository = HomeRepository(api, preferences, innerTube)
+    private val repository = HomeRepository(api, preferences, innerTube, mockk(relaxed = true))
 
     private fun failNextGet(code: Int, body: String) {
         coEvery { api.get(any()) } answers {
