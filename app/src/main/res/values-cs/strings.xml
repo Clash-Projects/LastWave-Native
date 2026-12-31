@@ -1473,4 +1473,5 @@
     <string name="set_cat_wear_sub">Vzdálené přehrávání a vybrané seznamy skladeb</string>
     <string name="settings_crash_reporting">Hlášení pádů</string>
     <string name="settings_crash_reporting_sub">Odeslat hlášení o pádu a chybách do Sentry pro opravu chyb</string>
+    <!-- Google Takeout listening history import -->
 </resources>
