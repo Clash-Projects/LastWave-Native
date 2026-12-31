@@ -784,7 +784,7 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.ios_theme",
                     title = "iOS theme",
-                    subtitle = "Cupertino icons, glass switches and grouped controls",
+                    subtitle = "Glass switches and grouped controls",
                     keywords = listOf("ios", "iphone", "cupertino", "glass switch", "rapleify", "apple"),
                     icon = Icons.Rounded.StayCurrentPortrait,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

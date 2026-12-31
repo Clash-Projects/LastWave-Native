@@ -118,7 +118,7 @@
     <string name="app_icon_black">Obsidian Black</string>
     <string name="app_icon_black_sub">Black logo with white strip lines</string>
     <string name="settings_ios_theme">iOS theme</string>
-    <string name="settings_ios_theme_sub">Cupertino icons, glass switches and grouped controls</string>
+    <string name="settings_ios_theme_sub">Glass switches and grouped controls</string>
     <string name="settings_lastwave_theme">LastWave Signature Theme</string>
     <string name="settings_lastwave_theme_sub">Bespoke logo palette • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">AMOLED Mode</string>

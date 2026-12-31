@@ -662,6 +662,13 @@ class QueueHeaderScreenshotTest {
             sample("4_release", 96)
             sample("5_settle", 400)
             toggle.assertIsOn()
+            toggle.performTouchInput { click() }
+            sample("reverse_1", 64)
+            toggle.performTouchInput { click() }
+            sample("reverse_2", 48)
+            sample("reverse_3", 96)
+            sample("reverse_4", 400)
+            toggle.assertIsOn()
             slider.performTouchInput { down(Offset(width * 0.35f, center.y)) }
             sample("6_press", 120)
             slider.performTouchInput { moveTo(Offset(width * 0.8f, center.y), 55L) }
@@ -742,6 +749,15 @@ class QueueHeaderScreenshotTest {
                 }
             }
             open("ROOT", R.string.set_cat_appear)
+            val iosTitle = context.getString(R.string.settings_ios_theme)
+            val iosSummary = context.getString(R.string.settings_ios_theme_sub)
+            compose.onNodeWithTag("settings_list_APPEARANCE").performScrollToNode(hasText(iosTitle))
+            compose.onNodeWithText(iosTitle).assertIsDisplayed()
+                .performSemanticsAction(SemanticsActions.OnLongClick) { it() }
+            compose.onAllNodesWithText(iosSummary).assertCountEquals(2)
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+            compose.waitForIdle()
+            compose.onNodeWithText(iosSummary).assertIsDisplayed()
             open("APPEARANCE", R.string.settings_lyrics_settings)
             open("LYRICS", R.string.settings_lyrics_provider)
             val description = compose.onNodeWithText(context.getString(R.string.settings_lyrics_provider_desc))
