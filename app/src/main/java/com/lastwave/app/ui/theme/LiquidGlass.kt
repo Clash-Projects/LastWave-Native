@@ -575,11 +575,19 @@ fun Modifier.headerLiquidGlass(
     val safeShape = remember(shape) { lensSafeGlassShape(shape) }
     val tintColor = if (isDark) Color.Black else Color.White
     val sheenBrush = if (isDark) HeaderSheenDark else HeaderSheenLight
+    val page = MaterialTheme.colorScheme.background
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { safeShape },
         highlight = null,
         effects = { glassOptics(GlassOptics.Header, isDark) },
+        // Inset lists do not cover the side gutters. Fill the existing sample
+        // layer through its blur padding so the window never bleeds in there.
+        onDrawBackdrop = { sample ->
+            val pad = GlassOptics.Header.frost.dp.toPx()
+            drawRect(page, Offset(-pad, -pad), Size(size.width + pad * 2, size.height + pad * 2))
+            sample()
+        },
         onDrawSurface = {
             drawRect(tintColor, alpha = if (isDark) 0.30f else 0.46f)
             drawRect(brush = sheenBrush)

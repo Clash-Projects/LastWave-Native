@@ -99,11 +99,17 @@ half4 main(float2 xy) {
         (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0)));
     float t = clamp(1.0 - depth / geometry.z, 0.0, 1.0);
     float bevel = t * t * mix(1.0, max(normal.y, 0.0), finish.w);
-    float2 sampleAt = xy - normal * (bevel * geometry.w);
+    // Across a long straight edge, a normal-only offset leaves every vertical
+    // feature perfectly straight. Include the tangential component of the
+    // ray from the lens center to magnify details towards the two ends.
+    float2 radial = p / h;
+    float2 tangent = radial - normal * dot(radial, normal);
+    float2 ray = normal + 0.85 * tangent;
+    float2 sampleAt = xy - ray * (bevel * geometry.w);
     half4 pixel = scene.eval(sampleAt);
     float3 rgb = float3(pixel.rgb);
     if (bevel > 0.02 && finish.y > 0.0) {
-        float2 delta = normal * (finish.y * bevel);
+        float2 delta = ray * (finish.y * bevel);
         rgb.r = scene.eval(sampleAt + delta).r;
         rgb.b = scene.eval(sampleAt - delta).b;
     }
@@ -114,7 +120,7 @@ half4 main(float2 xy) {
     // A broad reflected shoulder and narrow, oblique key light at the wall.
     float facing = dot(normal, float2(-0.58, -0.8146));
     float light = max(facing, 0.0) + 0.72 * max(-facing, 0.0);
-    float rim = 1.0 - smoothstep(0.0, 1.15 * geometry.y, depth);
+    float rim = 1.0 - smoothstep(0.0, 1.35 * geometry.y, depth);
     float shine = finish.x * bevel * (0.16 + 0.84 * light * light) * (0.20 + 0.80 * rim);
     rgb = mix(rgb, float3(pixel.a), shine);
     return half4(half3(clamp(rgb, 0.0, float(pixel.a))), pixel.a);

@@ -947,6 +947,15 @@ class QueueHeaderScreenshotTest {
             compose.onNodeWithContentDescription(context.getString(R.string.library_shuffle_all)).assertIsDisplayed()
             compose.onNodeWithText(context.getString(R.string.pl_search_playlists)).assertIsDisplayed()
             saveFrame("library_$ios.png", tag = "library_screen")
+            if (ios) {
+                val shot = compose.onNodeWithTag("library_screen").captureToImage().asAndroidBitmap()
+                val y = compose.onNodeWithText(context.getString(R.string.pl_sort_label)).fetchSemanticsNode().boundsInRoot.center.y.toInt()
+                for (x in listOf(shot.width / 60, shot.width - shot.width / 60)) {
+                    val color = shot.getPixel(x, y)
+                    check(android.graphics.Color.red(color) < 100) { "Bright gutter in dark header at $x, $y" }
+                }
+                shot.recycle()
+            }
             compose.runOnUiThread {
                 compose.activity.setContent {
                     MaterialTheme(colorScheme = darkColorScheme()) {
