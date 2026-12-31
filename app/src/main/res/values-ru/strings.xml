@@ -1473,4 +1473,5 @@
     <string name="set_cat_wear_sub">Удаленное воспроизведение и выбранные плейлисты</string>
     <string name="settings_crash_reporting">Отчёт о сбое</string>
     <string name="settings_crash_reporting_sub">Отправить отчёты об ошибках и ошибках в Sentry для помощи в исправлении ошибок</string>
+    <!-- Google Takeout listening history import -->
 </resources>
