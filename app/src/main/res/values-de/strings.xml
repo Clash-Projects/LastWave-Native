@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Wiedergabe und ausgewählte Wiedergabelisten</string>
     <string name="settings_crash_reporting">Absturzberichte</string>
     <string name="settings_crash_reporting_sub">Sende Absturz- und Fehlerberichte an Sentry, um Fehler zu beheben</string>
+    <!-- Google Takeout listening history import -->
 </resources>
