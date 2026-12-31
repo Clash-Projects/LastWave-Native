@@ -20,6 +20,11 @@ on:
         required: false
         type: boolean
         default: false
+      draft:
+        description: 'Create GitHub release as a draft'
+        required: false
+        type: boolean
+        default: false
 
 env:
   CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '32' || '4' }}
@@ -294,7 +299,7 @@ jobs:
           files: |
             final_apk/*.apk
             final_apk/SHA256SUMS.txt
-          draft: false
+          draft: ${{ inputs.draft }}
           prerelease: ${{ inputs.prerelease }}
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
