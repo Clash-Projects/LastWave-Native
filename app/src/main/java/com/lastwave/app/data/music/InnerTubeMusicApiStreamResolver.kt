@@ -1027,7 +1027,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectClientStream(
         // first so 512 KB-capped 403 URLs are rejected before hitting ~59s.
         val canDeferProbe = currentCoroutineContext()[DeferredStreamProbe] != null &&
             (
-                client.name == FAST_PREFERRED_CLIENT ||
+                (client.id == FAST_PREFERRED_CLIENT && System.currentTimeMillis() >= visionOsCooldownUntilMs) ||
                     (client.name == "WEB_REMIX" && cipherContext != null && !gvsPoToken.isNullOrBlank())
                 )
         if (canDeferProbe) {
@@ -1048,8 +1048,17 @@ internal suspend fun InnerTubeMusicApi.resolveDirectClientStream(
             }
             return first
         }
+        var forbidden = false
         for (candidate in candidates.take(MAX_FORMAT_PROBES_PER_CLIENT)) {
-            if (probeStream(candidate, "client-probe")) return candidate
+            if (probeStream(candidate, "client-probe", onForbidden = { forbidden = true })) return candidate
+            // Remaining itags come from the same refused player session; stop
+            // immediately instead of burning more 403 round trips.
+            if (forbidden) {
+                if (client.name == FAST_PREFERRED_CLIENT) {
+                    visionOsCooldownUntilMs = System.currentTimeMillis() + InnerTubeMusicApi.CLIENT_COOLDOWN_MS
+                }
+                break
+            }
         }
         throw IOException("${client.key} returned no usable audio URL")
     }
@@ -1069,6 +1078,7 @@ internal suspend fun InnerTubeMusicApi.probeStream(
         stream: YouTubeAudioStream,
         stage: String,
         retry: Int = 0,
+        onForbidden: (() -> Unit)? = null,
     ): Boolean {
         val now = System.currentTimeMillis()
         if (stream.expiresAtEpochMs != null && stream.expiresAtEpochMs - now <= URL_EXPIRY_MARGIN_MS) {
@@ -1114,6 +1124,7 @@ internal suspend fun InnerTubeMusicApi.probeStream(
                 "probe stage=$stage client=${stream.clientProfile} itag=${stream.itag ?: -1} " +
                     "http=$status valid=$valid",
             )
+            if (status == 403) onForbidden?.invoke()
             valid
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
