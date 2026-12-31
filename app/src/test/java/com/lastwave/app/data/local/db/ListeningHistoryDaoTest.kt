@@ -38,6 +38,32 @@ class ListeningHistoryDaoTest {
         assertThat(dao.getAll().single().listenedAtMillis).isEqualTo(1_234_000L)
     }
 
+    @Test fun confirmedListenLeavesTheQueueButStaysInHistoryOnce() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        database = db
+        val dao = db.listeningHistoryDao()
+        fun row(second: Long, account: String = "me") =
+            PendingScrobbleEntity("$account-$second", "LISTENBRAINZ", account, "Artist", "Song", "", second, 60_000L)
+        listOf(row(300), row(100), row(200), row(50, "other"), row(100)).forEach { dao.addPendingScrobble(it) }
+        assertThat(dao.oldestPendingScrobbles("LISTENBRAINZ", "me", 2)).containsExactly(row(100), row(200)).inOrder()
+
+        // Two plays of a short song inside the matching window, saved here and marked as ListenBrainz listens.
+        for (at in listOf(100_000L, 200_000L)) {
+            dao.insertNewListens(listOf(scrobbleListen("local", "", "Song", "Artist", "", at)))
+            dao.insertNewListens(listOf(scrobbleListen("listenbrainz", "me", "Song", "Artist", "", at)))
+        }
+        dao.removePendingScrobbles(listOf("me-100", "me-200"))
+        assertThat(dao.oldestPendingScrobbles("LISTENBRAINZ", "me", 10)).containsExactly(row(300))
+        // The server's copies arrive later.
+        dao.insertNewListens(listOf(100_000L, 200_000L).map { scrobbleListen("listenbrainz", "me", "Song", "Artist", "", it) })
+        assertThat(dao.getAll()).hasSize(2)
+        assertThat(dao.getRecentForSource("listenbrainz", 10).map { it.listenedAtMillis }).containsExactly(200_000L, 100_000L).inOrder()
+
+        dao.clearAll()
+        assertThat(dao.getAll()).isEmpty()
+        assertThat(dao.oldestPendingScrobbles("LISTENBRAINZ", "me", 10)).isEmpty()
+    }
+
     @Test fun nullableVideoIdSurvivesEveryHistoryProjectionWithoutChangingTrackIdentity() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         database = db
@@ -185,7 +211,7 @@ class ListeningHistoryDaoTest {
             it.version = 15
         }
         val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(LISTENING_HISTORY_MIGRATION, COMPANION_PLAYLIST_MIGRATION, LISTENING_HISTORY_VIDEO_ID_MIGRATION)
+            .addMigrations(LISTENING_HISTORY_MIGRATION, COMPANION_PLAYLIST_MIGRATION, LISTENING_HISTORY_VIDEO_ID_MIGRATION, PENDING_SCROBBLES_MIGRATION)
             .allowMainThreadQueries().build()
         database = after
         assertThat(after.songPlayStatsDao().find("song|artist")).isEqualTo(old)
@@ -222,10 +248,11 @@ class ListeningHistoryDaoTest {
                 old.eventId, old.trackKey, old.title, old.artist, old.album, old.listenedAtMillis,
                 old.durationMs, old.source, old.sourceAccount,
             ))
+            it.execSQL("DROP TABLE pending_scrobbles")
             it.version = 17
         }
         val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(LISTENING_HISTORY_VIDEO_ID_MIGRATION).allowMainThreadQueries().build()
+            .addMigrations(LISTENING_HISTORY_VIDEO_ID_MIGRATION, PENDING_SCROBBLES_MIGRATION).allowMainThreadQueries().build()
         database = after
         val dao = after.listeningHistoryDao()
         assertThat(after.songPlayStatsDao().find(stats.trackKey)).isEqualTo(stats)

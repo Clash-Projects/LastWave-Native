@@ -289,8 +289,29 @@ interface ListeningHistoryDao {
     """)
     suspend fun importedCount(): Int
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addPendingScrobble(row: PendingScrobbleEntity)
+
+    @Query("""
+        SELECT * FROM pending_scrobbles WHERE service = :service AND account = :account
+        ORDER BY startedAtSec, id LIMIT :limit
+    """)
+    suspend fun oldestPendingScrobbles(service: String, account: String, limit: Int): List<PendingScrobbleEntity>
+
+    @Query("DELETE FROM pending_scrobbles WHERE id IN (:ids)")
+    suspend fun removePendingScrobbles(ids: List<String>)
+
     @Query("DELETE FROM listening_history")
-    suspend fun clearAll()
+    suspend fun clearHistory()
+
+    @Query("DELETE FROM pending_scrobbles")
+    suspend fun clearPendingScrobbles()
+
+    @Transaction
+    suspend fun clearAll() {
+        clearHistory()
+        clearPendingScrobbles()
+    }
 }
 
 /** Window within which cross-source listens of the same track can be the same play. */
