@@ -1472,4 +1472,5 @@
     <string name="set_cat_wear_sub">השמעה מרחוק ורשימות השמעה נבחרות</string>
     <string name="settings_crash_reporting">דיווח על קריסה</string>
     <string name="settings_crash_reporting_sub">שלח דוחות קריסה ושגיאות אל Sentry כדי לעזור בתיקון באגים</string>
+    <!-- Google Takeout listening history import -->
 </resources>
