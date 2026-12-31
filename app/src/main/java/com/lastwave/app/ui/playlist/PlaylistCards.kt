@@ -112,6 +112,7 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.isYouTubeOnly
+import com.lastwave.app.data.ytmusic.youtubeCreator
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
@@ -243,9 +244,12 @@ internal fun PlaylistCard(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     if (playlist.isYouTubeOnly) {
-                        "YouTube Music • ${playlist.remoteTrackCount?.let { stringResource(R.string.pl_yt_tracks, it) } ?: stringResource(R.string.pl_yt_connected)}"
+                        val source = playlist.youtubeCreator ?: stringResource(R.string.pd_yt_only)
+                        val count = playlist.remoteTrackCount?.let { stringResource(R.string.pl_yt_tracks, it) }
+                        "$source • ${count ?: stringResource(R.string.pl_yt_connected)}"
                     } else {
-                        stringResource(R.string.pl_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
+                        val info = stringResource(R.string.pl_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
+                        playlist.youtubeCreator?.let { "$it • $info" } ?: info
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

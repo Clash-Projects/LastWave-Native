@@ -11,6 +11,7 @@ import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.music.HomePage
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.music.YouTubePlaylistResult
 import com.lastwave.app.data.music.YouTubePlaylistSummary
 import com.lastwave.app.data.music.YtAccountInfo
 import com.lastwave.app.data.music.YtFetchResult
@@ -19,6 +20,7 @@ import com.lastwave.app.data.music.YtSyncFailureKind
 import com.lastwave.app.data.music.fetchLikedSongsResultImpl
 import com.lastwave.app.data.music.parseAccountInfoResponse
 import com.lastwave.app.data.music.parseHistoryTracksResponse
+import com.lastwave.app.data.music.parsePlaylistRenderers
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.PlaylistImportManager
 import com.lastwave.app.data.playlist.PlaylistRepository
@@ -436,6 +438,114 @@ class YtMusicAccountSyncTest {
 
         repo.clearAccountCache()
         assertThat(repo.getCachedFeed(null, channelB)).isNull()
+    }
+
+    private suspend fun playlistHeaderAuthor(header: String): String? {
+        val account = testAccount()
+        val auth = mockk<YtMusicAuthManager>()
+        every { auth.connection } returns MutableStateFlow(account)
+        val api = realApi(auth)
+        coEvery { api.fetchPlaylistRoot("VLPL_shared", account, false) } returns (json(header) to true)
+        return requireNotNull(api.fetchPlaylist("PL_shared")).author
+    }
+
+    @Test
+    fun playlistHeaderCreditsTheLinkedChannelInsteadOfThePlaylistLabel() = runTest {
+        val author = playlistHeaderAuthor(
+            """{"header":{"musicDetailHeaderRenderer":{
+                "title":{"runs":[{"text":"Road trip"}]},
+                "subtitle":{"runs":[{"text":"Playlist"},{"text":" • "},
+                    {"text":"Original curator","navigationEndpoint":{"browseEndpoint":{"browseId":"UC_creator"}}}]},
+                "secondSubtitle":{"runs":[{"text":"0 songs"}]}
+            }}}""",
+        )
+        assertThat(author).isEqualTo("Original curator")
+    }
+
+    @Test
+    fun playlistHeaderWithoutACreatorDoesNotCreditTheTypeOrTrackCount() = runTest {
+        val author = playlistHeaderAuthor(
+            """{"header":{"musicResponsiveHeaderRenderer":{
+                "title":{"runs":[{"text":"Road trip"}]},
+                "subtitle":{"runs":[{"text":"Playlist"},{"text":" • "},{"text":"2025"}]},
+                "secondSubtitle":{"runs":[{"text":"0 songs"}]}
+            }}}""",
+        )
+        assertThat(author).isNull()
+    }
+
+    @Test
+    fun playlistHeaderUsesTheCreatorStraplineBeforeTheType() = runTest {
+        val author = playlistHeaderAuthor(
+            """{"header":{"musicResponsiveHeaderRenderer":{
+                "title":{"runs":[{"text":"Road trip"}]},
+                "subtitle":{"runs":[{"text":"Playlist"}]},
+                "straplineTextOne":{"runs":[{"text":"Original curator"}]}
+            }}}""",
+        )
+        assertThat(author).isEqualTo("Original curator")
+    }
+
+    @Test
+    fun libraryRefreshDoesNotMistakeASongCountForTheCreator() {
+        val row = realApi().parsePlaylistRenderers(json(
+            """{"musicTwoRowItemRenderer":{
+                "navigationEndpoint":{"browseEndpoint":{"browseId":"VLPL_shared"}},
+                "title":{"runs":[{"text":"Road trip"}]},
+                "subtitle":{"runs":[{"text":"12 songs"}]}
+            }}""",
+        )).single()
+
+        assertThat(row.trackCountText).isEqualTo("12 songs")
+        assertThat(row.author).isNull()
+    }
+
+    @Test
+    fun libraryRefreshAndProgressiveDetailKeepTheOriginalPlaylistCreator() = runTest {
+        val account = testAccount(name = "Listener")
+        val auth = mockk<YtMusicAuthManager>()
+        every { auth.connection } returns MutableStateFlow(account)
+        coEvery { auth.awaitLoadedConnection() } returns account
+        val prefs = mockk<YtMusicPreferences>(relaxed = true)
+        every { prefs.hiddenLibraryPlaylistIds } returns MutableStateFlow(emptySet())
+        every { prefs.pinnedLibraryPlaylistIds } returns MutableStateFlow(emptySet())
+        every { prefs.playlistMappings } returns MutableStateFlow(emptyMap())
+        val id = "PL_shared"
+        coEvery { prefs.cachedLibraryPlaylists(account.channelScopeKey()) } returns listOf(
+            YtCachedLibraryPlaylist(id, "Road trip", author = "Original curator", artworkUrl = "https://example.org/cover"),
+        )
+        val api = mockk<InnerTubeMusicApi>()
+        coEvery { api.fetchLibraryPlaylists() } returns listOf(YouTubePlaylistSummary(id, "Road trip", trackCountText = "1 track"))
+        val songs = listOf(YouTubeMusicTrack(videoId = "playlist001", title = "Song", artist = "Band"))
+        coEvery { api.fetchPlaylist(id, null, true, any()) } answers {
+            arg<(List<YouTubeMusicTrack>) -> Unit>(3)(songs)
+            YouTubePlaylistResult(id, "Road trip", author = account.accountName, tracks = songs, trackCount = 1)
+        }
+        val repo = mockk<PlaylistRepository>()
+        every { repo.playlists } returns MutableStateFlow(emptyList())
+        val manager = YtMusicLibraryManager(
+            RuntimeEnvironment.getApplication(), auth, prefs, api, mockk(), repo, backgroundScope,
+        )
+
+        val rows = manager.playlists.first { list -> list.any { it.remotePlaylistId == id && it.remoteTrackCount == 1 } }
+        val row = rows.single { it.remotePlaylistId == id }
+        val updates = mutableListOf<String>()
+        val detail = manager.loadDetail(row.id) { updates += it.subtitle }
+
+        assertThat(manager.accountPlaylists.value.single { it.id == id }.author).isEqualTo("Original curator")
+        assertThat(row.subtitle).isEqualTo("Original curator")
+        assertThat(updates).containsExactly("Original curator", "Original curator").inOrder()
+        assertThat(detail?.subtitle).isEqualTo("Original curator")
+        assertThat(detail?.tracks?.single()?.name).isEqualTo("Song")
+
+        coEvery { api.fetchLibraryPlaylists() } returns listOf(
+            YouTubePlaylistSummary(id, "Road trip", author = account.accountName),
+            YouTubePlaylistSummary("PL_own", "My playlist", author = account.accountName, artworkUrl = "https://example.org/own"),
+        )
+        manager.refresh()
+        val refreshed = manager.playlists.first { list -> list.any { it.remotePlaylistId == "PL_own" } }
+        assertThat(refreshed.single { it.remotePlaylistId == id }.subtitle).isEqualTo("Original curator")
+        assertThat(refreshed.single { it.remotePlaylistId == "PL_own" }.subtitle).isEqualTo("Listener")
     }
 
     @Test

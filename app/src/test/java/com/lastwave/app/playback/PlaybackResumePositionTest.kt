@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.jam.JamSessionState
 import com.lastwave.app.data.local.EqualizerPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.network.NetworkMonitor
@@ -73,20 +74,22 @@ class PlaybackResumePositionTest {
             segBridge = mockk(relaxed = true),
             settingsPreferences = settingsPreferences,
             equalizerPreferences = equalizerPreferences,
-            discoverRepository = mockk(relaxed = true),
+            discoverRepository = mockk(relaxed = true) { every { feed } returns MutableStateFlow(emptyList()) },
             playlistRepository = mockk(relaxed = true),
             nativeAudioEngine = Lazy { mockk(relaxed = true) },
             audioEffectsEngine = mockk(relaxed = true),
             applicationScope = scope,
             downloadedTrackDao = Lazy { mockk(relaxed = true) },
-            usbDacMonitor = mockk(relaxed = true),
+            usbDacMonitor = mockk(relaxed = true) { every { state } returns MutableStateFlow(UsbDacMonitor.State()) },
             exclusiveUsbOutput = mockk(relaxed = true),
             songPlayStatsRepository = Lazy { mockk(relaxed = true) },
-            internalDirectOutput = mockk(relaxed = true),
+            internalDirectOutput = mockk(relaxed = true) { every { session } returns MutableStateFlow(null) },
             podcastProgressStore = mockk(relaxed = true),
-            autoEqController = mockk(relaxed = true),
+            autoEqController = mockk(relaxed = true) { every { currentDevice } returns MutableStateFlow(null) },
             lyricsRepository = Lazy { mockk(relaxed = true) },
-            jamRepository = Lazy { mockk(relaxed = true) },
+            jamRepository = Lazy {
+                mockk(relaxed = true) { every { sessionState } returns MutableStateFlow(JamSessionState.Disconnected) }
+            },
             autoMixCoordinator = Lazy { autoMixCoordinator },
             musicHapticsController = mockk(relaxed = true),
             networkMonitor = networkMonitor,

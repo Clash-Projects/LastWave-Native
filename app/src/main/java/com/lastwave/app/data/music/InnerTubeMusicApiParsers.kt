@@ -918,10 +918,10 @@ internal fun InnerTubeMusicApi.parsePlaylistRenderers(root: JsonElement, include
             val subtitleRuns = renderer.array("flexColumns")?.getOrNull(1)?.asObject()
                 ?.obj("musicResponsiveListItemFlexColumnRenderer")?.obj("text")?.array("runs")
                 ?: renderer.obj("subtitle")?.array("runs")
-            val author = subtitleRuns?.firstOrNull {
-                it.obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")?.startsWith("UC") == true
-            }?.string("text") ?: (if (isAlbum) subtitleRuns?.lastOrNull() else subtitleRuns?.firstOrNull())?.string("text")
-                ?.takeUnless { it.equals("Playlist", ignoreCase = true) }
+            val author = if (isAlbum) {
+                subtitleRuns?.firstOrNull { it.asObject()?.isArtistRun() == true }?.string("text")
+                    ?: subtitleRuns?.lastOrNull()?.string("text")?.takeUnless { it.equals("Playlist", ignoreCase = true) }
+            } else parsePlaylistCreator(subtitleRuns.orEmpty())
 
             val trackCountText = subtitleRuns?.mapNotNull { it.asObject()?.string("text") }?.lastOrNull { "song" in it.lowercase() || "track" in it.lowercase() }
 
@@ -1090,6 +1090,18 @@ private fun bylineRuns(text: JsonObject?): List<JsonObject> =
 
 private fun JsonObject.isArtistRun(): Boolean =
     obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")?.startsWith("UC") == true
+
+// A playlist byline can start with its type, year or song count instead of the channel.
+internal fun parsePlaylistCreator(runs: List<JsonElement>): String? {
+    val channel = runs.firstOrNull { it.asObject()?.isArtistRun() == true }?.string("text")?.trim()
+    return channel?.takeIf(String::isNotEmpty) ?: runs.firstNotNullOfOrNull {
+        it.asObject()?.string("text").playlistCreatorOrNull()
+    }
+}
+
+internal fun String?.playlistCreatorOrNull(): String? =
+    this?.trim()?.takeUnless { it == "YouTube Music" || it == "Connected account" }
+        ?.takeIf(String::isLikelyArtistDetail)
 
 private fun String.isBylineSeparator(): Boolean = trim().let { it == "\u2022" || it == "\u00B7" }
 

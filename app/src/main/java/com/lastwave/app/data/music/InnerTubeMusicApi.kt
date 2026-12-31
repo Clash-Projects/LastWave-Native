@@ -347,10 +347,9 @@ class InnerTubeMusicApi @Inject constructor(
         val title = extractTitleFromHeader(header, root)
             ?: if (isLiked) com.lastwave.app.data.playlist.LIKED_YT_SONGS_TITLE else null
 
-        val author = header?.obj("subtitle")?.array("runs")?.firstOrNull()?.asObject()?.string("text")
-            ?: header?.obj("straplineTextOne")?.array("runs")?.firstOrNull()?.asObject()?.string("text")
-            ?: findFirstAuthor(header)
-            ?: if (isLiked) "YouTube Music" else null
+        val author = parsePlaylistCreator(
+            header?.obj("straplineTextOne")?.array("runs").orEmpty() + header?.obj("subtitle")?.array("runs").orEmpty(),
+        ) ?: if (isLiked) "YouTube Music" else null
 
         val artworkUrl = extractArtworkFromHeader(header, root)
 
@@ -938,13 +937,6 @@ class InnerTubeMusicApi @Inject constructor(
             if (!t.isNullOrBlank()) return t
         }
         return null
-    }
-
-    private fun findFirstAuthor(header: JsonObject?): String? {
-        if (header == null) return null
-        return header.obj("subtitle")?.array("runs")?.firstOrNull()?.asObject()?.string("text")
-            ?: header.obj("straplineTextOne")?.array("runs")?.firstOrNull()?.asObject()?.string("text")
-            ?: header.obj("secondSubtitle")?.array("runs")?.firstOrNull()?.asObject()?.string("text")
     }
 
     private fun extractArtworkFromHeader(header: JsonObject?, root: JsonElement): String? {
