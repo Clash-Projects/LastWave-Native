@@ -109,7 +109,7 @@
     <string name="app_icon_black">Nero ossidiana</string>
     <string name="app_icon_black_sub">Logo nero con linee bianche</string>
     <string name="settings_ios_theme">Tema iOS</string>
-    <string name="settings_ios_theme_sub">Icone Cupertino, interruttori in vetro e controlli raggruppati</string>
+    <string name="settings_ios_theme_sub">Interruttori in vetro e controlli raggruppati</string>
     <string name="settings_lastwave_theme">Tema signature LastWave</string>
     <string name="settings_lastwave_theme_sub">Palette del logo • Electric Lime e Obsidian Teal</string>
     <string name="settings_amoled">Modalità AMOLED</string>
@@ -283,6 +283,7 @@
     <string name="storage_downloads_deleted">Musica scaricata eliminata</string>
     <string name="storage_operation_failed">Impossibile completare l\'operazione di archiviazione</string>
     <string name="settings_backup">Backup</string>
+    <string name="settings_backup_sub">Salva tutti i dati in un file</string>
     <string name="settings_restore">Ripristina</string>
     <string name="settings_restore_sub">Carica un backup o un JSON di playlist</string>
     <string name="settings_section_about">Informazioni</string>
