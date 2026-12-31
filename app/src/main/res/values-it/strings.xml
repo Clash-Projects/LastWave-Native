@@ -1577,4 +1577,5 @@
     <string name="settings_crash_reporting_sub">Invia crash e segnalazioni di errore a Sentry per aiutare a correggere i bug</string>
     <string name="settings_predictive_back_blur">Sfocatura del gesto di ritorno predittivo</string>
     <string name="settings_predictive_back_blur_sub">Ammorbidisce la pagina in uscita mentre torni indietro sui dispositivi supportati</string>
+    <!-- Google Takeout listening history import -->
 </resources>
