@@ -142,9 +142,7 @@ internal fun PlaylistCard(
     playlist: SavedPlaylist,
     isNewest: Boolean,
     position: com.lastwave.app.ui.common.GroupPosition,
-    currentTrack: com.lastwave.app.playback.PlayableTrack?,
-    isPlaying: Boolean,
-    playbackSource: String,
+    isThisPlaylistPlaying: Boolean,
     onClick: () -> Unit,
     onExport: () -> Unit,
     onRename: () -> Unit,
@@ -159,7 +157,6 @@ internal fun PlaylistCard(
 ) {
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val isThisPlaylistPlaying = isPlaying && playbackSource == playlist.title
     var menuExpanded by remember { mutableStateOf(false) }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -441,6 +438,7 @@ private fun LibraryHeroCard(
 /** Library's Downloads entry: side-by-side hero card opening the Downloads screen. */
 @Composable
 internal fun DownloadsHeroCard(
+    isThisPlaylistPlaying: Boolean,
     downloadedCount: Int,
     onClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape = SkinCornerShape(GroupOuterRadius),
@@ -450,6 +448,13 @@ internal fun DownloadsHeroCard(
         title = "Downloads",
         subtitle = if (downloadedCount > 0) stringResource(R.string.pd_track_count, downloadedCount) else "0 tracks",
         icon = Icons.Rounded.Download,
+        badgeOverlay = if (isThisPlaylistPlaying) {
+            {
+                com.lastwave.app.ui.player.PlayingWaveBars(
+                    Modifier.align(Alignment.BottomEnd).padding(3.dp).size(20.dp, 16.dp),
+                )
+            }
+        } else null,
         shape = shape,
         onClick = onClick,
         modifier = modifier,
@@ -459,14 +464,12 @@ internal fun DownloadsHeroCard(
 @Composable
 internal fun LocalSongsHeroCard(
     playlist: SavedPlaylist,
-    isPlaying: Boolean,
-    playbackSource: String,
+    isThisPlaylistPlaying: Boolean,
     onClick: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onPlay: () -> Unit = {},
     shape: androidx.compose.ui.graphics.Shape = SkinCornerShape(GroupOuterRadius),
     modifier: Modifier = Modifier,
 ) {
-    val isThisPlaylistPlaying = isPlaying && playbackSource == playlist.title
     LibraryHeroCard(
         title = "Local songs",
         subtitle = if (playlist.tracks.isNotEmpty()) {
@@ -491,6 +494,7 @@ internal fun LocalSongsHeroCard(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun SpotifyPlaylistCard(
+    isThisPlaylistPlaying: Boolean,
     playlist: com.lastwave.app.data.playlist.SpotifyUserPlaylist,
     position: com.lastwave.app.ui.common.GroupPosition = com.lastwave.app.ui.common.GroupPosition.SINGLE,
     onClick: () -> Unit,
@@ -579,6 +583,11 @@ internal fun SpotifyPlaylistCard(
                         )
                     }
                 }
+                if (isThisPlaylistPlaying) {
+                    com.lastwave.app.ui.player.PlayingWaveBars(
+                        Modifier.align(Alignment.BottomEnd).padding(4.dp).size(24.dp, 18.dp),
+                    )
+                }
             }
 
             Spacer(Modifier.width(14.dp))
@@ -611,6 +620,7 @@ internal fun SpotifyPlaylistCard(
 
 @Composable
 internal fun OfflinePlaylistCard(
+    isThisPlaylistPlaying: Boolean,
     playlist: com.lastwave.app.data.localmusic.LocalOfflineRepository.OfflinePlaylist,
     firstTrack: GeneratedTrack?,
     position: com.lastwave.app.ui.common.GroupPosition,
@@ -653,15 +663,22 @@ internal fun OfflinePlaylistCard(
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            ArtworkImage(
-                name = firstTrack?.name ?: playlist.name,
-                artist = firstTrack?.artist ?: "",
-                embeddedUrl = firstTrack?.artworkUrl,
-                fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                modifier = Modifier
-                    .size(60.dp)
-                    .clip(SkinCornerShape(14.dp)),
-            )
+            Box(Modifier.size(60.dp)) {
+                ArtworkImage(
+                    name = firstTrack?.name ?: playlist.name,
+                    artist = firstTrack?.artist ?: "",
+                    embeddedUrl = firstTrack?.artworkUrl,
+                    fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
+                    modifier = Modifier
+                        .size(60.dp)
+                        .clip(SkinCornerShape(14.dp)),
+                )
+                if (isThisPlaylistPlaying) {
+                    com.lastwave.app.ui.player.PlayingWaveBars(
+                        Modifier.align(Alignment.BottomEnd).padding(4.dp).size(24.dp, 18.dp),
+                    )
+                }
+            }
 
             Spacer(Modifier.width(14.dp))
 

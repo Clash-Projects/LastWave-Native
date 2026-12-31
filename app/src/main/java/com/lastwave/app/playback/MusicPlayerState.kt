@@ -173,6 +173,8 @@ data class PlayableTrack(
     val isExplicit: Boolean = false,
     /** Videos search pins this queue entry to the chosen upload, even in audio-only mode. */
     val startInVideoMode: Boolean = false,
+    /** Collection actually sampled for this entry, persisted with the queue, never part of a media ID. */
+    val libraryOrigin: String? = null,
 )
 
 @Serializable

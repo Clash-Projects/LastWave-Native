@@ -148,6 +148,13 @@ class IosThemeTest {
         assertThat(cupertinoSymbol("HiResLossless")).isNull()
     }
 
+    @Test fun settingsSlidersUseGlassOnlyForIosWithEffectiveGlass() {
+        assertThat(useGlassSlider(false, false)).isFalse()
+        assertThat(useGlassSlider(false, true)).isFalse()
+        assertThat(useGlassSlider(true, false)).isFalse()
+        assertThat(useGlassSlider(true, true)).isTrue()
+    }
+
     @Test fun retiredPresetAndDefaultUseVariableSansInBothThemes() {
         val font = AppFont.GOOGLE_SANS_FLEX
         assertThat(AppFont.fromId("ios_style", false)).isEqualTo(font)

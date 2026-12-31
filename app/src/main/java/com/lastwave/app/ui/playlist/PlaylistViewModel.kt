@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.settings.toPlayableTrack
@@ -228,10 +229,14 @@ class PlaylistViewModel @Inject constructor(
     private val spotifyShuffle = java.util.concurrent.ConcurrentHashMap<String, List<PlayableTrack>>()
     @Volatile private var warming: kotlinx.coroutines.Job? = null
 
-    fun shuffleLibrary(context: android.content.Context, player: com.lastwave.app.playback.MusicPlayer) {
+    fun shuffleLibrary(
+        context: android.content.Context,
+        player: com.lastwave.app.playback.MusicPlayer,
+        localTracks: Map<String, GeneratedTrack>,
+    ) {
         shuffle.start(load = {
             try {
-                withContext(kotlinx.coroutines.Dispatchers.IO) { librarySongs(context) }
+                withContext(kotlinx.coroutines.Dispatchers.IO) { librarySongs(context, localTracks) }
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (error: Exception) {
@@ -249,27 +254,34 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
-    private suspend fun librarySongs(context: android.content.Context): List<PlayableTrack> {
+    private suspend fun librarySongs(context: android.content.Context, localTracks: Map<String, GeneratedTrack>): List<PlayableTrack> {
         val network = context.getSystemService(android.net.ConnectivityManager::class.java)
         val online = network?.getNetworkCapabilities(network.activeNetwork)
             ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
         val snapshot = _uiState.value
         val pool = LibraryPool()
         val saved = downloads.value ?: trackDownloadManager.downloadedTrackDao.getAll().first()
-        pool.add(saved.size) { saved[it].toPlayableTrack() }
+        pool.add(saved.size) { saved[it].toPlayableTrack().copy(libraryOrigin = DOWNLOAD_ORIGIN) }
+        // Reuse the Library cover index. Resolve only sampled URLs and skip stale files.
+        for (offline in offlinePlaylists.value) {
+            pool.add(offline.trackUrls.size) {
+                localTracks[LocalOfflineRepository.normalizeUrl(offline.trackUrls[it])]
+                    ?.toPlayableTrack()?.copy(libraryOrigin = "offline:${offline.id}")
+            }
+        }
         val local = if (snapshot.isLoading && snapshot.playlists.isEmpty()) playlistRepository.getAll()
             else snapshot.playlists
         for (playlist in local) {
-            if (!playlist.isYouTubeOnly) pool.add(playlist.tracks.size) { playlist.tracks[it].toPlayableTrack() }
+            if (!playlist.isYouTubeOnly) pool.add(playlist.tracks.size) { playlist.tracks[it].toPlayableTrack().copy(libraryOrigin = playlist.originKey) }
         }
         val cold = mutableListOf<suspend () -> List<PlayableTrack>>()
         if (online) {
             for (playlist in ytMusicLibraryManager.playlists.value) {
                 currentCoroutineContext().ensureActive()
                 val tracks = ytMusicLibraryManager.cachedShuffleDetail(playlist.id)?.tracks ?: playlist.tracks
-                pool.add(tracks.size) { tracks[it].toPlayableTrack() }
+                pool.add(tracks.size) { tracks[it].toPlayableTrack().copy(libraryOrigin = playlist.originKey) }
                 if (tracks.isEmpty()) cold.add {
-                    ytMusicLibraryManager.loadDetail(playlist.id)?.tracks.orEmpty().map { it.toPlayableTrack() }
+                    ytMusicLibraryManager.loadDetail(playlist.id)?.tracks.orEmpty().map { it.toPlayableTrack().copy(libraryOrigin = playlist.originKey) }
                 }
             }
             if (snapshot.isSpotifySyncEnabled) for (playlist in snapshot.spotifyPlaylists) {
@@ -279,7 +291,7 @@ class PlaylistViewModel @Inject constructor(
                     val result = if (playlist.id == "liked") spotifyPlaylistImporter.fetchLikedSongs()
                         else spotifyPlaylistImporter.fetchPlaylist(playlist.id)
                     currentCoroutineContext().ensureActive()
-                    result.rows.map { PlayableTrack(it.title, it.artist, it.album) }.also {
+                    result.rows.map { PlayableTrack(it.title, it.artist, it.album, libraryOrigin = "spotify:${playlist.id}") }.also {
                         if (it.isNotEmpty() && _uiState.value.isSpotifySyncEnabled) spotifyShuffle[playlist.id] = it
                     }
                 }

@@ -11,7 +11,7 @@ import androidx.compose.material3.Scaffold
 import com.lastwave.app.ui.theme.rememberBackdrop
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.runtime.ReadOnlyComposable
 import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
@@ -220,6 +220,15 @@ fun PlaylistScreen(
     val context = LocalContext.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
+    val localSongsPlaylistRecord = remember(state.playlists) {
+        state.playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }
+    }
+    val localTracksByNormUrl = remember(localSongsPlaylistRecord) {
+        localSongsPlaylistRecord?.tracks
+            ?.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
+            .orEmpty()
+    }
+    val shuffleLabel = stringResource(R.string.library_shuffle_all)
     val addToPlaylist = com.lastwave.app.ui.player.LocalAddToPlaylist.current
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     var searchQuery by remember { mutableStateOf("") }
@@ -309,13 +318,13 @@ fun PlaylistScreen(
                 }
             }
 
-            // Search bar matching Downloads tab design
+            // One connected search and shuffle group, with logical corners for RTL.
             Row(
                 modifier = Modifier
-                    .fillMaxWidth()
+                    .fillMaxWidth().height(IntrinsicSize.Min)
                     .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 OutlinedTextField(
                     value = searchQuery,
@@ -338,7 +347,7 @@ fun PlaylistScreen(
                         }
                     },
                     singleLine = true,
-                    shape = SkinCornerShape(16.dp),
+                    shape = SkinCornerShape(32.dp, 6.dp, 6.dp, 32.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -349,11 +358,15 @@ fun PlaylistScreen(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                 )
-                FilledTonalIconButton(
-                    onClick = { viewModel.shuffleLibrary(context.applicationContext, musicPlayer) },
-                    modifier = Modifier.size(48.dp),
+                Surface(
+                    onClick = { viewModel.shuffleLibrary(context.applicationContext, musicPlayer, localTracksByNormUrl) },
+                    shape = SkinCornerShape(6.dp, 32.dp, 32.dp, 6.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.width(60.dp).fillMaxHeight(),
                 ) {
-                    Icon(Icons.Rounded.Shuffle, stringResource(R.string.library_shuffle_all))
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.Shuffle, shuffleLabel)
+                    }
                 }
             }
         }
@@ -527,14 +540,6 @@ fun PlaylistScreen(
                 }
             }
 
-            val localSongsPlaylistRecord = remember(state.playlists) {
-                state.playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }
-            }
-            val localTracksByNormUrl = remember(localSongsPlaylistRecord) {
-                localSongsPlaylistRecord?.tracks
-                    ?.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
-                    .orEmpty()
-            }
             val filteredOfflinePlaylists = remember(offlinePlaylists, searchQuery, selectedFilter) {
                 if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED) {
                     offlinePlaylists.filter { pl ->
@@ -604,8 +609,7 @@ fun PlaylistScreen(
                                             Box(Modifier.weight(1f)) {
                                                 LocalSongsHeroCard(
                                                     playlist = localSongsPlaylist,
-                                                    isPlaying = playbackState.isPlaying,
-                                                    playbackSource = playbackState.sourceLabel,
+                                                    isThisPlaylistPlaying = playbackState.playingFrom(localSongsPlaylist.originKey, localSongsPlaylist.title, shuffleLabel),
                                                     shape = heroPillShape(
                                                         index = 0,
                                                         count = heroCardCount,
@@ -627,6 +631,7 @@ fun PlaylistScreen(
                                             Box(Modifier.weight(1f)) {
                                                 DownloadsHeroCard(
                                                     downloadedCount = downloadedCount,
+                                                    isThisPlaylistPlaying = playbackState.playingFrom(DOWNLOAD_ORIGIN, "Downloads", shuffleLabel),
                                                     shape = heroPillShape(
                                                         index = if (localSongsPlaylist != null) 1 else 0,
                                                         count = heroCardCount,
@@ -673,6 +678,7 @@ fun PlaylistScreen(
                                 Box(Modifier.animateItem()) {
                                     SpotifyPlaylistCard(
                                         playlist = pl,
+                                        isThisPlaylistPlaying = playbackState.playingFrom("spotify:${pl.id}", pl.name, shuffleLabel),
                                         position = playlistGroupPosition(index),
                                         onClick = {
                                             val routeId = if (pl.id == "liked") "sp_liked" else "sp_${pl.id}"
@@ -694,9 +700,7 @@ fun PlaylistScreen(
                                     playlist = playlist,
                                     isNewest = isNewest,
                                     position = playlistGroupPosition(globalIndex),
-                                    currentTrack = playbackState.current,
-                                    isPlaying = playbackState.isPlaying,
-                                    playbackSource = playbackState.sourceLabel,
+                                    isThisPlaylistPlaying = playbackState.playingFrom(playlist.originKey, playlist.title, shuffleLabel),
                                     onClick = {
                                         if (selectedPlaylists.isNotEmpty()) {
                                             selectedPlaylists = if (selectedPlaylists.contains(playlist.id)) selectedPlaylists - playlist.id else selectedPlaylists + playlist.id
@@ -738,6 +742,7 @@ fun PlaylistScreen(
                                 Box(Modifier.animateItem()) {
                                     OfflinePlaylistCard(
                                         playlist = offlinePl,
+                                        isThisPlaylistPlaying = playbackState.playingFrom("offline:${offlinePl.id}", offlinePl.name, shuffleLabel),
                                         firstTrack = firstTrack,
                                         position = playlistGroupPosition(globalIndex),
                                         onClick = {

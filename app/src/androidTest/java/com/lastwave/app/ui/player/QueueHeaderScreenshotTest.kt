@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import com.lastwave.app.ui.search.SearchScreen
+import com.lastwave.app.ui.search.SearchViewModel
+import com.lastwave.app.data.search.SearchTab
+import androidx.compose.ui.test.performScrollTo
 import com.lastwave.app.ui.settings.SettingsScreen
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
@@ -165,11 +171,15 @@ class QueueHeaderScreenshotTest {
         val currentTab = mutableStateOf(FullPlayerTab.QUEUE)
         val sleeve = mutableStateOf(false)
         val short = mutableStateOf(false)
+        val reference = mutableStateOf(false)
+        val preview = mutableStateOf(true)
+        val seekStyle = mutableStateOf(SeekbarStyle.DEFAULT)
         compose.runOnUiThread {
             compose.activity.setContent {
                 val playerViewModel: PlayerViewModel = hiltViewModel()
                 MaterialTheme(colorScheme = darkColorScheme()) {
                     CompositionLocalProvider(
+                        LocalDensity provides if (reference.value) Density(2.1f) else LocalDensity.current,
                         LocalIosTheme provides ios,
                         LocalIsDarkTheme provides true,
                         LocalLiquidGlass provides glass,
@@ -179,10 +189,15 @@ class QueueHeaderScreenshotTest {
                         LocalAddToPlaylist provides {},
                     ) {
                         val current = tracks[15].copy(artworkUrl = "file://${cover.absolutePath}")
-                        Box(if (short.value) Modifier.heightIn(max = 580.dp) else Modifier.fillMaxSize()) {
+                        Box(when {
+                            reference.value -> Modifier.size(409.dp, 910.dp)
+                            short.value -> Modifier.heightIn(max = 580.dp)
+                            else -> Modifier.fillMaxSize()
+                        }.testTag("player_window")) {
                         FullPlayer(
                             canvasFullBleedEnabled = !sleeve.value,
-                            nowPlayingMiniLyricsEnabled = sleeve.value && !short.value,
+                            nowPlayingMiniLyricsEnabled = sleeve.value && preview.value,
+                            seekbarStyle = seekStyle.value,
                             state = MusicPlayerState(
                                 current = current,
                                 isPlaying = sleeve.value,
@@ -194,7 +209,7 @@ class QueueHeaderScreenshotTest {
                             ),
                             progressState = progress,
                             player = compose.activity.musicPlayer.get(),
-                            lyricsState = if (sleeve.value && !short.value) LyricsUiState.Success(
+                            lyricsState = if (sleeve.value && preview.value) LyricsUiState.Success(
                                 lines = listOf(LyricLine(0, 6000, "Preview"), LyricLine(6000, 4000, "Next line")),
                                 isSynced = true, trackKey = lyricsTrackKey(current),
                             ) else LyricsUiState.Empty,
@@ -271,12 +286,44 @@ class QueueHeaderScreenshotTest {
             val art = compose.onNodeWithTag("player_sleeve").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
             check(art.bottom < best.fetchSemanticsNode().boundsInRoot.top)
             check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
-            compose.runOnIdle {
-                progress.value = progress.value.copy(positionMs = 204_000)
-                short.value = true
+            fun bounds(tag: String) = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInRoot
+            fun geometry() = listOf("player_sleeve", "player_transport", "player_utilities").map(::bounds)
+            for (tall in listOf(true, false)) {
+                compose.runOnIdle {
+                    short.value = !tall
+                    reference.value = tall
+                    progress.value = progress.value.copy(positionMs = 0)
+                    preview.value = true
+                    seekStyle.value = SeekbarStyle.MATERIAL_EXPRESSIVE
+                }
+                val prefix = if (tall) "reference" else "short"
+                saveFrame("${prefix}_$name", tag = "player_window")
+                val initial = geometry()
+                val window = bounds("player_window")
+                val coverBounds = initial.first()
+                val width = coverBounds.width / window.width
+                val y = (coverBounds.top - window.top) / window.height
+                println("SLEEVE $name $prefix $window $initial width=$width y=$y")
+                if (tall) {
+                    check(abs(width - 816f/920f) < 0.015f && abs(y - 259f/2048f) < 0.005f) {
+                        "Reference sleeve geometry $window $initial width=$width y=$y"
+                    }
+                }
+                check(coverBounds.bottom < best.fetchSemanticsNode().boundsInRoot.top)
+                check(best.fetchSemanticsNode().boundsInRoot.bottom < title.fetchSemanticsNode().boundsInRoot.top)
+                for (choice in SeekbarStyle.entries) {
+                    compose.runOnIdle { seekStyle.value = choice }
+                    check(geometry() == initial) { "Geometry changed for $choice $prefix $initial ${geometry()}" }
+                    check(bounds("seek_rail").bottom < bounds("seek_badge").top)
+                }
+                compose.runOnIdle {
+                    preview.value = false
+                    progress.value = progress.value.copy(positionMs = 204_000)
+                }
+                best.assertDoesNotExist()
+                check(geometry() == initial)
+                saveFrame("${prefix}_no_caption_$name", tag = "player_window")
             }
-            saveFrame("short_$name")
-            best.assertDoesNotExist()
             title.assertIsDisplayed()
         }
     }
@@ -555,7 +602,7 @@ class QueueHeaderScreenshotTest {
                 compose.activity.setContent {
                     Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false)) {
                         MaterialTheme(colorScheme = darkColorScheme()) {
-                            CompositionLocalProvider(LocalIosTheme provides true) {
+                            CompositionLocalProvider(LocalIosTheme provides true, LocalLiquidGlass provides true) {
                                 Column(
                                     Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(28.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -687,6 +734,55 @@ class QueueHeaderScreenshotTest {
             compose.runOnIdle { dispatcher.onBackPressed() }
             compose.waitForIdle()
             check(exits == 1)
+        }
+    }
+
+    @Test fun lyricsSliderRespectsThemeAndGlassAndAllowsAccessibilityAdjustment() {
+        for (ios in listOf(false, true)) for (glass in listOf(false, true)) {
+            var chosen = 1f
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(LocalIosTheme provides ios, LocalLiquidGlass provides glass) {
+                            LyricsSizeDialog(1f, { chosen = it }, {})
+                        }
+                    }
+                }
+            }
+            val slider = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.SetProgress))
+            slider.assertIsDisplayed().performSemanticsAction(SemanticsActions.SetProgress) { it(1.25f) }
+            compose.runOnIdle { check(abs(chosen - 1.25f) < 0.01f) }
+            saveFrame("size_${ios}_$glass.png", dialog = true)
+        }
+    }
+
+    @Test fun searchHeaderRetainsFiltersWhileSwitchingAndScrolling() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        for (ios in listOf(false, true)) {
+            lateinit var model: SearchViewModel
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = darkColorScheme()) {
+                        CompositionLocalProvider(LocalIosTheme provides ios, LocalLiquidGlass provides ios,
+                            LocalMusicPlayer provides compose.activity.musicPlayer.get()) {
+                            model = hiltViewModel()
+                            Box(Modifier.fillMaxSize().testTag("search_window")) { SearchScreen(viewModel = model) }
+                        }
+                    }
+                }
+            }
+            compose.waitForIdle()
+            compose.runOnIdle { model.setTab(SearchTab.TRACKS) }
+            val videos = compose.onNodeWithText(context.getString(R.string.search_tab_videos))
+            videos.performScrollTo().performClick()
+            compose.runOnIdle { check(model.uiState.value.tab == SearchTab.VIDEOS) }
+            val baseline = videos.fetchSemanticsNode().boundsInRoot.top
+            saveFrame("search_${ios}_videos.png", tag = "search_window")
+            val playlists = compose.onNodeWithText(context.getString(R.string.search_tab_playlists))
+            playlists.performScrollTo().performClick()
+            compose.runOnIdle { check(model.uiState.value.tab == SearchTab.PLAYLISTS) }
+            check(abs(playlists.fetchSemanticsNode().boundsInRoot.top - baseline) < 2f)
+            saveFrame("search_${ios}_playlists.png", tag = "search_window")
         }
     }
 

@@ -1048,6 +1048,11 @@ internal fun FullPlayer(
         ) {
             val bgWidth = constraints.maxWidth.toFloat()
             val bgHeight = constraints.maxHeight.toFloat()
+            // The classic sleeve begins about one eighth down the *whole* player.
+            // Subtract the same safe inset and header that the content consumes.
+            val headerBottom = WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility)
+                .asPaddingValues().calculateTopPadding() + 58.dp
+            val sleeveInset = (maxHeight * 0.1265f - headerBottom).coerceAtLeast(6.dp)
             val bgMaxDimension = maxOf(bgWidth, bgHeight, 1f)
             val density = LocalDensity.current
             val canvasGradientEffect = remember(liveCanvasGradientBlur, bgHeight, density) {
@@ -1907,24 +1912,16 @@ internal fun FullPlayer(
                                             },
                                         contentAlignment = if (isVideoActive) BiasAlignment(0f, videoBias) else BiasAlignment(0f, if (isTablet) -0.15f else -0.55f),
                                     ) {
-                                        // Reconstruct the original pre-lift slot and its -0.55 bias. The
-                                        // two lower control rows retain their original bottom anchors.
-                                        val originalHeight = if (compactSleeve) maxHeight + 24.dp else maxHeight
-                                        val originalSize = (minOf(maxWidth, originalHeight) - 6.dp)
-                                            .coerceAtLeast(0.dp).coerceAtMost(if (isTablet) 460.dp else 370.dp)
-                                        val coverTop = ((originalHeight - originalSize) * if (isTablet) 0.425f else 0.225f)
-                                            .coerceAtLeast(8.dp)
-                                        val jump = if (compactSleeve && !playerLyricsActive) {
-                                            rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs)
-                                        } else null
-                                        val captionSpace by animateDpAsState(
-                                            targetValue = if (jump != null) 52.dp else 8.dp,
-                                            animationSpec = tween(280, easing = FastOutSlowInEasing),
-                                            label = "sleeveCaption",
-                                        )
+                                        // Reserve the same caption slot whether a jump is available
+                                        // or not. On short windows only the available height caps the square.
+                                        val sizeLimit = if (isTablet) 460.dp else 370.dp
+                                        val targetSize = (maxWidth - 6.dp).coerceIn(0.dp, sizeLimit)
+                                        val coverTop = if (isTablet) {
+                                            ((maxHeight - targetSize - 48.dp) * 0.425f).coerceAtLeast(6.dp)
+                                        } else sleeveInset
                                         val artworkSize = if (compactSleeve) {
-                                            minOf(originalSize, (maxHeight - coverTop - captionSpace).coerceAtLeast(0.dp))
-                                        } else originalSize
+                                            minOf(targetSize, (maxHeight - coverTop - 48.dp).coerceAtLeast(0.dp))
+                                        } else (minOf(maxWidth, maxHeight) - 6.dp).coerceIn(0.dp, sizeLimit)
                                         val sleevePosition = if (compactSleeve) {
                                             Modifier.align(Alignment.TopCenter).offset(y = coverTop)
                                         } else Modifier
@@ -2037,18 +2034,12 @@ internal fun FullPlayer(
                                                 )
                                             }
                                             if (compactSleeve && !playerLyricsActive) {
-                                                Box(
-                                                    Modifier.align(Alignment.TopCenter)
-                                                        .offset(y = coverTop + artworkSize + 2.dp)
-                                                        .height((captionSpace - 4.dp).coerceAtLeast(0.dp))
-                                                        .clipToBounds(),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    BestPartButton(
-                                                        track, lyricsState, progressState, lyricsOffsetMs,
-                                                        player::seekTo, bestPart = jump,
-                                                    )
-                                                }
+                                                BestPartButton(
+                                                    track, lyricsState, progressState, lyricsOffsetMs, player::seekTo,
+                                                    modifier = Modifier.align(Alignment.TopCenter)
+                                                        .offset(y = coverTop + artworkSize).height(48.dp),
+                                                )
+                                            }
                                             }
                                             }
                                         }
@@ -2181,7 +2172,7 @@ internal fun FullPlayer(
                                     }
                                     }
                                     val showMiniLyricsSlot = nowPlayingMiniLyricsEnabled && !playerLyricsActive
-                                    val sleeveGap = if (showMiniLyricsSlot) 4.dp else 8.dp
+                                    val sleeveGap = if (compactSleeve || showMiniLyricsSlot) 4.dp else 8.dp
                                     val controlLift = sleeveGap + if (canvasFullBleedEnabled) 0.dp else 24.dp
                                     // Reserve the transport lift in measurement so the title clears the sleeve.
                                     Spacer(Modifier.height(if (compactSleeve) 0.dp else sleeveGap))
@@ -2213,6 +2204,7 @@ internal fun FullPlayer(
                                     }
                                     NowPlayingMiniLyrics(
                                         enabled = showMiniLyricsSlot,
+                                        compact = compactSleeve,
                                         trackKey = lyricsTrackKey(track),
                                         lyricsState = lyricsState,
                                         progressState = progressState,
@@ -2222,7 +2214,9 @@ internal fun FullPlayer(
                                         onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                     )
-                                    if (showMiniLyricsSlot) {
+                                    if (compactSleeve && !showMiniLyricsSlot) {
+                                        Spacer(Modifier.height(compactPreviewHeight()))
+                                    } else if (showMiniLyricsSlot && !compactSleeve) {
                                         Spacer(Modifier.height(6.dp))
                                     }
                                     Row(
@@ -2362,8 +2356,8 @@ internal fun FullPlayer(
                                             }
                                         }
                                     }
-                                    Spacer(Modifier.height(10.dp))
-                                    val inlineIosBadge = seekbarStyle != SeekbarStyle.WAVEFORM &&
+                                    Spacer(Modifier.height(if (compactSleeve) 2.dp else 10.dp))
+                                    val inlineBadge = compactSleeve || seekbarStyle != SeekbarStyle.WAVEFORM &&
                                         seekbarStyle != SeekbarStyle.WAVY &&
                                         !wavySeekbarEnabled &&
                                         LocalIosTheme.current &&
@@ -2381,7 +2375,8 @@ internal fun FullPlayer(
                                         secondaryColor = ambientColor,
                                         tertiaryColor = ambientColor,
                                         telemetry = state.deckBlendTelemetry,
-                                        centerBadge = if (inlineIosBadge) {
+                                        compactSleeve = compactSleeve,
+                                        centerBadge = if (inlineBadge) {
                                             {
                                                 AppleMusicQualityBadge(
                                                     state = state,
@@ -2394,7 +2389,7 @@ internal fun FullPlayer(
                                             }
                                         } else null,
                                     )
-                                    if (!inlineIosBadge) {
+                                    if (!inlineBadge) {
                                         Spacer(Modifier.height(0.dp))
                                         AppleMusicQualityBadge(
                                             state = state,
@@ -2406,8 +2401,10 @@ internal fun FullPlayer(
                                             modifier = Modifier.offset(y = (-8).dp),
                                         )
                                     }
-                                    Spacer(Modifier.height(if (inlineIosBadge) 18.dp else 6.dp))
-                                    MainControls(state, player, isTranslucent = isControlsTranslucent, design = nowPlayingDesign)
+                                    Spacer(Modifier.height(if (!compactSleeve && inlineBadge) 18.dp else 6.dp))
+                                    Box(Modifier.testTag("player_transport")) {
+                                        MainControls(state, player, isTranslucent = isControlsTranslucent, design = nowPlayingDesign)
+                                    }
                                     }
                                     Spacer(Modifier.height(14.dp + if (compactSleeve) controlLift else 0.dp))
                                     PlayerUtilityControls(
@@ -2415,7 +2412,7 @@ internal fun FullPlayer(
                                         player = player,
                                         isTranslucent = isControlsTranslucent,
                                         onOpenAudioControls = { showAudioControls = true },
-                                        modifier = Modifier.padding(top = 4.dp),
+                                        modifier = Modifier.padding(top = 4.dp).testTag("player_utilities"),
                                     )
                                 }
                                 }

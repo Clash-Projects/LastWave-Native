@@ -572,7 +572,7 @@ internal fun SettingsToggleCard(
     position: GroupPosition = GroupPosition.SINGLE,
     enabled: Boolean = true,
     isHighlighted: Boolean = false,
-    subtitleLines: Int = 1,
+    detailDescription: String? = null,
 ) {
     val lock = LocalSettingLock.current
     @Suppress("NAME_SHADOWING")
@@ -582,7 +582,7 @@ internal fun SettingsToggleCard(
     if (LocalIosTheme.current) {
         IosPreferenceRow(
             title, subtitle, position, enabled, isHighlighted, checked = checked,
-            onToggle = onCheckedChange, subtitleLines = subtitleLines,
+            onToggle = onCheckedChange, detailDescription = detailDescription,
             leading = { tint -> SettingsSymbol(icon, Modifier.size(24.dp), tint) },
         )
         return
@@ -619,9 +619,10 @@ internal fun SettingsToggleCard(
                 indication = androidx.compose.material3.ripple(),
                 enabled = enabled,
                 onClick = { onCheckedChange(!checked) },
+                onLongClickLabel = if (detailDescription != null) stringResource(R.string.reporting_details) else null,
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    detailViewer?.invoke(SettingDetailInfo(title, subtitle, checked))
+                    detailViewer?.invoke(SettingDetailInfo(title, detailDescription ?: subtitle, checked))
                 },
             ),
     ) {
@@ -648,7 +649,7 @@ internal fun SettingsToggleCard(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                    maxLines = subtitleLines,
+                    maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
@@ -770,7 +771,6 @@ private fun IosPreferenceRow(
     onClick: (() -> Unit)? = null,
     danger: Boolean = false,
     detailDescription: String? = null,
-    subtitleLines: Int = 1,
     progress: com.lastwave.app.data.playlist.MatchProgress? = null,
     leading: @Composable (Color) -> Unit,
 ) {
@@ -830,9 +830,10 @@ private fun IosPreferenceRow(
                         onClick?.invoke()
                     }
                 },
+                onLongClickLabel = if (checked != null && detailDescription != null) stringResource(R.string.reporting_details) else null,
                 onLongClick = if (details == null) null else ({
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    if (checked != null) details(SettingDetailInfo(title, subtitle, checked))
+                    if (checked != null) details(SettingDetailInfo(title, detailDescription ?: subtitle, checked))
                     else details(SettingDetailInfo(title, detailDescription.orEmpty(), value = subtitle))
                 }),
             ),
@@ -845,7 +846,7 @@ private fun IosPreferenceRow(
             leading(ink)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = if (danger) colors.error else colors.onSurface)
-                Text(subtitle, maxLines = subtitleLines, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 progress?.let { ImportProgressBar(it, Modifier.padding(top = 6.dp)) }
             }
             if (checked != null) {

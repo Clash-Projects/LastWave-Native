@@ -3019,8 +3019,9 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.errorContainer,
                                 iconTint = MaterialTheme.colorScheme.onErrorContainer,
                                 title = stringResource(R.string.settings_crash_reporting),
-                                subtitle = stringResource(R.string.settings_crash_reporting_sub) + "\n" + stringResource(R.string.settings_usage_statistics_note),
-                                subtitleLines = 6,
+                                subtitle = stringResource(R.string.reporting_summary),
+                                detailDescription = stringResource(R.string.settings_crash_reporting_sub) + "\n\n" +
+                                    stringResource(R.string.settings_usage_statistics_note),
                                 checked = crashReporting,
                                 onCheckedChange = { enabled ->
                                     crashReporting = enabled

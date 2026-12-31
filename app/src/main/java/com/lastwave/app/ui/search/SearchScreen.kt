@@ -393,17 +393,16 @@ fun SearchScreen(
                         }
                     }
                 }
+
+                Spacer(Modifier.height(10.dp))
+
+                // Modern Segmented Filter Pills
+                SearchFilterPills(
+                    selectedTab = state.tab,
+                    onTabSelected = viewModel::setTab,
+                )
             }
         }
-
-        // Detached from the search bar header so chips float freely and scroll independently
-        SearchFilterPills(
-            selectedTab = state.tab,
-            onTabSelected = viewModel::setTab,
-            modifier = Modifier
-                .safeHorizontalContentPadding()
-                .padding(top = 10.dp, bottom = 2.dp),
-        )
 
         Box(Modifier.fillMaxSize().safeHorizontalContentPadding()) {
             when {
@@ -1195,7 +1194,6 @@ private fun SearchFilterPills(
             modifier = modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
                 .selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1228,8 +1226,7 @@ private fun SearchFilterPills(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp),
+            .horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {

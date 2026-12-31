@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.core.animateDpAsState
 import com.lastwave.app.ui.theme.LocalRenderingPolicy
 import com.lastwave.app.ui.theme.LiquidSlider
@@ -758,6 +759,7 @@ internal fun SeekBar(
     tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
     telemetry: com.lastwave.app.playback.automix.api.DeckBlendTelemetry = com.lastwave.app.playback.automix.api.DeckBlendTelemetry(),
     centerBadge: (@Composable () -> Unit)? = null,
+    compactSleeve: Boolean = false,
 ) {
     val playerForeground = LocalPlayerForeground.current
     val effectiveStyle = if (seekbarStyle != SeekbarStyle.DEFAULT) seekbarStyle else if (wavyEnabled) SeekbarStyle.WAVY else SeekbarStyle.DEFAULT
@@ -846,7 +848,7 @@ internal fun SeekBar(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(if (iosStyle) 36.dp else 44.dp)
+                .height(if (iosStyle && !compactSleeve) 36.dp else 44.dp).testTag("seek_rail")
                 .onSizeChanged { barWidthPx.intValue = it.width },
             contentAlignment = Alignment.Center,
         ) {
@@ -932,7 +934,7 @@ internal fun SeekBar(
             }
         }
 
-        Spacer(Modifier.height(if (iosStyle) 0.dp else 2.dp))
+        Spacer(Modifier.height(if (compactSleeve) 6.dp else if (iosStyle) 0.dp else 2.dp))
 
         // Time labels: update once per second (or live while dragging).
         val durationSecond = boundedDurationMs / 1000L
@@ -976,9 +978,10 @@ internal fun SeekBar(
                 color = timeColor,
                 maxLines = 1,
             )
-            if (iosStyle && centerBadge != null) {
+            if ((iosStyle || compactSleeve) && centerBadge != null) {
                 Box(
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
+                        .then(if (compactSleeve) Modifier.heightIn(min = 28.dp).testTag("seek_badge") else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
                     centerBadge()
