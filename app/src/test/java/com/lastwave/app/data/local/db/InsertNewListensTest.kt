@@ -3,6 +3,16 @@ package com.lastwave.app.data.local.db
 import android.app.Application
 import androidx.room.Room
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.repository.HomeTrack
+import com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport
+import com.lastwave.app.data.scrobbler.ScrobblerAccount
+import com.lastwave.app.data.scrobbler.listenBrainzHistoryRows
+import com.lastwave.app.data.scrobbler.readListenBrainzExport
+import io.mockk.mockk
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -37,6 +47,57 @@ class InsertNewListensTest {
     private fun matchedCanonical(eventId: String): String? = database.openHelper.readableDatabase.query(
         "SELECT canonicalEventId FROM listening_history_import_matches WHERE eventId = ?", arrayOf<Any>(eventId),
     ).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    @Test fun listenBrainzRecentAndExportWritersStoreEachPlayOnceInEitherOrder() = runBlocking<Unit> {
+        val account = ScrobblerAccount("token", "Listener", "https://brainz.example/")
+        val equivalentAccount = account.copy(user = "listener", server = "brainz.example")
+        val importer = ListenBrainzHistoryImport(
+            RuntimeEnvironment.getApplication(), mockk(), dao, mockk(), this,
+        )
+        val tracks = listOf(base, base + 120_000L).map { at ->
+            HomeTrack("Short", "Band", null, at, 0, album = "Album", durationMs = 120_000L)
+        }
+        val archive = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("listens/2026/1.jsonl"))
+                tracks.forEach { track ->
+                    zip.write(("""{"listened_at":${track.timestampMillis!! / 1000L},"track_metadata":{"track_name":"Short","artist_name":"Band","release_name":"Album","additional_info":{"duration_ms":120000}}}""" + "\n").toByteArray())
+                }
+                zip.closeEntry()
+            }
+        }.toByteArray()
+        suspend fun importExport(): Int = readListenBrainzExport(ByteArrayInputStream(archive), equivalentAccount) { rows, _ ->
+            dao.insertNewListens(rows)
+        }.inserted
+
+        for (exportFirst in listOf(false, true)) {
+            dao.clearAll()
+            assertThat(if (exportFirst) importExport() else importer.syncRecentTracks(account, tracks)).isEqualTo(2)
+            assertThat(if (exportFirst) importer.syncRecentTracks(account, tracks) else importExport()).isEqualTo(0)
+            assertThat(importer.syncRecentTracks(equivalentAccount, tracks)).isEqualTo(0)
+            assertThat(importExport()).isEqualTo(0)
+            assertThat(dao.getAll()).hasSize(2)
+            assertThat(dao.getAll().map { it.sourceAccount }.toSet()).containsExactly("https://brainz.example|listener")
+            assertThat(dao.getTrackSummaries().single().playCount).isEqualTo(2L)
+            assertThat(dao.getTimelineEvents()).hasSize(2)
+
+            assertThat(importer.syncRecentTracks(account.copy(server = "https://other.example"), tracks.take(1))).isEqualTo(1)
+            assertThat(importer.syncRecentTracks(account.copy(user = "other"), tracks.take(1))).isEqualTo(1)
+            assertThat(dao.getAll()).hasSize(4)
+        }
+    }
+
+    @Test fun listenBrainzStatsSyncMatchesTheExactPlayWithoutHidingALastFmRepeat() = runBlocking<Unit> {
+        val newer = listen("lastfm", base + 30_000L)
+        val original = listen("lastfm")
+        val account = ScrobblerAccount("token", "Listener")
+        val remote = listenBrainzHistoryRows(account, listOf(HomeTrack("Short", "Band", null, base, 0))).single()
+
+        assertThat(dao.insertNewListens(listOf(newer, original, remote))).isEqualTo(2)
+        assertThat(matchedCanonical(remote.eventId)).isEqualTo(original.eventId)
+        assertThat(dao.getAll()).containsExactly(newer, original)
+        assertThat(dao.getTimelineEvents()).hasSize(2)
+    }
 
     @Test fun keepsCloseRepeatPlaysFromOneSourceAcrossBatches() = runBlocking<Unit> {
         val first = listen("lastfm")

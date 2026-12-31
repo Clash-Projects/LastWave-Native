@@ -8,6 +8,7 @@ import com.lastwave.app.ui.wrapped.data.toWrappedStats
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.listeningEventId
 import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.SongPlayStatsEntity
@@ -204,6 +205,82 @@ class WrappedProviderAdapterTest {
 
         assertThat(offlineRes.coverage.completeness).isEqualTo(SourceCompleteness.CACHED)
         assertThat(offlineRes.events).hasSize(1)
+    }
+
+    @Test
+    fun listenBrainzFetchAndSaveUseCanonicalImportIdentityAndPreserveRepeatsAcrossServers() = runTest {
+        val zone = ZoneId.of("UTC")
+        val firstSec = ZonedDateTime.of(2026, 5, 10, 15, 0, 0, 0, zone).toInstant().epochSecond
+        val timestamps = listOf(firstSec * 1_000L, (firstSec - 60L) * 1_000L)
+        val period = WrappedListeningPeriod.forYear(2026, zone, (firstSec + 600L) * 1_000L)
+        val account = ScrobblerAccount("tok", "MiXeDUser", " HTTPS://BRAINZ.EXAMPLE/ ")
+        val accounts = listOf(account, account.copy(server = "https://other-brainz.example/"))
+        val canonicalAccounts = listOf("https://brainz.example|mixeduser", "https://other-brainz.example|mixeduser")
+        val seenUrls = mutableListOf<String>()
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            val request = chain.request()
+            seenUrls += request.url.toString()
+            OkResponse.Builder()
+                .request(request)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(
+                    """
+                    {"payload":{"listens":[
+                      {"listened_at":$firstSec,"track_metadata":{"track_name":"Repeat Song","artist_name":"Artist"}},
+                      {"listened_at":${firstSec - 60L},"track_metadata":{"track_name":"Repeat Song","artist_name":"Artist"}}
+                    ]}}
+                    """.trimIndent().toResponseBody("application/json".toMediaType()),
+                )
+                .build()
+        }.build()
+        val dataStore = PreferenceDataStoreFactory.create { File(tempFolder.newFolder(), "prefs.preferences_pb") }
+        val extraPrefs = ExtraScrobblerPreferences(dataStore)
+        val batches = mutableListOf<List<ListeningHistoryEntity>>()
+        val dao = mockk<ListeningHistoryDao>(relaxed = true)
+        coEvery { dao.insertNewListensTransaction(capture(batches)) } answers {
+            firstArg<List<ListeningHistoryEntity>>().size
+        }
+        val adapters = buildAdapters(
+            listenBrainzClient = ListenBrainzClient(http, extraPrefs),
+            extraPrefs = extraPrefs,
+            historyDao = dao,
+        )
+        val key = listeningTrackKey("Repeat Song", "Artist")
+        val fetchedIds = mutableListOf<String>()
+        for ((index, currentAccount) in accounts.withIndex()) {
+            val sourceAccount = canonicalAccounts[index]
+            val result = adapters.fetchListenBrainzHistory(period, currentAccount, emptyList())
+
+            assertThat(result.coverage.completeness).isEqualTo(SourceCompleteness.COMPLETE)
+            assertThat(result.events.map { it.sourceAccount }).containsExactly(sourceAccount, sourceAccount)
+            assertThat(result.events.map { it.listenedAtMillis }).containsExactlyElementsIn(timestamps)
+            assertThat(result.events.map { it.sourceEventId }).containsExactlyElementsIn(
+                timestamps.map { "lb|$sourceAccount|$it|$key" },
+            )
+            fetchedIds += result.events.map { it.sourceEventId }
+            assertThat(adapters.saveRemoteToLocal(period, result.events)).isEqualTo(2)
+        }
+
+        assertThat(seenUrls).containsExactlyElementsIn(accounts.indices.map { index ->
+            "${canonicalAccounts[index].substringBefore('|')}/1/user/MiXeDUser/listens?count=1000&max_ts=${period.effectiveEndExclusiveEpochSec}"
+        }).inOrder()
+        assertThat(fetchedIds.distinct()).hasSize(4)
+        assertThat(batches).hasSize(2)
+        for ((index, rows) in batches.withIndex()) {
+            val sourceAccount = canonicalAccounts[index]
+            assertThat(rows.map { it.source }).containsExactly("listenbrainz", "listenbrainz")
+            assertThat(rows.map { it.sourceAccount }).containsExactly(sourceAccount, sourceAccount)
+            assertThat(rows.map { it.listenedAtMillis }).containsExactlyElementsIn(timestamps)
+            assertThat(rows.map { it.trackKey }).containsExactly(key, key)
+            // Recent-track and export imports use this exact persisted identity convention.
+            assertThat(rows.map { it.eventId }).containsExactlyElementsIn(timestamps.map {
+                listeningEventId("listenbrainz", sourceAccount, it, key)
+            })
+        }
+        assertThat(batches.flatten().map { it.eventId }.distinct()).hasSize(4)
+        coVerify(exactly = 2) { dao.insertNewListensTransaction(any()) }
     }
 
     @Test
@@ -832,11 +909,11 @@ class WrappedProviderAdapterTest {
         listenBrainzClient: ListenBrainzClient = mockk(relaxed = true),
         libreFmClient: LibreFmClient = mockk(relaxed = true),
         extraPrefs: ExtraScrobblerPreferences? = null,
+        historyDao: ListeningHistoryDao = mockk(relaxed = true),
     ): WrappedSourceAdapters {
         val resolvedExtraPrefs = extraPrefs ?: mockk<ExtraScrobblerPreferences>(relaxed = true).also {
             coEvery { it.current(any()) } returns ScrobblerAccount()
         }
-        val historyDao = mockk<ListeningHistoryDao>(relaxed = true)
         coEvery { historyDao.getInRange(any(), any()) } returns history
         val statsDao = mockk<SongPlayStatsDao>(relaxed = true)
         coEvery { statsDao.getAll() } returns stats

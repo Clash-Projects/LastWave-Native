@@ -18,6 +18,7 @@ import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.LibreFmClient
 import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
+import com.lastwave.app.data.scrobbler.listenBrainzSourceAccount
 import com.lastwave.app.data.scrobbler.normalizeServer
 import java.io.IOException
 import java.util.Locale
@@ -201,8 +202,8 @@ class WrappedSourceAdapters @Inject constructor(
 
     /**
      * Saves scrobbler history onto the device so Wrapped (and local stats) only ever read local
-     * rows. A listen already on the device for the same track within [com.lastwave.app.data.local.db.SAME_PLAY_WINDOW_MS], from
-     * any source, is the same play and is skipped, so a scrobbled local play is never counted twice.
+     * rows. Stable source/account identities make retries idempotent; cross-source matching within
+     * [com.lastwave.app.data.local.db.SAME_PLAY_WINDOW_MS] avoids counting a scrobbled local play twice.
      */
     suspend fun saveRemoteToLocal(period: WrappedListeningPeriod, events: List<RawWrappedEvent>): Int =
         withContext(Dispatchers.IO) {
@@ -395,6 +396,7 @@ class WrappedSourceAdapters @Inject constructor(
         val encodedUser = "https://localhost/".toHttpUrl().newBuilder()
             .addPathSegment(resolvedAccount.user).build().encodedPath.removePrefix("/")
         val baseUrl = normalizeServer(resolvedAccount.server, ListenBrainzClient.DEFAULT_SERVER)
+        val sourceAccount = listenBrainzSourceAccount(resolvedAccount)
 
         try {
             while (pagesFetched < MAX_REMOTE_PAGES && !pastFetchDeadline()) {
@@ -426,7 +428,7 @@ class WrappedSourceAdapters @Inject constructor(
                 var pageMinSec = Long.MAX_VALUE
                 var newOnPage = 0
                 for (item in listens) {
-                    val parsed = parseListenBrainzItem(item, resolvedAccount.user) ?: continue
+                    val parsed = parseListenBrainzItem(item, sourceAccount) ?: continue
                     val sec = parsed.listenedAtMillis / 1_000L
                     if (sec < pageMinSec) pageMinSec = sec
                     if (parsed.listenedAtMillis < period.startInclusiveMs) {
@@ -628,7 +630,7 @@ class WrappedSourceAdapters @Inject constructor(
 
     internal fun parseListenBrainzItem(
         item: JsonObject,
-        username: String,
+        sourceAccount: String,
     ): RawWrappedEvent? {
         val listenedAtSec = item["listened_at"]?.let { (it as? JsonPrimitive)?.longOrNull } ?: return null
         val tsMs = listenedAtSec * 1_000L
@@ -655,8 +657,8 @@ class WrappedSourceAdapters @Inject constructor(
         val key = WrappedIdentityResolver.resolve(title, artist, recordingMbid).metadataTrackKey
         return RawWrappedEvent(
             source = WrappedSourceId.LISTENBRAINZ,
-            sourceEventId = "lb|$username|$tsMs|$key",
-            sourceAccount = username,
+            sourceEventId = "lb|$sourceAccount|$tsMs|$key",
+            sourceAccount = sourceAccount,
             title = title,
             artist = artist,
             album = album,
