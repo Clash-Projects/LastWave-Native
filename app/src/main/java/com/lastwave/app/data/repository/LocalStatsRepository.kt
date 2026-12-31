@@ -185,7 +185,9 @@ class LocalStatsRepository @Inject constructor(
             Quad4(artDef.await(), listensDef.await(), albumsDef.await(), recentDef.await())
         }
         val legacyArtOnly = legacyArt.map { it.copy(playCount = 0L, totalPlayTimeMs = 0L, lastPlayedAtMillis = 0L) }
-        buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, distinctListeningHistory(recentRaw), maxRankings = 50)
+        // One play can be saved under an old and a new spelling of the account. Same rule as the totals.
+        val recent = recentRaw.distinctBy { it.trackKey to it.listenedAtMillis / 1000L }
+        buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, recent, maxRankings = 50)
     }
 
     private fun buildStatsFromSummaries(
