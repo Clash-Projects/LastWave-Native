@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Fjernafspilning og valgte afspilningslister</string>
     <string name="settings_crash_reporting">Fejlrapportering</string>
     <string name="settings_crash_reporting_sub">Send nedbrud og fejlrapporter til Sentry for at hjælpe med at rette fejl</string>
+    <!-- Google Takeout listening history import -->
 </resources>
