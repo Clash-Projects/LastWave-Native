@@ -1473,4 +1473,5 @@
     <string name="set_cat_wear_sub">Віддалене відтворення і вибрані списки відтворення</string>
     <string name="settings_crash_reporting">Звіт про збої</string>
     <string name="settings_crash_reporting_sub">Надсилати звіти про помилку в Sentry для виправлення помилок</string>
+    <!-- Google Takeout listening history import -->
 </resources>
