@@ -1,5 +1,16 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.theme.LocalRenderingPolicy
+import com.lastwave.app.ui.theme.RenderingPolicy
+import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.rememberBackdrop
+import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
+import com.lastwave.app.playback.PlaybackChromeState
+import com.lastwave.app.ui.shell.MainTab
+import com.lastwave.app.ui.shell.LiquidBottomTabsBar
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import com.lastwave.app.ui.playlist.PlaylistScreen
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import androidx.compose.ui.platform.LocalDensity
@@ -419,6 +430,62 @@ class QueueHeaderScreenshotTest {
 
     private fun playlist(i: Int) = SavedPlaylist(i.toLong(), "Playlist $i", "Local", "manual", emptyList(), 0L)
 
+    @Test fun glassOverMovingArtwork() {
+        awaitLaunchHandoff()
+        val offset = mutableStateOf(0f)
+        val progress = MutableStateFlow(PlaybackProgressState(durationMs = 160000))
+        val bars = listOf(Color.Red, Color.Blue, Color.Green, Color.Magenta, Color.Cyan)
+        for (ios in listOf(false, true)) for (mode in listOf("off", "dark", "light", "oled", "performance")) {
+            val dark = mode != "light"
+            val scheme = if (dark) Md3SchemeBuilder.buildDarkScheme("#427D56", mode == "oled", false, true)
+                else Md3SchemeBuilder.buildLightScheme("#427D56")
+            compose.runOnUiThread {
+                compose.activity.setContent {
+                    MaterialTheme(colorScheme = scheme) {
+                        CompositionLocalProvider(
+                            LocalIosTheme provides ios, LocalIsDarkTheme provides dark,
+                            LocalLiquidGlass provides (mode != "off"),
+                            LocalRenderingPolicy provides RenderingPolicy.forMode(mode == "performance"),
+                            LocalMusicPlayer provides compose.activity.musicPlayer.get(),
+                        ) {
+                            val source = if (mode == "off") null else rememberBackdrop(scheme.background)
+                            check((source == null) == (mode == "off" || mode == "performance"))
+                            Box(Modifier.fillMaxWidth().height(300.dp).testTag("glass_stage")) {
+                                Box(Modifier.matchParentSize().liquidGlassSource(source)
+                                    .background(scheme.background).drawBehind {
+                                        val step = size.width / 5f
+                                        repeat(6) { i ->
+                                            drawRoundRect(bars[i % bars.size], Offset(step * (i - offset.value), 0f),
+                                                Size(step * 0.70f, size.height), CornerRadius(18.dp.toPx()))
+                                        }
+                                    })
+                                Column(Modifier.fillMaxWidth().padding(top = 28.dp)) {
+                                    MiniPlayer(
+                                        state = PlaybackChromeState(current = PlayableTrack("Afterglow", "Studio")),
+                                        progressState = progress, onExpand = {}, onToggle = {}, onPrevious = {},
+                                        onNext = {}, onClose = {}, bottomPadding = 0.dp, edgeToEdge = false, backdrop = source,
+                                    )
+                                    if (source != null) LiquidBottomTabsBar(
+                                        compact = false, backdrop = source, tabs = MainTab.entries,
+                                        selectedIndex = 1, onSelect = {}, onScrubSelect = {},
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            compose.runOnIdle { offset.value = 0f }
+            awaitWindowFrame()
+            saveFrame("glass_${ios}_$mode.png", tag = "glass_stage")
+            if (mode == "dark") {
+                compose.runOnIdle { offset.value = 0.42f }
+                awaitWindowFrame()
+                saveFrame("glass_${ios}_moved.png", tag = "glass_stage")
+            }
+        }
+    }
+
     @Test fun scrollingSheetAndBackDoNotCommitPendingChoices() {
         val shown = mutableStateOf("provider")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -426,8 +493,11 @@ class QueueHeaderScreenshotTest {
         compose.runOnUiThread {
             compose.activity.setContent {
                 MaterialTheme(colorScheme = darkColorScheme()) {
-                    CompositionLocalProvider(LocalIosTheme provides true, LocalLiquidGlass provides true) {
-                        Text("Settings parent")
+                    val source = rememberBackdrop(Color.DarkGray)
+                    CompositionLocalProvider(LocalIosTheme provides true, LocalIsDarkTheme provides true,
+                        LocalLiquidGlass provides true, LocalLiquidGlassBackdrop provides source) {
+                        Text("Settings parent", Modifier.fillMaxSize().liquidGlassSource(source)
+                            .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color.Blue, Color.DarkGray, Color.Red))))
                         val dismiss = { shown.value = "" }
                         when (shown.value) {
                             "provider" -> LyricsProviderDialog(LyricsProvider.AUTO, { commits++ }, dismiss)

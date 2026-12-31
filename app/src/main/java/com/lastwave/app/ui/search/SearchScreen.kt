@@ -1,5 +1,8 @@
 package com.lastwave.app.ui.search
 
+import com.lastwave.app.ui.theme.controlGlass
+import com.lastwave.app.ui.common.GlassHeaderLayout
+import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.ui.common.trackClicks
 import com.lastwave.app.ui.theme.LocalIosTheme
@@ -228,16 +231,15 @@ fun SearchScreen(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .adaptiveContentWidth(maxWidth = 860.dp),
-        ) {
+        GlassHeaderLayout(
+            modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 860.dp),
+            viewportGutter = if (isLiquidGlassBackdropSupported()) 0.dp else null,
+            header = { headerModifier, backdrop ->
         Surface(
             shape = SearchHeaderShape,
             color = if (LocalIosTheme.current) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainer,
             tonalElevation = if (LocalIosTheme.current) 0.dp else 2.dp,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = headerModifier.fillMaxWidth(),
         ) {
             Column(
                 modifier = Modifier
@@ -292,7 +294,8 @@ fun SearchScreen(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape)
-                                    .background(pillBg)
+                                    .then(if (backdrop == null) Modifier.background(pillBg)
+                                        else Modifier.controlGlass(backdrop, CircleShape, pillBg))
                                     .padding(horizontal = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -404,6 +407,8 @@ fun SearchScreen(
             }
         }
 
+            },
+        ) { topInset ->
         Box(Modifier.fillMaxSize().safeHorizontalContentPadding()) {
             when {
                 // 1. Live Auto-Complete Suggestions (while actively typing)
@@ -420,7 +425,7 @@ fun SearchScreen(
                     LazyColumn(
                         overscrollEffect = null,
                         contentPadding = PaddingValues(
-                            top = 8.dp,
+                            top = topInset + 8.dp,
                             bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                         ),
                         modifier = Modifier.fillMaxSize().elasticEdges(),
@@ -503,7 +508,7 @@ fun SearchScreen(
                     LazyColumn(
                         overscrollEffect = null,
                         contentPadding = PaddingValues(
-                            top = 12.dp,
+                            top = topInset + 12.dp,
                             bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                         ),
                         modifier = Modifier.fillMaxSize().elasticEdges(),
@@ -601,13 +606,13 @@ fun SearchScreen(
                     ) { status ->
                         when (status) {
                             SearchStatus.IDLE -> Box(Modifier.fillMaxSize())
-                            SearchStatus.LOADING -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            SearchStatus.LOADING -> Box(Modifier.fillMaxSize().padding(top = topInset), contentAlignment = Alignment.Center) {
                                 com.lastwave.app.ui.common.ExpressiveLoadingIndicator()
                             }
-                            SearchStatus.ERROR -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            SearchStatus.ERROR -> Box(Modifier.fillMaxSize().padding(top = topInset), contentAlignment = Alignment.Center) {
                                 VideoSearchRetry(onRetry = viewModel::searchNow)
                             }
-                            SearchStatus.EMPTY -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            SearchStatus.EMPTY -> Box(Modifier.fillMaxSize().padding(top = topInset), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(
                                         Icons.Rounded.Search,
@@ -662,7 +667,7 @@ fun SearchScreen(
                                     overscrollEffect = null,
                                     modifier = Modifier.elasticEdges(),
                                     contentPadding = PaddingValues(
-                                        top = 8.dp,
+                                        top = topInset + 8.dp,
                                         bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                                     ),
                                 ) {

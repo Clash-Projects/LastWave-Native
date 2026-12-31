@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.theme.controlGlass
+import androidx.compose.ui.graphics.Color
 import com.lastwave.app.ui.common.roundedViewport
 import com.lastwave.app.ui.common.elasticEdges
 import com.lastwave.app.data.playlist.SavedLibraryCollections.SavedLibraryAlbum
@@ -268,9 +270,12 @@ fun PlaylistScreen(
         val backdrop = if (isLiquidGlassBackdropSupported()) rememberBackdrop(MaterialTheme.colorScheme.background) else null
         @Composable
         fun LibraryFilters() {
+            val glass = backdrop != null
+            val searchShape = SkinCornerShape(32.dp, 6.dp, 6.dp, 32.dp)
+            val shuffleShape = SkinCornerShape(6.dp, 32.dp, 32.dp, 6.dp)
             val filterEntries = PlaylistFilter.entries
             val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (glass) 0.58f else 1f),
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -280,7 +285,8 @@ fun PlaylistScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp).padding(top = 6.dp)
                     .clip(SkinCornerShape(50))
-                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .then(if (glass) Modifier.controlGlass(backdrop, SkinCornerShape(50), MaterialTheme.colorScheme.surfaceContainerLow)
+                        else Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow))
                     .horizontalScroll(rememberScrollState())
                     .padding(4.dp),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -346,22 +352,25 @@ fun PlaylistScreen(
                         }
                     },
                     singleLine = true,
-                    shape = SkinCornerShape(32.dp, 6.dp, 6.dp, 32.dp),
+                    shape = searchShape,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        focusedContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        unfocusedContainerColor = if (glass) Color.Transparent else MaterialTheme.colorScheme.surfaceContainerHigh,
                         focusedBorderColor = MaterialTheme.colorScheme.primary,
                         unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 52.dp),
+                        .heightIn(min = 52.dp)
+                        .controlGlass(backdrop, searchShape, MaterialTheme.colorScheme.surfaceContainerHigh),
                 )
                 Surface(
                     onClick = { viewModel.shuffleLibrary(context.applicationContext, musicPlayer, localTracksByNormUrl) },
-                    shape = SkinCornerShape(6.dp, 32.dp, 32.dp, 6.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.width(60.dp).fillMaxHeight(),
+                    shape = shuffleShape,
+                    color = if (glass) Color.Transparent else MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.width(60.dp).fillMaxHeight()
+                        .controlGlass(backdrop, shuffleShape, MaterialTheme.colorScheme.secondaryContainer),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Shuffle, shuffleLabel)
@@ -488,7 +497,7 @@ fun PlaylistScreen(
                             }
                         },
                     )
-                    // Opaque controls are siblings of the title pane. Keep the list under both.
+                    // Keep the page opaque between the lenses and the title pane.
                     Column(Modifier.background(MaterialTheme.colorScheme.background)) { LibraryFilters() }
                 }
             },

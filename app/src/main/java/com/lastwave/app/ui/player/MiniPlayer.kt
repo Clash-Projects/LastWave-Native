@@ -495,13 +495,11 @@ internal fun MiniPlayer(
     val latestOnNext by rememberUpdatedState(onNext)
     val latestOnClose by rememberUpdatedState(onClose)
     // MiniPlayer: single glass card sampling sibling feed content.
-    // Luminance loop (5x5 avg, 0.3..0.8, tween 500, 1s).
     val liquidGlass = LocalLiquidGlass.current
     val skin = com.lastwave.app.ui.skin.LocalSkin.current
     val skinMini = skin?.mini
     val ios = LocalIosTheme.current && skinMini == null
     val isGlass = skinMini == null && liquidGlass && isLiquidGlassBackdropSupported() && backdrop != null
-    val luminance = 0.5f // Fixed luminance to avoid heavy GPU readback which causes stuttering
     val barInteraction = remember { MutableInteractionSource() }
     // Drag offsets live in Animatables read only in the graphicsLayer below, so a drag
     // moves the card without recomposing the whole mini player on every pointer event.
@@ -687,7 +685,7 @@ internal fun MiniPlayer(
                 shadowElevation = if (isGlass) 0.dp else 10.dp,
                 modifier = Modifier.fillMaxWidth().then(
                     if (isGlass && backdrop != null) {
-                        Modifier.liquidGlass(backdrop, luminance, shape)
+                        Modifier.liquidGlass(backdrop, shape, pressedScale = 1.04f)
                     } else Modifier
                 )
                 .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),

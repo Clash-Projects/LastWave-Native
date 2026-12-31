@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.theme.GlassOptics
+import com.lastwave.app.ui.theme.glassOptics
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.Dp
 import com.lastwave.app.ui.theme.LocalIosTheme
@@ -184,9 +186,10 @@ internal fun LiquidBottomTabs(
     val barPad = if (compact) 5.dp else 4.dp
     val barHeight = if (compact) 62.dp else 64.dp
     val tabHeight = barHeight - barPad * 2
-    val blurRadiusDp = 8f
+    val modern = android.os.Build.VERSION.SDK_INT >= 33 && liquidGlassEnabled
     val containerColor = when {
         !blurEnabled -> MaterialTheme.colorScheme.surfaceContainerHigh
+        modern -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (isLightTheme) 0.32f else 0.26f)
         isLightTheme -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.45f)
         else -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.50f)
     }
@@ -350,18 +353,16 @@ internal fun LiquidBottomTabs(
                     backdrop = backdrop,
                     shape = { Capsule() },
                     effects = {
-                        if (blurEnabled) {
+                        if (liquidGlassEnabled) glassOptics(GlassOptics.Capsule, isDark)
+                        else if (blurEnabled) {
                             vibrancy()
-                            blur(blurRadiusDp.dp.toPx())
-                        }
-                        if (liquidGlassEnabled) {
-                            lens(20f.dp.toPx(), 24f.dp.toPx())
+                            blur(8.dp.toPx())
                         }
                     },
-                    highlight = {
+                    highlight = if (modern) null else ({
                         if (liquidGlassEnabled) Highlight.Default
                         else Highlight.Default.copy(alpha = 0.25f)
-                    },
+                    }),
                     shadow = {
                         Shadow(
                             radius = 18.dp,
@@ -414,7 +415,7 @@ internal fun LiquidBottomTabs(
                             val progress = dampedDragAnimation.pressProgress
                             if (blurEnabled) {
                                 vibrancy()
-                                blur(blurRadiusDp.dp.toPx())
+                                blur(if (modern) 2.6f.dp.toPx() else 8.dp.toPx())
                             }
                             if (liquidGlassEnabled && progress > 0.001f) {
                                 lens(24f.dp.toPx() * progress, 24f.dp.toPx() * progress)
@@ -454,11 +455,8 @@ internal fun LiquidBottomTabs(
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         if (liquidGlassEnabled && progress > 0.001f) {
-                            lens(
-                                12f.dp.toPx() * progress,
-                                16f.dp.toPx() * progress,
-                                chromaticAberration = true,
-                            )
+                            glassOptics(GlassOptics.Selector, isDark, amount = progress.coerceIn(0f, 1f),
+                                illuminate = false, adaptive = false)
                         }
                     },
                     highlight = {
