@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Reprodução remota e playlists selecionadas</string>
     <string name="settings_crash_reporting">Relatório de falhas</string>
     <string name="settings_crash_reporting_sub">Enviar relatórios de erros e erros para o Sentry para ajudar a corrigir bugs</string>
+    <!-- Google Takeout listening history import -->
 </resources>
