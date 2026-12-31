@@ -79,6 +79,15 @@ fun listeningEventId(source: String, account: String, timestampMs: Long, key: St
         .digest("$source\u0000$account\u0000$timestampMs\u0000$key".toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it) }
 
+/**
+ * True when the row belongs to :account, written "server|user". Wrapped saved the username alone before
+ * 6.0.0; those rows count for that user, and still never for another one.
+ */
+private const val HISTORY_IS_OWNED = """(:account IS NULL OR history.sourceAccount = :account
+    OR substr(:account, -length(history.sourceAccount) - 1) = '|' || lower(history.sourceAccount))"""
+private const val MATCH_IS_OWNED = """(:account IS NULL OR matches.sourceAccount = :account
+    OR substr(:account, -length(matches.sourceAccount) - 1) = '|' || lower(matches.sourceAccount))"""
+
 @Dao
 interface ListeningHistoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -179,8 +188,8 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-                AND (:account IS NULL OR matches.sourceAccount = :account)
-            WHERE :source IS NULL OR (history.source = :source AND (:account IS NULL OR history.sourceAccount = :account))
+                AND $MATCH_IS_OWNED
+            WHERE :source IS NULL OR (history.source = :source AND $HISTORY_IS_OWNED)
                 OR matches.eventId IS NOT NULL
         )
         WHERE listenedAtMillis >= :sinceMillis
@@ -233,8 +242,8 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-                AND (:account IS NULL OR matches.sourceAccount = :account)
-            WHERE (history.source = :source AND (:account IS NULL OR history.sourceAccount = :account)) OR matches.eventId IS NOT NULL
+                AND $MATCH_IS_OWNED
+            WHERE (history.source = :source AND $HISTORY_IS_OWNED) OR matches.eventId IS NOT NULL
             GROUP BY history.trackKey, listenedSecond
         ) GROUP BY trackKey
     """)
@@ -253,8 +262,8 @@ interface ListeningHistoryDao {
             FROM listening_history AS history
             LEFT JOIN listening_history_import_matches AS matches
                 ON matches.canonicalEventId = history.eventId AND matches.source = :source
-                AND (:account IS NULL OR matches.sourceAccount = :account)
-            WHERE trim(history.album) != '' AND ((history.source = :source AND (:account IS NULL OR history.sourceAccount = :account)) OR matches.eventId IS NOT NULL)
+                AND $MATCH_IS_OWNED
+            WHERE trim(history.album) != '' AND ((history.source = :source AND $HISTORY_IS_OWNED) OR matches.eventId IS NOT NULL)
             GROUP BY albumKey, artistKey, listenedSecond
         ) GROUP BY albumKey, artistKey
     """)
@@ -275,8 +284,8 @@ interface ListeningHistoryDao {
         FROM listening_history AS history
         LEFT JOIN listening_history_import_matches AS matches
             ON matches.canonicalEventId = history.eventId AND matches.source = :source
-                AND (:account IS NULL OR matches.sourceAccount = :account)
-        WHERE (history.source = :source AND (:account IS NULL OR history.sourceAccount = :account)) OR matches.eventId IS NOT NULL
+                AND $MATCH_IS_OWNED
+        WHERE (history.source = :source AND $HISTORY_IS_OWNED) OR matches.eventId IS NOT NULL
         ORDER BY CASE WHEN matches.eventId IS NOT NULL THEN matches.listenedAtMillis
             ELSE history.listenedAtMillis END DESC LIMIT :limit
     """)

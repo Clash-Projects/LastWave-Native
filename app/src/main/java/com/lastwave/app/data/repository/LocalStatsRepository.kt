@@ -185,7 +185,7 @@ class LocalStatsRepository @Inject constructor(
             Quad4(artDef.await(), listensDef.await(), albumsDef.await(), recentDef.await())
         }
         val legacyArtOnly = legacyArt.map { it.copy(playCount = 0L, totalPlayTimeMs = 0L, lastPlayedAtMillis = 0L) }
-        buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, recentRaw, maxRankings = 50)
+        buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, distinctListeningHistory(recentRaw), maxRankings = 50)
     }
 
     private fun buildStatsFromSummaries(

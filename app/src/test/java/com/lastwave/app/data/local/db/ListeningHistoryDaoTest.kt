@@ -83,6 +83,29 @@ class ListeningHistoryDaoTest {
         assertThat(dao.getTimelineEvents()).hasSize(4)
     }
 
+    @Test fun usernameOnlyRowsFromOlderVersionsBelongToThatUserOnly() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        database = db
+        val dao = db.listeningHistoryDao()
+        val account = "https://api.listenbrainz.org|listener"
+        dao.insert(listOf(
+            scrobbleListen("listenbrainz", "Listener", "Old direct", "Artist", "Album", 1_000_000L),
+            scrobbleListen("local", "", "Old played", "Artist", "Album", 2_000_000L),
+            scrobbleListen("listenbrainz", "ener", "Other user", "Artist", "Other", 3_000_000L),
+            // The same play saved again by a newer version.
+            scrobbleListen("listenbrainz", account, "Old direct", "Artist", "Album", 1_000_000L),
+        ))
+        dao.insertNewListens(listOf(scrobbleListen("listenbrainz", "Listener", "Old played", "Artist", "", 2_000_000L)))
+        val mine = listOf("Old played", "Old direct")
+        assertThat(dao.getTimelineEvents(0L, "listenbrainz", account).map { it.title }).containsExactlyElementsIn(mine).inOrder()
+        assertThat(dao.getTrackSummariesForSource("listenbrainz", account).map { it.title to it.playCount })
+            .containsExactly("Old direct" to 1L, "Old played" to 1L)
+        assertThat(dao.getAlbumSummariesForSource("listenbrainz", account).single().playCount).isEqualTo(2L)
+        val summary = LocalStatsRepository(db.songPlayStatsDao(), dao).loadSourceSummary("listenbrainz", account = account)
+        assertThat(summary.history.map { it.title }).containsExactlyElementsIn(mine).inOrder()
+        assertThat(dao.getRecentForSource("listenbrainz", 10, "https://api.listenbrainz.org|someone")).isEmpty()
+    }
+
     @Test fun nullableVideoIdSurvivesEveryHistoryProjectionWithoutChangingTrackIdentity() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         database = db
