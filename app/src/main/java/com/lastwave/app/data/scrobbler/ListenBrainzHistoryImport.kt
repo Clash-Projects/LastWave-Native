@@ -5,8 +5,9 @@ import androidx.lifecycle.ViewModel
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.insertNewListens
 import com.lastwave.app.data.local.db.listeningEventId
-import com.lastwave.app.data.local.db.listeningTrackKey
+import com.lastwave.app.data.local.db.scrobbleListen
 import com.lastwave.app.data.repository.HomeTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -58,6 +59,16 @@ internal fun exportCheckpointKey(account: ScrobblerAccount): String = "export." 
     account.user.lowercase(Locale.ROOT),
 )
 
+internal fun listenBrainzHistoryRows(account: ScrobblerAccount, tracks: List<HomeTrack>): List<ListeningHistoryEntity> {
+    if (!account.connected || account.user.isBlank() || tracks.isEmpty()) return emptyList()
+    val sourceAccount = listenBrainzSourceAccount(account)
+    return tracks.mapNotNull { track ->
+        val timestamp = track.timestampMillis?.takeIf { it > 0L } ?: return@mapNotNull null
+        if (track.name.isBlank()) return@mapNotNull null
+        scrobbleListen("listenbrainz", sourceAccount, track.name, track.artist, track.album, timestamp, track.durationMs)
+    }
+}
+
 @Singleton
 class ListenBrainzHistoryImport @Inject constructor(
     @ApplicationContext context: Context,
@@ -81,26 +92,8 @@ class ListenBrainzHistoryImport @Inject constructor(
 
     /** Quickly saves already-fetched dated ListenBrainz tracks to local device history without waiting for a ZIP export. */
     suspend fun syncRecentTracks(account: ScrobblerAccount, tracks: List<HomeTrack>): Int {
-        if (!account.connected || account.user.isBlank() || tracks.isEmpty()) return 0
-        val sourceAccount = "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}|${account.user.lowercase(Locale.ROOT)}"
-        val entities = tracks.mapNotNull { track ->
-            val timestamp = track.timestampMillis?.takeIf { it > 0L } ?: return@mapNotNull null
-            if (track.name.isBlank()) return@mapNotNull null
-            val key = listeningTrackKey(track.name, track.artist)
-            ListeningHistoryEntity(
-                eventId = listeningEventId("listenbrainz", sourceAccount, timestamp, key),
-                trackKey = key,
-                title = track.name,
-                artist = track.artist,
-                album = track.album,
-                listenedAtMillis = timestamp,
-                durationMs = track.durationMs.coerceAtLeast(0L),
-                source = "listenbrainz",
-                sourceAccount = sourceAccount,
-            )
-        }
-        if (entities.isEmpty()) return 0
-        return dao.insert(entities).count { it != -1L }
+        val rows = listenBrainzHistoryRows(account, tracks)
+        return if (rows.isEmpty()) 0 else dao.insertNewListens(rows)
     }
 
     @Synchronized
@@ -143,7 +136,7 @@ class ListenBrainzHistoryImport @Inject constructor(
                         }
                         _state.value = HistoryImportState(true, imported, "Downloading your history export and saving listens on this device")
                         val result = exports.download(account, ready) { batch, processed ->
-                            val added = dao.insert(batch).count { it != -1L }
+                            val added = dao.insertNewListens(batch)
                             imported += added
                             _state.value = HistoryImportState(true, imported, "$processed listens checked · $imported new listens saved")
                             added

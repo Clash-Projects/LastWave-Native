@@ -4,10 +4,16 @@ import android.app.Application
 import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.repository.HomeTrack
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +48,91 @@ class ListenBrainzHistoryImportTest {
     private fun importer(client: ListenBrainzExportClient): ListenBrainzHistoryImport {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
         return ListenBrainzHistoryImport(context, client, dao, legacy, scope)
+    }
+
+    private fun recentTrack(timestamp: Long? = 1_618_500_100_000L) = HomeTrack(
+        name = "Song", artist = "Artist", artworkUrl = null, timestampMillis = timestamp,
+        playCount = 1, album = "Album", durationMs = 245_123L,
+    )
+
+    private suspend fun exportedRows(account: ScrobblerAccount): List<ListeningHistoryEntity> {
+        val bytes = ByteArrayOutputStream()
+        ZipOutputStream(bytes).use { out ->
+            out.putNextEntry(ZipEntry("listens/2021/4.jsonl"))
+            out.write("""{"listened_at":1618500100.0,"track_metadata":{"track_name":"Song","artist_name":"Artist","release_name":"Album","additional_info":{"duration_ms":245123}}}""".toByteArray())
+            out.closeEntry()
+        }
+        val rows = mutableListOf<ListeningHistoryEntity>()
+        readListenBrainzExport(ByteArrayInputStream(bytes.toByteArray()), account) { batch, _ ->
+            rows += batch
+            batch.size
+        }
+        return rows
+    }
+
+    @Test fun recentSyncAndZipExportUseTheSameIdentityForEquivalentAccounts() = runBlocking {
+        val batches = mutableListOf<List<ListeningHistoryEntity>>()
+        coEvery { dao.insertNewListensTransaction(capture(batches)) } answers {
+            firstArg<List<ListeningHistoryEntity>>().size
+        }
+        val importer = importer(mockk())
+        val exported = exportedRows(account).single()
+        val equivalentServers = listOf("", "   ", "api.listenbrainz.org", "https://api.listenbrainz.org/",
+            " HTTPS://API.LISTENBRAINZ.ORG:443/// ")
+        for (server in equivalentServers) {
+            val equivalent = account.copy(user = "LiStEnEr", server = server)
+            assertThat(importer.syncRecentTracks(equivalent, listOf(recentTrack()))).isEqualTo(1)
+            val recent = batches.last().single()
+            val equivalentExport = exportedRows(equivalent).single()
+            assertThat(recent.eventId).isEqualTo(exported.eventId)
+            assertThat(recent.sourceAccount).isEqualTo("https://api.listenbrainz.org|listener")
+            assertThat(recent.trackKey).isEqualTo("song|artist")
+            assertThat(recent.listenedAtMillis).isEqualTo(1_618_500_100_000L)
+            assertThat(recent).isEqualTo(exported)
+            assertThat(equivalentExport).isEqualTo(recent)
+        }
+        coVerify(exactly = equivalentServers.size) { dao.insertNewListensTransaction(any()) }
+    }
+
+    @Test fun recentSyncKeepsCustomServersOtherUsersAndGenuineRepeatsDistinct() = runBlocking {
+        val batches = mutableListOf<List<ListeningHistoryEntity>>()
+        coEvery { dao.insertNewListensTransaction(capture(batches)) } answers {
+            firstArg<List<ListeningHistoryEntity>>().size
+        }
+        val importer = importer(mockk())
+        val accounts = listOf(account, account.copy(user = "LiStEnEr", server = " HTTPS://LB.EXAMPLE:443/// "),
+            account.copy(user = "OtherListener"))
+        val expectedAccounts = listOf("https://api.listenbrainz.org|listener", "https://lb.example|listener",
+            "https://api.listenbrainz.org|otherlistener")
+        for ((index, candidate) in accounts.withIndex()) {
+            assertThat(importer.syncRecentTracks(candidate, listOf(recentTrack()))).isEqualTo(1)
+            val recent = batches.last().single()
+            assertThat(recent.sourceAccount).isEqualTo(expectedAccounts[index])
+            assertThat(recent).isEqualTo(exportedRows(candidate).single())
+        }
+        val original = batches.first().single()
+        assertThat(importer.syncRecentTracks(account, listOf(recentTrack(original.listenedAtMillis + 1_000L)))).isEqualTo(1)
+        val repeat = batches.last().single()
+        assertThat(repeat.trackKey).isEqualTo(original.trackKey)
+        assertThat(repeat.sourceAccount).isEqualTo(original.sourceAccount)
+        assertThat(repeat.listenedAtMillis).isEqualTo(original.listenedAtMillis + 1_000L)
+        assertThat(batches.map { it.single().eventId }.toSet()).hasSize(4)
+    }
+
+    @Test fun recentSyncFiltersUndatedNonPositiveAndBlankTitleTracks() = runBlocking {
+        val batches = mutableListOf<List<ListeningHistoryEntity>>()
+        coEvery { dao.insertNewListensTransaction(capture(batches)) } answers {
+            firstArg<List<ListeningHistoryEntity>>().size
+        }
+        val importer = importer(mockk())
+        val invalid = listOf(recentTrack(null), recentTrack(0L), recentTrack(-1L), recentTrack().copy(name = "  "))
+        assertThat(importer.syncRecentTracks(account, invalid)).isEqualTo(0)
+        coVerify(exactly = 0) { dao.insertNewListensTransaction(any()) }
+        assertThat(importer.syncRecentTracks(account, invalid + recentTrack().copy(durationMs = -1L))).isEqualTo(1)
+        val saved = batches.single().single()
+        assertThat(saved.title).isEqualTo("Song")
+        assertThat(saved.listenedAtMillis).isEqualTo(1_618_500_100_000L)
+        assertThat(saved.durationMs).isEqualTo(0L)
     }
 
     @Test fun pollingReportsWaitingAndReturnsTheCompletedExport() = runTest {

@@ -126,7 +126,7 @@ class TasteProfileProvider @Inject constructor(
                     name = it.title,
                     artist = it.artist,
                     artworkUrl = stat?.artworkUrl,
-                    url = watchUrl(stat?.videoId),
+                    url = watchUrl(stat?.videoId?.takeIf(String::isNotBlank) ?: it.videoId),
                     album = it.album,
                 )
             }
@@ -137,7 +137,7 @@ class TasteProfileProvider @Inject constructor(
                     name = it.title,
                     artist = it.artist,
                     artworkUrl = stat?.artworkUrl,
-                    url = watchUrl(stat?.videoId),
+                    url = watchUrl(stat?.videoId?.takeIf(String::isNotBlank) ?: it.videoId),
                     album = it.album,
                     playcount = it.playCount,
                 )

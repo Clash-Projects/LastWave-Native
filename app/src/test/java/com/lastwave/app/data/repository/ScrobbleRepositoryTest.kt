@@ -36,7 +36,7 @@ class ScrobbleRepositoryTest {
         verify(exactly = 1) { extras.submit(Listen("Artist", "Song", "Album", 123L)) }
         coVerify(exactly = 0) { api.post(any()) }
         coVerify(exactly = 1) {
-            history.insert(match { listens -> listens.single().listenedAtMillis == 123_000L && listens.single().source == "local" })
+            history.insertNewListensTransaction(match { listens -> listens.single().listenedAtMillis == 123_000L && listens.single().source == "local" })
         }
     }
 

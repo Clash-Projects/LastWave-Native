@@ -1621,6 +1621,23 @@ object SettingsSearchIndex {
             // ==========================================
             add(
                 SettingsEntry(
+                    id = "takeout.history_import",
+                    title = "Import Google Takeout history",
+                    subtitle = "Import YouTube Music listening history from a Takeout JSON or ZIP file",
+                    keywords = listOf(
+                        "google takeout", "takeout", "youtube music", "youtube history", "watch history",
+                        "listening history", "import history", "json", "zip", "offline", "local statistics"
+                    ),
+                    icon = Icons.Rounded.History,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.SCROBBLERS,
+                    section = "Transfer",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "scrobblers.stats_provider",
                     title = "Statistics provider",
                     subtitle = "Choose whether Statistics shows Local, Last.fm, ListenBrainz or Libre.fm",

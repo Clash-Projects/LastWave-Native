@@ -5,6 +5,7 @@ import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.time.ZoneId
+import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -58,6 +59,8 @@ class WrappedRepository @Inject constructor(
         encodeDefaults = true
     }
     private val mutex = Mutex()
+    private val cacheMutex = Mutex()
+    private val cacheGeneration = AtomicLong()
 
     @Volatile
     private var memorySnapshot: WrappedSnapshot? = null
@@ -71,6 +74,7 @@ class WrappedRepository @Inject constructor(
         // A saved recap is read outside the lock, so a background rebuild never delays reopening.
         if (!forceRefresh) reuseCached(year)?.let { return@withContext it }
         mutex.withLock {
+        val generation = cacheMutex.withLock { cacheGeneration.get() }
         val nowMs = System.currentTimeMillis()
         val zoneId = ZoneId.systemDefault()
         val period = WrappedListeningPeriod.forYear(year = year, zoneId = zoneId, nowMs = nowMs)
@@ -259,8 +263,12 @@ class WrappedRepository @Inject constructor(
         val finalSnapshot = withTimeoutOrNull(CHARACTER_BUDGET_MS) { resolveCinematicIdentityAndCaption(baseSnapshot) }
             ?: baseSnapshot
 
-        memorySnapshot = finalSnapshot
-        writeCachedSnapshot(finalSnapshot)
+        cacheMutex.withLock {
+            if (cacheGeneration.get() == generation) {
+                memorySnapshot = finalSnapshot
+                writeCachedSnapshot(finalSnapshot)
+            }
+        }
         logAudit(finalSnapshot.audit, finalSnapshot.musicAgeAudit, finalSnapshot.characterAudit, finalSnapshot.editorialResult, fromCache = false)
         finalSnapshot
         }
@@ -445,9 +453,13 @@ class WrappedRepository @Inject constructor(
     }
 
     suspend fun clearCache() {
-        memorySnapshot = null
-        withContext(Dispatchers.IO) {
-            runCatching { File(context.filesDir, CACHE_FILE_NAME).delete() }
+        // Invalidate a running build without waiting for its network enrichment to finish.
+        cacheMutex.withLock {
+            cacheGeneration.incrementAndGet()
+            memorySnapshot = null
+            withContext(Dispatchers.IO) {
+                runCatching { File(context.filesDir, CACHE_FILE_NAME).delete() }
+            }
         }
     }
 
@@ -456,11 +468,19 @@ class WrappedRepository @Inject constructor(
      * rebuilt quietly in the background, so the next open has the new plays.
      */
     private suspend fun reuseCached(year: Int): WrappedSnapshot? {
+        // Do not adopt the new generation while its old disk file is still being deleted.
+        val generation = cacheMutex.withLock { cacheGeneration.get() }
         val nowMs = System.currentTimeMillis()
         val accounts = sourceAdapters.loadConnectedAccounts()
         val cached = memorySnapshot ?: readCachedSnapshot() ?: return null
         if (!isReusable(cached, year, ZoneId.systemDefault(), accounts.signature, nowMs)) return null
-        memorySnapshot = cached
+        val published = cacheMutex.withLock {
+            if (cacheGeneration.get() != generation) false else {
+                memorySnapshot = cached
+                true
+            }
+        }
+        if (!published) return null
         logAudit(cached.audit, cached.musicAgeAudit, cached.characterAudit, cached.editorialResult, fromCache = true)
         if (nowMs - cached.period.generatedAtMs >= REMOTE_CACHE_TTL_MS) refreshInBackground(year)
         return cached

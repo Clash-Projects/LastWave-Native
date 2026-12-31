@@ -98,7 +98,9 @@ class ListenBrainzExportClientTest {
         assertThat(stored.first().durationMs).isEqualTo(245_123L)
         assertThat(stored.last().durationMs).isEqualTo(180_000L)
         assertThat(stored.first().album).isEqualTo("Album")
-        assertThat(stored.first().sourceAccount).contains("|listener")
+        assertThat(stored.map { it.sourceAccount }).containsExactly(
+            "https://api.listenbrainz.org|listener", "https://api.listenbrainz.org|listener",
+        )
     }
 
     @Test fun streamBatchesAreBoundedAndReimportUsesStableEventIds() = runBlocking {

@@ -73,6 +73,7 @@ class SettingsClearAllDataTest {
     private val scrobblerPreferences = mockk<com.lastwave.app.data.local.ScrobblerPreferences>(relaxed = true)
     private val extraScrobblerPreferences = mockk<com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
     private val listenBrainzHistoryImport = mockk<com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
+    private val takeoutHistoryImport = mockk<com.lastwave.app.data.history.TakeoutHistoryImport>(relaxed = true)
     private val tasteProfileProvider = mockk<com.lastwave.app.data.generate.TasteProfileProvider>(relaxed = true)
     private val lastFmTransfer = mockk<com.lastwave.app.data.scrobbler.LastFmTransfer>(relaxed = true)
     private val listenBrainzClient = mockk<com.lastwave.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
@@ -131,6 +132,9 @@ class SettingsClearAllDataTest {
         coEvery { podcastProgressStore.clear() } coAnswers { order += "podcast-progress" }
         coEvery { playlistRepository.clearAll() } coAnswers { order += "playlists" }
         coEvery { listenBrainzHistoryImport.clear() } coAnswers { order += "listening-history" }
+        coEvery { takeoutHistoryImport.withImportPaused<Unit>(any()) } coAnswers {
+            firstArg<suspend () -> Unit>().invoke()
+        }
         coEvery { sessionPreferences.clearAll() } coAnswers { order += "session" }
         viewModel = SettingsViewModel(
             authRepository = authRepository,
@@ -152,6 +156,7 @@ class SettingsClearAllDataTest {
             extraScrobblerPreferences = extraScrobblerPreferences,
             listenBrainzHistoryImport = listenBrainzHistoryImport,
             lastFmTransfer = lastFmTransfer,
+            takeoutHistoryImport = takeoutHistoryImport,
             tasteProfileProvider = tasteProfileProvider,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
@@ -193,6 +198,29 @@ class SettingsClearAllDataTest {
             listenBrainzHistoryImport.clear()
             tasteProfileProvider.invalidate()
         }
+    }
+
+    @Test
+    fun clearAllData_waitsForTakeoutImportBeforeWipingHistory() {
+        val stopped = CompletableDeferred<Unit>()
+        coEvery { takeoutHistoryImport.withImportPaused<Unit>(any()) } coAnswers {
+            stopped.await()
+            firstArg<suspend () -> Unit>().invoke()
+        }
+        var completed = false
+
+        viewModel.confirmClearAllData { completed = true }
+
+        verify(exactly = 1) { musicPlayer.stopAndClear(clearSession = true) }
+        coVerify(exactly = 0) { listenBrainzHistoryImport.clear() }
+        coVerify(exactly = 0) { sessionPreferences.clearAll() }
+        assertThat(completed).isFalse()
+
+        stopped.complete(Unit)
+
+        coVerify(exactly = 1) { listenBrainzHistoryImport.clear() }
+        coVerify(exactly = 1) { sessionPreferences.clearAll() }
+        assertThat(completed).isTrue()
     }
 
     @Test

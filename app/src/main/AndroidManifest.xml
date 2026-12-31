@@ -348,6 +348,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <service
+            android:name=".data.history.TakeoutHistoryImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <!-- Runs the code a skin brings, once the user allows it. isolatedProcess is the
              security boundary: a throwaway uid without the app's data, permissions or network. -->
         <service

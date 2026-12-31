@@ -74,6 +74,9 @@ internal fun normalizeServer(raw: String, fallback: String): String {
     return url.toString().trimEnd('/')
 }
 
+internal fun listenBrainzSourceAccount(account: ScrobblerAccount): String =
+    "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}|${account.user.lowercase(Locale.ROOT)}"
+
 private val json = Json { ignoreUnknownKeys = true }
 private val USER_AGENT = "LastWave/${BuildConfig.VERSION_NAME} (https://github.com/Clash-Projects/LastWave-Native)"
 private const val TAG = "ExtraScrobblers"

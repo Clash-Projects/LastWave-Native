@@ -614,7 +614,7 @@ class HomeViewModel @Inject constructor(
                 artworkUrl = meta?.artworkUrl,
                 timestampMillis = event.listenedAtMillis,
                 playCount = meta?.playCount ?: 1,
-                videoId = meta?.videoId,
+                videoId = event.videoId ?: meta?.videoId,
                 album = event.album,
                 durationMs = event.durationMs,
             )
@@ -634,7 +634,7 @@ class HomeViewModel @Inject constructor(
                         artworkUrl = meta?.artworkUrl,
                         timestampMillis = first.listenedAtMillis,
                         playCount = events.size,
-                        videoId = meta?.videoId,
+                        videoId = events.firstNotNullOfOrNull { it.videoId } ?: meta?.videoId,
                         album = first.album,
                         durationMs = events.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L,
                     )
