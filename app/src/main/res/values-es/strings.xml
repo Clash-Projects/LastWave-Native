@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Reproducción remota y listas de reproducción seleccionadas</string>
     <string name="settings_crash_reporting">Reporte de errores</string>
     <string name="settings_crash_reporting_sub">Enviar reportes de errores y errores a Sentry para ayudar a corregir errores</string>
+    <!-- Google Takeout listening history import -->
 </resources>
