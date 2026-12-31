@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Etäsoitto ja valitut soittolistat</string>
     <string name="settings_crash_reporting">Kaatumisilmoitus</string>
     <string name="settings_crash_reporting_sub">Lähetä kaatumis- ja virheraportit Sentry -palveluun korjataksesi vikoja</string>
+    <!-- Google Takeout listening history import -->
 </resources>
