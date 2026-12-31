@@ -1471,4 +1471,5 @@
     <string name="set_cat_wear_sub">Távoli lejátszás és kiválasztott lejátszási listák</string>
     <string name="settings_crash_reporting">Összeomlási jelentés</string>
     <string name="settings_crash_reporting_sub">A hibák kijavítása érdekében küldjön összeomlási és hibajelentéseket a Sentry-nek</string>
+    <!-- Google Takeout listening history import -->
 </resources>
