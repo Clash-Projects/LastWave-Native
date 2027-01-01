@@ -157,6 +157,16 @@ fun ListeningStatsScreen(
 
 private fun LazyListScope.statsContent(state: ListeningStatsUiState, viewModel: ListeningStatsViewModel) {
     item { HeroCard(state, viewModel::selectSource) }
+    if (state.scopeLabel.isNotBlank()) {
+        item {
+            Text(
+                text = state.scopeLabel,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+    }
     item {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountTile(stringResource(R.string.pd_tracks_label), state.uniqueTracks.toString(), Modifier.weight(1f))

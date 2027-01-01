@@ -11,6 +11,8 @@ import com.lastwave.app.data.local.db.listeningEventId
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.listeningTrackKey
+import com.lastwave.app.data.repository.LocalListeningSummary
+import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmRateGuard
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
@@ -66,6 +68,7 @@ data class WrappedLocalLoad(
     val artworkByTrackKey: Map<String, String>,
     val videoIdByTrackKey: Map<String, String>,
     val revisionToken: String,
+    val lifetimeSummary: LocalListeningSummary? = null,
 )
 
 data class WrappedProviderFetchResult(
@@ -84,6 +87,7 @@ class WrappedSourceAdapters @Inject constructor(
     private val extraPrefs: ExtraScrobblerPreferences,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
+    private val localStatsRepository: LocalStatsRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -109,10 +113,11 @@ class WrappedSourceAdapters @Inject constructor(
     }
 
     suspend fun loadLocalHistory(period: WrappedListeningPeriod): WrappedLocalLoad = withContext(Dispatchers.IO) {
-        val (inRange, playStats) = coroutineScope {
+        val (inRange, playStats, lifetimeSummary) = coroutineScope {
             val historyDef = async { historyDao.getInRange(period.startInclusiveMs, period.effectiveEndExclusiveMs) }
             val statsDef = async { songPlayStatsDao.getAll() }
-            historyDef.await() to statsDef.await()
+            val lifetimeDef = async { localStatsRepository.loadFast(historyLimit = 1).listeningSummary }
+            Triple(historyDef.await(), statsDef.await(), lifetimeDef.await())
         }
 
         val knownDurations = HashMap<String, Long>(playStats.size + inRange.size / 2)
@@ -197,6 +202,7 @@ class WrappedSourceAdapters @Inject constructor(
             artworkByTrackKey = artworkByKey,
             videoIdByTrackKey = videoIdsByKey,
             revisionToken = "${inRange.size}:$newestMs:${localEvents.size}:${importedLbEvents.size}",
+            lifetimeSummary = lifetimeSummary,
         )
     }
 

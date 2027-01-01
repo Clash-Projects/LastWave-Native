@@ -69,6 +69,7 @@ sealed interface WrappedUiState {
     data class Empty(
         val year: Int,
         val sourceCoverage: List<WrappedSourceCoverage>,
+        val sourceStatusNote: String? = null,
     ) : WrappedUiState
 
     @Immutable
@@ -155,6 +156,7 @@ class WrappedViewModel @Inject constructor(
                     _uiState.value = WrappedUiState.Empty(
                         year = snapshot.period.year,
                         sourceCoverage = snapshot.sourceCoverage,
+                        sourceStatusNote = snapshot.localLifetimeSummary?.takeIf { it.undatedPlayCount > 0L }?.statusNote,
                     )
                 } else {
                     val topArtUrl = snapshot.topTracks.firstOrNull()?.artworkUrl

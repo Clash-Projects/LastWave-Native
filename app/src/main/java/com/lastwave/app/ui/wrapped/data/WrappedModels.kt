@@ -158,9 +158,11 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
             it.completeness == com.lastwave.app.data.wrapped.SourceCompleteness.UNAVAILABLE ||
             it.completeness == com.lastwave.app.data.wrapped.SourceCompleteness.CACHED
     }
-    val note = if (partialSources.isNotEmpty()) {
+    val sourceNote = if (partialSources.isNotEmpty()) {
         "Partial or cached data from " + partialSources.joinToString(", ") { it.source.displayName }
     } else null
+    val localNote = localLifetimeSummary?.takeIf { it.undatedPlayCount > 0L }?.statusNote
+    val note = listOfNotNull(sourceNote, localNote).joinToString(". ").ifBlank { null }
 
     val matchedChar = characterMatch?.character
     val resolvedAge = (musicAgeResult as? com.lastwave.app.data.wrapped.WrappedMusicAgeResult.Available)?.displayedMusicAge ?: 0

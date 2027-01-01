@@ -230,12 +230,13 @@ data class WrappedSnapshot(
     val characterMatch: WrappedCharacterMatchResult? = null,
     val editorialResult: WrappedEditorialResult? = null,
     val characterAudit: WrappedCharacterAudit? = null,
+    val localLifetimeSummary: com.lastwave.app.data.repository.LocalListeningSummary? = null,
 ) {
     val isEmpty: Boolean get() = totalQualifyingPlays <= 0
     val hasEstimatedDuration: Boolean get() = estimatedDurationMs > 0L
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 7
+        const val CURRENT_SCHEMA_VERSION = 8
         const val CURRENT_ALGORITHM_VERSION = 6
     }
 }

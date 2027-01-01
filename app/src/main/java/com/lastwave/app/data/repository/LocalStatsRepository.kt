@@ -34,7 +34,11 @@ class LocalStatsRepository @Inject constructor(
         val history: List<ListeningHistoryEntity> = emptyList(),
         val knownListeningMs: Long = 0L,
         val hasLegacyTotals: Boolean = false,
-    )
+        val undatedPlayCount: Long = 0L,
+    ) {
+        val listeningSummary: LocalListeningSummary
+            get() = LocalListeningSummary(stats.scrobbles, stats.trackCount, undatedPlayCount, stats.countsAreLowerBounds)
+    }
 
     private data class SnapshotKey(
         val revision: Long,
@@ -273,6 +277,9 @@ class LocalStatsRepository @Inject constructor(
             history = history,
             knownListeningMs = knownMs,
             hasLegacyTotals = legacy.any { it.playCount > 0L || it.totalPlayTimeMs > 0L },
+            undatedPlayCount = keys.sumOf { key ->
+                ((legacyByKey[key]?.playCount ?: 0L) - (listensByKey[key]?.playCount ?: 0L)).coerceAtLeast(0L)
+            },
         )
     }
 
@@ -520,5 +527,8 @@ internal fun aggregateLocalStats(
         history = history,
         knownListeningMs = knownMs,
         hasLegacyTotals = legacyByKey.values.any { it.playCount > 0 || it.totalPlayTimeMs > 0L },
+        undatedPlayCount = keys.sumOf { key ->
+            ((legacyByKey[key]?.playCount ?: 0).toLong() - eventsByKey[key].orEmpty().size).coerceAtLeast(0L)
+        },
     )
 }

@@ -14,6 +14,8 @@ import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.SongPlayStatsEntity
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmRateGuard
+import com.lastwave.app.data.repository.LocalStatsRepository
+import com.lastwave.app.data.repository.aggregateLocalStats
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.LibreFmClient
@@ -920,6 +922,8 @@ class WrappedProviderAdapterTest {
         val sessionPrefs = mockk<SessionPreferences>(relaxed = true)
         val sessionFlow = MutableStateFlow(SessionData(isLoaded = true))
         every { sessionPrefs.session } returns sessionFlow
+        val localStats = mockk<LocalStatsRepository>()
+        coEvery { localStats.loadFast(any()) } returns aggregateLocalStats(stats, history)
         return WrappedSourceAdapters(
             historyDao = historyDao,
             songPlayStatsDao = statsDao,
@@ -929,6 +933,7 @@ class WrappedProviderAdapterTest {
             extraPrefs = resolvedExtraPrefs,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
+            localStatsRepository = localStats,
         )
     }
 }

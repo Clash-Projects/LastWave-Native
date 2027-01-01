@@ -152,7 +152,9 @@ class WrappedRepository @Inject constructor(
         val coverages = rawCounts.filter { (id, n) -> id == WrappedSourceId.LOCAL || n > 0 }.map { (id, n) ->
             WrappedSourceCoverage(
                 source = id,
-                completeness = SourceCompleteness.COMPLETE,
+                completeness = if (id == WrappedSourceId.LOCAL && (load.lifetimeSummary?.undatedPlayCount ?: 0L) > 0L) {
+                    SourceCompleteness.PARTIAL
+                } else SourceCompleteness.COMPLETE,
                 rawEventCount = n,
                 accountLabel = if (id == WrappedSourceId.LOCAL) "On this device" else id.displayName,
             )
@@ -191,7 +193,7 @@ class WrappedRepository @Inject constructor(
                 genreResult = WrappedGenreResult(null, 0, 0, 0.0),
                 accountSignature = accountSig,
                 localDataRevision = load.revisionToken,
-            )
+            ).copy(localLifetimeSummary = load.lifetimeSummary)
         }
 
         val localContribCount = dedup.canonicalEvents.count { WrappedSourceId.LOCAL in it.contributingSources }

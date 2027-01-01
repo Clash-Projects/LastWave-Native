@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.wrapped
 
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.repository.LocalListeningSummary
 import com.lastwave.app.data.wrapped.DurationProvenance
 import com.lastwave.app.data.wrapped.CanonicalWrappedEvent
 import com.lastwave.app.data.wrapped.SourceCompleteness
@@ -96,6 +97,48 @@ class WrappedViewModelTest {
         runCurrent()
 
         assertThat(vm.uiState.value).isInstanceOf(WrappedUiState.Ready::class.java)
+    }
+
+    @Test
+    fun fullyDatedHistoryHasNoLifetimeNote() = runTest {
+        val repo = mockk<WrappedRepository>()
+        coEvery { repo.loadOrBuild(any(), any(), any()) } returns sampleSnapshot().copy(
+            localLifetimeSummary = LocalListeningSummary(1L, 1L, 0L),
+        )
+        val artPrep = mockk<WrappedArtworkPreparer>()
+        coEvery { artPrep.prepareLegacyBlurBitmap(any()) } returns null
+        val vm = WrappedViewModel(repo, artPrep, mockk())
+        runCurrent()
+
+        assertThat((vm.uiState.value as WrappedUiState.Ready).stats.sourceStatusNote).isNull()
+    }
+
+    @Test
+    fun emptyYearWithFullyDatedLifetimeHistoryHasNoLifetimeNote() = runTest {
+        val repo = mockk<WrappedRepository>()
+        coEvery { repo.loadOrBuild(any(), any(), any()) } returns sampleSnapshot().copy(
+            totalQualifyingPlays = 0,
+            localLifetimeSummary = LocalListeningSummary(25L, 1L, 0L),
+        )
+        val vm = WrappedViewModel(repo, mockk(), mockk())
+        runCurrent()
+
+        assertThat((vm.uiState.value as WrappedUiState.Empty).sourceStatusNote).isNull()
+    }
+
+    @Test
+    fun emptyYearStillExplainsUndatedLifetimePlays() = runTest {
+        val repo = mockk<WrappedRepository>()
+        coEvery { repo.loadOrBuild(any(), any(), any()) } returns sampleSnapshot().copy(
+            totalQualifyingPlays = 0,
+            localLifetimeSummary = LocalListeningSummary(25L, 1L, 25L),
+        )
+        val vm = WrappedViewModel(repo, mockk(), mockk())
+        runCurrent()
+
+        val state = vm.uiState.value as WrappedUiState.Empty
+        assertThat(state.sourceStatusNote).contains("All time on this device: 25 plays across 1 track.")
+        assertThat(state.sourceStatusNote).contains("25 plays have no playback dates")
     }
 
     @Test

@@ -35,6 +35,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -228,6 +230,7 @@ fun WrappedRoute(
             )
             is WrappedUiState.Empty -> WrappedEmptyScreen(
                 year = state.year,
+                sourceStatusNote = state.sourceStatusNote,
                 onRetry = viewModel::retry,
                 onClose = handleClose,
                 onDebugPreview = if (BuildConfig.DEBUG) viewModel::openDebugPrototype else null,
@@ -389,6 +392,7 @@ fun WrappedPreparationScreen(
 @Composable
 private fun WrappedEmptyScreen(
     year: Int,
+    sourceStatusNote: String?,
     onRetry: () -> Unit,
     onClose: () -> Unit,
     onDebugPreview: (() -> Unit)?,
@@ -405,7 +409,8 @@ private fun WrappedEmptyScreen(
             Column(
                 modifier = Modifier
                     .widthIn(max = 320.dp)
-                    .padding(horizontal = 24.dp),
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
@@ -415,13 +420,13 @@ private fun WrappedEmptyScreen(
                     modifier = Modifier.size(40.dp),
                 )
                 Text(
-                    text = "No listening history yet for $year",
+                    text = if (sourceStatusNote != null) "No dated listening history for $year" else "No listening history yet for $year",
                     style = Xp.hero(34.sp),
                     color = palette.fg,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = "Play music in LastWave or connect Last.fm, ListenBrainz, or Libre.fm in Settings to build your $year archive.",
+                    text = sourceStatusNote ?: "Play music in LastWave or connect Last.fm, ListenBrainz, or Libre.fm in Settings to build your $year archive.",
                     style = Xp.body,
                     color = palette.fgMuted,
                     textAlign = TextAlign.Center,
@@ -798,6 +803,7 @@ fun WrappedScreen(
                     when (state.index) {
                         WrappedStoryTiming.INTRO_INDEX -> WrappedIntroSlide(
                             year = stats.year,
+                            sourceStatusNote = stats.sourceStatusNote,
                             animated = motionActive,
                             clock = activeAmbientProvider,
                             onStart = {

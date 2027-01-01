@@ -11,6 +11,7 @@ import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.data.repository.LocalStatsRepository
+import com.lastwave.app.data.repository.LocalListeningSummary
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
@@ -58,6 +59,7 @@ class ListeningStatsViewModel @Inject constructor(
         val heatmap: List<HeatmapDay>,
         val artworkByTrackKey: Map<String, String>,
         val completeSinceMillis: Long = 0L,
+        val lifetimeSummary: LocalListeningSummary? = null,
     )
     private var dataSnapshot: StatsSnapshot? = null
     private var loadGeneration = 0L
@@ -178,13 +180,19 @@ class ListeningStatsViewModel @Inject constructor(
         val source = _uiState.value.selectedSource
         _uiState.update { it.copy(isLoading = !it.isRefreshing && dataSnapshot?.source != source, error = null) }
         loadJob = viewModelScope.launch {
-            fun snapshot(history: List<ListeningHistoryEntity>, artwork: Map<String, String>, completeSinceMillis: Long = 0L) = StatsSnapshot(
+            fun snapshot(
+                history: List<ListeningHistoryEntity>,
+                artwork: Map<String, String>,
+                completeSinceMillis: Long = 0L,
+                lifetimeSummary: LocalListeningSummary? = null,
+            ) = StatsSnapshot(
                 generation = generation,
                 source = source,
                 history = history,
                 heatmap = activityHeatmap(history),
                 artworkByTrackKey = artwork,
                 completeSinceMillis = completeSinceMillis,
+                lifetimeSummary = lifetimeSummary,
             )
             suspend fun publish(value: StatsSnapshot) {
                 currentCoroutineContext().ensureActive()
@@ -196,9 +204,11 @@ class ListeningStatsViewModel @Inject constructor(
             try {
                 withContext(Dispatchers.IO) {
                     when (source) {
-                        HomeStatsSource.LOCAL -> {
-                            val data = localStatsRepository.loadStatsScreenData(statsHistoryCutoff())
-                            publish(snapshot(data.history, data.artworkByTrackKey))
+                        HomeStatsSource.LOCAL -> coroutineScope {
+                            val dataDef = async { localStatsRepository.loadStatsScreenData(statsHistoryCutoff()) }
+                            val lifetimeDef = async { localStatsRepository.loadFast(historyLimit = 1).listeningSummary }
+                            val data = dataDef.await()
+                            publish(snapshot(data.history, data.artworkByTrackKey, lifetimeSummary = lifetimeDef.await()))
                             if (!scrobblersSynced) {
                                 scrobblersSynced = true
                                 viewModelScope.launch(Dispatchers.IO) { syncScrobblersToLocal() }
@@ -500,10 +510,12 @@ class ListeningStatsViewModel @Inject constructor(
             )
         }
 
-        val totalsAreLowerBounds = statsRangeIsPartial(cutoff, snapshot.completeSinceMillis)
-        val scope = "${state.selectedRange.label} · ${events.size} dated listens from ${state.selectedSource.label}" +
-            (if (totalsAreLowerBounds) " (available history; more listens may be missing)" else "") +
-            if (isDurationEstimated) " (~3.5m/play assumed where track duration wasn't provided)." else "."
+        val totalsAreLowerBounds = statsRangeIsPartial(cutoff, snapshot.completeSinceMillis) ||
+            (snapshot.lifetimeSummary?.undatedPlayCount ?: 0L) > 0L
+        val scope = "${state.selectedRange.label}: ${events.size} dated listens from ${state.selectedSource.label}." +
+            (if (totalsAreLowerBounds) " More listens may be missing from this date range." else "") +
+            (if (isDurationEstimated) " About 3.5 minutes per play assumed where duration is missing." else "") +
+            snapshot.lifetimeSummary?.let { " ${it.statusNote}" }.orEmpty()
         context.ensureActive()
         val streak = longestListeningStreak(events.map { it.listenedAtMillis })
         context.ensureActive()
