@@ -33,6 +33,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.decent.usbaudio.hasAudioPlayback
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -396,11 +397,7 @@ internal class UsbVolumeController(
             usbManager: UsbManager,
             productNameHint: String? = null,
         ): UsbDevice? {
-            val audioDevices = usbManager.deviceList.values.filter { dev ->
-                (0 until dev.interfaceCount).any {
-                    dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-                }
-            }
+            val audioDevices = usbManager.deviceList.values.filter { it.hasAudioPlayback() }
             if (audioDevices.isEmpty()) return null
             val hint = productNameHint?.trim()?.takeIf { it.isNotEmpty() }
             if (audioDevices.size == 1) {

@@ -35,6 +35,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import com.decent.usbaudio.UsbAudioDevice
 import com.decent.usbaudio.UsbAudioStream
+import com.decent.usbaudio.hasAudioPlayback
 import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.nio.ByteBuffer
@@ -187,11 +188,7 @@ class ExclusiveUsbOutput @Inject constructor(
 
     fun canOpen(): Boolean {
         val manager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return false
-        val device = manager.deviceList.values.firstOrNull { dev ->
-            (0 until dev.interfaceCount).any {
-                dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-            }
-        } ?: return false
+        val device = manager.deviceList.values.firstOrNull { it.hasAudioPlayback() } ?: return false
         if (!manager.hasPermission(device)) return false
         return blockReasonFor(device.vendorId, device.productId) == null
     }
@@ -535,11 +532,7 @@ class ExclusiveUsbOutput @Inject constructor(
     ): Boolean {
         val manager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager
             ?: return failLocked("USB host service unavailable")
-        val usbDevice = manager.deviceList.values.firstOrNull { dev ->
-            (0 until dev.interfaceCount).any {
-                dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
-            }
-        } ?: return failLocked("no USB audio device")
+        val usbDevice = manager.deviceList.values.firstOrNull { it.hasAudioPlayback() } ?: return failLocked("no USB audio device")
         if (!manager.hasPermission(usbDevice)) return failLocked("USB permission missing")
         blockReasonFor(usbDevice.vendorId, usbDevice.productId)?.let { reason ->
             return failLocked(
