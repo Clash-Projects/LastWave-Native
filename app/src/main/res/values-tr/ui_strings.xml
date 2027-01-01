@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Hız &amp; Aralığı"</string>
     <string name="set_spotify_account" formatted="false">"Spotify Hesabı"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Arka plan videolarını döngüye sokma)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standart (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Standart Tanım"</string>
     <string name="set_standard_quality" formatted="false">"Standart Kalite"</string>
     <string name="player_standby_deck_empty" formatted="false">"Bekleme Güvertesi Boş"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Spotify Çalma Listeleriniz"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"En iyi sanatçılarınız, &amp; özetlerini takip ediyor"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music Hesabı"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music tamamen olduğu gibi indirilir (asla yükseltme yapılmaz). Dolby Atmos yalnızca seçildiğinde indirilir; aksi halde hiçbir zaman indirilmez. Atmos, Hi-Res → CD → 320 kbps → YouTube'a geri dönüyor. Hi-Res daha düşük seviyelere geçiyor, ardından YouTube en sonda yer alıyor."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music olduğu gibi oynatılır (asla yükseltilmez). Dolby Atmos yalnızca seçildiğinde oynatılır; aksi halde hiçbir zaman oynatılmaz. Atmos, Hi-Res → CD → 320 kbps → YouTube'a geri dönüyor. Hi-Res daha düşük kayıpsız katmanlara geçiş yapıyor ve ardından YouTube en son sırada yer alıyor."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video bağlantısı veya kimliği"</string>
     <string name="pl_value_folders">"%1$s klasörleri"</string>
