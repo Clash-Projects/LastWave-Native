@@ -1,2 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="skin_gallery_installed_section">Installé</string>
+    <string name="skin_gallery_online">En ligne</string>
+    <string name="skin_gallery_new">Nouveau </string>
+    <string name="skin_gallery_popular">Populaire</string>
+    <string name="skin_gallery_check">Rechercher de nouveaux thèmes et mises à jour</string>
+    <string name="skin_gallery_loading">Chargement des thèmes…</string>
+    <string name="skin_gallery_offline">Vous êtes hors ligne. Connectez-vous pour voir les thèmes en ligne.</string>
+    <string name="skin_gallery_failed">Impossible de charger les thèmes en ligne</string>
+    <string name="skin_gallery_empty">Pas encore de thèmes en ligne</string>
+    <string name="skin_gallery_get">Charger</string>
+    <string name="skin_gallery_installed">Installé</string>
+    <string name="skin_gallery_needs_newer">Besoin d\'un LastWave plus récent</string>
+    <string name="skin_gallery_now_at">%1$s est maintenant la version %2$s</string>
+    <plurals name="skin_gallery_updates">
+        <item quantity="one">%1$d mise à jour</item>
+        <item quantity="other">%1$d mises à jour</item>
+    </plurals>
+    <string name="skin_gallery_update_all">Tout mettre à jour</string>
+    <plurals name="skin_gallery_all_updated">
+        <item quantity="one">Thème %1$d mis à jour</item>
+        <item quantity="other">Thèmes %1$d mis à jour</item>
+    </plurals>
+    <string name="skin_gallery_some_updated">%1$d mis à jour, %2$d n\'a pas pu être mis à jour</string>
+    <string name="skin_gallery_from_to">v%1$s → v%2$s</string>
+    <string name="skin_gallery_versions">Versions</string>
+    <string name="skin_gallery_versions_title">Versions de %1$s</string>
+    <string name="skin_gallery_versions_text">Vos options et paramètres restent. Les modifications que vous avez apportées dans l\'éditeur sont remplacées. Une version plus ancienne reste jusqu\'à ce qu\'une nouvelle version sorte.</string>
+    <string name="skin_gallery_version_newest">v%1$s (plus récent)</string>
+    <string name="skin_gallery_install_failed">Impossible d\'obtenir ce thème</string>
+    <string name="skin_gallery_over_edits_title">Mettre à jour %1$s?</string>
+    <string name="skin_gallery_over_edits_text">La mise à jour remplace toutes les modifications que vous avez apportées à ce thème. Vos options et paramètres restent tels qu\'ils sont.</string>
+</resources>
