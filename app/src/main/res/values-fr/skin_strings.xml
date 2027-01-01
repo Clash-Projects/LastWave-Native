@@ -1,2 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="marketplace_title">Marché</string>
+    <string name="marketplace_sub">Thèmes et modules sonores pour LastWave</string>
+    <string name="skin_title">Thèmes</string>
+    <string name="skin_default">LastWave</string>
+    <string name="skin_default_sub">L\'aspect intégré</string>
+    <string name="skin_import">Importer un thème</string>
+    <string name="skin_empty">Aucun thème pour le moment. Obtenez-en un dans la liste en ligne ci-dessous, ou appuyez sur + pour en importer un.</string>
+    <string name="skin_installed">%1$s est activé</string>
+    <string name="skin_import_failed">Ce fichier n\'est pas un thème LastWave</string>
+    <string name="skin_import_failed_reason">Impossible d\'importer le thème : %1$s</string>
+    <string name="skin_turned_off_after_crashes">Le dernier thème a été désactivé car l\'application se fermait systématiquement lorsqu\'il était activé.</string>
+    <string name="skin_delete">Supprimer</string>
+    <string name="skin_delete_title">Supprimer \"%1$s\"?</string>
+    <string name="skin_cd_collapse">Fermer le lecteur</string>
+    <string name="skin_cd_lyrics">Paroles</string>
+    <string name="skin_cd_queue">File d\'attente</string>
+    <string name="skin_cd_play">Lire</string>
+    <string name="skin_cd_pause">Pause</string>
+    <string name="skin_cd_like">J’aime</string>
+    <string name="skin_tree_played">joué/ (%1$d)</string>
+    <string name="skin_tree_playing">en cours de lecture/</string>
+    <string name="skin_tree_next">Suivant/ (%1$d)</string>
+    <string name="skin_term_loading">Chargement des paroles…</string>
+    <string name="skin_term_none">Aucune parole pour ce titre</string>
+    <string name="skin_term_instrumental">instrumental, pas de mots</string>
+    <string name="skin_ed_hue">Teinte</string>
+    <string name="skin_ed_saturation">Saturation</string>
+    <string name="skin_ed_brightness">Luminosité</string>
+    <string name="skin_ed_hex">Couleur hexadécimale</string>
+    <string name="skin_ed_choose">Sélectionner</string>
+    <string name="skin_ed_default">Par défaut</string>
+</resources>
