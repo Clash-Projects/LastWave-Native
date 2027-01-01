@@ -206,7 +206,7 @@
     <string name="haptics_vocals_sub" formatted="false">"Phrase vocale plomb · 300-3200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • correspondance probable"</string>
     <string name="player_linked" formatted="false">"Lié"</string>
-    <string name="jam_listen_together" formatted="false">"PARTIR DE LA SUITE"</string>
+    <string name="jam_listen_together" formatted="false">"ÉCOUTER ENSEMBLE"</string>
     <string name="common_listening_stats" formatted="false">"Statistiques d'écoute"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Connectez-vous à YouTube Music, ou créez un compte gratuit, pour obtenir des chansons personnalisées et des files d'attente."</string>
     <string name="set_data_saver_sub" formatted="false">"Faible débit audio pour réduire l'utilisation des données mobiles"</string>
