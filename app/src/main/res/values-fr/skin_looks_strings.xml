@@ -1,2 +1,42 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="skin_parts_section">En cours d\'utilisation</string>
+    <string name="skin_part_interface">Interface</string>
+    <string name="skin_part_player">En cours de lecture</string>
+    <string name="skin_part_lyrics">Paroles</string>
+    <string name="skin_part_missing">Pas dans ce thème</string>
+    <string name="skin_wear_full">Thème complet</string>
+    <string name="skin_wear_full_sub">Toute l\'application</string>
+    <string name="skin_wear_only">%1$s seulement</string>
+    <string name="skin_controlled_by">Contrôlé par %1$s</string>
+    <string name="skin_looks_controls">Définit pendant le : %1$s</string>
+    <string name="skin_look_themeMode">Clair ou sombre</string>
+    <string name="skin_look_accent">Couleur d\'accentuation</string>
+    <string name="skin_look_colorMode">Mode couleur</string>
+    <string name="skin_look_nowPlayingColors">couleurs du titre</string>
+    <string name="skin_look_pureBlack">Noir absolu</string>
+    <string name="skin_look_glass">verre liquide</string>
+    <string name="skin_look_floatingNavBar">Navigation flottante</string>
+    <string name="skin_look_collapsingNavBar">navigation réduite</string>
+    <string name="skin_look_appFont">police de l\'application</string>
+    <string name="skin_look_boldFont">Police grasse</string>
+    <string name="skin_look_menuBlur">Flou du menu</string>
+    <string name="skin_look_classicTrackMenu">menu de piste classique</string>
+    <string name="skin_look_playerStyle">style du lecteur</string>
+    <string name="skin_look_playerBackground">Arrière-plan du lecteur</string>
+    <string name="skin_look_playerColors">couleurs du lecteur</string>
+    <string name="skin_look_playerColor">Couleur du lecteur</string>
+    <string name="skin_look_playerGlass">verre du lecteur</string>
+    <string name="skin_look_backgroundBeat">rythme en arrière-plan</string>
+    <string name="skin_look_seekbar">barre de progression</string>
+    <string name="skin_look_lyricsStyle">style des paroles</string>
+    <string name="skin_look_lyricsSize">taille des paroles</string>
+    <string name="skin_look_lyricsCentered">paroles centrées</string>
+    <string name="skin_look_lyricsMovingBackground">Arrière-plan des paroles</string>
+    <string name="skin_look_playerMiniLyrics">paroles dans le lecteur</string>
+    <string name="skin_look_miniPlayer">Mini lecteur</string>
+    <string name="skin_look_miniTimeline">Progression du mini-lecteur</string>
+    <string name="skin_look_canvasBlur">Flou des canvas</string>
+    <string name="skin_look_canvasFullBleed">Canvas en plein écran</string>
+    <string name="skin_look_videoFullBleed">vidéo en plein écran</string>
+</resources>
