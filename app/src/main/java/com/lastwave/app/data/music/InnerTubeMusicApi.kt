@@ -2262,11 +2262,7 @@ class InnerTubeMusicApi @Inject constructor(
 
                         // YouTube Music artist overview only embeds 5 preview tracks in the initial shelf.
                         // Follow the shelf's "Show all" / "More" endpoint (e.g. VLOLAK... or FEmusic_artist_more_tracks) to get full top tracks.
-                        val moreEndpoint = shelf.obj("bottomEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("bottomText")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("header")?.obj("musicShelfHeaderRenderer")?.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
-                            ?: shelf.obj("header")?.obj("musicCarouselShelfBasicHeaderRenderer")?.obj("moreContentButton")?.obj("buttonRenderer")?.obj("navigationEndpoint")?.obj("browseEndpoint")
+                        val moreEndpoint = artistShelfMoreEndpoint(shelf)
 
                         val moreBrowseId = moreEndpoint?.string("browseId")
                         val moreParams = moreEndpoint?.string("params")
@@ -2526,6 +2522,7 @@ class InnerTubeMusicApi @Inject constructor(
             ?: shelf.obj("bottomEndpoint")?.obj("browseEndpoint")
             ?: shelf.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
             ?: shelf.obj("bottomText")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
+            ?: shelf.obj("header")?.obj("musicShelfHeaderRenderer")?.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
 
     /**
      * Full artist discography grid (e.g. "Singles & EPs" -> all releases)
