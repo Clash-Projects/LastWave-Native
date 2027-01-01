@@ -68,6 +68,11 @@
     <string name="set_about_sub">"v%1$s • Langue, communauté, code source"</string>
     <string name="set_player_design">Style du bouton de lecture</string>
     <string name="profile_picture_change">Changer la photo de profil</string>
+    <string name="profile_photo_cd">Photo de profil. Appuyer longuement pour les options</string>
+    <string name="profile_photo_options">Options des photos</string>
+    <string name="profile_edit_display_name">Modifier le nom d\'affichage</string>
+    <string name="profile_display_name">Nom d\'affichage</string>
+    <string name="profile_default_name">Auditeurs</string>
     <string name="player_minimize_video_to_16_9">Réduire la vidéo à 16:9</string>
     <string name="set_accent_color_label">Couleur d\'accentuation</string>
     <string name="set_color_sub">%1$s · presets and custom colors</string>
@@ -264,6 +269,13 @@
     <string name="set_account_sub" formatted="false">"Connectez-vous pour activer les boucles vidéo officielles de Spotify Canvas &amp; synchronisation de la bibliothèque"</string>
     <string name="set_crossfade_time">"Transition en douceur entre les pistes • %1$s sec"</string>
     <string name="set_spatial_audio_sub" formatted="false">"Audio immersif spatial • Audio maître"</string>
+    <string name="player_reverb">Réverbération</string>
+    <string name="player_reverb_sub">Ajoute l\'écho d\'un espace autour de la musique</string>
+    <string name="player_reverb_bypassed">Pas entendu pendant que les effets audio Bit-Perfect, USB exclusif ou système sont activés</string>
+    <string name="player_reverb_room">Salle</string>
+    <string name="player_reverb_hall">Hall</string>
+    <string name="player_reverb_plate">Plat</string>
+    <string name="player_reverb_amount">Quantité</string>
     <string name="player_speed_and_pitch" formatted="false">"Vitesse &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Compte Spotify"</string>
     <string name="set_canvas" formatted="false">"Toile Spotify (Looping background videos)"</string>
@@ -401,4 +413,5 @@
     <string name="moods_empty">Rien ici pour l\'instant. Réessayez plus tard.</string>
     <string name="moods_retry">Réessayer</string>
     <string name="moods_loading">Chargement des humeurs et des genres</string>
+    <string name="explicit_song">Explicite</string>
 </resources>
