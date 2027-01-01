@@ -1,2 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="skin_act_back_10">Reculer de 10 secondes</string>
+    <string name="skin_act_forward_10">Avancer de 10 secondes</string>
+    <string name="skin_act_back_30">Reculer de 30 secondes</string>
+    <string name="skin_act_forward_30">Avancer de 30 secondes</string>
+    <string name="skin_act_restart">Recommencer</string>
+    <string name="skin_act_volume_up">Plus fort</string>
+    <string name="skin_act_volume_down">Moins fort</string>
+    <string name="skin_act_mute">Couper le son</string>
+    <string name="skin_act_unmute">Réactiver le son</string>
+    <string name="skin_act_speed">Vitesse et hauteur</string>
+    <string name="skin_act_output">Lire sur un autre appareil</string>
+    <string name="skin_act_menu">Menu de la musique</string>
+    <string name="skin_act_lyrics_style">Style des paroles</string>
+    <string name="skin_act_lyrics_size">Taille des paroles</string>
+    <string name="skin_act_lyrics_offset">Synchronisation des paroles</string>
+    <string name="skin_act_rotate">Faire pivoter l\'écran</string>
+    <string name="skin_act_close">Arrêter et vider la file d\'attente</string>
+    <string name="skin_act_downloads">Téléchargements</string>
+    <string name="skin_act_discover">Découvrir</string>
+    <string name="skin_block_progress">Progression de la musique</string>
+    <string name="skin_block_volume">Volume</string>
+    <string name="skin_cmd_set">Changer les paramètres du thème</string>
+    <string name="skin_cmd_link">Ouvrir dans votre navigateur</string>
+    <string name="skin_cmd_app">Modifier l\'apparence de l\'application</string>
+</resources>
