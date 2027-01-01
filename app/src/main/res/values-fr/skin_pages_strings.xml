@@ -1,2 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="skin_page_show_original">Afficher la page de LastWave</string>
+    <string name="skin_page_show_skin">Afficher la page du thème</string>
+    <string name="skin_page_switch">Accueil et pages du thème</string>
+    <string name="skin_page_switch_on">Les deux, avec un bouton pour basculer vers LastWave</string>
+    <string name="skin_page_switch_off">Seulement LastWave</string>
+    <string name="skin_page_empty">Rien ici pour le moment</string>
+    <string name="skin_page_play">Lire</string>
+    <string name="skin_page_song_menu">Options du titre</string>
+    <string name="skin_page_open_player">Ouvrir le lecteur</string>
+    <string name="skin_page_more">Afficher plus</string>
+    <string name="skin_page_less">Afficher moins</string>
+    <string name="skin_page_songs">Titres</string>
+    <string name="skin_page_artists">Artistes</string>
+    <string name="skin_page_hours">Heures</string>
+    <string name="skin_page_link_search">Rechercher</string>
+    <string name="skin_page_link_discover">Découvrir</string>
+    <string name="skin_page_link_genres">Genres</string>
+    <string name="skin_page_link_moods">Ambiances</string>
+    <string name="skin_page_link_stats">Statistiques d\'écoute</string>
+    <string name="skin_page_link_downloads">Téléchargements</string>
+    <string name="skin_page_link_podcasts">Podcasts</string>
+    <string name="skin_page_link_releases">Nouvelles versions</string>
+    <string name="skin_page_link_liked">Titres que j\'ai aimés</string>
+    <string name="skin_page_link_local">Titres locaux</string>
+    <string name="skin_page_link_settings">Paramètres</string>
+    <string name="skin_page_link_skins">Thèmes</string>
+    <string name="skin_page_link_player">En cours de lecture</string>
+    <string name="skin_intro_skip">Ignorer l\'intro</string>
+    <string name="skin_page_settings_hint">Recherche dans les paramètres</string>
+    <string name="skin_page_settings_section">À partir de votre thème</string>
+</resources>
