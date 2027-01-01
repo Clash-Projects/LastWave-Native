@@ -1,2 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="skin_code_title">Exécuter le code de ce thème</string>
+    <string name="skin_code_off">Désactivé. Ce thème contient un programme. Il fonctionne sans lui, mais les parties restent vides.</string>
+    <string name="skin_code_on">Dans un environnement de test (bac à sable), lorsque le lecteur est ouvert</string>
+    <string name="skin_code_stopped">Arrêté car il ne cessait de planter ou de se figer. Lancez-le pour réessayer.</string>
+    <string name="skin_code_unsupported">Nécessite Android 8.1 ou plus récent</string>
+    <string name="skin_code_unusable">Le fichier de code est manquant ou endommagé</string>
+    <string name="skin_code_ask_title">Exécuter le code depuis %1$s?</string>
+    <string name="skin_code_ask_warning">Ce thème contient un programme écrit par son auteur. LastWave ne l\'a pas vérifié. Activez-le uniquement si vous avez confiance en l\'origine du thème.</string>
+    <string name="skin_code_ask_limits">Il s\'exécute dans un processus séparé sans vos comptes, vos fichiers ou votre accès à Internet. Il voit la chanson en cours, vos touches sur sa partie de la page et les paramètres du thème. Un bac à sable réduit le risque mais ne peut pas l’exclure : un programme qui exploite une faille dans Android pourrait le dépasser.</string>
+    <string name="skin_code_ask_again">Si le code change, LastWave vous le demande à nouveau.</string>
+    <string name="skin_code_fingerprint">SHA-256 : %1$s</string>
+    <string name="skin_code_allow">Exécuter le code</string>
+    <string name="skin_code_surface">Dessiné par le thème</string>
+    <string name="skin_code_fullscreen">Plein écran</string>
+    <string name="skin_code_exit_fullscreen">Quitter le mode plein écran</string>
+    <string name="skin_code_key_up">Haut</string>
+    <string name="skin_code_key_down">Bas</string>
+    <string name="skin_code_key_left">Gauche</string>
+    <string name="skin_code_key_right">Droite</string>
+    <string name="skin_code_button">Bouton %1$s</string>
+</resources>
