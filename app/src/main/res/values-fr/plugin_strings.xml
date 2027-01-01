@@ -1,2 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="plugin_add_file">Depuis ce téléphone (.lwp)</string>
+    <string name="plugin_add_link">Depuis un lien GitHub</string>
+    <string name="plugin_link_title">Ajouter depuis Github</string>
+    <string name="plugin_link_text">Collez le lien d\'un dépôt, d\'un dossier dedans, d\'une version ou d\'un fichier .lwp. Si le dépôt a sa propre liste, tout ce qui se trouve dans la section en ligne et est mis à jour.</string>
+    <string name="plugin_link_label">github.com/owner/repo</string>
+    <string name="plugin_link_add">Ajouter</string>
+    <string name="plugin_repos">Repos ajoutés</string>
+    <string name="plugin_repo_remove">Retirer %1$s</string>
+    <string name="plugin_repo_added">Dépôt ajouté, sa liste a %1$d</string>
+    <string name="plugin_choose">Lequel ?</string>
+    <string name="plugin_by">par %1$s</string>
+    <string name="plugin_picture">Photo de %1$s</string>
+    <string name="plugin_github">GitHub</string>
+    <string name="plugin_try">L\'essayer</string>
+    <string name="plugin_try_stop">Arrêter d\'essayer</string>
+    <string name="plugin_try_hint">Jouer une chanson pour l\'entendre. Elle s\'arrête quand vous fermez ceci.</string>
+    <string name="plugin_refresh_failed">Impossible d\'actualiser. Il s\'agit de la liste de la dernière fois.</string>
+</resources>
