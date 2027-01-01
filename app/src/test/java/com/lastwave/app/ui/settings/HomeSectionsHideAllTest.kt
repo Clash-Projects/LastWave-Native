@@ -27,6 +27,7 @@ class HomeSectionsHideAllTest {
         assertThat(areAllHomeSectionsHidden(allIds - HomeSection.QUICK_PICKS.id)).isFalse()
         assertThat(areAllHomeSectionsHidden(allIds - HomeSection.QUICK_TILES.id)).isFalse()
         assertThat(areAllHomeSectionsHidden(allIds - "yt:Sleep")).isFalse()
+        assertThat(areAllHomeSectionsHidden(allIds - HOME_OTHER_SHELVES_SECTION)).isFalse()
     }
 
     @Test
@@ -46,11 +47,21 @@ class HomeSectionsHideAllTest {
         assertThat(areAllHomeSectionsHidden(setOf("hero", "legacy_section"))).isFalse()
     }
 
+    /** Quick Dial leads Home only when it is the first saved row, so one move above Quick access must be enough. */
     @Test
-    fun quickAccessIsToggleableWhileGreetingAndInfiniteRadioStayPermanent() {
+    fun movingQuickDialAboveQuickAccessPutsItFirst() {
+        val order = ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id }.toMutableList()
+        order.remove("quick_dial")
+        order.add(order.indexOf(HomeSection.QUICK_TILES.id), "quick_dial")
+        assertThat(order.first { it != HOME_CHIPS_SECTION }).isEqualTo("quick_dial")
+    }
+
+    @Test
+    fun quickAccessRadioAndOtherShelvesAreToggleableWhileGreetingStaysStructural() {
         assertThat(allIds).contains(HomeSection.QUICK_TILES.id)
         assertThat(allIds).doesNotContain(HomeSection.HERO_GREETING.id)
-        assertThat(allIds).doesNotContain(HomeSection.INFINITE_RADIO.id)
+        assertThat(allIds).contains(HomeSection.INFINITE_RADIO.id)
+        assertThat(allIds).contains(HOME_OTHER_SHELVES_SECTION)
     }
 
     @Test

@@ -157,6 +157,7 @@ import com.lastwave.app.data.feed.ytmQuickPicksShelf
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
 import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
+import com.lastwave.app.ui.settings.isHomeShelfInLayout
 import com.lastwave.app.ui.settings.shouldRequestNextHomePage
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.YouTubeMusicTrack
@@ -466,7 +467,7 @@ fun FeedScreen(
 
                 fun isShelfTitleHidden(title: String): Boolean {
                     val t = title.trim().lowercase()
-                    if (t.isBlank()) return true
+                    if (!isHomeShelfInLayout(title, allHiddenIds)) return true
                     if ("yt:$title" in allHiddenIds || title in ytHidden || "yt:$t" in allHiddenIds || t in ytHidden) return true
 
                     // Check specific mapped toggles:
@@ -537,7 +538,7 @@ fun FeedScreen(
                 }
 
                 fun isSectionIdHidden(id: String): Boolean {
-                    if (id == "hero_greeting" || id == "infinite_radio" || id == "quick_tiles" || id == "hero") return false
+                    if (id == "hero_greeting" || id == "hero") return false
                     if (id in allHiddenIds || id in hiddenSections) return true
                     if (id == "new_releases" && ("new_releases" in hiddenSections || "yt:New releases" in allHiddenIds)) return true
                     if (id.startsWith("yt:")) {
@@ -756,6 +757,7 @@ fun FeedScreen(
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
                 val isHeroGreetingVisible = showSynthetic && !allSectionsHidden
                 val isInfiniteRadioVisible = showSynthetic && !allSectionsHidden &&
+                    HomeSection.INFINITE_RADIO.id !in allHiddenIds &&
                     (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
