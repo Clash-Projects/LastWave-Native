@@ -4,7 +4,7 @@
     <string name="widget_description">Pochette, détails du morceau et contrôles de lecture pour toutes les apps média</string>
     <!-- Wave home-screen widgets -->
     <string name="wave_widget_strip_name">Bande de LastWave · 3×1–4×1</string>
-    <string name="wave_widget_strip_description">Redimensionnement entre 3×1 et 4×1</string>
+    <string name="wave_widget_strip_description">Redimensionnement entre 3×1 et 4×1 du lecteur avec \"Précédent\", \"Jouer\", \"Suivant\" et \"Mélanger\".</string>
     <string name="wave_widget_glass_name">Verre LastWave · 2×2</string>
     <string name="wave_widget_glass_description">Un lecteur de verre carré fixe avec des couleurs de couverture, des contrôles de progression et de lecture</string>
     <string name="wave_widget_circular_name">Circulaire de la vague LastWave · 2×2</string>
