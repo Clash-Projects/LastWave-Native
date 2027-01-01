@@ -1,2 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="skin_set_title">Paramètres du thème</string>
+    <string name="skin_set_reset_title">Réinitialiser les paramètres de ce thème ?</string>
+    <string name="skin_set_picture_failed">Cette image ne peut pas être utilisée</string>
+</resources>
