@@ -1,2 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources></resources>
+<resources>
+    <string name="sound_title">Modules de son</string>
+    <string name="sound_off">Désactivé</string>
+    <string name="sound_off_sub">La musique telle qu\'elle est, avec vos propres paramètres</string>
+    <string name="sound_import">Ajouter un module de son</string>
+    <string name="sound_installed">%1$s est activé</string>
+    <string name="sound_import_failed">Ce fichier n\'a pas pu être ajouté</string>
+    <string name="sound_import_failed_reason">Impossible d\'ajouter : %1$s</string>
+    <string name="sound_check">Vérifier les nouveaux modules sonores et les mises à jour</string>
+    <string name="sound_loading">Chargement des modules sonores…</string>
+    <string name="sound_offline">Vous êtes hors ligne. Connectez-vous pour voir les modules de son en ligne.</string>
+    <string name="sound_failed">Impossible de charger les modules de son en ligne</string>
+    <string name="sound_none">Aucun module de son en ligne pour le moment</string>
+    <string name="sound_bypassed">Pas entendu pendant que les effets audio Bit-Perfect, USB exclusif ou système sont activés.</string>
+    <string name="sound_overloaded">Trop lourd pour ce téléphone, il s\'est éteint. Éteignez-le et rallumez-le pour réessayer.</string>
+</resources>
