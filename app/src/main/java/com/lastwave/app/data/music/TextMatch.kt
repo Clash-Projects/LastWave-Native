@@ -66,15 +66,21 @@ internal object TextMatch {
     /** Same-recording guard: takes must agree whichever side names one. */
     const val SEVERE_DURATION_DRIFT_SEC = 30
 
+    private val SPED_UP_LABEL = Regex("\\b(?:speed ?up|sped ?up)\\b")
+
+    // Unrecognized speed labels can otherwise outrank the studio recording.
+    private fun takeTokens(value: String): List<String> =
+        normalize(value).replace(SPED_UP_LABEL, "sped").split(' ')
+
     fun takes(title: String, ignore: Set<String> = emptySet()): Set<String> =
-        normalize(title).split(' ').filter { it in TAKE_WORDS && it !in ignore }.toSet()
+        takeTokens(title).filter { it in TAKE_WORDS && it !in ignore }.toSet()
 
     /**
      * True when both titles describe the same take. Artist words are ignored
      * so a credit like "Lofi Girl" or "Cover Drive" is not read as a version.
      */
     fun isSameTake(candidateTitle: String, wantedTitle: String, vararg artists: String): Boolean {
-        val ignore = artists.flatMap { normalize(it).split(' ') }.toSet()
+        val ignore = artists.flatMap(::takeTokens).toSet()
         return takes(candidateTitle, ignore) == takes(wantedTitle, ignore)
     }
 
@@ -208,7 +214,7 @@ internal object TextMatch {
             } else normCandidate
         } else normCandidate
 
-        if (cleanCandidate == normWanted) return true
+        if (takeTokens(cleanCandidate) == takeTokens(normWanted)) return true
 
         val baseWanted = normalize(baseTitle(wantedTitle))
         val baseCandidate = normalize(baseTitle(candidateTitle)).let { base ->
