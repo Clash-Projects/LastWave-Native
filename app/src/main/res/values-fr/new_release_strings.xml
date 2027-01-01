@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="release_notifications_channel">Nouvelles sorties de musique</string>
+    <string name="release_notifications_description">Nouveaux albums et singles des artistes que vous suivez ou écoutez le plus</string>
     <string name="release_notifications_title">Nouvelle musique est sortie</string>
 </resources>
