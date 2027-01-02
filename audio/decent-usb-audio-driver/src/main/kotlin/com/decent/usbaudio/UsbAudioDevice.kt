@@ -297,9 +297,10 @@ class UsbAudioDevice private constructor(private val context: Context) {
                                 Log.i(TAG, "Found ISO OUT endpoint: address=0x${ep.address.toString(16)}, " +
                                         "maxPacket=$maxPacketSize, interval=${ep.interval}")
                             }
-                            // Isochronous IN endpoint (feedback)
+                            // Isochronous IN endpoint (explicit feedback packets are 3-4 bytes)
                             ep.type == UsbConstants.USB_ENDPOINT_XFER_ISOC &&
-                                    ep.direction == UsbConstants.USB_DIR_IN -> {
+                                    ep.direction == UsbConstants.USB_DIR_IN &&
+                                    (ep.maxPacketSize and 0x7FF) in 3..4 -> {
                                 endpointFeedback = ep.address
                                 Log.i(TAG, "Found ISO IN (feedback) endpoint: address=0x${ep.address.toString(16)}, " +
                                         "interval=${ep.interval}")
@@ -403,7 +404,8 @@ class UsbAudioDevice private constructor(private val context: Context) {
             (0 until iface.endpointCount).map { iface.getEndpoint(it) }
                 .firstOrNull {
                     it.type == UsbConstants.USB_ENDPOINT_XFER_ISOC &&
-                        it.direction == UsbConstants.USB_DIR_IN
+                        it.direction == UsbConstants.USB_DIR_IN &&
+                        (it.maxPacketSize and 0x7FF) in 3..4
                 }
         }
         if (bestAltOut != null) {
@@ -674,7 +676,18 @@ class UsbAudioDevice private constructor(private val context: Context) {
 
             if (inAudioStreaming && bDescriptorType == 0x24 && bLength >= 6) {
                 val bDescriptorSubtype = raw[i + 2].toInt() and 0xFF
-                if (bDescriptorSubtype == 0x01 && uacVersion != 100 && currentAlt > 0 && bLength >= 11) {
+                if (uacVersion == 300 && bDescriptorSubtype == 0x01 && currentAlt > 0) {
+                    val fmt = parseUac3AsGeneralFormat(raw, i, bLength)
+                    if (fmt != null) {
+                        val containerBits = fmt.first * 8
+                        trace("alt=$currentAlt uac3 bits=${fmt.second} container=$containerBits")
+                        altSettings.add(Pair(currentAlt, containerBits))
+                        if (containerBits > bestBits) {
+                            bestBits = containerBits
+                            bestAlt = currentAlt
+                        }
+                    }
+                } else if (bDescriptorSubtype == 0x01 && uacVersion != 100 && currentAlt > 0 && bLength >= 11) {
                     val nrCh = raw[i + 10].toInt() and 0xFF
                     if (nrCh in 1..16) altChannels[currentAlt] = nrCh
                 } else if (bDescriptorSubtype == 0x02) {
@@ -746,51 +759,13 @@ class UsbAudioDevice private constructor(private val context: Context) {
      */
     fun parseUacVersion(conn: UsbDeviceConnection): Int {
         val raw = conn.rawDescriptors ?: return 0
-        var i = 0
-        var inAudioControl = false
-
-        while (i + 1 < raw.size) {
-            val bLength = raw[i].toInt() and 0xFF
-            if (bLength < 2) break
-            if (i + bLength > raw.size) break
-
-            val bDescriptorType = raw[i + 1].toInt() and 0xFF
-
-            // Interface descriptor (type 0x04)
-            if (bDescriptorType == 0x04 && bLength >= 9) {
-                val bInterfaceClass    = raw[i + 5].toInt() and 0xFF
-                val bInterfaceSubClass = raw[i + 6].toInt() and 0xFF
-                inAudioControl = (bInterfaceClass == 1 && bInterfaceSubClass == 1)
-            }
-
-            // CS_INTERFACE (0x24) inside AudioControl — subtype 0x01 = AC Header
-            if (inAudioControl && bDescriptorType == 0x24 && bLength >= 5) {
-                val bDescriptorSubtype = raw[i + 2].toInt() and 0xFF
-                if (bDescriptorSubtype == 0x01) {
-                    // bcdADC: bytes at offset 3 (LSB) and 4 (MSB)
-                    val bcdLo = raw[i + 3].toInt() and 0xFF
-                    val bcdHi = raw[i + 4].toInt() and 0xFF
-                    val bcd = (bcdHi shl 8) or bcdLo
-                    val version = when (bcdHi) {
-                        1 -> 100  // UAC 1.x (e.g. 0x0100, 0x0110)
-                        2 -> 200  // UAC 2.x
-                        3 -> 300  // UAC 3.x
-                        else -> when (bcd) {
-                            0x0100 -> 100
-                            0x0200 -> 200
-                            0x0300 -> 300
-                            else   -> 0
-                        }
-                    }
-                    Log.i(TAG, "parseUacVersion: bcdADC=0x${bcd.toString(16).padStart(4,'0')} -> UAC $version")
-                    return version
-                }
-            }
-
-            i += bLength
+        val version = parseUacVersionFromDescriptors(raw)
+        if (version > 0) {
+            Log.i(TAG, "parseUacVersion: detected UAC $version")
+        } else {
+            Log.w(TAG, "parseUacVersion: no AC Header or protocol descriptor found, returning 0")
         }
-        Log.w(TAG, "parseUacVersion: no AC Header descriptor found, returning 0")
-        return 0
+        return version
     }
 
     /**
@@ -1419,4 +1394,70 @@ fun orderClockSourceCandidates(
         0x28, 0x29, 0x2A, 0x06, 0x07, 0x08,
         0x10, 0x11, 0x12, 0x20, 0x21, 0x22,
     )
+}
+
+/**
+ * Detects USB Audio Class version (100 / 200 / 300) from raw configuration descriptors.
+ * UAC 3.0 removes bcdADC from the AC Header, so bInterfaceProtocol (0x30) takes precedence.
+ */
+fun parseUacVersionFromDescriptors(raw: ByteArray): Int {
+    var i = 0
+    var inAudioControl = false
+    var protocolHint = 0
+    while (i + 1 < raw.size) {
+        val bLength = raw[i].toInt() and 0xFF
+        if (bLength < 2 || i + bLength > raw.size) break
+        val bDescriptorType = raw[i + 1].toInt() and 0xFF
+        if (bDescriptorType == 0x04 && bLength >= 9) {
+            val cls = raw[i + 5].toInt() and 0xFF
+            val sub = raw[i + 6].toInt() and 0xFF
+            val proto = raw[i + 7].toInt() and 0xFF
+            inAudioControl = (cls == 1 && sub == 1)
+            if (inAudioControl) {
+                when (proto) {
+                    0x30 -> return 300
+                    0x20 -> protocolHint = 200
+                    0x00 -> if (protocolHint == 0) protocolHint = 100
+                }
+            }
+        } else if (inAudioControl && bDescriptorType == 0x24 && bLength >= 5) {
+            val subtype = raw[i + 2].toInt() and 0xFF
+            if (subtype == 0x01) {
+                if (protocolHint == 200) return 200
+                val bcdLo = raw[i + 3].toInt() and 0xFF
+                val bcdHi = raw[i + 4].toInt() and 0xFF
+                val bcd = (bcdHi shl 8) or bcdLo
+                return when (bcdHi) {
+                    1 -> 100
+                    2 -> 200
+                    3 -> 300
+                    else -> when (bcd) {
+                        0x0100 -> 100
+                        0x0200 -> 200
+                        0x0300 -> 300
+                        else -> protocolHint
+                    }
+                }
+            }
+        }
+        i += bLength
+    }
+    return protocolHint
+}
+
+/**
+ * Parses a UAC 3.0 AS_GENERAL descriptor (subtype 0x01) into (subslotSizeBytes, bitResolution)
+ * when bmFormats advertises PCM (bit 0). Returns null for non-PCM or short descriptors.
+ */
+fun parseUac3AsGeneralFormat(raw: ByteArray, offset: Int, length: Int): Pair<Int, Int>? {
+    if (length < 16 || offset < 0 || offset + 16 > raw.size) return null
+    val bmFormats = (raw[offset + 10].toInt() and 0xFF) or
+        ((raw[offset + 11].toInt() and 0xFF) shl 8) or
+        ((raw[offset + 12].toInt() and 0xFF) shl 16) or
+        ((raw[offset + 13].toInt() and 0xFF) shl 24)
+    if ((bmFormats and 0x01) == 0) return null
+    val subslotSize = raw[offset + 14].toInt() and 0xFF
+    val bitResolution = raw[offset + 15].toInt() and 0xFF
+    if (subslotSize !in 1..4 || bitResolution !in 8..32) return null
+    return Pair(subslotSize, bitResolution)
 }
