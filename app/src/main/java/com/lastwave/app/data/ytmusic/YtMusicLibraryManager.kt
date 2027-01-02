@@ -12,6 +12,7 @@ import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YouTubePlaylistSummary
 import com.lastwave.app.data.music.distinctPlaylistSongs
+import com.lastwave.app.data.music.playlistCreatorOrNull
 import com.lastwave.app.data.playlist.LIKED_YT_SONGS_TITLE
 import com.lastwave.app.data.playlist.PlaylistImportManager
 import com.lastwave.app.data.playlist.PlaylistRepository
@@ -47,6 +48,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
+private const val CONNECTED_PLAYLIST_SUBTITLE = "YouTube Music • Connected account"
+
+internal val SavedPlaylist.youtubeCreator: String?
+    get() = subtitle.takeIf { remotePlaylistId != null || (mode == "custom" && it.startsWith("YouTube Music • ")) }
+        ?.removePrefix("YouTube Music • ").playlistCreatorOrNull()
 
 @Serializable
 private data class YtCachedDetail(
@@ -216,6 +223,13 @@ class YtMusicLibraryManager @Inject constructor(
         }
     }
 
+    // A sync can report the signed-in account for a saved playlist made by someone else.
+    private fun playlistCreator(incoming: String?, known: String?): String? {
+        val previous = known.playlistCreatorOrNull()
+        val name = incoming.playlistCreatorOrNull() ?: return previous
+        return if (previous != null && name == auth.connection.value.accountName.trim()) previous else name
+    }
+
     private fun publish(account: List<YouTubePlaylistSummary>): List<YouTubePlaylistSummary> {
         // Keep the complete account snapshot. Visibility is a separate,
         // persisted projection, so refresh/import/sync cannot reset it.
@@ -249,6 +263,7 @@ class YtMusicLibraryManager @Inject constructor(
                 knownArtworkByRemoteId[summary.id] = resolvedArt
             }
             summary.copy(
+                author = playlistCreator(summary.author, previousSummary?.author),
                 artworkUrl = resolvedArt,
                 trackCountText = summary.trackCountText?.takeIf { parseTrackCount(it) != null }
                     ?: previousSummary?.trackCountText,
@@ -362,7 +377,7 @@ class YtMusicLibraryManager @Inject constructor(
         // 1. Check in-memory cache for immediate zero-latency result.
         // A list that is still being paged in counts: it has tracks, and showing
         // them now is the point. The rest arrives behind them.
-        details[localId]?.takeIf { it.tracks.isNotEmpty() }?.let { mem ->
+        details[localId]?.takeIf { it.tracks.isNotEmpty() }?.withLibraryCreator()?.let { mem ->
             onUpdate?.invoke(mem)
             applicationScope.launch {
                 refreshDetailFromNetwork(localId, onUpdate)
@@ -371,7 +386,7 @@ class YtMusicLibraryManager @Inject constructor(
         }
 
         // 2. Check persistent disk cache for instant startup load
-        val disk = readFromDiskCache(localId)
+        val disk = readFromDiskCache(localId)?.withLibraryCreator()
         if (disk != null && disk.tracks.isNotEmpty()) {
             details[localId] = disk
             onUpdate?.invoke(disk)
@@ -403,6 +418,13 @@ class YtMusicLibraryManager @Inject constructor(
         refreshDetailFromNetwork(localId, onUpdate)
     }
 
+    // Older detail caches have only the generic subtitle even when the library knows the creator.
+    private fun SavedPlaylist.withLibraryCreator(): SavedPlaylist {
+        val author = _accountPlaylists.value.firstOrNull { it.id == remotePlaylistId }?.author
+        val creator = playlistCreator(author, youtubeCreator) ?: return this
+        return if (creator == subtitle) this else copy(subtitle = creator)
+    }
+
     // Called on IO. Shuffling already-synced music must never wait for a network refresh.
     internal fun cachedShuffleDetail(localId: Long): SavedPlaylist? =
         details[localId]?.takeIf { it.tracks.isNotEmpty() }
@@ -417,6 +439,7 @@ class YtMusicLibraryManager @Inject constructor(
         if (!account.isConnected || scopeKey.isBlank()) return@withContext null
         val remoteId = remoteIdsByLocalId[localId] ?: return@withContext details[localId]
         val summary = _accountPlaylists.value.firstOrNull { stableRemoteId(it.id) == localId || it.id == remoteId }
+        val creator = playlistCreator(summary?.author, details[localId]?.youtubeCreator)
 
         val result = innerTube.fetchPlaylist(remoteId, progressive = true) { partialSongs ->
             if (auth.connection.value.channelScopeKey() != scopeKey) return@fetchPlaylist
@@ -432,7 +455,7 @@ class YtMusicLibraryManager @Inject constructor(
                 } else {
                     summary?.title?.takeIf { it.isNotBlank() } ?: "YouTube Playlist"
                 },
-                subtitle = "YouTube Music • Connected account",
+                subtitle = creator ?: CONNECTED_PLAYLIST_SUBTITLE,
                 mode = "youtube_remote",
                 tracks = partialSongs.distinctPlaylistSongs().map(YouTubeMusicTrack::toGeneratedTrack),
                 createdAtMillis = 0L,
@@ -466,19 +489,19 @@ class YtMusicLibraryManager @Inject constructor(
         val playlist = SavedPlaylist(
             id = localId,
             title = title,
-            subtitle = "YouTube Music • Connected account",
+            subtitle = playlistCreator(result.author, creator) ?: CONNECTED_PLAYLIST_SUBTITLE,
             mode = "youtube_remote",
             tracks = result.tracks.distinctPlaylistSongs().map(YouTubeMusicTrack::toGeneratedTrack),
             createdAtMillis = 0L,
             remotePlaylistId = result.id,
             remoteArtworkUrl = artworkUrl,
-            remoteTrackCount = trackCount ?: result.tracks.size,
+            remoteTrackCount = trackCount,
         )
         details[localId] = playlist
         if (playlist.tracks.isNotEmpty()) {
             writeToDiskCache(localId, playlist, scopeKey)
-            updateRemoteTrackCount(remoteId, trackCount ?: result.tracks.size)
         }
+        updateRemoteMetadata(remoteId, trackCount.takeIf { playlist.tracks.isNotEmpty() }, playlist.youtubeCreator)
         onUpdate?.invoke(playlist)
         playlist
     }
@@ -560,7 +583,7 @@ class YtMusicLibraryManager @Inject constructor(
                 ?: cachedPlaylist?.tracks?.size
                 ?: _accountPlaylists.value.firstOrNull { it.id == remoteId }?.trackCountText?.substringBefore(' ')?.replace(",", "")?.toIntOrNull()
                 ?: 0
-            updateRemoteTrackCount(remoteId, currentCount + 1)
+            updateRemoteMetadata(remoteId, currentCount + 1)
         }
         added
     }
@@ -650,7 +673,7 @@ class YtMusicLibraryManager @Inject constructor(
         )
         details[localId] = updatedPlaylist
         writeToDiskCache(localId, updatedPlaylist)
-        updatedPlaylist.remoteTrackCount?.let { updateRemoteTrackCount(remoteId, it) }
+        updatedPlaylist.remoteTrackCount?.let { updateRemoteMetadata(remoteId, it) }
         updatedPlaylist
     }
 
@@ -679,12 +702,15 @@ class YtMusicLibraryManager @Inject constructor(
         }
     }
 
-    private fun updateRemoteTrackCount(remoteId: String, count: Int) {
-        _accountPlaylists.value = _accountPlaylists.value.map { summary ->
-            if (summary.id == remoteId || summary.id.removePrefix("VL") == remoteId.removePrefix("VL")) {
-                summary.copy(trackCountText = "$count tracks")
-            } else {
-                summary
+    private fun updateRemoteMetadata(remoteId: String, count: Int? = null, author: String? = null) {
+        _accountPlaylists.update { playlists ->
+            playlists.map { summary ->
+                if (summary.id.removePrefix("VL") == remoteId.removePrefix("VL")) {
+                    summary.copy(
+                        author = playlistCreator(author, summary.author),
+                        trackCountText = count?.let { "$it tracks" } ?: summary.trackCountText,
+                    )
+                } else summary
             }
         }
     }
@@ -692,7 +718,8 @@ class YtMusicLibraryManager @Inject constructor(
     suspend fun makeLocal(localId: Long): SavedPlaylist? = withContext(Dispatchers.IO) {
         val remote = loadDetail(localId) ?: return@withContext null
         val remoteId = remote.remotePlaylistId ?: return@withContext null
-        val result = innerTube.fetchPlaylist(remoteId) ?: return@withContext null
+        val fetched = innerTube.fetchPlaylist(remoteId) ?: return@withContext null
+        val result = fetched.copy(author = playlistCreator(fetched.author, remote.youtubeCreator))
         // Liked Music merges into the built-in Liked Songs — never a mapped
         // `custom` copy, since LM is not editable via the playlist-edit API.
         val saved = if (PlaylistImportManager.isYtLikedId(result.id)) {
@@ -761,14 +788,15 @@ class YtMusicLibraryManager @Inject constructor(
         }
         val artwork = summary.artworkUrl ?: knownArtworkByRemoteId[summary.id]
             ?: if (isLiked) LIKED_MUSIC_ARTWORK else null
+        val cached = details[id] ?: readFromDiskCache(id)
         return SavedPlaylist(
             id = id,
             // The account's liked list is shown under its own name, so it is never
             // mistaken for this app's "Liked Local Song".
             title = if (isLiked) LIKED_YT_SONGS_TITLE else summary.title,
-            subtitle = "YouTube Music • Connected account",
+            subtitle = playlistCreator(summary.author, cached?.youtubeCreator) ?: CONNECTED_PLAYLIST_SUBTITLE,
             mode = "youtube_remote",
-            tracks = details[id]?.tracks ?: readFromDiskCache(id)?.tracks ?: emptyList(),
+            tracks = cached?.tracks.orEmpty(),
             createdAtMillis = 0L,
             remotePlaylistId = summary.id,
             remoteArtworkUrl = artwork,

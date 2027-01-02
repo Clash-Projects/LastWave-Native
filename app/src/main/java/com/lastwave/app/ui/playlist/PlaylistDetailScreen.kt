@@ -134,6 +134,7 @@ import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.isYouTubeOnly
+import com.lastwave.app.data.ytmusic.youtubeCreator
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.AnimatedTopBarSurface
 import com.lastwave.app.ui.common.ArtworkImage
@@ -492,10 +493,14 @@ fun PlaylistDetailScreen(
 
                     // Metadata line (tracks count & date)
                     Text(
-                        text = if (playlist.isYouTubeOnly) {
-                            playlist.remoteTrackCount?.let { stringResource(R.string.pd_yt_subtitle, "$it") } ?: stringResource(R.string.pd_yt_only)
-                        } else {
-                            stringResource(R.string.pd_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
+                        text = run {
+                            val info = if (playlist.isYouTubeOnly) {
+                                playlist.remoteTrackCount?.let { stringResource(R.string.pd_yt_subtitle, "$it") }
+                                    ?: stringResource(R.string.pd_yt_only)
+                            } else {
+                                stringResource(R.string.pd_subtitle_local, playlist.tracks.size, formatDate(playlist.createdAtMillis))
+                            }
+                            playlist.youtubeCreator?.let { "$it\n$info" } ?: info
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,

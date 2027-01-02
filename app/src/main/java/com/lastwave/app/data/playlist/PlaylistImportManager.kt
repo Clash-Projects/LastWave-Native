@@ -6,6 +6,7 @@ import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YouTubePlaylistResult
 import com.lastwave.app.data.music.distinctPlaylistSongs
+import com.lastwave.app.data.music.playlistCreatorOrNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -65,7 +66,7 @@ class PlaylistImportManager @Inject constructor(
 
         playlistRepository.save(
             title = playlist.title,
-            subtitle = "YouTube Music \u2022 ${tracks.size} tracks",
+            subtitle = "YouTube Music \u2022 ${playlist.author.playlistCreatorOrNull() ?: "${tracks.size} tracks"}",
             mode = "custom",
             tracks = tracks,
         )
