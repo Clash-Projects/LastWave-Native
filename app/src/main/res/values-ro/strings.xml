@@ -1031,7 +1031,6 @@
     <string name="set_sys_fx_on">Efecte externe active • EQ în aplicație a fost ocolit</string>
     <string name="set_sys_fx_off">Permiteți redării aplicațiilor Dolby / egalizator</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Necesită Android 10 sau mai nou</string>
     <string name="set_yt_hist_on">Pe • melodiile pe care le ascultați în LastWave, inclusiv descărcările fără pierderi &amp; apar în istoricul muzicii YouTube</string>
     <string name="set_yt_hist_off">• ascultarea în LastWave rămâne în afara istoricului de muzică YouTube</string>
     <string name="set_discord_title">Prezență Discord Rich</string>
@@ -1076,7 +1075,6 @@
     <string name="toast_yt_channels_fail">Nu s-au putut încărca canalele YouTube. Vă rugăm să încercaţi din nou.</string>
     <string name="toast_yt_switched">Comutat la %1$s — reîmprospătează biblioteca…</string>
     <string name="toast_usb_on">USB exclusiv pe – Bit-Perfect va utiliza usbdevfs atunci când un CAD este acordat</string>
-    <string name="toast_usb_old">USB exclusiv necesită Android 10 sau mai nou</string>
     <string name="toast_backup_ok">Copie de rezervă salvată cu succes (%1$d KB)</string>
     <string name="toast_backup_fail">Backup eșuat: %1$s</string>
     <string name="toast_backup_empty">Crearea copiei de rezervă a eșuat: date goale</string>
