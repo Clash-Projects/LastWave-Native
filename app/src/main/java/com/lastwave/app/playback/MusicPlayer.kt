@@ -4247,7 +4247,7 @@ class MusicPlayer @Inject constructor(
         playheadWallMs = now
         exclusiveUsbOutput.noteSeek(target * 1_000L)
         player.seekTo(target)
-        _state.update { it.copy(positionMs = target, isBuffering = true) }
+        _state.update { it.copy(positionMs = target) }
         checkpointPodcastProgress()
     }
 
