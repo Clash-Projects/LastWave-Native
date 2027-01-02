@@ -170,6 +170,7 @@ private:
     std::shared_ptr<oboe::AudioStream> stream_;
     std::unique_ptr<LockFreeRingBuffer<float>> ringBuffer_;
     std::atomic<LockFreeRingBuffer<float>*> activeRingBuffer_{nullptr};
+    std::atomic<bool> flushRequested_{false};
     std::atomic<std::int32_t> outputSampleRate_{0};
     std::atomic<bool> restartAllowed_{false};
     std::atomic<bool> playbackEnabled_{false};

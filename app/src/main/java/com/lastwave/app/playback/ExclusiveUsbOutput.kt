@@ -486,18 +486,23 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     /**
-     * The stream stopped without the device being closed. [flush] discards
-     * leftover URBs and marks it running again. [start] would zero the DAC
-     * clock and make the sink position jump back to the beginning.
+     * Restarts a stopped stream without losing the current media position.
+     * [UsbAudioStream.start] resets the native frame counter to 0, so preserve
+     * elapsed playback inside [startMediaTimeUs] before rebasing.
      */
     fun restartIfStopped(): Boolean {
         val running = stream ?: return false
         if (!active) return false
         if (running.isAlive) return false
+        val rate = configuredRateHz
+        val elapsedFramesBeforeStart = (running.framesWritten - mediaTimeBaseFrames).coerceAtLeast(0L)
         if (!running.start()) return false
-        synchronized(stateLock) {
+        synchronized(pcmLock) {
             paused = false
             running.setPaused(false)
+            if (!startMediaTimeNeedsInit && rate > 0) {
+                startMediaTimeUs += elapsedFramesBeforeStart * C.MICROS_PER_SECOND / rate
+            }
             mediaTimeBaseFrames = running.framesWritten
         }
         Log.i(TAG, "seek rearmed clock=${running.framesWritten} startUs=$startMediaTimeUs")
