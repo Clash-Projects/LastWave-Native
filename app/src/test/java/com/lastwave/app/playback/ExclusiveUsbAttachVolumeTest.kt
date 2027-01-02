@@ -19,8 +19,54 @@ class ExclusiveUsbAttachVolumeTest {
     }
 
     @Test
-    fun attachPinWithoutRememberedLevelTrustsTheReading() {
-        assertThat(attachMaxPinFallbackGain(streamGain = 1f, rememberedGain = Float.NaN)).isNull()
+    fun attachPinWithoutRememberedLevelUsesSafeDefaultInsteadOfMax() {
+        assertThat(attachMaxPinFallbackGain(streamGain = 1f, rememberedGain = Float.NaN))
+            .isEqualTo(DEFAULT_SAFE_ATTACH_GAIN)
+    }
+
+    @Test
+    fun volumeDownFromPinnedMaxStepsSafelyWithoutJumpingToNearFull() {
+        val down1 = resolvePinnedMaxTransition(
+            streamGain = 0.96f,
+            currentListening = DEFAULT_SAFE_ATTACH_GAIN,
+            pinReference = 1f,
+        )
+        assertThat(down1.gain).isWithin(1e-4f).of(0.36f)
+        assertThat(down1.keepIgnoringMax).isTrue()
+        assertThat(down1.nextPinReference).isEqualTo(0.96f)
+
+        val down2 = resolvePinnedMaxTransition(
+            streamGain = 0.92f,
+            currentListening = down1.gain,
+            pinReference = down1.nextPinReference,
+        )
+        assertThat(down2.gain).isWithin(1e-4f).of(0.32f)
+        assertThat(down2.keepIgnoringMax).isTrue()
+
+        val up1 = resolvePinnedMaxTransition(
+            streamGain = 0.96f,
+            currentListening = down2.gain,
+            pinReference = down2.nextPinReference,
+        )
+        assertThat(up1.gain).isWithin(1e-4f).of(0.36f)
+        assertThat(up1.keepIgnoringMax).isTrue()
+
+        val backToMax = resolvePinnedMaxTransition(
+            streamGain = 1f,
+            currentListening = up1.gain,
+            pinReference = up1.nextPinReference,
+        )
+        assertThat(backToMax.gain).isWithin(1e-4f).of(0.40f)
+        assertThat(backToMax.keepIgnoringMax).isTrue()
+
+        val exited = resolvePinnedMaxTransition(
+            streamGain = 0.50f,
+            currentListening = backToMax.gain,
+            pinReference = backToMax.nextPinReference,
+        )
+        assertThat(exited.gain).isWithin(1e-4f).of(0.50f)
+        assertThat(exited.keepIgnoringMax).isFalse()
+        assertThat(exited.nextPinReference.isNaN()).isTrue()
     }
 
     @Test
@@ -35,8 +81,10 @@ class ExclusiveUsbAttachVolumeTest {
     }
 
     @Test
-    fun rememberedLevelMustBeInTheStoredAudibleRange() {
-        assertThat(attachMaxPinFallbackGain(streamGain = 1f, rememberedGain = 1f)).isNull()
-        assertThat(attachMaxPinFallbackGain(streamGain = 1f, rememberedGain = 0.001f)).isNull()
+    fun invalidRememberedLevelFallsBackToSafeDefaultWhenPinned() {
+        assertThat(attachMaxPinFallbackGain(streamGain = 1f, rememberedGain = 1f))
+            .isEqualTo(DEFAULT_SAFE_ATTACH_GAIN)
+        assertThat(attachMaxPinFallbackGain(streamGain = 1f, rememberedGain = 0.001f))
+            .isEqualTo(DEFAULT_SAFE_ATTACH_GAIN)
     }
 }
