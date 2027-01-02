@@ -185,7 +185,13 @@ class LocalStatsRepository @Inject constructor(
             Quad4(artDef.await(), listensDef.await(), albumsDef.await(), recentDef.await())
         }
         val legacyArtOnly = legacyArt.map { it.copy(playCount = 0L, totalPlayTimeMs = 0L, lastPlayedAtMillis = 0L) }
-        buildStatsFromSummaries(legacyArtOnly, listens, albumSummaries, distinctListeningHistory(recentRaw), maxRankings = 50)
+        buildStatsFromSummaries(
+            legacyArtOnly,
+            listens,
+            albumSummaries,
+            distinctListeningHistory(recentRaw, singleAccount = account != null),
+            maxRankings = 50,
+        )
     }
 
     private fun buildStatsFromSummaries(
@@ -363,7 +369,10 @@ private fun cleanMemoized(
 }
 
 /** ListenBrainz may contain the exact same listen that LastWave recorded locally. */
-internal fun distinctListeningHistory(events: List<ListeningHistoryEntity>): List<ListeningHistoryEntity> {
+internal fun distinctListeningHistory(
+    events: List<ListeningHistoryEntity>,
+    singleAccount: Boolean = false,
+): List<ListeningHistoryEntity> {
     if (events.isEmpty()) return emptyList()
     val cleanMemo = HashMap<String, Triple<String, String, String>>(minOf(events.size, 2048))
     val seenIds = HashSet<String>(events.size)
@@ -386,7 +395,7 @@ internal fun distinctListeningHistory(events: List<ListeningHistoryEntity>): Lis
         }
         val local = sameListen.firstOrNull { it.source == "local" }
         if (local == null) {
-            deduped.addAll(sameListen.distinctBy { it.source to it.sourceAccount })
+            deduped.addAll(sameListen.distinctBy { if (singleAccount) it.source else it.source to it.sourceAccount })
         } else {
             deduped.add(
                 local.copy(

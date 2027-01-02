@@ -57,7 +57,11 @@ class SoundModules @Inject constructor(
         }
     }
 
-    private fun load() {
+    private val loadLock = Any()
+
+    // Serialize directory scans and publishes so init's background scan cannot
+    // overwrite a module installed or deleted while it was reading the folder.
+    private fun load() = synchronized(loadLock) {
         _installed.value = folder.listFiles { file -> file.extension == "json" }.orEmpty().sortedBy { it.name }
             .mapNotNull { file -> read(file.name) { file.readText() } }
     }

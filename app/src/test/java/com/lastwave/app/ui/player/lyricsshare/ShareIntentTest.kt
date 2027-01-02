@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.lyricsshare
 
+import android.app.Application
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -21,7 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [33], application = Application::class)
 class ShareIntentTest {
 
     private lateinit var context: Context
