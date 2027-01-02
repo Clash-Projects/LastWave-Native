@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"속도 &amp; 피치"</string>
     <string name="set_spotify_account" formatted="false">"Spotify 계정"</string>
     <string name="set_canvas" formatted="false">"Spotify 캔버스(반복되는 배경 비디오)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"표준(320kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"표준 정의"</string>
     <string name="set_standard_quality" formatted="false">"표준 품질"</string>
     <string name="player_standby_deck_empty" formatted="false">"대기 데크가 비어 있음"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"귀하의 Spotify 재생 목록"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"최고의 아티스트, &amp; 요약 추적"</string>
     <string name="set_youtube_music_account" formatted="false">"YouTube Music 계정"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music는 있는 그대로 다운로드됩니다(업그레이드하지 않음). Dolby Atmos는 선택한 경우에만 다운로드됩니다. 그렇지 않으면 다운로드되지 않습니다. Atmos는 Hi-Res → CD → 320kbps → YouTube로 대체됩니다. Hi-Res는 더 낮은 계층으로 내려간 다음 YouTube가 마지막입니다."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music는 있는 그대로 엄격하게 재생됩니다(업그레이드하지 않음). Dolby Atmos는 선택한 경우에만 재생됩니다. 그렇지 않으면 재생되지 않습니다. Atmos는 Hi-Res → CD → 320kbps → YouTube로 대체됩니다. Hi-Res는 무손실 계층으로 내려간 다음 YouTube가 마지막입니다."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube 동영상 링크 또는 ID"</string>
     <string name="pl_value_folders">"%1$s 폴더"</string>
