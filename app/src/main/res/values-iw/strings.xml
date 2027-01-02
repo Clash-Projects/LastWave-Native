@@ -1031,7 +1031,6 @@
     <string name="set_sys_fx_on">אפקטים חיצוניים פעילים • EQ בתוך האפליקציה עקף</string>
     <string name="set_sys_fx_off">אפשר לאפליקציות Dolby / אקולייזר לעבד את ההשמעה</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">דורש אנדרואיד 10 ומעלה</string>
     <string name="set_yt_hist_on">ב- • שירים שאתה מאזין להם ב-LastWave, כולל הורדות &amp; ללא הפסדים, יופיעו בהיסטוריית YouTube Music שלך</string>
     <string name="set_yt_hist_off">כבוי • האזנה ב-LastWave נשארת מחוץ להיסטוריית YouTube Music שלך</string>
     <string name="set_discord_title">Discord נוכחות עשירה</string>
@@ -1076,7 +1075,6 @@
     <string name="toast_yt_channels_fail">לא ניתן לטעון ערוצי YouTube. אנא נסה שוב.</string>
     <string name="toast_yt_switched">עבר ל-%1$s - מרענן את הספרייה...</string>
     <string name="toast_usb_on">USB בלעדי מופעל - Bit-Perfect ישתמש ב-usbdevfs כאשר DAC מוענק</string>
-    <string name="toast_usb_old">USB בלעדי צריך אנדרואיד 10 ומעלה</string>
     <string name="toast_backup_ok">הגיבוי נשמר בהצלחה (%1$d KB)</string>
     <string name="toast_backup_fail">הגיבוי נכשל: %1$s</string>
     <string name="toast_backup_empty">יצירת הגיבוי נכשלה: נתונים ריקים</string>
