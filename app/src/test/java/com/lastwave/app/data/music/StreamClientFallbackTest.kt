@@ -86,7 +86,7 @@ class StreamClientFallbackTest {
 
     @Test
     fun unavailableTrackKeepsFirstReasonWhenClientsDiffer() = runBlocking {
-        val secondReason = "Playback on other websites has been disabled"
+        val secondReason = "This video is private"
         playerResponse = { version ->
             if (version == "0.1") unavailable
             else """{"playabilityStatus":{"status":"UNPLAYABLE","reason":"$secondReason"}}"""
