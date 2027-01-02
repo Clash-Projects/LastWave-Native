@@ -904,7 +904,9 @@ class UsbAudioDevice private constructor(private val context: Context) {
                 runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(fd, iface.id) }
             }
             if (controlAttachRet < 0) {
-                runCatching { UsbAudioStream.nativeUsbReset(fd) }
+                // Do not issue USBDEVFS_RESET on close: it power-cycles/re-enumerates
+                // the DAC (and can panic buggy vendor kernels), even after unplug.
+                Log.w(TAG, "USBDEVFS_CONNECT failed on AudioControl iface=${controlIface?.id}; closing without port reset")
             }
         }
         val hadOpenDevice = conn != null || controlIface != null || streamIface != null
