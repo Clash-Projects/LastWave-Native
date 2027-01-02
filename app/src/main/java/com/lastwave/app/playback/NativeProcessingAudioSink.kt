@@ -1559,7 +1559,24 @@ class NativeProcessingAudioSink(
         Log.i(TAG, "BIT-PERFECT requested=$enabled (takes effect on next configure)")
     }
 
-    fun isPlatformBitPerfectConfigured(): Boolean = usbOutput?.isConfigured() == true
+    fun isPlatformBitPerfectConfigured(): Boolean =
+        !usbExclusive && !internalActive && hasConfigured && bitPerfectAtConfigure &&
+            mixerIgnoresVolume && !processingActive && usbOutput?.isConfigured() == true
+
+    /** Container bit depth granted by Android 14+ BIT_PERFECT mixer attributes (0 when inactive). */
+    fun platformBitPerfectBits(): Int {
+        if (!isPlatformBitPerfectConfigured()) return 0
+        val encoding = usbOutput?.activeAndroidEncoding ?: 0
+        if (encoding == 0) return 0
+        val enc24 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) AudioFormat.ENCODING_PCM_24BIT_PACKED else 0
+        val enc32 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioFormat.ENCODING_PCM_32BIT else 0
+        return when (encoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> 16
+            enc24 -> 24
+            enc32, AudioFormat.ENCODING_PCM_FLOAT -> 32
+            else -> 0
+        }
+    }
 
     fun setUsbVolumeMode(forceSoftware: Boolean, fixed: Boolean) {
         usbOutput?.setForceSoftwareVolume(forceSoftware)

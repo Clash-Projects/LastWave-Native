@@ -496,6 +496,7 @@
     <string name="signal_detail_mixer_ok">No platform SRC — mixer at %1$d Hz</string>
     <string name="signal_detail_bit_perfect_unavailable">Nominal mixer rate %1$d Hz — bit-perfect mode not configured</string>
     <string name="signal_detail_bit_perfect_configured">Android accepted the bit-perfect USB output configuration</string>
+    <string name="signal_detail_platform_bitperfect_verified">Verified active BIT_PERFECT mixer attributes at %1$d Hz</string>
     <string name="signal_detail_usb_exclusive">USB exclusive — mixer bypassed, DAC owns the clock</string>
     <string name="signal_detail_mixer_not_exclusive">Android mixer path — not exclusive usbdevfs</string>
     <string name="signal_detail_usb_exclusive_route">Exclusive usbdevfs — %1$s</string>

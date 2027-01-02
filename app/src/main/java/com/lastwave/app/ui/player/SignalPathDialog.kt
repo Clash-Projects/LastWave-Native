@@ -247,7 +247,7 @@ fun SignalPathDialog(
                         Text("ψ", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     },
                     title = stringResource(R.string.sig_node_output),
-                    badge = if (report.usbExclusiveActive) "EXCLUSIVE" else null,
+                    badge = if (report.usbExclusiveActive || report.platformBitPerfectActive) "EXCLUSIVE" else null,
                     isLast = false,
                 ) {
                     Text(
@@ -401,7 +401,7 @@ fun SignalPathDialog(
                 // output "Shared AudioTrack" just because a metadata check failed.
                 val routeTrack = if (report.internalDirectActive) {
                     stringResource(R.string.signal_internal_track)
-                } else if (report.usbExclusiveActive || report.bitPerfect) {
+                } else if (report.usbExclusiveActive || report.platformBitPerfectActive || report.bitPerfect) {
                     stringResource(R.string.signal_direct_track)
                 } else {
                     stringResource(R.string.signal_shared_track)

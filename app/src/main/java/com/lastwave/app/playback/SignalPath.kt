@@ -126,6 +126,7 @@ data class SignalPathReport(
     val glitchCount: Long,
     val isPlaying: Boolean,
     val usbExclusiveActive: Boolean = false,
+    val platformBitPerfectActive: Boolean = false,
     val clockFallbackResampled: Boolean = false,
     /** Fork: samples reach the HAL via the internal exclusive stream. */
     val internalDirectActive: Boolean = false,
@@ -325,7 +326,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
             R.string.signal_detail_usb_hw_vol,
             passed = true,
         )
-    } else if (i.appVolume == 1f) {
+    } else if (i.appVolume >= 1f - 1e-6f) {
         checks += PathCheck(
             R.string.signal_label_appvol,
             R.string.signal_detail_gain_unity,
@@ -336,7 +337,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
             R.string.signal_label_appvol,
             R.string.signal_detail_gain_scaled,
             listOf(i.appVolume.toString()),
-            passed = true,
+            passed = !i.platformBitPerfectConfigured,
         )
     }
 
@@ -381,8 +382,8 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 7 — Platform mixer. Gold requires exclusive usbdevfs; an Android
-    // mixer BIT_PERFECT grant is never treated as verified bit-perfect.
+    // 7 — Platform mixer. Verified usbdevfs exclusive and verified Android 14+
+    // BIT_PERFECT mixer attributes both bypass the shared mixer.
     val plat = i.platformMixerRateHz.takeIf { it > 0 }
     val internal = i.internalDirect
     if (internal != null) {
@@ -419,10 +420,16 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
             R.string.signal_detail_usb_exclusive,
             passed = true,
         )
+    } else if (i.platformBitPerfectConfigured && i.routeVerified) {
+        checks += PathCheck(
+            R.string.signal_label_mixer,
+            R.string.signal_detail_bit_perfect_configured,
+            passed = true,
+        )
     } else if (i.platformBitPerfectConfigured) {
         checks += PathCheck(
             R.string.signal_label_mixer,
-            R.string.signal_detail_mixer_not_exclusive,
+            R.string.signal_detail_route_unverified,
             passed = false,
         )
     } else if (app != null && plat != null) {
@@ -515,6 +522,13 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
                 listOf(dac.name),
                 passed = true,
             )
+        i.platformBitPerfectConfigured && i.routeVerified && app != null ->
+            checks += PathCheck(
+                R.string.signal_label_output,
+                R.string.signal_detail_usb_ok_accepts,
+                listOf(dac.name, app),
+                passed = true,
+            )
         app != null && dac.sampleRatesHz.isNotEmpty() && app in dac.sampleRatesHz ->
             checks += PathCheck(
                 R.string.signal_label_output,
@@ -537,11 +551,24 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         )
     }
 
-    // 9 — Exclusive clock verification. Mixer routing is never gold.
+    // 9 — Route/clock verification. Accepts confirmed usbdevfs GET_CUR clocks
+    // or verified Android 14+ BIT_PERFECT mixer attributes.
     // When exclusive failed to start, name the reason (device/permission/
     // alt-setting/stream start) instead of the generic unverified line so
     // the failure is diagnosable from the dialog alone.
     when {
+        !i.usbExclusiveActive && i.platformBitPerfectConfigured && i.clockFallbackResampled -> checks += PathCheck(
+            R.string.signal_label_output,
+            R.string.signal_detail_usb_clock_fallback,
+            listOf(src ?: 0, app ?: 0),
+            passed = false,
+        )
+        !i.usbExclusiveActive && i.platformBitPerfectConfigured && i.routeVerified -> checks += PathCheck(
+            R.string.signal_label_output,
+            R.string.signal_detail_platform_bitperfect_verified,
+            listOf(app ?: src ?: 0),
+            passed = true,
+        )
         !i.usbExclusiveActive && i.exclusiveFailureReason != null -> checks += PathCheck(
             R.string.signal_label_output,
             R.string.signal_detail_exclusive_failed,
@@ -583,11 +610,18 @@ private fun finishReport(
     dac: UsbDacInfo?,
 ): SignalPathReport {
     val internal = i.internalDirect
+    val platformVerified = internal == null &&
+        !i.usbExclusiveActive &&
+        i.platformBitPerfectConfigured &&
+        i.routeVerified &&
+        i.routedToDac &&
+        i.dac != null &&
+        !i.clockFallbackResampled
     val isBp = internal == null &&
-        i.usbExclusiveActive &&
         !i.clockFallbackResampled &&
-        (i.exclusiveClockMatched || i.routeVerified) &&
-        checks.all { it.passed }
+        checks.all { it.passed } &&
+        ((i.usbExclusiveActive && (i.exclusiveClockMatched || i.routeVerified)) ||
+            (platformVerified && i.isLossless))
 
     val engine = when {
         i.usbExclusiveActive -> "USB Exclusive Output"
@@ -599,7 +633,7 @@ private fun finishReport(
     }
 
     val outRate = when {
-        i.usbExclusiveActive -> app ?: src ?: 48000
+        i.usbExclusiveActive || platformVerified -> app ?: src ?: 48000
         internal != null -> internal.deviceRateHz
         else -> plat ?: app ?: 48000
     }
@@ -617,20 +651,20 @@ private fun finishReport(
     if (!i.exclusiveHardwareVolume) flags += "NEEDS_VOL_UI"
     flags += "PIPELINE64"
     if (isBp) flags += "PERFECTBITPERFECT"
-    if (i.usbExclusiveActive) flags += "EXCLUSIVE"
+    if (i.usbExclusiveActive || platformVerified) flags += "EXCLUSIVE"
     if (internal != null) flags += "DIRECT_HAL"
     if (i.isLossless) flags += "LOSSLESS"
 
     val volMode = when {
-        i.usbExclusiveActive && i.exclusiveHardwareVolume -> "Hardware Volume"
-        i.usbExclusiveActive -> "Software Volume"
-        i.systemVolumeFixed -> "Hardware Volume"
+        (i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume -> "Hardware Volume"
+        i.systemVolumeFixed && !i.usbExclusiveActive -> "Hardware Volume"
+        i.usbExclusiveActive || platformVerified -> "Software Volume"
         else -> "System Volume"
     }
 
     val volDetail = when {
-        i.usbExclusiveActive && i.exclusiveHardwareVolume -> "Hardware Volume • 0.0 dB"
-        i.appVolume == 1f -> "0.0 dB (Unity Gain)"
+        (i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume -> "Hardware Volume • 0.0 dB"
+        i.appVolume >= 1f - 1e-6f -> "0.0 dB (Unity Gain)"
         else -> {
             val db = 20.0 * kotlin.math.log10(i.appVolume.toDouble().coerceAtLeast(0.0001))
             String.format(java.util.Locale.ROOT, "%.1f dB (%.3fx)", db, i.appVolume)
@@ -647,7 +681,7 @@ private fun finishReport(
         isBp -> 100
         // Unchanged into the phone's HAL; short of 100 only because a vendor DSP after it is unverifiable.
         internal != null && checks.all { it.passed } -> 95
-        i.usbExclusiveActive || internal != null -> 85
+        i.usbExclusiveActive || platformVerified || internal != null -> 85
         else -> 65
     }
 
@@ -667,6 +701,7 @@ private fun finishReport(
         glitchCount = i.glitchCount,
         isPlaying = i.isPlaying,
         usbExclusiveActive = i.usbExclusiveActive,
+        platformBitPerfectActive = platformVerified,
         clockFallbackResampled = i.clockFallbackResampled || internal?.resampled == true,
         internalDirectActive = internal != null,
         directToHal = internal != null &&
@@ -704,7 +739,7 @@ enum class SignalMode(val labelRes: Int) {
  */
 fun signalMode(report: SignalPathReport): SignalMode {
     val internal = report.internalSession
-    val mixerBypassed = report.usbExclusiveActive || (internal != null &&
+    val mixerBypassed = report.usbExclusiveActive || report.platformBitPerfectActive || (internal != null &&
         (internal.backend != InternalBackend.DIRECT_TRACK || internal.directVerified))
     return when {
         report.bitPerfect -> SignalMode.BIT_PERFECT

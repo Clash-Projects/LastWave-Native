@@ -24,22 +24,152 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
-    fun mixerBitPerfectGrantIsNeverGold() {
+    fun verifiedPlatformBitPerfectGrantIsGold() {
+        val report = evaluateSignalPath(platformBitPerfectInput())
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(report.outputEngineName).isEqualTo("Android Bit-Perfect Output")
+        assertThat(report.outputRateHz).isEqualTo(96000)
+        assertThat(report.outputFlags).containsAtLeast("PERFECTBITPERFECT", "EXCLUSIVE")
+        assertThat(report.checks.all { it.passed }).isTrue()
+        val mixerCheck = report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_mixer }
+        assertThat(mixerCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_bit_perfect_configured)
+        val verifyCheck = report.checks.last { it.labelRes == com.lastwave.app.R.string.signal_label_output }
+        assertThat(verifyCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_platform_bitperfect_verified)
+        assertThat(verifyCheck.detailArgs).containsExactly(96000)
+        assertThat(signalMode(report)).isEqualTo(SignalMode.BIT_PERFECT)
+    }
+
+    @Test
+    fun unverifiedPlatformBitPerfectGrantIsNeverGold() {
         val report = evaluateSignalPath(
-            exclusiveInput().copy(
-                usbExclusiveActive = false,
-                exclusiveClockMatched = false,
-                exclusiveHardwareVolume = false,
-                routeVerified = true,
-                platformBitPerfectConfigured = true,
-                systemVolume = 15,
-                systemVolumeMax = 15,
-                systemVolumeFixed = false,
-            ),
+            platformBitPerfectInput().copy(routeVerified = false),
         )
         assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isFalse()
         assertThat(report.checks.any { !it.passed }).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.MIXER)
     }
+
+    @Test
+    fun platformBitPerfectPassesWithHardwareVolumeBelowMax() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                exclusiveHardwareVolume = true,
+                appVolume = 0.4f,
+                systemVolume = 4,
+                systemVolumeMax = 15,
+            ),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(report.volumeMode).isEqualTo("Hardware Volume")
+    }
+
+    @Test
+    fun platformBitPerfectPassesWithFixedVolumeBelowMax() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                exclusiveHardwareVolume = false,
+                systemVolumeFixed = true,
+                appVolume = 1f,
+                systemVolume = 4,
+                systemVolumeMax = 15,
+            ),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(report.volumeMode).isEqualTo("Hardware Volume")
+    }
+
+    @Test
+    fun platformBitPerfectFailsGoldWhenSoftwareAttenuated() {
+        val sysScaled = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                systemVolume = 8,
+                systemVolumeMax = 15,
+                appVolume = 0.5f,
+            ),
+        )
+        assertThat(sysScaled.bitPerfect).isFalse()
+        assertThat(sysScaled.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(sysScaled)).isEqualTo(SignalMode.DIRECT)
+
+        val appScaled = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                systemVolume = 15,
+                systemVolumeMax = 15,
+                appVolume = 0.5f,
+            ),
+        )
+        assertThat(appScaled.bitPerfect).isFalse()
+        assertThat(appScaled.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(appScaled)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun platformBitPerfectLossyTrackIsDirectNotBitPerfect() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(isLossless = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun platformBitPerfectWithUndisclosedDacRatesStillVerifies() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                dac = dac.copy(sampleRatesHz = emptyList()),
+            ),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.outputRateHz).isEqualTo(96000)
+        assertThat(report.checks.all { it.passed }).isTrue()
+    }
+
+    @Test
+    fun platformBitPerfectWithResamplingEqOrFallbackIsNotBitPerfect() {
+        val resampled = evaluateSignalPath(
+            platformBitPerfectInput().copy(appOutputRateHz = 48000),
+        )
+        assertThat(resampled.bitPerfect).isFalse()
+
+        val withEq = evaluateSignalPath(
+            platformBitPerfectInput().copy(parametricEqActive = true),
+        )
+        assertThat(withEq.bitPerfect).isFalse()
+        assertThat(withEq.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(withEq)).isEqualTo(SignalMode.DIRECT_EQ)
+
+        val fallback = evaluateSignalPath(
+            platformBitPerfectInput().copy(clockFallbackResampled = true),
+        )
+        assertThat(fallback.bitPerfect).isFalse()
+        assertThat(fallback.platformBitPerfectActive).isFalse()
+    }
+
+    @Test
+    fun platformBitPerfectReportsGrantedContainerBits() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(wireBits = 24),
+        )
+        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.outputBits).isEqualTo(24)
+    }
+
+    private fun platformBitPerfectInput() = exclusiveInput().copy(
+        usbExclusiveActive = false,
+        exclusiveClockMatched = false,
+        exclusiveHardwareVolume = false,
+        routeVerified = true,
+        platformBitPerfectConfigured = true,
+        systemVolume = 15,
+        systemVolumeMax = 15,
+        systemVolumeFixed = false,
+        appVolume = 1f,
+    )
 
     @Test
     fun exclusiveWithoutClockMatchIsNeverGold() {

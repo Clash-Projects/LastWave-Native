@@ -672,6 +672,15 @@ internal fun MusicPlayer.updateSignalPath() {
         }
         val routedRequested = exclusive ||
             (routedDacDeviceId != null && routedDacDeviceId == dac?.deviceId)
+        val platformBitPerfectVerified = !exclusive && internalSession == null &&
+            mixerBypassGranted && routedRequested && !clockFallback && dspBypassActuallyActive
+        val platformBits = if (platformBitPerfectVerified) {
+            audioSinks.firstNotNullOfOrNull { sink ->
+                runCatching { sink.platformBitPerfectBits() }.getOrNull()?.takeIf { it > 0 }
+            } ?: 0
+        } else {
+            0
+        }
         val platformHardwareVolume = !exclusive && mixerBypassGranted && audioSinks.any {
             runCatching { it.usesPlatformHardwareVolume() }.getOrDefault(false)
         }
@@ -734,7 +743,8 @@ internal fun MusicPlayer.updateSignalPath() {
                     platformFixedVolume,
                 dac = dac,
                 routedToDac = routedRequested,
-                routeVerified = exclusive && !clockFallback && exclusiveUsbOutput.isClockMatched(),
+                routeVerified = (exclusive && !clockFallback && exclusiveUsbOutput.isClockMatched()) ||
+                    platformBitPerfectVerified,
                 driftPpm = healthTracker.driftPpm,
                 glitchCount = healthTracker.glitchCount,
                 isPlaying = snapshot.isPlaying,
@@ -743,7 +753,7 @@ internal fun MusicPlayer.updateSignalPath() {
                 exclusiveHardwareVolume = hardwareVolume,
                 exclusiveFailureReason = exclusiveUsbOutput.lastFailureReason.takeIf { !exclusive },
                 clockFallbackResampled = clockFallback,
-                wireBits = exclusiveUsbOutput.activeWireBits(),
+                wireBits = if (exclusive) exclusiveUsbOutput.activeWireBits() else platformBits,
             ),
         )
     }
