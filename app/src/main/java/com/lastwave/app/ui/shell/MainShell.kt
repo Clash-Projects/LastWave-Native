@@ -416,12 +416,15 @@ fun MainShell(
     val navigationStyle = navigationStyle(LocalMd3NavBar.current, LocalLiquidTabsNavBar.current, LocalLiquidGlass.current)
     val useKyantLiquidTabs = navigationStyle.liquid && !hideNavTabs && skinNav == null
     val navGlass = isLiquidGlassBackdropSupported()
-    val navigationBackdrop = if (useKyantLiquidTabs || navGlass || skinNav != null) {
+    val parentGlassBackdrop = com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop.current as? LayerBackdrop
+    // Reuse PlayerHost's full-shell backdrop when active so HorizontalPager isn't recorded twice per frame.
+    val ownNavigationBackdrop = if (parentGlassBackdrop == null && (useKyantLiquidTabs || navGlass || skinNav != null)) {
         rememberLayerBackdrop {
             drawRect(backgroundColor)
             drawContent()
         }
     } else null
+    val navigationBackdrop = parentGlassBackdrop ?: ownNavigationBackdrop
     val glassCapable = isDeviceGlassCapable()
     val chromeCollapse = LocalChromeCollapse.current
     // Each tab keeps its own scroll offset: a compact bar carried onto a tab
@@ -453,13 +456,11 @@ fun MainShell(
             ) }
         }
         val home = remember { androidx.compose.runtime.movableContentOf { homeBody() } }
-        // Warm adjacent tabs after the launch frame, then retain them. Waiting for
-        // the first tap to compose both made the dock's selection visibly stall.
+        // Warm sibling tabs right after launch so switching Feed ↔ Stats ↔ Library never cold-composes.
         var warmedTabCount by remember { mutableIntStateOf(0) }
-        LaunchedEffect(Unit) {
-            delay(100)
-            // Warm only the adjacent tab instead of keeping every tab composed on launch.
-            warmedTabCount = minOf(1, tabs.size - 1)
+        LaunchedEffect(tabs.size) {
+            delay(250)
+            warmedTabCount = (tabs.size - 1).coerceAtLeast(0)
         }
         val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
             tabs.size - 1
@@ -470,10 +471,10 @@ fun MainShell(
             modifier = Modifier.fillMaxSize()
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(
-                if (useKyantLiquidTabs && navigationBackdrop != null && glassCapable) {
-                    Modifier.layerBackdropCompat(navigationBackdrop)
+                if (ownNavigationBackdrop != null && useKyantLiquidTabs && glassCapable) {
+                    Modifier.layerBackdropCompat(ownNavigationBackdrop)
                 } else {
-                    Modifier.liquidGlassSource(if (navGlass) navigationBackdrop else null)
+                    Modifier.liquidGlassSource(if (navGlass) ownNavigationBackdrop else null)
                 },
             ),
         ) { page ->

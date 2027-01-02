@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
@@ -12,6 +13,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.IntSize
 import com.lastwave.app.ui.theme.inspectDragGestures
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -42,6 +44,7 @@ internal class DampedDragAnimation(
 
     private val mutatorMutex = MutatorMutex()
     private val velocityTracker = VelocityTracker()
+    private var velocityJob: Job? = null
 
     val value: Float get() = valueAnimation.value
     val targetValue: Float get() = valueAnimation.targetValue
@@ -96,7 +99,7 @@ internal class DampedDragAnimation(
     fun updateValue(value: Float) {
         val target = value.coerceIn(valueRange)
         animationScope.launch {
-            launch { valueAnimation.animateTo(target, valueAnimationSpec) { updateVelocity() } }
+            valueAnimation.animateTo(target, valueAnimationSpec) { updateVelocity() }
         }
     }
 
@@ -115,9 +118,10 @@ internal class DampedDragAnimation(
     }
 
     private fun updateVelocity() {
-        velocityTracker.addPosition(System.currentTimeMillis(), Offset(value, 0f))
+        velocityTracker.addPosition(SystemClock.uptimeMillis(), Offset(value, 0f))
         val span = (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f)
         val targetVelocity = velocityTracker.calculateVelocity().x / span
-        animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
+        velocityJob?.cancel()
+        velocityJob = animationScope.launch { velocityAnimation.animateTo(targetVelocity, velocityAnimationSpec) }
     }
 }

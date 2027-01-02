@@ -493,8 +493,6 @@ private object GlassRecipe {
 
     const val MIN_SCRIM = 0.18f
     const val MAX_SCRIM = 0.56f
-
-    const val PRESS_BLUR_DP = 2f
 }
 
 /**
@@ -525,7 +523,6 @@ fun Modifier.drawInteractiveGlass(
             highlight = highlight?.let { { it } },
             shadow = shadow?.let { { it } },
             effects = {
-                val press = interaction?.pressProgress ?: 0f
                 colorControls(
                     brightness = GlassRecipe.BRIGHTNESS,
                     contrast = GlassRecipe.CONTRAST,
@@ -541,10 +538,11 @@ fun Modifier.drawInteractiveGlass(
                         lerp(GlassRecipe.BLUR_BASE_DP.dp.toPx(), GlassRecipe.BLUR_DARK_DP.dp.toPx(), -l)
                     }
                 }
-                val pressBlurPx = if (press > 0f) GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press else 0f
-                blur(baseBlurPx * blurScale + pressBlurPx)
+                // Keep blur and lens geometry constant during press so RenderEffect isn't rebuilt
+                // every frame; layer scale and radial press glow provide the tactile spring response.
+                blur(baseBlurPx * blurScale)
                 lens(
-                    size.minDimension / GlassRecipe.LENS_DIVISOR + pressBlurPx,
+                    size.minDimension / GlassRecipe.LENS_DIVISOR,
                     size.minDimension / 2f,
                     depthEffect = false,
                     chromaticAberration = chromaticAberration,

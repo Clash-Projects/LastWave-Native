@@ -86,12 +86,15 @@ import com.lastwave.app.ui.player.computeNavCollapseFrame
 import com.lastwave.app.ui.player.computeNavCollapseGeometry
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.isDeviceGlassCapable
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
+
+private val TabCapsuleShape = Capsule()
 
 internal val LocalLiquidBottomTabScale = staticCompositionLocalOf { { 1f } }
 
@@ -119,7 +122,7 @@ internal fun RowScope.LiquidBottomTab(
         modifier
             .graphicsLayer {
                 val active = collapse != null && collapse.progress() > 0.001f
-                shape = Capsule()
+                shape = TabCapsuleShape
                 clip = !active
             }
             .selectable(
@@ -191,8 +194,15 @@ internal fun LiquidBottomTabs(
         else -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.50f)
     }
 
-    val tabsBackdrop = rememberLayerBackdrop()
     val chromeCollapse = LocalChromeCollapse.current
+    val barShadow = remember(isLightTheme) {
+        Shadow(
+            radius = 18.dp,
+            color = Color.Black.copy(alpha = if (isLightTheme) 0.12f else 0.42f),
+        )
+    }
+    val restingHighlight = remember { Highlight.Default.copy(alpha = 0.25f) }
+    val hiddenHighlight = remember { Highlight.Default.copy(alpha = 0f) }
 
     BoxWithConstraints(
         modifier = modifier,
@@ -259,7 +269,7 @@ internal fun LiquidBottomTabs(
                         (targetValue + dragAmount.x / currentTabWidth * if (currentIsLtr) 1f else -1f)
                             .fastCoerceIn(0f, (tabsCount - 1).toFloat()),
                     )
-                    animationScope.launch {
+                    animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
                         offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
                     }
                 },
@@ -331,6 +341,15 @@ internal fun LiquidBottomTabs(
             )
         }
 
+        // Capture the tinted tab magnification layer only while the droplet is pressed/animating;
+        // skipping it at rest avoids a second full-bar blur/vibrancy pass on every scroll frame.
+        val tabsBackdrop = rememberLayerBackdrop {
+            if (dampedDragAnimation.pressProgress > 0.001f) {
+                drawContent()
+            }
+        }
+        val combinedDropletBackdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop)
+
         // Outer floating capsule with Kyant0 reflective specular Highlight + lens refraction.
         // Kept as a sibling behind the icons so its real Capsule() glass rim shrinks seamlessly
         // from the right edge into a circle without clipping the tabs.
@@ -348,7 +367,7 @@ internal fun LiquidBottomTabs(
                 .graphicsLayer { translationX = panelOffset }
                 .drawBackdrop(
                     backdrop = backdrop,
-                    shape = { Capsule() },
+                    shape = { TabCapsuleShape },
                     effects = {
                         if (blurEnabled) {
                             vibrancy()
@@ -359,15 +378,9 @@ internal fun LiquidBottomTabs(
                         }
                     },
                     highlight = {
-                        if (liquidGlassEnabled) Highlight.Default
-                        else Highlight.Default.copy(alpha = 0.25f)
+                        if (liquidGlassEnabled) Highlight.Default else restingHighlight
                     },
-                    shadow = {
-                        Shadow(
-                            radius = 18.dp,
-                            color = Color.Black.copy(alpha = if (isLightTheme) 0.12f else 0.42f),
-                        )
-                    },
+                    shadow = { barShadow },
                     layerBlock = {
                         if (liquidGlassEnabled && size.width > 0f && currentCollapseProgress() <= 0.001f) {
                             val progress = dampedDragAnimation.pressProgress
@@ -409,22 +422,33 @@ internal fun LiquidBottomTabs(
                     .graphicsLayer { translationX = panelOffset }
                     .drawBackdrop(
                         backdrop = backdrop,
-                        shape = { Capsule() },
+                        shape = { TabCapsuleShape },
                         effects = {
                             val progress = dampedDragAnimation.pressProgress
-                            if (blurEnabled) {
-                                vibrancy()
-                                blur(blurRadiusDp.dp.toPx())
+                            if (progress > 0.001f) {
+                                if (blurEnabled) {
+                                    vibrancy()
+                                    blur(blurRadiusDp.dp.toPx())
+                                }
+                                if (liquidGlassEnabled) {
+                                    lens(24f.dp.toPx() * progress, 24f.dp.toPx() * progress)
+                                }
                             }
-                            if (liquidGlassEnabled && progress > 0.001f) {
-                                lens(24f.dp.toPx() * progress, 24f.dp.toPx() * progress)
+                        },
+                        onDrawBackdrop = { drawBackdrop ->
+                            if (dampedDragAnimation.pressProgress > 0.001f) {
+                                drawBackdrop()
                             }
                         },
                         highlight = {
                             val progress = dampedDragAnimation.pressProgress
-                            Highlight.Default.copy(alpha = progress)
+                            if (progress > 0.001f) Highlight.Default.copy(alpha = progress) else hiddenHighlight
                         },
-                        onDrawSurface = { drawRect(containerColor) },
+                        onDrawSurface = {
+                            if (dampedDragAnimation.pressProgress > 0.001f) {
+                                drawRect(containerColor)
+                            }
+                        },
                     )
                     .then(if (liquidGlassEnabled) interactiveHighlight.modifier else Modifier)
                     .height(tabHeight)
@@ -449,8 +473,8 @@ internal fun LiquidBottomTabs(
                 .then(interactiveHighlight.gestureModifier)
                 .then(dampedDragAnimation.modifier)
                 .drawBackdrop(
-                    backdrop = rememberCombinedBackdrop(backdrop, tabsBackdrop),
-                    shape = { Capsule() },
+                    backdrop = combinedDropletBackdrop,
+                    shape = { TabCapsuleShape },
                     effects = {
                         val progress = dampedDragAnimation.pressProgress
                         if (liquidGlassEnabled && progress > 0.001f) {
@@ -461,17 +485,24 @@ internal fun LiquidBottomTabs(
                             )
                         }
                     },
+                    onDrawBackdrop = { drawBackdrop ->
+                        // At rest the droplet draws only the translucent indicator tint + highlight;
+                        // skip compositing two offscreen backdrops while scrolling.
+                        if (liquidGlassEnabled && dampedDragAnimation.pressProgress > 0.001f) {
+                            drawBackdrop()
+                        }
+                    },
                     highlight = {
                         if (liquidGlassEnabled) {
                             val progress = dampedDragAnimation.pressProgress
                             Highlight.Default.copy(alpha = lerp(0.38f, 1f, progress))
                         } else {
-                            Highlight.Default.copy(alpha = 0f)
+                            hiddenHighlight
                         }
                     },
                     shadow = {
                         val progress = dampedDragAnimation.pressProgress
-                        Shadow(alpha = if (liquidGlassEnabled) progress else 0f)
+                        if (liquidGlassEnabled && progress > 0.001f) Shadow(alpha = progress) else Shadow(alpha = 0f)
                     },
                     innerShadow = {
                         val progress = dampedDragAnimation.pressProgress
@@ -495,7 +526,7 @@ internal fun LiquidBottomTabs(
                             if (isLightTheme) Color.Black.copy(0.08f) else Color.White.copy(0.10f),
                             alpha = 1f - progress,
                         )
-                        if (liquidGlassEnabled) {
+                        if (liquidGlassEnabled && progress > 0.001f) {
                             drawRect(Color.Black.copy(alpha = 0.03f * progress))
                         }
                     },

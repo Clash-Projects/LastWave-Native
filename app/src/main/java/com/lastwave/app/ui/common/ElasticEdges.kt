@@ -2,7 +2,6 @@ package com.lastwave.app.ui.common
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -12,11 +11,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import com.lastwave.app.ui.player.rememberPlayerReduceMotion
 import com.lastwave.app.ui.theme.LocalRenderingPolicy
@@ -24,7 +23,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 // Diminishing travel under a sustained pull. A viewport-long gesture moves
 // the group roughly one third of its height without stretching individual rows.
@@ -99,5 +97,5 @@ internal fun Modifier.elasticEdges(refresh: Boolean = false): Modifier {
     return onSizeChanged { edge.height = it.height.toFloat() }
         .nestedScroll(edge)
         .clipToBounds()
-        .offset { IntOffset(0, edge.offset.roundToInt()) }
+        .graphicsLayer { translationY = edge.offset }
 }
