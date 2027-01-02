@@ -11,7 +11,7 @@ jobs:
   preview:
     if: github.repository == 'Clash-Projects/LastWave-Native' && github.ref == 'refs/heads/setup/first-wave'
     environment: setup-preview
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-32vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 50
     env:
       GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '3' }}
