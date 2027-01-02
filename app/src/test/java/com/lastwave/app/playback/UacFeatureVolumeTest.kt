@@ -355,4 +355,60 @@ class UacFeatureVolumeTest {
         fu.setNormalized(0.5f)
         assertThat(muted).isEqualTo(0)
     }
+
+    @Test
+    fun verifiedWriteSucceedsWhenEveryChannelMatchesTarget() {
+        val state = mutableMapOf(1 to 0, 2 to 0)
+        val ok = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(1, 2),
+            target = -3072,
+            write = { ch, value -> state[ch] = value; true },
+            read = { ch -> state[ch] },
+        )
+        assertThat(ok).isTrue()
+        assertThat(state).containsExactly(1, -3072, 2, -3072)
+    }
+
+    @Test
+    fun verifiedWriteFailsClosedWhenAnyChannelWriteFails() {
+        val written = mutableListOf<Int>()
+        val ok = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(1, 2),
+            target = -2048,
+            write = { ch, _ -> written += ch; ch != 2 },
+            read = { -2048 },
+        )
+        assertThat(ok).isFalse()
+        assertThat(written).containsExactly(1, 2).inOrder()
+    }
+
+    @Test
+    fun verifiedWriteFailsClosedOnReadbackMismatchOrUnreadable() {
+        val mismatch = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(1, 2),
+            target = -2560,
+            write = { _, _ -> true },
+            read = { ch -> if (ch == 1) -2560 else -512 },
+        )
+        assertThat(mismatch).isFalse()
+
+        val unreadable = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = intArrayOf(0),
+            target = -2560,
+            write = { _, _ -> true },
+            read = { null },
+        )
+        assertThat(unreadable).isFalse()
+    }
+
+    @Test
+    fun verifiedWriteRejectsEmptyChannelList() {
+        val ok = UacFeatureVolume.applyVerifiedChannelWrites(
+            channels = IntArray(0),
+            target = -1024,
+            write = { _, _ -> true },
+            read = { -1024 },
+        )
+        assertThat(ok).isFalse()
+    }
 }
