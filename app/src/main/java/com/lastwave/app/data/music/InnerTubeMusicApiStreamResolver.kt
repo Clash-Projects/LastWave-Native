@@ -470,6 +470,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
         var poToken: PoTokenResult? = null
         var poTokenAttempted = false
         var visitorRefreshed = false
+        var unplayableFailure: ConfirmedUnplayableMediaException? = null
         val deadline = SystemClock.elapsedRealtime() + AUTHENTICATED_CIPHER_PATH_BUDGET_MS
         for (client in ordered) {
             val remaining = deadline - SystemClock.elapsedRealtime()
@@ -532,7 +533,8 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
             } catch (unplayable: ConfirmedUnplayableMediaException) {
                 failed = true
                 noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
-                throw unplayable
+                unplayableFailure = unplayableFailure ?: unplayable
+                null
             } catch (error: Exception) {
                 // A flagged or stale visitorData triggers YouTube's bot check forever
                 // until rotated; refresh once and retry this client immediately.
@@ -568,7 +570,8 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                             } catch (unplayable: ConfirmedUnplayableMediaException) {
                                 failed = true
                                 noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
-                                throw unplayable
+                                unplayableFailure = unplayableFailure ?: unplayable
+                                null
                             } catch (retryError: Exception) {
                                 noteAttempt("client=${client.id} retry-after-visitor outcome=error ${resolutionFailureDetail(retryError)}")
                                 null
@@ -593,6 +596,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
             if (!failed) noteAttempt("client=${client.id} outcome=timeout")
         }
         noteAttempt("direct-fast=exhausted")
+        unplayableFailure?.let { throw it }
         return null
     }
 
@@ -614,9 +618,11 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
                 ?: resolveInnerTubeXFallback(videoId, authScope, now, startedAt, maxBitrateBps)
                 ?: resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
         } catch (unplayable: ConfirmedUnplayableMediaException) {
-            val replacement = resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
-            if (replacement != null) {
-                replacement
+            // One client's regional or account restriction does not rule out another client.
+            val recovered = resolveInnerTubeXFallback(videoId, authScope, now, startedAt, maxBitrateBps)
+                ?: resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
+            if (recovered != null) {
+                recovered
             } else {
                 noteAttempt("fallback=unplayable ${resolutionFailureDetail(unplayable)}")
                 logResolveAttempts(videoId, failed = true)
