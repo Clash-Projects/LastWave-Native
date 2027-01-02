@@ -153,6 +153,18 @@ static void clearWakeFd(UsbAudioContext *ctx) {
     (void)ignored;
 }
 
+static void markStopped(UsbAudioContext *ctx, bool stopWorker = false) {
+    {
+        // Mutate shutdown flags under ioMutex so a writer checking the predicate
+        // cannot miss spaceCv.notify_all() and hang forever in join().
+        std::lock_guard<std::mutex> lock(ctx->ioMutex);
+        ctx->running.store(false);
+        if (stopWorker) ctx->workerStop.store(true);
+    }
+    ctx->spaceCv.notify_all();
+    signalWakeFd(ctx);
+}
+
 // ── Ring buffer and FIFO management ─────────────────────────────────
 
 constexpr int kMaxBufferMs = 480;
@@ -328,7 +340,7 @@ static int reapReadyUrbs(UsbAudioContext *ctx) {
         if (ret < 0 && errno == EINTR) continue;
         if (ret < 0 && errno != EAGAIN) {
             LOGE("reapReadyUrbs: error errno=%d (%s)", errno, strerror(errno));
-            ctx->running.store(false);
+            markStopped(ctx);
             return -1;
         }
         break;
@@ -359,7 +371,7 @@ static int reapOldestUrbWithPoll(UsbAudioContext *ctx, int timeoutMs) {
 }
 
 static bool submitAvailableUrbs(UsbAudioContext *ctx) {
-    while (ctx->running.load() && !ctx->workerStop.load()) {
+    while (ctx->running.load() && !ctx->workerStop.load() && !ctx->paused.load()) {
         const int target = ctx->targetUrbs.load(std::memory_order_relaxed);
         if (ctx->urbsInFlight >= target) break;
 
@@ -386,14 +398,14 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
             ctx->oversizedPackets.fetch_add(1, std::memory_order_relaxed);
             LOGE("Packet exceeds endpoint capacity: bytes=%d max=%d slot=%d rate=%d interval=%d",
                  urbBytes, ctx->maxPacketSize, ctx->slotBytes, ctx->sampleRate, ctx->dataInterval);
-            ctx->running.store(false);
+            markStopped(ctx);
             return false;
         }
 
         bool copied = false;
         {
             std::lock_guard<std::mutex> lock(ctx->ioMutex);
-            if (ctx->flushPending) return true;
+            if (ctx->flushPending || ctx->paused.load() || !ctx->running.load()) return true;
             if (ctx->fifoSize >= static_cast<size_t>(urbBytes)) {
                 uint8_t *slotPcm = ctx->ringPcm + ctx->submitIdx * ctx->slotBytes;
                 const size_t first = std::min(static_cast<size_t>(urbBytes), ctx->fifoCapacity - ctx->fifoHead);
@@ -420,7 +432,7 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
 
         if (submitRingUrb(ctx, pktSizes, USB_AUDIO_PACKETS_PER_URB, urbBytes) < 0) {
             LOGE("submitAvailableUrbs: submit failed, stopping stream");
-            ctx->running.store(false);
+            markStopped(ctx);
             return false;
         }
 
@@ -473,12 +485,12 @@ static void workerLoop(UsbAudioContext *ctx) {
         if (ret < 0) {
             if (errno == EINTR) continue;
             LOGE("workerLoop: poll failed errno=%d (%s)", errno, strerror(errno));
-            ctx->running.store(false);
+            markStopped(ctx);
             break;
         }
         if (pfds[0].revents & (POLLERR | POLLHUP)) {
             LOGW("workerLoop: USB fd disconnected/error (revents=0x%x)", pfds[0].revents);
-            ctx->running.store(false);
+            markStopped(ctx);
             break;
         }
         if (nfds == 2 && (pfds[1].revents & POLLIN)) {
@@ -486,14 +498,11 @@ static void workerLoop(UsbAudioContext *ctx) {
         }
     }
 
-    ctx->spaceCv.notify_all();
+    markStopped(ctx);
 }
 
 static void stopAndJoinWorker(UsbAudioContext *ctx) {
-    ctx->running.store(false);
-    ctx->workerStop.store(true);
-    ctx->spaceCv.notify_all();
-    signalWakeFd(ctx);
+    markStopped(ctx, true);
     if (ctx->workerThread.joinable()) {
         ctx->workerThread.join();
     }
@@ -678,6 +687,9 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
         ctx->fifoTail = 0;
         ctx->fifoSize = 0;
         ctx->flushPending = false;
+        ctx->paused.store(false);
+        ctx->workerStop.store(false);
+        ctx->running.store(true);
     }
     clearWakeFd(ctx);
     ctx->framesWritten.store(0, std::memory_order_relaxed);
@@ -693,8 +705,6 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     ctx->starvedLatched = false;
     ctx->frameAccumulator = 0.0;
     ctx->calibratedFpmf = ctx->sampleRate * packetPeriodMicroframes(ctx) / 8000.0;
-    ctx->workerStop.store(false);
-    ctx->running.store(true);
 
     submitFeedbackUrb(ctx);
     ctx->workerThread = std::thread(workerLoop, ctx);
@@ -786,14 +796,24 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioWriteRaw(
 }
 
 JNIEXPORT void JNICALL
+Java_com_decent_usbaudio_UsbAudioStream_nativeSetPaused(
+        JNIEnv *, jobject, jlong h, jboolean paused) {
+    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    if (!ctx) return;
+    {
+        std::lock_guard<std::mutex> lock(ctx->ioMutex);
+        ctx->paused.store(paused == JNI_TRUE);
+    }
+    ctx->spaceCv.notify_all();
+    signalWakeFd(ctx);
+}
+
+JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStop(
         JNIEnv *, jobject, jlong h) {
     auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
     if (!ctx) return;
-    ctx->running.store(false);
-    ctx->workerStop.store(true);
-    ctx->spaceCv.notify_all();
-    signalWakeFd(ctx);
+    markStopped(ctx, true);
     LOGI("Stop: %lld frames", static_cast<long long>(ctx->framesWritten.load(std::memory_order_relaxed)));
 }
 

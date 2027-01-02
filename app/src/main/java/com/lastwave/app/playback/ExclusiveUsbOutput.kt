@@ -282,6 +282,7 @@ class ExclusiveUsbOutput @Inject constructor(
     fun setPaused(value: Boolean) {
         val wasPaused = paused
         paused = value
+        stream?.setPaused(value)
         if (value) {
             lastWriteElapsedMs = 0L
         } else if (wasPaused && active) {
@@ -458,6 +459,7 @@ class ExclusiveUsbOutput @Inject constructor(
             // again, so a pause flag left set here means every later buffer
             // is refused and the DAC stays silent while the bar moves on.
             paused = false
+            stream?.setPaused(false)
             pcmLock.notifyAll()
         }
     }
@@ -474,6 +476,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (!running.start()) return false
         synchronized(stateLock) {
             paused = false
+            running.setPaused(false)
             mediaTimeBaseFrames = running.framesWritten
         }
         Log.i(TAG, "seek rearmed clock=${running.framesWritten} startUs=$startMediaTimeUs")
@@ -497,6 +500,7 @@ class ExclusiveUsbOutput @Inject constructor(
             queuedBytes = 0
             flushRequested = true
             paused = false
+            stream?.setPaused(false)
             pcmLock.notifyAll()
         }
         startMediaTimeNeedsInit = true
@@ -1106,11 +1110,11 @@ class ExclusiveUsbOutput @Inject constructor(
         val rawBytes = chunk.raw
         if (!isDsdStream) {
             if (rawBytes != null) {
-                signalMeter.observeRaw(rawBytes, chunk.encoding)
+                signalMeter.observeRaw(rawBytes, chunk.encoding, channels = activeChannels)
             } else {
                 chunk.floats?.let { floats ->
                     val expectedBits = activeWireBits.takeIf { it == 16 || it == 24 } ?: 24
-                    signalMeter.observeFloat(floats, expectedBits = expectedBits)
+                    signalMeter.observeFloat(floats, expectedBits = expectedBits, channels = activeChannels)
                 }
             }
         }

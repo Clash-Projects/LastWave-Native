@@ -63,6 +63,7 @@ struct UsbAudioContext {
 
     std::atomic<bool> running{false};
     std::atomic<bool> workerStop{false};
+    std::atomic<bool> paused{false};
 
     /** Scratch buffer for PCM format conversion on the Java writer thread. */
     uint8_t *transferBuffer = nullptr;

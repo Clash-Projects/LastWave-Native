@@ -158,6 +158,11 @@ class UsbAudioStream(
         if (nativeHandle != 0L) nativeSetBufferDuration(nativeHandle, bufferMs)
     }
 
+    /** Hold or resume submitting queued FIFO PCM without discarding it. */
+    fun setPaused(paused: Boolean) {
+        if (nativeHandle != 0L) nativeSetPaused(nativeHandle, paused)
+    }
+
     /**
      * Stop accepting new writes. Does NOT drain the pipeline.
      * Call [release] after the writer has exited.
@@ -204,6 +209,7 @@ class UsbAudioStream(
     ): Long
 
     private external fun nativeSetBufferDuration(handle: Long, bufferMs: Int)
+    private external fun nativeSetPaused(handle: Long, paused: Boolean)
     private external fun nativeUsbAudioSetAltSetting(handle: Long, altSetting: Int): Boolean
     private external fun nativeUsbAudioSetSampleRate(handle: Long, sampleRateHz: Int, clockSourceId: Int): Boolean
     private external fun nativeUsbAudioStart(handle: Long): Boolean

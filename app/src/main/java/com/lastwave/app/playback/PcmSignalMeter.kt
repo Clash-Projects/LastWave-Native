@@ -47,11 +47,13 @@ data class PcmSignalMetrics(
 
 /**
  * Allocation-free meter observing unscaled source PCM before volume or USB conversion.
- * Writer updates counters on one thread; [snapshot] reads a best-effort diagnostic view.
+ * Tracks clipping runs per interleaved channel; writer updates on one thread and
+ * [snapshot] reads a best-effort diagnostic view.
  */
 class PcmSignalMeter {
     @Volatile private var peakLinear = 0.0
-    @Volatile private var currentFullScaleRun = 0
+    private var channelRuns = IntArray(8)
+    private var lastChannels = 1
     @Volatile private var maxFullScaleRun = 0
     @Volatile private var clippedRuns = 0L
     @Volatile private var totalSamples = 0L
@@ -60,7 +62,8 @@ class PcmSignalMeter {
 
     fun reset() {
         peakLinear = 0.0
-        currentFullScaleRun = 0
+        channelRuns.fill(0)
+        lastChannels = 1
         maxFullScaleRun = 0
         clippedRuns = 0L
         totalSamples = 0L
@@ -68,16 +71,25 @@ class PcmSignalMeter {
         nonExactFloatSamples = 0L
     }
 
-    fun observeRaw(bytes: ByteArray, rawEncoding: Int, offset: Int = 0, length: Int = bytes.size - offset) {
+    fun observeRaw(
+        bytes: ByteArray,
+        rawEncoding: Int,
+        channels: Int = 1,
+        offset: Int = 0,
+        length: Int = bytes.size - offset,
+    ) {
         val end = (offset + length).coerceAtMost(bytes.size)
         if (offset < 0 || end <= offset) return
+        val safeChannels = prepareChannels(channels)
+        var channel = 0
         when (rawEncoding) {
             ExclusiveUsbOutput.RAW_PCM16 -> {
                 var i = offset
                 while (i + 1 < end) {
                     val sample = ((bytes[i].toInt() and 0xFF) or (bytes[i + 1].toInt() shl 8)).toShort().toInt()
                     val mag = abs(sample.toLong())
-                    recordSample(mag / 32768.0, mag >= 32767L)
+                    recordSample(channel, mag / 32768.0, mag >= 32767L)
+                    channel = (channel + 1) % safeChannels
                     i += 2
                 }
             }
@@ -92,7 +104,8 @@ class PcmSignalMeter {
                         sample = (sample shl 8) shr 8
                     }
                     val mag = abs(sample.toLong())
-                    recordSample(mag / 8388608.0, mag >= 8388607L)
+                    recordSample(channel, mag / 8388608.0, mag >= 8388607L)
+                    channel = (channel + 1) % safeChannels
                     i += 3
                 }
             }
@@ -105,7 +118,8 @@ class PcmSignalMeter {
                     val b3 = bytes[i + 3].toInt() and 0xFF
                     val sample = (b3 shl 24) or (b2 shl 16) or (b1 shl 8) or b0
                     val mag = abs(sample.toLong())
-                    recordSample(mag / 2147483648.0, mag >= 2147483647L)
+                    recordSample(channel, mag / 2147483648.0, mag >= 2147483647L)
+                    channel = (channel + 1) % safeChannels
                     i += 4
                 }
             }
@@ -115,33 +129,39 @@ class PcmSignalMeter {
     fun observeFloat(
         samples: FloatArray,
         expectedBits: Int = 24,
+        channels: Int = 1,
         offset: Int = 0,
         length: Int = samples.size - offset,
     ) {
         val end = (offset + length).coerceAtMost(samples.size)
         if (offset < 0 || end <= offset) return
+        val safeChannels = prepareChannels(channels)
+        var channel = 0
         val gridScale = when (expectedBits) {
             16 -> 32768.0
             24 -> 8388608.0
             else -> 0.0
         }
+        val fullScaleThreshold = fullScaleFloatThreshold(expectedBits)
         if (gridScale > 0.0) observedFloat = true
         for (i in offset until end) {
             val s = samples[i]
             if (!s.isFinite()) {
-                recordSample(1.0, fullScale = true)
+                recordSample(channel, 1.0, fullScale = true)
                 if (gridScale > 0.0) nonExactFloatSamples++
+                channel = (channel + 1) % safeChannels
                 continue
             }
             val value = s.toDouble()
             val mag = abs(value)
-            recordSample(mag, mag >= 1.0 - FULL_SCALE_FLOAT_EPS)
+            recordSample(channel, mag, mag >= fullScaleThreshold)
             if (gridScale > 0.0) {
                 val scaled = value * gridScale
                 if (abs(scaled - round(scaled)) > FLOAT_EXACT_TOLERANCE) {
                     nonExactFloatSamples++
                 }
             }
+            channel = (channel + 1) % safeChannels
         }
     }
 
@@ -157,27 +177,45 @@ class PcmSignalMeter {
         )
     }
 
-    private fun recordSample(normalizedMagnitude: Double, fullScale: Boolean) {
+    private fun prepareChannels(channels: Int): Int {
+        val safe = channels.coerceAtLeast(1)
+        if (safe > channelRuns.size) {
+            channelRuns = IntArray(safe)
+        }
+        if (safe != lastChannels) {
+            channelRuns.fill(0)
+            lastChannels = safe
+        }
+        return safe
+    }
+
+    private fun recordSample(channel: Int, normalizedMagnitude: Double, fullScale: Boolean) {
         totalSamples++
         if (normalizedMagnitude > peakLinear) {
             peakLinear = normalizedMagnitude
         }
         if (fullScale) {
-            val run = currentFullScaleRun + 1
-            currentFullScaleRun = run
+            val run = channelRuns[channel] + 1
+            channelRuns[channel] = run
             if (run > maxFullScaleRun) maxFullScaleRun = run
-            // Require a run of consecutive full-scale samples to distinguish clipping from a 0 dBFS peak.
+            // Require a run of consecutive full-scale samples on the same channel.
             if (run == CLIP_CONSECUTIVE_SAMPLES) {
                 clippedRuns++
             }
         } else {
-            currentFullScaleRun = 0
+            channelRuns[channel] = 0
         }
     }
 
     internal companion object {
         const val CLIP_CONSECUTIVE_SAMPLES = 3
-        const val FULL_SCALE_FLOAT_EPS = 1e-6
         const val FLOAT_EXACT_TOLERANCE = 1e-4
+
+        internal fun fullScaleFloatThreshold(expectedBits: Int): Double = when (expectedBits) {
+            16 -> 32766.5 / 32768.0
+            24 -> 8388606.5 / 8388608.0
+            32 -> 2147483646.5 / 2147483648.0
+            else -> 1.0 - 1e-6
+        }
     }
 }
