@@ -37,6 +37,8 @@
 struct UrbSlot {
     alignas(usbdevfs_urb) uint8_t urbStorage[
             sizeof(usbdevfs_urb) + USB_AUDIO_PACKETS_PER_URB * sizeof(usbdevfs_iso_packet_desc)];
+    size_t musicBytes = 0;
+    uint64_t epoch = 0;
 
     usbdevfs_urb *urb() { return reinterpret_cast<usbdevfs_urb *>(urbStorage); }
 };
@@ -70,6 +72,8 @@ struct UsbAudioContext {
     int32_t transferBufferCapacity = 0;
 
     std::atomic<int64_t> framesWritten{0};
+    std::atomic<uint64_t> acceptedMusicBytes{0};
+    std::atomic<uint64_t> flushEpoch{0};
     std::atomic<uint64_t> shortPackets{0};
     std::atomic<uint64_t> failedUrbs{0};
     std::atomic<uint64_t> reapTimeouts{0};

@@ -83,6 +83,8 @@ internal class UsbVolumeController(
         private set
 
     private var featureVolume: UacFeatureVolume? = null
+    private var sessionConnection: UsbDeviceConnection? = null
+    private var sessionRestoreVolume: UacFeatureVolume? = null
     private var volumeReceiverRegistered = false
 
     private val volumeReceiver = object : BroadcastReceiver() {
@@ -129,7 +131,13 @@ internal class UsbVolumeController(
             }
         }
         parkFv?.let { fv ->
-            executor.execute { runCatching { fv.setNormalized(1f) } }
+            executor.execute {
+                val stillOpen = synchronized(stateLock) {
+                    sessionConnection != null &&
+                        (featureVolume === fv || sessionRestoreVolume === fv)
+                }
+                if (stillOpen) runCatching { fv.setNormalized(1f) }
+            }
         }
         if (changed) onVolumeChanged?.invoke()
     }
@@ -160,6 +168,10 @@ internal class UsbVolumeController(
         val volumeControl = UacFeatureVolume(connection, controlInterfaceId)
         val attached: Boolean
         synchronized(stateLock) {
+            if (connection !== sessionConnection) {
+                sessionConnection = connection
+                sessionRestoreVolume = null
+            }
             lastAppliedListening = Float.NaN
             when {
                 fixedBitPerfectVolume -> {
@@ -173,7 +185,13 @@ internal class UsbVolumeController(
                     attached = volumeControl.attach()
                     featureVolumeAttached = attached
                     hardwareVolume = attached
-                    if (!attached) {
+                    if (attached) {
+                        // Preserve the very first verified control for this USB connection
+                        // so rate switches cannot overwrite the pre-attach DAC volume.
+                        if (sessionRestoreVolume == null) {
+                            sessionRestoreVolume = volumeControl
+                        }
+                    } else if (!volumeControl.capFailed) {
                         runCatching { volumeControl.parkUnityAndUnmute() }
                     }
                 }
@@ -189,10 +207,21 @@ internal class UsbVolumeController(
         return attached
     }
 
-    fun clearFeatureVolume(parkUnity: Boolean = false) {
-        val toPark: UacFeatureVolume?
+    fun takeSessionRestoreVolume(): UacFeatureVolume? = synchronized(stateLock) {
+        val pending = sessionRestoreVolume
+        sessionRestoreVolume = null
+        sessionConnection = null
+        pending
+    }
+
+    fun clearFeatureVolume(parkUnity: Boolean = false, clearSession: Boolean = parkUnity) {
+        val toRestore: UacFeatureVolume?
         synchronized(stateLock) {
-            toPark = if (parkUnity && hardwareVolume) featureVolume else null
+            toRestore = if (clearSession && parkUnity) sessionRestoreVolume else null
+            if (clearSession) {
+                sessionRestoreVolume = null
+                sessionConnection = null
+            }
             featureVolume = null
             featureVolumeAttached = false
             hardwareVolume = false
@@ -200,7 +229,7 @@ internal class UsbVolumeController(
             lastAppliedListening = Float.NaN
             softwareGainValue = 1f
         }
-        runCatching { toPark?.setNormalized(1f) }
+        runCatching { toRestore?.restoreOriginalVolumes() }
     }
 
     fun ensureObserverLocked() {

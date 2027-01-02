@@ -14,9 +14,11 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import org.junit.After
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
@@ -28,6 +30,7 @@ import java.util.zip.ZipOutputStream
 class SoundModulesTest {
     @get:Rule val folder = TemporaryFolder()
 
+    private val scope = CoroutineScope(Job())
     private val online = mockk<OnlineSkins>()
     private val modules by lazy {
         val context = mockk<Context> {
@@ -39,7 +42,12 @@ class SoundModulesTest {
             coEvery { updateData(any()) } returns emptyPreferences()
         }
         val updates = mockk<AppUpdateManager> { every { isNewerVersion(any(), any()) } answers { firstArg<String>() > secondArg<String>() } }
-        SoundModules(context, dataStore, online, updates, CoroutineScope(Job()))
+        SoundModules(context, dataStore, online, updates, scope)
+    }
+
+    @After
+    fun tearDown() {
+        scope.cancel()
     }
 
     private fun listed(version: String) =

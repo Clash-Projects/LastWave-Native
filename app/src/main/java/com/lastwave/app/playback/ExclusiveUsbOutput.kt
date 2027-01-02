@@ -623,6 +623,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (reusingConnection) {
             runCatching { usbAudio.setAltSetting(0) }
         } else {
+            volumeController.clearFeatureVolume(parkUnity = true)
             usbAudio.closeDevice()
             cachedHwRatesHz = emptyList()
             connection = null
@@ -950,6 +951,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
         lastPcmGain = softwareGain()
         if (!created.start()) {
+            volumeController.clearFeatureVolume(parkUnity = true)
             created.release(usbAudio::closeDevice)
             return failLocked("decent USB start failed")
         }
@@ -1217,7 +1219,10 @@ class ExclusiveUsbOutput @Inject constructor(
         stopWriterLocked()
         // The writer thread is now guaranteed dead, so releasing native state is
         // safe. Releasing it while the writer was still alive was a use-after-free.
-        running?.release(usbAudio::closeDevice)
+        running?.release {
+            volumeController.clearFeatureVolume(parkUnity = true)
+            usbAudio.closeDevice()
+        }
         if (running != null) cachedHwRatesHz = emptyList()
         stream = null
         isDsdStream = false

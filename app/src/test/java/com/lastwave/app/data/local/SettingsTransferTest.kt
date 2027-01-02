@@ -1,5 +1,6 @@
 package com.lastwave.app.data.local
 
+import android.app.Application
 import kotlinx.coroutines.flow.first
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.*
@@ -10,8 +11,10 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 class SettingsTransferTest {
     private class Store : DataStore<Preferences> {
         override val data = MutableStateFlow<Preferences>(emptyPreferences())

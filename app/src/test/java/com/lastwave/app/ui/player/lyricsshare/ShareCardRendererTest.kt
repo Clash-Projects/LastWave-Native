@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player.lyricsshare
 
+import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Paint
@@ -11,9 +12,11 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ShareCardRendererTest {
 

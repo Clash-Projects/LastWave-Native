@@ -173,7 +173,9 @@ class TrackDownloadTransferTest {
         download(audio.size.toLong(), "https://provider.example/audio.flac")
 
         assertThat(requests.any { it.header("Range") != null }).isTrue()
-        assertThat(requests.last().header("Range")).isNull()
+        // Cancelled parallel range probes may still record their request on OkHttp's
+        // dispatcher thread after the single-stream fallback fires.
+        assertThat(requests.count { it.header("Range") == null }).isEqualTo(1)
         assertThat(target.readBytes()).isEqualTo(audio)
     }
 
