@@ -106,6 +106,15 @@ class ListeningHistoryDaoTest {
         assertThat(dao.getRecentForSource("listenbrainz", 10, "https://api.listenbrainz.org|someone")).isEmpty()
     }
 
+    @Test fun savedSourceHistoryShowsCleanNames() = runBlocking<Unit> {
+        val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
+        database = db
+        val dao = db.listeningHistoryDao()
+        dao.insert(listOf(scrobbleListen("listenbrainz", "me", "Song (Official Audio)", "Artist - Topic", "", 1_000_000L)))
+        val saved = LocalStatsRepository(db.songPlayStatsDao(), dao).loadSourceSummary("listenbrainz").history.single()
+        assertThat(saved.title to saved.artist).isEqualTo("Song" to "Artist")
+    }
+
     @Test fun nullableVideoIdSurvivesEveryHistoryProjectionWithoutChangingTrackIdentity() = runBlocking<Unit> {
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
         database = db
