@@ -135,10 +135,10 @@ class SduiMetrics @Inject constructor(
     /** Each phone keeps its own 20 hour rhythm, so reports never arrive all at once. */
     private fun due() = now() - prefs.getLong(SENT, 0L) !in 0 until GAP_MS
 
-    /** The name typed in the action menu or else in the setup, else the YouTube Music account's, else empty. */
+    /** The name typed in the action menu or under the updated setup notice, else the YouTube Music account's, else empty. */
     private suspend fun userName(): String = (
         profile.savedDisplayName.first()
-            ?: FirstRun(context).name.takeIf(String::isNotBlank)
+            ?: FirstRun(context).takeIf { it.shareName }?.name?.takeIf(String::isNotBlank)
             ?: youTube.connection.first().accountName.takeIf { it != YtMusicAuthManager.PLACEHOLDER_ACCOUNT_NAME }.orEmpty()
         ).trim().take(MAX_NAME).let { if (it.lastOrNull()?.isHighSurrogate() == true) it.dropLast(1) else it }
 

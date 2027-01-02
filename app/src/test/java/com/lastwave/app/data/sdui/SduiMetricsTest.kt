@@ -114,6 +114,9 @@ class SduiMetricsTest {
         code = 204
         assertThat(report()).isEqualTo("Tube Name")
         assertThat(report()).isNull()
+        // A name stored before setup disclosed usage statistics stays local.
+        context.getSharedPreferences("first_wave", Context.MODE_PRIVATE).edit().putString("name", "Legacy Local").apply()
+        assertThat(report()).isNull()
         FirstRun(context).name = "Setup Name"
         assertThat(report()).isEqualTo("Setup Name")
         profile.setDisplayName("Ayush")
