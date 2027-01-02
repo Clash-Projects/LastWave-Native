@@ -340,14 +340,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val floatSource = format.pcmEncoding == C.ENCODING_PCM_FLOAT || rateOverrideHz != null
         val sourceBits = sourceBitDepth(format.pcmEncoding)
         if (!floatSource && sourceBits == 0) return false
-        val resolvedBits = when {
-            targetRate > 192_000 -> 32
-            targetRate > 48_000 -> 24
-            bitDepthHint != null && bitDepthHint > 0 -> bitDepthHint
-            sourceBits > 0 -> sourceBits
-            rateOverrideHz != null -> 24
-            else -> 16
-        }
+        val resolvedBits = resolveWireBits(sourceBits, bitDepthHint, rateOverrideHz != null)
         synchronized(configLock) {
             if (!wanted) return false
             return runCatching {
@@ -1251,6 +1244,17 @@ class ExclusiveUsbOutput @Inject constructor(
             val nominalPerPacket = rateHz * serviceInterval.toDouble() / intervalsPerSecond
             val frames = kotlin.math.ceil(nominalPerPacket).toInt().coerceAtLeast(1)
             return frames * bpf
+        }
+
+        internal fun resolveWireBits(
+            sourceBits: Int,
+            bitDepthHint: Int?,
+            hasRateOverride: Boolean,
+        ): Int = when {
+            bitDepthHint != null && bitDepthHint > 0 -> bitDepthHint
+            sourceBits > 0 -> sourceBits
+            hasRateOverride -> 24
+            else -> 16
         }
 
         fun sourceBitDepth(encoding: Int): Int = when (encoding) {

@@ -291,17 +291,7 @@ class UsbBitPerfectOutput(
     private fun rankedAndroidEncodingsFor(encoding: Int): IntArray {
         val enc24 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) AudioFormat.ENCODING_PCM_24BIT_PACKED else 0
         val enc32 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioFormat.ENCODING_PCM_32BIT else 0
-        return when (encoding) {
-            AudioFormat.ENCODING_PCM_16BIT ->
-                intArrayOf(AudioFormat.ENCODING_PCM_16BIT, enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
-            enc24 ->
-                intArrayOf(enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
-            enc32 ->
-                intArrayOf(enc32, AudioFormat.ENCODING_PCM_FLOAT)
-            AudioFormat.ENCODING_PCM_FLOAT ->
-                intArrayOf(AudioFormat.ENCODING_PCM_FLOAT, enc32, enc24)
-            else -> intArrayOf(encoding)
-        }.filter { it != 0 }.toIntArray()
+        return Companion.rankedAndroidEncodingsFor(encoding, enc24, enc32)
     }
 
     @RequiresApi(34)
@@ -517,7 +507,27 @@ class UsbBitPerfectOutput(
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "UsbBitPerfect"
+
+        internal fun rankedAndroidEncodingsFor(
+            encoding: Int,
+            enc24: Int,
+            enc32: Int,
+        ): IntArray {
+            if (encoding == 0) return IntArray(0)
+            return when (encoding) {
+                AudioFormat.ENCODING_PCM_16BIT ->
+                    intArrayOf(AudioFormat.ENCODING_PCM_16BIT, enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
+                enc24 ->
+                    intArrayOf(enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
+                // Keep 32-bit integer exact: float32 only holds a 24-bit mantissa.
+                enc32 ->
+                    intArrayOf(enc32)
+                AudioFormat.ENCODING_PCM_FLOAT ->
+                    intArrayOf(AudioFormat.ENCODING_PCM_FLOAT, enc32, enc24)
+                else -> intArrayOf(encoding)
+            }.filter { it != 0 }.toIntArray()
+        }
     }
 }

@@ -194,18 +194,12 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
         .find(i.sourceLabel)?.groupValues?.getOrNull(1)?.toIntOrNull()
     val rawBitDepth = labelBitDepth ?: i.sourceBitDepth?.takeIf { it > 0 }
     val bitDepth = when {
-        src != null && src > 192_000 -> 32
-        src != null && src > 48_000 -> 24
         rawBitDepth != null && rawBitDepth > 16 -> rawBitDepth
         i.sourceLabel.contains("HI-RES", ignoreCase = true) || i.sourceLabel.contains("HI_RES", ignoreCase = true) -> 24
         rawBitDepth != null -> rawBitDepth
         else -> null
     }
-    val sourceLabel = if (bitDepth != null && src != null && src > 48_000 && i.sourceLabel.startsWith("16/")) {
-        i.sourceLabel.replaceFirst("16/", "$bitDepth/")
-    } else {
-        i.sourceLabel
-    }
+    val sourceLabel = i.sourceLabel
     if (src != null) {
         if (bitDepth != null) {
             checks += PathCheck(

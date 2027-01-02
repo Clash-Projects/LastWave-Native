@@ -276,6 +276,55 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
+    fun highSampleRateDoesNotForceBitDepthInSignalPathOrUsbRequest() {
+        val report16x96 = evaluateSignalPath(
+            exclusiveInput().copy(
+                sourceLabel = "16/96kHz",
+                sourceRateHz = 96_000,
+                sourceBitDepth = 16,
+                appOutputRateHz = 96_000,
+            ),
+        )
+        val src16 = report16x96.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_source }
+        assertThat(src16.detailArgs).containsExactly("16/96kHz", 16, 96_000).inOrder()
+
+        val report24x352 = evaluateSignalPath(
+            exclusiveInput().copy(
+                sourceLabel = "24/352.8kHz",
+                sourceRateHz = 352_800,
+                sourceBitDepth = 24,
+                appOutputRateHz = 352_800,
+            ),
+        )
+        val src24 = report24x352.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_source }
+        assertThat(src24.detailArgs).containsExactly("24/352.8kHz", 24, 352_800).inOrder()
+
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 16, bitDepthHint = null, hasRateOverride = false))
+            .isEqualTo(16)
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 24, bitDepthHint = 24, hasRateOverride = false))
+            .isEqualTo(24)
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 0, bitDepthHint = null, hasRateOverride = true))
+            .isEqualTo(24)
+        assertThat(ExclusiveUsbOutput.resolveWireBits(sourceBits = 0, bitDepthHint = null, hasRateOverride = false))
+            .isEqualTo(16)
+    }
+
+    @Test
+    fun thirtyTwoBitIntNeverFallsBackToFloat32OnPlatformBitPerfect() {
+        val enc24 = 21
+        val enc32 = 22
+        assertThat(UsbBitPerfectOutput.rankedAndroidEncodingsFor(enc32, enc24, enc32))
+            .asList()
+            .containsExactly(enc32)
+        assertThat(UsbBitPerfectOutput.rankedAndroidEncodingsFor(0, enc24, enc32))
+            .isEmpty()
+        assertThat(
+            UsbBitPerfectOutput.rankedAndroidEncodingsFor(android.media.AudioFormat.ENCODING_PCM_16BIT, enc24, enc32)
+                .toList(),
+        ).containsAtLeast(android.media.AudioFormat.ENCODING_PCM_16BIT, enc24, enc32)
+    }
+
+    @Test
     fun exclusiveClockDriftUsesFrameClockNotExoPosition() {
         val tracker = StreamHealthTracker()
         val rate = 176_400
