@@ -985,6 +985,9 @@ class ExclusiveUsbOutput @Inject constructor(
         append("active=$active wanted=$wanted rate=$configuredRateHz clockMatched=$clockMatched ")
         append("hardwareVolume=${volumeController.hardwareVolume} forceSoftwareVolume=${volumeController.forceSoftwareVolume}\n")
         if (sessionSummary.isNotEmpty()) append(sessionSummary).append('\n')
+        stream?.let { s ->
+            append("packetStats=").append(runCatching { s.packetStats().summary() }.getOrDefault("unavailable")).append('\n')
+        }
         lastFailureReason?.let { append("lastFailure=").append(it).append('\n') }
         append(runCatching { usbAudio.diagnosticReport() }.getOrDefault(""))
     }

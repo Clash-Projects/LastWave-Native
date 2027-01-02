@@ -61,6 +61,10 @@ struct UsbAudioContext {
     int32_t transferBufferCapacity;
 
     int64_t framesWritten;
+    std::atomic<uint64_t> shortPackets;
+    std::atomic<uint64_t> failedUrbs;
+    std::atomic<uint64_t> reapTimeouts;
+    std::atomic<uint64_t> oversizedPackets;
     bool interfaceClaimed;
 
     // ── Ring buffer ─────────────────────────────────────────────

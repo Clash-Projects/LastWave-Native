@@ -1,5 +1,6 @@
 package com.lastwave.app.playback
 
+import com.decent.usbaudio.UsbPacketStats
 import com.decent.usbaudio.orderClockSourceCandidates
 import com.decent.usbaudio.supportedStandardRatesInRange
 import com.google.common.truth.Truth.assertThat
@@ -86,5 +87,13 @@ class UsbSupportedSampleRatesTest {
             ),
         )
         assertThat(widestFirst).containsExactly(6)
+    }
+
+    @Test
+    fun packetStatsHandlesMissingOrShortNativeArrays() {
+        assertThat(UsbPacketStats.fromArray(null)).isEqualTo(UsbPacketStats.EMPTY)
+        assertThat(UsbPacketStats.fromArray(longArrayOf(1, 2))).isEqualTo(UsbPacketStats.EMPTY)
+        val parsed = UsbPacketStats.fromArray(longArrayOf(3, 1, 2, 0))
+        assertThat(parsed.summary()).isEqualTo("short=3 failedUrbs=1 reapTimeouts=2 oversized=0")
     }
 }
