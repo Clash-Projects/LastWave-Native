@@ -1029,7 +1029,6 @@
     <string name="set_sys_fx_on">外部エフェクトがアクティブ、アプリ内 EQ がバイパス</string>
     <string name="set_sys_fx_off">ドルビー/イコライザーアプリに再生処理を任せる</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Android 10以降が必要です</string>
     <string name="set_yt_hist_on">オン • LastWave で聴いた曲 (ロスレスやダウンロードを含む) が YouTube Music の履歴に表示されます。</string>
     <string name="set_yt_hist_off">オフ • LastWave でのリスニングは YouTube Music 履歴から除外されます</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1074,7 +1073,6 @@
     <string name="toast_yt_channels_fail">YouTube チャンネルを読み込めませんでした。もう一度試してください。</string>
     <string name="toast_yt_switched">%1$s に切り替え — ライブラリを更新中…</string>
     <string name="toast_usb_on">USB 排他オン — DAC が許可されている場合、Bit-Perfect は usbdevfs を使用します</string>
-    <string name="toast_usb_old">USB専用にはAndroid 10以降が必要です</string>
     <string name="toast_backup_ok">バックアップが正常に保存されました (%1$d KB)</string>
     <string name="toast_backup_fail">バックアップに失敗しました: %1$s</string>
     <string name="toast_backup_empty">バックアップの作成に失敗しました: データが空です</string>
