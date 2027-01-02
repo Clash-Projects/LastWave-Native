@@ -406,7 +406,7 @@ class UsbBitPerfectOutput(
     private fun closeUacConnectionOnWorker(vc: UsbVolumeController?, parkUnity: Boolean) {
         val hadConnection = uacConnection
         val hadControlId = uacControlId
-        vc?.clearFeatureVolume(parkUnity = false)
+        vc?.clearFeatureVolume(parkUnity = false, clearSession = true)
         uacConnection = null
         uacControlId = 0
         if (hadConnection != null) {
@@ -436,7 +436,7 @@ class UsbBitPerfectOutput(
                 }
             }
             // Clear hardwareVolume immediately, then close/park connection on worker in FIFO order.
-            vc.clearFeatureVolume(parkUnity = false)
+            vc.clearFeatureVolume(parkUnity = false, clearSession = true)
             volumeExecutor.execute {
                 closeUacConnectionOnWorker(vc = null, parkUnity = parkUac)
             }

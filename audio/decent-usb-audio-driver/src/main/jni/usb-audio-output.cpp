@@ -438,7 +438,11 @@ static void recordCompletedUrb(UsbAudioContext *ctx, struct usbdevfs_urb *urb) {
     }
     UrbSlot *slot = findRingSlot(ctx, urb);
     const size_t musicBytes = slot ? slot->musicBytes : 0;
-    if (slot) slot->musicBytes = 0;
+    const uint64_t slotEpoch = slot ? slot->epoch : 0;
+    if (slot) {
+        slot->musicBytes = 0;
+        slot->epoch = 0;
+    }
     const size_t slotCap = ctx->slotBytes > 0 ? static_cast<size_t>(ctx->slotBytes) : 0;
     auto *buf = static_cast<uint8_t *>(urb->buffer);
     size_t packetStart = 0;
@@ -461,7 +465,12 @@ static void recordCompletedUrb(UsbAudioContext *ctx, struct usbdevfs_urb *urb) {
         packetStart += pktLen;
     }
     if (acceptedMusic > 0) {
-        ctx->acceptedMusicBytes.fetch_add(acceptedMusic, std::memory_order_relaxed);
+        // Check flushEpoch and advance acceptedMusicBytes under ioMutex so a
+        // concurrent nativeFlush() cannot let pre-seek URBs advance the new clock.
+        std::lock_guard<std::mutex> lock(ctx->ioMutex);
+        if (slot && slotEpoch == ctx->flushEpoch.load(std::memory_order_relaxed)) {
+            ctx->acceptedMusicBytes.fetch_add(acceptedMusic, std::memory_order_relaxed);
+        }
     }
 }
 
@@ -470,7 +479,8 @@ static int submitRingUrb(
         const int *pktSizes,
         int numPackets,
         int totalBytes,
-        size_t musicBytes) {
+        size_t musicBytes,
+        uint64_t epoch) {
     UrbSlot *slot = &ctx->ring[ctx->submitIdx];
     struct usbdevfs_urb *u = slot->urb();
 
@@ -488,9 +498,11 @@ static int submitRingUrb(
         u->iso_frame_desc[i].length = static_cast<unsigned>(pktSizes[i]);
     }
     slot->musicBytes = musicBytes;
+    slot->epoch = epoch;
 
     if (ioctl(ctx->fd, USBDEVFS_SUBMITURB, u) < 0) {
         slot->musicBytes = 0;
+        slot->epoch = 0;
         LOGE("SUBMITURB FAILED slot=%d ep=0x%02x bytes=%d pkts=%d errno=%d (%s)",
              ctx->submitIdx, ctx->endpointOut, totalBytes, numPackets, errno, strerror(errno));
         return -1;
@@ -589,9 +601,11 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
 
         bool copied = false;
         int copiedBytes = 0;
+        uint64_t urbEpoch = 0;
         {
             std::lock_guard<std::mutex> lock(ctx->ioMutex);
             if (ctx->flushPending || ctx->paused.load() || !ctx->running.load()) return true;
+            urbEpoch = ctx->flushEpoch.load(std::memory_order_relaxed);
             if (ctx->fifoSize >= static_cast<size_t>(urbBytes)) {
                 uint8_t *slotPcm = ctx->ringPcm + ctx->submitIdx * ctx->slotBytes;
                 const size_t first = std::min(static_cast<size_t>(urbBytes), ctx->fifoCapacity - ctx->fifoHead);
@@ -686,7 +700,12 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
         ctx->frameAccumulator = acc;
 
         const int submitRet = submitRingUrb(
-                ctx, pktSizes, USB_AUDIO_PACKETS_PER_URB, urbBytes, static_cast<size_t>(copiedBytes));
+                ctx,
+                pktSizes,
+                USB_AUDIO_PACKETS_PER_URB,
+                urbBytes,
+                static_cast<size_t>(copiedBytes),
+                urbEpoch);
         ctx->submittingUrb.store(false, std::memory_order_release);
         if (submitRet < 0) {
             LOGE("submitAvailableUrbs: submit failed, stopping stream");
@@ -1033,6 +1052,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     clearWakeFd(ctx.get());
     ctx->framesWritten.store(0, std::memory_order_relaxed);
     ctx->acceptedMusicBytes.store(0, std::memory_order_relaxed);
+    ctx->flushEpoch.store(0, std::memory_order_relaxed);
     ctx->shortPackets.store(0, std::memory_order_relaxed);
     ctx->failedUrbs.store(0, std::memory_order_relaxed);
     ctx->reapTimeouts.store(0, std::memory_order_relaxed);
@@ -1187,6 +1207,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeFlush(
         ctx->fifoSize = 0;
         ctx->flushPending = true;
         ctx->eosPending = false;
+        ctx->flushEpoch.fetch_add(1, std::memory_order_acq_rel);
     }
     ctx->spaceCv.notify_all();
     signalWakeFd(ctx.get());

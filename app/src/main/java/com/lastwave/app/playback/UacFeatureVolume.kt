@@ -40,6 +40,8 @@ class UacFeatureVolume(
 ) {
     var available: Boolean = false
         private set
+    var capFailed: Boolean = false
+        private set
 
     private var featureUnitId: Int = 0
     private var channels: IntArray = intArrayOf(0)
@@ -50,6 +52,7 @@ class UacFeatureVolume(
 
     fun attach(): Boolean {
         available = false
+        capFailed = false
         featureUnitId = 0
         savedOriginalVolumes = emptyMap()
         val ids = parseFeatureUnitIds().ifEmpty { FALLBACK_UNIT_IDS.toList() }
@@ -63,15 +66,33 @@ class UacFeatureVolume(
             val originals = mutableMapOf<Int, Int>()
             val verifiedChannels = verifyWritableChannels(id, found, originals)
             if (verifiedChannels.isEmpty()) continue
+            // Verify every safety-cap write and readback before unmuting so a
+            // DAC left at 0 dB cannot blast if the cap is rejected or ignored.
+            val capOk = verifiedChannels.all { ch ->
+                val target = safeStartupRaw(originals[ch], minRaw, maxRaw)
+                applyVerifiedChannelWrites(
+                    channels = intArrayOf(ch),
+                    target = target,
+                    write = { channel, value -> writeVolume(id, channel, value) },
+                    read = { channel -> readVolume(id, channel) },
+                )
+            }
+            if (!capOk) {
+                for (ch in verifiedChannels) {
+                    originals[ch]?.let { orig -> writeVolume(id, ch, orig.coerceIn(minRaw, maxRaw)) }
+                }
+                capFailed = true
+                Log.w(
+                    TAG,
+                    "Safety-cap write/readback failed on FU 0x${id.toString(16)} " +
+                        "iface=$controlInterfaceId; refusing to unmute",
+                )
+                return false
+            }
             featureUnitId = id
             channels = verifiedChannels
             savedOriginalVolumes = originals.filterKeys { it in verifiedChannels }
             available = true
-            // Cap initial hardware gain before unmuting so a DAC left at 0 dB
-            // never blasts before the listener's real gain is applied.
-            for (ch in verifiedChannels) {
-                writeVolume(id, ch, safeStartupRaw(originals[ch], minRaw, maxRaw))
-            }
             writeMute(id, false)
             Log.i(
                 TAG,
