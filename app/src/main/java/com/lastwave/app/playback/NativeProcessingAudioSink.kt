@@ -1580,6 +1580,7 @@ class NativeProcessingAudioSink(
     override fun playToEndOfStream() {
         if (usbExclusive) {
             if (exclusiveConvertSourceHz > 0) drainExclusiveConverterTail()
+            exclusiveUsb?.drainEndOfStream()
             exclusiveEnded = true
             return
         }

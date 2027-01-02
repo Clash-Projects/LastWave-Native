@@ -550,6 +550,7 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
         }
 
         bool copied = false;
+        int copiedBytes = 0;
         {
             std::lock_guard<std::mutex> lock(ctx->ioMutex);
             if (ctx->flushPending || ctx->paused.load() || !ctx->running.load()) return true;
@@ -563,6 +564,29 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
                 ctx->fifoHead = (ctx->fifoHead + urbBytes) % ctx->fifoCapacity;
                 ctx->fifoSize -= static_cast<size_t>(urbBytes);
                 copied = true;
+                copiedBytes = urbBytes;
+            } else if (ctx->eosPending) {
+                if (ctx->fifoSize == 0) {
+                    ctx->eosPending = false;
+                    return true;
+                }
+                // Pad the final partial transfer with silence to keep a full 8-packet URB
+                // while counting only real music frames in framesWritten.
+                const size_t tailBytes = ctx->fifoSize;
+                uint8_t *slotPcm = ctx->ringPcm + ctx->submitIdx * ctx->slotBytes;
+                const size_t first = std::min(tailBytes, ctx->fifoCapacity - ctx->fifoHead);
+                memcpy(slotPcm, ctx->pcmFifo + ctx->fifoHead, first);
+                if (tailBytes > first) {
+                    memcpy(slotPcm + first, ctx->pcmFifo, tailBytes - first);
+                }
+                if (tailBytes < static_cast<size_t>(urbBytes)) {
+                    memset(slotPcm + tailBytes, 0, static_cast<size_t>(urbBytes) - tailBytes);
+                }
+                ctx->fifoHead = (ctx->fifoHead + tailBytes) % ctx->fifoCapacity;
+                ctx->fifoSize = 0;
+                ctx->eosPending = false;
+                copied = true;
+                copiedBytes = static_cast<int>(tailBytes);
             }
         }
 
@@ -583,7 +607,7 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
             return false;
         }
 
-        const int64_t urbFrames = urbBytes / ctx->bytesPerFrame;
+        const int64_t urbFrames = copiedBytes / ctx->bytesPerFrame;
         const int64_t totalFrames = ctx->framesWritten.fetch_add(urbFrames, std::memory_order_relaxed) + urbFrames;
         ctx->hadSubmittedUrb = true;
         ctx->starvedLatched = false;
@@ -674,6 +698,7 @@ static void enqueuePcm(UsbAudioContext *ctx, const uint8_t *data, size_t totalBy
             }
             ctx->fifoTail = (ctx->fifoTail + copied) % ctx->fifoCapacity;
             ctx->fifoSize += copied;
+            ctx->eosPending = false;
         }
         offset += copied;
         signalWakeFd(ctx);
@@ -856,6 +881,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
         ctx->fifoTail = 0;
         ctx->fifoSize = 0;
         ctx->flushPending = false;
+        ctx->eosPending = false;
         ctx->paused.store(false);
         ctx->workerStop.store(false);
         ctx->running.store(true);
@@ -1013,11 +1039,24 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeFlush(
         ctx->fifoTail = 0;
         ctx->fifoSize = 0;
         ctx->flushPending = true;
+        ctx->eosPending = false;
     }
     ctx->spaceCv.notify_all();
     signalWakeFd(ctx);
     LOGI("Flush: FIFO reset requested (framesWritten=%lld)",
          static_cast<long long>(ctx->framesWritten.load(std::memory_order_relaxed)));
+}
+
+JNIEXPORT void JNICALL
+Java_com_decent_usbaudio_UsbAudioStream_nativeDrainTail(
+        JNIEnv *, jobject, jlong h) {
+    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    if (!ctx) return;
+    {
+        std::lock_guard<std::mutex> lock(ctx->ioMutex);
+        ctx->eosPending = true;
+    }
+    signalWakeFd(ctx);
 }
 
 JNIEXPORT jboolean JNICALL

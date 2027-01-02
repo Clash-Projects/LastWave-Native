@@ -58,6 +58,8 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private class AltRates(val discrete: List<Int>, val min: Int, val max: Int) {
         fun accepts(rate: Int): Boolean =
             if (discrete.isNotEmpty()) rate in discrete else min in 1..rate && rate <= max
+        fun isSingleRate(rate: Int): Boolean =
+            if (discrete.isNotEmpty()) discrete.size == 1 && discrete[0] == rate else min == rate && max == rate
         override fun toString(): String =
             if (discrete.isNotEmpty()) discrete.joinToString("/") else "$min-$max"
     }
@@ -122,6 +124,17 @@ class UsbAudioDevice private constructor(private val context: Context) {
             outAttributes: Int,
             hasExplicitFeedback: Boolean,
         ): Boolean = !hasExplicitFeedback && ((outAttributes shr 2) and 0x03) == 0x01
+
+        fun acceptsUac1CaptureRate(
+            hasRateControl: Boolean,
+            statedSingleRate: Boolean,
+            setSucceeded: Boolean,
+            verifiedRate: Int,
+            targetRateHz: Int,
+        ): Boolean {
+            if (verifiedRate == targetRateHz) return true
+            return statedSingleRate && (!hasRateControl || !setSucceeded)
+        }
 
         /**
          * Get the singleton instance. All callers share the same connection
@@ -1357,25 +1370,29 @@ class UsbAudioDevice private constructor(private val context: Context) {
                 continue
             }
             if (currentUacVersion == 100 && rateHz > 0) {
-                val rateBytes = byteArrayOf(
-                    (rateHz and 0xFF).toByte(),
-                    ((rateHz shr 8) and 0xFF).toByte(),
-                    ((rateHz shr 16) and 0xFF).toByte(),
-                )
-                val setRet = conn.controlTransfer(0x22, 0x01, 0x0100, epIn.address, rateBytes, rateBytes.size, CONTROL_TIMEOUT_MS)
-                val check = ByteArray(3)
-                val getRet = if (setRet == rateBytes.size) {
-                    conn.controlTransfer(0xA2, 0x81, 0x0100, epIn.address, check, check.size, CONTROL_TIMEOUT_MS)
-                } else {
-                    -1
-                }
-                val verifiedRate = if (getRet >= 3) readLeInt24(check, 0) else -1
-                if (verifiedRate != rateHz) {
-                    Log.w(TAG, "Implicit feedback: capture ep=0x${epIn.address.toString(16)} rate mismatch want=${rateHz}Hz got=${verifiedRate}Hz")
-                    runCatching { parkInterfaceZeroAlt(conn, iface.id) }
-                    runCatching { conn.releaseInterface(iface) }
-                    runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(conn.fileDescriptor, iface.id) }
-                    continue
+                val singleMatchingRate = fmt.rates?.isSingleRate(rateHz) == true
+                val skipRateControl = singleMatchingRate && !fmt.hasRateControl
+                if (!skipRateControl) {
+                    val rateBytes = byteArrayOf(
+                        (rateHz and 0xFF).toByte(),
+                        ((rateHz shr 8) and 0xFF).toByte(),
+                        ((rateHz shr 16) and 0xFF).toByte(),
+                    )
+                    val setRet = conn.controlTransfer(0x22, 0x01, 0x0100, epIn.address, rateBytes, rateBytes.size, CONTROL_TIMEOUT_MS)
+                    val check = ByteArray(3)
+                    val getRet = if (setRet == rateBytes.size) {
+                        conn.controlTransfer(0xA2, 0x81, 0x0100, epIn.address, check, check.size, CONTROL_TIMEOUT_MS)
+                    } else {
+                        -1
+                    }
+                    val verifiedRate = if (getRet >= 3) readLeInt24(check, 0) else -1
+                    if (!acceptsUac1CaptureRate(fmt.hasRateControl, singleMatchingRate, setRet == rateBytes.size, verifiedRate, rateHz)) {
+                        Log.w(TAG, "Implicit feedback: capture ep=0x${epIn.address.toString(16)} rate mismatch want=${rateHz}Hz got=${verifiedRate}Hz")
+                        runCatching { parkInterfaceZeroAlt(conn, iface.id) }
+                        runCatching { conn.releaseInterface(iface) }
+                        runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(conn.fileDescriptor, iface.id) }
+                        continue
+                    }
                 }
             }
             claimedCaptureInterface = iface
@@ -1478,7 +1495,15 @@ class UsbAudioDevice private constructor(private val context: Context) {
                         ch = if (channels > 0) channels else 2
                     }
                     if (subslot in 1..4 && ch in 1..8) {
-                        out[ifaceId to alt] = CaptureAltFormat(subslot, ch, rates)
+                        out[ifaceId to alt] = CaptureAltFormat(subslot, ch, rates, hasRateControl = false)
+                    }
+                }
+            } else if (inCapture && type == 0x25 && bLength >= 4 && uacVersion == 100) {
+                // CS_ENDPOINT EP_GENERAL: bmAttributes bit 0 = sampling frequency control.
+                val subtype = raw[i + 2].toInt() and 0xFF
+                if (subtype == 0x01 && (raw[i + 3].toInt() and 0x01) != 0) {
+                    out[ifaceId to alt]?.let { existing ->
+                        out[ifaceId to alt] = existing.copy(hasRateControl = true)
                     }
                 }
             }
@@ -1491,6 +1516,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
         val subslotBytes: Int,
         val channels: Int,
         val rates: AltRates?,
+        val hasRateControl: Boolean = false,
     )
 
     fun readClockValid(): Boolean = readClockValidState() == true

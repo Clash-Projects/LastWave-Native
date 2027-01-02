@@ -448,11 +448,21 @@ class ExclusiveUsbOutput @Inject constructor(
         active && (queuedBytes > 0 || (!paused && stream?.isAlive == true))
 
     /** True while unplayed PCM still sits in the Kotlin queue, native FIFO, or in-flight URBs. */
+    /** Queues an end-of-stream marker so the worker pads and drains the final partial URB. */
+    fun drainEndOfStream() {
+        if (!active || stream?.isAlive != true) return
+        synchronized(pcmLock) {
+            if (writerStop) return
+            pcmQueue.addLast(EOS_MARKER)
+            pcmLock.notifyAll()
+        }
+    }
+
     fun hasQueuedAudio(): Boolean {
         if (!active) return false
         val running = stream ?: return false
         if (!running.isAlive) return false
-        return queuedBytes > 0 || running.hasQueuedData
+        return queuedBytes > 0 || writingInProgress || running.hasQueuedData
     }
 
     fun flush() {
@@ -1112,6 +1122,10 @@ class ExclusiveUsbOutput @Inject constructor(
                 mediaTimeBaseFrames = target.framesWritten
                 continue
             }
+            if (next === EOS_MARKER) {
+                runCatching { target.drainTail() }
+                continue
+            }
             if (next === IDLE_MARKER) {
                 runCatching { target.pump() }
                 continue
@@ -1284,6 +1298,7 @@ class ExclusiveUsbOutput @Inject constructor(
         const val MAX_SPARE_CHUNKS = 4
         private val FLUSH_MARKER = QueuedPcm(null, null, -1, 0)
         private val IDLE_MARKER = QueuedPcm(null, null, -2, 0)
+        private val EOS_MARKER = QueuedPcm(null, null, -3, 0)
 
         fun isoPacketBytes(raw: Int): Int {
             if (raw <= 0) return 0

@@ -181,13 +181,15 @@ class UsbAudioStream(
         nativeUsbAudioStop(nativeHandle)
     }
 
-    /**
-     * Reset the frame accumulator and residual buffer. Called on seek/flush
-     * to prevent packet size jitter and boundary pops after a discontinuity.
-     */
+    /** Reset the frame accumulator and residual buffer. */
     fun flush() {
         if (nativeHandle == 0L) return
         nativeFlush(nativeHandle)
+    }
+
+    /** Flush any final sub-URB tail remaining in the native FIFO with silence padding. */
+    fun drainTail() {
+        if (nativeHandle != 0L) nativeDrainTail(nativeHandle)
     }
 
     /** Reap finished transfers while the player is loading the next audio. */
@@ -228,6 +230,7 @@ class UsbAudioStream(
     private external fun nativeUsbAudioWriteRaw(handle: Long, pcmBuffer: ByteArray, inputBitDepth: Int)
     private external fun nativeUsbAudioStop(handle: Long)
     private external fun nativeFlush(handle: Long)
+    private external fun nativeDrainTail(handle: Long)
     private external fun nativePump(handle: Long)
     private external fun nativeDrainUrbs(handle: Long): Boolean
     private external fun nativeUsbAudioDestroy(handle: Long)

@@ -86,6 +86,7 @@ struct UsbAudioContext {
     size_t fifoTail = 0;
     size_t fifoSize = 0;
     bool flushPending = false;
+    bool eosPending = false;
     std::thread workerThread;
 
     // ── URB ring (owned by workerThread while running) ──────────

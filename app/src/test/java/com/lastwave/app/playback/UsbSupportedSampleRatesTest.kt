@@ -149,5 +149,14 @@ class UsbSupportedSampleRatesTest {
         assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x05, hasExplicitFeedback = true)).isFalse()
         assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x09, hasExplicitFeedback = false)).isFalse()
         assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x0D, hasExplicitFeedback = false)).isFalse()
+
+        // Fixed single-rate UAC1 capture endpoint without rate control is accepted.
+        assertThat(UsbAudioDevice.acceptsUac1CaptureRate(false, true, false, -1, 48_000)).isTrue()
+        // Rate-controlled endpoint with wrong readback is rejected.
+        assertThat(UsbAudioDevice.acceptsUac1CaptureRate(true, true, true, 44_100, 48_000)).isFalse()
+        // Multi-rate endpoint whose rate control failed is rejected.
+        assertThat(UsbAudioDevice.acceptsUac1CaptureRate(false, false, false, -1, 48_000)).isFalse()
+        // Verified matching rate is accepted.
+        assertThat(UsbAudioDevice.acceptsUac1CaptureRate(true, false, true, 48_000, 48_000)).isTrue()
     }
 }
