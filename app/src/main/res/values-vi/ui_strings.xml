@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Tốc độ &amp;"</string>
     <string name="set_spotify_account" formatted="false">"Tài khoản Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Video nền lặp)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Tiêu chuẩn (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Độ nét tiêu chuẩn"</string>
     <string name="set_standard_quality" formatted="false">"Chất lượng tiêu chuẩn"</string>
     <string name="player_standby_deck_empty" formatted="false">"Sàn chờ trống"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Danh sách phát Spotify của bạn"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Các nghệ sĩ hàng đầu của bạn, các bản nhạc tóm tắt &amp;"</string>
     <string name="set_youtube_music_account" formatted="false">"Tài khoản YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music tải xuống hoàn toàn nguyên trạng (không bao giờ nâng cấp). Dolby Atmos chỉ tải xuống khi được chọn — nếu không thì nó sẽ không bao giờ tải xuống. Atmos quay trở lại Hi-Res → CD → 320 kbps → YouTube. Hi-Res chuyển xuống các cấp thấp hơn, sau đó là YouTube."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music hoạt động hoàn toàn nguyên trạng (không bao giờ nâng cấp). Dolby Atmos chỉ phát khi được chọn — nếu không thì nó sẽ không bao giờ phát. Atmos quay trở lại Hi-Res → CD → 320 kbps → YouTube. Hi-Res bước xuống các cấp độ không mất dữ liệu thấp hơn, sau đó là YouTube cuối cùng."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Liên kết hoặc ID video YouTube"</string>
     <string name="pl_value_folders">"Thư mục %1$s"</string>

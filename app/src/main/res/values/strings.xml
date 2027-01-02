@@ -231,6 +231,9 @@
     <string name="settings_section_audio">Audio &amp; Streaming</string>
     <string name="settings_streaming_quality">Streaming Quality</string>
     <string name="settings_download_quality">Download Quality</string>
+    <string name="settings_download_quality_standard_sub">Up to 320 kbps. File format depends on the source.</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">@string/menu_quality_standard</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Download Quality selects source quality, not a file format. Downloads do not convert audio to MP3. Standard tries up to 320 kbps, then lower quality, then YouTube. YouTube can save Opus as .opus or AAC as .m4a. Hi-Res falls back through lower tiers. Dolby Atmos is tried only when selected."</string>
     <string name="settings_download_quality_select">Select at Download Time</string>
     <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
     <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
