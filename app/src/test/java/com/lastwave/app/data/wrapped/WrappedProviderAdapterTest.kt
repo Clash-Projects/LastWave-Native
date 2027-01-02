@@ -923,7 +923,7 @@ class WrappedProviderAdapterTest {
         val sessionFlow = MutableStateFlow(SessionData(isLoaded = true))
         every { sessionPrefs.session } returns sessionFlow
         val localStats = mockk<LocalStatsRepository>()
-        coEvery { localStats.loadFast(any()) } returns aggregateLocalStats(stats, history)
+        coEvery { localStats.loadListeningSummary() } returns aggregateLocalStats(stats, history).listeningSummary
         return WrappedSourceAdapters(
             historyDao = historyDao,
             songPlayStatsDao = statsDao,

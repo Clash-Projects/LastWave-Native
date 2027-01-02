@@ -64,6 +64,14 @@ class LocalStatsRepository @Inject constructor(
         val newestHistoryMs: Long,
     )
 
+    private data class SummarySnapshotKey(
+        val revision: Long,
+        val legacySize: Int,
+        val legacyPlays: Long,
+        val listensSize: Int,
+        val listensPlays: Long,
+    )
+
     private val cacheRevision = AtomicLong()
 
     @Volatile
@@ -71,6 +79,9 @@ class LocalStatsRepository @Inject constructor(
 
     @Volatile
     private var cachedFastSnapshot: Pair<FastSnapshotKey, LocalStats>? = null
+
+    @Volatile
+    private var cachedSummarySnapshot: Pair<SummarySnapshotKey, LocalListeningSummary>? = null
 
     suspend fun load(): LocalStats = withContext(Dispatchers.Default) {
         val revision = cacheRevision.get()
@@ -128,6 +139,40 @@ class LocalStatsRepository @Inject constructor(
         val history = distinctListeningHistory(rawRecent)
         buildStatsFromSummaries(legacy, listens, albumSummaries, history, listeningTimeMs = listeningTimeMs)
             .also { cachedFastSnapshot = key to it }
+    }
+
+    /** Lifetime summary without album totals, recent-row fetches, or listening-time scans. */
+    suspend fun loadListeningSummary(): LocalListeningSummary = withContext(Dispatchers.Default) {
+        val revision = cacheRevision.get()
+        val (legacy, listens) = coroutineScope {
+            val legacyDef = async { songPlayStatsDao.getSummaries() }
+            val listensDef = async { historyDao.getTrackSummaries() }
+            legacyDef.await() to listensDef.await()
+        }
+        val key = SummarySnapshotKey(
+            revision = revision,
+            legacySize = legacy.size,
+            legacyPlays = legacy.sumOf { it.playCount },
+            listensSize = listens.size,
+            listensPlays = listens.sumOf { it.playCount },
+        )
+        cachedSummarySnapshot?.let { (prevKey, summary) ->
+            if (prevKey == key) return@withContext summary
+        }
+        val (legacyByKey, listensByKey) = mergeSummaryMaps(legacy, listens)
+        val keys = legacyByKey.keys + listensByKey.keys
+        val tracks = buildTracksFromMaps(keys, legacyByKey, listensByKey)
+        val lowerBound = keys.any { k ->
+            (legacyByKey[k]?.playCount ?: 0L) > 0L && (listensByKey[k]?.playCount ?: 0L) > 0L
+        }
+        LocalListeningSummary(
+            playCount = tracks.sumOf { it.playCount.toLong() },
+            trackCount = tracks.size.toLong(),
+            undatedPlayCount = keys.sumOf { k ->
+                ((legacyByKey[k]?.playCount ?: 0L) - (listensByKey[k]?.playCount ?: 0L)).coerceAtLeast(0L)
+            },
+            countsAreLowerBounds = lowerBound,
+        ).also { cachedSummarySnapshot = key to it }
     }
 
     data class StatsScreenData(
@@ -200,32 +245,7 @@ class LocalStatsRepository @Inject constructor(
         maxRankings: Int = 20,
         listeningTimeMs: Long? = null,
     ): LocalStats {
-        val legacyByKey = HashMap<String, SongPlayStatsSummary>(legacy.size)
-        legacy.forEach { row ->
-            val (title, artist) = com.lastwave.app.util.cleanScrobbleMetadata(row.title, row.artist)
-            val key = listeningTrackKey(title, artist)
-            val previous = legacyByKey[key]
-            legacyByKey[key] = if (previous == null) row.copy(trackKey = key, title = title, artist = artist) else previous.copy(
-                totalPlayTimeMs = previous.totalPlayTimeMs + row.totalPlayTimeMs,
-                playCount = previous.playCount + row.playCount,
-                lastPlayedAtMillis = maxOf(previous.lastPlayedAtMillis, row.lastPlayedAtMillis),
-                artworkUrl = previous.artworkUrl ?: row.artworkUrl,
-                videoId = previous.videoId ?: row.videoId,
-            )
-        }
-        val listensByKey = HashMap<String, ListeningTrackSummary>(listens.size)
-        listens.forEach { row ->
-            val (title, artist) = com.lastwave.app.util.cleanScrobbleMetadata(row.title, row.artist)
-            val key = listeningTrackKey(title, artist)
-            val previous = listensByKey[key]
-            listensByKey[key] = if (previous == null) row.copy(trackKey = key, title = title, artist = artist) else previous.copy(
-                playCount = previous.playCount + row.playCount,
-                totalPlayTimeMs = previous.totalPlayTimeMs + row.totalPlayTimeMs,
-                lastPlayedAtMillis = maxOf(previous.lastPlayedAtMillis, row.lastPlayedAtMillis),
-                album = previous.album.ifBlank { row.album },
-                videoId = previous.videoId ?: row.videoId,
-            )
-        }
+        val (legacyByKey, listensByKey) = mergeSummaryMaps(legacy, listens)
         val keys = legacyByKey.keys + listensByKey.keys
         val tracks = buildTracksFromMaps(keys, legacyByKey, listensByKey)
         val artistsByKey = HashMap<String, HomeArtistItem>()
@@ -283,10 +303,10 @@ class LocalStatsRepository @Inject constructor(
         )
     }
 
-    private fun mergeSummaryTracks(
+    private fun mergeSummaryMaps(
         legacy: List<SongPlayStatsSummary>,
         listens: List<ListeningTrackSummary>,
-    ): List<HomeTrack> {
+    ): Pair<Map<String, SongPlayStatsSummary>, Map<String, ListeningTrackSummary>> {
         val legacyByKey = HashMap<String, SongPlayStatsSummary>(legacy.size)
         legacy.forEach { row ->
             val (title, artist) = com.lastwave.app.util.cleanScrobbleMetadata(row.title, row.artist)
@@ -313,6 +333,14 @@ class LocalStatsRepository @Inject constructor(
                 videoId = previous.videoId ?: row.videoId,
             )
         }
+        return legacyByKey to listensByKey
+    }
+
+    private fun mergeSummaryTracks(
+        legacy: List<SongPlayStatsSummary>,
+        listens: List<ListeningTrackSummary>,
+    ): List<HomeTrack> {
+        val (legacyByKey, listensByKey) = mergeSummaryMaps(legacy, listens)
         return buildTracksFromMaps(legacyByKey.keys + listensByKey.keys, legacyByKey, listensByKey)
     }
 
@@ -346,6 +374,7 @@ class LocalStatsRepository @Inject constructor(
         cacheRevision.incrementAndGet()
         cachedSnapshot = null
         cachedFastSnapshot = null
+        cachedSummarySnapshot = null
     }
 
     fun observeChanges(): Flow<Unit> = combine(

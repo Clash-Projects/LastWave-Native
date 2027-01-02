@@ -116,7 +116,7 @@ class WrappedSourceAdapters @Inject constructor(
         val (inRange, playStats, lifetimeSummary) = coroutineScope {
             val historyDef = async { historyDao.getInRange(period.startInclusiveMs, period.effectiveEndExclusiveMs) }
             val statsDef = async { songPlayStatsDao.getAll() }
-            val lifetimeDef = async { localStatsRepository.loadFast(historyLimit = 1).listeningSummary }
+            val lifetimeDef = async { localStatsRepository.loadListeningSummary() }
             Triple(historyDef.await(), statsDef.await(), lifetimeDef.await())
         }
 

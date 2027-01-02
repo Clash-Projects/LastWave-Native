@@ -206,7 +206,7 @@ class ListeningStatsViewModel @Inject constructor(
                     when (source) {
                         HomeStatsSource.LOCAL -> coroutineScope {
                             val dataDef = async { localStatsRepository.loadStatsScreenData(statsHistoryCutoff()) }
-                            val lifetimeDef = async { localStatsRepository.loadFast(historyLimit = 1).listeningSummary }
+                            val lifetimeDef = async { localStatsRepository.loadListeningSummary() }
                             val data = dataDef.await()
                             publish(snapshot(data.history, data.artworkByTrackKey, lifetimeSummary = lifetimeDef.await()))
                             if (!scrobblersSynced) {

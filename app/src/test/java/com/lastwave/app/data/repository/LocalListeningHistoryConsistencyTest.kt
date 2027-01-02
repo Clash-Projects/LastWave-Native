@@ -170,6 +170,21 @@ class LocalListeningHistoryConsistencyTest {
         assertThat(db.listeningHistoryDao().getAll()).hasSize(7)
     }
 
+    @Test fun loadListeningSummaryMatchesFullStatsAndSkipsAlbumAndTimeScans() = runBlocking<Unit> {
+        val songDao = mockk<com.lastwave.app.data.local.db.SongPlayStatsDao>()
+        val historyDao = mockk<com.lastwave.app.data.local.db.ListeningHistoryDao>()
+        coEvery { songDao.getSummaries() } coAnswers { db.songPlayStatsDao().getSummaries() }
+        coEvery { historyDao.getTrackSummaries() } coAnswers { db.listeningHistoryDao().getTrackSummaries() }
+
+        val summary = LocalStatsRepository(songDao, historyDao).loadListeningSummary()
+
+        assertThat(summary).isEqualTo(local.loadFast().listeningSummary)
+        assertThat(summary).isEqualTo(local.load().listeningSummary)
+        io.mockk.coVerify(exactly = 0) { historyDao.getAlbumSummaries() }
+        io.mockk.coVerify(exactly = 0) { historyDao.getListeningTimeMs() }
+        io.mockk.coVerify(exactly = 0) { historyDao.getRecent(any()) }
+    }
+
     private suspend fun addDatedOldPlays(listenedAtMillis: Long = at) {
         db.listeningHistoryDao().insert((1..2).map { index ->
             scrobbleListen("local", "", "Old Song", "Artist", "Album", listenedAtMillis - index * 300_000L, 180_000L)
