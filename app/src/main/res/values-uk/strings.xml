@@ -1032,7 +1032,6 @@
     <string name="set_sys_fx_on">Зовнішні ефекти активні • EQ в додатку</string>
     <string name="set_sys_fx_off">Дозволити Dolby / відтворення програм еквалайзера</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Потрібен Android 10 або новіший</string>
     <string name="set_yt_hist_on">На • пісні, які ви слухаєте в LastWave, включно з втратами &amp; завантажуються в історії YouTube музики</string>
     <string name="set_yt_hist_off">При роботі з LastWave залишається поза Вашою історією YouTube Music</string>
     <string name="set_discord_title">Rich Presence Discord</string>
@@ -1077,7 +1076,6 @@
     <string name="toast_yt_channels_fail">Не вдалося завантажити канали YouTube. Будь ласка, спробуйте ще раз.</string>
     <string name="toast_yt_switched">Переключено на %1$s - оновлення бібліотеки…</string>
     <string name="toast_usb_on">Виключення USB — Bit-Perfect буде використовувати usbdevfs коли DAC буде надано</string>
-    <string name="toast_usb_old">Виключні USB потребують Android 10 або новішу</string>
     <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
     <string name="toast_backup_fail">Backup failed: %1$s</string>
     <string name="toast_backup_empty">Створення резервних копій не вдалося: порожні дані</string>
