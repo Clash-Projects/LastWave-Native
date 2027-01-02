@@ -51,6 +51,7 @@ class UsbAudioStream(
         implicitCaptureMaxPacket: Int = 0,
         implicitCaptureInterval: Int = 1,
         implicitCaptureBytesPerFrame: Int = 0,
+        isDop: Boolean = false,
 ) {
 
     /** Native UsbAudioContext pointer. Exposed for NativeAudioEngine which
@@ -64,6 +65,7 @@ class UsbAudioStream(
                 sampleRate, channelCount, bitDepth, maxPacketSize,
                 dataInterval, feedbackPacketSize, feedbackInterval, continuousFeedback, bufferMs,
                 implicitCaptureEp, implicitCaptureMaxPacket, implicitCaptureInterval, implicitCaptureBytesPerFrame,
+                isDop,
         )
         if (nativeHandle == 0L) {
             Log.e(TAG, "nativeUsbAudioCreate returned 0 — check logcat for native errors")
@@ -219,6 +221,7 @@ class UsbAudioStream(
             continuousFeedback: Boolean, bufferMs: Int,
             implicitCaptureEp: Int, implicitCaptureMaxPacket: Int,
             implicitCaptureInterval: Int, implicitCaptureBytesPerFrame: Int,
+            isDop: Boolean,
     ): Long
 
     private external fun nativeSetBufferDuration(handle: Long, bufferMs: Int)

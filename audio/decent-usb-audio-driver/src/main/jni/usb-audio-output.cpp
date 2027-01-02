@@ -580,7 +580,37 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
                     memcpy(slotPcm + first, ctx->pcmFifo, tailBytes - first);
                 }
                 if (tailBytes < static_cast<size_t>(urbBytes)) {
-                    memset(slotPcm + tailBytes, 0, static_cast<size_t>(urbBytes) - tailBytes);
+                    const size_t padBytes = static_cast<size_t>(urbBytes) - tailBytes;
+                    if (ctx->isDop && (ctx->bytesPerSample == 3 || ctx->bytesPerSample == 4) &&
+                        ctx->channelCount > 0 && (padBytes % static_cast<size_t>(ctx->bytesPerFrame)) == 0) {
+                        // Continue alternating DoP v1.0 markers (0x05 / 0xFA) with 0x69 DSD silence.
+                        uint8_t marker = 0x05;
+                        if (tailBytes >= static_cast<size_t>(ctx->bytesPerFrame)) {
+                            const size_t lastMarkerIdx =
+                                    tailBytes - static_cast<size_t>(ctx->bytesPerFrame) +
+                                    static_cast<size_t>(ctx->bytesPerSample - 1);
+                            marker = slotPcm[lastMarkerIdx] == 0x05 ? 0xFA : 0x05;
+                        }
+                        size_t pos = tailBytes;
+                        while (pos + static_cast<size_t>(ctx->bytesPerFrame) <= static_cast<size_t>(urbBytes)) {
+                            for (int ch = 0; ch < ctx->channelCount; ++ch) {
+                                if (ctx->bytesPerSample == 3) {
+                                    slotPcm[pos] = 0x69;
+                                    slotPcm[pos + 1] = 0x69;
+                                    slotPcm[pos + 2] = marker;
+                                } else {
+                                    slotPcm[pos] = 0x00;
+                                    slotPcm[pos + 1] = 0x69;
+                                    slotPcm[pos + 2] = 0x69;
+                                    slotPcm[pos + 3] = marker;
+                                }
+                                pos += static_cast<size_t>(ctx->bytesPerSample);
+                            }
+                            marker = marker == 0x05 ? 0xFA : 0x05;
+                        }
+                    } else {
+                        memset(slotPcm + tailBytes, 0, padBytes);
+                    }
                 }
                 ctx->fifoHead = (ctx->fifoHead + tailBytes) % ctx->fifoCapacity;
                 ctx->fifoSize = 0;
@@ -779,7 +809,8 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
         JNIEnv *, jobject, jint fd, jint ifId, jint epOut, jint epFb,
         jint rate, jint ch, jint bits, jint maxPkt, jint dataInterval,
         jint feedbackPacketSize, jint feedbackInterval, jboolean continuousFeedback,
-        jint bufferMs, jint capEp, jint capMaxPkt, jint capInterval, jint capBpf) {
+        jint bufferMs, jint capEp, jint capMaxPkt, jint capInterval, jint capBpf,
+        jboolean isDop) {
     const int usbSpeed = ioctl(fd, USBDEVFS_GET_SPEED, 0);
     if (usbSpeed != USB_SPEED_FULL && usbSpeed != USB_SPEED_HIGH &&
         usbSpeed != USB_SPEED_SUPER && usbSpeed != USB_SPEED_SUPER_PLUS) {
@@ -814,6 +845,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
     ctx->captureMaxPacket = capMaxPkt;
     ctx->captureInterval = capInterval > 0 ? capInterval : 1;
     ctx->captureBytesPerFrame = capBpf;
+    ctx->isDop = isDop == JNI_TRUE;
     ctx->implicitFeedback = !ctx->continuousFeedback && capEp > 0 && capMaxPkt > 4 && capBpf > 0;
 
     if (ctx->wakeFd < 0 || !allocBuffers(ctx, bufferMs) || !allocFeedbackUrb(ctx)) {

@@ -86,6 +86,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private val spareBytes = ArrayDeque<ByteArray>()
     @Volatile private var queuedBytes = 0
     @Volatile private var flushRequested = false
+    @Volatile private var eosQueued = false
     @Volatile private var writerStop = false
     private var writer: Thread? = null
     private var connection: UsbDeviceConnection? = null
@@ -453,6 +454,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (!active || stream?.isAlive != true) return
         synchronized(pcmLock) {
             if (writerStop) return
+            eosQueued = true
             pcmQueue.addLast(EOS_MARKER)
             pcmLock.notifyAll()
         }
@@ -462,7 +464,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (!active) return false
         val running = stream ?: return false
         if (!running.isAlive) return false
-        return queuedBytes > 0 || writingInProgress || running.hasQueuedData
+        return queuedBytes > 0 || writingInProgress || eosQueued || running.hasQueuedData
     }
 
     fun flush() {
@@ -470,6 +472,7 @@ class ExclusiveUsbOutput @Inject constructor(
             pcmQueue.clear()
             queuedBytes = 0
             flushRequested = true
+            eosQueued = false
             lastWriteElapsedMs = 0L
             mediaTimeBaseFrames = stream?.framesWritten ?: 0L
             startMediaTimeNeedsInit = true
@@ -517,6 +520,7 @@ class ExclusiveUsbOutput @Inject constructor(
             pcmQueue.clear()
             queuedBytes = 0
             flushRequested = true
+            eosQueued = false
             paused = false
             stream?.setPaused(false)
             pcmLock.notifyAll()
@@ -910,6 +914,7 @@ class ExclusiveUsbOutput @Inject constructor(
             implicitCaptureMaxPacket = implicitFeedback?.maxPacketSize ?: 0,
             implicitCaptureInterval = implicitFeedback?.interval ?: 1,
             implicitCaptureBytesPerFrame = implicitFeedback?.bytesPerFrame ?: 0,
+            isDop = isDsd,
         )
         if (!created.isReady) {
             created.release(usbAudio::closeDevice)
@@ -1088,6 +1093,8 @@ class ExclusiveUsbOutput @Inject constructor(
         synchronized(pcmLock) {
             pcmQueue.clear()
             queuedBytes = 0
+            eosQueued = false
+            writingInProgress = false
             pcmLock.notifyAll()
         }
         writer?.join()
@@ -1115,6 +1122,10 @@ class ExclusiveUsbOutput @Inject constructor(
                 if (paused || pcmQueue.isEmpty()) return@synchronized IDLE_MARKER
                 val chunk = pcmQueue.removeFirst()
                 queuedBytes = (queuedBytes - chunk.byteSize).coerceAtLeast(0)
+                if (chunk !== FLUSH_MARKER && chunk !== IDLE_MARKER && chunk !== EOS_MARKER) {
+                    // Mark in-flight under pcmLock before queuedBytes=0 is visible to isEnded().
+                    writingInProgress = true
+                }
                 chunk
             } ?: break
             if (next === FLUSH_MARKER) {
@@ -1124,15 +1135,21 @@ class ExclusiveUsbOutput @Inject constructor(
             }
             if (next === EOS_MARKER) {
                 runCatching { target.drainTail() }
+                eosQueued = false
                 continue
             }
             if (next === IDLE_MARKER) {
                 runCatching { target.pump() }
                 continue
             }
-            if (!target.isAlive) break
-            if (!verifyClockWatchdog(force = false)) break
-            writingInProgress = true
+            if (!target.isAlive) {
+                writingInProgress = false
+                break
+            }
+            if (!verifyClockWatchdog(force = false)) {
+                writingInProgress = false
+                break
+            }
             lastWriteElapsedMs = SystemClock.elapsedRealtime()
             try {
                 writeScaled(target, next)
