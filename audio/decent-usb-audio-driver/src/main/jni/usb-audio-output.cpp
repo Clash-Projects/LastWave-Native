@@ -424,19 +424,53 @@ static void handleCaptureCompletion(UsbAudioContext *ctx, int idx) {
 
 // ── ISO URB submission / reap ───────────────────────────────────────
 
-static void recordCompletedUrb(UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
+static UrbSlot *findRingSlot(UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
+    if (!ctx->ring || !urb) return nullptr;
+    for (int i = 0; i < ctx->ringCapacity; ++i) {
+        if (ctx->ring[i].urb() == urb) return &ctx->ring[i];
+    }
+    return nullptr;
+}
+
+static void recordCompletedUrb(UsbAudioContext *ctx, struct usbdevfs_urb *urb) {
     if (urb->status != 0) {
         ctx->failedUrbs.fetch_add(1, std::memory_order_relaxed);
     }
+    UrbSlot *slot = findRingSlot(ctx, urb);
+    const size_t musicBytes = slot ? slot->musicBytes : 0;
+    if (slot) slot->musicBytes = 0;
+    const size_t slotCap = ctx->slotBytes > 0 ? static_cast<size_t>(ctx->slotBytes) : 0;
+    auto *buf = static_cast<uint8_t *>(urb->buffer);
+    size_t packetStart = 0;
+    size_t acceptedMusic = 0;
     for (int p = 0; p < urb->number_of_packets; ++p) {
         const auto &desc = urb->iso_frame_desc[p];
+        const size_t pktLen = static_cast<size_t>(desc.length);
+        const size_t sent = (desc.status == 0 && desc.actual_length <= desc.length)
+                ? static_cast<size_t>(desc.actual_length)
+                : 0;
         if (desc.status != 0 || desc.actual_length < desc.length) {
             ctx->shortPackets.fetch_add(1, std::memory_order_relaxed);
+            if (buf && packetStart <= slotCap && pktLen <= slotCap - packetStart && sent < pktLen) {
+                memset(buf + packetStart + sent, 0, pktLen - sent);
+            }
         }
+        if (packetStart < musicBytes) {
+            acceptedMusic += std::min(sent, musicBytes - packetStart);
+        }
+        packetStart += pktLen;
+    }
+    if (acceptedMusic > 0) {
+        ctx->acceptedMusicBytes.fetch_add(acceptedMusic, std::memory_order_relaxed);
     }
 }
 
-static int submitRingUrb(UsbAudioContext *ctx, const int *pktSizes, int numPackets, int totalBytes) {
+static int submitRingUrb(
+        UsbAudioContext *ctx,
+        const int *pktSizes,
+        int numPackets,
+        int totalBytes,
+        size_t musicBytes) {
     UrbSlot *slot = &ctx->ring[ctx->submitIdx];
     struct usbdevfs_urb *u = slot->urb();
 
@@ -453,8 +487,10 @@ static int submitRingUrb(UsbAudioContext *ctx, const int *pktSizes, int numPacke
     for (int i = 0; i < numPackets; i++) {
         u->iso_frame_desc[i].length = static_cast<unsigned>(pktSizes[i]);
     }
+    slot->musicBytes = musicBytes;
 
     if (ioctl(ctx->fd, USBDEVFS_SUBMITURB, u) < 0) {
+        slot->musicBytes = 0;
         LOGE("SUBMITURB FAILED slot=%d ep=0x%02x bytes=%d pkts=%d errno=%d (%s)",
              ctx->submitIdx, ctx->endpointOut, totalBytes, numPackets, errno, strerror(errno));
         return -1;
@@ -649,7 +685,8 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
         ctx->spaceCv.notify_all();
         ctx->frameAccumulator = acc;
 
-        const int submitRet = submitRingUrb(ctx, pktSizes, USB_AUDIO_PACKETS_PER_URB, urbBytes);
+        const int submitRet = submitRingUrb(
+                ctx, pktSizes, USB_AUDIO_PACKETS_PER_URB, urbBytes, static_cast<size_t>(copiedBytes));
         ctx->submittingUrb.store(false, std::memory_order_release);
         if (submitRet < 0) {
             LOGE("submitAvailableUrbs: submit failed, stopping stream");
@@ -995,6 +1032,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     }
     clearWakeFd(ctx.get());
     ctx->framesWritten.store(0, std::memory_order_relaxed);
+    ctx->acceptedMusicBytes.store(0, std::memory_order_relaxed);
     ctx->shortPackets.store(0, std::memory_order_relaxed);
     ctx->failedUrbs.store(0, std::memory_order_relaxed);
     ctx->reapTimeouts.store(0, std::memory_order_relaxed);
@@ -1198,8 +1236,10 @@ JNIEXPORT jlong JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeGetFramesWritten(
         JNIEnv *, jobject, jlong h) {
     auto ctx = lookupContext(h);
-    if (!ctx) return 0;
-    return static_cast<jlong>(ctx->framesWritten.load(std::memory_order_relaxed));
+    if (!ctx || ctx->bytesPerFrame <= 0) return 0;
+    return static_cast<jlong>(
+            ctx->acceptedMusicBytes.load(std::memory_order_relaxed) /
+            static_cast<uint64_t>(ctx->bytesPerFrame));
 }
 
 JNIEXPORT jboolean JNICALL
