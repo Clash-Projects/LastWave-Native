@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Ulkoiset efektit aktiivinen • sovelluksen sisällä ohitettu EQ</string>
     <string name="set_sys_fx_off">Anna Dolby / taajuuskorjain sovellusten käsitellä toistoa</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Vaatii Android 10 tai uudemman</string>
     <string name="set_yt_hist_on">On • kappaleita kuuntelet LastWave, mukaan lukien häviötön &amp; lataukset, näkyvät YouTube Musiikin historiassa</string>
     <string name="set_yt_hist_off">Pois • kuunteleminen LastWavessa pysyy pois YouTube-musiikin historiastasi</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">YouTube-kanavia ei voitu ladata. Yritä uudelleen.</string>
     <string name="toast_yt_switched">Vaihdettu %1$s – päivitetään kirjastoa…</string>
     <string name="toast_usb_on">USB-yksinoikeudella — Bit-Perfect käyttää usbdevfs kun DAC on myönnetty</string>
-    <string name="toast_usb_old">USB yksinoikeudella tarvitsee Android 10 tai uudemmat</string>
     <string name="toast_backup_ok">Varmuuskopio tallennettu onnistuneesti (%1$d KB)</string>
     <string name="toast_backup_fail">Varmuuskopiointi epäonnistui: %1$s</string>
     <string name="toast_backup_empty">Varmuuskopioinnin luonti epäonnistui: tyhjä data</string>
