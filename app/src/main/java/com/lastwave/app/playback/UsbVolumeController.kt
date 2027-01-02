@@ -421,8 +421,15 @@ internal class UsbVolumeController(
         val stream = readStreamMusicGain() ?: return listeningGain
         // Preserve an active pin-hold across stream reconfigures/track changes
         // so a held sub-max reference (e.g. 24/25 while playing at 0.36) is
-        // never mistaken for a freshly chosen listening level.
+        // never mistaken for a freshly chosen listening level. Retry aligning
+        // STREAM_MUSIC once the USB route is actually active (setWanted runs
+        // before active=true).
         if (ignoreStreamMusicMax && stream > listeningGain) {
+            alignPinnedStreamVolumeLocked(listeningGain)?.let { aligned ->
+                ignoreStreamMusicMax = false
+                pinnedStreamReference = Float.NaN
+                return aligned
+            }
             return listeningGain
         }
         attachMaxPinFallbackGain(stream, lastNonMaxListeningGain)?.let { fallback ->
@@ -449,9 +456,10 @@ internal class UsbVolumeController(
                 if (it > 0) cachedMaxVolume = it
             }
         if (max <= 1) return null
+        val minStep = if (targetGain <= 0f) 0 else 1
         val targetStep = kotlin.math.round(targetGain.coerceIn(0f, 1f) * max)
             .toInt()
-            .coerceIn(1, max - 1)
+            .coerceIn(minStep, max - 1)
         return runCatching {
             manager.setStreamVolume(AudioManager.STREAM_MUSIC, targetStep, 0)
             val actual = manager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
