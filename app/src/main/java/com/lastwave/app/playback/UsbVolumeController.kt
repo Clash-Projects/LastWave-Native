@@ -419,15 +419,52 @@ internal class UsbVolumeController(
 
     private fun listeningGainForDac(): Float {
         val stream = readStreamMusicGain() ?: return listeningGain
+        // Preserve an active pin-hold across stream reconfigures/track changes
+        // so a held sub-max reference (e.g. 24/25 while playing at 0.36) is
+        // never mistaken for a freshly chosen listening level.
+        if (ignoreStreamMusicMax && stream > listeningGain) {
+            return listeningGain
+        }
         attachMaxPinFallbackGain(stream, lastNonMaxListeningGain)?.let { fallback ->
+            alignPinnedStreamVolumeLocked(fallback)?.let { aligned ->
+                ignoreStreamMusicMax = false
+                pinnedStreamReference = Float.NaN
+                return aligned
+            }
             ignoreStreamMusicMax = true
             pinnedStreamReference = stream
-            Log.i(tag, "STREAM_MUSIC pinned at max on attach; using safe listening gain $fallback")
+            Log.i(tag, "STREAM_MUSIC pinned at max on attach; holding safe listening gain $fallback")
             return fallback
         }
         ignoreStreamMusicMax = false
         pinnedStreamReference = Float.NaN
         return stream
+    }
+
+    private fun alignPinnedStreamVolumeLocked(targetGain: Float): Float? {
+        if (!isActiveProvider() || Looper.myLooper() == Looper.getMainLooper()) return null
+        val manager = audioManager ?: return null
+        val max = cachedMaxVolume.takeIf { it > 0 }
+            ?: runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0).also {
+                if (it > 0) cachedMaxVolume = it
+            }
+        if (max <= 1) return null
+        val targetStep = kotlin.math.round(targetGain.coerceIn(0f, 1f) * max)
+            .toInt()
+            .coerceIn(1, max - 1)
+        return runCatching {
+            manager.setStreamVolume(AudioManager.STREAM_MUSIC, targetStep, 0)
+            val actual = manager.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+            val actualGain = actual.toFloat() / max
+            if (actualGain < ATTACH_MAX_PIN_GAIN) {
+                lastKnownStreamGain = actualGain
+                lastStreamGainReadMs = SystemClock.elapsedRealtime()
+                Log.i(tag, "Aligned pinned STREAM_MUSIC from max to $actual/$max ($actualGain)")
+                actualGain
+            } else {
+                null
+            }
+        }.getOrNull()
     }
 
     companion object {
@@ -512,7 +549,12 @@ internal fun resolvePinnedMaxTransition(
 ): PinnedMaxTransition {
     val clampedStream = streamGain.coerceIn(0f, 1f)
     val clampedCurrent = currentListening.coerceIn(0f, 1f)
-    if (clampedStream <= clampedCurrent + ATTACH_PIN_EXIT_TOLERANCE) {
+    if (clampedStream <= 0f) {
+        return PinnedMaxTransition(0f, keepIgnoringMax = false, nextPinReference = Float.NaN)
+    }
+    // Exit only once the raw OS level reaches or drops below the active level,
+    // so a downward step never jumps upward and unmutes silence.
+    if (clampedStream <= clampedCurrent) {
         return PinnedMaxTransition(clampedStream, keepIgnoringMax = false, nextPinReference = Float.NaN)
     }
     val reference = if (pinReference.isFinite()) pinReference else 1f
@@ -528,6 +570,3 @@ private const val MIN_REMEMBERED_GAIN = 0.01f
 
 /** Safe starting gain (~-30.8 dB perceptual) when attach is pinned at max with no saved level. */
 internal const val DEFAULT_SAFE_ATTACH_GAIN = 0.4f
-
-/** Exit pin-hold once STREAM_MUSIC moves close to or below the active listening level. */
-private const val ATTACH_PIN_EXIT_TOLERANCE = 0.15f

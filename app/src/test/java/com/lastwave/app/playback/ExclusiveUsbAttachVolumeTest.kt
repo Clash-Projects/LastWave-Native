@@ -60,13 +60,36 @@ class ExclusiveUsbAttachVolumeTest {
         assertThat(backToMax.keepIgnoringMax).isTrue()
 
         val exited = resolvePinnedMaxTransition(
-            streamGain = 0.50f,
+            streamGain = 0.35f,
             currentListening = backToMax.gain,
             pinReference = backToMax.nextPinReference,
         )
-        assertThat(exited.gain).isWithin(1e-4f).of(0.50f)
+        assertThat(exited.gain).isWithin(1e-4f).of(0.35f)
         assertThat(exited.keepIgnoringMax).isFalse()
         assertThat(exited.nextPinReference.isNaN()).isTrue()
+    }
+
+    @Test
+    fun steppingAllTheWayDownToZeroNeverRestoresSound() {
+        var gain = DEFAULT_SAFE_ATTACH_GAIN
+        var ref = 1f
+        var holding = true
+        for (step in 24 downTo 0) {
+            val stream = step / 25f
+            val previousGain = gain
+            val next = resolvePinnedMaxTransition(stream, gain, ref)
+            assertThat(next.gain).isAtMost(previousGain)
+            gain = next.gain
+            ref = next.nextPinReference
+            holding = next.keepIgnoringMax
+            if (!holding) {
+                assertThat(step).isEqualTo(0)
+                assertThat(gain).isEqualTo(0f)
+                break
+            }
+        }
+        assertThat(holding).isFalse()
+        assertThat(gain).isEqualTo(0f)
     }
 
     @Test
