@@ -114,28 +114,11 @@ class ExclusiveUsbSignalPathTest {
         assertThat(NativeProcessingAudioSink.isDirectDepthLossless(f32, i24)).isFalse()
         assertThat(NativeProcessingAudioSink.isDirectDepthLossless(0, i16)).isFalse()
 
-        val targetId = 7
-        val usage = android.media.AudioAttributes.USAGE_MEDIA
-        val contentType = android.media.AudioAttributes.CONTENT_TYPE_MUSIC
-        assertThat(
-            UsbBitPerfectOutput.matchesActivePlaybackTarget(
-                targetId,
-                usage,
-                contentType,
-                listOf(UsbBitPerfectOutput.ActivePlaybackRoute(usage, contentType, targetId)),
-            ),
-        ).isTrue()
-        assertThat(
-            UsbBitPerfectOutput.matchesActivePlaybackTarget(
-                targetId,
-                usage,
-                contentType,
-                listOf(UsbBitPerfectOutput.ActivePlaybackRoute(usage, contentType, 99)),
-            ),
-        ).isFalse()
-        assertThat(
-            UsbBitPerfectOutput.matchesActivePlaybackTarget(targetId, usage, contentType, emptyList()),
-        ).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(7, 7)).isTrue()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(7, 99)).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(7, null)).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(null, 7)).isFalse()
+        assertThat(UsbBitPerfectOutput.matchesTargetDeviceId(0, 0)).isFalse()
     }
 
     @Test

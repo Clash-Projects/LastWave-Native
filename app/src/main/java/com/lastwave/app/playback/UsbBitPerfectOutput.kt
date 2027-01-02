@@ -168,16 +168,27 @@ class UsbBitPerfectOutput(
         return Api34MixerHelper.matchesPreferred(mgr, attributes, target, expected, ::sameFormat)
     }
 
+    @Synchronized
+    fun isConfiguredFor(deviceId: Int?, pcm: AudioFormat): Boolean {
+        if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked || deviceId == null || deviceId <= 0) {
+            return false
+        }
+        val target = requestedDevice ?: return false
+        if (target.id != deviceId) return false
+        val expected = requestedMixer ?: return false
+        val mgr = manager ?: return false
+        return Api34MixerHelper.matchesPreferred(mgr, attributes, target, expected, ::sameFormat) &&
+            Api34MixerHelper.matchesFormat(expected, pcm, ::sameFormat)
+    }
+
     /**
-     * Confirms via active playback configurations (API 34+) that a matching
-     * music stream is actually routed to [requestedDevice], not another output.
+     * Confirms that the playing AudioTrack's reported routed device matches the
+     * USB device currently holding our granted BIT_PERFECT mixer attributes.
      */
     @Synchronized
-    fun isRoutedToTargetDevice(): Boolean {
+    fun isActualRouteMatched(routedDeviceId: Int?): Boolean {
         if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked) return false
-        val target = requestedDevice ?: return false
-        val mgr = manager ?: return false
-        return Api34MixerHelper.isRoutedToTarget(mgr, attributes, target)
+        return matchesTargetDeviceId(requestedDevice?.id, routedDeviceId)
     }
 
     /**
@@ -513,18 +524,13 @@ class UsbBitPerfectOutput(
             }.getOrNull()
         }
 
-        fun isRoutedToTarget(
-            mgr: AudioManager,
-            attrs: AudioAttributes,
-            target: AudioDeviceInfo,
+        fun matchesFormat(
+            expected: Any,
+            pcm: AudioFormat,
+            sameFormat: (AudioFormat?, AudioFormat?) -> Boolean,
         ): Boolean {
-            val routes = runCatching { mgr.activePlaybackConfigurations }.getOrDefault(emptyList())
-                .map { cfg ->
-                    val a = cfg.audioAttributes
-                    val deviceId = runCatching { cfg.audioDeviceInfo?.id }.getOrNull()
-                    ActivePlaybackRoute(a.usage, a.contentType, deviceId)
-                }
-            return matchesActivePlaybackTarget(target.id, attrs.usage, attrs.contentType, routes)
+            val expectedAttrs = expected as? AudioMixerAttributes ?: return false
+            return sameFormat(expectedAttrs.format, pcm)
         }
 
         fun unregisterListener(mgr: AudioManager, listener: Any) {
@@ -533,25 +539,13 @@ class UsbBitPerfectOutput(
         }
     }
 
-    internal data class ActivePlaybackRoute(
-        val usage: Int,
-        val contentType: Int,
-        val deviceId: Int?,
-    )
-
     internal companion object {
         const val TAG = "UsbBitPerfect"
 
-        internal fun matchesActivePlaybackTarget(
-            targetDeviceId: Int,
-            targetUsage: Int,
-            targetContentType: Int,
-            activeRoutes: List<ActivePlaybackRoute>,
-        ): Boolean = activeRoutes.any { route ->
-            route.usage == targetUsage &&
-                route.contentType == targetContentType &&
-                route.deviceId == targetDeviceId
-        }
+        internal fun matchesTargetDeviceId(
+            requestedId: Int?,
+            routedId: Int?,
+        ): Boolean = requestedId != null && routedId != null && requestedId > 0 && requestedId == routedId
 
         internal fun rankedAndroidEncodingsFor(
             encoding: Int,
