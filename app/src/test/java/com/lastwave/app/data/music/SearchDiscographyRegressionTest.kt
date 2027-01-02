@@ -8,6 +8,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.spyk
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -140,6 +141,40 @@ class SearchDiscographyRegressionTest {
 
         assertThat(api.searchTracks(targetId).map { it.videoId }).containsExactly(targetId).inOrder()
         coVerify(exactly = 1) { api.fetchSongDetails(targetId) }
+    }
+
+    @Test
+    fun fetchSongDetailsCancellationStopsBeforeOembed() = runBlocking {
+        val oembedCalls = java.util.concurrent.atomic.AtomicInteger(0)
+        val http = okhttp3.OkHttpClient.Builder().addInterceptor {
+            oembedCalls.incrementAndGet()
+            throw AssertionError("oEmbed must not be requested after cancellation")
+        }.build()
+        val api = spyk(InnerTubeMusicApi(
+            http = http,
+            innerTubeXExtractor = mockk(relaxed = true),
+            ytAuth = mockk(relaxed = true),
+            settingsPreferences = mockk(relaxed = true),
+            appContext = mockk(relaxed = true),
+        ))
+        try {
+            coEvery { api.getWebConfig() } returns InnerTubeMusicApi.WebConfig("test-key", "test-version", null)
+            every { api.context("WEB_REMIX", "test-version", null) } returns json("{}")
+            coEvery { api.post(
+                url = any(), body = any(), clientName = any(), clientVersion = any(), userAgent = any(),
+                authenticated = any(), origin = any(), referer = any(), visitorData = any(), maxAttempts = any(),
+                callTimeoutMs = any(), authenticatedAccount = any(), checkAccountMatch = any(),
+            ) } throws kotlinx.coroutines.CancellationException("cancelled")
+
+            val thrown = runCatching { api.fetchSongDetails(targetId) }.exceptionOrNull()
+
+            assertThat(thrown).isInstanceOf(kotlinx.coroutines.CancellationException::class.java)
+            assertThat(oembedCalls.get()).isEqualTo(0)
+        } finally {
+            api.apiScope.cancel()
+            api.innerTubeClient.dispatcher.executorService.shutdownNow()
+            api.innerTubeClient.connectionPool.evictAll()
+        }
     }
 
     private suspend fun assertPlainWordSearch(query: String) {

@@ -2875,6 +2875,8 @@ class InnerTubeMusicApi @Inject constructor(
                     isExplicit = watchTrack?.isExplicit == true,
                 )
             }
+        } catch (cancellation: kotlinx.coroutines.CancellationException) {
+            throw cancellation
         } catch (_: Exception) {}
 
         // 2. Fallback: YouTube oEmbed
@@ -2884,8 +2886,7 @@ class InnerTubeMusicApi @Inject constructor(
                 .url(oembedUrl)
                 .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64)")
                 .build()
-            val resp = innerTubeClient.newCall(request).execute()
-            val jsonStr = resp.use { it.body?.string().orEmpty() }
+            val jsonStr = innerTubeClient.newCall(request).readResponse { it.body?.string().orEmpty() }
             if (jsonStr.isNotBlank()) {
                 val obj = json.parseToJsonElement(jsonStr).jsonObject
                 val rawTitle = obj["title"]?.jsonPrimitive?.contentOrNull.orEmpty()
@@ -2909,6 +2910,8 @@ class InnerTubeMusicApi @Inject constructor(
                     )
                 }
             }
+        } catch (cancellation: kotlinx.coroutines.CancellationException) {
+            throw cancellation
         } catch (_: Exception) {}
 
         null
