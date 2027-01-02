@@ -1029,7 +1029,6 @@
     <string name="set_sys_fx_on">외부 효과 활성화됨 • 인앱 EQ 우회됨</string>
     <string name="set_sys_fx_off">Dolby/이퀄라이저 앱이 재생을 처리하도록 허용</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Android 10 이상이 필요합니다.</string>
     <string name="set_yt_hist_on">켜기 • 무손실 및 다운로드를 포함하여 LastWave에서 듣는 노래가 YouTube Music 기록에 표시됩니다.</string>
     <string name="set_yt_hist_off">꺼짐 • LastWave에서 듣는 것은 YouTube Music 기록에 남지 않습니다.</string>
     <string name="set_discord_title">불일치의 풍부한 존재</string>
@@ -1074,7 +1073,6 @@
     <string name="toast_yt_channels_fail">YouTube 채널을 로드할 수 없습니다. 다시 시도해 주세요.</string>
     <string name="toast_yt_switched">%1$s(으)로 전환됨 — 라이브러리 새로 고침…</string>
     <string name="toast_usb_on">USB 독점 사용 — DAC가 승인되면 Bit-Perfect은 usbdevfs을 사용합니다.</string>
-    <string name="toast_usb_old">USB 전용에는 Android 10 이상이 필요합니다.</string>
     <string name="toast_backup_ok">백업이 성공적으로 저장되었습니다(%1$dKB).</string>
     <string name="toast_backup_fail">백업 실패: %1$s</string>
     <string name="toast_backup_empty">백업 생성 실패: 데이터가 비어 있음</string>
