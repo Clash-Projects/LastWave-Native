@@ -639,34 +639,39 @@ class QueueHeaderScreenshotTest {
     }
 
     @Test fun newReleasesMovesIndependentlyInsideTabs() = withMotion {
+        awaitLaunchHandoff()
         for (ios in listOf(false, true)) {
             compose.runOnUiThread {
                 compose.activity.setContent {
                     MaterialTheme(colorScheme = if (ios) lightColorScheme() else darkColorScheme()) {
                         CompositionLocalProvider(LocalIosTheme provides ios) {
-                            HorizontalPager(rememberPagerState { 2 }, Modifier.fillMaxSize()) { page ->
-                                if (page == 0) HomeContainerSection(Modifier.testTag("releases")) {
-                                    FeedSectionHeader("New releases")
-                                    Box(Modifier.fillMaxWidth().testTag("covers")) {
-                                        FeedMediaRow {
-                                            items(4) { index ->
-                                                FeedMediaCard("Release $index", "Album", null, Icons.Rounded.NewReleases,
-                                                    onClick = {}, badgeText = "NEW", cardWidth = 130.dp)
+                            androidx.compose.runtime.key(ios) {
+                                HorizontalPager(rememberPagerState { 2 }, Modifier.fillMaxSize()) { page ->
+                                    if (page == 0) HomeContainerSection(Modifier.testTag("releases")) {
+                                        FeedSectionHeader("New releases")
+                                        Box(Modifier.fillMaxWidth().testTag("covers")) {
+                                            FeedMediaRow {
+                                                items(4) { index ->
+                                                    FeedMediaCard("Release $index", "Album", null, Icons.Rounded.NewReleases,
+                                                        onClick = {}, badgeText = "NEW", cardWidth = 130.dp)
+                                                }
                                             }
                                         }
-                                    }
-                                    FeedSectionHeader("Albums for you")
-                                } else Text("Statistics")
+                                        FeedSectionHeader("Albums for you")
+                                    } else Text("Statistics")
+                                }
                             }
                         }
                     }
                 }
             }
+            awaitWindowFrame()
             val row = compose.onNodeWithTag("covers").assertIsDisplayed()
             fun x(text: String) = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.left
             val header = x("New releases")
             val rest = x("Release 0")
             fun frame(name: String) {
+                awaitWindowFrame()
                 saveFrame("shelf_${ios}_$name.png", tag = "releases")
                 check(abs(header - x("New releases")) < 1f)
             }
