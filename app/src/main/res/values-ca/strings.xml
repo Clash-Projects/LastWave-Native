@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Efectes externs actius • EQ de l\'aplicació omès</string>
     <string name="set_sys_fx_off">Permet que Dolby o aplicacions d\'equalitzador processin la reproducció</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Requereix Android 10 o posterior</string>
     <string name="set_yt_hist_on">Activat • les cançons que escoltes a LastWave, inclosos àudio sense pèrdua &amp; baixades, apareixen al teu historial de YouTube Music</string>
     <string name="set_yt_hist_off">Desactivat • el que escoltes a LastWave no s\'afegeix al teu historial de YouTube Music</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">No s\'han pogut carregar els canals de YouTube. Torna-ho a provar.</string>
     <string name="toast_yt_switched">Canviat a %1$s — s\'està actualitzant la biblioteca…</string>
     <string name="toast_usb_on">Mode USB exclusiu activat — Bit-Perfect utilitzarà usbdevfs quan es concedeixi accés a un DAC</string>
-    <string name="toast_usb_old">El mode USB exclusiu requereix Android 10 o posterior</string>
     <string name="toast_backup_ok">Còpia de seguretat desada correctament (%1$d KB)</string>
     <string name="toast_backup_fail">Error en fer la còpia de seguretat: %1$s</string>
     <string name="toast_backup_empty">Error en crear la còpia de seguretat: dades buides</string>
