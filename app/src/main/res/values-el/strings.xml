@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Ενεργές εξωτερικές εφέ • παρακάμπτοντας το EQ της εφαρμογής</string>
     <string name="set_sys_fx_off">Επιτρέψτε την αναπαραγωγή εφαρμογών Dolby / ισοσταθμιστή</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Απαιτείται Android 10 ή νεότερη έκδοση</string>
     <string name="set_yt_hist_on">On • songs you listen to in LastWave, including lossless &amp; downloads, appear in your YouTube Music history</string>
     <string name="set_yt_hist_off">Απενεργοποιημένη • ακούγοντας στο LastWave μένει έξω από το ιστορικό μουσικής στο YouTube</string>
     <string name="set_discord_title">Discord Πλούσια Παρουσία</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">Δεν ήταν δυνατή η φόρτωση καναλιών YouTube. Παρακαλώ προσπαθήστε ξανά.</string>
     <string name="toast_yt_switched">Μετάβαση σε %1$s — αναζωογονητική βιβλιοθήκη…</string>
     <string name="toast_usb_on">Αποκλειστικό USB στο — Το Bit-Perfect θα χρησιμοποιήσει usbdevfs όταν χορηγηθεί DAC</string>
-    <string name="toast_usb_old">Το αποκλειστικό USB χρειάζεται Android 10 ή νεότερο</string>
     <string name="toast_backup_ok">Το αντίγραφο ασφαλείας αποθηκεύτηκε επιτυχώς (%1$d KB)</string>
     <string name="toast_backup_fail">Αποτυχία αντιγράφου ασφαλείας: %1$s</string>
     <string name="toast_backup_empty">Αποτυχία δημιουργίας αντιγράφου ασφαλείας: κενά δεδομένα</string>
