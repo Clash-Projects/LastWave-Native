@@ -1029,7 +1029,6 @@
     <string name="set_sys_fx_on">外部效果处于活动状态 • 应用内均衡器被旁路</string>
     <string name="set_sys_fx_off">让杜比/均衡器应用程序处理播放</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">需要 Android 10 或更高版本</string>
     <string name="set_yt_hist_on">• 您在LastWave 中收听的歌曲（包括无损歌曲和下载歌曲）会出现在您的YouTube Music 历史记录中</string>
     <string name="set_yt_hist_off">关闭 • 在 LastWave 中收听不会出现在您的 YouTube Music 历史记录中</string>
     <string name="set_discord_title">不和谐丰富的存在</string>
@@ -1074,7 +1073,6 @@
     <string name="toast_yt_channels_fail">无法加载 YouTube 频道。请再试一次。</string>
     <string name="toast_yt_switched">已切换到 %1$s，正在刷新曲库…</string>
     <string name="toast_usb_on">当授予 DAC 时，USB 独占 — Bit-Perfect 将使用 usbdevfs</string>
-    <string name="toast_usb_old">USB 独占需要 Android 10 或更高版本</string>
     <string name="toast_backup_ok">备份已成功保存 (%1$d KB)</string>
     <string name="toast_backup_fail">备份失败：%1$s</string>
     <string name="toast_backup_empty">备份创建失败：数据为空</string>
