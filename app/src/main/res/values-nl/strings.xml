@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Externe effecten actief • in-app EQ overgeslagen</string>
     <string name="set_sys_fx_off">Laat Dolby / Equalizer apps afspelen</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Vereist Android 10 of nieuwer</string>
     <string name="set_yt_hist_on">Op • nummers waarnaar je luistert in LastWave, inclusief lossless &amp; downloads, verschijnt in je geschiedenis van YouTube Muziek</string>
     <string name="set_yt_hist_off">Uit • Luisteren in LastWave blijft buiten uw YouTube-muziekgeschiedenis</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">Kan YouTube kanalen niet laden. Probeer het opnieuw.</string>
     <string name="toast_yt_switched">Overgeschakeld naar %1$s - Verversen bibliotheek…</string>
     <string name="toast_usb_on">USB exclusief op - Bit-Perfect zal usbdevfs gebruiken wanneer een DAC is verleend</string>
-    <string name="toast_usb_old">USB exclusieve heeft Android 10 of nieuwer nodig</string>
     <string name="toast_backup_ok">Back-up succesvol opgeslagen (%1$d KB)</string>
     <string name="toast_backup_fail">Backup mislukt: %1$s</string>
     <string name="toast_backup_empty">Backup maken mislukt: lege gegevens</string>
