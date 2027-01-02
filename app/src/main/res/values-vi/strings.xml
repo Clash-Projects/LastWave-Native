@@ -1029,7 +1029,6 @@
     <string name="set_sys_fx_on">Hiệu ứng bên ngoài đang bật • bỏ qua EQ trong ứng dụng</string>
     <string name="set_sys_fx_off">Để Dolby / ứng dụng equalizer xử lý âm thanh phát</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Yêu cầu Android 10 trở lên</string>
     <string name="set_yt_hist_on">Bật • các bài bạn nghe trong LastWave, kể cả lossless &amp; bản tải xuống, sẽ xuất hiện trong lịch sử YouTube Music</string>
     <string name="set_yt_hist_off">Tắt • việc nghe trong LastWave không xuất hiện trong lịch sử YouTube Music</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1074,7 +1073,6 @@
     <string name="toast_yt_channels_fail">Không thể tải các kênh YouTube. Vui lòng thử lại.</string>
     <string name="toast_yt_switched">Đã chuyển sang %1$s — đang làm mới thư viện…</string>
     <string name="toast_usb_on">Đã bật USB độc quyền — Bit-Perfect sẽ dùng usbdevfs khi DAC được cấp quyền</string>
-    <string name="toast_usb_old">USB độc quyền yêu cầu Android 10 trở lên</string>
     <string name="toast_backup_ok">Đã lưu sao lưu thành công (%1$d KB)</string>
     <string name="toast_backup_fail">Sao lưu thất bại: %1$s</string>
     <string name="toast_backup_empty">Tạo bản sao lưu thất bại: dữ liệu trống</string>
