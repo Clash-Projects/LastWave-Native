@@ -159,16 +159,11 @@ class UsbAudioDevice private constructor(private val context: Context) {
     fun findUsbAudioDevice(): UsbDevice? {
         val manager = usbManager ?: return null
         for (device in manager.deviceList.values) {
-            for (i in 0 until device.interfaceCount) {
-                val iface = device.getInterface(i)
-                // USB Audio Class: class=1 (Audio), subclass=2 (AudioStreaming)
-                if (iface.interfaceClass == UsbConstants.USB_CLASS_AUDIO &&
-                    iface.interfaceSubclass == 2) {
-                    Log.i(TAG, "Found USB audio device: ${device.productName} " +
-                            "(vendor=0x${device.vendorId.toString(16)}, " +
-                            "product=0x${device.productId.toString(16)})")
-                    return device
-                }
+            if (device.hasAudioPlayback()) {
+                Log.i(TAG, "Found USB audio device: ${device.productName} " +
+                        "(vendor=0x${device.vendorId.toString(16)}, " +
+                        "product=0x${device.productId.toString(16)})")
+                return device
             }
         }
         Log.d(TAG, "No USB audio device found")
