@@ -196,7 +196,7 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
-    fun exclusiveSoftwareVolumePassesBelowUnityAppGain() {
+    fun exclusiveSoftwareVolumeReportsDirectNotBitPerfect() {
         val report = evaluateSignalPath(
             exclusiveInput().copy(
                 exclusiveHardwareVolume = false,
@@ -206,11 +206,23 @@ class ExclusiveUsbSignalPathTest {
                 appVolume = 8f / 15f,
             ),
         )
-        assertThat(report.bitPerfect).isTrue()
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.usbExclusiveActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
     }
 
     @Test
-    fun exclusiveSoftwareVolumeGoldAtAnyGain() {
+    fun exclusiveLossyTrackIsDirectNotBitPerfect() {
+        val report = evaluateSignalPath(
+            exclusiveInput().copy(isLossless = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.usbExclusiveActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun exclusiveSoftwareVolumeIsGoldAtUnityGain() {
         val report = evaluateSignalPath(
             exclusiveInput().copy(
                 exclusiveHardwareVolume = false,

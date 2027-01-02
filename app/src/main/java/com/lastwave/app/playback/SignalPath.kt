@@ -313,7 +313,6 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
     }
 
     // 5 — App gain staging (fades, ducking and software volume all scale here).
-    // Under Poweramp definition, volume override does not fail bit-perfect.
     if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume) {
         checks += PathCheck(
             R.string.signal_label_appvol,
@@ -331,7 +330,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
             R.string.signal_label_appvol,
             R.string.signal_detail_gain_scaled,
             listOf(i.appVolume.toString()),
-            passed = !i.platformBitPerfectConfigured,
+            passed = !(i.platformBitPerfectConfigured || i.usbExclusiveActive),
         )
     }
 
@@ -613,9 +612,10 @@ private fun finishReport(
         !i.clockFallbackResampled
     val isBp = internal == null &&
         !i.clockFallbackResampled &&
+        i.isLossless &&
         checks.all { it.passed } &&
         ((i.usbExclusiveActive && (i.exclusiveClockMatched || i.routeVerified)) ||
-            (platformVerified && i.isLossless))
+            platformVerified)
 
     val engine = when {
         i.usbExclusiveActive -> "USB Exclusive Output"
