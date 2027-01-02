@@ -1032,7 +1032,6 @@
     <string name="set_sys_fx_on">Externí efekty aktivní • EQ v aplikaci je obcházeno</string>
     <string name="set_sys_fx_off">Umožnit zpracování přehrávání aplikací Dolby / ekvalizéru</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Vyžaduje Android 10 nebo novější</string>
     <string name="set_yt_hist_on">Na • písničkách, které posloucháte v LastWave, včetně bezztrátových &amp; stahování, se zobrazí ve vaší YouTube hudební historii</string>
     <string name="set_yt_hist_off">Vypnuto • poslouchání LastWave zůstává mimo vaši YouTube hudební historii</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1077,7 +1076,6 @@
     <string name="toast_yt_channels_fail">Kanály YouTube se nepodařilo načíst. Zkuste to prosím znovu.</string>
     <string name="toast_yt_switched">Přepnuto do %1$s — obnovuji knihovnu…</string>
     <string name="toast_usb_on">USB exkluzivní na - Bit-Perfect bude používat usbdevfs při udělení DAC</string>
-    <string name="toast_usb_old">Exkluzivní USB potřebuje Android 10 nebo novější</string>
     <string name="toast_backup_ok">Záloha úspěšně uložena (%1$d KB)</string>
     <string name="toast_backup_fail">Zálohování selhalo: %1$s</string>
     <string name="toast_backup_empty">Vytvoření zálohy selhalo: prázdná data</string>
