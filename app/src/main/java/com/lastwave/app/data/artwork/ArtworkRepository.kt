@@ -492,11 +492,11 @@ class ArtworkRepository @Inject constructor(
             next.putAll(current)
             next[key] = url
             if (next.size > MAX_ARTWORK_MEMORY_ENTRIES) {
-                val it = next.entries.iterator()
+                val iterator = next.entries.iterator()
                 repeat(next.size - MAX_ARTWORK_MEMORY_ENTRIES) {
-                    if (it.hasNext()) {
-                        it.next()
-                        it.remove()
+                    if (iterator.hasNext()) {
+                        iterator.next()
+                        iterator.remove()
                     }
                 }
             }
