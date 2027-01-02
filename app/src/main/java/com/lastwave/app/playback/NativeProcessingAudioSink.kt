@@ -1566,6 +1566,18 @@ class NativeProcessingAudioSink(
         !usbExclusive && !internalActive && hasConfigured && bitPerfectAtConfigure &&
             mixerIgnoresVolume && !processingActive && usbOutput?.isConfigured() == true
 
+    /** True when the active stream is confirmed routed to the USB DAC holding BIT_PERFECT attributes. */
+    fun isPlatformBitPerfectRouted(): Boolean =
+        isPlatformBitPerfectConfigured() && usbOutput?.isRoutedToTargetDevice() == true
+
+    /** True when converting source PCM into the granted BIT_PERFECT container preserves every sample bit. */
+    fun isPlatformFormatLossless(): Boolean {
+        if (!isPlatformBitPerfectConfigured()) return false
+        val srcEncoding = configuredFormat?.pcmEncoding ?: 0
+        val dstEncoding = if (directOutputEncoding != 0) directOutputEncoding else srcEncoding
+        return isDirectDepthLossless(srcEncoding, dstEncoding)
+    }
+
     /** Container bit depth granted by Android 14+ BIT_PERFECT mixer attributes (0 when inactive). */
     fun platformBitPerfectBits(): Int {
         if (!isPlatformBitPerfectConfigured()) return 0
@@ -2711,6 +2723,25 @@ class NativeProcessingAudioSink(
         const val MIXER_VERIFY_INTERVAL_MS = 500L
         const val DIRECT_RAMP_FRAMES = 64
         const val DIRECT_RAMP_BLOCK_FRAMES = 32
+
+        internal fun isDirectDepthLossless(srcEncoding: Int, dstEncoding: Int): Boolean {
+            if (srcEncoding == 0 || dstEncoding == 0) return false
+            if (srcEncoding == dstEncoding) return true
+            return when (srcEncoding) {
+                C.ENCODING_PCM_16BIT -> dstEncoding in setOf(
+                    C.ENCODING_PCM_24BIT,
+                    C.ENCODING_PCM_32BIT,
+                    C.ENCODING_PCM_FLOAT,
+                )
+                C.ENCODING_PCM_24BIT -> dstEncoding in setOf(
+                    C.ENCODING_PCM_32BIT,
+                    C.ENCODING_PCM_FLOAT,
+                )
+                // 32-bit int -> Float32 loses low bits (float32 has a 24-bit mantissa),
+                // and Float32 -> int is not proven lossless without a per-sample check.
+                else -> false
+            }
+        }
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,

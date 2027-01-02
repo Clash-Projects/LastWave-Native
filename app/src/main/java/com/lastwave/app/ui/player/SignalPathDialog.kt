@@ -612,10 +612,16 @@ private fun verdictText(report: SignalPathReport): String {
     if (report.bitPerfect) return stringResource(R.string.signal_verdict_ok)
     if (report.directToHal && report.parametricEqActive) return stringResource(R.string.signal_verdict_direct_eq)
     if (report.directToHal) return stringResource(R.string.signal_verdict_direct_hal)
-    val failing = report.checks.firstOrNull { !it.passed } ?: return ""
-    return stringResource(failing.labelRes) +
-        ": " +
-        stringResource(failing.detailRes, *failing.detailArgs.toTypedArray())
+    val failing = report.checks.firstOrNull { !it.passed }
+    if (failing != null) {
+        return stringResource(failing.labelRes) +
+            ": " +
+            stringResource(failing.detailRes, *failing.detailArgs.toTypedArray())
+    }
+    if (report.usbExclusiveActive || report.platformBitPerfectActive) {
+        return stringResource(R.string.signal_verdict_direct_lossy)
+    }
+    return ""
 }
 
 @Composable

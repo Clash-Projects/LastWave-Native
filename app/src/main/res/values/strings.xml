@@ -466,6 +466,7 @@
     <string name="signal_shared_track">Shared AudioTrack</string>
     <string name="signal_direct_track">Direct USB output</string>
     <string name="signal_verdict_ok">Bit-perfect path verified — PCM untouched to the DAC</string>
+    <string name="signal_verdict_direct_lossy">Android mixer bypassed — lossy source decoded directly to the DAC</string>
     <string name="signal_label_source">Source</string>
     <string name="signal_label_resampler">App resampler</string>
     <string name="signal_label_dsp">DSP chain</string>
@@ -497,6 +498,7 @@
     <string name="signal_detail_bit_perfect_unavailable">Nominal mixer rate %1$d Hz — bit-perfect mode not configured</string>
     <string name="signal_detail_bit_perfect_configured">Android accepted the bit-perfect USB output configuration</string>
     <string name="signal_detail_platform_bitperfect_verified">Verified active BIT_PERFECT mixer attributes at %1$d Hz</string>
+    <string name="signal_detail_platform_format_lossy">Output format conversion loses source precision</string>
     <string name="signal_detail_usb_exclusive">USB exclusive — mixer bypassed, DAC owns the clock</string>
     <string name="signal_detail_mixer_not_exclusive">Android mixer path — not exclusive usbdevfs</string>
     <string name="signal_detail_usb_exclusive_route">Exclusive usbdevfs — %1$s</string>

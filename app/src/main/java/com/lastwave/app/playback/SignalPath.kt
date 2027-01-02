@@ -76,6 +76,8 @@ data class SignalPathInput(
     val glitchCount: Long,
     val isPlaying: Boolean,
     val platformBitPerfectConfigured: Boolean = false,
+    /** False when converting source PCM into the granted platform mixer format loses precision. */
+    val platformFormatExact: Boolean = true,
     /** True while usbdevfs exclusive output owns the DAC clock. */
     val usbExclusiveActive: Boolean = false,
     /** GET_CUR sample rate matches the requested exclusive rate. */
@@ -313,7 +315,10 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
     }
 
     // 5 — App gain staging (fades, ducking and software volume all scale here).
-    if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume) {
+    if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) &&
+        i.exclusiveHardwareVolume &&
+        i.appVolume >= 1f - 1e-6f
+    ) {
         checks += PathCheck(
             R.string.signal_label_appvol,
             R.string.signal_detail_usb_hw_vol,
@@ -556,6 +561,11 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
             listOf(src ?: 0, app ?: 0),
             passed = false,
         )
+        !i.usbExclusiveActive && i.platformBitPerfectConfigured && !i.platformFormatExact -> checks += PathCheck(
+            R.string.signal_label_output,
+            R.string.signal_detail_platform_format_lossy,
+            passed = false,
+        )
         !i.usbExclusiveActive && i.platformBitPerfectConfigured && i.routeVerified -> checks += PathCheck(
             R.string.signal_label_output,
             R.string.signal_detail_platform_bitperfect_verified,
@@ -615,7 +625,7 @@ private fun finishReport(
         i.isLossless &&
         checks.all { it.passed } &&
         ((i.usbExclusiveActive && (i.exclusiveClockMatched || i.routeVerified)) ||
-            platformVerified)
+            (platformVerified && i.platformFormatExact))
 
     val engine = when {
         i.usbExclusiveActive -> "USB Exclusive Output"
@@ -657,7 +667,9 @@ private fun finishReport(
     }
 
     val volDetail = when {
-        (i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume -> "Hardware Volume • 0.0 dB"
+        (i.usbExclusiveActive || i.platformBitPerfectConfigured) &&
+            i.exclusiveHardwareVolume &&
+            i.appVolume >= 1f - 1e-6f -> "Hardware Volume • 0.0 dB"
         i.appVolume >= 1f - 1e-6f -> "0.0 dB (Unity Gain)"
         else -> {
             val db = 20.0 * kotlin.math.log10(i.appVolume.toDouble().coerceAtLeast(0.0001))

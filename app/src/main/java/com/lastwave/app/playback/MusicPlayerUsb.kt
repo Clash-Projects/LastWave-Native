@@ -676,26 +676,30 @@ internal fun MusicPlayer.updateSignalPath() {
         }
         val dspBypassActuallyActive = !clockFallback &&
             (exclusive || internalSession != null || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
-        val mixerBypassGranted = audioSinks.any {
-            runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false)
+        val platformSink = if (!exclusive && internalSession == null) {
+            audioSinks.firstOrNull { runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false) }
+        } else {
+            null
         }
+        val mixerBypassGranted = platformSink != null
         val routedRequested = exclusive ||
             (routedDacDeviceId != null && routedDacDeviceId == dac?.deviceId)
+        val platformRoutedToTarget = platformSink != null &&
+            runCatching { platformSink.isPlatformBitPerfectRouted() }.getOrDefault(false)
+        val platformFormatExact = platformSink == null ||
+            runCatching { platformSink.isPlatformFormatLossless() }.getOrDefault(false)
         val platformBitPerfectVerified = !exclusive && internalSession == null &&
-            mixerBypassGranted && routedRequested && !clockFallback && dspBypassActuallyActive
+            mixerBypassGranted && routedRequested && !clockFallback && dspBypassActuallyActive &&
+            platformRoutedToTarget
         val platformBits = if (platformBitPerfectVerified) {
-            audioSinks.firstNotNullOfOrNull { sink ->
-                runCatching { sink.platformBitPerfectBits() }.getOrNull()?.takeIf { it > 0 }
-            } ?: 0
+            runCatching { platformSink?.platformBitPerfectBits() ?: 0 }.getOrDefault(0)
         } else {
             0
         }
-        val platformHardwareVolume = !exclusive && mixerBypassGranted && audioSinks.any {
-            runCatching { it.usesPlatformHardwareVolume() }.getOrDefault(false)
-        }
-        val platformFixedVolume = !exclusive && mixerBypassGranted && audioSinks.any {
-            runCatching { it.isPlatformFixedVolume() }.getOrDefault(false)
-        }
+        val platformHardwareVolume = platformSink != null &&
+            runCatching { platformSink.usesPlatformHardwareVolume() }.getOrDefault(false)
+        val platformFixedVolume = platformSink != null &&
+            runCatching { platformSink.isPlatformFixedVolume() }.getOrDefault(false)
         val hardwareVolume = (exclusive && exclusiveUsbOutput.usesHardwareVolume()) || platformHardwareVolume
         val exclusiveAppVolume = if (exclusive) exclusiveUsbOutput.softwareGain() else appVolume
         exclusiveUsbOutput.syncListeningGain()
@@ -741,6 +745,7 @@ internal fun MusicPlayer.updateSignalPath() {
                 appOutputRateHz = appRateHz,
                 platformMixerRateHz = platformRateHz,
                 platformBitPerfectConfigured = mixerBypassGranted,
+                platformFormatExact = platformFormatExact,
                 dspBypassEnabled = dspBypassActuallyActive,
                 crossfadeMixing = outgoingPlayer != null,
                 speed = speed,

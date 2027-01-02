@@ -169,6 +169,18 @@ class UsbBitPerfectOutput(
     }
 
     /**
+     * Confirms via active playback configurations (API 34+) that a matching
+     * music stream is actually routed to [requestedDevice], not another output.
+     */
+    @Synchronized
+    fun isRoutedToTargetDevice(): Boolean {
+        if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked) return false
+        val target = requestedDevice ?: return false
+        val mgr = manager ?: return false
+        return Api34MixerHelper.isRoutedToTarget(mgr, attributes, target)
+    }
+
+    /**
      * Runtime guard for the active AudioTrack path: returns false if another app
      * or Android itself stole/revoked the bit-perfect mixer preference or the USB
      * target disappeared, clearing local claimed state without stomping on another
@@ -501,14 +513,45 @@ class UsbBitPerfectOutput(
             }.getOrNull()
         }
 
+        fun isRoutedToTarget(
+            mgr: AudioManager,
+            attrs: AudioAttributes,
+            target: AudioDeviceInfo,
+        ): Boolean {
+            val routes = runCatching { mgr.activePlaybackConfigurations }.getOrDefault(emptyList())
+                .map { cfg ->
+                    val a = cfg.audioAttributes
+                    val deviceId = runCatching { cfg.audioDeviceInfo?.id }.getOrNull()
+                    ActivePlaybackRoute(a.usage, a.contentType, deviceId)
+                }
+            return matchesActivePlaybackTarget(target.id, attrs.usage, attrs.contentType, routes)
+        }
+
         fun unregisterListener(mgr: AudioManager, listener: Any) {
             val typed = listener as? AudioManager.OnPreferredMixerAttributesChangedListener ?: return
             runCatching { mgr.removeOnPreferredMixerAttributesChangedListener(typed) }
         }
     }
 
+    internal data class ActivePlaybackRoute(
+        val usage: Int,
+        val contentType: Int,
+        val deviceId: Int?,
+    )
+
     internal companion object {
         const val TAG = "UsbBitPerfect"
+
+        internal fun matchesActivePlaybackTarget(
+            targetDeviceId: Int,
+            targetUsage: Int,
+            targetContentType: Int,
+            activeRoutes: List<ActivePlaybackRoute>,
+        ): Boolean = activeRoutes.any { route ->
+            route.usage == targetUsage &&
+                route.contentType == targetContentType &&
+                route.deviceId == targetDeviceId
+        }
 
         internal fun rankedAndroidEncodingsFor(
             encoding: Int,

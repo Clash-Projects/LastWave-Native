@@ -56,7 +56,7 @@ class ExclusiveUsbSignalPathTest {
         val report = evaluateSignalPath(
             platformBitPerfectInput().copy(
                 exclusiveHardwareVolume = true,
-                appVolume = 0.4f,
+                appVolume = 1f,
                 systemVolume = 4,
                 systemVolumeMax = 15,
             ),
@@ -64,6 +64,78 @@ class ExclusiveUsbSignalPathTest {
         assertThat(report.bitPerfect).isTrue()
         assertThat(report.platformBitPerfectActive).isTrue()
         assertThat(report.volumeMode).isEqualTo("Hardware Volume")
+    }
+
+    @Test
+    fun platformBitPerfectFailsWhenHardwareVolumeRouteIsDucked() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(
+                exclusiveHardwareVolume = true,
+                appVolume = 0.4f,
+                systemVolume = 4,
+                systemVolumeMax = 15,
+            ),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+    }
+
+    @Test
+    fun platformBitPerfectFailsWhenFormatConversionLosesPrecision() {
+        val report = evaluateSignalPath(
+            platformBitPerfectInput().copy(platformFormatExact = false),
+        )
+        assertThat(report.bitPerfect).isFalse()
+        assertThat(report.platformBitPerfectActive).isTrue()
+        assertThat(signalMode(report)).isEqualTo(SignalMode.DIRECT)
+        val precisionCheck = report.checks.last { it.labelRes == com.lastwave.app.R.string.signal_label_output }
+        assertThat(precisionCheck.passed).isFalse()
+        assertThat(precisionCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_platform_format_lossy)
+    }
+
+    @Test
+    fun directDepthLosslessRulesAndActiveRouteMatchingAreStrict() {
+        val i16 = androidx.media3.common.C.ENCODING_PCM_16BIT
+        val i24 = androidx.media3.common.C.ENCODING_PCM_24BIT
+        val i32 = androidx.media3.common.C.ENCODING_PCM_32BIT
+        val f32 = androidx.media3.common.C.ENCODING_PCM_FLOAT
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, i16)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, i24)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, i32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i16, f32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i24, i32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i24, f32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i32, i32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(f32, f32)).isTrue()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i32, f32)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i32, i24)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(i24, i16)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(f32, i24)).isFalse()
+        assertThat(NativeProcessingAudioSink.isDirectDepthLossless(0, i16)).isFalse()
+
+        val targetId = 7
+        val usage = android.media.AudioAttributes.USAGE_MEDIA
+        val contentType = android.media.AudioAttributes.CONTENT_TYPE_MUSIC
+        assertThat(
+            UsbBitPerfectOutput.matchesActivePlaybackTarget(
+                targetId,
+                usage,
+                contentType,
+                listOf(UsbBitPerfectOutput.ActivePlaybackRoute(usage, contentType, targetId)),
+            ),
+        ).isTrue()
+        assertThat(
+            UsbBitPerfectOutput.matchesActivePlaybackTarget(
+                targetId,
+                usage,
+                contentType,
+                listOf(UsbBitPerfectOutput.ActivePlaybackRoute(usage, contentType, 99)),
+            ),
+        ).isFalse()
+        assertThat(
+            UsbBitPerfectOutput.matchesActivePlaybackTarget(targetId, usage, contentType, emptyList()),
+        ).isFalse()
     }
 
     @Test
@@ -183,10 +255,10 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
-    fun exclusiveHardwareVolumeCanPassBelowUnityAppGain() {
+    fun exclusiveHardwareVolumePassesBelowMaxSystemVolumeAtUnityAppGain() {
         val report = evaluateSignalPath(
             exclusiveInput().copy(
-                appVolume = 0.4f,
+                appVolume = 1f,
                 exclusiveHardwareVolume = true,
                 systemVolume = 3,
                 systemVolumeMax = 15,
