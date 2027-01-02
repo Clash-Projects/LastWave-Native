@@ -70,12 +70,11 @@ class UacFeatureVolume(
             // DAC left at 0 dB cannot blast if the cap is rejected or ignored.
             val capOk = verifiedChannels.all { ch ->
                 val target = safeStartupRaw(originals[ch], minRaw, maxRaw, resRaw)
-                applyVerifiedChannelWrites(
-                    channels = intArrayOf(ch),
-                    target = target,
-                    write = { channel, value -> writeVolume(id, channel, value) },
-                    read = { channel -> readVolume(id, channel) },
-                )
+                if (!writeVolume(id, ch, target)) return@all false
+                val actual = readVolume(id, ch) ?: return@all false
+                // Accept exact target or any lower valid step inside the DAC range
+                // (e.g. multi-subrange UAC 2.0 tables that snap downward).
+                actual in minRaw..target
             }
             if (!capOk) {
                 for (ch in verifiedChannels) {
@@ -222,7 +221,7 @@ class UacFeatureVolume(
         if (count <= 0) return null
         var overallMin = Int.MAX_VALUE
         var overallMax = Int.MIN_VALUE
-        var bestRes = DEFAULT_RES_RAW
+        var bestRes = Int.MAX_VALUE
         val maxEntries = ((ret - 2) / 6).coerceAtMost(count)
         for (idx in 0 until maxEntries) {
             val base = 2 + idx * 6
@@ -234,11 +233,12 @@ class UacFeatureVolume(
             if (subRes > 0 && subRes < bestRes) bestRes = subRes
         }
         if (overallMin >= overallMax) return null
+        if (bestRes == Int.MAX_VALUE) bestRes = DEFAULT_RES_RAW
         val clampedMin = overallMin.coerceIn(-32767, -256)
         return Triple(
             clampedMin,
             overallMax.coerceIn(clampedMin + 256, 0),
-            bestRes.coerceIn(1, 1024),
+            bestRes.coerceIn(1, 3072),
         )
     }
 
@@ -254,7 +254,7 @@ class UacFeatureVolume(
         return Triple(
             clampedMin,
             maxVal.coerceIn(clampedMin + 256, 0),
-            resVal.coerceIn(1, 1024),
+            resVal.coerceIn(1, 3072),
         )
     }
 
