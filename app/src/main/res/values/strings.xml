@@ -830,6 +830,14 @@
     <string name="pl_selected_count">%1$d selected</string>
     <string name="pl_select_more_hint">Long press to select more</string>
     <string name="pl_count_tracks">%1$d Playlists • %2$d Tracks</string>
+    <plurals name="pl_playlist_count">
+        <item quantity="one">%1$d Playlist</item>
+        <item quantity="other">%1$d Playlists</item>
+    </plurals>
+    <plurals name="pl_track_count">
+        <item quantity="one">%1$d Track</item>
+        <item quantity="other">%1$d Tracks</item>
+    </plurals>
     <string name="pl_delete_selected_cd">Delete selected</string>
     <string name="pl_clear_selection_cd">Clear selection</string>
     <string name="pl_create_cd">Create custom playlist</string>
@@ -1188,7 +1196,7 @@
     <string name="toast_excl_cleared">Exclusion history cleared</string>
     <string name="set_cat_audio">Audio &amp; Playback</string>
     <string name="set_cat_audio_sub">Streaming quality, Audio engine, Output &amp; Loudness</string>
-    <string name="set_cat_appear">Appearance &amp; Visuals</string>
+    <string name="set_cat_appear">Appearance</string>
     <string name="set_cat_appear_sub">Themes, Colors, Artwork, Lyrics</string>
     <string name="set_cat_yt">YouTube &amp; Sync</string>
     <string name="set_cat_yt_sub">Account connection, 24/7 Library sync, Channels, History</string>

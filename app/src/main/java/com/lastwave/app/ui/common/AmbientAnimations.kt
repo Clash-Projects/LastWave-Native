@@ -43,6 +43,7 @@ fun rememberAmbientFloat(
 // An endless marquee on a long title redrew the player every vsync for the whole song
 // (~90 fps on the tablet, measured) and heated the device. Even 3 loops kept the full
 // player at 50 fps for the first minute of every song: scroll once, then rest.
-// 0 iterations stops it and returns the text to its start.
+// Skip basicMarquee when paused/buffering so Text keeps its TextOverflow.Ellipsis
+// instead of hard-clipping mid-character at narrow widths (e.g. docked MiniPlayer).
 fun Modifier.playingMarquee(isPlaying: Boolean): Modifier =
-    basicMarquee(iterations = if (isPlaying) 1 else 0)
+    if (isPlaying) basicMarquee(iterations = 1) else this

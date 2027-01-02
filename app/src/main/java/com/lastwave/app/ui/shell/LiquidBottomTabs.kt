@@ -187,7 +187,7 @@ internal fun LiquidBottomTabs(
     val barPad = if (compact) 5.dp else 4.dp
     val barHeight = if (compact) 62.dp else 64.dp
     val tabHeight = barHeight - barPad * 2
-    val blurRadiusDp = 8f
+    val blurRadiusDp = 6f
     val containerColor = when {
         !blurEnabled -> MaterialTheme.colorScheme.surfaceContainerHigh
         isLightTheme -> MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.45f)
@@ -197,7 +197,7 @@ internal fun LiquidBottomTabs(
     val chromeCollapse = LocalChromeCollapse.current
     val barShadow = remember(isLightTheme) {
         Shadow(
-            radius = 18.dp,
+            radius = 12.dp,
             color = Color.Black.copy(alpha = if (isLightTheme) 0.12f else 0.42f),
         )
     }

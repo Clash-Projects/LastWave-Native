@@ -292,10 +292,14 @@ class FeedViewModel @Inject constructor(
             }.distinctUntilChanged { old, new ->
                 old.first.channelScopeKey() == new.first.channelScopeKey() && old.second == new.second
             }.collect { (connection, username) ->
+                // Preserve a chip selection made before the initial account/cache emission arrives.
+                val preserveActiveChip = previousYtScopeKey == null && _uiState.value.selectedChip != null
                 feedJob?.cancel()
-                chipJob?.cancel()
-                loadMoreJob?.cancel()
-                requestGeneration++
+                if (!preserveActiveChip) {
+                    chipJob?.cancel()
+                    loadMoreJob?.cancel()
+                    requestGeneration++
+                }
                 lastLoadedMillis = 0L
                 val currentScopeKey = connection.accountScopeKey()
                 val leftPreviousAccount = !previousYtScopeKey.isNullOrEmpty() &&
@@ -317,12 +321,12 @@ class FeedViewModel @Inject constructor(
                             ytAccountScopeKey = connection.accountScopeKey(),
                         ),
                         pagedShelves = emptyList(),
-                        selectedChip = null,
-                        chipShelves = emptyList(),
-                        chipContinuationToken = null,
-                        chipBackgroundUrl = null,
-                        isChipLoading = false,
-                        isLoadingMore = false,
+                        selectedChip = if (preserveActiveChip) current.selectedChip else null,
+                        chipShelves = if (preserveActiveChip) current.chipShelves else emptyList(),
+                        chipContinuationToken = if (preserveActiveChip) current.chipContinuationToken else null,
+                        chipBackgroundUrl = if (preserveActiveChip) current.chipBackgroundUrl else null,
+                        isChipLoading = if (preserveActiveChip) current.isChipLoading else false,
+                        isLoadingMore = if (preserveActiveChip) current.isLoadingMore else false,
                         lastCompletedFeed = cached,
                         defaultContinuationToken = cached?.homeContinuationToken,
                     )

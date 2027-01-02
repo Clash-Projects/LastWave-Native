@@ -1757,7 +1757,7 @@ fun FeedScreen(
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
+                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch, forceLight = isPodcastsActive)
                     HeaderActionButton(
                         label = stringResource(R.string.settings),
                         onClick = onOpenSettings,

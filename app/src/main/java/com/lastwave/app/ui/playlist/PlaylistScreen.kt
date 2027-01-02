@@ -108,6 +108,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.lastwave.app.R
@@ -400,7 +401,7 @@ fun PlaylistScreen(
                             val totalTracks = state.playlists.sumOf { it.remoteTrackCount ?: it.tracks.size } +
                                 (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0) +
                                 offlinePlaylists.sumOf { it.trackUrls.size }
-                            stringResource(R.string.pl_count_tracks, totalPlaylistsCount, totalTracks)
+                            "${pluralStringResource(R.plurals.pl_playlist_count, totalPlaylistsCount, totalPlaylistsCount)} • ${pluralStringResource(R.plurals.pl_track_count, totalTracks, totalTracks)}"
                         },
                         actions = {
                             if (selectedPlaylists.isNotEmpty()) {

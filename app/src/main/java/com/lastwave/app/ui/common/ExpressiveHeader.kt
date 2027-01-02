@@ -247,20 +247,21 @@ fun HeaderActionIcon(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
+    forceLight: Boolean = false,
 ) {
     if (LocalIosTheme.current) {
         IosHeaderButton(onClick) { Icon(icon, contentDescription, Modifier.size(22.dp)) }
         return
     }
     val isGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
-    val isDark = LocalIsDarkTheme.current
+    val useLightInk = LocalIsDarkTheme.current || forceLight
     FilledTonalIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = if (isGlass) Color.White.copy(alpha = if (isDark) 0.12f else 0.20f)
+            containerColor = if (isGlass) Color.White.copy(alpha = if (useLightInk) 0.16f else 0.20f)
             else MaterialTheme.colorScheme.surfaceContainerHighest,
-            contentColor = if (isGlass) (if (isDark) Color.White else Color.Black)
+            contentColor = if (isGlass) (if (useLightInk) Color.White else Color.Black)
             else MaterialTheme.colorScheme.onSurfaceVariant,
         ),
     ) {

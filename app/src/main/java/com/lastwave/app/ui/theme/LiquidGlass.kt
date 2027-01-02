@@ -481,8 +481,8 @@ fun rememberGlassInteraction(): GlassInteraction {
  * defined here once and cannot drift between the two [liquidGlass] overloads.
  */
 private object GlassRecipe {
-    const val BLUR_BASE_DP = 12f
-    const val BLUR_BRIGHT_DP = 20f
+    const val BLUR_BASE_DP = 9f
+    const val BLUR_BRIGHT_DP = 14f
     const val BLUR_DARK_DP = 6f
 
     const val BRIGHTNESS = 0.05f
@@ -649,7 +649,7 @@ fun Modifier.headerLiquidGlass(
 }
 
 private object HeaderGlassRecipe {
-    const val BLUR_DP = 24f
+    const val BLUR_DP = 14f
     const val SATURATION = 1.6f
     const val BRIGHTNESS_DARK = 0f
     const val BRIGHTNESS_LIGHT = 0.04f

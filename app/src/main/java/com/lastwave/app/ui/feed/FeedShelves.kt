@@ -265,7 +265,7 @@ internal fun HomeShelfCard(
         com.lastwave.app.ui.feed.cards.ShelfHeaderV2(
             title = displayTitle,
             eyebrow = shelf.strapline,
-            subtitle = shelf.subtitle,
+            subtitle = shelf.subtitle?.takeUnless { it.equals(shelf.strapline, ignoreCase = true) },
             showMore = morePlaylistId != null,
             onMoreClick = morePlaylistId?.let { { onOpenFeedPlaylist(it) } },
             onAddToQueue = if (tracksInShelf.isNotEmpty() && onEnqueueTracksQueue != null) {
