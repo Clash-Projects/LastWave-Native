@@ -1089,7 +1089,6 @@
     <string name="set_usb_driver_title">Pilote USB Bit-Perfect</string>
     <string name="usb_driver_dialog_hint">Choisissez le mode de diffusion des DAC USB en mode Bit-Perfect</string>
     <string name="toast_usb_android_mixer_old">Android Bit-Perfect Mixer nécessite Android 14 ou plus récent</string>
-    <string name="set_usb_old">Nécessite Android 10 ou version ultérieure</string>
     <string name="set_yt_hist_on">Sur • les chansons que vous écoutez en LastWave, y compris les chansons sans perte et les téléchargements, apparaissent dans votre historique YouTube Music</string>
     <string name="set_yt_hist_off">Désactivé – L\'écoute dans LastWave reste en dehors de votre historique YouTube Music</string>
     <string name="set_discord_title">Présence riche en discorde</string>
@@ -1134,7 +1133,6 @@
     <string name="toast_yt_channels_fail">Impossible de charger les chaînes YouTube. Veuillez réessayer.</string>
     <string name="toast_yt_switched">Passé à %1$s — rafraîchissement de la bibliothèque…</string>
     <string name="toast_usb_on">USB exclusif activé – Bit-Perfect utilisera usbdevfs lorsqu\'un DAC est accordé</string>
-    <string name="toast_usb_old">USB exclusif nécessite Android 10 ou version ultérieure</string>
     <string name="toast_backup_ok">Sauvegarde enregistrée avec succès (%1$d Ko)</string>
     <string name="toast_backup_fail">Échec de la sauvegarde : %1$s</string>
     <string name="toast_backup_empty">Échec de la création de la sauvegarde : données vides</string>
