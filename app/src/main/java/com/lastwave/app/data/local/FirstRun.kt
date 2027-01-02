@@ -37,9 +37,14 @@ internal class FirstRun(context: Context) {
     val moods get() = prefs.getStringSet("moods", emptySet()).orEmpty()
     // Newline separated: artist names may contain commas ("Tyler, The Creator").
     val artists get() = prefs.getString("artists", "").orEmpty().split('\n').filter { it.isNotBlank() }
+    /** True only when the name was entered after setup disclosed that usage statistics include it. */
+    val shareName get() = prefs.getBoolean("share_name", false)
     var name: String
         get() = prefs.getString("name", "").orEmpty()
-        set(value) = prefs.edit().putString("name", value.trim()).apply()
+        set(value) = prefs.edit()
+            .putString("name", value.trim())
+            .putBoolean("share_name", value.isNotBlank())
+            .apply()
 
     fun move(step: SetupStep, guest: Boolean = this.guest) {
         prefs.edit().putString("step", step.name).putBoolean("guest", guest).apply()

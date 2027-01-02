@@ -283,6 +283,9 @@ class InternalDirectOutput @Inject constructor(
         _deviceChanges.update { it + 1 }
     }
 
+    /** A car is connected. Unlike [isAndroidAutoActive], never true for a mirrored screen or a car dock. */
+    fun isCarConnected(): Boolean = carProjected
+
     fun isAndroidAutoActive(): Boolean {
         if (carProjected) return true
         val uiMode = appContext.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK

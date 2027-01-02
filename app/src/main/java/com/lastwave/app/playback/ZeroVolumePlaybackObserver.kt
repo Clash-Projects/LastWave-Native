@@ -58,6 +58,9 @@ class ZeroVolumePlaybackObserver(
         } ?: false
     }
 
+    /** Nothing can be heard. Asks the audio service, so not for the main thread. */
+    internal fun isSilent(): Boolean = audioManager != null && (isStreamMuted() || getCurrentStreamVolume() <= 0)
+
     private fun readEffectiveStreamVolume(): Int {
         if (audioManager == null) return 0
         return if (isStreamMuted()) 0 else getCurrentStreamVolume()

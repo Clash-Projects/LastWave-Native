@@ -13,6 +13,16 @@ import org.junit.Test
 class ZeroVolumePlaybackObserverTest {
 
     @Test
+    fun `silent means volume zero or muted, even when playback is not paused for it`() {
+        var volume = 0
+        val manager = mockk<AudioManager>(relaxed = true) { every { getStreamVolume(AudioManager.STREAM_MUSIC) } answers { volume } }
+        val observer = ZeroVolumePlaybackObserver(null, manager, { false }, { true }, {}, {})
+        assertThat(observer.isSilent()).isTrue()
+        volume = 3
+        assertThat(observer.isSilent()).isFalse()
+    }
+
+    @Test
     fun `volume transition from positive to zero while playing pauses playback and sets pausedByZeroVolume`() {
         var pauseCalled = false
         var isPlaying = true
