@@ -35,6 +35,7 @@ class UsbAudioDevice private constructor(private val context: Context) {
     private var currentDevice: UsbDevice? = null
     private var claimedInterface: UsbInterface? = null
     private var claimedControlInterface: UsbInterface? = null
+    private var claimedCaptureInterface: UsbInterface? = null
     /**
      * bInterfaceNumber of the PLAYBACK AudioStreaming interface (-1 = unknown).
      * USB headset-style dongles also expose a CAPTURE (microphone) AS
@@ -116,6 +117,11 @@ class UsbAudioDevice private constructor(private val context: Context) {
             fbMaxPacketSize: Int,
         ): Boolean = needsContinuousFeedback(vendorId, productId) ||
             isExplicitFeedbackPair(outAttributes, fbAttributes, fbMaxPacketSize)
+
+        fun shouldUseImplicitFeedback(
+            outAttributes: Int,
+            hasExplicitFeedback: Boolean,
+        ): Boolean = !hasExplicitFeedback && ((outAttributes shr 2) and 0x03) == 0x01
 
         /**
          * Get the singleton instance. All callers share the same connection
@@ -877,16 +883,24 @@ class UsbAudioDevice private constructor(private val context: Context) {
         val fd = conn?.fileDescriptor ?: -1
         val controlIface = claimedControlInterface
         val streamIface = claimedInterface
+        val captureIface = claimedCaptureInterface
         claimedControlInterface = null
         claimedInterface = null
-        // Park the streaming interface at zero-bandwidth alt=0 before releasing it so
+        claimedCaptureInterface = null
+        // Park streaming interfaces at zero-bandwidth alt=0 before releasing them so
         // xHCI drops ISO bandwidth cleanly before snd-usb-audio probes the device.
+        if (conn != null && captureIface != null) {
+            runCatching { parkInterfaceZeroAlt(conn, captureIface.id) }
+        }
         if (conn != null && streamIface != null) {
             runCatching { setAltSetting(0) }
         }
         // Release ALL interfaces BEFORE calling USBDEVFS_CONNECT on AudioControl:
         // snd-usb-audio probes AudioControl and immediately claims all AudioStreaming
-        // interfaces; if AudioStreaming is still claimed by us, probe fails with -EBUSY.
+        // interfaces; if any AudioStreaming interface is still claimed, probe fails with -EBUSY.
+        captureIface?.let { iface ->
+            runCatching { conn?.releaseInterface(iface) }
+        }
         streamIface?.let { iface ->
             runCatching { conn?.releaseInterface(iface) }
         }
@@ -900,13 +914,16 @@ class UsbAudioDevice private constructor(private val context: Context) {
             streamIface?.let { iface ->
                 runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(fd, iface.id) }
             }
+            captureIface?.let { iface ->
+                runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(fd, iface.id) }
+            }
             if (controlAttachRet < 0) {
                 // Do not issue USBDEVFS_RESET on close: it power-cycles/re-enumerates
                 // the DAC (and can panic buggy vendor kernels), even after unplug.
                 Log.w(TAG, "USBDEVFS_CONNECT failed on AudioControl iface=${controlIface?.id}; closing without port reset")
             }
         }
-        val hadOpenDevice = conn != null || controlIface != null || streamIface != null
+        val hadOpenDevice = conn != null || controlIface != null || streamIface != null || captureIface != null
         runCatching { conn?.close() }
         connection = null
         currentDevice = null
@@ -1294,6 +1311,165 @@ class UsbAudioDevice private constructor(private val context: Context) {
         Log.w(TAG, "readClockValid: all GET_CUR attempts failed")
         return null
     }
+
+    /**
+     * Claims and activates a matching capture AudioStreaming ISO IN interface for
+     * implicit-feedback pacing when an async playback endpoint has no explicit feedback EP.
+     */
+    fun prepareImplicitFeedback(rateHz: Int): ImplicitFeedbackInfo? {
+        releaseImplicitFeedback()
+        val conn = connection ?: return null
+        val device = currentDevice ?: return null
+        val raw = conn.rawDescriptors ?: return null
+        val formats = parseCaptureAltFormats(raw, playbackInterfaceId, currentUacVersion)
+        if (formats.isEmpty()) return null
+
+        for (i in 0 until device.interfaceCount) {
+            val iface = device.getInterface(i)
+            if (iface.interfaceClass != UsbConstants.USB_CLASS_AUDIO ||
+                iface.interfaceSubclass != 2 ||
+                iface.id == playbackInterfaceId ||
+                iface.alternateSetting <= 0
+            ) {
+                continue
+            }
+            val fmt = formats[iface.id to iface.alternateSetting] ?: continue
+            if (fmt.rates != null && rateHz > 0 && !fmt.rates.accepts(rateHz)) continue
+            val epIn = (0 until iface.endpointCount)
+                .map { iface.getEndpoint(it) }
+                .firstOrNull {
+                    it.type == UsbConstants.USB_ENDPOINT_XFER_ISOC &&
+                        it.direction == UsbConstants.USB_DIR_IN &&
+                        ((it.maxPacketSize and 0x7FF) * (1 + ((it.maxPacketSize shr 11) and 0x03))) > 4
+                } ?: continue
+            val bpf = fmt.subslotBytes * fmt.channels
+            if (bpf <= 0) continue
+            val rawMax = epIn.maxPacketSize
+            val maxPacket = (rawMax and 0x7FF) * (1 + ((rawMax shr 11) and 0x03))
+            if (!conn.claimInterface(iface, true)) {
+                Log.w(TAG, "Implicit feedback: failed to claim capture iface=${iface.id}")
+                continue
+            }
+            if (!conn.setInterface(iface)) {
+                Log.w(TAG, "Implicit feedback: failed to select capture alt=${iface.alternateSetting} on iface=${iface.id}")
+                runCatching { conn.releaseInterface(iface) }
+                runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(conn.fileDescriptor, iface.id) }
+                continue
+            }
+            claimedCaptureInterface = iface
+            Log.i(
+                TAG,
+                "Implicit feedback active: iface=${iface.id} alt=${iface.alternateSetting} " +
+                    "ep=0x${epIn.address.toString(16)} maxPkt=$maxPacket interval=${epIn.interval} bpf=$bpf",
+            )
+            return ImplicitFeedbackInfo(
+                interfaceId = iface.id,
+                altSetting = iface.alternateSetting,
+                endpointInAddress = epIn.address,
+                maxPacketSize = maxPacket,
+                interval = epIn.interval.coerceAtLeast(1),
+                bytesPerFrame = bpf,
+            )
+        }
+        return null
+    }
+
+    fun releaseImplicitFeedback() {
+        val captureIface = claimedCaptureInterface ?: return
+        claimedCaptureInterface = null
+        val conn = connection ?: return
+        runCatching { parkInterfaceZeroAlt(conn, captureIface.id) }
+        runCatching { conn.releaseInterface(captureIface) }
+        runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(conn.fileDescriptor, captureIface.id) }
+    }
+
+    private fun parkInterfaceZeroAlt(conn: UsbDeviceConnection, ifaceId: Int) {
+        val device = currentDevice ?: return
+        val zero = (0 until device.interfaceCount)
+            .map { device.getInterface(it) }
+            .firstOrNull {
+                it.interfaceClass == UsbConstants.USB_CLASS_AUDIO &&
+                    it.interfaceSubclass == 2 &&
+                    it.id == ifaceId &&
+                    it.alternateSetting == 0
+            } ?: return
+        conn.setInterface(zero)
+    }
+
+    private fun parseCaptureAltFormats(
+        raw: ByteArray,
+        playbackIfaceId: Int,
+        uacVersion: Int,
+    ): Map<Pair<Int, Int>, CaptureAltFormat> {
+        val out = HashMap<Pair<Int, Int>, CaptureAltFormat>()
+        var i = 0
+        var ifaceId = -1
+        var alt = 0
+        var inCapture = false
+        var channels = 0
+        while (i + 1 < raw.size) {
+            val bLength = raw[i].toInt() and 0xFF
+            if (bLength < 2 || i + bLength > raw.size) break
+            val type = raw[i + 1].toInt() and 0xFF
+            if (type == 0x04 && bLength >= 9) {
+                ifaceId = raw[i + 2].toInt() and 0xFF
+                alt = raw[i + 3].toInt() and 0xFF
+                val cls = raw[i + 5].toInt() and 0xFF
+                val sub = raw[i + 6].toInt() and 0xFF
+                inCapture = cls == 1 && sub == 2 && ifaceId != playbackIfaceId && alt > 0
+                channels = 0
+            } else if (inCapture && type == 0x24 && bLength >= 6) {
+                val subtype = raw[i + 2].toInt() and 0xFF
+                if (uacVersion == 300 && subtype == 0x01) {
+                    val fmt = parseUac3AsGeneralFormat(raw, i, bLength)
+                    if (fmt != null) {
+                        out[ifaceId to alt] = CaptureAltFormat(fmt.first, 2, null)
+                    }
+                } else if (subtype == 0x01 && uacVersion != 100 && bLength >= 11) {
+                    val nrCh = raw[i + 10].toInt() and 0xFF
+                    if (nrCh in 1..8) channels = nrCh
+                } else if (subtype == 0x02) {
+                    val subslot: Int
+                    val ch: Int
+                    var rates: AltRates? = null
+                    if (uacVersion == 100 && bLength >= 7) {
+                        ch = raw[i + 4].toInt() and 0xFF
+                        subslot = raw[i + 5].toInt() and 0xFF
+                        if (bLength >= 8) {
+                            val samFreqType = raw[i + 7].toInt() and 0xFF
+                            val discrete = mutableListOf<Int>()
+                            var lo = 0
+                            var hi = 0
+                            if (samFreqType == 0 && bLength >= 14) {
+                                lo = readLeInt24(raw, i + 8)
+                                hi = readLeInt24(raw, i + 11)
+                            } else {
+                                for (k in 0 until samFreqType) {
+                                    val off = i + 8 + k * 3
+                                    if (off + 2 < i + bLength) discrete += readLeInt24(raw, off)
+                                }
+                            }
+                            if (discrete.isNotEmpty() || lo > 0) rates = AltRates(discrete, lo, hi)
+                        }
+                    } else {
+                        subslot = raw[i + 4].toInt() and 0xFF
+                        ch = if (channels > 0) channels else 2
+                    }
+                    if (subslot in 1..4 && ch in 1..8) {
+                        out[ifaceId to alt] = CaptureAltFormat(subslot, ch, rates)
+                    }
+                }
+            }
+            i += bLength
+        }
+        return out
+    }
+
+    private data class CaptureAltFormat(
+        val subslotBytes: Int,
+        val channels: Int,
+        val rates: AltRates?,
+    )
 
     fun readClockValid(): Boolean = readClockValidState() == true
 

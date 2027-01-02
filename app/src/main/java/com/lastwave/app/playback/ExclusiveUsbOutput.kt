@@ -864,6 +864,14 @@ class ExclusiveUsbOutput @Inject constructor(
                 fbAttributes = selectedFeedback.attributes,
                 fbMaxPacketSize = selectedFeedback.maxPacketSize,
             )
+        val implicitFeedback = if (!pollFeedback && selectedFeedback == null &&
+            UsbAudioDevice.shouldUseImplicitFeedback(selectedOut.attributes, hasExplicitFeedback = false)
+        ) {
+            runCatching { usbAudio.prepareImplicitFeedback(effectiveRate) }.getOrNull()
+        } else {
+            runCatching { usbAudio.releaseImplicitFeedback() }
+            null
+        }
         if (!isUac1) waitForClockValid()
         val initialBufferMs = bufferDurationMs
         val created = UsbAudioStream(
@@ -880,6 +888,10 @@ class ExclusiveUsbOutput @Inject constructor(
             feedbackInterval,
             pollFeedback,
             bufferMs = initialBufferMs,
+            implicitCaptureEp = implicitFeedback?.endpointInAddress ?: 0,
+            implicitCaptureMaxPacket = implicitFeedback?.maxPacketSize ?: 0,
+            implicitCaptureInterval = implicitFeedback?.interval ?: 1,
+            implicitCaptureBytesPerFrame = implicitFeedback?.bytesPerFrame ?: 0,
         )
         if (!created.isReady) {
             created.release(usbAudio::closeDevice)
@@ -933,7 +945,8 @@ class ExclusiveUsbOutput @Inject constructor(
         )
         sessionSummary = "started rate=${effectiveRate}Hz alt=$alt wireBits=$wireBits reported=$reported " +
             "clockMatched=$clockMatched fallback=$autoNegotiatedFallback hardwareVolume=$hardwareVolume " +
-            "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback"
+            "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback " +
+            "implicitFb=${implicitFeedback != null}"
         signalMeter.reset()
         startWriterLocked(created, initialBufferMs)
         return true

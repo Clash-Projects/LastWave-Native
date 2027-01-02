@@ -297,6 +297,124 @@ static void handleFeedbackCompletion(UsbAudioContext *ctx) {
     }
 }
 
+// ── Implicit feedback (capture-stream pacing) ───────────────────────
+
+static void freeCaptureRing(UsbAudioContext *ctx) {
+    for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
+        free(ctx->captureSlots[i].urb);
+        ctx->captureSlots[i].urb = nullptr;
+        free(ctx->captureSlots[i].buffer);
+        ctx->captureSlots[i].buffer = nullptr;
+        ctx->captureSlots[i].inFlight = false;
+    }
+}
+
+static bool allocCaptureRing(UsbAudioContext *ctx) {
+    const int pktBytes = std::min(ctx->captureMaxPacket, USB_AUDIO_URB_BUFFER_SIZE / USB_AUDIO_PACKETS_PER_URB);
+    if (pktBytes <= 4 || ctx->captureBytesPerFrame <= 0) return false;
+    ctx->captureMaxPacket = pktBytes;
+    const size_t urbSz = sizeof(struct usbdevfs_urb) +
+            USB_AUDIO_PACKETS_PER_URB * sizeof(struct usbdevfs_iso_packet_desc);
+    const size_t bufSz = static_cast<size_t>(pktBytes) * USB_AUDIO_PACKETS_PER_URB;
+    for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
+        ctx->captureSlots[i].urb = static_cast<struct usbdevfs_urb *>(calloc(1, urbSz));
+        ctx->captureSlots[i].buffer = static_cast<uint8_t *>(malloc(bufSz));
+        ctx->captureSlots[i].inFlight = false;
+        if (!ctx->captureSlots[i].urb || !ctx->captureSlots[i].buffer) {
+            freeCaptureRing(ctx);
+            return false;
+        }
+    }
+    return true;
+}
+
+static void recordCaptureError(UsbAudioContext *ctx, const char *reason) {
+    if (++ctx->captureErrors >= kMaxFeedbackErrors) {
+        ctx->implicitFeedback = false;
+        LOGW("Disabling implicit feedback after %d errors (%s); keeping nominal rate",
+             ctx->captureErrors, reason);
+    }
+}
+
+static bool anyCaptureInFlight(const UsbAudioContext *ctx) {
+    for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
+        if (ctx->captureSlots[i].inFlight) return true;
+    }
+    return false;
+}
+
+static int findCaptureSlot(const UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
+    for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
+        if (ctx->captureSlots[i].urb == urb) return i;
+    }
+    return -1;
+}
+
+static bool submitCaptureUrb(UsbAudioContext *ctx, int idx) {
+    if (!ctx->implicitFeedback || ctx->captureEndpoint <= 0 || idx < 0 ||
+        idx >= UsbAudioContext::kCaptureUrbCount) {
+        return false;
+    }
+    auto &slot = ctx->captureSlots[idx];
+    if (!slot.urb || !slot.buffer || slot.inFlight) return false;
+    const size_t urbSz = sizeof(struct usbdevfs_urb) +
+            USB_AUDIO_PACKETS_PER_URB * sizeof(struct usbdevfs_iso_packet_desc);
+    memset(slot.urb, 0, urbSz);
+    slot.urb->type = USBDEVFS_URB_TYPE_ISO;
+    slot.urb->flags = USBDEVFS_URB_ISO_ASAP;
+    slot.urb->endpoint = static_cast<unsigned char>(ctx->captureEndpoint);
+    slot.urb->buffer = slot.buffer;
+    slot.urb->buffer_length = ctx->captureMaxPacket * USB_AUDIO_PACKETS_PER_URB;
+    slot.urb->number_of_packets = USB_AUDIO_PACKETS_PER_URB;
+    for (int p = 0; p < USB_AUDIO_PACKETS_PER_URB; ++p) {
+        slot.urb->iso_frame_desc[p].length = static_cast<unsigned>(ctx->captureMaxPacket);
+    }
+    if (ioctl(ctx->fd, USBDEVFS_SUBMITURB, slot.urb) < 0) {
+        LOGW("submitCaptureUrb[%d]: failed errno=%d (%s)", idx, errno, strerror(errno));
+        recordCaptureError(ctx, "submit failed");
+        return false;
+    }
+    slot.inFlight = true;
+    return true;
+}
+
+static void handleCaptureCompletion(UsbAudioContext *ctx, int idx) {
+    auto &slot = ctx->captureSlots[idx];
+    slot.inFlight = false;
+    const auto *urb = slot.urb;
+    if (!urb || urb->status != 0) {
+        recordCaptureError(ctx, "capture URB failed");
+    } else if (ctx->captureBytesPerFrame > 0) {
+        int64_t totalFrames = 0;
+        int validPackets = 0;
+        for (int p = 0; p < urb->number_of_packets; ++p) {
+            const auto &desc = urb->iso_frame_desc[p];
+            if (desc.status == 0 && desc.actual_length >= static_cast<unsigned>(ctx->captureBytesPerFrame) &&
+                (desc.actual_length % static_cast<unsigned>(ctx->captureBytesPerFrame)) == 0) {
+                totalFrames += desc.actual_length / static_cast<unsigned>(ctx->captureBytesPerFrame);
+                validPackets++;
+            }
+        }
+        if (validPackets > 0) {
+            const int capExponent = std::clamp(ctx->captureInterval, 1, 16) - 1;
+            const int capPeriod = (ctx->usbSpeed == USB_SPEED_FULL ? 8 : 1) << capExponent;
+            const int dataPeriod = packetPeriodMicroframes(ctx);
+            const double framesPerCapPkt = static_cast<double>(totalFrames) / validPackets;
+            const double measuredFpmf = framesPerCapPkt * (static_cast<double>(dataPeriod) / capPeriod);
+            const double nominal = ctx->sampleRate * dataPeriod / 8000.0;
+            if (measuredFpmf > nominal * 0.99 && measuredFpmf < nominal * 1.01) {
+                ctx->captureErrors = 0;
+                ctx->calibratedFpmf = ctx->calibratedFpmf * 0.9 + measuredFpmf * 0.1;
+            } else {
+                recordCaptureError(ctx, "out-of-range capture rate");
+            }
+        }
+    }
+    if (ctx->running.load() && !ctx->workerStop.load() && ctx->implicitFeedback) {
+        submitCaptureUrb(ctx, idx);
+    }
+}
+
 // ── ISO URB submission / reap ───────────────────────────────────────
 
 static void recordCompletedUrb(UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
@@ -342,12 +460,17 @@ static int submitRingUrb(UsbAudioContext *ctx, const int *pktSizes, int numPacke
 
 static int reapReadyUrbs(UsbAudioContext *ctx) {
     int reapedAudio = 0;
-    while (ctx->urbsInFlight > 0 || ctx->feedbackInFlight) {
+    while (ctx->urbsInFlight > 0 || ctx->feedbackInFlight || anyCaptureInFlight(ctx)) {
         struct usbdevfs_urb *c = nullptr;
         const int ret = ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &c);
         if (ret == 0 && c != nullptr) {
             if (c == ctx->feedbackUrb) {
                 handleFeedbackCompletion(ctx);
+                continue;
+            }
+            const int capIdx = findCaptureSlot(ctx, c);
+            if (capIdx >= 0) {
+                handleCaptureCompletion(ctx, capIdx);
                 continue;
             }
             recordCompletedUrb(ctx, c);
@@ -557,6 +680,11 @@ static bool drainAllUrbs(UsbAudioContext *ctx) {
     if (ctx->feedbackInFlight) {
         ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->feedbackUrb);
     }
+    for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
+        if (ctx->captureSlots[i].inFlight && ctx->captureSlots[i].urb) {
+            ioctl(ctx->fd, USBDEVFS_DISCARDURB, ctx->captureSlots[i].urb);
+        }
+    }
 
     const int64_t reapDeadlineMs = monotonicMs() + 500;
     while (ctx->urbsInFlight > 0) {
@@ -576,12 +704,17 @@ static bool drainAllUrbs(UsbAudioContext *ctx) {
     }
 
     const int64_t discardDeadlineMs = monotonicMs() + 500;
-    while (ctx->urbsInFlight > 0 || ctx->feedbackInFlight) {
+    while (ctx->urbsInFlight > 0 || ctx->feedbackInFlight || anyCaptureInFlight(ctx)) {
         struct usbdevfs_urb *completed = nullptr;
         const int ret = ioctl(ctx->fd, USBDEVFS_REAPURBNDELAY, &completed);
         if (ret == 0) {
             if (ctx->feedbackInFlight && completed == ctx->feedbackUrb) {
                 ctx->feedbackInFlight = false;
+                continue;
+            }
+            const int capIdx = findCaptureSlot(ctx, completed);
+            if (capIdx >= 0) {
+                ctx->captureSlots[capIdx].inFlight = false;
                 continue;
             }
             if (completed && ctx->urbsInFlight > 0) {
@@ -616,7 +749,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
         JNIEnv *, jobject, jint fd, jint ifId, jint epOut, jint epFb,
         jint rate, jint ch, jint bits, jint maxPkt, jint dataInterval,
         jint feedbackPacketSize, jint feedbackInterval, jboolean continuousFeedback,
-        jint bufferMs) {
+        jint bufferMs, jint capEp, jint capMaxPkt, jint capInterval, jint capBpf) {
     const int usbSpeed = ioctl(fd, USBDEVFS_GET_SPEED, 0);
     if (usbSpeed != USB_SPEED_FULL && usbSpeed != USB_SPEED_HIGH &&
         usbSpeed != USB_SPEED_SUPER && usbSpeed != USB_SPEED_SUPER_PLUS) {
@@ -647,19 +780,30 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
     ctx->interfaceClaimed = true;
     ctx->calibratedFpmf = rate * packetPeriodMicroframes(ctx) / 8000.0;
     ctx->continuousFeedback = continuousFeedback == JNI_TRUE && epFb > 0;
+    ctx->captureEndpoint = capEp;
+    ctx->captureMaxPacket = capMaxPkt;
+    ctx->captureInterval = capInterval > 0 ? capInterval : 1;
+    ctx->captureBytesPerFrame = capBpf;
+    ctx->implicitFeedback = !ctx->continuousFeedback && capEp > 0 && capMaxPkt > 4 && capBpf > 0;
 
     if (ctx->wakeFd < 0 || !allocBuffers(ctx, bufferMs) || !allocFeedbackUrb(ctx)) {
         LOGE("USB buffer/eventfd allocation failed (wakeFd=%d)", ctx->wakeFd);
         if (ctx->wakeFd >= 0) close(ctx->wakeFd);
+        freeCaptureRing(ctx);
         freeBuffers(ctx);
         free(ctx->feedbackUrb);
         delete ctx;
         return 0;
     }
+    if (ctx->implicitFeedback && !allocCaptureRing(ctx)) {
+        LOGW("Implicit feedback capture ring allocation failed; continuing at nominal rate");
+        ctx->implicitFeedback = false;
+    }
 
     LOGI("Create descriptors: speed=%d dataInterval=%d feedbackPacket=%d "
-         "feedbackInterval=%d maxPacket=%d fifo=%zu", ctx->usbSpeed, ctx->dataInterval,
-         ctx->feedbackPacketSize, ctx->feedbackInterval, ctx->maxPacketSize, ctx->fifoCapacity);
+         "feedbackInterval=%d maxPacket=%d fifo=%zu implicitFb=%s", ctx->usbSpeed, ctx->dataInterval,
+         ctx->feedbackPacketSize, ctx->feedbackInterval, ctx->maxPacketSize, ctx->fifoCapacity,
+         ctx->implicitFeedback ? "on" : "off");
     return reinterpret_cast<jlong>(ctx);
 }
 
@@ -697,7 +841,8 @@ JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
         JNIEnv *, jobject, jlong h) {
     auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
-    if (!ctx || ctx->workerThread.joinable() || ctx->urbsInFlight > 0 || ctx->feedbackInFlight) {
+    if (!ctx || ctx->workerThread.joinable() || ctx->urbsInFlight > 0 ||
+        ctx->feedbackInFlight || anyCaptureInFlight(ctx)) {
         return JNI_FALSE;
     }
     {
@@ -723,17 +868,23 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     ctx->hadSubmittedUrb = false;
     ctx->starvedLatched = false;
     ctx->feedbackErrors = 0;
+    ctx->captureErrors = 0;
     ctx->frameAccumulator = 0.0;
     ctx->calibratedFpmf = ctx->sampleRate * packetPeriodMicroframes(ctx) / 8000.0;
 
     submitFeedbackUrb(ctx);
+    if (ctx->implicitFeedback) {
+        for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
+            if (!submitCaptureUrb(ctx, i)) break;
+        }
+    }
     ctx->workerThread = std::thread(workerLoop, ctx);
 
     LOGI("Start: rate=%d ch=%d bits=%d ring=%d slots×%dpkt fpmf=%.4f feedback=%s worker=poll",
          ctx->sampleRate, ctx->channelCount, ctx->bitDepth,
          ctx->targetUrbs.load(std::memory_order_relaxed), USB_AUDIO_PACKETS_PER_URB,
          ctx->calibratedFpmf,
-         ctx->feedbackInFlight ? "continuous" : "off");
+         ctx->feedbackInFlight ? "continuous" : (anyCaptureInFlight(ctx) ? "implicit" : "off"));
     return JNI_TRUE;
 }
 
@@ -881,6 +1032,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioDestroy(
         close(ctx->wakeFd);
         ctx->wakeFd = -1;
     }
+    freeCaptureRing(ctx);
     freeBuffers(ctx);
     free(ctx->feedbackUrb);
     free(ctx->transferBuffer);

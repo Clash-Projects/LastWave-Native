@@ -112,4 +112,19 @@ struct UsbAudioContext {
     bool feedbackInFlight = false;
     bool continuousFeedback = false;
     int feedbackErrors = 0;
+
+    // ── Implicit feedback capture ring (owned by workerThread while running) ─
+    static constexpr int kCaptureUrbCount = 4;
+    struct CaptureSlot {
+        struct usbdevfs_urb *urb = nullptr;
+        uint8_t *buffer = nullptr;
+        bool inFlight = false;
+    };
+    int captureEndpoint = 0;
+    int captureMaxPacket = 0;
+    int captureInterval = 1;
+    int captureBytesPerFrame = 0;
+    bool implicitFeedback = false;
+    int captureErrors = 0;
+    CaptureSlot captureSlots[kCaptureUrbCount]{};
 };

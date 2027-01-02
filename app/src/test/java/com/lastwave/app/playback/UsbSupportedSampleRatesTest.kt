@@ -141,4 +141,12 @@ class UsbSupportedSampleRatesTest {
         val nonPcmAsGeneral = pcmAsGeneral.copyOf().also { it[10] = 0x02 }
         assertThat(parseUac3AsGeneralFormat(nonPcmAsGeneral, 0, nonPcmAsGeneral.size)).isNull()
     }
+
+    @Test
+    fun implicitFeedbackEngagesOnlyForAsyncOutWithoutExplicitFeedback() {
+        assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x05, hasExplicitFeedback = false)).isTrue()
+        assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x05, hasExplicitFeedback = true)).isFalse()
+        assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x09, hasExplicitFeedback = false)).isFalse()
+        assertThat(UsbAudioDevice.shouldUseImplicitFeedback(outAttributes = 0x0D, hasExplicitFeedback = false)).isFalse()
+    }
 }
