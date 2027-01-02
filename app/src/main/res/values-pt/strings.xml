@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Efeitos externos ativos • EQ ignorado no aplicativo</string>
     <string name="set_sys_fx_off">Deixar Dolby / equalizar aplicativos processarem a reprodução</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Requer Android 10 ou superior</string>
     <string name="set_yt_hist_on">Em • músicas que você ouve na LastWave, incluindo downloads &amp; sem perdas, aparecem no seu histórico de Música do YouTube</string>
     <string name="set_yt_hist_off">Desativar • ouvir na LastWave permanece fora do seu histórico do YouTube Music</string>
     <string name="set_discord_title">Rich Presence do Discord</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">Não foi possível carregar os canais do YouTube. Por favor, tente novamente.</string>
     <string name="toast_yt_switched">Alternado para %1$s — atualizando a biblioteca…</string>
     <string name="toast_usb_on">USB exclusivo - Bit-Perfect usará usbdevfs quando um DAC for concedido</string>
-    <string name="toast_usb_old">O USB exclusivo precisa Android 10 ou mais recente</string>
     <string name="toast_backup_ok">Backup salvo com sucesso (%1$d KB)</string>
     <string name="toast_backup_fail">Backup falhou: %1$s</string>
     <string name="toast_backup_empty">Falha ao criar o backup: dados vazios</string>
