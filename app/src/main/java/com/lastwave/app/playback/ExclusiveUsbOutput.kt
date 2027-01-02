@@ -849,14 +849,21 @@ class ExclusiveUsbOutput @Inject constructor(
             (0 until iface.endpointCount).map { iface.getEndpoint(it) }
                 .firstOrNull {
                     it.type == UsbConstants.USB_ENDPOINT_XFER_ISOC &&
-                        it.direction == UsbConstants.USB_DIR_IN
+                        it.direction == UsbConstants.USB_DIR_IN &&
+                        isoPacketBytes(it.maxPacketSize) in 3..4
                 }
         }
         val feedbackPacketSize = selectedFeedback?.maxPacketSize?.let { isoPacketBytes(it) }
             ?: info.feedbackPacketSize
         val feedbackInterval = selectedFeedback?.interval?.coerceAtLeast(1) ?: dataInterval
         val pollFeedback = selectedFeedback != null &&
-            UsbAudioDevice.needsContinuousFeedback(usbDevice.vendorId, usbDevice.productId)
+            UsbAudioDevice.shouldPollExplicitFeedback(
+                vendorId = usbDevice.vendorId,
+                productId = usbDevice.productId,
+                outAttributes = selectedOut.attributes,
+                fbAttributes = selectedFeedback.attributes,
+                fbMaxPacketSize = selectedFeedback.maxPacketSize,
+            )
         if (!isUac1) waitForClockValid()
         val initialBufferMs = bufferDurationMs
         val created = UsbAudioStream(

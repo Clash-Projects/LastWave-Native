@@ -98,4 +98,16 @@ class UsbSupportedSampleRatesTest {
         val parsed = UsbPacketStats.fromArray(longArrayOf(3, 1, 2, 0, 4))
         assertThat(parsed.summary()).isEqualTo("short=3 failedUrbs=1 reapTimeouts=2 oversized=0 starved=4")
     }
+
+    @Test
+    fun explicitFeedbackMatchesAsyncFeedbackEndpointsOnly() {
+        // Async ISO OUT (0x05) + explicit feedback IN (0x11) with 4-byte packet
+        assertThat(UsbAudioDevice.isExplicitFeedbackPair(outAttributes = 0x05, fbAttributes = 0x11, fbMaxPacketSize = 4)).isTrue()
+        // Async ISO OUT (0x05) + 3-byte FS feedback endpoint omitting usage bits (0x01)
+        assertThat(UsbAudioDevice.isExplicitFeedbackPair(outAttributes = 0x05, fbAttributes = 0x01, fbMaxPacketSize = 3)).isTrue()
+        // Adaptive OUT (0x09) or large capture audio IN (64 bytes) or implicit usage (0x21) -> false
+        assertThat(UsbAudioDevice.isExplicitFeedbackPair(outAttributes = 0x09, fbAttributes = 0x11, fbMaxPacketSize = 4)).isFalse()
+        assertThat(UsbAudioDevice.isExplicitFeedbackPair(outAttributes = 0x05, fbAttributes = 0x11, fbMaxPacketSize = 64)).isFalse()
+        assertThat(UsbAudioDevice.isExplicitFeedbackPair(outAttributes = 0x05, fbAttributes = 0x21, fbMaxPacketSize = 4)).isFalse()
+    }
 }

@@ -96,6 +96,27 @@ class UsbAudioDevice private constructor(private val context: Context) {
         fun needsContinuousFeedback(vendorId: Int, productId: Int): Boolean =
             (vendorId to productId) in CONTINUOUS_FEEDBACK_DEVICES
 
+        fun isExplicitFeedbackPair(
+            outAttributes: Int,
+            fbAttributes: Int,
+            fbMaxPacketSize: Int,
+        ): Boolean {
+            val outSyncType = (outAttributes shr 2) and 0x03
+            val fbUsageType = (fbAttributes shr 4) and 0x03
+            val rawSize = fbMaxPacketSize and 0x7FF
+            val packetBytes = rawSize * (1 + ((fbMaxPacketSize shr 11) and 0x03))
+            return outSyncType == 0x01 && packetBytes in 3..4 && (fbUsageType == 0x01 || fbUsageType == 0x00)
+        }
+
+        fun shouldPollExplicitFeedback(
+            vendorId: Int,
+            productId: Int,
+            outAttributes: Int,
+            fbAttributes: Int,
+            fbMaxPacketSize: Int,
+        ): Boolean = needsContinuousFeedback(vendorId, productId) ||
+            isExplicitFeedbackPair(outAttributes, fbAttributes, fbMaxPacketSize)
+
         /**
          * Get the singleton instance. All callers share the same connection
          * share the same connection and fd, preventing ENODEV from competing opens.

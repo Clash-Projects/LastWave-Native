@@ -111,4 +111,5 @@ struct UsbAudioContext {
     uint8_t feedbackBuffer[4] = {};
     bool feedbackInFlight = false;
     bool continuousFeedback = false;
+    int feedbackErrors = 0;
 };

@@ -223,6 +223,16 @@ static bool allocFeedbackUrb(UsbAudioContext *ctx) {
     return true;
 }
 
+static constexpr int kMaxFeedbackErrors = 3;
+
+static void recordFeedbackError(UsbAudioContext *ctx, const char *reason) {
+    if (++ctx->feedbackErrors >= kMaxFeedbackErrors) {
+        ctx->continuousFeedback = false;
+        LOGW("Disabling continuous feedback after %d errors (%s); keeping nominal rate",
+             ctx->feedbackErrors, reason);
+    }
+}
+
 static bool submitFeedbackUrb(UsbAudioContext *ctx) {
     if (!ctx->continuousFeedback || ctx->endpointFeedback <= 0 || !ctx->feedbackUrb ||
         ctx->feedbackInFlight) {
@@ -242,6 +252,7 @@ static bool submitFeedbackUrb(UsbAudioContext *ctx) {
 
     if (ioctl(ctx->fd, USBDEVFS_SUBMITURB, u) < 0) {
         LOGW("submitFeedbackUrb: failed errno=%d (%s)", errno, strerror(errno));
+        recordFeedbackError(ctx, "submit failed");
         return false;
     }
     ctx->feedbackInFlight = true;
@@ -254,8 +265,11 @@ static void handleFeedbackCompletion(UsbAudioContext *ctx) {
     ctx->feedbackInFlight = false;
     const int64_t count = g_feedbackCount.fetch_add(1, std::memory_order_relaxed) + 1;
 
-    if (ctx->feedbackUrb->iso_frame_desc[0].actual_length >=
-            static_cast<unsigned>(ctx->feedbackPacketSize)) {
+    const auto &desc = ctx->feedbackUrb->iso_frame_desc[0];
+    if (ctx->feedbackUrb->status != 0 || desc.status != 0 ||
+        desc.actual_length < static_cast<unsigned>(ctx->feedbackPacketSize)) {
+        recordFeedbackError(ctx, "short or failed feedback URB");
+    } else {
         uint8_t *fb = ctx->feedbackBuffer;
         uint32_t raw = fb[0] | (fb[1] << 8) | (fb[2] << 16);
         if (ctx->feedbackPacketSize == 4) raw |= static_cast<uint32_t>(fb[3]) << 24;
@@ -267,15 +281,20 @@ static void handleFeedbackCompletion(UsbAudioContext *ctx) {
         const double nominal = ctx->sampleRate * packetPeriodMicroframes(ctx) / 8000.0;
         newFpmf *= period;
         if (newFpmf > nominal * 0.99 && newFpmf < nominal * 1.01) {
+            ctx->feedbackErrors = 0;
             ctx->calibratedFpmf = newFpmf;
             if (count % 10000 == 0) {
                 LOGI("Feedback #%lld: fpmf=%.4f (%.1f Hz)",
                      static_cast<long long>(count), newFpmf, newFpmf * 8000.0);
             }
+        } else {
+            recordFeedbackError(ctx, "out-of-range feedback rate");
         }
     }
 
-    if (ctx->running.load() && !ctx->workerStop.load()) submitFeedbackUrb(ctx);
+    if (ctx->running.load() && !ctx->workerStop.load() && ctx->continuousFeedback) {
+        submitFeedbackUrb(ctx);
+    }
 }
 
 // ── ISO URB submission / reap ───────────────────────────────────────
@@ -703,6 +722,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     ctx->urbsInFlight = 0;
     ctx->hadSubmittedUrb = false;
     ctx->starvedLatched = false;
+    ctx->feedbackErrors = 0;
     ctx->frameAccumulator = 0.0;
     ctx->calibratedFpmf = ctx->sampleRate * packetPeriodMicroframes(ctx) / 8000.0;
 
