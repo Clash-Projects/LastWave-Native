@@ -1029,7 +1029,6 @@
     <string name="set_sys_fx_on">Efek eksternal aktif • EQ dalam aplikasi dilewati</string>
     <string name="set_sys_fx_off">Biarkan aplikasi Dolby/equalizer memproses pemutaran</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Membutuhkan Android 10 atau lebih baru</string>
     <string name="set_yt_hist_on">Pada • lagu yang Anda dengarkan di LastWave, termasuk lossless &amp; unduhan, muncul di riwayat YouTube Music Anda</string>
     <string name="set_yt_hist_off">Nonaktif • mendengarkan di LastWave tetap berada di luar riwayat YouTube Music Anda</string>
     <string name="set_discord_title">Kehadiran Kaya Perselisihan</string>
@@ -1074,7 +1073,6 @@
     <string name="toast_yt_channels_fail">Tidak dapat memuat saluran YouTube. Silakan coba lagi.</string>
     <string name="toast_yt_switched">Beralih ke %1$s — menyegarkan perpustakaan…</string>
     <string name="toast_usb_on">USB eksklusif aktif — Bit-Perfect akan menggunakan usbdevfs ketika DAC diberikan</string>
-    <string name="toast_usb_old">Eksklusif USB memerlukan Android 10 atau lebih baru</string>
     <string name="toast_backup_ok">Cadangan berhasil disimpan (%1$d KB)</string>
     <string name="toast_backup_fail">Pencadangan gagal: %1$s</string>
     <string name="toast_backup_empty">Pembuatan cadangan gagal: data kosong</string>
