@@ -451,11 +451,13 @@ internal fun FeedMediaCard(
                 modifier = Modifier.fillMaxSize(),
             ) {
                 Box(Modifier.fillMaxSize()) {
+                    val decodePx = with(androidx.compose.ui.platform.LocalDensity.current) { cardWidth.roundToPx() }
                     ArtworkImage(
                         name = title,
                         artist = subtitle,
                         embeddedUrl = artworkUrl,
                         fallbackIcon = fallbackIcon,
+                        decodeSizePx = decodePx,
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (badgeText != null) {
@@ -542,11 +544,13 @@ internal fun RecentTrackCard(
             modifier = Modifier.width(cardWidth).height(coverHeight),
         ) {
             Box(Modifier.fillMaxSize()) {
+                val decodePx = with(androidx.compose.ui.platform.LocalDensity.current) { cardWidth.roundToPx() }
                 ArtworkImage(
                     name = track.name,
                     artist = primaryArtistName,
                     embeddedUrl = track.artworkUrl,
                     fallbackIcon = Icons.Rounded.MusicNote,
+                    decodeSizePx = decodePx,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (ago != null) {
@@ -625,11 +629,13 @@ internal fun ChartTrackCard(
                 modifier = Modifier.size(56.dp),
             ) {
                 Box(Modifier.fillMaxSize()) {
+                    val decodePx = with(androidx.compose.ui.platform.LocalDensity.current) { 56.dp.roundToPx() }
                     ArtworkImage(
                         name = track.title,
                         artist = ArtistHelper.primaryArtist(track.artist),
                         embeddedUrl = track.artworkUrl,
                         fallbackIcon = Icons.Rounded.TrendingUp,
+                        decodeSizePx = decodePx,
                         modifier = Modifier.fillMaxSize(),
                     )
                     Box(

@@ -30,6 +30,7 @@ import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.lastwave.app.data.local.AppIconManager
@@ -205,10 +206,14 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             }
         }
 
+        // Defer MusicPlayer and SDUI construction until onboarding finishes so the
+        // Welcome screen doesn't pull in the entire playback/network graph.
         lifecycleScope.launch {
+            androidx.compose.runtime.snapshotFlow { settingUp.value }.first { !it }
             repeatOnLifecycle(Lifecycle.State.STARTED) { musicPlayer.get().desktop.keepSynced() }
         }
         lifecycleScope.launch {
+            androidx.compose.runtime.snapshotFlow { settingUp.value }.first { !it }
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 sdui.get().keepFresh()
             }

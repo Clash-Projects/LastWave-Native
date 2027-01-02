@@ -486,9 +486,21 @@ class ArtworkRepository @Inject constructor(
 
     private fun publish(key: String, url: String) {
         _resolved.update { current ->
-            val next = current + (key to url)
-            if (next.size <= MAX_ARTWORK_MEMORY_ENTRIES) next
-            else next.entries.drop(next.size - MAX_ARTWORK_MEMORY_ENTRIES).associate { it.key to it.value }
+            // Skip identical writes so we don't clone the cache map and wake every ArtworkImage row.
+            if (current[key] == url) return@update current
+            val next = LinkedHashMap<String, String>(current.size + 1)
+            next.putAll(current)
+            next[key] = url
+            if (next.size > MAX_ARTWORK_MEMORY_ENTRIES) {
+                val it = next.entries.iterator()
+                repeat(next.size - MAX_ARTWORK_MEMORY_ENTRIES) {
+                    if (it.hasNext()) {
+                        it.next()
+                        it.remove()
+                    }
+                }
+            }
+            next
         }
     }
 

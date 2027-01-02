@@ -864,11 +864,13 @@ fun FeedScreen(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 1.5.dp),
                                     queueTrack = { track.toPlayableTrack() },
                                     leading = {
+                                        val decodePx = with(androidx.compose.ui.platform.LocalDensity.current) { 48.dp.roundToPx() }
                                         ArtworkImage(
                                             name = track.title,
                                             artist = track.artist,
                                             embeddedUrl = track.artworkUrl,
                                             fallbackIcon = Icons.Rounded.MusicNote,
+                                            decodeSizePx = decodePx,
                                             modifier = Modifier.size(48.dp).clip(SkinCornerShape(12.dp)),
                                         )
                                     },

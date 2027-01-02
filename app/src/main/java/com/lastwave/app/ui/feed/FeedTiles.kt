@@ -753,11 +753,13 @@ internal fun QuickTileCard(
                         modifier = Modifier.size(if (ios) 24.dp else 36.dp),
                     )
                 } else {
+                    val decodePx = with(LocalDensity.current) { 116.dp.roundToPx() }
                     ArtworkImage(
                         name = tile.title,
                         artist = tile.subtitle ?: "",
                         embeddedUrl = tile.artworkUrl,
                         fallbackIcon = Icons.Rounded.Album,
+                        decodeSizePx = decodePx,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -853,11 +855,13 @@ internal fun QuickPicksRows(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Box(modifier = Modifier.size(64.dp)) {
+                                val decodePx = with(LocalDensity.current) { 64.dp.roundToPx() }
                                 ArtworkImage(
                                     name = track.title,
                                     artist = ArtistHelper.primaryArtist(track.artist),
                                     embeddedUrl = track.artworkUrl,
                                     fallbackIcon = Icons.Rounded.MusicNote,
+                                    decodeSizePx = decodePx,
                                     modifier = Modifier.fillMaxSize().clip(SkinCornerShape(4.dp)),
                                 )
                                 if (isCurrent && isPlaying) {

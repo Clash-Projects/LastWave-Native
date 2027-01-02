@@ -2024,7 +2024,9 @@ class MusicPlayer @Inject constructor(
                 /* bufferForPlaybackMs = */ 250,
                 /* bufferForPlaybackAfterRebufferMs = */ 1_500,
             )
-            .setPrioritizeTimeOverSizeThresholds(true)
+            // Cap buffered bytes so hi-res FLAC/lossless streams can't grow unbounded across active + standby players.
+            .setTargetBufferBytes(16 * 1024 * 1024)
+            .setPrioritizeTimeOverSizeThresholds(false)
             .setBackBuffer(15_000, true)
             .build()
         var builtSink: NativeProcessingAudioSink? = null

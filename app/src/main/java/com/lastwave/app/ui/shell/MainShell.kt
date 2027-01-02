@@ -415,11 +415,13 @@ fun MainShell(
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
     val navigationStyle = navigationStyle(LocalMd3NavBar.current, LocalLiquidTabsNavBar.current, LocalLiquidGlass.current)
     val useKyantLiquidTabs = navigationStyle.liquid && !hideNavTabs && skinNav == null
-    val navigationBackdrop = rememberLayerBackdrop {
-        drawRect(backgroundColor)
-        drawContent()
-    }
     val navGlass = isLiquidGlassBackdropSupported()
+    val navigationBackdrop = if (useKyantLiquidTabs || navGlass || skinNav != null) {
+        rememberLayerBackdrop {
+            drawRect(backgroundColor)
+            drawContent()
+        }
+    } else null
     val glassCapable = isDeviceGlassCapable()
     val chromeCollapse = LocalChromeCollapse.current
     // Each tab keeps its own scroll offset: a compact bar carried onto a tab

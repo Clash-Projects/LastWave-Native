@@ -513,14 +513,15 @@ fun PlayerHost(
     val miniPlayerInUse = state.current != null && !buttonPlayer && !hideMiniPlayer && !bottomChromeHidden.value
     val miniPlayerVisible = miniPlayerInUse && !expanded
 
-    // Sibling pattern: ONE backdrop capturing feed content,
-    // consumed by the sibling MiniPlayer. Unconditional remember keeps composition stable.
-    val miniBackdropColor = MaterialTheme.colorScheme.background
-    val miniBackdrop = rememberLayerBackdrop {
-        drawRect(miniBackdropColor)
-        drawContent()
-    }
     val miniGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported() && !webContentScreen
+    // Sibling pattern: only allocate the offscreen backdrop layer when mini-player glass is actually active.
+    val miniBackdropColor = MaterialTheme.colorScheme.background
+    val miniBackdrop = if (miniGlass) {
+        rememberLayerBackdrop {
+            drawRect(miniBackdropColor)
+            drawContent()
+        }
+    } else null
 
     // Player presentation (open / close): driven by sheet expansion progress (0..1).
     // The player slides smoothly from the bottom over the content like a native
