@@ -207,7 +207,7 @@ internal fun MusicPlayer.applyDacRoutingFor(resolved: ResolvedStream) {
 
 internal fun MusicPlayer.exclusiveUsbWanted(streamCodec: String? = null): Boolean {
         if (isTvAudioOnly || isCasting) return false
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) return false
         if (!bitPerfectEnabled || !usbExclusivePrefEnabled || usbReleasedWhilePaused) return false
         val dac = usbDacMonitor.state.value.dac
         return dac?.hasUsbPeripheral == true && dac.usbPermissionGranted

@@ -1128,7 +1128,7 @@
     <string name="set_usb_driver_title">Bit-Perfect USB Driver</string>
     <string name="usb_driver_dialog_hint">Choose how USB DACs stream in Bit-Perfect Mode</string>
     <string name="toast_usb_android_mixer_old">Android Bit-Perfect Mixer requires Android 14 or newer</string>
-    <string name="set_usb_old">Requires Android 10 or newer</string>
+    <string name="set_usb_old">Requires Android 7 or newer</string>
     <string name="set_yt_hist_on">On • songs you listen to in LastWave, including lossless &amp; downloads, appear in your YouTube Music history</string>
     <string name="set_yt_hist_off">Off • listening in LastWave stays out of your YouTube Music history</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1173,7 +1173,7 @@
     <string name="toast_yt_channels_fail">Couldn\'t load YouTube channels. Please try again.</string>
     <string name="toast_yt_switched">Switched to %1$s — refreshing library…</string>
     <string name="toast_usb_on">Direct USB (usbdevfs) selected</string>
-    <string name="toast_usb_old">USB exclusive needs Android 10 or newer</string>
+    <string name="toast_usb_old">USB exclusive needs Android 7 or newer</string>
     <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
     <string name="toast_backup_fail">Backup failed: %1$s</string>
     <string name="toast_backup_empty">Backup creation failed: empty data</string>

@@ -865,7 +865,7 @@ class SettingsViewModel @Inject constructor(
 
     fun setBitPerfectDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("update Bit-Perfect USB driver") {
         if (driver == UsbBitPerfectDriver.USB_DEVFS &&
-            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N
         ) {
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
             return@launchSettingsAction
@@ -885,7 +885,7 @@ class SettingsViewModel @Inject constructor(
                 android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
                 UsbBitPerfectDriver.USB_DEVFS
             driver == UsbBitPerfectDriver.USB_DEVFS &&
-                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N ->
                 UsbBitPerfectDriver.ANDROID_MIXER
             else -> driver
         }
@@ -897,7 +897,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {
-        if (enabled && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+        if (enabled && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
             return@launchSettingsAction
         }
