@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">A külső effektusok aktívak • Az alkalmazáson belüli EQ megkerülve</string>
     <string name="set_sys_fx_off">Hagyja, hogy a Dolby / equalizer alkalmazások feldolgozzák a lejátszást</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Android 10 vagy újabb verzió szükséges</string>
     <string name="set_yt_hist_on">• Az LastWave alkalmazásban hallgatott dalok, beleértve a veszteségmentes &amp; letöltéseket, megjelennek az YouTube Music előzményeiben</string>
     <string name="set_yt_hist_off">Ki • Az LastWave-ben történő hallgatás kimarad az YouTube Music előzményeiből</string>
     <string name="set_discord_title">Discord gazdag jelenlét</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">Nem sikerült betölteni a YouTube-csatornákat. Kérjük, próbálja újra.</string>
     <string name="toast_yt_switched">Átváltott %1$s-re — könyvtár frissítése…</string>
     <string name="toast_usb_on">USB exkluzív bekapcsolva — A Bit-Perfect az usbdevfs-t fogja használni, amikor az DAC engedélyezve van</string>
-    <string name="toast_usb_old">Az USB kizárólagos verziójához Android 10 vagy újabb rendszer szükséges</string>
     <string name="toast_backup_ok">A biztonsági mentés sikeresen mentve (%1$d KB)</string>
     <string name="toast_backup_fail">A biztonsági mentés nem sikerült: %1$s</string>
     <string name="toast_backup_empty">A biztonsági mentés létrehozása nem sikerült: üres adatok</string>
