@@ -1356,6 +1356,28 @@ class UsbAudioDevice private constructor(private val context: Context) {
                 runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(conn.fileDescriptor, iface.id) }
                 continue
             }
+            if (currentUacVersion == 100 && rateHz > 0) {
+                val rateBytes = byteArrayOf(
+                    (rateHz and 0xFF).toByte(),
+                    ((rateHz shr 8) and 0xFF).toByte(),
+                    ((rateHz shr 16) and 0xFF).toByte(),
+                )
+                val setRet = conn.controlTransfer(0x22, 0x01, 0x0100, epIn.address, rateBytes, rateBytes.size, CONTROL_TIMEOUT_MS)
+                val check = ByteArray(3)
+                val getRet = if (setRet == rateBytes.size) {
+                    conn.controlTransfer(0xA2, 0x81, 0x0100, epIn.address, check, check.size, CONTROL_TIMEOUT_MS)
+                } else {
+                    -1
+                }
+                val verifiedRate = if (getRet >= 3) readLeInt24(check, 0) else -1
+                if (verifiedRate != rateHz) {
+                    Log.w(TAG, "Implicit feedback: capture ep=0x${epIn.address.toString(16)} rate mismatch want=${rateHz}Hz got=${verifiedRate}Hz")
+                    runCatching { parkInterfaceZeroAlt(conn, iface.id) }
+                    runCatching { conn.releaseInterface(iface) }
+                    runCatching { UsbAudioStream.nativeUsbAttachKernelDriver(conn.fileDescriptor, iface.id) }
+                    continue
+                }
+            }
             claimedCaptureInterface = iface
             Log.i(
                 TAG,

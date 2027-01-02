@@ -82,6 +82,10 @@ class UsbAudioStream(
     val framesWritten: Long
         get() = if (nativeHandle != 0L) nativeGetFramesWritten(nativeHandle) else 0L
 
+    /** True while PCM remains in the native FIFO or submitted ISO URBs. */
+    val hasQueuedData: Boolean
+        get() = nativeHandle != 0L && nativeHasQueuedData(nativeHandle)
+
     /** Cumulative ISO packet health counters since last start(). */
     fun packetStats(): UsbPacketStats {
         if (nativeHandle == 0L) return UsbPacketStats.EMPTY
@@ -229,6 +233,7 @@ class UsbAudioStream(
     private external fun nativeUsbAudioDestroy(handle: Long)
     private external fun nativeIsRunning(handle: Long): Boolean
     private external fun nativeGetFramesWritten(handle: Long): Long
+    private external fun nativeHasQueuedData(handle: Long): Boolean
     private external fun nativeGetPacketStats(handle: Long): LongArray?
 
     companion object {

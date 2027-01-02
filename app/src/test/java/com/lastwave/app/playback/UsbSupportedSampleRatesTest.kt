@@ -1,5 +1,6 @@
 package com.lastwave.app.playback
 
+import com.decent.usbaudio.UsbAudioDevice
 import com.decent.usbaudio.UsbPacketStats
 import com.decent.usbaudio.orderClockSourceCandidates
 import com.decent.usbaudio.parseUac3AsGeneralFormat

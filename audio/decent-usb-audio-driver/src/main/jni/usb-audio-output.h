@@ -96,7 +96,7 @@ struct UsbAudioContext {
     std::atomic<int32_t> targetUrbs{0};
     int submitIdx = 0;
     int reapIdx = 0;
-    int urbsInFlight = 0;
+    std::atomic<int> urbsInFlight{0};
     bool hadSubmittedUrb = false;
     bool starvedLatched = false;
 
@@ -126,5 +126,7 @@ struct UsbAudioContext {
     int captureBytesPerFrame = 0;
     bool implicitFeedback = false;
     int captureErrors = 0;
+    int64_t captureWindowFrames = 0;
+    int captureWindowPackets = 0;
     CaptureSlot captureSlots[kCaptureUrbCount]{};
 };

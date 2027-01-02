@@ -378,6 +378,8 @@ static bool submitCaptureUrb(UsbAudioContext *ctx, int idx) {
     return true;
 }
 
+static constexpr int kCaptureFeedbackWindowPackets = 512;
+
 static void handleCaptureCompletion(UsbAudioContext *ctx, int idx) {
     auto &slot = ctx->captureSlots[idx];
     slot.inFlight = false;
@@ -385,23 +387,26 @@ static void handleCaptureCompletion(UsbAudioContext *ctx, int idx) {
     if (!urb || urb->status != 0) {
         recordCaptureError(ctx, "capture URB failed");
     } else if (ctx->captureBytesPerFrame > 0) {
-        int64_t totalFrames = 0;
-        int validPackets = 0;
         for (int p = 0; p < urb->number_of_packets; ++p) {
             const auto &desc = urb->iso_frame_desc[p];
             if (desc.status == 0 && desc.actual_length >= static_cast<unsigned>(ctx->captureBytesPerFrame) &&
                 (desc.actual_length % static_cast<unsigned>(ctx->captureBytesPerFrame)) == 0) {
-                totalFrames += desc.actual_length / static_cast<unsigned>(ctx->captureBytesPerFrame);
-                validPackets++;
+                ctx->captureWindowFrames += desc.actual_length / static_cast<unsigned>(ctx->captureBytesPerFrame);
+                ctx->captureWindowPackets++;
             }
         }
-        if (validPackets > 0) {
+        // Average over many packets before checking +/-1%: individual 8-microframe
+        // 44.1 kHz URBs legitimately alternate between 44 and 45 frames (+2.04%).
+        if (ctx->captureWindowPackets >= kCaptureFeedbackWindowPackets) {
             const int capExponent = std::clamp(ctx->captureInterval, 1, 16) - 1;
             const int capPeriod = (ctx->usbSpeed == USB_SPEED_FULL ? 8 : 1) << capExponent;
             const int dataPeriod = packetPeriodMicroframes(ctx);
-            const double framesPerCapPkt = static_cast<double>(totalFrames) / validPackets;
+            const double framesPerCapPkt =
+                    static_cast<double>(ctx->captureWindowFrames) / ctx->captureWindowPackets;
             const double measuredFpmf = framesPerCapPkt * (static_cast<double>(dataPeriod) / capPeriod);
             const double nominal = ctx->sampleRate * dataPeriod / 8000.0;
+            ctx->captureWindowFrames = 0;
+            ctx->captureWindowPackets = 0;
             if (measuredFpmf > nominal * 0.99 && measuredFpmf < nominal * 1.01) {
                 ctx->captureErrors = 0;
                 ctx->calibratedFpmf = ctx->calibratedFpmf * 0.9 + measuredFpmf * 0.1;
@@ -587,7 +592,7 @@ static bool submitAvailableUrbs(UsbAudioContext *ctx) {
             LOGI("Stream: %lld frames (~%.0f sec) inflight=%d fpmf=%.4f (%.1f Hz)",
                  static_cast<long long>(totalFrames),
                  static_cast<double>(totalFrames) / ctx->sampleRate,
-                 ctx->urbsInFlight, ctx->calibratedFpmf, ctx->calibratedFpmf * 8000.0);
+                 ctx->urbsInFlight.load(std::memory_order_relaxed), ctx->calibratedFpmf, ctx->calibratedFpmf * 8000.0);
         }
     }
     return true;
@@ -869,6 +874,8 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     ctx->starvedLatched = false;
     ctx->feedbackErrors = 0;
     ctx->captureErrors = 0;
+    ctx->captureWindowFrames = 0;
+    ctx->captureWindowPackets = 0;
     ctx->frameAccumulator = 0.0;
     ctx->calibratedFpmf = ctx->sampleRate * packetPeriodMicroframes(ctx) / 8000.0;
 
@@ -1055,6 +1062,16 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeGetFramesWritten(
     auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
     if (!ctx) return 0;
     return static_cast<jlong>(ctx->framesWritten.load(std::memory_order_relaxed));
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_decent_usbaudio_UsbAudioStream_nativeHasQueuedData(
+        JNIEnv *, jobject, jlong h) {
+    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    if (!ctx) return JNI_FALSE;
+    std::lock_guard<std::mutex> lock(ctx->ioMutex);
+    return (ctx->fifoSize > 0 || ctx->urbsInFlight.load(std::memory_order_relaxed) > 0)
+            ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT jlongArray JNICALL

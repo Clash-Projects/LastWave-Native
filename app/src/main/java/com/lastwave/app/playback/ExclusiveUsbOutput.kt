@@ -447,6 +447,14 @@ class ExclusiveUsbOutput @Inject constructor(
     fun hasPendingData(): Boolean =
         active && (queuedBytes > 0 || (!paused && stream?.isAlive == true))
 
+    /** True while unplayed PCM still sits in the Kotlin queue, native FIFO, or in-flight URBs. */
+    fun hasQueuedAudio(): Boolean {
+        if (!active) return false
+        val running = stream ?: return false
+        if (!running.isAlive) return false
+        return queuedBytes > 0 || running.hasQueuedData
+    }
+
     fun flush() {
         synchronized(pcmLock) {
             pcmQueue.clear()
