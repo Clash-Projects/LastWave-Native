@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Efectos externos activos • EQ en la aplicación omitido</string>
     <string name="set_sys_fx_off">Deje que las aplicaciones Dolby/ecualizador procesen la reproducción</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Requiere Android 10 o más reciente</string>
     <string name="set_yt_hist_on">En • las canciones que escuchas en LastWave, incluidas las descargas y sin pérdida, aparecen en tu historial de YouTube Music</string>
     <string name="set_yt_hist_off">Desactivado • escuchar en LastWave permanece fuera de su historial de YouTube Music</string>
     <string name="set_discord_title">Presencia rica en discordia</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">No se pudieron cargar los canales de YouTube. Por favor inténtalo de nuevo.</string>
     <string name="toast_yt_switched">Cambiado a %1$s - biblioteca refrescante...</string>
     <string name="toast_usb_on">USB exclusivo activado: Bit-Perfect usará usbdevfs cuando se otorgue un DAC</string>
-    <string name="toast_usb_old">El USB exclusivo necesita Android 10 o posterior</string>
     <string name="toast_backup_ok">Copia de seguridad guardada correctamente (%1$d KB)</string>
     <string name="toast_backup_fail">Error de copia de seguridad: %1$s</string>
     <string name="toast_backup_empty">Error al crear la copia de seguridad: datos vacíos</string>
