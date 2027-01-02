@@ -93,6 +93,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private var activeChannels = 2
     /** Gain applied to the previous chunk; volume changes ramp from it. */
     @Volatile private var lastPcmGain = 1f
+    private val swDither = TriangularDither()
     private var useFloatWrite = false
     @Volatile private var startMediaTimeUs = 0L
     @Volatile private var startMediaTimeNeedsInit = true
@@ -1104,10 +1105,10 @@ class ExclusiveUsbOutput @Inject constructor(
             // Scale into 24 bits instead of back into 16: same level, no
             // added quantization noise. The native layer passes 24-bit
             // through (or pads it to a 32-bit alt) losslessly.
-            target.writeRaw(scalePcm16To24(bytes, fromGain, gain, channels, rampFrames), RAW_PCM24)
+            target.writeRaw(scalePcm16To24(bytes, fromGain, gain, channels, rampFrames, swDither), RAW_PCM24)
             return
         }
-        if (attenuate) scalePcmRamped(bytes, chunk.encoding, fromGain, gain, channels, rampFrames)
+        if (attenuate) scalePcmRamped(bytes, chunk.encoding, fromGain, gain, channels, rampFrames, swDither)
         target.writeRaw(bytes, chunk.encoding)
     }
 
@@ -1287,6 +1288,7 @@ class ExclusiveUsbOutput @Inject constructor(
             toGain: Float,
             channels: Int,
             rampFrames: Int,
+            dither: TriangularDither? = null,
         ): ByteArray {
             val samples = src.size / 2
             val out = ByteArray(samples * 3)
@@ -1301,7 +1303,8 @@ class ExclusiveUsbOutput @Inject constructor(
                 val g = if (a == b || frame >= rampFrames) b else a + (b - a) * frame / rampFrames
                 sampleIndex++
                 val sample = ((src[i].toInt() and 0xFF) or (src[i + 1].toInt() shl 8)).toShort().toInt()
-                val scaled = kotlin.math.round(sample * g).toInt().coerceIn(-0x800000, 0x7FFFFF)
+                val scaled = kotlin.math.round(sample * g + (dither?.nextLsb() ?: 0.0))
+                    .toInt().coerceIn(-0x800000, 0x7FFFFF)
                 out[o] = (scaled and 0xFF).toByte()
                 out[o + 1] = ((scaled shr 8) and 0xFF).toByte()
                 out[o + 2] = ((scaled shr 16) and 0xFF).toByte()
@@ -1317,13 +1320,14 @@ class ExclusiveUsbOutput @Inject constructor(
          * (~0.7ms at 44.1k, far below audibility). Equal gains take the
          * plain constant path.
          */
-        private fun scalePcmRamped(
+        internal fun scalePcmRamped(
             bytes: ByteArray,
             rawEncoding: Int,
             fromGain: Float,
             toGain: Float,
             channels: Int,
             rampFrames: Int,
+            dither: TriangularDither? = null,
         ) {
             val bytesPerSample = when (rawEncoding) {
                 RAW_PCM16 -> 2
@@ -1334,7 +1338,7 @@ class ExclusiveUsbOutput @Inject constructor(
             val frameBytes = bytesPerSample * channels.coerceAtLeast(1)
             val totalFrames = bytes.size / frameBytes
             if (fromGain == toGain || totalFrames == 0) {
-                if (toGain < 1f - 1e-6f) scalePcmBytes(bytes, rawEncoding, toGain)
+                if (toGain < 1f - 1e-6f) scalePcmBytes(bytes, rawEncoding, toGain, dither)
                 return
             }
             val rampEnd = minOf(totalFrames, rampFrames)
@@ -1351,7 +1355,7 @@ class ExclusiveUsbOutput @Inject constructor(
                     val start = frame * frameBytes
                     val end = (frame + n) * frameBytes
                     val segment = bytes.copyOfRange(start, end)
-                    scalePcmBytes(segment, rawEncoding, g)
+                    scalePcmBytes(segment, rawEncoding, g, dither)
                     segment.copyInto(bytes, start)
                 }
                 frame += n
@@ -1360,18 +1364,24 @@ class ExclusiveUsbOutput @Inject constructor(
 
         private const val RAMP_BLOCK_FRAMES = 32
 
-        private fun scalePcmBytes(bytes: ByteArray, rawEncoding: Int, gain: Float) {
+        private fun scalePcmBytes(
+            bytes: ByteArray,
+            rawEncoding: Int,
+            gain: Float,
+            dither: TriangularDither? = null,
+        ) {
             if (gain <= 0f) {
                 bytes.fill(0)
                 return
             }
+            val g = gain.toDouble()
             when (rawEncoding) {
                 RAW_PCM16 -> {
                     var i = 0
                     while (i + 1 < bytes.size) {
                         val sample = ((bytes[i].toInt() and 0xFF) or (bytes[i + 1].toInt() shl 8))
                             .toShort().toInt()
-                        val scaled = (sample * gain + if (sample >= 0) 0.5f else -0.5f).toInt()
+                        val scaled = kotlin.math.round(sample * g + (dither?.nextLsb() ?: 0.0)).toInt()
                             .coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
                         bytes[i] = (scaled and 0xFF).toByte()
                         bytes[i + 1] = ((scaled shr 8) and 0xFF).toByte()
@@ -1388,7 +1398,7 @@ class ExclusiveUsbOutput @Inject constructor(
                         if ((sample and 0x800000) != 0) {
                             sample = (sample shl 8) shr 8
                         }
-                        val scaled = (sample * gain.toDouble() + if (sample >= 0) 0.5 else -0.5).toInt()
+                        val scaled = kotlin.math.round(sample * g + (dither?.nextLsb() ?: 0.0)).toInt()
                             .coerceIn(-0x800000, 0x7FFFFF)
                         bytes[i] = (scaled and 0xFF).toByte()
                         bytes[i + 1] = ((scaled shr 8) and 0xFF).toByte()
@@ -1404,7 +1414,7 @@ class ExclusiveUsbOutput @Inject constructor(
                         val b2 = bytes[i + 2].toInt() and 0xFF
                         val b3 = bytes[i + 3].toInt() and 0xFF
                         val sample = (b3 shl 24) or (b2 shl 16) or (b1 shl 8) or b0
-                        val scaled = (sample.toDouble() * gain.toDouble()).toLong()
+                        val scaled = kotlin.math.round(sample.toDouble() * g + (dither?.nextLsb() ?: 0.0)).toLong()
                             .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
                         bytes[i] = (scaled and 0xFF).toByte()
                         bytes[i + 1] = ((scaled shr 8) and 0xFF).toByte()

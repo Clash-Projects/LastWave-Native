@@ -165,6 +165,7 @@ class NativeProcessingAudioSink(
     // (see handleDirectPassthrough). Renderer thread only.
     private var lastGainBuffer: ByteBuffer? = null
     @Volatile private var lastDirectGain = 1f
+    private val directGainDither = TriangularDither()
     private var depthCopySource: ByteBuffer? = null
     private var depthCopy: ByteBuffer? = null
     private var pendingPresentationTimeUs = 0L
@@ -1288,9 +1289,9 @@ class NativeProcessingAudioSink(
                 C.ENCODING_PCM_16BIT -> {
                     var pos = startPos
                     while (pos + 1 < endPos) {
-                        // Linear like the other encodings: the old tanh "soft clip"
-                        // cost ~0.4 dB everywhere and up to 2.2 dB on peaks.
-                        val scaled = kotlin.math.round(buffer.getShort(pos) * gain).toInt()
+                        val scaled = kotlin.math.round(
+                            buffer.getShort(pos) * gain.toDouble() + directGainDither.nextLsb(),
+                        ).toInt()
                         buffer.putShort(pos, scaled.coerceIn(-32768, 32767).toShort())
                         pos += 2
                     }
@@ -1302,8 +1303,9 @@ class NativeProcessingAudioSink(
                         val b2 = buffer.get(pos + 1).toInt() and 0xFF
                         val b3 = buffer.get(pos + 2).toInt()
                         val sample = (b1 or (b2 shl 8) or (b3 shl 16))
-                        val scaled = (sample * gain.toDouble()).toLong()
-                            .coerceIn(-8388608L, 8388607L).toInt()
+                        val scaled = kotlin.math.round(
+                            sample * gain.toDouble() + directGainDither.nextLsb(),
+                        ).toLong().coerceIn(-8388608L, 8388607L).toInt()
                         buffer.put(pos, scaled.toByte())
                         buffer.put(pos + 1, (scaled shr 8).toByte())
                         buffer.put(pos + 2, (scaled shr 16).toByte())
@@ -1314,8 +1316,9 @@ class NativeProcessingAudioSink(
                     var pos = startPos
                     while (pos + 3 < endPos) {
                         val sample = buffer.getInt(pos)
-                        val scaled = (sample * gain.toDouble()).toLong()
-                            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
+                        val scaled = kotlin.math.round(
+                            sample * gain.toDouble() + directGainDither.nextLsb(),
+                        ).toLong().coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong())
                         buffer.putInt(pos, scaled.toInt())
                         pos += 4
                     }
