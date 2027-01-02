@@ -961,7 +961,7 @@ internal fun BitPerfectDriverDialog(
     val textContext = LocalContext.current
     val drivers = com.lastwave.app.playback.usb.UsbBitPerfectDriver.entries
     val supportsAndroidMixer = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-    val supportsUsbDevfs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+    val supportsUsbDevfs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
 
     ExpressiveModalSheet(
         title = textContext.getString(R.string.set_usb_driver_title),

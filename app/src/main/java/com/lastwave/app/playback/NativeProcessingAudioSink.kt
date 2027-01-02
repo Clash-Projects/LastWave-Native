@@ -1580,6 +1580,7 @@ class NativeProcessingAudioSink(
     override fun playToEndOfStream() {
         if (usbExclusive) {
             if (exclusiveConvertSourceHz > 0) drainExclusiveConverterTail()
+            exclusiveUsb?.drainEndOfStream()
             exclusiveEnded = true
             return
         }
@@ -1619,7 +1620,8 @@ class NativeProcessingAudioSink(
 
     override fun isEnded(): Boolean =
         if (usbExclusive) {
-            exclusiveEnded
+            exclusiveEnded && pendingUsbFloat?.hasRemaining() != true &&
+                exclusiveUsb?.hasQueuedAudio() != true
         } else if (internalActive) {
             internalEnded && pendingInternalFloat?.hasRemaining() != true &&
                 internalDirect?.hasPendingData() != true
@@ -1633,8 +1635,9 @@ class NativeProcessingAudioSink(
 
     override fun hasPendingData(): Boolean =
         if (usbExclusive) {
-            !exclusiveEnded && (exclusiveUsb?.hasPendingData() == true ||
-                pendingUsbFloat?.hasRemaining() == true)
+            exclusiveUsb?.hasQueuedAudio() == true ||
+                pendingUsbFloat?.hasRemaining() == true ||
+                (!exclusiveEnded && exclusiveUsb?.hasPendingData() == true)
         } else if (internalActive) {
             pendingInternalFloat?.hasRemaining() == true || internalDirect?.hasPendingData() == true
         } else if (platformTrackActive) {

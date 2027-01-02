@@ -578,7 +578,7 @@ fun SettingsScreen(
     val bitPerfectDriver by viewModel.bitPerfectDriver.collectAsStateWithLifecycle()
     val showUsbBuffer = misc.isBitPerfectEnabled &&
         bitPerfectDriver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS &&
-        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N
     val usbBufferDurationMs by viewModel.usbBufferDurationMs.collectAsStateWithLifecycle()
     val internalDirectEnabled by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
     val qualcommDirectEnabled by viewModel.qualcommDirectEnabled.collectAsStateWithLifecycle()
@@ -1472,7 +1472,7 @@ fun SettingsScreen(
                                 },
                                 checked = misc.isBitPerfectEnabled,
                                 onCheckedChange = { enabled ->
-                                    if (enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                                    if (enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
                                         pendingEnableBitPerfect = true
                                         showBitPerfectDriverDialog = true
                                     } else {
@@ -1487,13 +1487,13 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.set_usb_driver_title),
-                                subtitle = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                                subtitle = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
                                     stringResource(R.string.set_usb_old)
                                 } else {
                                     textContext.getString(R.string.set_clarity_row, bitPerfectDriver.title, bitPerfectDriver.subtitle)
                                 },
                                 onClick = {
-                                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.N) {
                                         viewModel.showToast(textContext.getString(R.string.toast_usb_old))
                                     } else {
                                         pendingEnableBitPerfect = false

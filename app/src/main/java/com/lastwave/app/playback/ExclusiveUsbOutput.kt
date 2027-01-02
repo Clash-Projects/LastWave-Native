@@ -86,6 +86,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private val spareBytes = ArrayDeque<ByteArray>()
     @Volatile private var queuedBytes = 0
     @Volatile private var flushRequested = false
+    @Volatile private var eosQueued = false
     @Volatile private var writerStop = false
     private var writer: Thread? = null
     private var connection: UsbDeviceConnection? = null
@@ -95,6 +96,7 @@ class ExclusiveUsbOutput @Inject constructor(
     /** Gain applied to the previous chunk; volume changes ramp from it. */
     @Volatile private var lastPcmGain = 1f
     private val swDither = TriangularDither()
+    private val signalMeter = PcmSignalMeter()
     private var useFloatWrite = false
     @Volatile private var startMediaTimeUs = 0L
     @Volatile private var startMediaTimeNeedsInit = true
@@ -281,6 +283,7 @@ class ExclusiveUsbOutput @Inject constructor(
     fun setPaused(value: Boolean) {
         val wasPaused = paused
         paused = value
+        stream?.setPaused(value)
         if (value) {
             lastWriteElapsedMs = 0L
         } else if (wasPaused && active) {
@@ -445,11 +448,31 @@ class ExclusiveUsbOutput @Inject constructor(
     fun hasPendingData(): Boolean =
         active && (queuedBytes > 0 || (!paused && stream?.isAlive == true))
 
+    /** True while unplayed PCM still sits in the Kotlin queue, native FIFO, or in-flight URBs. */
+    /** Queues an end-of-stream marker so the worker pads and drains the final partial URB. */
+    fun drainEndOfStream() {
+        if (!active || stream?.isAlive != true) return
+        synchronized(pcmLock) {
+            if (writerStop) return
+            eosQueued = true
+            pcmQueue.addLast(EOS_MARKER)
+            pcmLock.notifyAll()
+        }
+    }
+
+    fun hasQueuedAudio(): Boolean {
+        if (!active) return false
+        val running = stream ?: return false
+        if (!running.isAlive) return false
+        return queuedBytes > 0 || writingInProgress || eosQueued || running.hasQueuedData
+    }
+
     fun flush() {
         synchronized(pcmLock) {
             pcmQueue.clear()
             queuedBytes = 0
             flushRequested = true
+            eosQueued = false
             lastWriteElapsedMs = 0L
             mediaTimeBaseFrames = stream?.framesWritten ?: 0L
             startMediaTimeNeedsInit = true
@@ -457,6 +480,7 @@ class ExclusiveUsbOutput @Inject constructor(
             // again, so a pause flag left set here means every later buffer
             // is refused and the DAC stays silent while the bar moves on.
             paused = false
+            stream?.setPaused(false)
             pcmLock.notifyAll()
         }
     }
@@ -473,6 +497,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (!running.start()) return false
         synchronized(stateLock) {
             paused = false
+            running.setPaused(false)
             mediaTimeBaseFrames = running.framesWritten
         }
         Log.i(TAG, "seek rearmed clock=${running.framesWritten} startUs=$startMediaTimeUs")
@@ -495,7 +520,9 @@ class ExclusiveUsbOutput @Inject constructor(
             pcmQueue.clear()
             queuedBytes = 0
             flushRequested = true
+            eosQueued = false
             paused = false
+            stream?.setPaused(false)
             pcmLock.notifyAll()
         }
         startMediaTimeNeedsInit = true
@@ -844,14 +871,29 @@ class ExclusiveUsbOutput @Inject constructor(
             (0 until iface.endpointCount).map { iface.getEndpoint(it) }
                 .firstOrNull {
                     it.type == UsbConstants.USB_ENDPOINT_XFER_ISOC &&
-                        it.direction == UsbConstants.USB_DIR_IN
+                        it.direction == UsbConstants.USB_DIR_IN &&
+                        isoPacketBytes(it.maxPacketSize) in 3..4
                 }
         }
         val feedbackPacketSize = selectedFeedback?.maxPacketSize?.let { isoPacketBytes(it) }
             ?: info.feedbackPacketSize
         val feedbackInterval = selectedFeedback?.interval?.coerceAtLeast(1) ?: dataInterval
         val pollFeedback = selectedFeedback != null &&
-            UsbAudioDevice.needsContinuousFeedback(usbDevice.vendorId, usbDevice.productId)
+            UsbAudioDevice.shouldPollExplicitFeedback(
+                vendorId = usbDevice.vendorId,
+                productId = usbDevice.productId,
+                outAttributes = selectedOut.attributes,
+                fbAttributes = selectedFeedback.attributes,
+                fbMaxPacketSize = selectedFeedback.maxPacketSize,
+            )
+        val implicitFeedback = if (!pollFeedback && selectedFeedback == null &&
+            UsbAudioDevice.shouldUseImplicitFeedback(selectedOut.attributes, hasExplicitFeedback = false)
+        ) {
+            runCatching { usbAudio.prepareImplicitFeedback(effectiveRate) }.getOrNull()
+        } else {
+            runCatching { usbAudio.releaseImplicitFeedback() }
+            null
+        }
         if (!isUac1) waitForClockValid()
         val initialBufferMs = bufferDurationMs
         val created = UsbAudioStream(
@@ -868,6 +910,11 @@ class ExclusiveUsbOutput @Inject constructor(
             feedbackInterval,
             pollFeedback,
             bufferMs = initialBufferMs,
+            implicitCaptureEp = implicitFeedback?.endpointInAddress ?: 0,
+            implicitCaptureMaxPacket = implicitFeedback?.maxPacketSize ?: 0,
+            implicitCaptureInterval = implicitFeedback?.interval ?: 1,
+            implicitCaptureBytesPerFrame = implicitFeedback?.bytesPerFrame ?: 0,
+            isDop = isDsd,
         )
         if (!created.isReady) {
             created.release(usbAudio::closeDevice)
@@ -921,7 +968,9 @@ class ExclusiveUsbOutput @Inject constructor(
         )
         sessionSummary = "started rate=${effectiveRate}Hz alt=$alt wireBits=$wireBits reported=$reported " +
             "clockMatched=$clockMatched fallback=$autoNegotiatedFallback hardwareVolume=$hardwareVolume " +
-            "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback"
+            "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback " +
+            "implicitFb=${implicitFeedback != null}"
+        signalMeter.reset()
         startWriterLocked(created, initialBufferMs)
         return true
     }
@@ -1001,6 +1050,9 @@ class ExclusiveUsbOutput @Inject constructor(
             stream?.let { runCatching { it.packetStats().summary() }.getOrDefault("unavailable") }
         }
         packetStats?.let { append("packetStats=").append(it).append('\n') }
+        signalMeter.snapshot().takeIf { it.totalSamples > 0L }?.let {
+            append("signalMeter=").append(it.summary()).append('\n')
+        }
         lastFailureReason?.let { append("lastFailure=").append(it).append('\n') }
         append(runCatching { usbAudio.diagnosticReport() }.getOrDefault(""))
     }
@@ -1041,6 +1093,8 @@ class ExclusiveUsbOutput @Inject constructor(
         synchronized(pcmLock) {
             pcmQueue.clear()
             queuedBytes = 0
+            eosQueued = false
+            writingInProgress = false
             pcmLock.notifyAll()
         }
         writer?.join()
@@ -1068,6 +1122,10 @@ class ExclusiveUsbOutput @Inject constructor(
                 if (paused || pcmQueue.isEmpty()) return@synchronized IDLE_MARKER
                 val chunk = pcmQueue.removeFirst()
                 queuedBytes = (queuedBytes - chunk.byteSize).coerceAtLeast(0)
+                if (chunk !== FLUSH_MARKER && chunk !== IDLE_MARKER && chunk !== EOS_MARKER) {
+                    // Mark in-flight under pcmLock before queuedBytes=0 is visible to isEnded().
+                    writingInProgress = true
+                }
                 chunk
             } ?: break
             if (next === FLUSH_MARKER) {
@@ -1075,13 +1133,23 @@ class ExclusiveUsbOutput @Inject constructor(
                 mediaTimeBaseFrames = target.framesWritten
                 continue
             }
+            if (next === EOS_MARKER) {
+                runCatching { target.drainTail() }
+                eosQueued = false
+                continue
+            }
             if (next === IDLE_MARKER) {
                 runCatching { target.pump() }
                 continue
             }
-            if (!target.isAlive) break
-            if (!verifyClockWatchdog(force = false)) break
-            writingInProgress = true
+            if (!target.isAlive) {
+                writingInProgress = false
+                break
+            }
+            if (!verifyClockWatchdog(force = false)) {
+                writingInProgress = false
+                break
+            }
             lastWriteElapsedMs = SystemClock.elapsedRealtime()
             try {
                 writeScaled(target, next)
@@ -1096,9 +1164,19 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    /** Writer thread only: applies the current software gain, then hands the chunk to USB. */
+    /** Writer thread only: meters unscaled source PCM, applies software gain, then queues to USB. */
     private fun writeScaled(target: UsbAudioStream, chunk: QueuedPcm) {
         val rawBytes = chunk.raw
+        if (!isDsdStream) {
+            if (rawBytes != null) {
+                signalMeter.observeRaw(rawBytes, chunk.encoding, channels = activeChannels)
+            } else {
+                chunk.floats?.let { floats ->
+                    val expectedBits = activeWireBits.takeIf { it == 16 || it == 24 } ?: 24
+                    signalMeter.observeFloat(floats, expectedBits = expectedBits, channels = activeChannels)
+                }
+            }
+        }
         if ((isDsdStream || (volumeController.fixedBitPerfectVolume && focusGain == 1f && lastPcmGain == 1f)) && rawBytes != null) {
             target.writeRaw(rawBytes, chunk.encoding)
             return
@@ -1237,6 +1315,7 @@ class ExclusiveUsbOutput @Inject constructor(
         const val MAX_SPARE_CHUNKS = 4
         private val FLUSH_MARKER = QueuedPcm(null, null, -1, 0)
         private val IDLE_MARKER = QueuedPcm(null, null, -2, 0)
+        private val EOS_MARKER = QueuedPcm(null, null, -3, 0)
 
         fun isoPacketBytes(raw: Int): Int {
             if (raw <= 0) return 0

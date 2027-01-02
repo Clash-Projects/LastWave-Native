@@ -47,6 +47,11 @@ class UsbAudioStream(
         feedbackInterval: Int,
         continuousFeedback: Boolean = false,
         bufferMs: Int = 80,
+        implicitCaptureEp: Int = 0,
+        implicitCaptureMaxPacket: Int = 0,
+        implicitCaptureInterval: Int = 1,
+        implicitCaptureBytesPerFrame: Int = 0,
+        isDop: Boolean = false,
 ) {
 
     /** Native UsbAudioContext pointer. Exposed for NativeAudioEngine which
@@ -59,6 +64,8 @@ class UsbAudioStream(
                 fd, interfaceId, endpointOut, endpointFeedback,
                 sampleRate, channelCount, bitDepth, maxPacketSize,
                 dataInterval, feedbackPacketSize, feedbackInterval, continuousFeedback, bufferMs,
+                implicitCaptureEp, implicitCaptureMaxPacket, implicitCaptureInterval, implicitCaptureBytesPerFrame,
+                isDop,
         )
         if (nativeHandle == 0L) {
             Log.e(TAG, "nativeUsbAudioCreate returned 0 — check logcat for native errors")
@@ -76,6 +83,10 @@ class UsbAudioStream(
     /** Total frames written to USB since last start(). Used for position tracking. */
     val framesWritten: Long
         get() = if (nativeHandle != 0L) nativeGetFramesWritten(nativeHandle) else 0L
+
+    /** True while PCM remains in the native FIFO or submitted ISO URBs. */
+    val hasQueuedData: Boolean
+        get() = nativeHandle != 0L && nativeHasQueuedData(nativeHandle)
 
     /** Cumulative ISO packet health counters since last start(). */
     fun packetStats(): UsbPacketStats {
@@ -158,6 +169,11 @@ class UsbAudioStream(
         if (nativeHandle != 0L) nativeSetBufferDuration(nativeHandle, bufferMs)
     }
 
+    /** Hold or resume submitting queued FIFO PCM without discarding it. */
+    fun setPaused(paused: Boolean) {
+        if (nativeHandle != 0L) nativeSetPaused(nativeHandle, paused)
+    }
+
     /**
      * Stop accepting new writes. Does NOT drain the pipeline.
      * Call [release] after the writer has exited.
@@ -167,13 +183,15 @@ class UsbAudioStream(
         nativeUsbAudioStop(nativeHandle)
     }
 
-    /**
-     * Reset the frame accumulator and residual buffer. Called on seek/flush
-     * to prevent packet size jitter and boundary pops after a discontinuity.
-     */
+    /** Reset the frame accumulator and residual buffer. */
     fun flush() {
         if (nativeHandle == 0L) return
         nativeFlush(nativeHandle)
+    }
+
+    /** Flush any final sub-URB tail remaining in the native FIFO with silence padding. */
+    fun drainTail() {
+        if (nativeHandle != 0L) nativeDrainTail(nativeHandle)
     }
 
     /** Reap finished transfers while the player is loading the next audio. */
@@ -201,9 +219,13 @@ class UsbAudioStream(
             sampleRate: Int, channelCount: Int, bitDepth: Int, maxPacketSize: Int,
             dataInterval: Int, feedbackPacketSize: Int, feedbackInterval: Int,
             continuousFeedback: Boolean, bufferMs: Int,
+            implicitCaptureEp: Int, implicitCaptureMaxPacket: Int,
+            implicitCaptureInterval: Int, implicitCaptureBytesPerFrame: Int,
+            isDop: Boolean,
     ): Long
 
     private external fun nativeSetBufferDuration(handle: Long, bufferMs: Int)
+    private external fun nativeSetPaused(handle: Long, paused: Boolean)
     private external fun nativeUsbAudioSetAltSetting(handle: Long, altSetting: Int): Boolean
     private external fun nativeUsbAudioSetSampleRate(handle: Long, sampleRateHz: Int, clockSourceId: Int): Boolean
     private external fun nativeUsbAudioStart(handle: Long): Boolean
@@ -211,11 +233,13 @@ class UsbAudioStream(
     private external fun nativeUsbAudioWriteRaw(handle: Long, pcmBuffer: ByteArray, inputBitDepth: Int)
     private external fun nativeUsbAudioStop(handle: Long)
     private external fun nativeFlush(handle: Long)
+    private external fun nativeDrainTail(handle: Long)
     private external fun nativePump(handle: Long)
     private external fun nativeDrainUrbs(handle: Long): Boolean
     private external fun nativeUsbAudioDestroy(handle: Long)
     private external fun nativeIsRunning(handle: Long): Boolean
     private external fun nativeGetFramesWritten(handle: Long): Long
+    private external fun nativeHasQueuedData(handle: Long): Boolean
     private external fun nativeGetPacketStats(handle: Long): LongArray?
 
     companion object {
@@ -262,16 +286,18 @@ data class UsbPacketStats(
     val failedUrbs: Long,
     val reapTimeouts: Long,
     val oversizedPackets: Long,
+    val starvedEvents: Long = 0L,
 ) {
     fun summary(): String =
-        "short=$shortPackets failedUrbs=$failedUrbs reapTimeouts=$reapTimeouts oversized=$oversizedPackets"
+        "short=$shortPackets failedUrbs=$failedUrbs reapTimeouts=$reapTimeouts oversized=$oversizedPackets starved=$starvedEvents"
 
     companion object {
-        val EMPTY = UsbPacketStats(0L, 0L, 0L, 0L)
+        val EMPTY = UsbPacketStats(0L, 0L, 0L, 0L, 0L)
 
         fun fromArray(values: LongArray?): UsbPacketStats {
             if (values == null || values.size < 4) return EMPTY
-            return UsbPacketStats(values[0], values[1], values[2], values[3])
+            val starved = if (values.size >= 5) values[4] else 0L
+            return UsbPacketStats(values[0], values[1], values[2], values[3], starved)
         }
     }
 }

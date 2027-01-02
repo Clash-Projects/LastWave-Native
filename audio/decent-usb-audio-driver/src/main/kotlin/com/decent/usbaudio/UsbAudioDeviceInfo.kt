@@ -23,3 +23,13 @@ data class UsbAudioDeviceInfo(
     /** USB Audio Class version from bcdADC; this does not identify USB bus speed. */
     val uacVersion: Int = 0,
 )
+
+/** Optional capture ISO IN endpoint used for implicit-feedback pacing on async DACs. */
+data class ImplicitFeedbackInfo(
+    val interfaceId: Int,
+    val altSetting: Int,
+    val endpointInAddress: Int,
+    val maxPacketSize: Int,
+    val interval: Int,
+    val bytesPerFrame: Int,
+)
