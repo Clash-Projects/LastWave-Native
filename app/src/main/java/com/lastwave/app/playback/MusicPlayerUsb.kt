@@ -426,8 +426,17 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         // may keep/unpin the route: pinning AudioTrack to the pre-reset USB
         // AudioDeviceInfo while teardownLocked() is still re-attaching
         // snd-usb-audio fails with ERROR_DEAD_OBJECT (-6) / Cannot create AudioTrack.
+        val usbOutputPresent = if (!exclusive && !exclusiveWanted && dac?.hasUsbPeripheral == true) {
+            audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { it.isUsbOutput() } == true
+        } else {
+            false
+        }
+        val handbackPending = !exclusive && !exclusiveWanted &&
+            dac?.hasUsbPeripheral == true &&
+            exclusiveUsbOutput.isAwaitingHandback(usbOutputPresent)
         val teardownPending = (wasExclusive && !exclusiveWanted) ||
-            exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS)
+            exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS) ||
+            handbackPending
         val device = if (!exclusive && !teardownPending && !usbReleasedWhilePaused && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
@@ -667,17 +676,30 @@ internal fun MusicPlayer.updateSignalPath() {
         }
         val dspBypassActuallyActive = !clockFallback &&
             (exclusive || internalSession != null || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
-        val mixerBypassGranted = audioSinks.any {
-            runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false)
+        val platformSink = if (!exclusive && internalSession == null) {
+            audioSinks.firstOrNull { runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false) }
+        } else {
+            null
         }
+        val mixerBypassGranted = platformSink != null
         val routedRequested = exclusive ||
             (routedDacDeviceId != null && routedDacDeviceId == dac?.deviceId)
-        val platformHardwareVolume = !exclusive && mixerBypassGranted && audioSinks.any {
-            runCatching { it.usesPlatformHardwareVolume() }.getOrDefault(false)
+        val platformRoutedToTarget = platformSink != null &&
+            runCatching { platformSink.isPlatformBitPerfectRouted() }.getOrDefault(false)
+        val platformFormatExact = platformSink == null ||
+            runCatching { platformSink.isPlatformFormatLossless() }.getOrDefault(false)
+        val platformBitPerfectVerified = !exclusive && internalSession == null &&
+            mixerBypassGranted && routedRequested && !clockFallback && dspBypassActuallyActive &&
+            platformRoutedToTarget
+        val platformBits = if (platformBitPerfectVerified) {
+            runCatching { platformSink?.platformBitPerfectBits() ?: 0 }.getOrDefault(0)
+        } else {
+            0
         }
-        val platformFixedVolume = !exclusive && mixerBypassGranted && audioSinks.any {
-            runCatching { it.isPlatformFixedVolume() }.getOrDefault(false)
-        }
+        val platformHardwareVolume = platformSink != null &&
+            runCatching { platformSink.usesPlatformHardwareVolume() }.getOrDefault(false)
+        val platformFixedVolume = platformSink != null &&
+            runCatching { platformSink.isPlatformFixedVolume() }.getOrDefault(false)
         val hardwareVolume = (exclusive && exclusiveUsbOutput.usesHardwareVolume()) || platformHardwareVolume
         val exclusiveAppVolume = if (exclusive) exclusiveUsbOutput.softwareGain() else appVolume
         exclusiveUsbOutput.syncListeningGain()
@@ -723,6 +745,7 @@ internal fun MusicPlayer.updateSignalPath() {
                 appOutputRateHz = appRateHz,
                 platformMixerRateHz = platformRateHz,
                 platformBitPerfectConfigured = mixerBypassGranted,
+                platformFormatExact = platformFormatExact,
                 dspBypassEnabled = dspBypassActuallyActive,
                 crossfadeMixing = outgoingPlayer != null,
                 speed = speed,
@@ -734,7 +757,8 @@ internal fun MusicPlayer.updateSignalPath() {
                     platformFixedVolume,
                 dac = dac,
                 routedToDac = routedRequested,
-                routeVerified = exclusive && !clockFallback && exclusiveUsbOutput.isClockMatched(),
+                routeVerified = (exclusive && !clockFallback && exclusiveUsbOutput.isClockMatched()) ||
+                    platformBitPerfectVerified,
                 driftPpm = healthTracker.driftPpm,
                 glitchCount = healthTracker.glitchCount,
                 isPlaying = snapshot.isPlaying,
@@ -743,7 +767,7 @@ internal fun MusicPlayer.updateSignalPath() {
                 exclusiveHardwareVolume = hardwareVolume,
                 exclusiveFailureReason = exclusiveUsbOutput.lastFailureReason.takeIf { !exclusive },
                 clockFallbackResampled = clockFallback,
-                wireBits = exclusiveUsbOutput.activeWireBits(),
+                wireBits = if (exclusive) exclusiveUsbOutput.activeWireBits() else platformBits,
             ),
         )
     }

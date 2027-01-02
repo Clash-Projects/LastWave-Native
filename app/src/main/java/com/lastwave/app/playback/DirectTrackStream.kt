@@ -60,7 +60,7 @@ class DirectTrackStream(
         private set
     var channelCount: Int = 0
         private set
-    var isBitPerfectMixerActive: Boolean = false
+    @Volatile var isBitPerfectMixerActive: Boolean = false
         private set
     private var bytesPerFrame = 0
 
@@ -72,6 +72,7 @@ class DirectTrackStream(
     private var headWraps = 0L
     @Volatile private var dead = false
     @Volatile private var routedDeviceId: Int? = null
+    @Volatile private var targetDeviceId: Int? = null
 
     /**
      * Serialises every routed-device query against [release]. The routing
@@ -93,8 +94,11 @@ class DirectTrackStream(
         }
         val previous = routedDeviceId
         routedDeviceId = id
-        if (previous != null && id != previous) {
-            Log.i(TAG, "rerouted $previous -> $id: direct status must be re-verified")
+        val expectedTarget = targetDeviceId
+        if ((previous != null && id != previous) ||
+            (isBitPerfectMixerActive && expectedTarget != null && id != null && id != expectedTarget)
+        ) {
+            Log.i(TAG, "rerouted $previous -> $id (target=$expectedTarget): direct status must be re-verified")
             dead = true
         }
     }
@@ -106,7 +110,7 @@ class DirectTrackStream(
         preferredUsbDevice: AudioDeviceInfo? = null,
         requestBitPerfectMixer: Boolean = false,
     ): Boolean {
-        release()
+        release(clearUsbFormat = false)
         val androidEncoding = androidEncodingOf(wireEncoding) ?: return false
         val mask = when (channels) {
             1 -> AudioFormat.CHANNEL_OUT_MONO
@@ -119,18 +123,26 @@ class DirectTrackStream(
                 .setEncoding(androidEncoding)
                 .setChannelMask(mask)
                 .build()
-            if (usbBitPerfect != null) {
-                usbBitPerfect.setAttributes(attributes)
-                usbBitPerfect.setDevice(preferredUsbDevice)
-                usbBitPerfect.setFormat(if (requestBitPerfectMixer) format else null)
-                usbBitPerfect.setEnabled(requestBitPerfectMixer && preferredUsbDevice != null)
+            val bitPerfectGranted = if (requestBitPerfectMixer && usbBitPerfect != null) {
+                if (!usbBitPerfect.isConfiguredFor(preferredUsbDevice?.id, format)) {
+                    usbBitPerfect.setAttributes(attributes)
+                    usbBitPerfect.setDevice(preferredUsbDevice)
+                    usbBitPerfect.setFormat(format)
+                    usbBitPerfect.setEnabled(preferredUsbDevice != null)
+                }
+                usbBitPerfect.isConfiguredFor(preferredUsbDevice?.id, format)
+            } else {
+                false
             }
-            val bitPerfectGranted = requestBitPerfectMixer && usbBitPerfect?.isConfigured() == true
+            if (requestBitPerfectMixer && !bitPerfectGranted) {
+                usbBitPerfect?.setFormat(null)
+                return false
+            }
 
             val frameBytes = InternalDirectStream.bytesPerSample(wireEncoding) * channels
             val minBytes = AudioTrack.getMinBufferSize(rateHz, mask, androidEncoding)
             if (minBytes <= 0) {
-                usbBitPerfect?.setEnabled(false)
+                if (requestBitPerfectMixer) usbBitPerfect?.setFormat(null)
                 return false
             }
             // ~500 ms: a music player, not a game. Large buffers also keep the
@@ -145,17 +157,36 @@ class DirectTrackStream(
                 .build()
             if (created.state != AudioTrack.STATE_INITIALIZED) {
                 created.release()
-                usbBitPerfect?.setEnabled(false)
+                if (requestBitPerfectMixer) usbBitPerfect?.setFormat(null)
+                return false
+            }
+            if (bitPerfectGranted && (
+                created.sampleRate != rateHz ||
+                    created.audioFormat != androidEncoding ||
+                    created.channelCount != channels
+                )
+            ) {
+                Log.w(
+                    TAG,
+                    "BIT-PERFECT AudioTrack format mismatch: want ${rateHz}Hz/$androidEncoding/${channels}ch " +
+                        "got ${created.sampleRate}Hz/${created.audioFormat}/${created.channelCount}ch",
+                )
+                created.release()
+                usbBitPerfect?.setFormat(null)
                 return false
             }
             if (preferredUsbDevice != null) {
                 runCatching { created.preferredDevice = preferredUsbDevice }
+            }
+            if (bitPerfectGranted) {
+                runCatching { created.setVolume(1f) }
             }
             encoding = wireEncoding
             sampleRateHz = rateHz
             channelCount = channels
             bytesPerFrame = frameBytes
             isBitPerfectMixerActive = bitPerfectGranted
+            targetDeviceId = if (bitPerfectGranted) preferredUsbDevice?.id else null
             dead = false
             routedDeviceId = null
             synchronized(trackLock) {
@@ -166,7 +197,7 @@ class DirectTrackStream(
             true
         } catch (error: Exception) {
             Log.w(TAG, "AudioTrack ${rateHz}Hz enc=$wireEncoding refused", error)
-            release()
+            release(clearUsbFormat = requestBitPerfectMixer)
             false
         }
     }
@@ -192,6 +223,10 @@ class DirectTrackStream(
                 null
             }
         }
+    }
+
+    fun routedDeviceId(): Int? = synchronized(trackLock) {
+        runCatching { track?.routedDevice?.id }.getOrNull()
     }
 
     fun routedDeviceName(): String? = synchronized(trackLock) {
@@ -258,9 +293,16 @@ class DirectTrackStream(
     fun playedFrames(): Long = synchronized(trackLock) {
         val target = track ?: return@synchronized 0L
         val head = runCatching { target.playbackHeadPosition.toLong() and 0xFFFF_FFFFL }.getOrDefault(lastHead)
-        if (head < lastHead) headWraps += 1L shl 32
-        lastHead = head
-        headWraps + head
+        if (head < lastHead) {
+            // Only count a genuine 32-bit wrap; ignore small backward jitter from USB HALs.
+            if (lastHead - head > (1L shl 31)) {
+                headWraps += 1L shl 32
+                lastHead = head
+            }
+        } else {
+            lastHead = head
+        }
+        headWraps + lastHead
     }
 
     fun writtenFrames(): Long = synchronized(trackLock) {
@@ -268,6 +310,7 @@ class DirectTrackStream(
     }
 
     fun hasPendingData(): Boolean = synchronized(trackLock) {
+        if (dead || track == null) return@synchronized false
         drainPending()
         pending != null || writtenFrames() > playedFrames()
     }
@@ -276,7 +319,7 @@ class DirectTrackStream(
         runCatching { track?.underrunCount?.toLong() ?: 0L }.getOrDefault(0L)
     }
 
-    fun release() {
+    fun release(clearUsbFormat: Boolean = true) {
         // Detach and free the native track while holding trackLock so a
         // routing callback (main thread) can never query it mid-teardown.
         synchronized(trackLock) {
@@ -290,8 +333,13 @@ class DirectTrackStream(
             }
         }
         pending = null
+        val wasBitPerfect = isBitPerfectMixerActive
         isBitPerfectMixerActive = false
-        usbBitPerfect?.setEnabled(false)
+        targetDeviceId = null
+        routedDeviceId = null
+        if (clearUsbFormat && wasBitPerfect) {
+            usbBitPerfect?.setFormat(null)
+        }
         resetCounters()
     }
 

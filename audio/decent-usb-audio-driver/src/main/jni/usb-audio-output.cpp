@@ -248,6 +248,18 @@ static int submitRingUrb(UsbAudioContext *ctx, const int *pktSizes, int numPacke
  * @param timeoutMs  Maximum wait in milliseconds
  * @return 0 = success (audio URB reaped), -1 = error, -2 = timeout
  */
+static void recordCompletedUrb(UsbAudioContext *ctx, const struct usbdevfs_urb *urb) {
+    if (urb->status != 0) {
+        ctx->failedUrbs.fetch_add(1, std::memory_order_relaxed);
+    }
+    for (int p = 0; p < urb->number_of_packets; ++p) {
+        const auto &desc = urb->iso_frame_desc[p];
+        if (desc.status != 0 || desc.actual_length < desc.length) {
+            ctx->shortPackets.fetch_add(1, std::memory_order_relaxed);
+        }
+    }
+}
+
 static int reapOldestUrb(UsbAudioContext *ctx, int timeoutMs) {
     struct usbdevfs_urb *c = nullptr;
 
@@ -262,6 +274,7 @@ static int reapOldestUrb(UsbAudioContext *ctx, int timeoutMs) {
                 c = nullptr;  // retry — we need an audio URB
                 continue;
             }
+            recordCompletedUrb(ctx, c);
             // Audio URB reaped successfully
             ctx->reapIdx = (ctx->reapIdx + 1) % ctx->ringCapacity;
             ctx->urbsInFlight--;
@@ -353,6 +366,10 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
     ctx->transferBuffer = nullptr;
     ctx->transferBufferCapacity = 0;
     ctx->framesWritten = 0;
+    ctx->shortPackets.store(0, std::memory_order_relaxed);
+    ctx->failedUrbs.store(0, std::memory_order_relaxed);
+    ctx->reapTimeouts.store(0, std::memory_order_relaxed);
+    ctx->oversizedPackets.store(0, std::memory_order_relaxed);
     ctx->interfaceClaimed = true;
     ctx->submitIdx = 0;
     ctx->reapIdx = 0;
@@ -418,6 +435,10 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     if (!ctx || ctx->urbsInFlight > 0 || ctx->feedbackInFlight) return JNI_FALSE;
     ctx->running.store(true);
     ctx->framesWritten = 0;
+    ctx->shortPackets.store(0, std::memory_order_relaxed);
+    ctx->failedUrbs.store(0, std::memory_order_relaxed);
+    ctx->reapTimeouts.store(0, std::memory_order_relaxed);
+    ctx->oversizedPackets.store(0, std::memory_order_relaxed);
     ctx->submitIdx = 0;
     ctx->reapIdx = 0;
     ctx->urbsInFlight = 0;
@@ -524,6 +545,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativePump(
                 handleFeedbackCompletion(ctx);
                 continue;
             }
+            recordCompletedUrb(ctx, c);
             ctx->reapIdx = (ctx->reapIdx + 1) % ctx->ringCapacity;
             if (ctx->urbsInFlight > 0) {
                 ctx->urbsInFlight--;
@@ -581,6 +603,22 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeGetFramesWritten(
     auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
     if (!ctx) return 0;
     return (jlong)ctx->framesWritten;
+}
+
+JNIEXPORT jlongArray JNICALL
+Java_com_decent_usbaudio_UsbAudioStream_nativeGetPacketStats(
+        JNIEnv *env, jobject, jlong h) {
+    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    jlong values[4] = {0, 0, 0, 0};
+    if (ctx) {
+        values[0] = static_cast<jlong>(ctx->shortPackets.load(std::memory_order_relaxed));
+        values[1] = static_cast<jlong>(ctx->failedUrbs.load(std::memory_order_relaxed));
+        values[2] = static_cast<jlong>(ctx->reapTimeouts.load(std::memory_order_relaxed));
+        values[3] = static_cast<jlong>(ctx->oversizedPackets.load(std::memory_order_relaxed));
+    }
+    jlongArray out = env->NewLongArray(4);
+    if (out) env->SetLongArrayRegion(out, 0, 4, values);
+    return out;
 }
 
 JNIEXPORT jint JNICALL
@@ -739,6 +777,7 @@ void submitPcmToUrbs(UsbAudioContext *ctx, const uint8_t *pcmData, int totalByte
             int b = frames * ctx->bytesPerFrame;
 
             if (ctx->maxPacketSize > 0 && b > ctx->maxPacketSize) {
+                ctx->oversizedPackets.fetch_add(1, std::memory_order_relaxed);
                 LOGE("Packet exceeds endpoint wMaxPacketSize: bytes=%d max=%d rate=%d interval=%d",
                      b, ctx->maxPacketSize, ctx->sampleRate, ctx->dataInterval);
                 ctx->running.store(false);
@@ -785,6 +824,7 @@ void submitPcmToUrbs(UsbAudioContext *ctx, const uint8_t *pcmData, int totalByte
                 result = reapOldestUrb(ctx, 300);
             }
             if (result == -2) {
+                ctx->reapTimeouts.fetch_add(1, std::memory_order_relaxed);
                 LOGW("submitPcmToUrbs: reap timeout, inflight=%d", ctx->urbsInFlight);
             } else if (result < 0) {
                 ctx->running.store(false);

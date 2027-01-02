@@ -168,6 +168,29 @@ class UsbBitPerfectOutput(
         return Api34MixerHelper.matchesPreferred(mgr, attributes, target, expected, ::sameFormat)
     }
 
+    @Synchronized
+    fun isConfiguredFor(deviceId: Int?, pcm: AudioFormat): Boolean {
+        if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked || deviceId == null || deviceId <= 0) {
+            return false
+        }
+        val target = requestedDevice ?: return false
+        if (target.id != deviceId) return false
+        val expected = requestedMixer ?: return false
+        val mgr = manager ?: return false
+        return Api34MixerHelper.matchesPreferred(mgr, attributes, target, expected, ::sameFormat) &&
+            Api34MixerHelper.matchesFormat(expected, pcm, ::sameFormat)
+    }
+
+    /**
+     * Confirms that the playing AudioTrack's reported routed device matches the
+     * USB device currently holding our granted BIT_PERFECT mixer attributes.
+     */
+    @Synchronized
+    fun isActualRouteMatched(routedDeviceId: Int?): Boolean {
+        if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked) return false
+        return matchesTargetDeviceId(requestedDevice?.id, routedDeviceId)
+    }
+
     /**
      * Runtime guard for the active AudioTrack path: returns false if another app
      * or Android itself stole/revoked the bit-perfect mixer preference or the USB
@@ -291,17 +314,7 @@ class UsbBitPerfectOutput(
     private fun rankedAndroidEncodingsFor(encoding: Int): IntArray {
         val enc24 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) AudioFormat.ENCODING_PCM_24BIT_PACKED else 0
         val enc32 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioFormat.ENCODING_PCM_32BIT else 0
-        return when (encoding) {
-            AudioFormat.ENCODING_PCM_16BIT ->
-                intArrayOf(AudioFormat.ENCODING_PCM_16BIT, enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
-            enc24 ->
-                intArrayOf(enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
-            enc32 ->
-                intArrayOf(enc32, AudioFormat.ENCODING_PCM_FLOAT)
-            AudioFormat.ENCODING_PCM_FLOAT ->
-                intArrayOf(AudioFormat.ENCODING_PCM_FLOAT, enc32, enc24)
-            else -> intArrayOf(encoding)
-        }.filter { it != 0 }.toIntArray()
+        return Companion.rankedAndroidEncodingsFor(encoding, enc24, enc32)
     }
 
     @RequiresApi(34)
@@ -511,13 +524,47 @@ class UsbBitPerfectOutput(
             }.getOrNull()
         }
 
+        fun matchesFormat(
+            expected: Any,
+            pcm: AudioFormat,
+            sameFormat: (AudioFormat?, AudioFormat?) -> Boolean,
+        ): Boolean {
+            val expectedAttrs = expected as? AudioMixerAttributes ?: return false
+            return sameFormat(expectedAttrs.format, pcm)
+        }
+
         fun unregisterListener(mgr: AudioManager, listener: Any) {
             val typed = listener as? AudioManager.OnPreferredMixerAttributesChangedListener ?: return
             runCatching { mgr.removeOnPreferredMixerAttributesChangedListener(typed) }
         }
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "UsbBitPerfect"
+
+        internal fun matchesTargetDeviceId(
+            requestedId: Int?,
+            routedId: Int?,
+        ): Boolean = requestedId != null && routedId != null && requestedId > 0 && requestedId == routedId
+
+        internal fun rankedAndroidEncodingsFor(
+            encoding: Int,
+            enc24: Int,
+            enc32: Int,
+        ): IntArray {
+            if (encoding == 0) return IntArray(0)
+            return when (encoding) {
+                AudioFormat.ENCODING_PCM_16BIT ->
+                    intArrayOf(AudioFormat.ENCODING_PCM_16BIT, enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
+                enc24 ->
+                    intArrayOf(enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
+                // Keep 32-bit integer exact: float32 only holds a 24-bit mantissa.
+                enc32 ->
+                    intArrayOf(enc32)
+                AudioFormat.ENCODING_PCM_FLOAT ->
+                    intArrayOf(AudioFormat.ENCODING_PCM_FLOAT, enc32, enc24)
+                else -> intArrayOf(encoding)
+            }.filter { it != 0 }.toIntArray()
+        }
     }
 }

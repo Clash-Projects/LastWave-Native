@@ -77,6 +77,12 @@ class UsbAudioStream(
     val framesWritten: Long
         get() = if (nativeHandle != 0L) nativeGetFramesWritten(nativeHandle) else 0L
 
+    /** Cumulative ISO packet health counters since last start(). */
+    fun packetStats(): UsbPacketStats {
+        if (nativeHandle == 0L) return UsbPacketStats.EMPTY
+        return UsbPacketStats.fromArray(nativeGetPacketStats(nativeHandle))
+    }
+
     /**
      * Select alternate setting on the USB streaming interface.
      * This determines the active format (bit depth) of the endpoint.
@@ -210,6 +216,7 @@ class UsbAudioStream(
     private external fun nativeUsbAudioDestroy(handle: Long)
     private external fun nativeIsRunning(handle: Long): Boolean
     private external fun nativeGetFramesWritten(handle: Long): Long
+    private external fun nativeGetPacketStats(handle: Long): LongArray?
 
     companion object {
         private const val TAG = "UsbAudioStream"
@@ -245,6 +252,26 @@ class UsbAudioStream(
             5 -> "super"
             6 -> "super+"
             else -> "unknown"
+        }
+    }
+}
+
+/** ISO packet health snapshot for diagnostics and crackle triage. */
+data class UsbPacketStats(
+    val shortPackets: Long,
+    val failedUrbs: Long,
+    val reapTimeouts: Long,
+    val oversizedPackets: Long,
+) {
+    fun summary(): String =
+        "short=$shortPackets failedUrbs=$failedUrbs reapTimeouts=$reapTimeouts oversized=$oversizedPackets"
+
+    companion object {
+        val EMPTY = UsbPacketStats(0L, 0L, 0L, 0L)
+
+        fun fromArray(values: LongArray?): UsbPacketStats {
+            if (values == null || values.size < 4) return EMPTY
+            return UsbPacketStats(values[0], values[1], values[2], values[3])
         }
     }
 }

@@ -20,6 +20,19 @@
 
 package com.lastwave.app.playback
 
+/** Zero-mean triangular PDF dither in (-1, +1) LSB for integer attenuation. */
+internal class TriangularDither(seed: Int = 0x6D2B79F5) {
+    private var state = seed
+
+    fun nextLsb(): Double = nextUniform() - nextUniform()
+
+    private fun nextUniform(): Double {
+        state = state * 1664525 + 1013904223
+        // Upper 24 bits give uniform resolution over [0, 1).
+        return (state ushr 8).toDouble() / 16_777_216.0
+    }
+}
+
 /** Software gain shared by all PCM formats entering the exclusive USB queue. */
 internal object ExclusivePcmGain {
     fun apply(samples: FloatArray, gain: Float) {

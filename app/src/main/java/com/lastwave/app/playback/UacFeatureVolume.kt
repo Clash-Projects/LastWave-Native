@@ -107,11 +107,26 @@ class UacFeatureVolume(
         if (!available || featureUnitId == 0) return false
         val clamped = volume.coerceIn(0f, 1f)
         val coded = encodedVolume(clamped, minRaw, maxRaw, resRaw)
-        var ok = false
-        for (channel in channels) {
-            if (writeVolume(featureUnitId, channel, coded)) ok = true
+        if (clamped <= 0f) {
+            val volOk = applyVerifiedChannelWrites(
+                channels = channels,
+                // readVolume() sign-extends 16-bit LE values, so compare against -32768 for MUTE (0x8000).
+                target = coded.toShort().toInt(),
+                write = { ch, value -> writeVolume(featureUnitId, ch, value) },
+                read = { ch -> readVolume(featureUnitId, ch) },
+            )
+            val muteOk = writeMute(featureUnitId, true)
+            // Keep hardware volume active when DACs lack a separate Mute control
+            // but confirm the MUTE volume value, or vice versa.
+            return muteOk || volOk
         }
-        writeMute(featureUnitId, clamped <= 0f)
+        val ok = applyVerifiedChannelWrites(
+            channels = channels,
+            target = coded,
+            write = { ch, value -> writeVolume(featureUnitId, ch, value) },
+            read = { ch -> readVolume(featureUnitId, ch) },
+        )
+        if (ok) writeMute(featureUnitId, false)
         return ok
     }
 
@@ -298,7 +313,7 @@ class UacFeatureVolume(
             data.size,
             TIMEOUT_MS,
         )
-        return ret >= 0
+        return ret == data.size
     }
 
     private fun writeMute(unitId: Int, mute: Boolean): Boolean {
@@ -326,7 +341,7 @@ class UacFeatureVolume(
                 data.size,
                 TIMEOUT_MS,
             )
-            if (ret >= 0) ok = true
+            if (ret == data.size) ok = true
         }
         return ok
     }
@@ -494,6 +509,25 @@ class UacFeatureVolume(
             if (v >= 0.999f) return 1f
             val db = perceptualDb(v, PERCEPTUAL_FLOOR_DB, 0.0)
             return 10.0.pow(db / 20.0).toFloat().coerceIn(0f, 1f)
+        }
+
+        internal fun applyVerifiedChannelWrites(
+            channels: IntArray,
+            target: Int,
+            write: (channel: Int, value: Int) -> Boolean,
+            read: (channel: Int) -> Int?,
+        ): Boolean {
+            if (channels.isEmpty()) return false
+            for (channel in channels) {
+                if (!write(channel, target)) return false
+            }
+            // Read back every channel after all writes complete so linked L/R
+            // controls or silent per-channel drops fail closed.
+            for (channel in channels) {
+                val actual = read(channel) ?: return false
+                if (actual != target) return false
+            }
+            return true
         }
 
         fun encodedVolume(
