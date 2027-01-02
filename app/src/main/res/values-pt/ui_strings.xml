@@ -267,7 +267,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Velocidade &amp; Tom"</string>
     <string name="set_spotify_account" formatted="false">"Conta do Spotify"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (vídeos de segundo plano)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Padrão (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Definição Padrão"</string>
     <string name="set_standard_quality" formatted="false">"Qualidade Padrão"</string>
     <string name="player_standby_deck_empty" formatted="false">"Deck de espera vazio"</string>
@@ -325,7 +324,6 @@
     <string name="set_import" formatted="false">"Suas listas de reprodução do Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Seus melhores artistas, faixas &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"Conta YouTube Music"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"Downloads estritos do YouTube Music (como nunca upgrades). Dolby Atmos baixa apenas quando selecionado — caso contrário, nunca baixa. A Atmos cai de volta para os níveis de alta resolução → CD → 320 kbps → YouTube. Hi-Res desce para níveis mais baixos, e no YouTube por último."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"O YouTube Music reproduz estritamente como (nunca upgrades). Dolby Atmos reproduz apenas quando selecionado — caso contrário nunca será reproduzido. A Atmos cai de volta para os níveis de alta resolução → CD → 320 kbps → YouTube. Hi-Res desce para níveis menores sem perda e depois YouTube por último."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Link ou ID do Vídeo do YouTube"</string>
     <string name="pl_value_folders">"Pastas %1$s"</string>
