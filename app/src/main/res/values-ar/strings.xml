@@ -1034,7 +1034,6 @@
     <string name="set_sys_fx_on">التأثيرات الخارجية نشطة • تم تجاوز EQ داخل التطبيق</string>
     <string name="set_sys_fx_off">اسمح لتطبيقات Dolby / Equalizer بمعالجة التشغيل</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">يتطلب أندرويد 10 أو أحدث</string>
     <string name="set_yt_hist_on">في • الأغاني التي تستمع إليها في LastWave، بما في ذلك الأغاني التي لا تفقد البيانات والتنزيلات، تظهر في سجل YouTube Music الخاص بك</string>
     <string name="set_yt_hist_off">متوقف • يبقى الاستماع في LastWave خارج سجل YouTube Music الخاص بك</string>
     <string name="set_discord_title">وجود الخلاف الغني</string>
@@ -1079,7 +1078,6 @@
     <string name="toast_yt_channels_fail">تعذر تحميل قنوات YouTube. يرجى المحاولة مرة أخرى.</string>
     <string name="toast_yt_switched">تم التبديل إلى %1$s — تحديث المكتبة...</string>
     <string name="toast_usb_on">USB حصريًا على — Bit-Perfect سيستخدم usbdevfs عند منح DAC</string>
-    <string name="toast_usb_old">يحتاج USB الحصري إلى نظام التشغيل Android 10 أو الأحدث</string>
     <string name="toast_backup_ok">تم حفظ النسخة الاحتياطية بنجاح (%1$d كيلوبايت)</string>
     <string name="toast_backup_fail">فشل النسخ الاحتياطي: %1$s</string>
     <string name="toast_backup_empty">فشل إنشاء النسخة الاحتياطية: بيانات فارغة</string>
