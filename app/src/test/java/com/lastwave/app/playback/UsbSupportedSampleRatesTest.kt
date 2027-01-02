@@ -93,7 +93,9 @@ class UsbSupportedSampleRatesTest {
     fun packetStatsHandlesMissingOrShortNativeArrays() {
         assertThat(UsbPacketStats.fromArray(null)).isEqualTo(UsbPacketStats.EMPTY)
         assertThat(UsbPacketStats.fromArray(longArrayOf(1, 2))).isEqualTo(UsbPacketStats.EMPTY)
-        val parsed = UsbPacketStats.fromArray(longArrayOf(3, 1, 2, 0))
-        assertThat(parsed.summary()).isEqualTo("short=3 failedUrbs=1 reapTimeouts=2 oversized=0")
+        val legacy = UsbPacketStats.fromArray(longArrayOf(3, 1, 2, 0))
+        assertThat(legacy.summary()).isEqualTo("short=3 failedUrbs=1 reapTimeouts=2 oversized=0 starved=0")
+        val parsed = UsbPacketStats.fromArray(longArrayOf(3, 1, 2, 0, 4))
+        assertThat(parsed.summary()).isEqualTo("short=3 failedUrbs=1 reapTimeouts=2 oversized=0 starved=4")
     }
 }

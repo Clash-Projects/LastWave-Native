@@ -262,16 +262,18 @@ data class UsbPacketStats(
     val failedUrbs: Long,
     val reapTimeouts: Long,
     val oversizedPackets: Long,
+    val starvedEvents: Long = 0L,
 ) {
     fun summary(): String =
-        "short=$shortPackets failedUrbs=$failedUrbs reapTimeouts=$reapTimeouts oversized=$oversizedPackets"
+        "short=$shortPackets failedUrbs=$failedUrbs reapTimeouts=$reapTimeouts oversized=$oversizedPackets starved=$starvedEvents"
 
     companion object {
-        val EMPTY = UsbPacketStats(0L, 0L, 0L, 0L)
+        val EMPTY = UsbPacketStats(0L, 0L, 0L, 0L, 0L)
 
         fun fromArray(values: LongArray?): UsbPacketStats {
             if (values == null || values.size < 4) return EMPTY
-            return UsbPacketStats(values[0], values[1], values[2], values[3])
+            val starved = if (values.size >= 5) values[4] else 0L
+            return UsbPacketStats(values[0], values[1], values[2], values[3], starved)
         }
     }
 }
