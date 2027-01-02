@@ -47,6 +47,8 @@ class SoundModules @Inject constructor(
     private val _active = MutableStateFlow<SoundSpec?>(null)
     val active: StateFlow<SoundSpec?> = _active.asStateFlow()
 
+    private val loadLock = Any()
+
     init {
         applicationScope.launch(Dispatchers.IO) {
             load()
@@ -56,8 +58,6 @@ class SoundModules @Inject constructor(
             _active.compareAndSet(null, restored)
         }
     }
-
-    private val loadLock = Any()
 
     // Serialize directory scans and publishes so init's background scan cannot
     // overwrite a module installed or deleted while it was reading the folder.
