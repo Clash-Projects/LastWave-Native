@@ -1609,7 +1609,6 @@
     <string name="reporting_details">Afficher les informations sur les rapports et la confidentialité</string>
     <string name="settings_crash_reporting">Rapport de plantage</string>
     <string name="settings_crash_reporting_sub">Envoyer des rapports de plantage et d\'erreur à Sentry pour aider à corriger les bugs</string>
-    <string name="settings_usage_statistics_note">Contrôle également les statistiques d\'utilisation envoyées à LastWave: un identifiant de périphérique haché, la version de l\'application et d\'Android, l\'heure d\'écoute, les vues d\'annonce et les taps</string>
     <string name="settings_predictive_back_blur">Flou lié au geste de retour prédictif</string>
     <string name="settings_predictive_back_blur_sub">Atténuez l’écran précédent lors d’un balayage vers l’arrière sur les appareils compatibles.</string>
     <string name="library_shuffle_all">Lecture aléatoire de la bibliothèque</string>
