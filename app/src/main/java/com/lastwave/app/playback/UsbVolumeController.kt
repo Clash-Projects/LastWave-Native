@@ -131,7 +131,13 @@ internal class UsbVolumeController(
             }
         }
         parkFv?.let { fv ->
-            executor.execute { runCatching { fv.setNormalized(1f) } }
+            executor.execute {
+                val stillOpen = synchronized(stateLock) {
+                    sessionConnection != null &&
+                        (featureVolume === fv || sessionRestoreVolume === fv)
+                }
+                if (stillOpen) runCatching { fv.setNormalized(1f) }
+            }
         }
         if (changed) onVolumeChanged?.invoke()
     }
@@ -199,6 +205,13 @@ internal class UsbVolumeController(
             }
         }
         return attached
+    }
+
+    fun takeSessionRestoreVolume(): UacFeatureVolume? = synchronized(stateLock) {
+        val pending = sessionRestoreVolume
+        sessionRestoreVolume = null
+        sessionConnection = null
+        pending
     }
 
     fun clearFeatureVolume(parkUnity: Boolean = false, clearSession: Boolean = parkUnity) {

@@ -399,18 +399,26 @@ class UsbBitPerfectOutput(
                 "BIT-PERFECT DAC hardware UAC Feature Unit attached on ${usbDevice.productName}",
             )
         } else {
+            vc.clearFeatureVolume(parkUnity = false, clearSession = true)
             runCatching { conn.close() }
         }
     }
 
-    private fun closeUacConnectionOnWorker(vc: UsbVolumeController?, parkUnity: Boolean) {
+    private fun closeUacConnectionOnWorker(
+        vc: UsbVolumeController?,
+        parkUnity: Boolean,
+        restoreVolume: UacFeatureVolume? = null,
+    ) {
         val hadConnection = uacConnection
         val hadControlId = uacControlId
+        val pendingRestore = restoreVolume ?: vc?.takeSessionRestoreVolume()
         vc?.clearFeatureVolume(parkUnity = false, clearSession = true)
         uacConnection = null
         uacControlId = 0
         if (hadConnection != null) {
-            if (parkUnity) {
+            if (pendingRestore != null) {
+                runCatching { pendingRestore.restoreOriginalVolumes() }
+            } else if (parkUnity) {
                 runCatching { UacFeatureVolume(hadConnection, hadControlId).parkUnityAndUnmute() }
             }
             runCatching { hadConnection.close() }
@@ -435,10 +443,12 @@ class UsbBitPerfectOutput(
                     vc.unregisterObserverLocked()
                 }
             }
-            // Clear hardwareVolume immediately, then close/park connection on worker in FIFO order.
+            // Clear hardwareVolume immediately, then restore pre-attach DAC volume
+            // and close the connection on the worker in FIFO order.
+            val toRestore = if (parkUac) vc.takeSessionRestoreVolume() else null
             vc.clearFeatureVolume(parkUnity = false, clearSession = true)
             volumeExecutor.execute {
-                closeUacConnectionOnWorker(vc = null, parkUnity = parkUac)
+                closeUacConnectionOnWorker(vc = null, parkUnity = parkUac, restoreVolume = toRestore)
             }
         }
         val registeredListener = mixerListener
