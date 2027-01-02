@@ -533,7 +533,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
             } catch (unplayable: ConfirmedUnplayableMediaException) {
                 failed = true
                 noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
-                unplayableFailure = unplayable
+                unplayableFailure = unplayableFailure ?: unplayable
                 null
             } catch (error: Exception) {
                 // A flagged or stale visitorData triggers YouTube's bot check forever
@@ -570,7 +570,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                             } catch (unplayable: ConfirmedUnplayableMediaException) {
                                 failed = true
                                 noteAttempt("client=${client.id} outcome=unplayable ${resolutionFailureDetail(unplayable)}")
-                                unplayableFailure = unplayable
+                                unplayableFailure = unplayableFailure ?: unplayable
                                 null
                             } catch (retryError: Exception) {
                                 noteAttempt("client=${client.id} retry-after-visitor outcome=error ${resolutionFailureDetail(retryError)}")

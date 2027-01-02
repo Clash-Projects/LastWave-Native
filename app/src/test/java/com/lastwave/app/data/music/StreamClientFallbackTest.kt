@@ -85,6 +85,26 @@ class StreamClientFallbackTest {
     }
 
     @Test
+    fun unavailableTrackKeepsFirstReasonWhenClientsDiffer() = runBlocking {
+        val secondReason = "Playback on other websites has been disabled"
+        playerResponse = { version ->
+            if (version == "0.1") unavailable
+            else """{"playabilityStatus":{"status":"UNPLAYABLE","reason":"$secondReason"}}"""
+        }
+        val api = api()
+        coEvery { extractor.resolve(videoId, null, any(), null, false) } returns null
+
+        try {
+            api.resolveAudioStream(videoId)
+            fail("An unavailable track must fail after trying every client")
+        } catch (error: ConfirmedUnplayableMediaException) {
+            assertEquals(unavailableReason, error.message)
+        }
+
+        assertEquals(listOf("0.1", "1.02"), clients)
+    }
+
+    @Test
     fun rejectedExtractorStreamIsNotCachedAfterDirectClientsFail() = runBlocking {
         val api = api()
         probeStatus = 403
