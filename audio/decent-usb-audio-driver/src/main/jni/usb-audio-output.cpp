@@ -19,6 +19,7 @@
 #include <jni.h>
 #include <linux/usb/ch9.h>
 #include <linux/usbdevice_fs.h>
+#include <memory>
 #include <new>
 #include <poll.h>
 #include <sys/eventfd.h>
@@ -26,6 +27,7 @@
 #include <sys/resource.h>
 #include <time.h>
 #include <unistd.h>
+#include <unordered_map>
 
 #ifndef USBDEVFS_URB_ISO_ASAP
 #define USBDEVFS_URB_ISO_ASAP 0x02
@@ -820,6 +822,65 @@ static bool drainAllUrbs(UsbAudioContext *ctx) {
     return true;
 }
 
+// ── Opaque handle registry ──────────────────────────────────────────
+
+static std::mutex g_handlesMutex;
+static std::unordered_map<jlong, std::shared_ptr<UsbAudioContext>> g_handles;
+static jlong g_nextHandle = 1;
+
+static void destroyContext(UsbAudioContext *ctx) {
+    if (!ctx) return;
+    stopAndJoinWorker(ctx);
+    if (ctx->wakeFd >= 0) {
+        close(ctx->wakeFd);
+        ctx->wakeFd = -1;
+    }
+    freeCaptureRing(ctx);
+    freeBuffers(ctx);
+    free(ctx->feedbackUrb);
+    free(ctx->transferBuffer);
+    if (ctx->interfaceClaimed) {
+        LOGI("Destroy: %lld frames total",
+             static_cast<long long>(ctx->framesWritten.load(std::memory_order_relaxed)));
+    }
+    delete ctx;
+}
+
+static jlong registerContext(std::shared_ptr<UsbAudioContext> ctx) {
+    std::lock_guard<std::mutex> lock(g_handlesMutex);
+    auto nextId = []() {
+        jlong id = g_nextHandle++;
+        if (id <= 0) {
+            id = 1;
+            g_nextHandle = 2;
+        }
+        return id;
+    };
+    jlong handle = nextId();
+    while (g_handles.find(handle) != g_handles.end()) {
+        handle = nextId();
+    }
+    g_handles.emplace(handle, std::move(ctx));
+    return handle;
+}
+
+static std::shared_ptr<UsbAudioContext> lookupContext(jlong handle) {
+    if (handle <= 0) return nullptr;
+    std::lock_guard<std::mutex> lock(g_handlesMutex);
+    const auto it = g_handles.find(handle);
+    return it != g_handles.end() ? it->second : nullptr;
+}
+
+static std::shared_ptr<UsbAudioContext> removeContext(jlong handle) {
+    if (handle <= 0) return nullptr;
+    std::lock_guard<std::mutex> lock(g_handlesMutex);
+    const auto it = g_handles.find(handle);
+    if (it == g_handles.end()) return nullptr;
+    auto ctx = std::move(it->second);
+    g_handles.erase(it);
+    return ctx;
+}
+
 extern "C" {
 
 JNIEXPORT jlong JNICALL
@@ -838,8 +899,9 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
     }
     LOGI("Create: fd=%d ep=0x%02x rate=%d ch=%d bits=%d maxPkt=%d",
          fd, epOut, rate, ch, bits, maxPkt);
-    auto *ctx = new(std::nothrow) UsbAudioContext();
-    if (!ctx) return 0;
+    auto *raw = new(std::nothrow) UsbAudioContext();
+    if (!raw) return 0;
+    std::shared_ptr<UsbAudioContext> ctx(raw, destroyContext);
     ctx->fd = fd;
     ctx->wakeFd = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
     ctx->interfaceId = ifId;
@@ -856,8 +918,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
             ? feedbackPacketSize : 4;
     ctx->feedbackInterval = feedbackInterval > 0 ? feedbackInterval : ctx->dataInterval;
     ctx->usbSpeed = usbSpeed;
-    ctx->interfaceClaimed = true;
-    ctx->calibratedFpmf = rate * packetPeriodMicroframes(ctx) / 8000.0;
+    ctx->calibratedFpmf = rate * packetPeriodMicroframes(ctx.get()) / 8000.0;
     ctx->continuousFeedback = continuousFeedback == JNI_TRUE && epFb > 0;
     ctx->captureEndpoint = capEp;
     ctx->captureMaxPacket = capMaxPkt;
@@ -866,38 +927,34 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioCreate(
     ctx->isDop = isDop == JNI_TRUE;
     ctx->implicitFeedback = !ctx->continuousFeedback && capEp > 0 && capMaxPkt > 4 && capBpf > 0;
 
-    if (ctx->wakeFd < 0 || !allocBuffers(ctx, bufferMs) || !allocFeedbackUrb(ctx)) {
+    if (ctx->wakeFd < 0 || !allocBuffers(ctx.get(), bufferMs) || !allocFeedbackUrb(ctx.get())) {
         LOGE("USB buffer/eventfd allocation failed (wakeFd=%d)", ctx->wakeFd);
-        if (ctx->wakeFd >= 0) close(ctx->wakeFd);
-        freeCaptureRing(ctx);
-        freeBuffers(ctx);
-        free(ctx->feedbackUrb);
-        delete ctx;
         return 0;
     }
-    if (ctx->implicitFeedback && !allocCaptureRing(ctx)) {
+    if (ctx->implicitFeedback && !allocCaptureRing(ctx.get())) {
         LOGW("Implicit feedback capture ring allocation failed; continuing at nominal rate");
         ctx->implicitFeedback = false;
     }
+    ctx->interfaceClaimed = true;
 
     LOGI("Create descriptors: speed=%d dataInterval=%d feedbackPacket=%d "
          "feedbackInterval=%d maxPacket=%d fifo=%zu implicitFb=%s", ctx->usbSpeed, ctx->dataInterval,
          ctx->feedbackPacketSize, ctx->feedbackInterval, ctx->maxPacketSize, ctx->fifoCapacity,
          ctx->implicitFeedback ? "on" : "off");
-    return reinterpret_cast<jlong>(ctx);
+    return registerContext(std::move(ctx));
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeSetBufferDuration(
         JNIEnv *, jobject, jlong h, jint bufferMs) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
-    if (ctx) setBufferDuration(ctx, bufferMs);
+    auto ctx = lookupContext(h);
+    if (ctx) setBufferDuration(ctx.get(), bufferMs);
 }
 
 JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioSetAltSetting(
         JNIEnv *, jobject, jlong h, jint alt) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return JNI_FALSE;
     struct usbdevfs_setinterface si{};
     si.interface = static_cast<unsigned>(ctx->interfaceId);
@@ -911,7 +968,7 @@ JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioSetSampleRate(
         JNIEnv *, jobject, jlong h, jint rate, jint csId) {
     (void)csId;
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return JNI_FALSE;
     ctx->sampleRate = rate;
     return JNI_TRUE;
@@ -920,9 +977,9 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioSetSampleRate(
 JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx || ctx->workerThread.joinable() || ctx->urbsInFlight > 0 ||
-        ctx->feedbackInFlight || anyCaptureInFlight(ctx)) {
+        ctx->feedbackInFlight || anyCaptureInFlight(ctx.get())) {
         return JNI_FALSE;
     }
     {
@@ -936,7 +993,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
         ctx->workerStop.store(false);
         ctx->running.store(true);
     }
-    clearWakeFd(ctx);
+    clearWakeFd(ctx.get());
     ctx->framesWritten.store(0, std::memory_order_relaxed);
     ctx->shortPackets.store(0, std::memory_order_relaxed);
     ctx->failedUrbs.store(0, std::memory_order_relaxed);
@@ -955,28 +1012,28 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStart(
     ctx->captureWindowFrames = 0;
     ctx->captureWindowPackets = 0;
     ctx->frameAccumulator = 0.0;
-    ctx->calibratedFpmf = ctx->sampleRate * packetPeriodMicroframes(ctx) / 8000.0;
+    ctx->calibratedFpmf = ctx->sampleRate * packetPeriodMicroframes(ctx.get()) / 8000.0;
 
-    submitFeedbackUrb(ctx);
+    submitFeedbackUrb(ctx.get());
     if (ctx->implicitFeedback) {
         for (int i = 0; i < UsbAudioContext::kCaptureUrbCount; ++i) {
-            if (!submitCaptureUrb(ctx, i)) break;
+            if (!submitCaptureUrb(ctx.get(), i)) break;
         }
     }
-    ctx->workerThread = std::thread(workerLoop, ctx);
+    ctx->workerThread = std::thread(workerLoop, ctx.get());
 
     LOGI("Start: rate=%d ch=%d bits=%d ring=%d slots×%dpkt fpmf=%.4f feedback=%s worker=poll",
          ctx->sampleRate, ctx->channelCount, ctx->bitDepth,
          ctx->targetUrbs.load(std::memory_order_relaxed), USB_AUDIO_PACKETS_PER_URB,
          ctx->calibratedFpmf,
-         ctx->feedbackInFlight ? "continuous" : (anyCaptureInFlight(ctx) ? "implicit" : "off"));
+         ctx->feedbackInFlight ? "continuous" : (anyCaptureInFlight(ctx.get()) ? "implicit" : "off"));
     return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioWrite(
         JNIEnv *env, jobject, jlong h, jfloatArray pcm) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx || !ctx->running.load()) return;
 
     const jint totalSamples = env->GetArrayLength(pcm);
@@ -1000,13 +1057,13 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioWrite(
     }
     env->ReleaseFloatArrayElements(pcm, f, JNI_ABORT);
 
-    enqueuePcm(ctx, ctx->transferBuffer, static_cast<size_t>(totalBytes));
+    enqueuePcm(ctx.get(), ctx->transferBuffer, static_cast<size_t>(totalBytes));
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioWriteRaw(
         JNIEnv *env, jobject, jlong h, jbyteArray pcm, jint inputBitDepth) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx || !ctx->running.load()) return;
 
     const jint inputBytes = env->GetArrayLength(pcm);
@@ -1048,42 +1105,42 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioWriteRaw(
     }
     env->ReleaseByteArrayElements(pcm, rawData, JNI_ABORT);
 
-    enqueuePcm(ctx, ctx->transferBuffer, static_cast<size_t>(outputBytes));
+    enqueuePcm(ctx.get(), ctx->transferBuffer, static_cast<size_t>(outputBytes));
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeSetPaused(
         JNIEnv *, jobject, jlong h, jboolean paused) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return;
     {
         std::lock_guard<std::mutex> lock(ctx->ioMutex);
         ctx->paused.store(paused == JNI_TRUE);
     }
     ctx->spaceCv.notify_all();
-    signalWakeFd(ctx);
+    signalWakeFd(ctx.get());
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioStop(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return;
-    markStopped(ctx, true);
+    markStopped(ctx.get(), true);
     LOGI("Stop: %lld frames", static_cast<long long>(ctx->framesWritten.load(std::memory_order_relaxed)));
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativePump(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
-    if (ctx && ctx->running.load()) signalWakeFd(ctx);
+    auto ctx = lookupContext(h);
+    if (ctx && ctx->running.load()) signalWakeFd(ctx.get());
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeFlush(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return;
     {
         std::lock_guard<std::mutex> lock(ctx->ioMutex);
@@ -1094,7 +1151,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeFlush(
         ctx->eosPending = false;
     }
     ctx->spaceCv.notify_all();
-    signalWakeFd(ctx);
+    signalWakeFd(ctx.get());
     LOGI("Flush: FIFO reset requested (framesWritten=%lld)",
          static_cast<long long>(ctx->framesWritten.load(std::memory_order_relaxed)));
 }
@@ -1102,47 +1159,37 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeFlush(
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeDrainTail(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return;
     {
         std::lock_guard<std::mutex> lock(ctx->ioMutex);
         ctx->eosPending = true;
     }
-    signalWakeFd(ctx);
+    signalWakeFd(ctx.get());
 }
 
 JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeDrainUrbs(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return JNI_TRUE;
-    stopAndJoinWorker(ctx);
-    return drainAllUrbs(ctx) ? JNI_TRUE : JNI_FALSE;
+    stopAndJoinWorker(ctx.get());
+    return drainAllUrbs(ctx.get()) ? JNI_TRUE : JNI_FALSE;
 }
 
 JNIEXPORT void JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeUsbAudioDestroy(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
-    if (!ctx) return;
-    stopAndJoinWorker(ctx);
-    if (ctx->wakeFd >= 0) {
-        close(ctx->wakeFd);
-        ctx->wakeFd = -1;
-    }
-    freeCaptureRing(ctx);
-    freeBuffers(ctx);
-    free(ctx->feedbackUrb);
-    free(ctx->transferBuffer);
-    LOGI("Destroy: %lld frames total",
-         static_cast<long long>(ctx->framesWritten.load(std::memory_order_relaxed)));
-    delete ctx;
+    // Erase under g_handlesMutex; drop the last shared_ptr outside the lock so
+    // concurrent JNI calls finish cleanly before the context is freed.
+    auto ctx = removeContext(h);
+    if (ctx) markStopped(ctx.get(), true);
 }
 
 JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeIsRunning(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return JNI_FALSE;
     return ctx->running.load() ? JNI_TRUE : JNI_FALSE;
 }
@@ -1150,7 +1197,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeIsRunning(
 JNIEXPORT jlong JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeGetFramesWritten(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return 0;
     return static_cast<jlong>(ctx->framesWritten.load(std::memory_order_relaxed));
 }
@@ -1158,7 +1205,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeGetFramesWritten(
 JNIEXPORT jboolean JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeHasQueuedData(
         JNIEnv *, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     if (!ctx) return JNI_FALSE;
     std::lock_guard<std::mutex> lock(ctx->ioMutex);
     return (ctx->fifoSize > 0 || ctx->submittingUrb.load(std::memory_order_acquire) ||
@@ -1169,7 +1216,7 @@ Java_com_decent_usbaudio_UsbAudioStream_nativeHasQueuedData(
 JNIEXPORT jlongArray JNICALL
 Java_com_decent_usbaudio_UsbAudioStream_nativeGetPacketStats(
         JNIEnv *env, jobject, jlong h) {
-    auto *ctx = reinterpret_cast<UsbAudioContext *>(h);
+    auto ctx = lookupContext(h);
     jlong values[5] = {0, 0, 0, 0, 0};
     if (ctx) {
         values[0] = static_cast<jlong>(ctx->shortPackets.load(std::memory_order_relaxed));
