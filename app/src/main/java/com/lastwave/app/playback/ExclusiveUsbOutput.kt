@@ -109,6 +109,7 @@ class ExclusiveUsbOutput @Inject constructor(
         private set
     @Volatile private var lastFailureDefinitive = false
     @Volatile private var lastClockWatchdogMs = 0L
+    private var clockMismatchTicks = 0
 
     private val sessionBlockedDevices = java.util.concurrent.ConcurrentHashMap<String, String>()
     @Volatile private var currentDeviceKey: String? = null
@@ -573,6 +574,7 @@ class ExclusiveUsbOutput @Inject constructor(
                 currentFallbackNegotiated = rateOverrideHz != null
                 isDsdStream = isDsd
                 lastClockWatchdogMs = SystemClock.elapsedRealtime()
+                clockMismatchTicks = 0
                 synchronized(stateLock) {
                     paused = false
                     startMediaTimeNeedsInit = true
@@ -906,6 +908,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
         stream = created
         lastClockWatchdogMs = SystemClock.elapsedRealtime()
+        clockMismatchTicks = 0
         Log.i(
             TAG,
             "decent USB started ${usbDevice.productName} ${sampleRate}Hz " +
@@ -994,9 +997,10 @@ class ExclusiveUsbOutput @Inject constructor(
         append("active=$active wanted=$wanted rate=$configuredRateHz clockMatched=$clockMatched ")
         append("hardwareVolume=${volumeController.hardwareVolume} forceSoftwareVolume=${volumeController.forceSoftwareVolume}\n")
         if (sessionSummary.isNotEmpty()) append(sessionSummary).append('\n')
-        stream?.let { s ->
-            append("packetStats=").append(runCatching { s.packetStats().summary() }.getOrDefault("unavailable")).append('\n')
+        val packetStats = synchronized(configLock) {
+            stream?.let { runCatching { it.packetStats().summary() }.getOrDefault("unavailable") }
         }
+        packetStats?.let { append("packetStats=").append(it).append('\n') }
         lastFailureReason?.let { append("lastFailure=").append(it).append('\n') }
         append(runCatching { usbAudio.diagnosticReport() }.getOrDefault(""))
     }
@@ -1184,6 +1188,11 @@ class ExclusiveUsbOutput @Inject constructor(
         lastClockWatchdogMs = now
         val reported = runCatching { usbAudio.readSampleRate() }.getOrDefault(-1)
         if (reported > 0 && reported != expected) {
+            // Ignore a single transient control-transfer glitch before dropping the DAC.
+            if (++clockMismatchTicks < CLOCK_WATCHDOG_MISMATCH_TICKS) {
+                Log.w(TAG, "DAC clock readback mismatch ($clockMismatchTicks/$CLOCK_WATCHDOG_MISMATCH_TICKS): expected=${expected}Hz reported=${reported}Hz")
+                return true
+            }
             Log.w(TAG, "DAC clock drifted: expected=${expected}Hz reported=${reported}Hz; stopping exclusive stream")
             lastFailureReason = "DAC clock drifted to ${reported}Hz"
             lastFailureDefinitive = true
@@ -1193,6 +1202,7 @@ class ExclusiveUsbOutput @Inject constructor(
             runCatching { stream?.stop() }
             return false
         }
+        clockMismatchTicks = 0
         return true
     }
 
@@ -1212,6 +1222,7 @@ class ExclusiveUsbOutput @Inject constructor(
         const val CLOCK_VALID_TRIES = 60
         const val CLOCK_VALID_STEP_MS = 5L
         const val CLOCK_WATCHDOG_MS = 5_000L
+        const val CLOCK_WATCHDOG_MISMATCH_TICKS = 2
         const val CLOCK_SETTLE_TRIES = 10
         const val CLOCK_SETTLE_STEP_MS = 20L
         const val ANDROID_AUDIO_IDLE_WAIT_MS = 350L

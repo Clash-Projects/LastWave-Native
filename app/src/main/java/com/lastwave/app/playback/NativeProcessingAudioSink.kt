@@ -2709,7 +2709,7 @@ class NativeProcessingAudioSink(
         nextOutputPresentationTimeUs = 0L
     }
 
-    private companion object {
+    internal companion object {
         const val TAG = "NativeAudioSink"
         const val MICROS_PER_SECOND = 1_000_000L
         const val HI_RES_96K_SAMPLE_RATE_HZ = 96_000

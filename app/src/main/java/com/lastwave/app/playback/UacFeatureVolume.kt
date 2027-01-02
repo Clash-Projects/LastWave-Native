@@ -108,10 +108,17 @@ class UacFeatureVolume(
         val clamped = volume.coerceIn(0f, 1f)
         val coded = encodedVolume(clamped, minRaw, maxRaw, resRaw)
         if (clamped <= 0f) {
-            for (channel in channels) {
-                writeVolume(featureUnitId, channel, coded)
-            }
-            return writeMute(featureUnitId, true)
+            val volOk = applyVerifiedChannelWrites(
+                channels = channels,
+                // readVolume() sign-extends 16-bit LE values, so compare against -32768 for MUTE (0x8000).
+                target = coded.toShort().toInt(),
+                write = { ch, value -> writeVolume(featureUnitId, ch, value) },
+                read = { ch -> readVolume(featureUnitId, ch) },
+            )
+            val muteOk = writeMute(featureUnitId, true)
+            // Keep hardware volume active when DACs lack a separate Mute control
+            // but confirm the MUTE volume value, or vice versa.
+            return muteOk || volOk
         }
         val ok = applyVerifiedChannelWrites(
             channels = channels,

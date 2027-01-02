@@ -86,7 +86,7 @@ class UsbSupportedSampleRatesTest {
                 6 to setOf(44_100, 48_000, 96_000, 192_000),
             ),
         )
-        assertThat(widestFirst).containsExactly(6)
+        assertThat(widestFirst).containsExactly(6, 3).inOrder()
     }
 
     @Test
