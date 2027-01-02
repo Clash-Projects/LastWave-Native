@@ -46,7 +46,7 @@ import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
 internal const val INTRO_REVEAL_MS = 1_800L
 
 @Composable
-internal fun WrappedIntroSlide(year: Int, animated: Boolean, clock: () -> Long, onStart: () -> Unit) {
+internal fun WrappedIntroSlide(year: Int, animated: Boolean, clock: () -> Long, onStart: () -> Unit, sourceStatusNote: String? = null) {
     BoxWithConstraints(
         Modifier.fillMaxSize().safeDrawingPadding().padding(start = 24.dp, end = 24.dp, top = 60.dp, bottom = 20.dp),
         contentAlignment = Alignment.Center,
@@ -64,12 +64,12 @@ internal fun WrappedIntroSlide(year: Int, animated: Boolean, clock: () -> Long, 
             if (wide) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     IntroMark(side, animated, clock)
-                    IntroTitles(year, animated, clock, onStart, Modifier.weight(1f))
+                    IntroTitles(year, animated, clock, onStart, sourceStatusNote, Modifier.weight(1f))
                 }
             } else {
                 IntroMark(side, animated, clock)
                 Spacer(Modifier.height(20.dp))
-                IntroTitles(year, animated, clock, onStart)
+                IntroTitles(year, animated, clock, onStart, sourceStatusNote)
             }
         }
     }
@@ -102,7 +102,7 @@ private fun IntroMark(side: Dp, animated: Boolean, clock: () -> Long) {
 }
 
 @Composable
-private fun IntroTitles(year: Int, animated: Boolean, clock: () -> Long, onStart: () -> Unit, modifier: Modifier = Modifier) {
+private fun IntroTitles(year: Int, animated: Boolean, clock: () -> Long, onStart: () -> Unit, sourceStatusNote: String?, modifier: Modifier = Modifier) {
     val p = LocalWrappedPalette.current
     BoxWithConstraints(modifier.widthIn(max = 520.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
         val density = LocalDensity.current
@@ -121,7 +121,7 @@ private fun IntroTitles(year: Int, animated: Boolean, clock: () -> Long, onStart
             }
             Spacer(Modifier.height(12.dp))
             Text(
-                "Your year is waiting for you", style = Xp.body, color = p.fgMuted, textAlign = TextAlign.Center,
+                sourceStatusNote ?: "Your year is waiting for you", style = Xp.body, color = p.fgMuted, textAlign = TextAlign.Center,
                 modifier = Modifier.pop(clock, animated, 780L, rise = 12.dp),
             )
             Spacer(Modifier.height(24.dp))
