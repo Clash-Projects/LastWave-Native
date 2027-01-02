@@ -69,7 +69,7 @@ class UacFeatureVolume(
             // Verify every safety-cap write and readback before unmuting so a
             // DAC left at 0 dB cannot blast if the cap is rejected or ignored.
             val capOk = verifiedChannels.all { ch ->
-                val target = safeStartupRaw(originals[ch], minRaw, maxRaw)
+                val target = safeStartupRaw(originals[ch], minRaw, maxRaw, resRaw)
                 applyVerifiedChannelWrites(
                     channels = intArrayOf(ch),
                     target = target,
@@ -556,13 +556,24 @@ class UacFeatureVolume(
         val CHANNELS_TO_TRY = intArrayOf(0, 1, 2)
         val FALLBACK_UNIT_IDS = intArrayOf(0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A)
 
-        internal fun safeStartupRaw(originalRaw: Int?, minRaw: Int, maxRaw: Int): Int {
+        internal fun safeStartupRaw(
+            originalRaw: Int?,
+            minRaw: Int,
+            maxRaw: Int,
+            resRaw: Int = DEFAULT_RES_RAW,
+        ): Int {
             val capped = if (originalRaw != null) {
                 minOf(originalRaw, STARTUP_SAFETY_CAP_RAW)
             } else {
                 STARTUP_SAFETY_CAP_RAW
             }
-            return capped.coerceIn(minRaw, maxRaw)
+            val clamped = capped.coerceIn(minRaw, maxRaw)
+            val step = resRaw.coerceAtLeast(1)
+            if (step <= 1 || clamped == minRaw) return clamped
+            // Round downward to the nearest supported step from minRaw so the
+            // cap stays at or below -40 dB while remaining representable.
+            val offset = clamped - minRaw
+            return (minRaw + (offset / step) * step).coerceIn(minRaw, maxRaw)
         }
 
         /**
