@@ -279,7 +279,6 @@
     <string name="player_speed_and_pitch" formatted="false">"Vitesse &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Compte Spotify"</string>
     <string name="set_canvas" formatted="false">"Toile Spotify (Looping background videos)"</string>
-    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
     <string name="player_standard_definition" formatted="false">"Définition standard"</string>
     <string name="set_standard_quality" formatted="false">"Qualité standard"</string>
     <string name="player_standby_deck_empty" formatted="false">"Deck en veille vide"</string>
@@ -337,7 +336,6 @@
     <string name="set_import" formatted="false">"Vos playlists Spotify"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"Vos meilleurs artistes, suivent &amp; résumés"</string>
     <string name="set_youtube_music_account" formatted="false">"Compte de musique YouTube"</string>
-    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music télécharge strictement tel quel (ne se met jamais à jour). Dolby Atmos ne télécharge que si sélectionné, sinon il ne se télécharge jamais. Atmos retourne à Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music joue strictement comme étant (ne se met jamais à jour). Dolby Atmos ne joue que s’il est sélectionné — sinon il ne joue jamais. Atmos retourne à Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Lien vidéo YouTube ou ID"</string>
     <string name="pl_value_folders">"Dossiers %1$s"</string>
