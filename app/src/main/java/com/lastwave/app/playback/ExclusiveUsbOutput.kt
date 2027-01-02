@@ -840,7 +840,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val feedbackInterval = selectedFeedback?.interval?.coerceAtLeast(1) ?: dataInterval
         val pollFeedback = selectedFeedback != null &&
             UsbAudioDevice.needsContinuousFeedback(usbDevice.vendorId, usbDevice.productId)
-        if (pollFeedback) waitForClockValid()
+        if (!isUac1) waitForClockValid()
         val initialBufferMs = bufferDurationMs
         val created = UsbAudioStream(
             info.fd,
@@ -933,11 +933,15 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    /** Bounded: a DAC that never reports a valid clock still gets the stream. */
+    /** Bounded: waits up to 300 ms when the DAC exposes CLOCK_VALID, or briefly settles otherwise. */
     private fun waitForClockValid() {
+        Thread.sleep(CLOCK_VALID_INITIAL_SETTLE_MS)
         repeat(CLOCK_VALID_TRIES) {
-            if (usbAudio.readClockValid()) return
-            Thread.sleep(CLOCK_VALID_STEP_MS)
+            when (usbAudio.readClockValidState()) {
+                true -> return
+                null -> return
+                false -> Thread.sleep(CLOCK_VALID_STEP_MS)
+            }
         }
         Log.w(TAG, "DAC clock not reported valid; starting stream anyway")
     }
@@ -1189,7 +1193,8 @@ class ExclusiveUsbOutput @Inject constructor(
         const val TAG = "ExclusiveUsb"
         const val KEY_BLOCK_PREFIX = "blocked_dac_"
         const val PLL_SETTLE_MS = 50L
-        const val CLOCK_VALID_TRIES = 40
+        const val CLOCK_VALID_INITIAL_SETTLE_MS = 15L
+        const val CLOCK_VALID_TRIES = 60
         const val CLOCK_VALID_STEP_MS = 5L
         const val CLOCK_WATCHDOG_MS = 5_000L
         const val CLOCK_SETTLE_TRIES = 10

@@ -1,5 +1,6 @@
 package com.lastwave.app.playback
 
+import com.decent.usbaudio.orderClockSourceCandidates
 import com.decent.usbaudio.supportedStandardRatesInRange
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -30,5 +31,60 @@ class UsbSupportedSampleRatesTest {
     @Test
     fun malformedRangeDoesNotAdvertiseRates() {
         assertThat(supportedStandardRatesInRange(96_000, 8_000, 0)).isEmpty()
+    }
+
+    @Test
+    fun clockOrderSkipsClocksWhoseRangeExcludesRequestedRate() {
+        val candidates = orderClockSourceCandidates(
+            sampleRateHz = 176_400,
+            playbackClocks = listOf(1, 2),
+            parsedClocks = listOf(1, 2, 9),
+            detectedId = 1,
+            clockSourceRates = mapOf(
+                1 to setOf(48_000, 96_000, 192_000),
+                2 to setOf(44_100, 88_200, 176_400),
+                9 to setOf(44_100, 88_200, 176_400),
+            ),
+        )
+        assertThat(candidates).containsExactly(2)
+    }
+
+    @Test
+    fun clockOrderReturnsEmptyWhenEveryPlaybackClockExcludesRate() {
+        val candidates = orderClockSourceCandidates(
+            sampleRateHz = 384_000,
+            playbackClocks = listOf(1, 2),
+            parsedClocks = listOf(1, 2),
+            detectedId = 1,
+            clockSourceRates = mapOf(
+                1 to setOf(48_000, 96_000),
+                2 to setOf(44_100, 88_200),
+            ),
+        )
+        assertThat(candidates).isEmpty()
+    }
+
+    @Test
+    fun clockOrderFallsBackToClocksWithoutRangeDataAndPrefersWiderMatch() {
+        val withUnknown = orderClockSourceCandidates(
+            sampleRateHz = 96_000,
+            playbackClocks = listOf(1, 2),
+            parsedClocks = listOf(1, 2),
+            detectedId = 1,
+            clockSourceRates = mapOf(1 to setOf(44_100)),
+        )
+        assertThat(withUnknown).containsExactly(2)
+
+        val widestFirst = orderClockSourceCandidates(
+            sampleRateHz = 48_000,
+            playbackClocks = emptyList(),
+            parsedClocks = listOf(3, 6),
+            detectedId = 3,
+            clockSourceRates = mapOf(
+                3 to setOf(48_000),
+                6 to setOf(44_100, 48_000, 96_000, 192_000),
+            ),
+        )
+        assertThat(widestFirst).containsExactly(6)
     }
 }

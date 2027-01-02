@@ -1088,40 +1088,13 @@ class UsbAudioDevice private constructor(private val context: Context) {
         data[2] = ((sampleRateHz shr 16) and 0xFF).toByte()
         data[3] = ((sampleRateHz shr 24) and 0xFF).toByte()
 
-        // Prioritize the Clock Source entity whose GET_RANGE explicitly includes sampleRateHz
-        // (critical for dual-oscillator DACs with separate 44.1kHz and 48kHz crystals).
-        // When several clocks accept the rate, prefer the one with the widest
-        // range: a clock fixed to a single rate (typically 48 kHz) is almost
-        // always the capture/mic path (e.g. KEFINE Loric: 0x3={48k} vs
-        // 0x6={44.1k..384k}). Only matters if the topology walk failed.
-        val matchingClockSources = clockSourceRateMap.entries
-            .filter { sampleRateHz in it.value }
-            .sortedByDescending { it.value.size }
-            .map { it.key }
-        val detectedId = cachedDeviceInfo?.clockSourceId ?: -1
-        val playbackClocks = playbackClockSourceIds
-        val clockSourceIds = buildList {
-            if (playbackClocks.isNotEmpty()) {
-                // Known topology: only ever program the playback path. A
-                // capture-path clock accepting the rate proves nothing.
-                addAll(matchingClockSources.filter { it in playbackClocks })
-                addAll(playbackClocks)
-            } else if (matchingClockSources.isNotEmpty()) {
-                addAll(matchingClockSources)
-            } else if (parsedClockSourceIds.isNotEmpty()) {
-                addAll(parsedClockSourceIds)
-            } else if (detectedId > 0) {
-                add(detectedId)
-            } else {
-                addAll(
-                    listOf(
-                        0x05, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
-                        0x28, 0x29, 0x2A, 0x06, 0x07, 0x08,
-                        0x10, 0x11, 0x12, 0x20, 0x21, 0x22,
-                    )
-                )
-            }
-        }.distinct()
+        val clockSourceIds = orderClockSourceCandidates(
+            sampleRateHz = sampleRateHz,
+            playbackClocks = playbackClockSourceIds,
+            parsedClocks = parsedClockSourceIds,
+            detectedId = cachedDeviceInfo?.clockSourceId ?: -1,
+            clockSourceRates = clockSourceRateMap,
+        )
 
         for (csId in clockSourceIds) {
             selectClockSelectorPinIfNeeded(conn, csId)
@@ -1287,13 +1260,21 @@ class UsbAudioDevice private constructor(private val context: Context) {
         }
     }
 
-    fun readClockValid(): Boolean {
-        val conn = connection ?: return false
+    /**
+     * Reads UAC2 CLOCK_VALID_CONTROL: `true` when locked, `false` when still locking,
+     * or `null` when no clock entity implements the control.
+     */
+    fun readClockValidState(): Boolean? {
+        val conn = connection ?: return null
         val data = ByteArray(1)
 
         val detectedId = cachedDeviceInfo?.clockSourceId ?: -1
-        val clockSourceIds = if (detectedId > 0) intArrayOf(detectedId)
-                else intArrayOf(0x05, 0x09, 0x0A, 0x0B, 0x0C, 0x28, 0x29)
+        val clockSourceIds = buildList {
+            if (activeClockSourceId > 0) add(activeClockSourceId)
+            if (detectedId > 0) add(detectedId)
+            addAll(parsedClockSourceIds)
+            if (isEmpty()) addAll(listOf(0x05, 0x09, 0x0A, 0x0B, 0x0C, 0x28, 0x29))
+        }.distinct()
         for (csId in clockSourceIds) {
             val wIndex = (csId shl 8) or (audioControlInterfaceId and 0xFF)
             val ret = conn.controlTransfer(
@@ -1312,8 +1293,10 @@ class UsbAudioDevice private constructor(private val context: Context) {
             }
         }
         Log.w(TAG, "readClockValid: all GET_CUR attempts failed")
-        return false
+        return null
     }
+
+    fun readClockValid(): Boolean = readClockValidState() == true
 
     /**
      * Set the alternate setting on the streaming interface via Java API.
@@ -1376,4 +1359,40 @@ fun supportedStandardRatesInRange(minimumHz: Int, maximumHz: Int, resolutionHz: 
             }
         }
     }
+}
+
+/**
+ * Orders UAC2 clock source candidates for [sampleRateHz].
+ * Clocks whose GET_RANGE explicitly answered without [sampleRateHz] are skipped so a
+ * bridge that echoes unsupported SET_CUR values is never mistaken for a valid clock.
+ */
+fun orderClockSourceCandidates(
+    sampleRateHz: Int,
+    playbackClocks: List<Int>,
+    parsedClocks: List<Int>,
+    detectedId: Int,
+    clockSourceRates: Map<Int, Set<Int>>,
+): List<Int> {
+    val allowed = playbackClocks.ifEmpty { parsedClocks }.distinct()
+    if (allowed.isNotEmpty()) {
+        val matching = allowed
+            .filter { id -> clockSourceRates[id]?.contains(sampleRateHz) == true }
+            .sortedByDescending { id -> clockSourceRates[id]?.size ?: 0 }
+        val unknown = allowed.filter { id -> clockSourceRates[id].isNullOrEmpty() }
+        return (matching + unknown).distinct()
+    }
+    val discoveredMatches = clockSourceRates.entries
+        .filter { sampleRateHz in it.value }
+        .sortedByDescending { it.value.size }
+        .map { it.key }
+    if (discoveredMatches.isNotEmpty()) return discoveredMatches
+    if (detectedId > 0) {
+        val known = clockSourceRates[detectedId]
+        return if (known.isNullOrEmpty()) listOf(detectedId) else emptyList()
+    }
+    return listOf(
+        0x05, 0x09, 0x0A, 0x0B, 0x0C, 0x0D,
+        0x28, 0x29, 0x2A, 0x06, 0x07, 0x08,
+        0x10, 0x11, 0x12, 0x20, 0x21, 0x22,
+    )
 }
