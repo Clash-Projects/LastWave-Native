@@ -95,6 +95,7 @@ class ExclusiveUsbOutput @Inject constructor(
     /** Gain applied to the previous chunk; volume changes ramp from it. */
     @Volatile private var lastPcmGain = 1f
     private val swDither = TriangularDither()
+    private val signalMeter = PcmSignalMeter()
     private var useFloatWrite = false
     @Volatile private var startMediaTimeUs = 0L
     @Volatile private var startMediaTimeNeedsInit = true
@@ -922,6 +923,7 @@ class ExclusiveUsbOutput @Inject constructor(
         sessionSummary = "started rate=${effectiveRate}Hz alt=$alt wireBits=$wireBits reported=$reported " +
             "clockMatched=$clockMatched fallback=$autoNegotiatedFallback hardwareVolume=$hardwareVolume " +
             "maxPacket=$maxPacket interval=$dataInterval feedback=${selectedFeedback != null} feedbackPolled=$pollFeedback"
+        signalMeter.reset()
         startWriterLocked(created, initialBufferMs)
         return true
     }
@@ -1001,6 +1003,9 @@ class ExclusiveUsbOutput @Inject constructor(
             stream?.let { runCatching { it.packetStats().summary() }.getOrDefault("unavailable") }
         }
         packetStats?.let { append("packetStats=").append(it).append('\n') }
+        signalMeter.snapshot().takeIf { it.totalSamples > 0L }?.let {
+            append("signalMeter=").append(it.summary()).append('\n')
+        }
         lastFailureReason?.let { append("lastFailure=").append(it).append('\n') }
         append(runCatching { usbAudio.diagnosticReport() }.getOrDefault(""))
     }
@@ -1096,9 +1101,19 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    /** Writer thread only: applies the current software gain, then hands the chunk to USB. */
+    /** Writer thread only: meters unscaled source PCM, applies software gain, then queues to USB. */
     private fun writeScaled(target: UsbAudioStream, chunk: QueuedPcm) {
         val rawBytes = chunk.raw
+        if (!isDsdStream) {
+            if (rawBytes != null) {
+                signalMeter.observeRaw(rawBytes, chunk.encoding)
+            } else {
+                chunk.floats?.let { floats ->
+                    val expectedBits = activeWireBits.takeIf { it == 16 || it == 24 } ?: 24
+                    signalMeter.observeFloat(floats, expectedBits = expectedBits)
+                }
+            }
+        }
         if ((isDsdStream || (volumeController.fixedBitPerfectVolume && focusGain == 1f && lastPcmGain == 1f)) && rawBytes != null) {
             target.writeRaw(rawBytes, chunk.encoding)
             return
