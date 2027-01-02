@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MoveToInbox
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -2185,7 +2186,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_controls_and_layout))
-                    SettingsGroup(rowCount = 6) { index, position ->
+                    SettingsGroup(rowCount = 7) { index, position ->
                         when (index) {
                             0 -> SkinLocked("playerStyle") { SettingsActionCard(
                                 icon = Icons.Rounded.ViewQuilt,
@@ -2257,6 +2258,17 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.mini_player_timeline"),
                             ) }
+                            6 -> SettingsToggleCard(
+                                icon = Icons.Rounded.MusicNote,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_show_best_part_button),
+                                subtitle = stringResource(R.string.settings_show_best_part_button_sub),
+                                checked = misc.showBestPartButton,
+                                onCheckedChange = viewModel::setShowBestPartButton,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "now_playing.best_part_button"),
+                            )
                         }
                     }
                 }

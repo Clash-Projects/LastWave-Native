@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.MoveToInbox
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -1100,6 +1101,20 @@ object SettingsSearchIndex {
                     subtitle = "Show the switch at the top of Now Playing",
                     keywords = listOf("song video", "music video", "audio", "hide switch"),
                     icon = Icons.Rounded.SwapHoriz,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "now_playing.best_part_button",
+                    title = "Show \"Best part\" button",
+                    subtitle = "Offer a jump to the chorus in Now Playing",
+                    keywords = listOf("best part", "chorus", "highlight", "jump", "button", "hide", "now playing"),
+                    icon = Icons.Rounded.MusicNote,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.NOW_PLAYING,

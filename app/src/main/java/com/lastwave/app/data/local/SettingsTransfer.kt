@@ -184,6 +184,7 @@ class SettingsTransfer @Inject constructor(
         "lw_saved_accent_presets" to "string",
         "lw_seekbar_style" to "string",
         "lw_show_auto_eq_in_volume_panel" to "boolean",
+        "lw_show_best_part_button" to "boolean",
         "lw_show_song_video_switch" to "boolean",
         "lw_spatialisation" to "boolean",
         "lw_spotify_playlists_sync_enabled" to "boolean",

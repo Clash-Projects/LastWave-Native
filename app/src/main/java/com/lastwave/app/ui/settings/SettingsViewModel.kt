@@ -785,6 +785,10 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setShowSongVideoSwitch(enabled)
     }
 
+    fun setShowBestPartButton(enabled: Boolean) = launchSettingsAction("update best part button setting") {
+        settingsPreferences.setShowBestPartButton(enabled)
+    }
+
     fun setMusicVideoFullBleed(enabled: Boolean) = launchSettingsAction("update music video layout") {
         settingsPreferences.setMusicVideoFullBleed(enabled)
     }
