@@ -163,11 +163,14 @@ data class UniversalSectionItem(
 
 /** The chip row in the Home header. It is not a feed section, so hiding or showing it never empties Home. */
 const val HOME_CHIPS_SECTION = "home_chips"
+const val HOME_OTHER_SHELVES_SECTION = "other_shelves"
 
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem(HOME_CHIPS_SECTION, titleRes = R.string.home_section_chips_title, subtitleRes = R.string.home_section_chips_sub, isYouTube = false, icon = Icons.Rounded.Category),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("quick_dial", titleRes = R.string.feed_quick_dial, subtitleRes = R.string.home_section_quick_dial_sub, isYouTube = false, icon = Icons.Rounded.Apps),
+    UniversalSectionItem("infinite_radio", titleRes = R.string.home_section_infinite_radio_title, subtitleRes = R.string.home_section_infinite_radio_sub, isYouTube = false, icon = Icons.Rounded.Radio),
+    UniversalSectionItem(HOME_OTHER_SHELVES_SECTION, titleRes = R.string.home_section_other_shelves_title, subtitleRes = R.string.home_section_other_shelves_sub, isYouTube = false, icon = Icons.Rounded.Explore),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
     UniversalSectionItem("quick_picks", titleRes = R.string.home_section_quick_picks_title, subtitleRes = R.string.home_section_quick_picks_sub, isYouTube = false, icon = Icons.Rounded.Bolt),
@@ -215,13 +218,26 @@ val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
     UniversalSectionItem("yt:Sleep", rawTitle = "Sleep", rawSubtitle = "YouTube Music Section", isYouTube = true, icon = Icons.Rounded.Headphones),
 )
 
-/**
- * True when every toggleable Home section is hidden ("Hide all"). The greeting
- * and Infinite Radio rows are permanent, so Home shows them only while at
- * least one toggleable section is enabled.
- */
+/** True when every toggleable Home section is hidden. The greeting follows the empty state. */
 fun areAllHomeSectionsHidden(hiddenIds: Set<String>): Boolean =
     ALL_DEFAULT_UNIVERSAL_SECTIONS.all { it.id == HOME_CHIPS_SECTION || it.id in hiddenIds }
+
+internal fun isHomeShelfInLayout(
+    title: String,
+    hiddenIds: Set<String>,
+): Boolean {
+    fun normalized(value: String) = value.trim().lowercase().replace("playlists", "playlist")
+    val shelfTitle = normalized(title)
+    if (shelfTitle.isEmpty()) return false
+    fun matches(key: String): Boolean {
+        val configured = normalized(key.removePrefix("yt:"))
+        return configured.isNotEmpty() && (shelfTitle == configured || shelfTitle.startsWith("$configured "))
+    }
+    if (hiddenIds.any { it.startsWith("yt:") && matches(it) }) return false
+    // Live titles can be localized. Keep unlisted shelves until the user turns them off.
+    return HOME_OTHER_SHELVES_SECTION !in hiddenIds || ALL_DEFAULT_UNIVERSAL_SECTIONS
+        .any { it.id.startsWith("yt:") && matches(it.id) }
+}
 
 /** Counts only sections that still exist: hidden titles saved by older versions are not in the list. */
 fun visibleHomeSectionCount(hiddenIds: Set<String>): Int =
@@ -256,7 +272,7 @@ class HomeSectionsViewModel @Inject constructor(
             val ytHidden = settings.ytMusicHiddenSections
             val storedOrder = settings.homeSectionsOrder
             val pinned = settings.pinnedHomeSections
-            val allHidden = hiddenInApp + ytHidden.map { "yt:$it" }.toSet()
+            val allHidden = hiddenInApp + ytHidden.map { "yt:$it" }
 
             val defaultList = ALL_DEFAULT_UNIVERSAL_SECTIONS
             val orderedList = if (storedOrder.isEmpty()) {
@@ -264,7 +280,7 @@ class HomeSectionsViewModel @Inject constructor(
             } else {
                 val itemMap = defaultList.associateBy { it.id }
                 val list = storedOrder
-                    .filter { it != "hero_greeting" && it != "infinite_radio" }
+                    .filter { it != "hero_greeting" }
                     .mapNotNull { itemMap[it] }
                     .toMutableList()
                 // Older saved layouts have no position for Quick Dial.

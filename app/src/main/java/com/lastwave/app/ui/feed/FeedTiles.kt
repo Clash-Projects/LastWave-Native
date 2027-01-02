@@ -691,7 +691,7 @@ internal fun QuickTileCard(
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {

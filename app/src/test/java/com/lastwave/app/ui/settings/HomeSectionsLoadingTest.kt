@@ -100,6 +100,38 @@ class HomeSectionsLoadingTest {
     }
 
     @Test
+    fun freshPreferencesKeepRadioAndOtherShelvesEnabled() {
+        initialSettings.complete(MiscSettings())
+
+        val loaded = viewModel.uiState.value
+        assertThat(loaded.sections.map { it.id }).containsAtLeast("infinite_radio", "other_shelves")
+        assertThat(loaded.hiddenSections).isEqualTo(DEFAULT_HIDDEN_HOME_SECTIONS)
+    }
+
+    @Test
+    fun aLegacyLayoutKeepsRadioAndOtherShelvesEnabledUntilHidden() {
+        initialSettings.complete(savedSettings.copy(
+            homeSectionsOrder = listOf("top_artists", "quick_picks"),
+        ))
+        assertThat(viewModel.uiState.value.hiddenSections)
+            .containsExactly("quick_picks", "yt:Relax")
+        assertThat(viewModel.uiState.value.sections.map { it.id })
+            .containsAtLeast("infinite_radio", "other_shelves")
+
+        viewModel.toggleVisibility("infinite_radio", false)
+        viewModel.toggleVisibility("other_shelves", false)
+
+        val hidden = viewModel.uiState.value
+        assertThat(hidden.hiddenSections)
+            .containsExactly("quick_picks", "yt:Relax", "infinite_radio", "other_shelves")
+        coVerify(exactly = 1) {
+            preferences.saveUniversalHomeSections(
+                hidden.sections.map { it.id }, hidden.hiddenSections, hidden.pinnedSections,
+            )
+        }
+    }
+
+    @Test
     fun loadedReorderPinShowAllAndResetStillWork() {
         initialSettings.complete(savedSettings)
         viewModel.moveSectionLive(1, 0)

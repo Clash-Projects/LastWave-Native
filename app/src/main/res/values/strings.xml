@@ -354,6 +354,8 @@
     <string name="home_section_greeting_sub">Daily greeting and current date</string>
     <string name="home_section_infinite_radio_title">Infinite radio</string>
     <string name="home_section_infinite_radio_sub">Instant radio based on your taste</string>
+    <string name="home_section_other_shelves_title">Other recommendations</string>
+    <string name="home_section_other_shelves_sub">Show recommendations without a separate section toggle</string>
     <string name="home_section_chips_title">Genre and mood chips</string>
     <string name="home_section_chips_sub">The row above the greeting</string>
     <string name="feed_quick_dial">Quick Dial</string>
