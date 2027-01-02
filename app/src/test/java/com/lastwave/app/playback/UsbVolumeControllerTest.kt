@@ -223,9 +223,8 @@ class UsbVolumeControllerTest {
         runOnWorker {
             assertThat(controller.configureFeatureVolume(conn, 0)).isTrue()
         }
+        // Keep lastAppliedListening=NaN so the queued main-thread SET_CUR has not verified yet.
         controller.setVolume(0.5f)
-        queuedTasks.forEach { it.run() }
-        queuedTasks.clear()
         assertThat(controller.softwareGainValue).isWithin(1e-4f).of(0.5f)
 
         // Trigger a main-thread listening gain update while app volume rises to 1.0f.

@@ -495,14 +495,18 @@ class ExclusiveUsbOutput @Inject constructor(
         if (!active) return false
         if (running.isAlive) return false
         val rate = configuredRateHz
-        val elapsedFramesBeforeStart = (running.framesWritten - mediaTimeBaseFrames).coerceAtLeast(0L)
+        val framesBeforeStart = running.framesWritten
         if (!running.start()) return false
         synchronized(pcmLock) {
             paused = false
             running.setPaused(false)
-            if (!startMediaTimeNeedsInit && rate > 0) {
-                startMediaTimeUs += elapsedFramesBeforeStart * C.MICROS_PER_SECOND / rate
-            }
+            startMediaTimeUs = restartClockStartUs(
+                startMediaTimeUs = startMediaTimeUs,
+                startMediaTimeNeedsInit = startMediaTimeNeedsInit,
+                rateHz = rate,
+                framesBeforeStart = framesBeforeStart,
+                mediaTimeBaseFrames = mediaTimeBaseFrames,
+            )
             mediaTimeBaseFrames = running.framesWritten
         }
         Log.i(TAG, "seek rearmed clock=${running.framesWritten} startUs=$startMediaTimeUs")
@@ -1551,4 +1555,16 @@ class ExclusiveUsbOutput @Inject constructor(
             }
         }
     }
+}
+
+internal fun restartClockStartUs(
+    startMediaTimeUs: Long,
+    startMediaTimeNeedsInit: Boolean,
+    rateHz: Int,
+    framesBeforeStart: Long,
+    mediaTimeBaseFrames: Long,
+): Long {
+    if (startMediaTimeNeedsInit || rateHz <= 0) return startMediaTimeUs
+    val elapsedFrames = (framesBeforeStart - mediaTimeBaseFrames).coerceAtLeast(0L)
+    return startMediaTimeUs + elapsedFrames * C.MICROS_PER_SECOND / rateHz
 }
