@@ -1,6 +1,7 @@
 // Run by CI: g++ -std=c++20 -pthread with ASan/UBSan, no Android needed.
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -86,10 +87,17 @@ void testRingBuffer() {
     LockFreeRingBuffer<std::uint32_t> spsc(1024);
     constexpr std::uint32_t kTotal = 200000;
     std::atomic<bool> ok{true};
+    std::atomic<bool> stop{false};
     std::thread producer([&]() {
         std::uint32_t chunk[37]{};
         std::uint32_t sent = 0;
-        while (sent < kTotal) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (sent < kTotal && !stop.load(std::memory_order_acquire)) {
+            if (std::chrono::steady_clock::now() > deadline) {
+                ok.store(false, std::memory_order_release);
+                stop.store(true, std::memory_order_release);
+                return;
+            }
             const std::size_t n = std::min<std::size_t>(37, kTotal - sent);
             for (std::size_t i = 0; i < n; ++i) chunk[i] = sent + static_cast<std::uint32_t>(i);
             const std::size_t w = spsc.write(chunk, n);
@@ -100,11 +108,18 @@ void testRingBuffer() {
     std::thread consumer([&]() {
         std::uint32_t chunk[29]{};
         std::uint32_t got = 0;
-        while (got < kTotal) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (got < kTotal && !stop.load(std::memory_order_acquire)) {
+            if (std::chrono::steady_clock::now() > deadline) {
+                ok.store(false, std::memory_order_release);
+                stop.store(true, std::memory_order_release);
+                return;
+            }
             const std::size_t r = spsc.read(chunk, 29);
             for (std::size_t i = 0; i < r; ++i) {
                 if (chunk[i] != got + static_cast<std::uint32_t>(i)) {
                     ok.store(false, std::memory_order_release);
+                    stop.store(true, std::memory_order_release);
                     return;
                 }
             }

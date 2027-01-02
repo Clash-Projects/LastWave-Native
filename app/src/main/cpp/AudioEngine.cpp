@@ -172,7 +172,8 @@ bool AudioEngine::startLocked(std::int32_t preferredOutputSampleRate) {
         std::max(1.0F, static_cast<float>(sampleRate) * 0.005F);
 
     outputSampleRate_.store(sampleRate, std::memory_order_release);
-    flushRequested_.store(false, std::memory_order_release);
+    flushRequestedGen_.store(0, std::memory_order_release);
+    flushCompletedGen_.store(0, std::memory_order_release);
     activeRingBuffer_.store(ringBuffer_.get(), std::memory_order_release);
     stream_ = std::move(openedStream);
     if (stream_->requestStart() != oboe::Result::OK) {
@@ -193,7 +194,8 @@ void AudioEngine::stop() noexcept {
     playbackEnabled_.store(false, std::memory_order_release);
     restartAllowed_.store(false, std::memory_order_release);
     activeRingBuffer_.store(nullptr, std::memory_order_release);
-    flushRequested_.store(false, std::memory_order_release);
+    flushRequestedGen_.store(0, std::memory_order_release);
+    flushCompletedGen_.store(0, std::memory_order_release);
     if (stream_ != nullptr) {
         stream_->requestStop();
         stream_->close();
@@ -220,7 +222,7 @@ void AudioEngine::flushOutput() noexcept {
     // loaded the ring pointer. Writers refuse input until the callback clears.
     std::lock_guard<std::mutex> producerLock(producerMutex_);
     resamplerFlushing_ = false;
-    flushRequested_.store(true, std::memory_order_release);
+    flushRequestedGen_.fetch_add(1, std::memory_order_release);
 }
 
 std::size_t AudioEngine::writePcm(
@@ -238,7 +240,8 @@ std::size_t AudioEngine::writePcm(
     std::lock_guard<std::mutex> producerLock(producerMutex_);
     auto* ring = activeRingBuffer_.load(std::memory_order_acquire);
     const std::int32_t destinationRate = outputSampleRate_.load(std::memory_order_acquire);
-    if (ring == nullptr || flushRequested_.load(std::memory_order_acquire) ||
+    if (ring == nullptr ||
+        flushCompletedGen_.load(std::memory_order_acquire) != flushRequestedGen_.load(std::memory_order_acquire) ||
         destinationRate <= 0 || !configureResamplerLocked(inputSampleRate)) {
         return 0;
     }
@@ -329,7 +332,8 @@ std::size_t AudioEngine::writeProcessedPcm(
     std::lock_guard<std::mutex> producerLock(producerMutex_);
     auto* ring = activeRingBuffer_.load(std::memory_order_acquire);
     const auto destinationRate = outputSampleRate_.load(std::memory_order_acquire);
-    if (ring == nullptr || flushRequested_.load(std::memory_order_acquire) ||
+    if (ring == nullptr ||
+        flushCompletedGen_.load(std::memory_order_acquire) != flushRequestedGen_.load(std::memory_order_acquire) ||
         inputSampleRate != destinationRate) return 0;
     inputAlreadyProcessed_.store(true, std::memory_order_release);
 
@@ -651,7 +655,8 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         return oboe::DataCallbackResult::Continue;
     }
 
-    if (flushRequested_.exchange(false, std::memory_order_acq_rel)) {
+    const auto targetFlush = flushRequestedGen_.load(std::memory_order_acquire);
+    if (flushCompletedGen_.load(std::memory_order_relaxed) != targetFlush) {
         ring->clear();
         underrunActive_ = false;
         recoveryFading_ = false;
@@ -662,6 +667,8 @@ oboe::DataCallbackResult AudioEngine::onAudioReady(
         lastOutput_.fill(0.0F);
         underrunAnchor_.fill(0.0F);
         cleanFrames_ = 0;
+        // Publish completion only after ring->clear(), preserving any newer flush gen.
+        flushCompletedGen_.store(targetFlush, std::memory_order_release);
     }
 
     const bool playingNow = playbackEnabled_.load(std::memory_order_acquire);

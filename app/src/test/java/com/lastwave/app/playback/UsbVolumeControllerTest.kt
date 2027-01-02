@@ -172,7 +172,9 @@ class UsbVolumeControllerTest {
         val conn = fakeConnection(initialRaw = -2560, writtenVolumes = writes)
         deferExecutor = true
         val controller = newController()
-        queuedTasks.clear()
+        runOnWorker {
+            queuedTasks.toList().also { queuedTasks.clear() }.forEach { it.run() }
+        }
         active = true
 
         runOnWorker {
@@ -217,7 +219,9 @@ class UsbVolumeControllerTest {
         val conn = fakeConnection(initialRaw = -2560)
         deferExecutor = true
         val controller = newController()
-        queuedTasks.clear()
+        runOnWorker {
+            queuedTasks.toList().also { queuedTasks.clear() }.forEach { it.run() }
+        }
         active = true
 
         runOnWorker {
