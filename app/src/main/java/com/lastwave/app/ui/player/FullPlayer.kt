@@ -392,6 +392,8 @@ internal fun FullPlayer(
     nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     musicVideoFullBleed: Boolean = false,
     showSongVideoSwitch: Boolean = true,
+    /** When false, hides the "Best part" jump pill in Now Playing, in both portrait and landscape. */
+    showBestPartButton: Boolean = true,
     nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
     nowPlayingMonetColorHex: String = "#7C4DFF",
     rotatingBackgroundEnabled: Boolean = true,
@@ -1702,6 +1704,7 @@ internal fun FullPlayer(
                                     lyricsState = lyricsState,
                                     lyricsOffsetMs = lyricsOffsetMs,
                                     nowPlayingMiniLyricsEnabled = nowPlayingMiniLyricsEnabled,
+                                    showBestPartButton = showBestPartButton,
                                     seekbarStyle = seekbarStyle,
                                     nowPlayingDesign = nowPlayingDesign,
                                     wavySeekbarEnabled = wavySeekbarEnabled,
@@ -1737,7 +1740,7 @@ internal fun FullPlayer(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                 ) {
                                     val compactSleeve = !showFullBleed && !isVideoActive && !isFullBleedVideo
-                                    val compactJump = if (compactSleeve && !playerLyricsActive) {
+                                    val compactJump = if (compactSleeve && !playerLyricsActive && showBestPartButton) {
                                         rememberBestPartAhead(track, lyricsState, progressState, lyricsOffsetMs)
                                     } else null
                                     val hasArtwork = !track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null
@@ -2218,7 +2221,7 @@ internal fun FullPlayer(
                                         Modifier.fillMaxWidth().offset { IntOffset(0, -lift.value.roundToPx()) },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                    if (!compactSleeve && !playerLyricsActive && !isVideoActive) {
+                                    if (!compactSleeve && !playerLyricsActive && !isVideoActive && showBestPartButton) {
                                         BestPartButton(
                                             track = track,
                                             lyricsState = lyricsState,

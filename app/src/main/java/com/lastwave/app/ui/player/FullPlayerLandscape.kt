@@ -345,6 +345,8 @@ internal fun FullPlayerLandscape(
     lyricsState: LyricsUiState = LyricsUiState.Idle,
     lyricsOffsetMs: Long = 0L,
     nowPlayingMiniLyricsEnabled: Boolean = false,
+    /** When false, hides the "Best part" jump pill over the artwork. */
+    showBestPartButton: Boolean = true,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     nowPlayingDesign: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -402,7 +404,7 @@ internal fun FullPlayerLandscape(
             onEnterFullscreen = onEnterFullscreen,
             modifier = Modifier.fillMaxSize(),
         )
-        if (!isVideoActive) {
+        if (!isVideoActive && showBestPartButton) {
             BestPartButton(
                 track = track,
                 lyricsState = lyricsState,

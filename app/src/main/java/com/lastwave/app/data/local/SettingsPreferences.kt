@@ -268,6 +268,8 @@ data class MiscSettings(
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
     val musicVideoEnabled: Boolean = true,
     val showSongVideoSwitch: Boolean = true,
+    /** When false, hides the "Best part" jump pill in Now Playing, in both portrait and landscape. */
+    val showBestPartButton: Boolean = true,
     val musicVideoFullBleed: Boolean = false,
     val nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     /** When true (default), shows AutoEQ and Parametric EQ card in Now Playing audio controls sheet. */
@@ -648,6 +650,7 @@ class SettingsPreferences @Inject constructor(
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val SHOW_SONG_VIDEO_SWITCH = booleanPreferencesKey("lw_show_song_video_switch")
+        val SHOW_BEST_PART_BUTTON = booleanPreferencesKey("lw_show_best_part_button")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
         val NOW_PLAYING_DESIGN = stringPreferencesKey("lw_now_playing_design")
         val SHOW_AUTO_EQ_IN_VOLUME_PANEL = booleanPreferencesKey("lw_show_auto_eq_in_volume_panel")
@@ -744,6 +747,7 @@ class SettingsPreferences @Inject constructor(
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 showSongVideoSwitch = p.readSafely(Keys.SHOW_SONG_VIDEO_SWITCH) ?: true,
+                showBestPartButton = p.readSafely(Keys.SHOW_BEST_PART_BUTTON) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
                 nowPlayingDesign = NowPlayingDesign.fromId(p.readSafely(Keys.NOW_PLAYING_DESIGN)),
                 showAutoEqInVolumePanel = p.readSafely(Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL) ?: true,
@@ -1208,6 +1212,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setShowSongVideoSwitch(enabled: Boolean) {
         dataStore.edit { it[Keys.SHOW_SONG_VIDEO_SWITCH] = enabled }
+    }
+
+    suspend fun setShowBestPartButton(enabled: Boolean) {
+        dataStore.edit { it[Keys.SHOW_BEST_PART_BUTTON] = enabled }
     }
 
     suspend fun setMusicVideoFullBleed(enabled: Boolean) {

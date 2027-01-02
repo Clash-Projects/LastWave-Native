@@ -1128,6 +1128,7 @@ private fun ExpandedPlayerPages(
         nowPlayingDesign = settings.nowPlayingDesign,
         musicVideoFullBleed = settings.musicVideoFullBleed,
         showSongVideoSwitch = settings.showSongVideoSwitch,
+        showBestPartButton = settings.showBestPartButton,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,
         nowPlayingMonetColorHex = settings.nowPlayingMonetColorHex,
         rotatingBackgroundEnabled = policy.animatedArt && settings.rotatingBackgroundEnabled,
