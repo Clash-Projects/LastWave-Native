@@ -322,6 +322,22 @@ class ExclusiveUsbSignalPathTest {
     }
 
     @Test
+    fun handbackHoldWaitsUntilUsbOutputReturnsOrWindowExpires() {
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 1_000L, nowMs = 1_500L, usbOutputPresent = false),
+        ).isTrue()
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 1_000L, nowMs = 1_500L, usbOutputPresent = true),
+        ).isFalse()
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 1_000L, nowMs = 3_500L, usbOutputPresent = false),
+        ).isFalse()
+        assertThat(
+            ExclusiveUsbOutput.shouldHoldHandback(releasedAtMs = 0L, nowMs = 1_500L, usbOutputPresent = false),
+        ).isFalse()
+    }
+
+    @Test
     fun thirtyTwoBitIntNeverFallsBackToFloat32OnPlatformBitPerfect() {
         val enc24 = 21
         val enc32 = 22

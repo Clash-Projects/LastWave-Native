@@ -426,8 +426,17 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         // may keep/unpin the route: pinning AudioTrack to the pre-reset USB
         // AudioDeviceInfo while teardownLocked() is still re-attaching
         // snd-usb-audio fails with ERROR_DEAD_OBJECT (-6) / Cannot create AudioTrack.
+        val usbOutputPresent = if (!exclusive && !exclusiveWanted && dac?.hasUsbPeripheral == true) {
+            audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.any { it.isUsbOutput() } == true
+        } else {
+            false
+        }
+        val handbackPending = !exclusive && !exclusiveWanted &&
+            dac?.hasUsbPeripheral == true &&
+            exclusiveUsbOutput.isAwaitingHandback(usbOutputPresent)
         val teardownPending = (wasExclusive && !exclusiveWanted) ||
-            exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS)
+            exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS) ||
+            handbackPending
         val device = if (!exclusive && !teardownPending && !usbReleasedWhilePaused && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)

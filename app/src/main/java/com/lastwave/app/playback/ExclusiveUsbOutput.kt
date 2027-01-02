@@ -60,6 +60,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private val lifecycleGen = java.util.concurrent.atomic.AtomicLong(0L)
     private val teardownPendingCount = java.util.concurrent.atomic.AtomicInteger(0)
     @Volatile private var teardownQueuedAtMs = 0L
+    @Volatile private var lastReleasedAtMs = 0L
     private val lifecycleExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "ExclusiveUsbLifecycle").apply { isDaemon = true }
     }
@@ -178,6 +179,14 @@ class ExclusiveUsbOutput @Inject constructor(
         if (teardownPendingCount.get() <= 0) return false
         val elapsed = SystemClock.elapsedRealtime() - teardownQueuedAtMs
         return elapsed in 0L until maxWaitMs
+    }
+
+    /** True briefly after releasing USB until Android re-enumerates the DAC output device. */
+    fun isAwaitingHandback(usbOutputPresent: Boolean): Boolean {
+        val releasedAt = lastReleasedAtMs
+        val hold = shouldHoldHandback(releasedAt, SystemClock.elapsedRealtime(), usbOutputPresent)
+        if (!hold && releasedAt != 0L) lastReleasedAtMs = 0L
+        return hold
     }
 
     fun setBufferDuration(durationMs: Int) {
@@ -1136,12 +1145,14 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     private fun teardownLocked(closeDevice: Boolean) {
+        val hadDevice = stream != null || connection != null
         stopStreamLocked()
         if (closeDevice) {
             volumeController.clearFeatureVolume(parkUnity = true)
             runCatching { usbAudio.closeDevice() }
             cachedHwRatesHz = emptyList()
             connection = null
+            if (hadDevice) lastReleasedAtMs = SystemClock.elapsedRealtime()
         } else {
             volumeController.clearFeatureVolume(parkUnity = false)
         }
@@ -1206,6 +1217,7 @@ class ExclusiveUsbOutput @Inject constructor(
         const val ANDROID_AUDIO_IDLE_WAIT_MS = 350L
         const val ANDROID_AUDIO_IDLE_STEP_MS = 25L
         const val ANDROID_AUDIO_SETTLE_MS = 50L
+        const val USB_HANDBACK_WAIT_MS = 2_500L
         const val RAW_PCM16 = 2
         const val RAW_PCM24 = 0x15
         const val RAW_PCM32 = 0x16
@@ -1253,6 +1265,16 @@ class ExclusiveUsbOutput @Inject constructor(
             val nominalPerPacket = rateHz * serviceInterval.toDouble() / intervalsPerSecond
             val frames = kotlin.math.ceil(nominalPerPacket).toInt().coerceAtLeast(1)
             return frames * bpf
+        }
+
+        internal fun shouldHoldHandback(
+            releasedAtMs: Long,
+            nowMs: Long,
+            usbOutputPresent: Boolean,
+            maxWaitMs: Long = USB_HANDBACK_WAIT_MS,
+        ): Boolean {
+            if (releasedAtMs <= 0L || usbOutputPresent) return false
+            return (nowMs - releasedAtMs) in 0L until maxWaitMs
         }
 
         internal fun resolveWireBits(
