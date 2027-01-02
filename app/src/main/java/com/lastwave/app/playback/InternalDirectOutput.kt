@@ -728,19 +728,23 @@ class InternalDirectOutput @Inject constructor(
     }
 
     fun getCurrentPositionUs(): Long {
-        if (startNeedsInit || deviceRateHz <= 0) return AudioSink.CURRENT_POSITION_NOT_SET
+        val rate = deviceRateHz
+        if (startNeedsInit || rate <= 0) return AudioSink.CURRENT_POSITION_NOT_SET
+        val startUs = startMediaTimeUs
+        val base = baseConsumedFrames
+        val bufFrames = deviceBufferFrames
         qualcommTrack?.let { qcom ->
-            val played = (qcom.playedFrames() - baseConsumedFrames).coerceAtLeast(0L)
-            return startMediaTimeUs + played * C.MICROS_PER_SECOND / deviceRateHz
+            val played = (qcom.playedFrames() - base).coerceAtLeast(0L)
+            return startUs + played * C.MICROS_PER_SECOND / rate
         }
         track?.let { direct ->
-            val played = (direct.playedFrames() - baseConsumedFrames).coerceAtLeast(0L)
-            return startMediaTimeUs + played * C.MICROS_PER_SECOND / deviceRateHz
+            val played = (direct.playedFrames() - base).coerceAtLeast(0L)
+            return startUs + played * C.MICROS_PER_SECOND / rate
         }
         val target = stream ?: return AudioSink.CURRENT_POSITION_NOT_SET
         val consumed = target.counters()[0]
-        val played = (consumed - baseConsumedFrames - deviceBufferFrames).coerceAtLeast(0L)
-        return startMediaTimeUs + played * C.MICROS_PER_SECOND / deviceRateHz
+        val played = (consumed - base - bufFrames).coerceAtLeast(0L)
+        return startUs + played * C.MICROS_PER_SECOND / rate
     }
 
     /** Audio still queued (ring / AudioTrack), or the device buffer still draining. */
@@ -753,8 +757,10 @@ class InternalDirectOutput @Inject constructor(
             lastBufferedSeenMs = SystemClock.elapsedRealtime()
             return true
         }
-        if (!playing || deviceRateHz <= 0) return false
-        val drainMs = deviceBufferFrames * 1000L / deviceRateHz + DRAIN_MARGIN_MS
+        val rate = deviceRateHz
+        val bufFrames = deviceBufferFrames
+        if (!playing || rate <= 0) return false
+        val drainMs = bufFrames * 1000L / rate + DRAIN_MARGIN_MS
         return SystemClock.elapsedRealtime() - lastBufferedSeenMs < drainMs
     }
 

@@ -719,6 +719,8 @@ void DspProcessor::process(
         boxinessControl_.clear();
         presenceDetail_.clear();
         airDetail_.clear();
+        monoBassFilter_.clear();
+        airExciterFilter_.clear();
         crossfeed_.clear();
         clarityChainActive_ = false;
     }

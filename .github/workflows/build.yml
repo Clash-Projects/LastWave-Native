@@ -111,6 +111,13 @@ jobs:
             app/src/main/cpp/SoundGraph.cpp -o "$RUNNER_TEMP/sound"
           "$RUNNER_TEMP/sound"
 
+      - name: Test the audio pipeline
+        run: |
+          g++ -std=c++20 -O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all -pthread -Wall -Wextra -Wconversion -Wshadow -Iapp/src/main/cpp \
+            app/src/test/cpp/AudioPipelineTest.cpp app/src/main/cpp/DspProcessor.cpp app/src/main/cpp/ParametricEq.cpp \
+            app/src/main/cpp/SoundGraph.cpp app/src/main/cpp/dsd/DsdDecimator.cpp -o "$RUNNER_TEMP/audio-pipeline"
+          "$RUNNER_TEMP/audio-pipeline"
+
       # The modules live in their own repository. This says how they do in this app; it never fails the build.
       - name: Fetch the sound modules
         continue-on-error: true
