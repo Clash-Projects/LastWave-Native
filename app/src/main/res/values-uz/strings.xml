@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">Tashqi effektlar faol • ilova ichidagi EQ chetlab o\'tildi</string>
     <string name="set_sys_fx_off">Dolby / ekvalayzer ilovalariga ijroni qayta ishlashga ruxsat bering</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Android 10 yoki undan yangiroq versiyasini talab qiladi</string>
     <string name="set_yt_hist_on">• LastWave da tinglagan qoʻshiqlar, jumladan, yoʻqolmagan &amp; yuklab olishlar YouTube Music tarixida paydo boʻladi.</string>
     <string name="set_yt_hist_off">Oʻchiq • LastWave-da tinglash YouTube Music tarixidan tashqarida qoladi</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">YouTube kanallarini yuklab bo‘lmadi. Iltimos, qayta urinib koʻring.</string>
     <string name="toast_yt_switched">%1$s ga almashtirildi — kutubxona yangilanmoqda…</string>
     <string name="toast_usb_on">USB eksklyuziv yoqilgan — Bit-Perfect DAC berilganda usbdevf-lardan foydalanadi</string>
-    <string name="toast_usb_old">USB eksklyuziv uchun Android 10 yoki undan yangiroq versiya kerak</string>
     <string name="toast_backup_ok">Zaxira nusxasi muvaffaqiyatli saqlandi (%1$d KB)</string>
     <string name="toast_backup_fail">Zaxiralash amalga oshmadi: %1$s</string>
     <string name="toast_backup_empty">Zaxira yaratib bo‘lmadi: bo‘sh ma’lumotlar</string>
