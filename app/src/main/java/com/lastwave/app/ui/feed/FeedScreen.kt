@@ -384,6 +384,12 @@ fun FeedScreen(
         contentAlignment = Alignment.TopCenter,
     ) {
         if (isPodcastsActive) {
+            DisposableEffect(Unit) {
+                com.lastwave.app.ui.theme.SystemBarIconAppearance.darkIconsOverride.value = false
+                onDispose {
+                    com.lastwave.app.ui.theme.SystemBarIconAppearance.darkIconsOverride.value = null
+                }
+            }
             com.lastwave.app.ui.feed.cards.PodcastHeroBackground(
                 backgroundUrl = state.chipBackgroundUrl,
                 scrollOffsetY = { podcastHeroScrollOffset },
@@ -1111,7 +1117,11 @@ fun FeedScreen(
                                                 }
                                             } else FeedMediaRow(
                                                 content = {
-                                                    items(discoveryTracks) { track ->
+                                                    itemsIndexed(
+                                                        discoveryTracks,
+                                                        key = { index, track -> "disc_${index}_${track.name}_${track.artist}" },
+                                                        contentType = { _, _ -> "discover_track" },
+                                                    ) { _, track ->
                                                         val playable = track.toPlayableTrack()
                                                         FeedMediaCard(
                                                             queueTrack = { playable },
@@ -1225,7 +1235,11 @@ fun FeedScreen(
                                                 )
                                                 FeedMediaRow(
                                                     content = {
-                                                        itemsIndexed(section.items) { index, track ->
+                                                        itemsIndexed(
+                                                            section.items,
+                                                            key = { index, track -> "byl_${index}_${track.videoId.ifBlank { "${track.title}_${track.artist}" }}" },
+                                                            contentType = { _, _ -> "byl_track" },
+                                                        ) { index, track ->
                                                             FeedMediaCard(
                                                                 queueTrack = { track.toPlayableTrack() },
                                                                 title = track.title,
@@ -1267,7 +1281,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.freshFinds) { index, track ->
+                                                    itemsIndexed(
+                                                        state.feedData.freshFinds,
+                                                        key = { index, track -> "fresh_${index}_${track.videoId.ifBlank { "${track.title}_${track.artist}" }}" },
+                                                        contentType = { _, _ -> "fresh_track" },
+                                                    ) { index, track ->
                                                         FeedMediaCard(
                                                             queueTrack = { track.toPlayableTrack() },
                                                             title = track.title,
@@ -1309,7 +1327,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    items(state.feedData.jumpBackIn) { track ->
+                                                    itemsIndexed(
+                                                        state.feedData.jumpBackIn,
+                                                        key = { index, track -> "jump_${index}_${track.url.ifBlank { "${track.name}_${track.artist.displayName}" }}" },
+                                                        contentType = { _, _ -> "recent_track" },
+                                                    ) { _, track ->
                                                         RecentTrackCard(
                                                             track = track,
                                                             onClick = { viewModel.playRecentTrack(track) },
@@ -1401,7 +1423,11 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(individualTopArtists) { index, artist ->
+                                                itemsIndexed(
+                                                    individualTopArtists,
+                                                    key = { index, artist -> "artist_${index}_${artist.browseId ?: artist.name}" },
+                                                    contentType = { _, _ -> "artist_avatar" },
+                                                ) { index, artist ->
                                                     ArtistAvatarCard(
                                                         artist = artist,
                                                         isTop = index < 3,
@@ -1430,7 +1456,11 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    items(state.feedData.heavyRotation) { track ->
+                                                    itemsIndexed(
+                                                        state.feedData.heavyRotation,
+                                                        key = { index, track -> "heavy_${index}_${track.name}_${track.artist}" },
+                                                        contentType = { _, _ -> "heavy_track" },
+                                                    ) { _, track ->
                                                         FeedMediaCard(
                                                             queueTrack = { track.toPlayableTrack() },
                                                             title = track.name,
@@ -1502,12 +1532,17 @@ fun FeedScreen(
                                                 onAddToQueueClick = { viewModel.enqueueTracks(state.feedData.charts, "Top Charts") },
                                                 onLongClick = { sectionMenuTarget = "trending_charts" to "Trending Charts" },
                                             )
+                                            val topCharts = remember(state.feedData.charts) { state.feedData.charts.take(15) }
                                             LazyRow(
                                                 contentPadding = PaddingValues(horizontal = 16.dp),
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(state.feedData.charts.take(15)) { index, track ->
+                                                itemsIndexed(
+                                                    topCharts,
+                                                    key = { index, track -> "chart_${index}_${track.videoId.ifBlank { "${track.title}_${track.artist}" }}" },
+                                                    contentType = { _, _ -> "chart_track" },
+                                                ) { index, track ->
                                                     ChartTrackCard(
                                                         rank = index + 1,
                                                         track = track,
@@ -1716,7 +1751,9 @@ fun FeedScreen(
             ) {
             ExpressiveHeader(
                 title = stringResource(R.string.app_name),
-                titleContent = { LastWaveBrand() },
+                titleContent = {
+                    LastWaveBrand(tint = if (isPodcastsActive) Color.White else MaterialTheme.colorScheme.onSurface)
+                },
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {

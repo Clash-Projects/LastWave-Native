@@ -97,7 +97,7 @@ internal fun SkinMiniPlayer(
                     modifier = Modifier.fillMaxHeight().padding(vertical = 8.dp).aspectRatio(1f).clip(spec.artworkShape.toShape(8f)),
                     corner = 0.dp,
                 )
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 2.dp)) {
                     Text(
                         track.title.cased(),
                         style = MaterialTheme.typography.titleSmall,

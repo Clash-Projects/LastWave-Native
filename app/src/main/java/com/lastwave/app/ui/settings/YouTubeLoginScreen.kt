@@ -84,6 +84,18 @@ fun YouTubeLoginScreen(
         }
     }
 
+    // Release the Chromium WebView immediately when leaving sign-in (saves ~150+ MB PSS).
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            activeWebView?.let { wv ->
+                runCatching { wv.stopLoading() }
+                runCatching { (wv.parent as? android.view.ViewGroup)?.removeView(wv) }
+                runCatching { wv.destroy() }
+            }
+            activeWebView = null
+        }
+    }
+
     LaunchedEffect(state.connectedName, state.verifying, activeWebView) {
         if (state.connectedName != null || state.verifying) return@LaunchedEffect
         while (true) {
@@ -112,7 +124,7 @@ fun YouTubeLoginScreen(
                 .adaptiveContentWidth(maxWidth = 760.dp),
         ) {
         ExpressiveHeader(
-            title = "Connect YouTube Music",
+            title = "Connect YouTube",
             subtitle = "Sign in with your Google account",
             onBack = onBack,
             actions = {

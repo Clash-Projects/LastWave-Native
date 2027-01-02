@@ -113,12 +113,13 @@ fun ExpressiveHeader(
     val isCustomColor = hideBar || containerColor != Color.Unspecified
     val isTransparent = hideBar || containerColor == Color.Transparent
 
-    // Local sibling backdrop so ExpressiveHeader is completely decoupled from
-    // parent captures and never triggers HWUI render recursion.
-    val headerBackdrop = rememberLayerBackdrop {
-        drawRect(backgroundColor)
-        drawContent()
-    }
+    // Only allocate an offscreen backdrop layer when this header actually draws glass without a caller backdrop.
+    val headerBackdrop = if (isGlass && !isCustomColor && backdrop == null) {
+        rememberLayerBackdrop {
+            drawRect(backgroundColor)
+            drawContent()
+        }
+    } else null
 
     val effectiveBackdrop = backdrop ?: headerBackdrop
     val useGlass = isGlass && !isCustomColor && effectiveBackdrop != null

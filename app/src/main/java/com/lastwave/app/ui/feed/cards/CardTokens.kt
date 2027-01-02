@@ -48,8 +48,8 @@ object CardTokens {
     /** Vertical gap between cover artwork and text container. */
     val coverToTextGap: Dp = 8.dp
 
-    /** Fixed text area height for exactly two single lines (title + info). */
-    val textAreaHeight: Dp = 42.dp
+    /** Minimum text area height for two single lines (title + info), with descender headroom. */
+    val textAreaHeight: Dp = 48.dp
 
     /** Spacing between title and info line inside text container. */
     val titleToInfoGap: Dp = 2.dp

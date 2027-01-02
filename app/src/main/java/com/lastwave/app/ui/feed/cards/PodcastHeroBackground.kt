@@ -45,11 +45,15 @@ fun PodcastHeroBackground(
                 translationY = -scrollOffsetY().coerceAtLeast(0f)
             },
     ) {
-        // Hero Image with crossfade and local fallback
+        // Hero Image bounded to screen/hero pixels so switching to Podcasts doesn't spike EGL/GL RAM.
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val targetWidthPx = context.resources.displayMetrics.widthPixels.coerceAtLeast(1)
+        val targetHeightPx = with(density) { heroHeight.roundToPx() }.coerceAtLeast(1)
         AsyncImage(
             model = ImageRequest.Builder(context)
                 .data(imageModel)
-                .crossfade(true)
+                .size(targetWidthPx, targetHeightPx)
+                .crossfade(150)
                 .error(R.drawable.podcast_hero_fallback)
                 .fallback(R.drawable.podcast_hero_fallback)
                 .build(),

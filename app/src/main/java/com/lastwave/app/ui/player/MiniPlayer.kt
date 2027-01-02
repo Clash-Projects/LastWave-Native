@@ -676,7 +676,7 @@ internal fun MiniPlayer(
                 compactProgress = compactProgress,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .collapseHeight(skinMini.height.dp, minOf(skinMini.height, 56f).dp, compactProgress)
+                    .collapseHeight(skinMini.height.dp, minOf(skinMini.height, 60f).dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             )
         } else if (isGlass || ios) {
@@ -695,7 +695,7 @@ internal fun MiniPlayer(
                 Column {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                            .collapseVerticalPadding(if (ios) 4.dp else 6.dp, 2.5.dp, compactProgress),
+                            .collapseVerticalPadding(if (ios) 6.dp else 7.dp, 4.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.collapseSquare(if (ios) 54.dp else 56.dp, 40.dp, compactProgress)) {
@@ -812,7 +812,7 @@ internal fun MiniPlayer(
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .collapseHeight(68.dp, 56.dp, compactProgress)
+                    .collapseHeight(68.dp, 60.dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Row(

@@ -778,7 +778,7 @@ internal fun HomeContainerSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .radioSection()
-                .padding(vertical = 8.dp),
+                .padding(top = 8.dp, bottom = 12.dp),
             content = content,
         )
     }

@@ -823,7 +823,11 @@ internal fun QuickPicksRows(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 8.dp),
     ) {
-        itemsIndexed(columns) { columnIndex, column ->
+        itemsIndexed(
+            columns,
+            key = { columnIndex, column -> "qp_col_${columnIndex}_${column.firstOrNull()?.videoId.orEmpty()}" },
+            contentType = { _, _ -> "qp_column" },
+        ) { columnIndex, column ->
             Column(
                 modifier = Modifier.fillParentMaxWidth(widthFraction),
                 verticalArrangement = Arrangement.spacedBy(4.dp),

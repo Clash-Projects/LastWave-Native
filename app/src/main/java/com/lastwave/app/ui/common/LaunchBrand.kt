@@ -35,6 +35,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -72,17 +73,22 @@ private val LocalLaunchBrand = staticCompositionLocalOf<LaunchBrandState?> { nul
 internal fun launchBrandVisible(): Boolean = LocalLaunchBrand.current?.visible?.value == true
 
 @Composable
-private fun LastWaveLogo(modifier: Modifier = Modifier) {
+private fun LastWaveLogo(
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
     Icon(
         painter = painterResource(R.drawable.ic_header_logo),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurface,
+        tint = tint,
         modifier = modifier,
     )
 }
 
 @Composable
-internal fun LastWaveBrand() {
+internal fun LastWaveBrand(
+    tint: Color = MaterialTheme.colorScheme.onSurface,
+) {
     val launch = LocalLaunchBrand.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -95,6 +101,7 @@ internal fun LastWaveBrand() {
                     launch?.targetBounds = Rect(it.positionInWindow(), it.size.toSize())
                 }
                 .graphicsLayer { alpha = if (launch?.visible?.value == true) 0f else 1f },
+            tint = tint,
         )
         Text(
             text = stringResource(R.string.app_name),
@@ -104,7 +111,7 @@ internal fun LastWaveBrand() {
                 letterSpacing = (-0.5).sp,
             ),
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
+            color = tint,
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,

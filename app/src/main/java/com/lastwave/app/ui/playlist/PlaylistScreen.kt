@@ -392,7 +392,8 @@ fun PlaylistScreen(
                         } else if (selectedFilter == PlaylistFilter.ALBUMS || selectedFilter == PlaylistFilter.ARTISTS) {
                             stringResource(selectedFilter.labelRes) + " (" + (filteredAlbums.size + filteredArtists.size) + ")"
                         } else {
-                            val totalPlaylistsCount = state.playlists.size +
+                            // Exclude the hidden internal Local Songs backing record from the visible playlist count.
+                            val totalPlaylistsCount = state.playlists.count { it.mode != LOCAL_SONGS_MODE } +
                                 (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0) +
                                 offlinePlaylists.size
                             // A playlist whose remote count is still unknown adds 0 rather than hiding the whole total.

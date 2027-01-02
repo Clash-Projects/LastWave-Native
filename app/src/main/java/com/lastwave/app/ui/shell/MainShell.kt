@@ -458,7 +458,8 @@ fun MainShell(
         var warmedTabCount by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
             delay(100)
-            warmedTabCount = tabs.size - 1
+            // Warm only the adjacent tab instead of keeping every tab composed on launch.
+            warmedTabCount = minOf(1, tabs.size - 1)
         }
         val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
             tabs.size - 1
@@ -867,8 +868,14 @@ fun MainShell(
                                 ),
                             ),
                     ) {
-                        androidx.compose.foundation.Image(
-                            painter = androidx.compose.ui.res.painterResource(R.drawable.wrapped_opening_ribbon),
+                        val ribbonRequest = remember(context) {
+                            coil.request.ImageRequest.Builder(context)
+                                .data(R.drawable.wrapped_opening_ribbon)
+                                .size(512, 160)
+                                .build()
+                        }
+                        coil.compose.AsyncImage(
+                            model = ribbonRequest,
                             contentDescription = null,
                             contentScale = androidx.compose.ui.layout.ContentScale.Crop,
                             alpha = 0.28f,

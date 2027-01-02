@@ -153,7 +153,7 @@ internal fun QuickDial(
                         },
                         onLongClick = { menuIndex = index },
                         queueTrack = { track },
-                        leading = { DialArtwork(track, Modifier.size(48.dp)) },
+                        leading = { DialArtwork(track, Modifier.size(48.dp), decodeDp = 48.dp) },
                     )
                 }
             }
@@ -184,7 +184,7 @@ private fun DialTile(track: PlayableTrack, playing: Boolean, modifier: Modifier)
             .clip(SkinCornerShape(TILE_CORNER))
             .semantics { contentDescription = "${track.title}, ${track.artist}" },
     ) {
-        DialArtwork(track, Modifier.fillMaxSize(), TILE_CORNER)
+        DialArtwork(track, Modifier.fillMaxSize(), TILE_CORNER, decodeDp = 148.dp)
         Box(
             Modifier.align(Alignment.BottomStart)
                 .fillMaxWidth()
@@ -209,13 +209,15 @@ private fun DialTile(track: PlayableTrack, playing: Boolean, modifier: Modifier)
 }
 
 @Composable
-private fun DialArtwork(track: PlayableTrack, modifier: Modifier, cornerRadius: Dp = 12.dp) {
+private fun DialArtwork(track: PlayableTrack, modifier: Modifier, cornerRadius: Dp = 12.dp, decodeDp: Dp = 148.dp) {
+    val decodePx = with(androidx.compose.ui.platform.LocalDensity.current) { decodeDp.roundToPx() }
     CardArtwork(
         title = track.title,
         subtitle = track.artist,
         artworkUrl = track.artworkUrl,
         fallbackIcon = Icons.Rounded.MusicNote,
         cornerRadius = cornerRadius,
+        decodeSizePx = decodePx,
         modifier = modifier,
     )
 }
