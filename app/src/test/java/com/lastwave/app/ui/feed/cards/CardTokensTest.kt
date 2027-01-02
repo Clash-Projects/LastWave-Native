@@ -18,7 +18,7 @@ class CardTokensTest {
         assertThat(CardTokens.coverCornerRadius).isEqualTo(4.dp)
         assertThat(CardTokens.cardGap).isEqualTo(12.dp)
         assertThat(CardTokens.sectionGap).isEqualTo(16.dp)
-        assertThat(CardTokens.textAreaHeight).isEqualTo(42.dp)
+        assertThat(CardTokens.textAreaHeight).isEqualTo(48.dp)
         assertThat(CardTokens.coverToTextGap).isEqualTo(8.dp)
         assertThat(CardTokens.titleToInfoGap).isEqualTo(2.dp)
     }
@@ -32,7 +32,7 @@ class CardTokensTest {
         // wide width = coverHeight * 16 / 9
         assertThat(dims360.wideWidth.value).isWithin(0.02f).of(151.2f * 16f / 9f)
         assertThat(dims360.totalSquareCardHeight).isEqualTo(dims360.totalWideCardHeight)
-        assertThat(dims360.totalHeight.value).isWithin(0.01f).of(151.2f + 8f + 42f)
+        assertThat(dims360.totalHeight.value).isWithin(0.01f).of(151.2f + 8f + 48f)
 
         val dims412 = calculateCardDimensions(412.dp)
         // 412 * 0.42 = 173.04dp
@@ -40,7 +40,7 @@ class CardTokensTest {
         assertThat(dims412.squareWidth).isEqualTo(dims412.coverHeight)
         assertThat(dims412.wideWidth.value).isWithin(0.02f).of(173.04f * 16f / 9f)
         assertThat(dims412.totalSquareCardHeight).isEqualTo(dims412.totalWideCardHeight)
-        assertThat(dims412.totalHeight.value).isWithin(0.01f).of(173.04f + 8f + 42f)
+        assertThat(dims412.totalHeight.value).isWithin(0.01f).of(173.04f + 8f + 48f)
     }
 
     @Test
@@ -51,7 +51,7 @@ class CardTokensTest {
         assertThat(dims.squareWidth).isEqualTo(132.dp)
         assertThat(dims.wideWidth.value).isWithin(0.02f).of(132f * 16f / 9f)
         assertThat(dims.totalSquareCardHeight).isEqualTo(dims.totalWideCardHeight)
-        assertThat(dims.totalHeight).isEqualTo(132.dp + 8.dp + 42.dp)
+        assertThat(dims.totalHeight).isEqualTo(132.dp + 8.dp + 48.dp)
     }
 
     @Test
@@ -87,7 +87,7 @@ class CardTokensTest {
     @Test
     fun totalCardHeightIsGuaranteedIdenticalRegardlessOfTextContentOrNullInfo() {
         // Verify invariant: totalHeight = coverHeight + coverToTextGap + textAreaHeight
-        // Because textAreaHeight is a constant 42.dp, total card height is 100% deterministic
+        // Because textAreaHeight is a constant 48.dp, total card height is 100% deterministic
         // whether title is 1 char or 100 chars, Latin or non-Latin, and whether info is null or present.
         val testCases = listOf(
             Triple("Short", "Artist", false),
@@ -110,7 +110,7 @@ class CardTokensTest {
 
             if (isInfoEmpty) {
                 // Info line being empty or null preserves the fixed textAreaHeight (no layout jumping)
-                assertThat(CardTokens.textAreaHeight).isEqualTo(42.dp)
+                assertThat(CardTokens.textAreaHeight).isEqualTo(48.dp)
             }
         }
     }
