@@ -43,12 +43,15 @@ class UacFeatureVolume(
 
     private var featureUnitId: Int = 0
     private var channels: IntArray = intArrayOf(0)
+    private var savedOriginalVolumes: Map<Int, Int> = emptyMap()
     private var minRaw: Int = DEFAULT_MIN_RAW
     private var maxRaw: Int = DEFAULT_MAX_RAW
     private var resRaw: Int = DEFAULT_RES_RAW
 
     fun attach(): Boolean {
         available = false
+        featureUnitId = 0
+        savedOriginalVolumes = emptyMap()
         val ids = parseFeatureUnitIds().ifEmpty { FALLBACK_UNIT_IDS.toList() }
         for (id in ids.distinct()) {
             val found = discoverChannels(id)
@@ -57,11 +60,18 @@ class UacFeatureVolume(
             minRaw = range.first
             maxRaw = range.second
             resRaw = range.third
-            val verifiedChannels = verifyWritableChannels(id, found)
+            val originals = mutableMapOf<Int, Int>()
+            val verifiedChannels = verifyWritableChannels(id, found, originals)
             if (verifiedChannels.isEmpty()) continue
             featureUnitId = id
             channels = verifiedChannels
+            savedOriginalVolumes = originals.filterKeys { it in verifiedChannels }
             available = true
+            // Cap initial hardware gain before unmuting so a DAC left at 0 dB
+            // never blasts before the listener's real gain is applied.
+            for (ch in verifiedChannels) {
+                writeVolume(id, ch, safeStartupRaw(originals[ch], minRaw, maxRaw))
+            }
             writeMute(id, false)
             Log.i(
                 TAG,
@@ -73,6 +83,30 @@ class UacFeatureVolume(
         }
         Log.i(TAG, "No writable UAC Feature Unit volume control")
         return false
+    }
+
+    /**
+     * Restores each verified channel's pre-attach raw volume before closing
+     * the USB handle, or falls back to [parkUnityAndUnmute] when no original
+     * level could be read.
+     */
+    fun restoreOriginalVolumes() {
+        val id = featureUnitId
+        val snapshot = savedOriginalVolumes
+        savedOriginalVolumes = emptyMap()
+        if (id == 0 || snapshot.isEmpty()) {
+            parkUnityAndUnmute()
+            return
+        }
+        for ((ch, orig) in snapshot) {
+            writeVolume(id, ch, orig.coerceIn(minRaw, maxRaw))
+        }
+        writeMute(id, false)
+        Log.i(
+            TAG,
+            "restoreOriginalVolumes id=0x${id.toString(16)} iface=$controlInterfaceId " +
+                "restored=$snapshot",
+        )
     }
 
     /**
@@ -221,7 +255,11 @@ class UacFeatureVolume(
         return raw.toShort().toInt()
     }
 
-    private fun verifyChannelWritable(unitId: Int, channel: Int): Boolean {
+    private fun verifyChannelWritable(
+        unitId: Int,
+        channel: Int,
+        originals: MutableMap<Int, Int>,
+    ): Boolean {
         val original = readVolume(unitId, channel)
         val step = resRaw.coerceAtLeast(256)
         val safeMax = maxRaw.coerceAtLeast(minRaw)
@@ -241,6 +279,9 @@ class UacFeatureVolume(
             writeVolume(unitId, channel, maxRaw)
         }
         val changed = updated != null && updated != original
+        if (changed && original != null) {
+            originals[channel] = original
+        }
         Log.i(
             TAG,
             "verify FU 0x${unitId.toString(16)} ch=$channel original=$original " +
@@ -249,11 +290,15 @@ class UacFeatureVolume(
         return changed
     }
 
-    private fun verifyWritableChannels(unitId: Int, found: IntArray): IntArray {
+    private fun verifyWritableChannels(
+        unitId: Int,
+        found: IntArray,
+        originals: MutableMap<Int, Int>,
+    ): IntArray {
         // Priority 1: Master channel (channel 0)
         // In UAC 1.0 & 2.0, Master channel controls the entire cluster globally.
         // Using Channel 0 guarantees both stereo channels stay perfectly balanced.
-        if (0 in found && verifyChannelWritable(unitId, 0)) {
+        if (0 in found && verifyChannelWritable(unitId, 0, originals)) {
             // Reset discrete channels 1 (Left) and 2 (Right) trims to unity gain (0 dB / maxRaw)
             // to ensure no residual attenuation or channel imbalance exists from previous tests or state.
             if (1 in found) writeVolume(unitId, 1, maxRaw)
@@ -266,8 +311,8 @@ class UacFeatureVolume(
         // must be independently verified writable. If only one channel is writable,
         // fail closed so hardware volume doesn't attenuate only one ear.
         if (1 in found && 2 in found) {
-            val ch1Ok = verifyChannelWritable(unitId, 1)
-            val ch2Ok = verifyChannelWritable(unitId, 2)
+            val ch1Ok = verifyChannelWritable(unitId, 1, originals)
+            val ch2Ok = verifyChannelWritable(unitId, 2, originals)
             if (ch1Ok && ch2Ok) {
                 return intArrayOf(1, 2)
             }
@@ -485,9 +530,19 @@ class UacFeatureVolume(
         const val DEFAULT_MIN_RAW = -15872 // -62.0 dB in 1/256 dB units
         const val DEFAULT_MAX_RAW = 0      //   0.0 dB
         const val DEFAULT_RES_RAW = 256    //   1.0 dB step alignment
+        const val STARTUP_SAFETY_CAP_RAW = -10240 // -40.0 dB in 1/256 dB units
         private const val PERCEPTUAL_FLOOR_DB = -62.0
         val CHANNELS_TO_TRY = intArrayOf(0, 1, 2)
         val FALLBACK_UNIT_IDS = intArrayOf(0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A)
+
+        internal fun safeStartupRaw(originalRaw: Int?, minRaw: Int, maxRaw: Int): Int {
+            val capped = if (originalRaw != null) {
+                minOf(originalRaw, STARTUP_SAFETY_CAP_RAW)
+            } else {
+                STARTUP_SAFETY_CAP_RAW
+            }
+            return capped.coerceIn(minRaw, maxRaw)
+        }
 
         /**
          * Maps normalized slider position [volume] in (0, 1] to a perceptual

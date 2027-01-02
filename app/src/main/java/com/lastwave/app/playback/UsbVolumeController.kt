@@ -200,7 +200,7 @@ internal class UsbVolumeController(
             lastAppliedListening = Float.NaN
             softwareGainValue = 1f
         }
-        runCatching { toPark?.setNormalized(1f) }
+        runCatching { toPark?.restoreOriginalVolumes() }
     }
 
     fun ensureObserverLocked() {
