@@ -1030,7 +1030,6 @@
     <string name="set_sys_fx_on">बाहरी प्रभाव सक्रिय • इन-ऐप ईक्यू बायपास</string>
     <string name="set_sys_fx_off">डॉल्बी/इक्वलाइज़र ऐप्स को प्लेबैक प्रोसेस करने दें</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_old">Android 10 या नए संस्करण की आवश्यकता है</string>
     <string name="set_yt_hist_on">LastWave में आपके द्वारा सुने जाने वाले • गाने, दोषरहित और डाउनलोड सहित, आपके YouTube Music इतिहास में दिखाई देते हैं</string>
     <string name="set_yt_hist_off">बंद • LastWave में सुनना आपके YouTube Music इतिहास से बाहर रहता है</string>
     <string name="set_discord_title">कलह समृद्ध उपस्थिति</string>
@@ -1075,7 +1074,6 @@
     <string name="toast_yt_channels_fail">यूट्यूब चैनल लोड नहीं किये जा सके. कृपया पुन: प्रयास करें।</string>
     <string name="toast_yt_switched">%1$s पर स्विच किया गया - ताज़ा लाइब्रेरी...</string>
     <string name="toast_usb_on">USB एक्सक्लूसिव ऑन - Bit-Perfect DAC दिए जाने पर usbdevfs का उपयोग करेगा</string>
-    <string name="toast_usb_old">USB एक्सक्लूसिव के लिए Android 10 या नए संस्करण की आवश्यकता है</string>
     <string name="toast_backup_ok">बैकअप सफलतापूर्वक सहेजा गया (%1$d KB)</string>
     <string name="toast_backup_fail">बैकअप विफल: %1$s</string>
     <string name="toast_backup_empty">बैकअप निर्माण विफल: खाली डेटा</string>
