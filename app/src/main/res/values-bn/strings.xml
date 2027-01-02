@@ -1061,7 +1061,6 @@
     <string name="set_usb_driver_title">বিট-পারফেক্ট ইউএসবি ড্রাইভার</string>
     <string name="usb_driver_dialog_hint">বিট-পারফেক্ট মোডে ইউএসবি ড্যাক কীভাবে স্ট্রিম করবে তা বেছে নিন</string>
     <string name="toast_usb_android_mixer_old">অ্যান্ড্রয়েড বিট-পারফেক্ট মিক্সারের জন্য অ্যান্ড্রয়েড ১৪ বা তার নতুন ভার্সন লাগবে</string>
-    <string name="set_usb_old">এর জন্য Android 10 বা তার পরবর্তী সংস্করণ প্রয়োজন</string>
     <string name="set_yt_hist_on">চালু • LastWave-এ আপনি যে গানগুলি শোনেন, তার মধ্যে ক্ষতিহীন এবং ডাউনলোড সহ, আপনার YouTube সঙ্গীত ইতিহাসে প্রদর্শিত হবে</string>
     <string name="set_yt_hist_off">বন্ধ • LastWave-এ শোনা আপনার YouTube Music ইতিহাসের বাইরে থাকে</string>
     <string name="set_discord_title">ডিসকর্ড সমৃদ্ধ উপস্থিতি</string>
@@ -1107,7 +1106,6 @@
     <string name="toast_yt_channels_fail">YouTube চ্যানেল লোড করা যায়নি। আবার চেষ্টা করুন.</string>
     <string name="toast_yt_switched">%1$s-তে স্যুইচ করা হয়েছে — রিফ্রেশিং লাইব্রেরি…</string>
     <string name="toast_usb_on">USB এক্সক্লুসিভ অন — বিট-পারফেক্ট ইউএসবিডিভিএফ ব্যবহার করবে যখন একটি DAC মঞ্জুর করা হবে</string>
-    <string name="toast_usb_old">USB এক্সক্লুসিভের প্রয়োজন Android 10 বা নতুন</string>
     <string name="toast_backup_ok">ব্যাকআপ সফলভাবে সংরক্ষিত হয়েছে (%1$d KB)</string>
     <string name="toast_backup_fail">ব্যাকআপ ব্যর্থ হয়েছে: %1$s৷</string>
     <string name="toast_backup_empty">ব্যাকআপ তৈরি ব্যর্থ হয়েছে: খালি ডেটা৷</string>
